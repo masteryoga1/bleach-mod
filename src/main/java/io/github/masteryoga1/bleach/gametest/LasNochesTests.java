@@ -578,7 +578,7 @@ public final class LasNochesTests {
     /**
      * Test F. Las Noches' data: its tag holds the one biome it starts in; it is its own type, laid with the surface
      * structures, the land unbent and no spawns of its own; its set rings it once at the centre's chunk for any seed, in
-     * Hueco Mundo and in no other world; and nothing else but its halls may stand in Hueco Mundo.
+     * Hueco Mundo and in no other world; and nothing else but its halls and the Sexta's palace may stand in Hueco Mundo.
      */
     @GameTest(template = "empty")
     public static void lasNochesDataLoads(GameTestHelper helper) {
@@ -618,7 +618,7 @@ public final class LasNochesTests {
             helper.assertFalse(other == null || other.getChunkSource().getGeneratorState().possibleStructureSets().stream()
                     .anyMatch(possible -> possible.is(SET)), "Las Noches may start in " + world.location());
         }
-        // Nothing but Las Noches and its halls may stand in Hueco Mundo, and only their own sets place them.
+        // Nothing but Las Noches, its halls and the Sexta's palace may stand in Hueco Mundo, placed only by their own sets.
         Set<Holder<Biome>> ours = source.possibleBiomes();
         Registry<Structure> structures = access.registryOrThrow(Registries.STRUCTURE);
         List<String> standing = structures.stream().filter(each -> each.biomes().stream().anyMatch(ours::contains))
@@ -627,7 +627,8 @@ public final class LasNochesTests {
                 .filter(each -> each.getValue().structures().stream()
                         .anyMatch(entry -> standing.contains(entry.structure().getRegisteredName())))
                 .map(each -> each.getKey().location().toString()).sorted().toList();
-        List<String> only = List.of(LasNoches.STRUCTURE.location().toString(), LasNoches.HALLS.location().toString());
+        List<String> only = List.of(LasNoches.STRUCTURE.location().toString(), LasNoches.HALLS.location().toString(),
+                LasNoches.SEXTA_PALACE.location().toString());
         helper.assertTrue(standing.equals(only) && sets.equals(only),
                 "the structures that may stand in Hueco Mundo are " + standing + ", placed by " + sets);
         helper.succeed();
