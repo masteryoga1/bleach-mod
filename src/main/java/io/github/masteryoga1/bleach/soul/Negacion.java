@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -247,11 +248,11 @@ public final class Negacion {
     /**
      * Why this creature may not be given a Negación by this caster, or null when it may, the first that applies
      * winning: none to give it to (none, dead or in another world); too big (taller or wider than the light, a
-     * Gillian or a giant player); busy (held, with an offer already waiting by it, or a creature the light may
-     * not hold now); and not an ally. A player is an ally when it sees spirits and is a Hollow or an Arrancar or
-     * on the caster's team; a Hollow mob always is, and an Arrancar NPC is an ally unless it is someone's
-     * Fracción; no other creature is. The PvP rule is not asked: the light never harms, and a player must step
-     * into it.
+     * Gillian or a giant player); busy (held, with an offer already waiting by it, a creature the light may not
+     * hold now, or a named Espada, whom only his own fall's light lifts); and not an ally. A player is an ally when
+     * it sees spirits and is a Hollow or an Arrancar or on the caster's team; a Hollow mob always is, and an
+     * Arrancar NPC is an ally unless it is someone's Fracción; no other creature is. The PvP rule is not asked: the
+     * light never harms, and a player must step into it.
      */
     @Nullable
     public static Refusal targetRefusal(Player caster, @Nullable LivingEntity target) {
@@ -262,7 +263,8 @@ public final class Negacion {
                 || target instanceof Player giant && MenosBody.isGiant(giant)) {
             return Refusal.TOO_BIG;
         }
-        if (held(target) || offeredNear(target) || !(target instanceof Player) && !mayHold(target)) {
+        if (held(target) || offeredNear(target) || !(target instanceof Player) && !mayHold(target)
+                || target instanceof NamedEspada) {
             return Refusal.BUSY;
         }
         if (target instanceof Player player) {
