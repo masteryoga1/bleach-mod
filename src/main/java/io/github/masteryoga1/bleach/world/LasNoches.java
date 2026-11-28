@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import java.util.ArrayList;
@@ -29,12 +30,14 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Las Noches at Hueco Mundo's centre, the structures {@code bleach:las_noches} and {@code bleach:las_noches_halls}:
- * worldgen lays its wall, dome and towers, then the halls under the dome, from {@link HuecoMundoPlan}'s tables, in chunks
- * made since each was added with structures on, and two stamps lay them a chunk at a time into chunks made before, or
- * with structures off, the halls once the shell stands about the chunk. A soul or creature the shell or the halls are
- * laid over, or that the shell shuts in where the halls do not yet stand, is set down outside the wall, as a Garganta
- * sets one down. An Arrancar with no spawn of its own wakes on the court's floor ({@link #wakeSpot}).
+ * Las Noches at Hueco Mundo's centre, the structures {@code bleach:las_noches}, {@code bleach:las_noches_halls} and
+ * {@code bleach:sexta_palace}: worldgen lays its wall, dome and towers, then the halls under the dome, then the Sexta's
+ * palace on their floor, from {@link HuecoMundoPlan}'s tables, in chunks made since each was added with structures on,
+ * and three stamps lay them a chunk at a time into chunks made before, or with structures off, the halls once the shell
+ * stands about the chunk and the palace once the halls stand in it. A soul or creature any of them is laid over, or that
+ * the shell shuts in where the halls do not yet stand, is set down outside the wall, as a Garganta sets one down, but a
+ * resident the palace is laid over is discarded. An Arrancar with no spawn of its own wakes on the court's floor
+ * ({@link #wakeSpot}).
  */
 public final class LasNoches {
     /** Its structure, whose one piece lays the plan's shell. */
@@ -43,7 +46,10 @@ public final class LasNoches {
     /** Its halls, whose one piece lays them under the dome and cuts its doors and the stair through the crown. */
     public static final ResourceKey<Structure> HALLS =
             ResourceKey.create(Registries.STRUCTURE, BleachMod.id("las_noches_halls"));
-    /** The chunk both start in, the centre's: its references reach every chunk either covers, 8 at most away. */
+    /** The Sexta's palace, whose one piece lays it on the halls' floor between the south and west corridors. */
+    public static final ResourceKey<Structure> SEXTA_PALACE =
+            ResourceKey.create(Registries.STRUCTURE, BleachMod.id("sexta_palace"));
+    /** The chunk all three start in, the centre's: its references reach every chunk any covers, 8 at most away. */
     public static final ChunkPos HOME = new ChunkPos(0, 0);
     /** The stamp that lays each of the shell's 256 chunks alone, once it and those beside it have loaded. */
     public static final SiteStamp STAMP = SiteStamp.chunkwise(BleachWorlds.HUECO_MUNDO, STRUCTURE,
@@ -52,6 +58,10 @@ public final class LasNoches {
     public static final SiteStamp HALLS_STAMP = SiteStamp.chunkwise(BleachWorlds.HUECO_MUNDO, HALLS,
             "Las Noches' halls in Hueco Mundo", HOME, HuecoMundoPlan.HALLS_BOX, LasNoches::hallsPlaced,
             LasNoches::shellAround);
+    /** The stamp that lays each of the palace's 4 chunks alone, once the halls stand in it, by its reference to them. */
+    public static final SiteStamp SEXTA_STAMP = SiteStamp.chunkwise(BleachWorlds.HUECO_MUNDO, SEXTA_PALACE,
+            "the Sexta's palace in Las Noches", HOME, HuecoMundoPlan.SEXTA_GROUND, LasNoches::sextaPlaced,
+            (level, bare) -> bare.stream().allMatch(chunk -> hallsStand(level, chunk)));
     /** Where an Arrancar wakes inside, in this order: the court's floor in the centre's chunk, about the tower's foot. */
     public static final List<Vec3> WAKE_SPOTS = List.of(new Vec3(12.5, HuecoMundoPlan.LEVEL_Y, 12.5),
             new Vec3(0.5, HuecoMundoPlan.LEVEL_Y, 12.5), new Vec3(12.5, HuecoMundoPlan.LEVEL_Y, 0.5));
@@ -66,16 +76,21 @@ public final class LasNoches {
     private LasNoches() {
     }
 
-    /** Lays a chunk of the shell, then of the halls, once it and the chunks beside it have loaded (see {@link SiteStamp}). */
+    /**
+     * Lays a chunk of the shell, then of the halls, then of the palace, once it and the chunks beside it have loaded (see
+     * {@link SiteStamp}).
+     */
     public static void onChunkLoad(ChunkEvent.Load event) {
         STAMP.onChunkLoad(event);
         HALLS_STAMP.onChunkLoad(event);
+        SEXTA_STAMP.onChunkLoad(event);
     }
 
     /** The further tries the stamps' checks asked for, and the souls that joined in the shell whose chunks have loaded. */
     public static void onServerTick(ServerTickEvent.Post event) {
         STAMP.onServerTick(event);
         HALLS_STAMP.onServerTick(event);
+        SEXTA_STAMP.onServerTick(event);
         MinecraftServer server = event.getServer();
         List<LivingEntity> due = new ArrayList<>();
         for (Iterator<Map.Entry<LivingEntity, Integer>> each = JOINED.entrySet().iterator(); each.hasNext(); ) {
@@ -116,9 +131,29 @@ public final class LasNoches {
         HALLS_STAMP.recheck(level, new ChunkPos(part.minX() >> 4, part.minZ() >> 4));
     }
 
-    /** A chunk's part of the halls their stamp has just laid, which opens it: every soul or creature they bury is moved. */
+    /**
+     * A chunk's part of the halls their stamp has just laid, which opens it: every soul or creature they bury is moved, and
+     * the palace about the chunk is checked again, as it waits for the halls; the check comes once the reference is set.
+     */
     private static void hallsPlaced(ServerLevel level, BoundingBox part) {
         level.getEntitiesOfClass(LivingEntity.class, AABB.of(part)).forEach(living -> free(level, living, false));
+        // H3's halls stand only in (-1, 3), so this nudge finds no halls in (-2, 2) and the palace waits.
+        SEXTA_STAMP.recheck(level, new ChunkPos(part.minX() >> 4, part.minZ() >> 4));
+    }
+
+    /**
+     * A chunk's part of the palace its stamp has just laid on the halls' floor: each soul or creature it buries is moved,
+     * but a resident is discarded, as one set down outside the wall would stand there for good, still counted against the
+     * residents' cap; never saved, it comes again as residents do.
+     */
+    private static void sextaPlaced(ServerLevel level, BoundingBox part) {
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, AABB.of(part))) {
+            if (living instanceof ArrancarNpc npc && npc.isResident() && buried(level, npc.getBoundingBox())) {
+                npc.discard();
+            } else {
+                free(level, living, false);
+            }
+        }
     }
 
     /** Whether the shell stands, by its reference, in each chunk bare of the halls and in the 8 beside it, all loaded. */
@@ -147,6 +182,12 @@ public final class LasNoches {
         return halls != null && chunk.getReferencesForStructure(halls).contains(HOME.toLong());
     }
 
+    /** Whether the Sexta's palace stands in this chunk, by its reference to it; never where its structure is missing. */
+    public static boolean sextaStands(ServerLevel level, ChunkAccess chunk) {
+        Structure palace = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(SEXTA_PALACE);
+        return palace != null && chunk.getReferencesForStructure(palace).contains(HOME.toLong());
+    }
+
     /**
      * Where a soul wakes inside the dome: the shell in the centre's chunk and the 8 beside it, then the halls in the
      * centre's chunk, laid now where they are not yet, then the first wake spot where a soul can stand on the floor under
@@ -167,9 +208,9 @@ public final class LasNoches {
     }
 
     /**
-     * If the shell's or the halls' blocks bury this soul or creature, or it stands where the shell still shuts it in and
-     * {@code shutInToo}, moves it with what it rides to where a Garganta from there sets one down, past the wall on its
-     * bearing, else to the top of its own column.
+     * If the shell's, the halls' or the palace's blocks bury this soul or creature, or it stands where the shell still
+     * shuts it in and {@code shutInToo}, moves it with what it rides to where a Garganta from there sets one down, past the
+     * wall on its bearing, else to the top of its own column.
      */
     private static void free(ServerLevel level, LivingEntity living, boolean shutInToo) {
         BlockPos feet = living.blockPosition();
@@ -205,8 +246,8 @@ public final class LasNoches {
     }
 
     /**
-     * Whether this box reaches into a block the shell or the halls laid that still stands: a body on a step or a seat is
-     * not buried by it, and the ground or a dug hole buries no one.
+     * Whether this box reaches into a block the shell, the halls or the palace laid that still stands: a body on a step, a
+     * seat or the dais's slab is not buried by it, and the ground or a dug hole buries no one.
      */
     private static boolean buried(ServerLevel level, AABB box) {
         AABB inner = box.deflate(1.0E-7);
@@ -214,7 +255,8 @@ public final class LasNoches {
                 Mth.floor(inner.maxX), Mth.floor(inner.maxY), Mth.floor(inner.maxZ))) {
             HuecoMundoPlan.Hall hall = HuecoMundoPlan.hallsAt(cell.getX(), cell.getY(), cell.getZ());
             if (HuecoMundoPlan.shellAt(cell.getX(), cell.getY(), cell.getZ()) == null
-                    && (hall == null || hall == HuecoMundoPlan.Hall.CUT)) {
+                    && (hall == null || hall == HuecoMundoPlan.Hall.CUT)
+                    && HuecoMundoPlan.sextaPalaceAt(cell.getX(), cell.getY(), cell.getZ()) == null) {
                 continue;
             }
             for (AABB part : level.getBlockState(cell).getCollisionShape(level, cell).toAabbs()) {

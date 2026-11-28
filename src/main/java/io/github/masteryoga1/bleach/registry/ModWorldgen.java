@@ -10,6 +10,8 @@ import io.github.masteryoga1.bleach.world.gen.LasNochesStructure;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
 import io.github.masteryoga1.bleach.world.gen.SeireihekiFeature;
 import io.github.masteryoga1.bleach.world.gen.SeireiteiStreetsFeature;
+import io.github.masteryoga1.bleach.world.gen.SextaPalacePiece;
+import io.github.masteryoga1.bleach.world.gen.SextaPalaceStructure;
 import io.github.masteryoga1.bleach.world.gen.SitePiece;
 import io.github.masteryoga1.bleach.world.gen.SitePlacement;
 import io.github.masteryoga1.bleach.world.gen.SiteStructure;
@@ -24,7 +26,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The mod's world-generation types: its density function, its features, the planned sites' placement, structure and
- * piece, and the structures and pieces of Las Noches' shell and halls.
+ * piece, and the structures and pieces of Las Noches' shell and halls and of the Sexta's palace.
  */
 public final class ModWorldgen {
     public static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTION_TYPES =
@@ -72,6 +74,13 @@ public final class ModWorldgen {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> LAS_NOCHES_HALLS_PIECE =
             STRUCTURE_PIECES.register("las_noches_halls",
                     () -> (StructurePieceType.ContextlessType) LasNochesHallsPiece::new);
+    /** {@code bleach:sexta_palace}, the Sexta's palace. Its id is saved in chunks, so it is registered for good. */
+    public static final DeferredHolder<StructureType<?>, StructureType<SextaPalaceStructure>> SEXTA_PALACE =
+            STRUCTURE_TYPES.register("sexta_palace",
+                    () -> (StructureType<SextaPalaceStructure>) () -> SextaPalaceStructure.CODEC);
+    /** {@code bleach:sexta_palace}'s piece. Its id is saved in chunks, so it is registered for good. */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> SEXTA_PALACE_PIECE =
+            STRUCTURE_PIECES.register("sexta_palace", () -> (StructurePieceType.ContextlessType) SextaPalacePiece::new);
 
     private ModWorldgen() {
     }

@@ -1,28 +1,79 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModWorldgen;
+import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
+import io.github.masteryoga1.bleach.world.gen.LasNochesHallsPiece;
+import io.github.masteryoga1.bleach.world.gen.SextaPalacePiece;
+import io.github.masteryoga1.bleach.world.gen.SextaPalaceStructure;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Sexta's palace in Las Noches: its table, where it stands under the dome, and the light and air it leaves.
+ * The Sexta's palace in Las Noches: its table, where it stands under the dome, and the light and air it leaves; laid as
+ * worldgen lays it, and by its stamp in a world made before it once the halls stand.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class SextaPalaceTests {
+    private static final TagKey<Biome> STARTS_IN =
+            TagKey.create(Registries.BIOME, BleachMod.id("has_structure/sexta_palace"));
+    private static final ResourceKey<StructureSet> SET =
+            ResourceKey.create(Registries.STRUCTURE_SET, BleachMod.id("sexta_palace"));
+    /** Test P3's chunk, x -48 to -33 and z 32 to 47: the hall's south-west corner and the dais's far corner. */
+    private static final ChunkPos FAR = new ChunkPos(-3, 2);
+    /** Test P4's chunk, x -32 to -17 and z 16 to 31: the tower, the post, the hall's north door and most of the dais. */
+    private static final ChunkPos TOWER = new ChunkPos(-2, 1);
+    private static final double SAME = 1.0E-6;
+
     private SextaPalaceTests() {
     }
 
@@ -220,5 +271,206 @@ public final class SextaPalaceTests {
         helper.assertTrue(shut == 0 && inside == 972,
                 shut + " open cells of the palace's ground are shut in, and " + inside + " of the hall's 972 reached");
         helper.succeed();
+    }
+
+    // ---- In the world ----
+
+    /** This chunk's whole column, as a stamp lays it and looks in it for whom it buries. */
+    private static BoundingBox column(ServerLevel hueco, ChunkPos chunk) {
+        return new BoundingBox(chunk.getMinBlockX(), hueco.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX(),
+                hueco.getMaxBuildHeight(), chunk.getMaxBlockZ());
+    }
+
+    /** Lays these starts in this chunk's column in the order of their structures' steps, as worldgen lays a chunk's. */
+    private static void layInStepOrder(ServerLevel hueco, ChunkPos chunk, StructureStart... starts) {
+        Stream.of(starts).sorted(Comparator.comparingInt(each -> each.getStructure().step().ordinal()))
+                .forEach(each -> each.placeInChunk(hueco, hueco.structureManager(), hueco.getChunkSource().getGenerator(),
+                        hueco.getRandom(), column(hueco, chunk), chunk));
+    }
+
+    /**
+     * Asserts that every cell of this chunk's column from the floor to the shell's top holds what the palace lays there,
+     * else what the shell and then the halls lay; counts each kind of the palace's cells.
+     */
+    private static Map<HuecoMundoPlan.Hall, Integer> assertPalaceLaid(GameTestHelper helper, ServerLevel hueco,
+                                                                     ChunkPos pos) {
+        Map<HuecoMundoPlan.Hall, Integer> laid = new EnumMap<>(HuecoMundoPlan.Hall.class);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
+            for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
+                for (int y = HuecoMundoPlan.FLOOR_Y; y <= HuecoMundoPlan.SHELL_BOX.maxY(); y++) {
+                    HuecoMundoPlan.Hall kind = HuecoMundoPlan.sextaPalaceAt(x, y, z);
+                    BlockState found = hueco.getBlockState(at.set(x, y, z)), expected = kind != null
+                            ? LasNochesHallsPiece.state(kind) : LasNochesHallsTests.planned(x, y, z, true);
+                    helper.assertTrue(found == expected, at.toShortString() + " holds " + found + ", not " + expected);
+                    if (kind != null) {
+                        laid.merge(kind, 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        return laid;
+    }
+
+    // ---- P3. The palace in a new world ----
+
+    /**
+     * Test P3. The palace's data: its tag holds the one biome it starts in; it is its own structure, laid with the
+     * underground ores' step, which comes after the halls', the land unbent and no spawns of its own; its piece is
+     * registered by its id; its set rings it once at the centre's chunk, in Hueco Mundo alone. Set out from the centre's
+     * chunk on its own biome it is one piece over its ground, within the 8 chunks references reach, saved and read back by
+     * its ids and plan; and laid in its far chunk with the shell and the halls, it lays its table there over theirs.
+     */
+    @GameTest(template = "empty", batch = "sexta_palace", timeoutTicks = 300)
+    public static void sextaPalaceIsSetOutAndLaid(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        RegistryAccess access = server.registryAccess();
+        ServerLevel hueco = LasNochesTests.hueco(helper);
+        List<String> tagged = access.registryOrThrow(Registries.BIOME).getTag(STARTS_IN)
+                .map(named -> named.stream().map(Holder::getRegisteredName).toList()).orElse(List.of());
+        helper.assertTrue(tagged.equals(List.of("bleach:las_noches")), "the palace may start in " + tagged);
+        Structure palace = access.registryOrThrow(Registries.STRUCTURE).get(LasNoches.SEXTA_PALACE),
+                halls = access.registryOrThrow(Registries.STRUCTURE).get(LasNoches.HALLS);
+        helper.assertTrue(palace instanceof SextaPalaceStructure && palace.type() == ModWorldgen.SEXTA_PALACE.get()
+                        && palace.biomes().unwrapKey().equals(Optional.of(STARTS_IN))
+                        && palace.step() == GenerationStep.Decoration.UNDERGROUND_ORES && halls != null
+                        && palace.step().ordinal() > halls.step().ordinal()
+                        && palace.terrainAdaptation() == TerrainAdjustment.NONE && palace.spawnOverrides().isEmpty(),
+                "the palace is not its own structure on its tag, laid after the halls, unbending and spawnless");
+        helper.assertTrue(BuiltInRegistries.STRUCTURE_PIECE.getKey(ModWorldgen.SEXTA_PALACE_PIECE.get())
+                .equals(LasNoches.SEXTA_PALACE.location()), "the palace's piece is not registered as bleach:sexta_palace");
+        Holder<StructureSet> set = access.registryOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(SET);
+        helper.assertTrue(set.value().structures().size() == 1
+                        && set.value().structures().get(0).structure().is(LasNoches.SEXTA_PALACE)
+                        && set.value().placement() instanceof ConcentricRingsStructurePlacement placed
+                        && placed.distance() == 0 && placed.count() == 1 && placed.preferredBiomes().size() == 0,
+                "the palace's set is not one ring of count 1 and distance 0 that prefers no biome");
+        ConcentricRingsStructurePlacement rings = (ConcentricRingsStructurePlacement) set.value().placement();
+        BiomeSource source = hueco.getChunkSource().getGenerator().getBiomeSource();
+        for (ChunkGeneratorStructureState state : List.of(hueco.getChunkSource().getGeneratorState(),
+                ChunkGeneratorStructureState.createForNormal(hueco.getChunkSource().randomState(), 7_391L, source,
+                        access.lookupOrThrow(Registries.STRUCTURE_SET)))) {
+            List<ChunkPos> ring = state.getRingPositionsFor(rings);
+            helper.assertTrue(state.possibleStructureSets().stream().anyMatch(possible -> possible.is(SET))
+                    && List.of(LasNoches.HOME).equals(ring), "the palace is rung at " + ring);
+        }
+        for (ResourceKey<Level> world : List.of(Level.OVERWORLD, BleachWorlds.SOUL_SOCIETY)) {
+            ServerLevel other = server.getLevel(world);
+            helper.assertFalse(other == null || other.getChunkSource().getGeneratorState().possibleStructureSets().stream()
+                    .anyMatch(possible -> possible.is(SET)), "the palace may start in " + world.location());
+        }
+
+        StructureStart start = LasNochesTests.generate(hueco, palace, LasNoches.HOME, palace.biomes()::contains);
+        BoundingBox ground = HuecoMundoPlan.SEXTA_GROUND;
+        helper.assertTrue(start.isValid() && start.getPieces().size() == 1
+                        && start.getPieces().get(0) instanceof SextaPalacePiece piece && piece.getBoundingBox().equals(ground)
+                        && start.getBoundingBox().equals(ground) && start.getChunkPos().equals(LasNoches.HOME)
+                        && Stream.of(ground.minX(), ground.maxX(), ground.minZ(), ground.maxZ())
+                        .allMatch(edge -> Math.abs(edge >> 4) <= 8),
+                "the palace set out in " + start.getChunkPos() + " covers " + start.getBoundingBox() + ", not " + ground);
+        StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(hueco);
+        CompoundTag tag = start.createTag(context, LasNoches.HOME);
+        CompoundTag child = tag.getList("Children", Tag.TAG_COMPOUND).getCompound(0);
+        String id = LasNoches.SEXTA_PALACE.location().toString();
+        helper.assertTrue(tag.getString("id").equals(id) && child.getString("id").equals(id)
+                && child.getInt("Plan") == SextaPalacePiece.PLAN, "the palace was saved as " + tag);
+        StructureStart loaded = StructureStart.loadStaticStart(context, tag, hueco.getSeed());
+        helper.assertTrue(loaded != null && loaded.getPieces().get(0) instanceof SextaPalacePiece read
+                        && read.getBoundingBox().equals(ground) && read.plan() == SextaPalacePiece.PLAN,
+                "the saved palace could not be read back by its plan");
+
+        // In one tick, under no ticket of the test's own; its end sets the chunk back to the level ground.
+        LasNochesHallsTests.Hold.hold(helper, hueco, List.of(), 0, List.of(FAR));
+        layInStepOrder(hueco, FAR, start, LasNochesTests.generate(hueco, LasNochesTests.lasNoches(helper, hueco),
+                LasNoches.HOME, biome -> true), LasNochesTests.generate(hueco, halls, LasNoches.HOME, biome -> true));
+        Map<HuecoMundoPlan.Hall, Integer> tally = assertPalaceLaid(helper, hueco, FAR);
+        helper.assertTrue(tally.equals(Map.of(HuecoMundoPlan.Hall.STONE, 50, HuecoMundoPlan.Hall.TILES, 42,
+                        HuecoMundoPlan.Hall.TRIM, 10, HuecoMundoPlan.Hall.SKY, 1, HuecoMundoPlan.Hall.SLAB, 11)),
+                "the far chunk holds " + tally + " of the palace");
+        helper.succeed();
+    }
+
+    // ---- P4. The palace in an old world ----
+
+    /**
+     * Test P4. In a world made before the palace, its tower's chunk held as an old world loads it: while the shell stands
+     * there alone, neither the halls nor the palace are laid there and the palace's stamp refuses it; once the chunks past
+     * those beside it load, the shell is laid about it, the halls in it, and their nudge lays the palace cell for cell over
+     * theirs and marks the chunk, once only, a broken tile staying broken. A pig in the tower's stone is set down outside
+     * the wall and a resident on the floor where the dais goes is discarded; pigs on the dais's slab and tiles stay.
+     */
+    @GameTest(template = "empty", batch = "sexta_palace_stamp", timeoutTicks = 900)
+    public static void thePalaceIsLaidOnceTheHallsStand(GameTestHelper helper) {
+        ServerLevel hueco = LasNochesTests.hueco(helper);
+        BoundingBox ground = HuecoMundoPlan.SEXTA_GROUND;
+        int site = TOWER.x - (ground.minX() >> 4) + (TOWER.z - (ground.minZ() >> 4)) * ((ground.maxX() >> 4)
+                - (ground.minX() >> 4) + 1);
+        helper.assertTrue(LasNoches.SEXTA_STAMP.covered(site).equals(List.of(TOWER))
+                        && LasNoches.SEXTA_STAMP.startChunk(site).equals(LasNoches.HOME),
+                "the palace's site " + site + " is not " + TOWER);
+        // Radius 1: the 8 beside are full and those past them not, so the shell's stamp lays the tower's chunk alone.
+        LasNochesHallsTests.Hold hold = LasNochesHallsTests.Hold.hold(helper, hueco, List.of(TOWER), 1,
+                ChunkPos.rangeClosed(TOWER, 1).toList());
+        Vec3 slab = new Vec3(-25.5, 96.5, 17.5), tiles = new Vec3(-28.5, 97.0, 20.5),
+                floor = new Vec3(-26.5, HuecoMundoPlan.LEVEL_Y, 19.5);
+        double over = HuecoMundoPlan.SHELL_BOX.maxY() + 2.0;
+        Pig buried = LasNochesTests.pig(helper, hueco, -21.5, over, 20.5),
+                stepped = LasNochesTests.pig(helper, hueco, slab.x, over, slab.z),
+                standing = LasNochesTests.pig(helper, hueco, tiles.x, over, tiles.z);
+        ArrancarNpc resident = ModEntities.ARRANCAR.get().create(hueco);
+        helper.assertTrue(resident != null, "no resident could be made");
+        resident.setNoAi(true);
+        resident.moveTo(floor.x, over, floor.z, 0.0F, 0.0F);
+        resident.setUp(ArrancarRank.NONE, hueco.getRandom(), ArrancarNpc.UNTIMED);
+        resident.makeResident();
+        List<LivingEntity> bodies = List.of(buried, stepped, standing, resident);
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper,
+                        LasNochesHallsTests.marked(hueco, LasNoches.STRUCTURE, TOWER),
+                        "the shell's stamp has not laid " + TOWER))
+                .thenExecuteAfter(5, () -> {
+                    helper.assertFalse(LasNochesHallsTests.marked(hueco, LasNoches.HALLS, TOWER)
+                                    || LasNochesHallsTests.marked(hueco, LasNoches.SEXTA_PALACE, TOWER),
+                            "the halls or the palace were laid before the shell stood about the tower's chunk");
+                    helper.assertFalse(LasNoches.SEXTA_STAMP.layNow(hueco, TOWER), "the palace was laid before the halls");
+                    LasNochesHallsTests.assertLaid(helper, hueco, TOWER, false);
+                    // Joining above the shell's box and moved in, so only a lay frees them.
+                    hold.add(buried).moveTo(-21.5, 100.0, 20.5, 0.0F, 0.0F);
+                    hold.add(stepped).moveTo(slab.x, slab.y, slab.z, 0.0F, 0.0F);
+                    hold.add(standing).moveTo(tiles.x, tiles.y, tiles.z, 0.0F, 0.0F);
+                    hold.add(resident).moveTo(floor.x, floor.y, floor.z, 0.0F, 0.0F);
+                })
+                .thenWaitUntil(() -> GateTests.patiently(helper, hueco.getEntitiesOfClass(LivingEntity.class,
+                        AABB.of(column(hueco, TOWER))).containsAll(bodies), "the palace's lay could not find its bodies"))
+                .thenExecute(() -> hold.widen(TOWER, 2))
+                .thenWaitUntil(() -> GateTests.patiently(helper,
+                        LasNoches.sextaStands(hueco, hueco.getChunk(TOWER.x, TOWER.z)),
+                        "the palace's stamp has not laid " + TOWER + " once the halls stood there"))
+                .thenExecute(() -> {
+                    helper.assertTrue(LasNochesHallsTests.marked(hueco, LasNoches.HALLS, TOWER),
+                            "the palace was laid where the halls do not stand");
+                    Map<HuecoMundoPlan.Hall, Integer> tally = assertPalaceLaid(helper, hueco, TOWER);
+                    helper.assertTrue(tally.equals(Map.of(HuecoMundoPlan.Hall.STONE, 986, HuecoMundoPlan.Hall.TILES, 357,
+                                    HuecoMundoPlan.Hall.TRIM, 94, HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29)),
+                            "the tower's chunk holds " + tally + " of the palace");
+                    // By shape: in the tower's stone a pig is buried; on the slab's top half and on the tiles, not.
+                    LasNochesTests.onSandOutside(helper, hueco, buried, buried.position(), new Vec3(-98.5, 96.0, 93.5),
+                            "the pig in the tower's stone");
+                    helper.assertTrue(stepped.position().distanceTo(slab) < SAME
+                                    && standing.position().distanceTo(tiles) < SAME,
+                            "a pig on the dais was moved, to " + stepped.position() + " or " + standing.position());
+                    helper.assertTrue(resident.getRemovalReason() == Entity.RemovalReason.DISCARDED
+                                    && resident.position().distanceTo(floor) < SAME,
+                            "the resident under the dais was not discarded where it stood, but is at " + resident.position());
+                    // Never laid twice: a broken tile stays broken and the chunk keeps its reference.
+                    BlockPos tile = new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20);
+                    hueco.setBlock(tile, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    helper.assertFalse(LasNoches.SEXTA_STAMP.ensureBuilt(hueco, site),
+                            "the palace's stamp laid the tower's chunk again");
+                    helper.assertTrue(hueco.getBlockState(tile).isAir()
+                                    && LasNoches.sextaStands(hueco, hueco.getChunk(TOWER.x, TOWER.z)),
+                            "the palace's stamp set back a tile of a chunk it had laid, or took its reference");
+                })
+                .thenSucceed();
     }
 }
