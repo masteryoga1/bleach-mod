@@ -11,9 +11,13 @@ import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -48,16 +52,24 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * zanpakutō spirit's lands but credits no one, and no mundane creature's touches him, as none touches a spirit. Then
  * no blow lands, he fights no more, and his next tick a Negación lifts him away. Only what passes every floor (a
  * command's kill, the void) kills him, crediting no one.
+ *
+ * <p>In Hueco Mundo he keeps to his ground ({@link EspadaGround}): he hunts any soul on it who sees spirits and plays
+ * by survival's rules and fights nothing off it, never follows a foe who steps off, walks back to his post when off it
+ * with nothing to fight, lands his Sonído only on it, and takes no soul's own blow struck from beyond it, though a
+ * creature's lands. Only souls on it see his bar, and there his Cero breaks no block. Elsewhere, where an operator may
+ * set him down, he hunts and fights as any Arrancar NPC.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below: the blow that leaves him there is his fall. */
     public static final float FALL_SHARE = 0.1F;
     /** The puffs of ink where he goes, should no light hold him or one let him go. */
     private static final int INK = 24;
+    /** What a soul is told whose blow, struck from beyond his ground, lands nothing. */
+    public static final String FAR = "message.bleach.named_espada.far";
 
-    /** What makes one named Espada himself: his seat, origin, reiryoku, health's setting and bar's colour. */
+    /** What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour and ground. */
     public record Row(int seat, HollowTier origin, float maxReiryoku, ModConfigSpec.DoubleValue health,
-                      BossEvent.BossBarColor colour) {
+                      BossEvent.BossBarColor colour, EspadaGround ground) {
     }
 
     /** His bar, as full as his health above his floor. */
@@ -72,7 +84,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     protected NamedEspada(EntityType<? extends NamedEspada> type, Level level) {
         super(type, level);
         bar = new BossBar(this, "bossbar.bleach." + EntityType.getKey(type).getPath(), row().colour(),
-                BossEvent.BossBarOverlay.PROGRESS);
+                BossEvent.BossBarOverlay.PROGRESS).onlyFor(viewer -> barReaches(viewer.level(), viewer.blockPosition()));
     }
 
     /** His row, a constant of his class. */
@@ -174,9 +186,17 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return (getHealth() - floor) / Math.max(1.0E-3F, getMaxHealth() - floor);
     }
 
-    /** A blow that took health is noted by its soul, for his fall. */
+    /**
+     * A blow that took health is noted by its soul, for his fall. At home a soul's own blow struck from off his ground,
+     * or from another world, lands nothing, and the soul is told so.
+     */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (atHome() && source.getEntity() instanceof Player player && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !standsOnGround(player)) {
+            player.displayClientMessage(Component.translatable(FAR, getDisplayName()).withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
         float before = getHealth();
         if (!super.hurt(source, amount)) {
             return false;
@@ -200,10 +220,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return !beaten && super.sonido(direction, distance, minDistance);
     }
 
-    /** Beaten, he fights no one, so no goal that ticks after his fall, in the tick of it, takes a target. */
+    /**
+     * Beaten, he fights no one, so no goal that ticks after his fall, in the tick of it, takes a target. At home he
+     * fights only what stands on his ground, so a foe who steps off it is let go: he never follows.
+     */
     @Override
     public boolean canAttack(LivingEntity target) {
-        return !beaten && super.canAttack(target);
+        return !beaten && super.canAttack(target) && (!atHome() || standsOnGround(target));
     }
 
     /**
@@ -265,5 +288,73 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         setTarget(null);
         getNavigation().stop();
         bar.setHidden(true);
+    }
+
+    // ---- His ground ----
+
+    /** Server side: whether he is at home, in Hueco Mundo, where his ground is. */
+    private boolean atHome() {
+        return level() instanceof ServerLevel server && server.dimension() == BleachWorlds.HUECO_MUNDO;
+    }
+
+    /**
+     * At home he hunts any soul on his ground who sees spirits and plays by survival's rules, a Plus, a Hollow or a
+     * seated Espada too, overriding {@code [hollows] hunt_hollow_players}, and no other; elsewhere, what any Arrancar NPC
+     * hunts.
+     */
+    @Override
+    public boolean hunts(LivingEntity target) {
+        if (!atHome()) {
+            return super.hunts(target);
+        }
+        return target instanceof Player player && player.isAlive() && HollowPlayerLogic.survivalRules(player)
+                && SoulLogic.seesSpirits(player) && standsOnGround(player);
+    }
+
+    /** At home his bound is his ground, which his strolls and his foes keep to; elsewhere, as any mob's. */
+    @Override
+    public boolean isWithinRestriction(BlockPos pos) {
+        return atHome() ? row().ground().holds(level(), pos) : super.isWithinRestriction(pos);
+    }
+
+    /** At home his Sonído lands only on his ground. */
+    @Override
+    public boolean mayLand(ServerLevel server, Vec3 end) {
+        return !atHome() || row().ground().holds(server, BlockPos.containing(end));
+    }
+
+    /** At home his Cero breaks no block, so his palace and the halls stand; elsewhere, as any Arrancar NPC's. */
+    @Override
+    public CeroBeam.Spec ceroSpec() {
+        return ArrancarNpcLogic.ceroSpec(soul(), kind(), !atHome());
+    }
+
+    /**
+     * Once a second at home: the circle his strolls are bounded by, never saved, is set when lost, so that they ask his
+     * ground; and off it with nothing to fight he walks back to his post.
+     */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (tickCount % 20 != 0 || !atHome() || !isAlive() || beaten || Negacion.held(this)) {
+            return;
+        }
+        Vec3 post = row().ground().post();
+        if (!hasRestriction()) {
+            restrictTo(BlockPos.containing(post), EspadaGround.BOUND);
+        }
+        if (getTarget() == null && !isWithinRestriction(blockPosition()) && getNavigation().isDone()) {
+            getNavigation().moveTo(post.x, post.y, post.z, 0.8);
+        }
+    }
+
+    /** Whether this creature stands on his ground, in his world. */
+    private boolean standsOnGround(LivingEntity creature) {
+        return creature.level() == level() && row().ground().holds(level(), creature.blockPosition());
+    }
+
+    /** Whether his bar reaches a soul here: at home only on his ground, in his world; elsewhere, as far as a boss's. */
+    public boolean barReaches(Level world, BlockPos at) {
+        return !atHome() || world == level() && row().ground().holds(world, at);
     }
 }

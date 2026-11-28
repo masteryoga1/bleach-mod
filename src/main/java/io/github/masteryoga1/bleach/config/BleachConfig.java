@@ -1170,7 +1170,8 @@ public final class BleachConfig {
                 .comment("Whether Hollows hunt players who cannot see them.")
                 .define("hunt_unaware", false);
         HUNT_HOLLOW_PLAYERS = builder
-                .comment("Whether Hollows hunt players who are Hollows or Arrancar themselves.")
+                .comment("Whether Hollows hunt players who are Hollows or Arrancar themselves (a named Espada hunts any"
+                        + " aware soul on his ground, whatever this says).")
                 .define("hunt_hollow_players", false);
         HOLLOW_LEAVE_AFTER_MINUTES = builder
                 .comment("Minutes a Hollow with no prey near an aware soul waits before it leaves through a tear. 0 means"
