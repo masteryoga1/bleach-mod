@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.world;
 
 import javax.annotation.Nullable;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Hueco Mundo's plan: every height and radius that Java needs and the world's JSON must agree with. x and z are blocks
@@ -83,6 +84,26 @@ public final class HuecoMundoPlan {
     /** Every cell the halls lay or cut: the dome's foot across, from the floor to the throne room's ceiling. */
     public static final BoundingBox HALLS_BOX = new BoundingBox(-DOME_INNER_RADIUS, FLOOR_Y, -DOME_INNER_RADIUS,
             DOME_INNER_RADIUS - 1, FIFTH_TOWER_TOP_Y - 3, DOME_INNER_RADIUS - 1);
+    /** The Sexta's tower at his ground's north-east: solid, within 3.5 of the corner (-21, 21), banded and capped. */
+    public static final int SEXTA_TOWER_X = -21, SEXTA_TOWER_Z = 21, SEXTA_TOWER_TOP_Y = 129;
+    public static final double SEXTA_TOWER_RADIUS = 3.5;
+    /**
+     * The Sexta's palace on the floor between the south and west corridors: his ground, 21 columns square, 1 clear of the
+     * court and 12 of each corridor, from the dais at the ground's height to his tower's top, each cell laid 2 inside the
+     * lining. Three of its top corners stand outside the dome, where nothing is laid, so he is to be kept to its columns
+     * under the dome.
+     */
+    public static final BoundingBox SEXTA_GROUND = new BoundingBox(-38, LEVEL_Y, 17, -18, SEXTA_TOWER_TOP_Y - 1, 37);
+    /** His hall at the ground's south-west, 11 columns square on the dais, its walls banded as a tower's under 111. */
+    public static final BoundingBox SEXTA_HALL = new BoundingBox(-35, LEVEL_Y + 1, 24, -25, 110, 34);
+    /** The hall's two doors, 5 across about the middle of its north and east walls, open from the dais to below 103. */
+    public static final int SEXTA_DOOR_HALF_WIDTH = 2, SEXTA_DOOR_TOP_Y = 103;
+    /** The dais's sky, inlaid every 4 columns each way from 2 in; with a ring 1 wide about the tower's foot, it lights it. */
+    public static final int SEXTA_INLAY_SPACING = 4;
+    /** Where the Sexta stands: on the dais before his hall's north door, facing north; and on his tower's top. */
+    public static final Vec3 SEXTA_POST = new Vec3(-29.5, LEVEL_Y + 1, 20.5),
+            SEXTA_TOWER_TOP = new Vec3(SEXTA_TOWER_X, SEXTA_TOWER_TOP_Y, SEXTA_TOWER_Z);
+    public static final float SEXTA_YAW = 180.0F;
 
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
@@ -200,6 +221,41 @@ public final class HuecoMundoPlan {
             return pier || y >= OPENING_TOP_Y ? hallsCourse(y, CORRIDOR_TOP_Y) : null;
         }
         return fromDomeCentre(x, y, z) >= LINING_RADIUS ? Hall.SKY : null;
+    }
+
+    /**
+     * What the Sexta's palace lays in this cell, of the halls' kinds, or null for what stands there: over his whole ground
+     * a dais of tiles inlaid with sky, a slab's step at its rim; on it his hall, roofed with tiles, and his tower. It lays
+     * no cell the shell or the halls lay, so it may be laid before or after them.
+     */
+    @Nullable
+    public static Hall sextaPalaceAt(int x, int y, int z) {
+        BoundingBox ground = SEXTA_GROUND, hall = SEXTA_HALL;
+        if (!ground.isInside(x, y, z)) {
+            return null;
+        }
+        double tower = Math.hypot(x + 0.5 - SEXTA_TOWER_X, z + 0.5 - SEXTA_TOWER_Z);
+        if (y == LEVEL_Y) {
+            if (x == ground.minX() || x == ground.maxX() || z == ground.minZ() || z == ground.maxZ()) {
+                return Hall.SLAB;
+            }
+            boolean inlay = (ground.maxX() - x) % SEXTA_INLAY_SPACING == 2 && (z - ground.minZ()) % SEXTA_INLAY_SPACING == 2;
+            // The ring lights the corner by the court that the tower's foot, over three inlays, would leave dim.
+            return inlay || tower >= SEXTA_TOWER_RADIUS && tower < SEXTA_TOWER_RADIUS + 1 ? Hall.SKY : Hall.TILES;
+        }
+        if (tower < SEXTA_TOWER_RADIUS) {
+            return hallsCourse(y, SEXTA_TOWER_TOP_Y);
+        }
+        if (!hall.isInside(x, y, z)) {
+            return null;
+        }
+        if (x > hall.minX() && x < hall.maxX() && z > hall.minZ() && z < hall.maxZ()) {
+            return y >= hall.maxY() - 1 ? Hall.TILES : null;
+        }
+        boolean door = y < SEXTA_DOOR_TOP_Y
+                && (z == hall.minZ() && Math.abs(x - (hall.minX() + hall.maxX()) / 2) <= SEXTA_DOOR_HALF_WIDTH
+                || x == hall.maxX() && Math.abs(z - (hall.minZ() + hall.maxZ()) / 2) <= SEXTA_DOOR_HALF_WIDTH);
+        return door ? null : hallsCourse(y, hall.maxY() + 1);
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
@@ -340,7 +396,7 @@ public final class HuecoMundoPlan {
     }
 
     /** How far this block's centre lies from the dome's centre, the centre column's corner at the cavern's ceiling. */
-    private static double fromDomeCentre(int x, int y, int z) {
+    public static double fromDomeCentre(int x, int y, int z) {
         double dx = x + 0.5, dy = y + 0.5 - CAVERN_CEILING_Y, dz = z + 0.5;
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
