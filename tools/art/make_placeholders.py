@@ -159,8 +159,9 @@ ARRANCAR_WHITE = rgb(242, 242, 238)
 ARRANCAR_FOLD = rgb(214, 214, 208)
 ARRANCAR_BLACK = rgb(30, 30, 34)
 TATTOO_GLYPH = rgb(255, 255, 255)
-# An Arrancar NPC's pale skin.
+# An Arrancar NPC's pale skin, and Grimmjow's blue hair over it until his own look.
 ARRANCAR_SKIN = rgb(226, 214, 200)
+GRIMMJOW_HAIR = rgb(84, 156, 214)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2821,6 +2822,7 @@ TEXTURES = {
     "entity/arrancar_hole.png": arrancar_hole,
     "entity/arrancar_digits.png": arrancar_digits,
     "entity/arrancar.png": arrancar_npc,
+    "entity/grimmjow.png": recoloured(arrancar_npc, {HOLLOW_BLACK: GRIMMJOW_HAIR}, "grimmjow"),
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

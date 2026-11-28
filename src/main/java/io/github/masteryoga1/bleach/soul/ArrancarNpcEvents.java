@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -171,8 +172,8 @@ public final class ArrancarNpcEvents {
 
     /**
      * Whether Arrancar may come here by chance: the server has fewer alive than it allows, and none is within the
-     * spacing in this world (a pledged Fracción or a resident does not count). It looks through every entity, so it is
-     * asked only after the rare roll has passed.
+     * spacing in this world (a pledged Fracción, a resident or a named Espada does not count). It looks through every
+     * entity, so it is asked only after the rare roll has passed.
      */
     public static boolean mayArrive(ServerLevel level, Vec3 at) {
         if (aliveCount(level.getServer()) >= BleachConfig.get(BleachConfig.ARRANCAR_NPC_MAX_ALIVE)) {
@@ -183,9 +184,12 @@ public final class ArrancarNpcEvents {
         return level.getEntities(ANY_ARRANCAR, npc -> takesRoom(npc) && npc.distanceToSqr(at) < spacingSqr).isEmpty();
     }
 
-    /** Whether an NPC takes an arrival's room: alive, and neither a player's Fracción nor a resident of Las Noches. */
+    /**
+     * Whether an NPC takes an arrival's room: alive, and neither a player's Fracción, a resident of Las Noches nor a
+     * named Espada, who keeps his seat and comes for no soul.
+     */
     private static boolean takesRoom(ArrancarNpc npc) {
-        return npc.isAlive() && !npc.isPledged() && !npc.isResident();
+        return npc.isAlive() && !npc.isPledged() && !npc.isResident() && !(npc instanceof NamedEspada);
     }
 
     // ---- Death ----

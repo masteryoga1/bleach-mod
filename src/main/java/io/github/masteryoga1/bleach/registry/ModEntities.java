@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hexapodus;
@@ -317,6 +318,20 @@ public final class ModEntities {
                     .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .build(BleachMod.id("arrancar").toString()));
+
+    /**
+     * Grimmjow Jaegerjaquez, the Sexta Espada: a named Espada, an Arrancar NPC of a type of his own and an Arrancar's
+     * size. Never saved, and fire-proof as every boss is; summoned, never hatched.
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<Grimmjow>> GRIMMJOW =
+            ENTITY_TYPES.register("grimmjow", () -> EntityType.Builder
+                    .<Grimmjow>of(Grimmjow::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("grimmjow").toString()));
 
     // ---- Seireitei ----
 
@@ -646,6 +661,7 @@ public final class ModEntities {
         event.put(VASTO_LORDE.get(), VastoLorde.createAttributes().build());
         event.put(RUNUGANGA.get(), Runuganga.createAttributes().build());
         event.put(ARRANCAR.get(), ArrancarNpc.createAttributes().build());
+        event.put(GRIMMJOW.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
