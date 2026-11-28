@@ -5,7 +5,9 @@ import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -18,7 +20,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  *
  * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}), and his rank, no Número's and
  * no Privaron's, never kneels, leads or is recalled. He never lives in the halls, leaves only when killed, and takes
- * no arrival's room. Never saved, he goes with his chunk. A rule elsewhere that leaves him out by his class asks
+ * no arrival's room. His death counts as no Número's and drops nothing, and no Caja Negación holds him. Never saved,
+ * he goes with his chunk, and no portal takes him. A rule elsewhere that leaves him out by his class asks
  * {@code instanceof NamedEspada}, so one search finds them all.
  */
 public abstract class NamedEspada extends ArrancarNpc {
@@ -76,6 +79,17 @@ public abstract class NamedEspada extends ArrancarNpc {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         standAlone();
+    }
+
+    /** No boss leaves loot: nothing drops from him, not even the piece of uniform a Número's kill may drop. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+    }
+
+    /** No portal takes him, as none takes another boss: he stays in the world he was brought to. */
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return false;
     }
 
     /** His own name, on the server as on a client, where a plain NPC's on the server is its rank. */

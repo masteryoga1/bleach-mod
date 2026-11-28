@@ -161,7 +161,8 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
      * Closes a Caja on this creature and mounts it, by force: the cage stands where it stands, and the hold begins
      * at once ({@link #beginHold}). A {@code holdTicks} below 0 is worked out from the creature
      * ({@link #holdTicks(LivingEntity)}). Null, with nothing left, if it could not mount: a creature the cage may
-     * not hold ({@link Negacion#mayHold}), one in another world, or one carrying a rider of its own.
+     * not hold ({@link Negacion#mayHold}), one in another world, or one carrying a rider of its own. It asks none of
+     * the refusals: {@link #use} asks them first ({@link #refusal}), and so must any new caller, or a named Espada is held.
      */
     @Nullable
     public static CajaNegacion close(ServerLevel level, LivingEntity target, @Nullable Player user, int holdTicks) {
@@ -221,9 +222,9 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
      * Why this user may not shut this creature away now, or null when it may, the first that applies winning: the
      * user is no seated Espada (or the Caja is off); its cube is not ready (creative users need not wait); the
      * creature has no Hollow hole; it is too big (as for Negación, a Gillian or a giant player); it is busy (the user
-     * itself, held already, carrying a rider, in another world, or a creature the cage may not hold now); a player
-     * the PvP or team rules protect, or one in creative or spectator; and it sees the user coming, standing in its
-     * view, unless it is the user's own Fracción.
+     * itself, held already, carrying a rider, in another world, a named Espada, whom no cube shuts away mid-fight, or
+     * a creature the cage may not hold now); a player the PvP or team rules protect, or one in creative or spectator;
+     * and it sees the user coming, standing in its view, unless it is the user's own Fracción.
      */
     @Nullable
     public static Refusal refusal(Player user, LivingEntity target, long now) {
@@ -241,7 +242,7 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
             return Refusal.TOO_BIG;
         }
         if (target == user || target.level() != user.level() || Negacion.held(target) || target.isVehicle()
-                || !Negacion.mayHold(target)) {
+                || !Negacion.mayHold(target) || target instanceof NamedEspada) {
             return Refusal.BUSY;
         }
         if (target instanceof Player player && !mayShutAway(user, player)) {

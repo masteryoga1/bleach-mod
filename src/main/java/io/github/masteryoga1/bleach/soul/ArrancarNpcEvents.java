@@ -199,10 +199,12 @@ public final class ArrancarNpcEvents {
      * counts, as for a Hollow: the killer's reiryoku grows as for a slain Hollow of its reiatsu, its slain count
      * goes up, and it earns the experience the rank is worth. An Arrancar is never purified and leaves no soul
      * behind, whoever kills it, and a Quincy's arrow counts the same. A fake player's kill, such as a machine's,
-     * counts for nothing, and so does an Espada's kill of its own Fracción.
+     * counts for nothing, and so does an Espada's kill of its own Fracción. A named Espada's death counts for nothing
+     * here, whoever brings it about: his fall is his own.
      */
     public static void onSlain(ArrancarNpc npc, DamageSource source) {
-        if (!(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer || !SoulLogic.hasSoul(killer)) {
+        if (npc instanceof NamedEspada || !(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer
+                || !SoulLogic.hasSoul(killer)) {
             return;
         }
         if (npc.isPledged() && killer.getUUID().equals(npc.leaderId())) {
