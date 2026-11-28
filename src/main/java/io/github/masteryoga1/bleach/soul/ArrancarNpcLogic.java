@@ -12,8 +12,8 @@ import net.minecraft.world.entity.player.Player;
  * come with a Privaron Espada, when a beaten one is recalled, and their Cero and Bala. The numbers come from
  * {@code [arrancar.npc]} and its two kinds, read each time, so a changed config reaches them at once.
  *
- * <p>No NPC is ever seated: the Espada's seats belong to the server's roster of Arrancar players, and an NPC given
- * a seat holds the Privaron number of it instead ({@link #unseated}).
+ * <p>No NPC is seated but a named Espada, who holds his own: the Espada's seats belong to the server's roster of
+ * Arrancar players, and any other NPC given a seat holds the Privaron number of it instead ({@link #unseated}).
  */
 public final class ArrancarNpcLogic {
     private ArrancarNpcLogic() {
@@ -21,9 +21,13 @@ public final class ArrancarNpcLogic {
 
     // ---- Rank and soul ----
 
-    /** The numbers of this kind: a Privaron Espada's own section, else a Número's (which also stands for none). */
+    /**
+     * The numbers of this kind: a Privaron Espada's own section, which a named Espada's seat shares (his health set
+     * apart), else a Número's (which also stands for none).
+     */
     public static BleachConfig.ArrancarNpcKind numbers(ArrancarRank.Kind kind) {
-        return kind == ArrancarRank.Kind.PRIVARON ? BleachConfig.ARRANCAR_NPC_PRIVARON : BleachConfig.ARRANCAR_NPC_NUMERO;
+        return kind == ArrancarRank.Kind.PRIVARON || kind == ArrancarRank.Kind.ESPADA ? BleachConfig.ARRANCAR_NPC_PRIVARON
+                : BleachConfig.ARRANCAR_NPC_NUMERO;
     }
 
     /** A Número of 11 to 99, at random. */

@@ -132,7 +132,7 @@ public final class RegistrationTests {
     public static void hollowsAndPlusesAreRegistered(GameTestHelper helper) {
         for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus",
                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
-                "vasto_lorde")) {
+                "vasto_lorde", "grimmjow")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
         }
         for (String name : List.of("spider_hollow_spawn_egg", "hexapodus_spawn_egg", "hound_hollow_spawn_egg",
@@ -162,6 +162,11 @@ public final class RegistrationTests {
         EntityType<?> vasto = ModEntities.VASTO_LORDE.get();
         helper.assertTrue(vasto.is(SoulLogic.SPIRITS) && vasto.is(BleachTags.HOLLOWS) && !vasto.canSerialize()
                 && vasto.canSummon(), "bleach:vasto_lorde is no spirit or Hollow, is saved, or cannot be summoned");
+        EntityType<?> grimmjow = ModEntities.GRIMMJOW.get();
+        helper.assertTrue(grimmjow.is(SoulLogic.SPIRITS) && grimmjow.is(BleachTags.HOLLOWS) && !grimmjow.canSerialize()
+                && grimmjow.canSummon(), "bleach:grimmjow is no spirit or Hollow, is saved, or cannot be summoned");
+        helper.assertTrue(grimmjow.fireImmune() && !BuiltInRegistries.ITEM.containsKey(BleachMod.id("grimmjow_spawn_egg")),
+                "bleach:grimmjow burns, or hatches from an egg");
         EntityType<?> lure = ModEntities.GRAND_FISHER_LURE.get();
         helper.assertTrue(lure.is(SoulLogic.SPIRITS) && !lure.is(BleachTags.HOLLOWS) && !lure.canSerialize()
                 && !lure.canSummon(), "bleach:grand_fisher_lure is no spirit, is a Hollow, or is saved or summoned");

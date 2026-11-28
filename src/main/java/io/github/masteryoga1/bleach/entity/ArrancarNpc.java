@@ -113,7 +113,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * nothing of its own: it fights what strikes it, what strikes its Espada and what its Espada strikes, never what its
  * Espada may not harm ({@link #mayHarmForEspada}), and holds its post while its Espada is away.
  *
- * <p>Its rank is its own and never the roster's: no NPC holds an Espada seat ({@link ArrancarNpcLogic#unseated}).
+ * <p>Its rank is its own and never the roster's: no NPC holds an Espada seat ({@link ArrancarNpcLogic#unseated}) but
+ * a named Espada ({@link NamedEspada}), whose class holds his own through the hooks it overrides ({@link #heldRank}).
  */
 public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEntity {
     /** {@link #leaveAt} for one that stays until killed (a spawn egg, a summons): no timed leave and no idle leave. */
@@ -238,17 +239,15 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     // ---- Rank and set-up ----
 
     /**
-     * Makes it what it is, once in its life (callers check {@link #isSetUp}): its rank (none rolls a Número, and a
-     * seat becomes that seat's Privaron number), the form it rose from and its reiryoku, rolled in its kind's band,
+     * Makes it what it is, once in its life (callers check {@link #isSetUp}): its rank (none rolls a Número, held as
+     * {@link #heldRank} holds it), the form it rose from and its reiryoku ({@link #rollOrigin}, {@link #rollMaxReiryoku}),
      * an Arrancar's soul, its kind's body at full health, its clothes and blade, the wait for its first Cero, and
      * when it leaves ({@link #NEVER}, {@link #UNTIMED} or a game time). Server side.
      */
     public void setUp(ArrancarRank rank, RandomSource random, long leaveAt) {
-        this.rank = ArrancarNpcLogic.unseated(rank.kind() == ArrancarRank.Kind.NONE
-                ? ArrancarNpcLogic.rollNumero(random) : rank);
-        ArrancarRank.Kind kind = this.rank.kind();
-        HollowTier origin = ArrancarNpcLogic.rollOrigin(kind, random.nextDouble());
-        float reiryoku = ArrancarNpcLogic.rollMaxReiryoku(kind, random.nextDouble());
+        this.rank = heldRank(rank.kind() == ArrancarRank.Kind.NONE ? ArrancarNpcLogic.rollNumero(random) : rank);
+        HollowTier origin = rollOrigin(random);
+        float reiryoku = rollMaxReiryoku(random);
         SoulData soul = getData(SoulAttachments.SOUL);
         SoulLogic.initialize(soul);
         SoulLogic.changeState(soul, SoulState.ARRANCAR);
@@ -265,17 +264,37 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         this.leaveAt = leaveAt;
     }
 
+    /** The rank it holds for one it is given or loads: an Espada seat becomes that seat's Privaron number. */
+    protected ArrancarRank heldRank(ArrancarRank given) {
+        return ArrancarNpcLogic.unseated(given);
+    }
+
+    /** The form it rose from, rolled in its kind's band. */
+    protected HollowTier rollOrigin(RandomSource random) {
+        return ArrancarNpcLogic.rollOrigin(kind(), random.nextDouble());
+    }
+
+    /** Its maximum reiryoku, rolled in its kind's band and below the Espada's line. */
+    protected float rollMaxReiryoku(RandomSource random) {
+        return ArrancarNpcLogic.rollMaxReiryoku(kind(), random.nextDouble());
+    }
+
+    /** Its base health: its kind's, from the config. */
+    protected double baseHealth() {
+        return BleachConfig.get(ArrancarNpcLogic.numbers(kind()).health());
+    }
+
     /** Whether it has been set up: it has its soul. */
     public boolean isSetUp() {
         return SoulLogic.hasSoul(this);
     }
 
-    /** Its rank: a Número or a Privaron Espada once set up, never an Espada seat. */
+    /** Its rank: a Número or a Privaron Espada once set up, and an Espada seat only for a named Espada. */
     public ArrancarRank rank() {
         return rank;
     }
 
-    /** NUMERO or PRIVARON once set up. */
+    /** NUMERO or PRIVARON once set up, and ESPADA for a named Espada. */
     public ArrancarRank.Kind kind() {
         return rank.kind();
     }
@@ -305,7 +324,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
      */
     private void applyRankStats() {
         BleachConfig.ArrancarNpcKind numbers = ArrancarNpcLogic.numbers(rank.kind());
-        setBase(Attributes.MAX_HEALTH, BleachConfig.get(numbers.health()));
+        setBase(Attributes.MAX_HEALTH, baseHealth());
         setBase(Attributes.ARMOR, BleachConfig.get(numbers.armor()));
         setBase(Attributes.MOVEMENT_SPEED, BleachConfig.get(numbers.speed()));
         setBase(Attributes.KNOCKBACK_RESISTANCE, BleachConfig.get(numbers.knockbackResistance()));
@@ -666,6 +685,18 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         if (level() instanceof ServerLevel server) {
             keepHome(server);
         }
+    }
+
+    /**
+     * Frees it of every tie a Número may have: no leader, no pledge, no residence and no time to leave ({@link #NEVER}).
+     * For a type that keeps none ({@link NamedEspada}), after a load.
+     */
+    protected final void standAlone() {
+        setLeader(null);
+        pledged = false;
+        pledgedAt = 0L;
+        resident = false;
+        leaveAt = NEVER;
     }
 
     /** Whether it hunts this creature of its own will: a pledged Fracción nothing, a resident never an Arrancar. */
@@ -1401,7 +1432,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /**
      * Every key is read leniently: a missing or bad rank reads as none (and is repaired on the first tick), an Espada
-     * seat as that seat's Privaron number, a missing time as {@link #NEVER}, a missing pledge or residence as none (so
+     * seat as {@link #heldRank} holds it, a missing time as {@link #NEVER}, a missing pledge or residence as none (so
      * an NPC from before them loads as it was), and a resident to stay ({@link #makeResident}). The config's body is
      * applied again on the first tick. A kneel and an armed dismiss are never saved.
      */
@@ -1411,7 +1442,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         ArrancarRank parsed = tag.contains("Rank")
                 ? ArrancarRank.CODEC.parse(NbtOps.INSTANCE, tag.get("Rank")).result().orElse(ArrancarRank.NONE)
                 : ArrancarRank.NONE;
-        rank = ArrancarNpcLogic.unseated(parsed);
+        rank = heldRank(parsed);
         leaderId = tag.hasUUID("Leader") ? tag.getUUID("Leader") : null;
         pledged = tag.getBoolean("Pledged");
         pledgedAt = pledged && tag.contains("PledgedAt", Tag.TAG_ANY_NUMERIC) ? tag.getLong("PledgedAt") : 0L;
