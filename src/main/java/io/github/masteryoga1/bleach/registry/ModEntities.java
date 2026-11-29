@@ -29,6 +29,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
+import io.github.masteryoga1.bleach.entity.PanteraDart;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -519,6 +520,21 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(10)
                     .build(BleachMod.id("getsuga_tensho").toString()));
+
+    /**
+     * A dart of Grimmjow's Garra de la Pantera, one of his forearm blades shot at a foe. It flies under a second and is
+     * never saved; clients move it themselves between the server's position updates.
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<PanteraDart>> PANTERA_DART =
+            ENTITY_TYPES.register("pantera_dart", () -> EntityType.Builder
+                    .<PanteraDart>of(PanteraDart::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build(BleachMod.id("pantera_dart").toString()));
 
     /** Zabimaru's blade lashing out to a far blow and back. It is only for show, lasts a few ticks and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<ZabimaruLash>> ZABIMARU_LASH =
