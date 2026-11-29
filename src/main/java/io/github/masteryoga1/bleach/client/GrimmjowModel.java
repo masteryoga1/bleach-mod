@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import java.util.EnumSet;
 import java.util.List;
@@ -32,14 +33,16 @@ final class GrimmjowModel extends NamedEspadaRenderer.LookModel {
 
     /** The parts he wears only released: the tail's tip goes with the tail. */
     private final List<ModelPart> released;
-    private final ModelPart tail, tailTip;
+    private final ModelPart tail, tailTip, rightBlade, leftBlade;
 
     GrimmjowModel(ModelPart root) {
         super(root);
         tail = body.getChild(TAIL);
         tailTip = tail.getChild(TAIL_TIP);
+        rightBlade = rightArm.getChild(BLADE);
+        leftBlade = leftArm.getChild(BLADE);
         released = List.of(head.getChild(EARS), head.getChild(MARKS), head.getChild(MANE), body.getChild(FALL), tail,
-                rightArm.getChild(CLAWS), leftArm.getChild(CLAWS), rightArm.getChild(BLADE), leftArm.getChild(BLADE),
+                rightArm.getChild(CLAWS), leftArm.getChild(CLAWS), rightBlade, leftBlade,
                 rightLeg.getChild(TOES), leftLeg.getChild(TOES));
     }
 
@@ -92,8 +95,8 @@ final class GrimmjowModel extends NamedEspadaRenderer.LookModel {
 
     /**
      * Anything worn on his head (a helmet or a skull given by command) sits where his jaw is, as on an NPC, and hides
-     * all his head's parts. His release's show only while he is released, set afresh for each body; his tail sways by
-     * time alone, a placeholder.
+     * all his head's parts. His release's show only while he is released, set afresh for each body, his forearm blades
+     * not while they are gone as darts; his tail sways by time alone, a placeholder.
      */
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
@@ -101,6 +104,9 @@ final class GrimmjowModel extends NamedEspadaRenderer.LookModel {
         boolean pantera = npc.isReleased();
         for (ModelPart part : released) {
             part.visible = pantera;
+        }
+        if (npc instanceof Grimmjow grimmjow && grimmjow.bladesGone()) {
+            rightBlade.visible = leftBlade.visible = false;
         }
         tail.yRot = Mth.sin(ageInTicks * TAIL_PACE) * TAIL_SWAY;
         tailTip.yRot = Mth.sin(ageInTicks * TAIL_PACE - TIP_LAG) * TIP_SWAY;

@@ -57,15 +57,10 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
     public void render(ArrancarNpc npc, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int packedLight) {
         PlayerModel<ArrancarNpc> model = getModel();
-        HumanoidModel.ArmPose main = npc.getMainHandItem().isEmpty() || !showsHeld(npc)
-                ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
-        if (npc.getMainArm() == HumanoidArm.RIGHT) {
-            model.rightArmPose = main;
-            model.leftArmPose = HumanoidModel.ArmPose.EMPTY;
-        } else {
-            model.rightArmPose = HumanoidModel.ArmPose.EMPTY;
-            model.leftArmPose = main;
-        }
+        HumanoidModel.ArmPose main = armPose(npc, true), other = armPose(npc, false);
+        boolean right = npc.getMainArm() == HumanoidArm.RIGHT;
+        model.rightArmPose = right ? main : other;
+        model.leftArmPose = right ? other : main;
         model.crouching = npc.isCrouching();
         super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
@@ -73,6 +68,12 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
     /** Whether what this NPC holds is drawn, and its arm posed to hold it: always, unless a renderer says otherwise. */
     protected boolean showsHeld(ArrancarNpc npc) {
         return true;
+    }
+
+    /** How its main arm or its other is posed: the main holding what is drawn held ({@link #showsHeld}), else empty. */
+    protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
+        return main && !npc.getMainHandItem().isEmpty() && showsHeld(npc) ? HumanoidModel.ArmPose.ITEM
+                : HumanoidModel.ArmPose.EMPTY;
     }
 
     /** A kneeling Número is drawn lower by as much as a sneaking player is, so its feet stay on the ground as it stoops. */

@@ -761,6 +761,16 @@
       }
     ]
   },
+  "entity.grimmjow.garra": {
+    "subtitle": "subtitles.bleach.entity.grimmjow.garra",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
   "entity.runuganga.pit": {
     "subtitle": "subtitles.bleach.entity.runuganga.pit",
     "sounds": [

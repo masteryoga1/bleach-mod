@@ -26,7 +26,6 @@ import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NpcAction;
-import io.github.masteryoga1.bleach.entity.PanteraDart;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -2086,13 +2085,12 @@ public final class ClientSmokeTest {
             }
             case GRIMMJOW_AT + 40 -> shot(minecraft, "grimmjow");
             case GRIMMJOW_AT + 41 -> command(minecraft, "tp @s ~ ~ ~-8 0 0");
-            // Released, he looses south, away from the soul now behind him, on the server.
+            // Released, he looses his Garra de la Pantera south, away from the soul now behind him, on the server.
             case GRIMMJOW_AT + 42 -> {
                 grimmjowDartsBefore = PanteraDartRenderer.drawnFrames();
-                onServer(minecraft, grimmjowFacing, body -> PanteraDart.launch(body.level(), body,
-                        body.position().add(0.0, 1.0, 0.0), new Vec3(0.0, 0.0, 1.0), 0.0F));
+                onServer(minecraft, grimmjowFacing, body -> body.garra(body.position().add(0.0, 1.0, 12.0)));
             }
-            // His dart in flight, a few blocks past him, before its 15 ticks are up.
+            // His darts in flight, a few blocks past him, before their 15 ticks are up, and his blades gone.
             case GRIMMJOW_AT + 47 -> shot(minecraft, "grimmjow_arts");
             case GRIMMJOW_AT + 60 -> shot(minecraft, "grimmjow_behind");
             case GRIMMJOW_AT + 62 -> command(minecraft, "kill @e[type=bleach:grimmjow,distance=..24]");
@@ -3219,7 +3217,8 @@ public final class ClientSmokeTest {
      * 6's spot) and as the server sends it (his 6, his jacket and hakama, Pantera in its own model), sealed, and each
      * is drawn sealed in his look's own layer; the one facing the soul is looked at for their shot, as the two stand
      * equally near, and released on the server, as no command can. Then his client copy is released, and he alone is
-     * drawn so. A dart of his Garra de la Pantera loosed on the server is drawn. Killed by command, they are gone.
+     * drawn so. Told on the server to loose his Garra de la Pantera, a dart is drawn and his look shows his release but
+     * his two blades. Killed by command, they are gone.
      */
     private static void checkGrimmjow(Minecraft minecraft) {
         if (expectWithin(minecraft, GRIMMJOW_AT + 2, GRIMMJOW_AT + 35, () -> grimmjowsSeen(minecraft).size() == 2,
@@ -3243,7 +3242,7 @@ public final class ClientSmokeTest {
         expectWithin(minecraft, GRIMMJOW_AT + 4, GRIMMJOW_AT + 39, ClientSmokeTest::grimmjowsDrawnInForms,
                 "the released Grimmjow was not drawn with his 11 parts shown and Pantera not, or the other not sealed");
         expectWithin(minecraft, GRIMMJOW_AT + 43, GRIMMJOW_AT + 58, ClientSmokeTest::grimmjowLoosed,
-                "no dart of his Garra de la Pantera was drawn");
+                "no dart of his Garra de la Pantera was drawn, or his look still showed his forearm blades");
         expectWithin(minecraft, GRIMMJOW_AT + 64, GRIMMJOW_AT + 100,
                 () -> nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) == null,
                 "a Grimmjow killed by command still lives");
@@ -3278,9 +3277,9 @@ public final class ClientSmokeTest {
                 && NamedEspadaRenderer.shownIn(grimmjowAway) == 0;
     }
 
-    /** Whether a dart was drawn since he was made to loose. */
+    /** Whether a dart was drawn since he was made to loose, and his look last showed 9 parts, his blades gone. */
     private static boolean grimmjowLoosed() {
-        return PanteraDartRenderer.drawnFrames() > grimmjowDartsBefore;
+        return PanteraDartRenderer.drawnFrames() > grimmjowDartsBefore && NamedEspadaRenderer.shownIn(grimmjowFacing) == 9;
     }
 
     /**
