@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.world.AcademySite;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.GateHouses;
 import io.github.masteryoga1.bleach.world.GateState;
 import io.github.masteryoga1.bleach.world.HillWorks;
@@ -119,6 +120,8 @@ public final class ShinigamiEvents {
         bus.addListener(LasNoches::onEntityJoin);
         // Números who live in its halls, one at a time, out of sight.
         bus.addListener(LasNochesResidents::onServerTick);
+        // The Espada kept at their posts in its palaces, once a second.
+        bus.addListener(EspadaKeeper::onServerTick);
         // The houses' great gates, laid once each house stands, and moved a row at a time.
         bus.addListener(GateState::onServerTick);
         // The last change to a blow on a gatekeeper: none takes him below a tenth of his health.

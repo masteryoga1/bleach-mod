@@ -1649,6 +1649,8 @@
   "commands.bleach.boss.summon.success_alone": "%s is coming",
   "commands.bleach.boss.summon.no_player": "%s comes for a player: name one",
   "commands.bleach.boss.summon.no_ground": "There is no open ground near %s for %s to land on",
+  "commands.bleach.boss.summon.unloaded": "%s stands only at the post kept in Las Noches, which is not loaded now",
+  "commands.bleach.boss.summon.at_post": "%s stands at the post kept in Las Noches",
   "commands.bleach.garganta.success": "Opened a Garganta near %s player(s)",
   "commands.bleach.garganta.failed": "There is no room for a Garganta near %s",
   "commands.bleach.garganta.peaceful": "Hollows cannot come on Peaceful",

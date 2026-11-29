@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -13,7 +14,10 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -21,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -58,6 +63,10 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * with nothing to fight, lands his Sonído only on it, and takes no soul's own blow struck from beyond it, though a
  * creature's lands. Only souls on it see his bar, and there his Cero breaks no block. Elsewhere, where an operator may
  * set him down, he hunts and fights as any Arrancar NPC.
+ *
+ * <p>The body kept at his post ({@link EspadaKeeper}) is the one with the id the ledger keeps for him: its fall marks
+ * him away his days, beaten by the souls it credits, and out of Hueco Mundo it is gone within a second, as his post is
+ * there. A body made by {@code /summon} has an id of its own, and its fall marks nothing.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below: the blow that leaves him there is his fall. */
@@ -231,10 +240,15 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * Server side, with no AI too. Beaten, a Negación holds him from his next tick, and once it lets him go, or if none
-     * could, he goes in a puff of ink, no death. Whole, he forgets who struck him, once a second.
+     * could, he goes in a puff of ink, no death. Whole, he forgets who struck him, once a second. The body kept at his
+     * post is gone within a second anywhere but Hueco Mundo.
      */
     @Override
     public void tick() {
+        if (tickCount % 20 == 0 && level() instanceof ServerLevel && !atHome() && EspadaKeeper.keeping(this) != null) {
+            discard();
+            return;
+        }
         if (beaten && level() instanceof ServerLevel server && !isRemoved() && !Negacion.held(this)) {
             if (lifted || Negacion.lift(server, this) == null) {
                 SpiritSenses.particles(server, ParticleTypes.SQUID_INK, getX(), getY() + getBbHeight() * 0.5, getZ(), INK,
@@ -272,9 +286,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * His fall, once. Each soul noted, on the server now (a respawned one too), alive, with a soul and by survival's
      * rules, grows as for slaying an Arrancar of his reiatsu, gains a Privaron Espada's experience and earns his
      * advancement, named by his type's id, once however many blows it struck. Then he fights no more and his bar goes.
+     * The body kept at his post marks him away in the ledger, beaten by the souls credited, as a lift is no death for
+     * the ledger to see.
      */
     private void fall(ServerLevel server) {
         beaten = true;
+        List<UUID> credited = new ArrayList<>();
         for (UUID id : strikers) {
             ServerPlayer player = server.getServer().getPlayerList().getPlayer(id);
             if (player != null && player.isAlive() && HollowPlayerLogic.survivalRules(player) && SoulLogic.hasSoul(player)) {
@@ -282,7 +299,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
                 SoulLogic.grow(data, HollowLogic.killGrowth(soul().maxReiryoku(), data.maxReiryoku(), false));
                 player.giveExperiencePoints(BleachConfig.get(ArrancarNpcLogic.numbers(kind()).xp()));
                 Milestones.grant(player, EntityType.getKey(getType()).getPath());
+                credited.add(id);
             }
+        }
+        EspadaKeeper keeper = EspadaKeeper.keeping(this);
+        if (keeper != null) {
+            MinecraftServer host = server.getServer();
+            BossLedger.get(host).markAway(keeper.id(), BossLedger.now(host), keeper.returnDays(), credited);
         }
         strikers.clear();
         setTarget(null);

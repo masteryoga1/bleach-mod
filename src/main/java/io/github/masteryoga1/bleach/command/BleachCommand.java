@@ -715,9 +715,7 @@ public final class BleachCommand {
             source.sendFailure(refused);
             return 0;
         }
-        source.sendSuccess(() -> near != null
-                ? Component.translatable("commands.bleach.boss.summon.success", boss.name(), near.getDisplayName())
-                : Component.translatable("commands.bleach.boss.summon.success_alone", boss.name()), true);
+        source.sendSuccess(() -> boss.summoned(near), true);
         return 1;
     }
 

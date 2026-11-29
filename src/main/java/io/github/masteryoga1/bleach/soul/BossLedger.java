@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -58,6 +59,7 @@ public final class BossLedger extends SavedData {
         add(ShriekerComing.BOSS);
         add(GrandFisherComing.BOSS);
         add(RunugangaComing.BOSS);
+        add(EspadaKeeper.GRIMMJOW);
     }
 
     // In the order the bosses were first noted, which is the order they are saved in.
