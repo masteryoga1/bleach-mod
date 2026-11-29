@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -13,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.Bala;
 import io.github.masteryoga1.bleach.soul.EspadaLedger;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
+import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -384,17 +386,50 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
                 && getItemBySlot(EquipmentSlot.LEGS).isEmpty() && getItemBySlot(EquipmentSlot.FEET).isEmpty()) {
             setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.ARRANCAR_ZORI.get()));
             setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.ARRANCAR_HAKAMA.get()));
-            if (random.nextDouble() >= BleachConfig.get(BleachConfig.ARRANCAR_NPC_BARE_CHESTED_SHARE)) {
+            if (wearsJacket(random)) {
                 setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.ARRANCAR_JACKET.get()));
             }
         }
         if (getMainHandItem().isEmpty()) {
-            setItemSlot(EquipmentSlot.MAINHAND, ArrancarEvents.npcBlade(this, origin));
+            setItemSlot(EquipmentSlot.MAINHAND, sealedBlade(origin));
         }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setDropChance(slot, 0.0F);
         }
         dressed = true;
+    }
+
+    /** Whether it puts the jacket on as it dresses: unless it rolls {@code bare_chested_share}. */
+    protected boolean wearsJacket(RandomSource random) {
+        return random.nextDouble() >= BleachConfig.get(BleachConfig.ARRANCAR_NPC_BARE_CHESTED_SHARE);
+    }
+
+    /** The sealed blade it is given as it dresses: one its UUID names and colours ({@link ArrancarEvents#npcBlade}). */
+    protected ItemStack sealedBlade(HollowTier origin) {
+        return ArrancarEvents.npcBlade(this, origin);
+    }
+
+    // ---- Its look, both sides ----
+
+    /**
+     * Where its hole goes through it, 0 the throat, 1 the chest, 2 the belly: where its UUID puts it, as a player's is
+     * put ({@link ArrancarLogic#holePlace}), so every viewer sees the same.
+     */
+    public int holePlace() {
+        return ArrancarLogic.holePlace(getUUID());
+    }
+
+    /** Where its number is tattooed, if it has one: where its UUID puts it, clear of its hole ({@link ArrancarRank}). */
+    public ArrancarRank.Spot tattooSpot() {
+        return ArrancarRank.tattooSpot(getUUID());
+    }
+
+    /**
+     * The shape its mask's remnant keeps, of the four a Hollow player's mask takes, by its UUID
+     * ({@link HollowPlayerLogic#maskVariant}); below 0 for none of them, which the NPC's renderer leaves undrawn.
+     */
+    public int remnantShape() {
+        return HollowPlayerLogic.maskVariant(getUUID());
     }
 
     // ---- Fracción ----

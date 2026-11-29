@@ -30,6 +30,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.joml.Vector3f;
 
@@ -462,10 +463,22 @@ public final class ArrancarEvents {
      */
     public static ItemStack npcBlade(Entity owner, HollowTier origin) {
         ArrancarLogic.Blade kind = ArrancarLogic.blade(owner.getUUID());
+        return npcBlade(owner, origin, kind.getSerializedName(), kind.colour(), 0);
+    }
+
+    /**
+     * A sealed blade bound to the creature as {@link #npcBlade(Entity, HollowTier)}'s is, of this name
+     * ({@code arrancar_blade.bleach.<name>}) and colour, drawn in this item model (0 the Arrancar blade's own): a named
+     * Espada's, which no UUID rolls.
+     */
+    public static ItemStack npcBlade(Entity owner, HollowTier origin, String name, int colour, int model) {
         ItemStack stack = new ItemStack(ModItems.ARRANCAR_BLADE.get());
         stack.set(ModComponents.ZANPAKUTO_BLADE.get(), new ZanpakutoBlade(Optional.of(owner.getUUID()),
-                owner.getName().getString(), Optional.empty(), ZanpakutoStage.SEALED, false, kind.colour()));
-        stack.set(DataComponents.ITEM_NAME, kind.displayName());
+                owner.getName().getString(), Optional.empty(), ZanpakutoStage.SEALED, false, colour));
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("arrancar_blade.bleach." + name).withColor(colour));
+        if (model > 0) {
+            stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model));
+        }
         refreshBlade(stack, origin);
         return stack;
     }

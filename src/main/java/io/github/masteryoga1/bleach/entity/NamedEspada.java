@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BossLedger;
@@ -20,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,11 +33,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -67,6 +75,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * <p>The body kept at his post ({@link EspadaKeeper}) is the one with the id the ledger keeps for him: its fall marks
  * him away his days, beaten by the souls it credits, and out of Hueco Mundo it is gone within a second, as his post is
  * there. A body made by {@code /summon} has an id of its own, and its fall marks nothing.
+ *
+ * <p>His look is his row's ({@link Look}): his hole, his number's spot, the cut of his uniform, worn whole, and his own
+ * sealed blade, in his right hand, the same whatever his UUID, so every client draws them from his class alone.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below: the blow that leaves him there is his fall. */
@@ -76,9 +87,17 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** What a soul is told whose blow, struck from beyond his ground, lands nothing. */
     public static final String FAR = "message.bleach.named_espada.far";
 
-    /** What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour and ground. */
+    /** What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour, ground and look. */
     public record Row(int seat, HollowTier origin, float maxReiryoku, ModConfigSpec.DoubleValue health,
-                      BossEvent.BossBarColor colour, EspadaGround ground) {
+                      BossEvent.BossBarColor colour, EspadaGround ground, Look look) {
+    }
+
+    /**
+     * How he looks: his hole's place (as {@link ArrancarNpc#holePlace} counts it), his number's spot, his uniform's own
+     * armour textures, and his sealed blade's name ({@code arrancar_blade.bleach.<blade>}), colour and item model.
+     */
+    public record Look(int hole, ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform, String blade, int bladeColour,
+                       int bladeModel) {
     }
 
     /** His bar, as full as his health above his floor. */
@@ -159,6 +178,46 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     @Override
     protected Component getTypeName() {
         return getType().getDescription();
+    }
+
+    // ---- His look ----
+
+    /** His look, a constant of his class. Both sides. */
+    public Look look() {
+        return row().look();
+    }
+
+    @Override
+    public int holePlace() {
+        return look().hole();
+    }
+
+    /** His number's own spot, even one an NPC's hole there would forbid, as Grimmjow's 6 by his belly's hole. */
+    @Override
+    public ArrancarRank.Spot tattooSpot() {
+        return look().tattoo();
+    }
+
+    /** He always wears his jacket, whatever the share of the bare-chested. */
+    @Override
+    protected boolean wearsJacket(RandomSource random) {
+        return true;
+    }
+
+    @Override
+    protected ItemStack sealedBlade(HollowTier origin) {
+        Look look = look();
+        return ArrancarEvents.npcBlade(this, origin, look.blade(), look.bladeColour(), look.bladeModel());
+    }
+
+    /** Right-handed, however a spawn rolls, so his blade and his free hand are where his look puts them. */
+    @Override
+    @Nullable
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
+                                        @Nullable SpawnGroupData groupData) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, groupData);
+        setLeftHanded(false);
+        return data;
     }
 
     // ---- His fall ----

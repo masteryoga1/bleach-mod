@@ -423,7 +423,9 @@ public final class ShinigamiLogic {
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (sheathable(stack)) {
-                CustomModelData model = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+                // A named Espada's blade is drawn in a model of its own in hand, but worn as any Arrancar's.
+                CustomModelData model = stack.is(ModItems.ARRANCAR_BLADE.get()) ? null
+                        : stack.get(DataComponents.CUSTOM_MODEL_DATA);
                 return model == null ? 0 : Math.max(0, model.value());
             }
         }

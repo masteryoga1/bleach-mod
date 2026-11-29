@@ -159,9 +159,11 @@ ARRANCAR_WHITE = rgb(242, 242, 238)
 ARRANCAR_FOLD = rgb(214, 214, 208)
 ARRANCAR_BLACK = rgb(30, 30, 34)
 TATTOO_GLYPH = rgb(255, 255, 255)
-# An Arrancar NPC's pale skin, and Grimmjow's blue hair over it until his own look.
+# An Arrancar NPC's pale skin, and Grimmjow's blue hair over it; Pantera's deep blue wrap and grey guard.
 ARRANCAR_SKIN = rgb(226, 214, 200)
 GRIMMJOW_HAIR = rgb(84, 156, 214)
+PANTERA_WRAP = rgb(46, 92, 150)
+PANTERA_GUARD = rgb(160, 166, 176)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -1598,6 +1600,27 @@ def arrancar_uniform_layer_2():
     return c
 
 
+def grimmjow_uniform_layer_1():
+    """Grimmjow's jacket: the uniform's, with no sash, open down the whole front between black edges, and cut short at
+    the back, so his belly's hole and the 6 low on his back show."""
+    c = arrancar_uniform_layer_1()
+    c.rect(16, 28, 40, 30, ARRANCAR_WHITE)    # no sash
+    c.rect(21, 20, 27, 32, CLEAR)             # open at the front
+    c.rect(20, 20, 21, 32, ARRANCAR_BLACK)
+    c.rect(27, 20, 28, 32, ARRANCAR_BLACK)
+    c.rect(32, 29, 40, 32, CLEAR)             # short at the back
+    return c
+
+
+def grimmjow_uniform_layer_2():
+    """Grimmjow's hakama: the uniform's legs, with none of it on the body, so his open jacket shows his belly, and the
+    black sash round the top of the legs."""
+    c = arrancar_uniform_layer_2()
+    c.rect(16, 16, 40, 32, CLEAR)
+    c.rect(0, 20, 16, 22, ARRANCAR_BLACK)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -2707,6 +2730,7 @@ def division_banner(name):
 
 TEXTURES = {
     "item/asauchi.png": asauchi,
+    "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -2790,6 +2814,8 @@ TEXTURES = {
     "item/arrancar_zori.png": arrancar_zori_icon,
     "models/armor/arrancar_uniform_layer_1.png": arrancar_uniform_layer_1,
     "models/armor/arrancar_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/grimmjow_uniform_layer_1.png": grimmjow_uniform_layer_1,
+    "models/armor/grimmjow_uniform_layer_2.png": grimmjow_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,

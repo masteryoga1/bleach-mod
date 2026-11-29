@@ -2,5 +2,8 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "bleach:item/asauchi"
-  }
+  },
+  "overrides": [
+    {"predicate": {"custom_model_data": 1}, "model": "bleach:item/pantera"}
+  ]
 }
