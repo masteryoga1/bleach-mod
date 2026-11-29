@@ -179,6 +179,30 @@ public final class ArrancarNpcLogic {
                 breaksBlocks);
     }
 
+    /**
+     * A named Espada's Gran Rey Cero: the beam of {@code [arrancar.gran_rey_cero]}, its reach, width, blast, blocks and
+     * knockback, dealing its {@code damage_multiplier} times his kind's Cero (no more than its {@code max_damage}) times
+     * {@code [arrancar.npc] damage_multiplier}, gathered as long as a soul of his origin gathers one
+     * ({@link GranReyCero#chargeTicks}), in this colour, its aim locked for {@code [bosses.espada]
+     * gran_rey_cero_aim_lock_ticks}, and blasting blocks only where {@code mayBreak}, its own {@code breaks_blocks} and
+     * {@code [arrancar.npc] cero_breaks_blocks} allow ({@code [menos] cero_breaks_blocks} is asked as it bursts).
+     */
+    public static CeroBeam.Spec granReyCeroSpec(SoulData soul, ArrancarRank.Kind kind, int colour, boolean mayBreak) {
+        double grand = Math.min(BleachConfig.get(BleachConfig.GRAN_REY_CERO_MAX_DAMAGE),
+                BleachConfig.get(BleachConfig.GRAN_REY_CERO_DAMAGE_MULTIPLIER)
+                        * BleachConfig.get(numbers(kind).ceroDamage()));
+        boolean breaksBlocks = mayBreak && BleachConfig.get(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS)
+                && BleachConfig.get(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS);
+        return new CeroBeam.Spec((float) (grand * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER)),
+                BleachConfig.get(BleachConfig.GRAN_REY_CERO_RANGE),
+                (float) BleachConfig.get(BleachConfig.GRAN_REY_CERO_RADIUS),
+                (float) BleachConfig.get(BleachConfig.GRAN_REY_CERO_BLAST_RADIUS),
+                (float) BleachConfig.get(BleachConfig.CERO_BLAST_SHARE),
+                BleachConfig.get(BleachConfig.GRAN_REY_CERO_MAX_BLOCKS),
+                (float) BleachConfig.get(BleachConfig.GRAN_REY_CERO_KNOCKBACK), colour, GranReyCero.chargeTicks(soul),
+                BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS), breaksBlocks);
+    }
+
     /** An Arrancar NPC's Bala: a player's of the same soul ({@link Bala#spec}), its damage times damage_multiplier. */
     public static CeroBeam.Spec balaSpec(SoulData soul) {
         CeroBeam.Spec bala = Bala.spec(soul);

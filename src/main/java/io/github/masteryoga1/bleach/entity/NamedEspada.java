@@ -5,7 +5,9 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -53,7 +55,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * A named Espada of Las Noches: an Arrancar NPC who holds a seat of his own. Each is a type and a class of his own,
  * since an NPC's goals are made while the superclasses construct it, before any field of its own is set, so what
  * makes him himself must be a constant of his class ({@link #row}). He keeps the NPC's blade, Sonído, Bala, Cero and
- * Hierro, and a Privaron Espada's numbers in the config ({@code [arrancar.npc.privaron]}) but his health.
+ * Hierro, and a Privaron Espada's numbers in the config ({@code [arrancar.npc.privaron]}) but his health, and once
+ * hurt he spills his own blood into a Gran Rey Cero ({@link #mayGranReyCero}).
  *
  * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}) and never a player's
  * ({@link #holdsSeat}), and his rank, no Número's and no Privaron's, never kneels, leads or is recalled. He never lives
@@ -70,8 +73,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * <p>In Hueco Mundo he keeps to his ground ({@link EspadaGround}): he hunts any soul on it who sees spirits and plays
  * by survival's rules and fights nothing off it, never follows a foe who steps off, walks back to his post when off it
  * with nothing to fight, lands his Sonído only on it, and takes no soul's own blow struck from beyond it, though a
- * creature's lands. Only souls on it see his bar, and there his Cero breaks no block. Elsewhere, where an operator may
- * set him down, he hunts and fights as any Arrancar NPC.
+ * creature's lands. Only souls on it see his bar, and there neither his Cero nor his Gran Rey Cero breaks a block.
+ * Elsewhere, where an operator may set him down, he hunts and fights as any Arrancar NPC.
  *
  * <p>The body kept at his post ({@link EspadaKeeper}) is the one with the id the ledger keeps for him: its fall marks
  * him away his days, beaten by the souls it credits, and out of Hueco Mundo it is gone within a second, as his post is
@@ -135,6 +138,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private final Set<UUID> met = new HashSet<>();
     /** Whether a soul has heard his taunt since he was last whole. Server side. */
     private boolean taunted;
+    /** The game time his next Gran Rey Cero may begin: 0 until his first, so he is ready. Server side; never saved. */
+    private long granReyCeroReadyAt;
 
     protected NamedEspada(EntityType<? extends NamedEspada> type, Level level) {
         super(type, level);
@@ -437,6 +442,74 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         bar.setHidden(true);
     }
 
+    // ---- His Gran Rey Cero ----
+
+    /** His Gran Rey Cero's goal first, at his Cero's priority, so it is asked before his Cero's and wins a tie. */
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new GranReyCeroGoal(this));
+        super.registerGoals();
+    }
+
+    /**
+     * Whether his Gran Rey Cero may begin now, by its own gates: its wait over ({@code [bosses.espada]
+     * gran_rey_cero_seconds} from the start of the last), at {@code gran_rey_cero_share} of his health or under, with
+     * more than the blood's health ({@code [arrancar.gran_rey_cero] blood_health}) above his floor, so the cut is never
+     * his fall; never beaten, with his arms bound or with a Cero gathering. His goal adds what his Cero's asks: a target
+     * in range and in sight, and his feet on the ground. Server side; public for the tests.
+     */
+    public boolean mayGranReyCero() {
+        float health = getHealth();
+        return level() instanceof ServerLevel server && server.getGameTime() >= granReyCeroReadyAt && charging == null
+                && !beaten && isAlive() && !BakudoEffect.bound(this)
+                && health <= getMaxHealth() * BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SHARE)
+                && health - GranReyCero.blood() > floor();
+    }
+
+    /**
+     * Begins this Gran Rey Cero of his when he may ({@link #mayGranReyCero}) and a gather would hold
+     * ({@link #keepsCharging}), so no caller pays for one that would fizzle at once. It gathers where his Cero does,
+     * and the blood is paid there from his health, as health and not as a blow, so no floor, taunt, Hierro or immunity
+     * hears of it. The next waits from now, once begun, so the blood is spilt at most once in the wait. Null, and
+     * nothing paid, when he may not or the world will not have the beam. Server side.
+     */
+    @Nullable
+    public CeroBeam startGranReyCero(CeroBeam.Spec spec) {
+        if (!(level() instanceof ServerLevel server) || !mayGranReyCero() || !keepsCharging()) {
+            return null;
+        }
+        CeroBeam beam = CeroBeam.charge(server, this, spec, GranReyCero.KIND);
+        if (beam == null) {
+            return null;
+        }
+        charging = beam;
+        granReyCeroReadyAt = server.getGameTime() + BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SECONDS) * 20L;
+        setHealth(getHealth() - GranReyCero.blood());
+        GranReyCero.cut(server, ceroMuzzle(1.0F), getSoundSource());
+        beam.whenFired(fired -> GranReyCero.shown(server, fired, getSoundSource()));
+        return beam;
+    }
+
+    /** His Gran Rey Cero as it would gather now, in his blade's colour: at home it breaks no block, as his Cero. */
+    public CeroBeam.Spec granReyCeroSpec() {
+        return ArrancarNpcLogic.granReyCeroSpec(soul(), kind(), look().bladeColour(), !atHome());
+    }
+
+    /** The game time his next Gran Rey Cero may begin. Server side; for the tests. */
+    public long granReyCeroReadyAt() {
+        return granReyCeroReadyAt;
+    }
+
+    /**
+     * A Gran Rey Cero of his fizzles once his arms are bound, as a soul's does, the blood spilt; held where he stands,
+     * it gathers on, and his Cero holds either way.
+     */
+    @Override
+    public boolean keepsCharging() {
+        return super.keepsCharging()
+                && !(charging != null && charging.kind() == GranReyCero.KIND && BakudoEffect.bound(this));
+    }
+
     // ---- His words ----
 
     /** The key of one of his lines: {@code message.bleach.<his type>.<line>}. */
@@ -545,5 +618,44 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** Whether his bar reaches a soul here: at home only on his ground, in his world; elsewhere, as far as a boss's. */
     public boolean barReaches(Level world, BlockPos at) {
         return !atHome() || world == level() && row().ground().holds(world, at);
+    }
+
+    /**
+     * His Gran Rey Cero's charge: his Cero's own, asked before it, begun only when he may
+     * ({@link NamedEspada#mayGranReyCero}) and gathered as his ({@link NamedEspada#startGranReyCero}), its ring turning
+     * about the orb and blood dripping from his hand while it gathers. Public for the tests.
+     */
+    public static final class GranReyCeroGoal extends CeroGoal {
+        private final NamedEspada espada;
+
+        GranReyCeroGoal(NamedEspada espada) {
+            super(espada);
+            this.espada = espada;
+        }
+
+        @Override
+        boolean ready(long now) {
+            return espada.mayGranReyCero();
+        }
+
+        @Override
+        CeroBeam.Spec nextSpec() {
+            return espada.granReyCeroSpec();
+        }
+
+        @Override
+        @Nullable
+        CeroBeam gather(ServerLevel level, CeroBeam.Spec use) {
+            return espada.startGranReyCero(use);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            CeroBeam beam = espada.charging;
+            if (beam != null && beam.kind() == GranReyCero.KIND && espada.level() instanceof ServerLevel level) {
+                GranReyCero.gathers(level, beam, espada.getViewVector(1.0F), espada.ceroMuzzle(1.0F), beam.tickCount);
+            }
+        }
     }
 }

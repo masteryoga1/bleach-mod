@@ -595,6 +595,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GRIMMJOW_HEALTH;
     public static final ModConfigSpec.IntValue GRIMMJOW_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_CATCH_CHANCE;
+    public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
+    public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
+    public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
 
     public static final ModConfigSpec.BooleanValue NATURAL_ARRANCAR;
     public static final ModConfigSpec.DoubleValue ADJUCHAS_TEAR_CHANCE;
@@ -2774,6 +2777,19 @@ public final class BleachConfig {
                         + " in front: the blow does nothing and its soul is thrown back. His hand is then not ready for 3"
                         + " seconds, and he never catches a stronger soul's blade. 0 turns his catch off.")
                 .defineInRange("grimmjow_catch_chance", 0.25, 0.0, 1.0);
+        ESPADA_GRAN_REY_CERO_SHARE = builder
+                .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
+                        + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its fall;"
+                        + " below 1, so never while it is whole. 0 turns it off.")
+                .defineInRange("gran_rey_cero_share", 0.75, 0.0, 0.95);
+        ESPADA_GRAN_REY_CERO_SECONDS = builder
+                .comment("Seconds from the start of a named Espada's Gran Rey Cero, once begun, to the soonest start of the"
+                        + " next, whether the first fired or fizzled, so its blood is spilt at most once in that time.")
+                .defineInRange("gran_rey_cero_seconds", 60, 1, 3600);
+        ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS = builder
+                .comment("Ticks before a named Espada's Gran Rey Cero fires that its aim stays where it locked, so a soul may"
+                        + " step out of its way; at most the whole gather.")
+                .defineInRange("gran_rey_cero_aim_lock_ticks", 20, 0, 100);
         builder.pop();
         builder.pop();
 

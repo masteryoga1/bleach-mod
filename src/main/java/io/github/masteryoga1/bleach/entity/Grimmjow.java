@@ -35,7 +35,8 @@ import net.minecraft.world.phys.Vec3;
  * may make another.
  *
  * <p>Struck by a full swing of a blade from in front, now and then he catches it bare-handed ({@link #catches}); his
- * Cero gathers in his free hand, the left, and his Bala leaves it ({@link #hand}).
+ * Cero and his Gran Rey Cero gather in his free hand, the left, the blood for the second spilt there, and his Bala
+ * leaves it ({@link #hand}).
  */
 public class Grimmjow extends NamedEspada {
     /**
