@@ -30,6 +30,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -64,11 +67,13 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * Negación nor a player's Negación holds him. Never saved, he goes with his chunk, and no portal takes him. A rule
  * elsewhere that leaves him out by his class asks {@code instanceof NamedEspada}, so one search finds them all.
  *
- * <p>He is beaten, not slain ({@link BossFloor}): the blow that leaves him at a tenth of his health is his fall
- * ({@link #fall}), crediting each soul whose own blow took his health since he was last whole; a Hollow's or a
+ * <p>He is beaten, not slain ({@link BossFloor}), in two halves. Sealed, the blow that leaves him at half his health is
+ * his release ({@link #release}), his Resurrección: healed in full, he stands untouchable and still for 2 seconds, and
+ * his form, synced, is released. Released, the blow that leaves him at a tenth is his fall ({@link #fall}), crediting
+ * each soul whose own blow took his health, in either half, since he was last whole while sealed; a Hollow's or a
  * zanpakutō spirit's lands but credits no one, and no mundane creature's touches him, as none touches a spirit. Then
  * no blow lands, he fights no more, and his next tick a Negación lifts him away. Only what passes every floor (a
- * command's kill, the void) kills him, crediting no one.
+ * command's kill, the void) kills him, in his release's hold too, crediting no one.
  *
  * <p>In Hueco Mundo he keeps to his ground ({@link EspadaGround}): he hunts any soul on it who sees spirits and plays
  * by survival's rules and fights nothing off it, never follows a foe who steps off, walks back to his post when off it
@@ -85,19 +90,28 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  *
  * <p>He speaks in chat under his name, his lines {@code message.bleach.<his type>.<line>} ({@link #line}). At home each
  * soul he hunts is challenged, alone, as it steps onto his ground ({@link #challenge}). A blow that leaves him at three
- * quarters of his health or under draws his taunt, once until he is whole again, and his fall his last word; both are
- * heard only by the souls on the server whose blows have landed on him since he was last whole ({@link #audience}), so
- * no bystander hears a fight it is not in.
+ * quarters of his health or under draws his taunt, once until he is whole again or released, and his fall his last
+ * word; both are heard only by the souls on the server whose blows have landed on him since he was last whole while
+ * sealed ({@link #audience}), so no bystander hears a fight it is not in.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
-    /** The share of his health no blow takes him below: the blow that leaves him there is his fall. */
+    /** The share of his health no blow takes him below once released: the blow that leaves him there is his fall. */
     public static final float FALL_SHARE = 0.1F;
+    /** The share of his health no blow takes him below while sealed: the blow that leaves him there is his release. */
+    public static final float RELEASE_SHARE = 0.5F;
+    /** How long his release holds him, untouchable and still, in ticks: 2 seconds. */
+    public static final int RELEASE_TICKS = 40;
+    /** His forms ({@link #form}): sealed, as every body of his is made, and released. */
+    public static final byte SEALED = 0, RELEASED = 1;
     /** The share of his health a blow must leave him at, or under, for his taunt: well before his fall. */
     public static final float TAUNT_SHARE = 0.75F;
     /** The puffs of ink where he goes, should no light hold him or one let him go. */
     private static final int INK = 24;
     /** What a soul is told whose blow, struck from beyond his ground, lands nothing. */
     public static final String FAR = "message.bleach.named_espada.far";
+    /** His form, synced so a client may draw it; never saved, as he is not. */
+    private static final EntityDataAccessor<Byte> DATA_FORM =
+            SynchedEntityData.defineId(NamedEspada.class, EntityDataSerializers.BYTE);
 
     /** What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour, ground and look. */
     public record Row(int seat, HollowTier origin, float maxReiryoku, ModConfigSpec.DoubleValue health,
@@ -128,7 +142,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** His bar, as full as his health above his floor. */
     private final BossBar bar;
-    /** The souls whose blows have landed on him since he was last whole, by id, so a respawned one is still known. */
+    /**
+     * The souls whose blows have landed on him since he was last whole while sealed, by id, so a respawned one is still
+     * known: his release's heal forgets none of them.
+     */
     private final Set<UUID> strikers = new LinkedHashSet<>();
     /** Fallen: at his floor, fighting no more, to be lifted away. Server side; never saved, as he is not. */
     private boolean beaten;
@@ -136,8 +153,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private boolean lifted;
     /** The souls challenged since they last stepped onto his ground, by id. Server side; never saved. */
     private final Set<UUID> met = new HashSet<>();
-    /** Whether a soul has heard his taunt since he was last whole. Server side. */
+    /** Whether a soul has heard his taunt since he was last whole or released. Server side. */
     private boolean taunted;
+    /** Struck onto his floor while sealed: his release comes as the blow ends. Server side; never saved. */
+    private boolean releaseDue;
+    /** The game time his release's hold ends: till then no blow lands and he stands still. Server side; never saved. */
+    private long untouchableUntil;
     /** The game time his next Gran Rey Cero may begin: 0 until his first, so he is ready. Server side; never saved. */
     private long granReyCeroReadyAt;
 
@@ -149,6 +170,25 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** His row, a constant of his class. */
     protected abstract Row row();
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_FORM, SEALED);
+    }
+
+    /**
+     * His form, {@link #SEALED} or {@link #RELEASED}. Both sides, as it is synced; never saved, so each body of his
+     * begins sealed.
+     */
+    public byte form() {
+        return entityData.get(DATA_FORM);
+    }
+
+    /** Whether he is released, in his Resurrección: from the blow that brings him to half his health on. Both sides. */
+    public boolean isReleased() {
+        return form() == RELEASED;
+    }
 
     /** His own seat, whatever rank he is given or loads. */
     @Override
@@ -270,22 +310,33 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return bar;
     }
 
-    /** A tenth of his health: no blow but one past every floor takes him below it ({@link BossFloor}). */
+    /**
+     * Half his health while sealed, where his release comes, and a tenth once released, where his fall does: no blow but
+     * one past every floor takes him below it ({@link BossFloor}), and one that would cross both stops at the first.
+     */
     @Override
     public float floor() {
-        return getMaxHealth() * FALL_SHARE;
+        return getMaxHealth() * (isReleased() ? FALL_SHARE : RELEASE_SHARE);
     }
 
-    /** A blow has left him on his floor: his fall, once, the soul of that blow among those it credits. */
+    /**
+     * A blow has left him on his floor, its soul among those his fall credits. Sealed, his release is due, to come as
+     * the blow ends ({@link #hurt}), as no floor's hook may heal; released, it is his fall, once.
+     */
     @Override
     public void atFloor(DamageSource source) {
-        if (!beaten && level() instanceof ServerLevel server) {
-            struckBy(source);
+        if (beaten || !(level() instanceof ServerLevel server)) {
+            return;
+        }
+        struckBy(source);
+        if (isReleased()) {
             fall(server);
+        } else {
+            releaseDue = true;
         }
     }
 
-    /** As full as his health above his floor, so his bar is empty at his fall. */
+    /** As full as his health above his floor, so his bar is empty at his release, and again at his fall. */
     @Override
     public float gauge() {
         float floor = floor();
@@ -293,13 +344,18 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * A blow that took health is noted by its soul, for his fall. At home a soul's own blow struck from off his ground,
-     * or from another world, lands nothing, and the soul is told so; then one he turns aside himself ({@link #catches})
-     * lands nothing either, so it is no blow for his fall, his Hierro or his dodge. The first blow to leave him at
-     * {@link #TAUNT_SHARE} of his health or under, alive, draws his taunt, if anyone in the fight is there to hear it.
+     * A blow that took health is noted by its soul, for his fall. One that cannot land ({@link #isInvulnerableTo}) is
+     * refused first, untold. At home a soul's own blow struck from off his ground, or from another world, lands nothing,
+     * and the soul is told so; then one he turns aside himself ({@link #catches}) lands nothing either, so it is no blow
+     * for his fall, his Hierro or his dodge. The blow that leaves him at his sealed floor ends in his release. The first
+     * blow to leave him at {@link #TAUNT_SHARE} of his health or under, alive, draws his taunt, if anyone in the fight is
+     * there to hear it.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (isInvulnerableTo(source)) {
+            return false;
+        }
         if (atHome() && source.getEntity() instanceof Player player && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && !standsOnGround(player)) {
             player.displayClientMessage(Component.translatable(FAR, getDisplayName()).withStyle(ChatFormatting.GRAY), true);
@@ -309,7 +365,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             return false;
         }
         float before = getHealth();
-        if (!super.hurt(source, amount)) {
+        boolean landed = super.hurt(source, amount);
+        if (releaseDue) {
+            release(RELEASE_TICKS);
+        }
+        if (!landed) {
             return false;
         }
         if (getHealth() < before) {
@@ -329,17 +389,31 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return false;
     }
 
-    /** Beaten, no blow lands; none ever does that no creature struck (a cactus, lava), but /kill and the void still do. */
+    /**
+     * Beaten, or while his release holds him, no blow lands; none ever does that no creature struck (a cactus, lava),
+     * but /kill and the void still do.
+     */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return super.isInvulnerableTo(source) || !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && (beaten || !(source.getEntity() instanceof LivingEntity));
+                && (beaten || releasing() || !(source.getEntity() instanceof LivingEntity));
     }
 
-    /** Beaten, he steps nowhere, not even aside from the blow that felled him. */
+    /** Beaten, or while his release holds him, he steps nowhere, not even aside from the blow that brought it. */
     @Override
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
-        return !beaten && super.sonido(direction, distance, minDistance);
+        return !beaten && !releasing() && super.sonido(direction, distance, minDistance);
+    }
+
+    /** While his release holds him he stands still, and none of his goals runs. Public for the tests. */
+    @Override
+    public boolean isImmobile() {
+        return super.isImmobile() || releasing();
+    }
+
+    /** Whether his release holds him: from the blow that brings it until its 2 seconds are over. Server side. */
+    private boolean releasing() {
+        return releaseDue || level().getGameTime() < untouchableUntil;
     }
 
     /**
@@ -379,14 +453,15 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * On each 20th tick of his, unless beaten: whole, he forgets who struck him and that he taunted, so the next fight is
-     * a fresh one; at home he challenges these souls ({@link #challenge}). Server side; public for the tests.
+     * On each 20th tick of his, unless beaten: whole while sealed, he forgets who struck him and that he taunted, so the
+     * next fight is a fresh one, where his release's heal leaves the fight as it was; at home he challenges these souls
+     * ({@link #challenge}). Server side; public for the tests.
      */
     public void everySecond(List<? extends Player> souls) {
         if (beaten || tickCount % 20 != 0) {
             return;
         }
-        if (getHealth() >= getMaxHealth()) {
+        if (!isReleased() && getHealth() >= getMaxHealth()) {
             strikers.clear();
             taunted = false;
         }
@@ -442,6 +517,30 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         bar.setHidden(true);
     }
 
+    // ---- His release ----
+
+    /**
+     * His Resurrección, once, as the blow that brought him to half his health ends, or at once for the tests. A Cero or
+     * Gran Rey Cero gathering fizzles, the blood for the second spilt and his minute kept. He is released and healed in
+     * full, his taunt may come again, and for these ticks no blow lands on him and he stands still; his strikers stay,
+     * so his fall credits the souls of both halves. Server side; public for the tests.
+     */
+    public void release(int untouchableTicks) {
+        releaseDue = false;
+        if (isReleased() || beaten || !(level() instanceof ServerLevel server)) {
+            return;
+        }
+        CeroBeam gathering = chargingBeam();
+        if (gathering != null) {
+            gathering.cancel();
+        }
+        entityData.set(DATA_FORM, RELEASED);
+        setHealth(getMaxHealth());
+        taunted = false;
+        untouchableUntil = server.getGameTime() + untouchableTicks;
+        getNavigation().stop();
+    }
+
     // ---- His Gran Rey Cero ----
 
     /** His Gran Rey Cero's goal first, at his Cero's priority, so it is asked before his Cero's and wins a tie. */
@@ -455,8 +554,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * Whether his Gran Rey Cero may begin now, by its own gates: its wait over ({@code [bosses.espada]
      * gran_rey_cero_seconds} from the start of the last), at {@code gran_rey_cero_share} of his health or under, with
      * more than the blood's health ({@code [arrancar.gran_rey_cero] blood_health}) above his floor, so the cut is never
-     * his fall; never beaten, with his arms bound or with a Cero gathering. His goal adds what his Cero's asks: a target
-     * in range and in sight, and his feet on the ground. Server side; public for the tests.
+     * his release or his fall; never beaten, with his arms bound or with a Cero gathering. His goal adds what his Cero's
+     * asks: a target in range and in sight, and his feet on the ground. Server side; public for the tests.
      */
     public boolean mayGranReyCero() {
         float health = getHealth();
@@ -540,7 +639,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         souls.forEach(soul -> soul.sendSystemMessage(words));
     }
 
-    /** Who hears him in a fight: the souls on the server now whose blows have landed on him since he was last whole. */
+    /**
+     * Who hears him in a fight: the souls on the server now whose blows have landed on him since he was last whole while
+     * sealed.
+     */
     protected List<ServerPlayer> audience(ServerLevel server) {
         List<ServerPlayer> heard = new ArrayList<>();
         for (UUID id : strikers) {

@@ -82,9 +82,9 @@ public class Grimmjow extends NamedEspada {
     /**
      * His catch: a soul's own full swing of a blade (a sword or a zanpakutō), struck from within 60 degrees of where he
      * looks, he seizes bare-handed now and then ({@code [bosses.espada] grimmjow_catch_chance}), once in
-     * {@link #CATCH_WAIT_TICKS}: it does nothing, and its soul is thrown back, away from him, and told so. Never inside
-     * his immunity after a blow, with his arms bound, a Cero gathering in his hand, or a soul of more reiryoku than his
-     * striking. Server side, anywhere.
+     * {@link #CATCH_WAIT_TICKS}: it does nothing, and its soul is thrown back, away from him, and told so. Never once
+     * released, as it is his sealed fight's, nor inside his immunity after a blow, with his arms bound, a Cero gathering
+     * in his hand, or a soul of more reiryoku than his striking. Server side, anywhere.
      */
     @Override
     protected boolean catches(DamageSource source, float amount) {
@@ -92,7 +92,7 @@ public class Grimmjow extends NamedEspada {
                 || source.getDirectEntity() != striker || !source.is(DamageTypes.PLAYER_ATTACK)
                 || amount < CATCH_FULL_SWING * striker.getAttributeValue(Attributes.ATTACK_DAMAGE)
                 || striker instanceof ServerPlayer served && served.getAttackStrengthScale(0.5F) < CATCH_FULL_SWING
-                || !SoulEvents.isZanjutsuWeapon(striker.getMainHandItem()) || isBeaten() || !isAlive()
+                || !SoulEvents.isZanjutsuWeapon(striker.getMainHandItem()) || isReleased() || !isAlive()
                 || invulnerableTime > IMMUNE_ABOVE && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)
                 || BakudoEffect.bound(this) || charging != null || server.getGameTime() < catchReadyAt
                 || !CajaNegacion.sees(this, striker)

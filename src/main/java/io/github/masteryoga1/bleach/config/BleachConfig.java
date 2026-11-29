@@ -2765,7 +2765,8 @@ public final class BleachConfig {
         builder.pop();
         builder.push("espada");
         GRIMMJOW_HEALTH = builder
-                .comment("Grimmjow's health, sealed (2 is a heart). Difficulty does not change it, as for every Arrancar"
+                .comment("Grimmjow's health, sealed and released alike (2 is a heart): brought to half of it, he releases"
+                        + " his Resurrección and is healed in full. Difficulty does not change it, as for every Arrancar"
                         + " NPC; the rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("grimmjow_health", 400.0, 1.0, 1024.0);
         GRIMMJOW_RETURN_DAYS = builder
@@ -2775,12 +2776,12 @@ public final class BleachConfig {
         GRIMMJOW_CATCH_CHANCE = builder
                 .comment("The chance that Grimmjow catches a soul's full swing of a blade bare-handed as it strikes him from"
                         + " in front: the blow does nothing and its soul is thrown back. His hand is then not ready for 3"
-                        + " seconds, and he never catches a stronger soul's blade. 0 turns his catch off.")
+                        + " seconds, and he never catches a stronger soul's blade, nor once released. 0 turns his catch off.")
                 .defineInRange("grimmjow_catch_chance", 0.25, 0.0, 1.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
-                        + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its fall;"
-                        + " below 1, so never while it is whole. 0 turns it off.")
+                        + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
+                        + " or its fall; below 1, so never while it is whole. 0 turns it off.")
                 .defineInRange("gran_rey_cero_share", 0.75, 0.0, 0.95);
         ESPADA_GRAN_REY_CERO_SECONDS = builder
                 .comment("Seconds from the start of a named Espada's Gran Rey Cero, once begun, to the soonest start of the"
