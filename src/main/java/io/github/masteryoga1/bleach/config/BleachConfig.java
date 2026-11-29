@@ -597,6 +597,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GRIMMJOW_CATCH_CHANCE;
     public static final ModConfigSpec.IntValue GRIMMJOW_GARRA_SECONDS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_GARRA_DAMAGE;
+    public static final ModConfigSpec.IntValue GRIMMJOW_DESGARRON_SECONDS;
+    public static final ModConfigSpec.IntValue GRIMMJOW_DESGARRON_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue GRIMMJOW_DESGARRON_DAMAGE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2789,6 +2792,16 @@ public final class BleachConfig {
                 .comment("The damage each dart of Grimmjow's Garra de la Pantera deals the creature it strikes, more or"
                         + " less by difficulty against a player (2 is a heart); every dart of a volley lands.")
                 .defineInRange("grimmjow_garra_damage", 4.0, 0.0, 100.0);
+        GRIMMJOW_DESGARRON_SECONDS = builder
+                .comment("Seconds from one Desgarrón of Grimmjow's, once released, to the soonest next: at a foe"
+                        + " within 4 blocks, ten claws raked across the 150 degrees before him, 6 blocks out.")
+                .defineInRange("grimmjow_desgarron_seconds", 20, 1, 600);
+        GRIMMJOW_DESGARRON_WIND_UP_TICKS = builder
+                .comment("Ticks Grimmjow's hands stay raised, rooted, before his Desgarrón rakes; 30 is 1.5 seconds.")
+                .defineInRange("grimmjow_desgarron_wind_up_ticks", 30, 1, 100);
+        GRIMMJOW_DESGARRON_DAMAGE = builder
+                .comment("Damage Grimmjow's Desgarrón deals each creature in its arc, once for all ten claws: 2 is a heart.")
+                .defineInRange("grimmjow_desgarron_damage", 14.0, 0.0, 200.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

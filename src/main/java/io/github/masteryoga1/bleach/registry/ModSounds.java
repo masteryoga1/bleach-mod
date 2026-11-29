@@ -137,6 +137,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RUNUGANGA_PIT = variable("entity.runuganga.pit");
     /** Grimmjow's forearm blades loosed as darts. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GRIMMJOW_GARRA = variable("entity.grimmjow.garra");
+    /** The claws of Grimmjow's Desgarrón gathering at his raised fingertips. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRIMMJOW_DESGARRON = variable("entity.grimmjow.desgarron");
     /** Reiatsu gathering at a Menos's mouth for a Cero. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CERO_CHARGE = fixed("entity.cero.charge", 48.0F);
     /** A Cero let go. */

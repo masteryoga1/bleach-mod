@@ -203,6 +203,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return form() == RELEASED;
     }
 
+    /** Whether his arms are drawn raised over his head now, as an art may hold them: never, unless his class says. */
+    public boolean raisesArms() {
+        return false;
+    }
+
     /** His own seat, whatever rank he is given or loads. */
     @Override
     protected ArrancarRank heldRank(ArrancarRank given) {

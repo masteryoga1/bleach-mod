@@ -38,6 +38,8 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     private static final Map<Integer, Drawn> DRAWN = new LinkedHashMap<>(16, 0.75F, true);
     /** The form each of the latest bodies was in when what it holds was last drawn, by id, the longest unseen first. */
     private static final Map<Integer, Byte> HELD = new LinkedHashMap<>(16, 0.75F, true);
+    /** An arm turned up past this, in radians from hanging (half a turn is straight up), is drawn raised. */
+    private static final float RAISED = -2.5F;
 
     private final ResourceLocation skin;
 
@@ -69,6 +71,12 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return drawn == null ? -1 : drawn.shown();
     }
 
+    /** Whether that drawing had both his arms raised over his head ({@link #armPose}): for the smoke test too. */
+    public static boolean raisedIn(int id) {
+        Drawn drawn = DRAWN.get(id);
+        return drawn != null && drawn.raised();
+    }
+
     /** The form the body was in when what it holds was last drawn, or -1 if not among the latest: for the smoke test. */
     public static byte heldIn(int id) {
         return HELD.getOrDefault(id, (byte) -1);
@@ -85,6 +93,13 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     @Override
     protected boolean showsHeld(ArrancarNpc npc) {
         return !(npc instanceof NamedEspada espada && espada.isReleased());
+    }
+
+    /** Both his arms raised over his head while an art of his holds them so ({@link NamedEspada#raisesArms}). */
+    @Override
+    protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
+        return npc instanceof NamedEspada espada && espada.raisesArms() ? HumanoidModel.ArmPose.THROW_SPEAR
+                : super.armPose(npc, main);
     }
 
     /**
@@ -136,12 +151,13 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             look.wear(espada, ageInTicks);
             look.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(look.texture(espada))),
                     packedLight, LivingEntityRenderer.getOverlayCoords(npc, 0.0F));
-            keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown()));
+            boolean raised = getParentModel().rightArm.xRot < RAISED && getParentModel().leftArm.xRot < RAISED;
+            keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown(), raised));
         }
     }
 
-    /** How a body was last drawn in his look: in which form, and how many parts of his release showed. */
-    private record Drawn(byte form, int shown) {
+    /** How a body was last drawn in his look: in which form, how many parts of his release showed, his arms raised. */
+    private record Drawn(byte form, int shown, boolean raised) {
     }
 
     /** Draws what he holds only while {@link #showsHeld} says it shows, noting his form each time for the smoke test. */

@@ -2090,7 +2090,10 @@ public final class ClientSmokeTest {
                 grimmjowDartsBefore = PanteraDartRenderer.drawnFrames();
                 onServer(minecraft, grimmjowFacing, body -> body.garra(body.position().add(0.0, 1.0, 12.0)));
             }
-            // His darts in flight, a few blocks past him, before their 15 ticks are up, and his blades gone.
+            // Then he raises his hands for a Desgarrón, and rakes it south, the soul behind him out of it.
+            case GRIMMJOW_AT + 44 -> onServer(minecraft, grimmjowFacing, body -> body.raiseClaws(true));
+            case GRIMMJOW_AT + 53 -> onServer(minecraft, grimmjowFacing, body -> body.desgarron(new Vec3(0.0, 0.0, 1.0)));
+            // His darts in flight, a few blocks past him, before their 15 ticks are up, his blades gone, his hands raised.
             case GRIMMJOW_AT + 47 -> shot(minecraft, "grimmjow_arts");
             case GRIMMJOW_AT + 60 -> shot(minecraft, "grimmjow_behind");
             case GRIMMJOW_AT + 62 -> command(minecraft, "kill @e[type=bleach:grimmjow,distance=..24]");
@@ -3218,7 +3221,8 @@ public final class ClientSmokeTest {
      * is drawn sealed in his look's own layer; the one facing the soul is looked at for their shot, as the two stand
      * equally near, and released on the server, as no command can. Then his client copy is released, and he alone is
      * drawn so. Told on the server to loose his Garra de la Pantera, a dart is drawn and his look shows his release but
-     * his two blades. Killed by command, they are gone.
+     * his two blades. His hands raised on the server, his arms are drawn raised; his rake then shows ten claws of his
+     * blue, and his arms are drawn lowered. Killed by command, they are gone.
      */
     private static void checkGrimmjow(Minecraft minecraft) {
         if (expectWithin(minecraft, GRIMMJOW_AT + 2, GRIMMJOW_AT + 35, () -> grimmjowsSeen(minecraft).size() == 2,
@@ -3243,6 +3247,10 @@ public final class ClientSmokeTest {
                 "the released Grimmjow was not drawn with his 11 parts shown and Pantera not, or the other not sealed");
         expectWithin(minecraft, GRIMMJOW_AT + 43, GRIMMJOW_AT + 58, ClientSmokeTest::grimmjowLoosed,
                 "no dart of his Garra de la Pantera was drawn, or his look still showed his forearm blades");
+        expectWithin(minecraft, GRIMMJOW_AT + 45, GRIMMJOW_AT + 52, () -> NamedEspadaRenderer.raisedIn(grimmjowFacing),
+                "the Grimmjow raising his hands for a Desgarrón was not drawn with his arms raised");
+        expectWithin(minecraft, GRIMMJOW_AT + 54, GRIMMJOW_AT + 59, () -> grimmjowRaked(minecraft),
+                "his Desgarrón's ten claws were not seen, or his arms were still drawn raised after it");
         expectWithin(minecraft, GRIMMJOW_AT + 64, GRIMMJOW_AT + 100,
                 () -> nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) == null,
                 "a Grimmjow killed by command still lives");
@@ -3275,6 +3283,14 @@ public final class ClientSmokeTest {
                 && NamedEspadaRenderer.heldIn(grimmjowFacing) == NamedEspada.SEALED
                 && NamedEspadaRenderer.drawnIn(grimmjowAway) == NamedEspada.SEALED
                 && NamedEspadaRenderer.shownIn(grimmjowAway) == 0;
+    }
+
+    /** Whether his ten claws, fired beams of his blue, are seen near the soul, and he was last drawn with arms down. */
+    private static boolean grimmjowRaked(Minecraft minecraft) {
+        return !NamedEspadaRenderer.raisedIn(grimmjowFacing) && minecraft.level.getEntitiesOfClass(CeroBeam.class,
+                minecraft.player.getBoundingBox().inflate(SUMMONED_RANGE),
+                beam -> beam.isFired() && beam.colour() == Grimmjow.ROW.look().bladeColour()).size()
+                >= 2 * Grimmjow.CLAWS_PER_HAND;
     }
 
     /** Whether a dart was drawn since he was made to loose, and his look last showed 9 parts, his blades gone. */
@@ -3597,7 +3613,11 @@ public final class ClientSmokeTest {
                 && grimmjowsSeen(minecraft).size() != 2
                 || ticksInWorld == GRIMMJOW_AT + 38 && !windowsPassed.contains(GRIMMJOW_AT + 4)
                 && !(grimmjowFormsReached(minecraft) && grimmjowsDrawnInForms())
+                || ticksInWorld == GRIMMJOW_AT + 51 && !windowsPassed.contains(GRIMMJOW_AT + 45)
+                && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == GRIMMJOW_AT + 57 && !windowsPassed.contains(GRIMMJOW_AT + 43) && !grimmjowLoosed()
+                || ticksInWorld == GRIMMJOW_AT + 58 && !windowsPassed.contains(GRIMMJOW_AT + 54)
+                && !grimmjowRaked(minecraft)
                 || ticksInWorld == GRIMMJOW_AT + 99 && !windowsPassed.contains(GRIMMJOW_AT + 64)
                 && nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) != null;
         return late && ++serverWaitTicks <= SERVER_WAIT_TICKS;
