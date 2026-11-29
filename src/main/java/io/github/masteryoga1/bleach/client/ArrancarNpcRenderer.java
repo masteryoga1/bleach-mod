@@ -3,10 +3,6 @@ package io.github.masteryoga1.bleach.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
-import io.github.masteryoga1.bleach.soul.ArrancarLogic;
-import io.github.masteryoga1.bleach.soul.ArrancarRank;
-import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
-import java.util.UUID;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -28,8 +24,10 @@ import net.minecraft.world.phys.Vec3;
  * Draws an Arrancar NPC as a player with wide arms, in the mod's own pale, black-haired placeholder skin, wearing
  * the white uniform as armour (as a player wears it) and holding its sealed blade in the main hand. Its {@link Layer}
  * adds what the creature's soul shows: the hole, the mask remnant and the number tattoo, drawn by the helpers a
- * player's are ({@link SoulLayer}, {@link TattooLayer}). Each comes from the creature's UUID or its synced number,
- * so every viewer sees the same. A jacket hides the hole and a tattoo under it by depth, as on a player.
+ * player's are ({@link SoulLayer}, {@link TattooLayer}). Each is what the creature says of itself
+ * ({@link ArrancarNpc#holePlace} and the rest: a plain NPC's from its UUID, a named Espada's hole and spot from his
+ * class) or its synced number, so every viewer sees the same. A jacket hides the hole and a tattoo under it by depth,
+ * as on a player.
  */
 public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, PlayerModel<ArrancarNpc>> {
     /** The one skin every Arrancar NPC wears, drawn by the art script: bare skin, black hair and dark eyes. */
@@ -81,9 +79,9 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
     }
 
     /**
-     * What an Arrancar NPC's soul shows on the outside, in this order: its hole at the place its UUID gives, the
-     * remnant of its mask in the shape its UUID gives (never cracked, as nothing breaks an NPC's), and the number it
-     * is tattooed with, if any, on the spot its UUID gives. Clothing covers the hole and the tattoo by depth.
+     * What an Arrancar NPC's soul shows on the outside, in this order: its hole at its place, the remnant of its mask
+     * in its shape, if it has one of the shared shapes (never cracked, as nothing breaks an NPC's), and the number it
+     * is tattooed with, if any, on its spot. Clothing covers the hole and the tattoo by depth.
      */
     static final class Layer extends RenderLayer<ArrancarNpc, PlayerModel<ArrancarNpc>> {
         private final HollowMaskModel mask;
@@ -100,17 +98,16 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
                 return;
             }
             PlayerModel<ArrancarNpc> model = getParentModel();
-            UUID id = npc.getUUID();
             int overlay = LivingEntityRenderer.getOverlayCoords(npc, 0.0F);
-            SoulLayer.renderHole(model, poseStack, buffer, packedLight, overlay, ArrancarLogic.holePlace(id));
+            SoulLayer.renderHole(model, poseStack, buffer, packedLight, overlay, npc.holePlace());
             // Anything worn on the head (a helmet or a skull given by command) sits where the remnant is, as on a player.
-            if (npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
-                SoulLayer.renderFragment(mask, model.getHead(), poseStack, buffer, packedLight, overlay,
-                        HollowPlayerLogic.maskVariant(id), false);
+            int shape = npc.remnantShape();
+            if (shape >= 0 && npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+                SoulLayer.renderFragment(mask, model.getHead(), poseStack, buffer, packedLight, overlay, shape, false);
             }
             int number = npc.tattooNumber();
             if (number > 0) {
-                TattooLayer.draw(poseStack, buffer, packedLight, overlay, model, false, ArrancarRank.tattooSpot(id), number,
+                TattooLayer.draw(poseStack, buffer, packedLight, overlay, model, false, npc.tattooSpot(), number,
                         TattooLayer.INK);
             }
         }

@@ -1,13 +1,17 @@
 package io.github.masteryoga1.bleach.item;
 
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModArmorMaterials;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -39,6 +43,13 @@ public final class ArrancarUniformItem extends ArmorItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.bleach.arrancar_uniform").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** On a named Espada, his own cut of it ({@link NamedEspada.Look#uniform}); on anyone else, the uniform's own. */
+    @Override
+    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer,
+                                            boolean innerModel) {
+        return entity instanceof NamedEspada espada ? espada.look().uniform().texture(innerModel) : null;
     }
 
     /** Whether the entity wears the whole uniform: jacket, hakama, and zōri with tabi. */

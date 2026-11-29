@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hollow;
@@ -424,8 +425,10 @@ public final class ClientSmokeTest {
     private static int dollsDrawn;
     /** A Vasto Lorde's beat, as the Tenshintai's ends. */
     private static final int VASTO_LORDE_AT = TENSHINTAI_AT + 120;
-    /** Runuganga's beat, as the Vasto Lorde's ends, and the run ends after it. */
+    /** Runuganga's beat, as the Vasto Lorde's ends. */
     private static final int RUNUGANGA_AT = VASTO_LORDE_AT + 120;
+    /** Grimmjow's beat, as Runuganga's ends, and the run ends after it. */
+    private static final int GRIMMJOW_AT = RUNUGANGA_AT + 120;
     /** How far Zabimaru's snake may trail its place at a turning baboon's back on the client, in blocks. */
     private static final double SNAKE_TRAIL = 0.75;
     /** How far before the soul's eyes the golem its serpent lashes at is hung, and the tag it is killed by. */
@@ -707,6 +710,7 @@ public final class ClientSmokeTest {
         checkDoll(minecraft);
         checkVastoLorde(minecraft);
         checkRunuganga(minecraft);
+        checkGrimmjow(minecraft);
         if (finished) {
             return;
         }
@@ -2062,7 +2066,18 @@ public final class ClientSmokeTest {
             case RUNUGANGA_AT + 41 -> command(minecraft, "summon minecraft:potion ~ ~13 ~-12 " + WATER_BOTTLE);
             case RUNUGANGA_AT + 72 -> shot(minecraft, "runuganga_wet");
             case RUNUGANGA_AT + 74 -> command(minecraft, "kill @e[type=bleach:runuganga]");
-            case RUNUGANGA_AT + 120 -> {
+            // Two Grimmjows summoned still before the soul in the air cleared for Runuganga, one facing it and one turned
+            // away to show the 6 low on his back, the soul facing north and level again so both are in view; killed by
+            // command near the soul alone, so that the one kept at his post in Las Noches, should its chunks be loaded, is
+            // left as it is.
+            case GRIMMJOW_AT -> {
+                command(minecraft, "tp @s ~ ~ ~ 180 0");
+                command(minecraft, "summon bleach:grimmjow ~-1 ~ ~-4 " + STILL);
+                command(minecraft, "summon bleach:grimmjow ~1 ~ ~-4 " + STILL.replace("[0f,", "[180f,"));
+            }
+            case GRIMMJOW_AT + 40 -> shot(minecraft, "grimmjow");
+            case GRIMMJOW_AT + 42 -> command(minecraft, "kill @e[type=bleach:grimmjow,distance=..24]");
+            case GRIMMJOW_AT + 120 -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
                 finished = true;
@@ -3180,6 +3195,35 @@ public final class ClientSmokeTest {
                 && giant.head().getBoundingBox().inflate(0.01).contains(HollowMask.maskCenter(giant));
     }
 
+    /**
+     * Grimmjow's beat: both reach the client unhidden in his look, as his class alone gives it the client (his hole, his
+     * 6's spot) and as the server sends it (his 6, his jacket and hakama, Pantera in its own model); the one facing the
+     * soul is looked at for their shot, as the two stand equally near. Killed by command, they are gone.
+     */
+    private static void checkGrimmjow(Minecraft minecraft) {
+        if (expectWithin(minecraft, GRIMMJOW_AT + 2, GRIMMJOW_AT + 35, () -> grimmjowSeen(minecraft),
+                "the two summoned Grimmjows never reached the client unhidden in his look")) {
+            Grimmjow grimmjow = nearest(minecraft, Grimmjow.class, SUMMONED_RANGE,
+                    body -> body.isAlive() && Math.abs(Mth.wrapDegrees(body.getYRot())) < 90.0F);
+            if (grimmjow != null) {
+                look(minecraft, grimmjow.position().add(0.0, grimmjow.getBbHeight() * 0.5, 0.0));
+            }
+        }
+        expectWithin(minecraft, GRIMMJOW_AT + 44, GRIMMJOW_AT + 100,
+                () -> nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) == null,
+                "a Grimmjow killed by command still lives");
+    }
+
+    private static boolean grimmjowSeen(Minecraft minecraft) {
+        return minecraft.level.getEntitiesOfClass(Grimmjow.class, minecraft.player.getBoundingBox().inflate(SUMMONED_RANGE),
+                body -> body.isAlive() && !ClientSouls.isHiddenFromViewer(body) && body.tattooNumber() == 6
+                        && body.holePlace() == 2 && body.tattooSpot() == ArrancarRank.Spot.LOWER_BACK_RIGHT
+                        && body.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARRANCAR_JACKET.get())
+                        && body.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARRANCAR_HAKAMA.get())
+                        && body.getMainHandItem().is(ModItems.ARRANCAR_BLADE.get())
+                        && modelOf(body.getMainHandItem()) == 1).size() == 2;
+    }
+
     /** Whether Zangetsu stands near, drawn since he came out, in a texture the client has, with his cleaver in hand. */
     private static boolean zangetsuOut(Minecraft minecraft) {
         ZangetsuSpirit zangetsu = nearest(minecraft, ZangetsuSpirit.class, 16.0, spirit -> true);
@@ -3438,9 +3482,9 @@ public final class ClientSmokeTest {
      * and before the last tick of each of the Gate of Hell's last three windows, so a stalled server's Gate and the
      * windows move together; before the last tick of Tensa Zangetsu's and Hihiō Zabimaru's first windows, for a
      * Bankai a slow server has not yet let settle; and before the last tick of each of the spirits' windows, for a
-     * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's and the Vasto
-     * Lorde's, for its blades, the doll and the boss likewise. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check
-     * fails as before.
+     * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
+     * Lorde's, Runuganga's and Grimmjow's, for its blades, the doll and the bosses likewise. Past
+     * {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -3473,7 +3517,10 @@ public final class ClientSmokeTest {
                 || ticksInWorld == RUNUGANGA_AT + 34 && !windowsPassed.contains(RUNUGANGA_AT + 2)
                 && !runugangaSeen(minecraft)
                 || ticksInWorld == RUNUGANGA_AT + 69 && !windowsPassed.contains(RUNUGANGA_AT + 44)
-                && !runugangaSoaked(minecraft);
+                && !runugangaSoaked(minecraft)
+                || ticksInWorld == GRIMMJOW_AT + 34 && !windowsPassed.contains(GRIMMJOW_AT + 2) && !grimmjowSeen(minecraft)
+                || ticksInWorld == GRIMMJOW_AT + 99 && !windowsPassed.contains(GRIMMJOW_AT + 44)
+                && nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) != null;
         return late && ++serverWaitTicks <= SERVER_WAIT_TICKS;
     }
 
