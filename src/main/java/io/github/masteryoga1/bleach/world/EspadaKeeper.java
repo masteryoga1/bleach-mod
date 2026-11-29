@@ -43,7 +43,8 @@ public final class EspadaKeeper implements Boss {
      * his class, so that listing him in the ledger's table sets up no entity class.
      */
     public static final EspadaKeeper GRIMMJOW = new EspadaKeeper("grimmjow", ModEntities.GRIMMJOW, EspadaGround.SEXTA,
-            BleachConfig.GRIMMJOW_RETURN_DAYS, LasNoches::sextaStands);
+            BleachConfig.GRIMMJOW_RETURN_DAYS,
+            (level, chunk) -> LasNoches.stands(HuecoMundoPlan.Palace.SEXTA, level, chunk));
     /** Every Espada kept at a post. */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW);
 

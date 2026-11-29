@@ -7,11 +7,11 @@ import io.github.masteryoga1.bleach.world.gen.LasNochesHallsPiece;
 import io.github.masteryoga1.bleach.world.gen.LasNochesHallsStructure;
 import io.github.masteryoga1.bleach.world.gen.LasNochesPiece;
 import io.github.masteryoga1.bleach.world.gen.LasNochesStructure;
+import io.github.masteryoga1.bleach.world.gen.PalacePiece;
+import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
 import io.github.masteryoga1.bleach.world.gen.SeireihekiFeature;
 import io.github.masteryoga1.bleach.world.gen.SeireiteiStreetsFeature;
-import io.github.masteryoga1.bleach.world.gen.SextaPalacePiece;
-import io.github.masteryoga1.bleach.world.gen.SextaPalaceStructure;
 import io.github.masteryoga1.bleach.world.gen.SitePiece;
 import io.github.masteryoga1.bleach.world.gen.SitePlacement;
 import io.github.masteryoga1.bleach.world.gen.SiteStructure;
@@ -74,13 +74,12 @@ public final class ModWorldgen {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> LAS_NOCHES_HALLS_PIECE =
             STRUCTURE_PIECES.register("las_noches_halls",
                     () -> (StructurePieceType.ContextlessType) LasNochesHallsPiece::new);
-    /** {@code bleach:sexta_palace}, the Sexta's palace. Its id is saved in chunks, so it is registered for good. */
-    public static final DeferredHolder<StructureType<?>, StructureType<SextaPalaceStructure>> SEXTA_PALACE =
-            STRUCTURE_TYPES.register("sexta_palace",
-                    () -> (StructureType<SextaPalaceStructure>) () -> SextaPalaceStructure.CODEC);
+    /** {@code bleach:sexta_palace}, every palace's type: each one's JSON names it, so it is registered for good. */
+    public static final DeferredHolder<StructureType<?>, StructureType<PalaceStructure>> PALACE =
+            STRUCTURE_TYPES.register("sexta_palace", () -> (StructureType<PalaceStructure>) () -> PalaceStructure.CODEC);
     /** {@code bleach:sexta_palace}'s piece. Its id is saved in chunks, so it is registered for good. */
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> SEXTA_PALACE_PIECE =
-            STRUCTURE_PIECES.register("sexta_palace", () -> (StructurePieceType.ContextlessType) SextaPalacePiece::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> PALACE_PIECE =
+            STRUCTURE_PIECES.register("sexta_palace", () -> (StructurePieceType.ContextlessType) PalacePiece::new);
 
     private ModWorldgen() {
     }
