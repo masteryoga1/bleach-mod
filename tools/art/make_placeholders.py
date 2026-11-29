@@ -1621,6 +1621,19 @@ def grimmjow_uniform_layer_2():
     return c
 
 
+def grimmjow_look():
+    """The parts of Grimmjow's look no NPC shares, on GrimmjowModel's boxes: the jaw of bone across his right cheek,
+    shaded along its lower edge, with a dark notch between its teeth, its side running back along the cheek, and the
+    teeth. The rest stays clear for the parts of his release."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 3, 2, 1, BONE)
+    c.rect(1, 2, 4, 3, BONE_SHADE)
+    c.put(2, 1, VOID)
+    box(c, 0, 4, 1, 2, 3, BONE_SHADE)
+    box(c, 0, 10, 1, 1, 1, TOOTH)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -2849,6 +2862,7 @@ TEXTURES = {
     "entity/arrancar_digits.png": arrancar_digits,
     "entity/arrancar.png": arrancar_npc,
     "entity/grimmjow.png": recoloured(arrancar_npc, {HOLLOW_BLACK: GRIMMJOW_HAIR}, "grimmjow"),
+    "entity/grimmjow_look.png": grimmjow_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

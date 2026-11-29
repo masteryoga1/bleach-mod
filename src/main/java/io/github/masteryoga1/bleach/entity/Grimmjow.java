@@ -11,10 +11,10 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
 
 /**
- * Grimmjow Jaegerjaquez, the Sexta Espada, risen from an Adjuchas, in a look of his own: blue hair, the hole through his
- * belly under an open jacket, the 6 low on his back and his sealed blade, Pantera, in his right hand; so far an NPC's
- * mask remnant. He is kept at his post in his palace ({@code EspadaKeeper.GRIMMJOW}), and an operator's summons may
- * make another.
+ * Grimmjow Jaegerjaquez, the Sexta Espada, risen from an Adjuchas, in a look of his own: blue hair, a jaw of bone along
+ * his right cheek, the hole through his belly under an open jacket, the 6 low on his back and his sealed blade, Pantera,
+ * in his right hand. He is kept at his post in his palace ({@code EspadaKeeper.GRIMMJOW}), and an operator's summons
+ * may make another.
  */
 public class Grimmjow extends NamedEspada {
     /**

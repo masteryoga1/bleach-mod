@@ -70,13 +70,14 @@ public final class GrimmjowLookTests {
     }
 
     /**
-     * Test L1. Under each of 200 ids, set up with every NPC set to go bare-chested, he has his hole through his belly
-     * and his 6 low on the right of his back, wears the whole uniform, is right-handed and holds Pantera, his own, in his
-     * hair's blue and its own model; a Número under the same id keeps its id's look and blade and goes bare-chested. His
-     * jacket and hakama draw his own cut, a Número's hakama the uniform's; his files are there; and Pantera on a hotbar
-     * is worn sheathed as a plain blade. Kills: a look hook not overridden, or not asked by {@code dress} (the Números'
-     * holes and spots vary, so no id's passes for his); a plain NPC's hook off its id; {@code finalizeSpawn} not making
-     * him right-handed (each body rolls left at 5%); Pantera wrong in name, colour, model or owner, or the plain blade
+     * Test L1. Under each of 200 ids, set up with every NPC set to go bare-chested, he has his hole through his belly,
+     * his 6 low on the right of his back and none of an NPC's remnants, wears the whole uniform, is right-handed and
+     * holds Pantera, his own, in his hair's blue and its own model; a Número under the same id keeps its id's look and
+     * blade and goes bare-chested. His jacket and hakama draw his own cut, a Número's hakama the uniform's; his files,
+     * his jaw's texture among them, are there; and Pantera on a hotbar is worn sheathed as a plain blade. Kills: a look
+     * hook not overridden (an id's remnant is never -1), or not asked by {@code dress} (the Números' holes and spots
+     * vary, so no id's passes for his); a plain NPC's hook off its id; {@code finalizeSpawn} not making him
+     * right-handed (each body rolls left at 5%); Pantera wrong in name, colour, model or owner, or the plain blade
      * changed; the armour hook missing or on everyone; a file or the override missing; the sheath reading model 1.
      */
     @GameTest(template = "empty")
@@ -92,9 +93,9 @@ public final class GrimmjowLookTests {
                 Grimmjow grimmjow = made(helper, ModEntities.GRIMMJOW.get(), id);
                 ItemStack blade = grimmjow.getMainHandItem();
                 helper.assertTrue(grimmjow.holePlace() == 2 && grimmjow.tattooSpot() == ArrancarRank.Spot.LOWER_BACK_RIGHT
-                                && grimmjow.tattooNumber() == 6,
-                        "under " + id + " his hole is at " + grimmjow.holePlace() + " and his " + grimmjow.tattooNumber()
-                                + " at " + grimmjow.tattooSpot());
+                                && grimmjow.tattooNumber() == 6 && grimmjow.remnantShape() == -1,
+                        "under " + id + " his hole is at " + grimmjow.holePlace() + ", his " + grimmjow.tattooNumber()
+                                + " at " + grimmjow.tattooSpot() + " and his remnant " + grimmjow.remnantShape());
                 helper.assertTrue(grimmjow.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARRANCAR_JACKET.get())
                                 && grimmjow.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARRANCAR_HAKAMA.get())
                                 && grimmjow.getItemBySlot(EquipmentSlot.FEET).is(ModItems.ARRANCAR_ZORI.get())
@@ -134,7 +135,7 @@ public final class GrimmjowLookTests {
                 "a Número's hakama draws a cut of its own");
         for (String path : new String[]{"textures/models/armor/grimmjow_uniform_layer_1.png",
                 "textures/models/armor/grimmjow_uniform_layer_2.png", "textures/item/pantera.png",
-                "models/item/pantera.json"}) {
+                "models/item/pantera.json", "textures/entity/grimmjow_look.png"}) {
             BankaiFormTests.asset(helper, path);
         }
         String blades = new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
