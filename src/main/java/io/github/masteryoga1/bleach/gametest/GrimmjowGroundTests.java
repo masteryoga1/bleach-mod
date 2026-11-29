@@ -166,7 +166,9 @@ public final class GrimmjowGroundTests {
     /**
      * Test G2. His ground is the palace's columns under the dome in Hueco Mundo alone; his bound and his Sonído keep to
      * it. A soul's blow from beyond it lands nothing and tells it why; one on it lands. Only souls on it see his bar,
-     * and there his Cero breaks no block. Set down in another world, none of it holds.
+     * and there neither his Cero nor his Gran Rey Cero breaks a block. Set down in another world, none of it holds:
+     * each breaks blocks as the config allows, his Gran Rey Cero none with either of its two settings off (kills the
+     * home clause, or either setting, dropped).
      */
     @GameTest(template = "empty")
     public static void heKeepsToHisGround(GameTestHelper helper) {
@@ -204,6 +206,14 @@ public final class GrimmjowGroundTests {
                 && BleachConfig.get(BleachConfig.CERO_BREAKS_BLOCKS);
         helper.assertTrue(!grimmjow.ceroSpec().breaksBlocks() && away.ceroSpec().breaksBlocks() == breaks,
                 "his Cero breaks blocks at home, or away no longer follows the config");
+        boolean grand = BleachConfig.get(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS)
+                && BleachConfig.get(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS);
+        helper.assertTrue(!grimmjow.granReyCeroSpec().breaksBlocks() && away.granReyCeroSpec().breaksBlocks() == grand,
+                "his Gran Rey Cero breaks blocks at home, or away does not follow the config");
+        KidoTests.withConfig(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS, false, () -> helper.assertFalse(
+                away.granReyCeroSpec().breaksBlocks(), "away, his Gran Rey Cero breaks blocks with its own setting off"));
+        KidoTests.withConfig(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS, false, () -> helper.assertFalse(
+                away.granReyCeroSpec().breaksBlocks(), "away, his Gran Rey Cero breaks blocks with the NPCs' Cero's off"));
         helper.assertTrue(away.barReaches(here, off) && away.mayLand(hueco, OFF) && away.isWithinRestriction(off),
                 "set down in the test's world, his bar, his Sonído or his bound keeps to his ground");
         helper.succeed();

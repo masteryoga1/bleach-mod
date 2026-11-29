@@ -77,6 +77,16 @@ public final class GrimmjowFallTests {
         return grimmjow;
     }
 
+    /**
+     * Grimmjow as {@link #grimmjow} sets him up, but with his goals, which the bodies it makes have none of: still, so
+     * none runs unless a test calls it. For the tests that ask his goals, his Gran Rey Cero's now and later ones too.
+     */
+    static Grimmjow grimmjowWithGoals(GameTestHelper helper, int x, int y, int z) {
+        Grimmjow grimmjow = QuincyTests.still(helper.spawn(ModEntities.GRIMMJOW.get(), x, y, z));
+        grimmjow.setUp(ArrancarRank.NONE, helper.getLevel().getRandom(), ArrancarNpc.NEVER);
+        return grimmjow;
+    }
+
     /** A real player joined in this mode at this spot in the field, a Shinigami of {@link #STRIKER} reiryoku. */
     static ServerPlayer joined(GameTestHelper helper, GameType mode, double x, double z) {
         ServerPlayer player = TestPlayers.join(helper, mode, new Vec3(x, 2.0, z));

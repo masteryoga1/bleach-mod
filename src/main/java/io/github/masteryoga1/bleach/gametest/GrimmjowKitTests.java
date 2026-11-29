@@ -5,9 +5,12 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +20,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -27,6 +32,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -38,9 +46,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for Grimmjow's own kit sealed: the blade he catches bare-handed, and his Cero and Bala from his free hand. Each
- * Grimmjow is still and without free will, and every body and beam a test leaves goes as it ends, passed or failed;
- * the souls are mocks, never added to a level, but for one joined soul, which leaves the server as the test ends.
+ * Tests for Grimmjow's own kit sealed: the blade he catches bare-handed, his Cero and Bala from his free hand, and the
+ * Gran Rey Cero he spills his blood into. Each Grimmjow is still, and without free will but where a test asks his
+ * goals, which then run only as it calls them. Every body and beam a test leaves goes as it ends, passed or failed;
+ * the souls are mocks, never added to a level, but for two joined souls, which leave the server as their tests end.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -246,5 +255,206 @@ public final class GrimmjowKitTests {
         assertNear(helper, beam[0].position(), muzzle, "the Cero charged");
         beam[0].discard();
         helper.succeed();
+    }
+
+    // ---- C1 and C2. His Gran Rey Cero ----
+
+    /** His two goals at his Cero's priority, in the order they are asked. */
+    private static List<Goal> firstGoals(Grimmjow grimmjow) {
+        return grimmjow.goalSelector.getAvailableGoals().stream().filter(goal -> goal.getPriority() == 1)
+                .map(WrappedGoal::getGoal).toList();
+    }
+
+    /**
+     * Test C1. His Gran Rey Cero's goal is asked first of the two at his Cero's priority. Whole it begins none; at three
+     * quarters of his health it begins one at his prey, in Pantera's blue at his free hand, as wide and gathering as
+     * long as the config and an Adjuchas-born soul make it, its spec the one he would gather now, dealing 54 at the
+     * defaults. The blood is paid from his health, as no blow, and the next waits a minute from the start. A watcher is
+     * sent, in his own sounds, the cut and its blood at his hand, a tick in the ring about the orb, and at the shot the
+     * roar at the muzzle. While it gathers he catches no blade; fired, it strikes his prey, he catches again and still
+     * waits. In K1's batch, as the watcher is joined. Kills: the goal missing or after his Cero's, his Cero's wait, beam
+     * or gather in the goal's, the share's clause, another kind, colour, width, gather, muzzle, spec or damage, the
+     * blood unpaid or a blow, no wait or one from the shot, the cut, ring or roar dropped from his path, at another
+     * point or in another category, and the catch while it gathers, or after it.
+     */
+    @GameTest(template = "field", batch = "grimmjow_catch", timeoutTicks = 100)
+    public static void heSpillsHisBloodIntoAGranReyCero(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Grimmjow grimmjow = GrimmjowFallTests.grimmjowWithGoals(helper, 6, 2, 2);
+        Husk prey = MenosTests.husk(helper, 6, 9);
+        CeroBeam[] beam = new CeroBeam[1];
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            TravelTests.discard(beam[0]);
+            GrimmjowFallTests.sweep(helper, grimmjow, prey);
+        });
+        // Stone behind his prey on the beam's line, so the shot ends in the field and its 4-block blast with it.
+        BlockPos.betweenClosed(5, 2, 10, 7, 3, 10).forEach(at -> helper.setBlock(at, Blocks.STONE));
+        List<Component> told = new ArrayList<>();
+        // Three blocks before him, but never in the world, so the beam passes it by.
+        Player front = striker(helper, GrimmjowFallTests.STRIKER, 6.5, 5.5, new ItemStack(Items.IRON_SWORD), told);
+        // In creative, so no beam of his may strike it, wherever the shot goes; it sees spirits all the same.
+        ServerPlayer watcher = GrimmjowFallTests.joined(helper, GameType.CREATIVE, 14.5, 1.5);
+        TestPlayers.watchEffects(watcher);
+        face(grimmjow, 0.0F);
+        // Still, he never settles onto the floor, and a charge begins only on the ground.
+        grimmjow.setOnGround(true);
+        grimmjow.setTarget(prey);
+        grimmjow.setLastHurtByMob(prey);
+        List<Goal> first = firstGoals(grimmjow);
+        helper.assertTrue(first.size() == 2 && first.get(0) instanceof NamedEspada.GranReyCeroGoal
+                        && first.get(1).getClass().equals(NamedEspada.GranReyCeroGoal.class.getSuperclass()),
+                "his first goals are " + first.stream().map(goal -> goal.getClass().getSimpleName()).toList());
+        Goal goal = first.get(0);
+        helper.assertFalse(goal.canUse(), "whole, his goal would begin a Gran Rey Cero");
+
+        float share = (float) (grimmjow.getMaxHealth() * BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SHARE));
+        long started = level.getGameTime();
+        grimmjow.setHealth(share);
+        KidoTests.withConfig(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS, false, () -> {
+            helper.assertTrue(goal.canUse(), "at three quarters of his health his goal would begin no Gran Rey Cero");
+            goal.start();
+            beam[0] = grimmjow.chargingBeam();
+            helper.assertTrue(beam[0] != null && beam[0].spec().equals(grimmjow.granReyCeroSpec())
+                            && !beam[0].spec().breaksBlocks(),
+                    "his goal gathered " + (beam[0] == null ? "nothing" : beam[0].spec()) + ", not his Gran Rey Cero");
+        });
+        CeroBeam gathering = beam[0];
+        Vec3 hand = grimmjow.hand(HumanoidArm.LEFT, 1.0F);
+        helper.assertTrue(gathering.kind() == GranReyCero.KIND && gathering.colour() == Grimmjow.ROW.look().bladeColour()
+                        && gathering.radius() == (float) BleachConfig.get(BleachConfig.GRAN_REY_CERO_RADIUS)
+                        && gathering.chargeTicks() == GranReyCero.chargeTicks(grimmjow.soul()),
+                "his goal gathered " + gathering.kind() + " in " + Integer.toHexString(gathering.colour()) + ", "
+                        + gathering.radius() + " wide, for " + gathering.chargeTicks());
+        assertNear(helper, gathering.position(), hand, "his Gran Rey Cero");
+        // At the defaults: 3 times a Privaron Espada's Cero of 18, times the NPCs' damage multiplier of 1.
+        helper.assertTrue(Math.abs(gathering.spec().damage() - 54.0F) < NEAR,
+                "his Gran Rey Cero deals " + gathering.spec().damage() + ", not 54");
+        helper.assertTrue(grimmjow.getHealth() == share - GranReyCero.blood() && grimmjow.invulnerableTime == 0,
+                "his health is " + grimmjow.getHealth() + ", not " + (share - GranReyCero.blood())
+                        + ", or the blood was a blow");
+        long minute = BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SECONDS) * 20L;
+        helper.assertTrue(grimmjow.granReyCeroReadyAt() == started + minute,
+                "his next waits till " + grimmjow.granReyCeroReadyAt() + ", not " + (started + minute));
+        List<Packet<?>> cut = TestPlayers.takeEffects(watcher);
+        helper.assertTrue(GranReyCeroTests.near(GranReyCeroTests.heard(cut, ModSounds.GRAN_REY_CERO_CUT.get(),
+                        SoundSource.HOSTILE), GranReyCeroTests.asSent(hand), GranReyCeroTests.HEARD_NEAR) == 1
+                        && GranReyCeroTests.near(GranReyCeroTests.dust(cut), hand, GranReyCeroTests.SEEN_NEAR) == 1,
+                "the watcher was not sent one cut in the hostile sounds and its blood at his hand " + hand);
+        // A tick in: the ring, three fifths of the beam's half-width out from the orb, across the way he looks.
+        goal.tick();
+        Vec3 orb = gathering.position(), look = grimmjow.getViewVector(1.0F);
+        double out = 0.6 * gathering.radius();
+        long ring = GranReyCeroTests.dust(TestPlayers.takeEffects(watcher)).stream().map(at -> at.subtract(orb))
+                .filter(off -> Math.abs(off.dot(look)) < GranReyCeroTests.SEEN_NEAR
+                        && Math.abs(off.length() - out) < GranReyCeroTests.SEEN_NEAR).count();
+        helper.assertTrue(ring == 6, "a tick in, the watcher was sent " + ring + " of the ring's six motes about " + orb);
+        KidoTests.withConfig(BleachConfig.GRIMMJOW_CATCH_CHANCE, 1.0, () -> helper.assertTrue(
+                lands(grimmjow, blade(front)) && caught(told) == 0, "he caught a blade while his Gran Rey Cero gathered"));
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, !gathering.isCharging(), "his Gran Rey Cero still gathers"))
+                .thenExecute(() -> {
+                    CeroBeam.Shot shot = gathering.lastShot();
+                    helper.assertTrue(gathering.isFired() && shot != null && shot.struck().contains(prey)
+                                    && grimmjow.chargingBeam() == null,
+                            "his Gran Rey Cero struck " + (shot != null ? shot.struck() : "nothing") + ", or never fired");
+                    helper.assertTrue(GranReyCeroTests.near(GranReyCeroTests.heard(TestPlayers.takeEffects(watcher),
+                                    ModSounds.GRAN_REY_CERO_FIRE.get(), SoundSource.HOSTILE),
+                                    GranReyCeroTests.asSent(shot.from()), GranReyCeroTests.HEARD_NEAR) == 1,
+                            "the watcher did not hear one roar in the hostile sounds at his muzzle " + shot.from());
+                    KidoTests.withConfig(BleachConfig.GRIMMJOW_CATCH_CHANCE, 1.0, () -> helper.assertTrue(
+                            !lands(grimmjow, blade(front)) && caught(told) == 1,
+                            "fired, his Gran Rey Cero still kept him from catching a blade"));
+                    grimmjow.setHealth(share);
+                    helper.assertFalse(grimmjow.mayGranReyCero(), "inside his minute he may begin another");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Test C2. He may begin no Gran Rey Cero whole, above three quarters of his health, with only the blood's health
+     * above his floor (one more and he may), or with his arms bound. Beaten (another of him, felled by a fist) or with
+     * no target, a start begins none and spills nothing. Bound as his gathers (a third), it fizzles at its next step,
+     * unfired, the blood spilt and his minute kept, and unbound he still may not begin one. While his Cero gathers (a
+     * fourth, with his goals) he may begin none, and bound, that Cero gathers on. Kills: the share's, the floor's
+     * (dropped or off by one) and the bound clause, the beaten clause, the start's {@code keepsCharging} clause, a bound
+     * gather kept, the blood given back or the wait undone as it fizzles, the {@code charging} clause, and the bound
+     * clause for any kind of beam.
+     */
+    @GameTest(template = "field")
+    public static void heBeginsAGranReyCeroOnlyWhenHeMay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Grimmjow edges = GrimmjowFallTests.grimmjow(helper, 2, 2, 2);
+        Grimmjow beaten = GrimmjowFallTests.grimmjow(helper, 6, 2, 2);
+        Grimmjow bound = GrimmjowFallTests.grimmjow(helper, 10, 2, 2);
+        Grimmjow plain = GrimmjowFallTests.grimmjowWithGoals(helper, 14, 2, 2);
+        Husk prey = MenosTests.husk(helper, 8, 13);
+        CeroBeam[] beams = new CeroBeam[2];
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            TravelTests.discard(beams);
+            GrimmjowFallTests.sweep(helper, edges, beaten, bound, plain, prey);
+        });
+        Player fist = striker(helper, GrimmjowFallTests.STRIKER, 6.5, 5.5, ItemStack.EMPTY, new ArrayList<>());
+        float share = (float) (edges.getMaxHealth() * BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SHARE));
+        float least = edges.floor() + GranReyCero.blood();
+
+        // The edges, on one of him with no target.
+        helper.assertFalse(edges.mayGranReyCero(), "whole, he may begin a Gran Rey Cero");
+        edges.setHealth(share + 1.0F);
+        helper.assertFalse(edges.mayGranReyCero(), "above three quarters of his health he may begin one");
+        edges.setHealth(least);
+        helper.assertFalse(edges.mayGranReyCero(), "with only the blood's health above his floor he may begin one");
+        edges.setHealth(least + 1.0F);
+        helper.assertTrue(edges.mayGranReyCero(), "with more than the blood's health above his floor he may begin none");
+        edges.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+        helper.assertFalse(edges.mayGranReyCero(), "with his arms bound he may begin one");
+        edges.removeEffect(ModEffects.BAKUDO_BOUND);
+        KidoTests.withConfig(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS, false, () -> helper.assertTrue(
+                edges.startGranReyCero(edges.granReyCeroSpec()) == null && edges.getHealth() == least + 1.0F,
+                "with no target he began a Gran Rey Cero, or paid for one"));
+
+        // Beaten, given a target after his fall cleared his.
+        helper.assertTrue(GrimmjowFallTests.fell(beaten, blade(fist)) && beaten.isBeaten(), "the fist did not fell him");
+        beaten.setHealth(share);
+        beaten.setTarget(prey);
+        KidoTests.withConfig(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS, false, () -> helper.assertTrue(
+                beaten.startGranReyCero(beaten.granReyCeroSpec()) == null && beaten.getHealth() == share,
+                "beaten, he began a Gran Rey Cero or paid for one"));
+
+        // Bound as his gathers.
+        bound.setTarget(prey);
+        bound.setHealth(share);
+        long started = level.getGameTime();
+        KidoTests.withConfig(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS, false,
+                () -> beams[0] = bound.startGranReyCero(bound.granReyCeroSpec()));
+        helper.assertTrue(beams[0] != null && bound.chargingBeam() == beams[0] && !beams[0].spec().breaksBlocks(),
+                "the third of him began no Gran Rey Cero, or one that breaks blocks");
+        bound.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+
+        // His Cero gathering: his second goal at that priority, begun directly, as its wait is not over.
+        plain.setTarget(prey);
+        plain.setHealth(share);
+        KidoTests.withConfig(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS, false, () -> firstGoals(plain).get(1).start());
+        beams[1] = plain.chargingBeam();
+        helper.assertTrue(beams[1] != null && beams[1].kind() == CeroBeam.Kind.CERO && !beams[1].spec().breaksBlocks(),
+                "his Cero's goal gathered " + (beams[1] == null ? "nothing" : beams[1].kind())
+                        + ", or one that breaks blocks");
+        helper.assertFalse(plain.mayGranReyCero(), "while his Cero gathers he may begin a Gran Rey Cero");
+        plain.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+        helper.assertTrue(plain.keepsCharging(), "with his arms bound his Cero would not keep gathering");
+        long minute = BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SECONDS) * 20L;
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    helper.assertTrue(beams[0].isRemoved() && !beams[0].isFired() && bound.chargingBeam() == null
+                                    && bound.getHealth() == share - GranReyCero.blood(),
+                            "bound as it gathered, his Gran Rey Cero did not fizzle, or the blood came back");
+                    bound.removeEffect(ModEffects.BAKUDO_BOUND);
+                    helper.assertTrue(bound.granReyCeroReadyAt() == started + minute && !bound.mayGranReyCero(),
+                            "after his Gran Rey Cero fizzled he need not wait out his minute");
+                    helper.assertTrue(beams[1].isCharging() && plain.chargingBeam() == beams[1],
+                            "with his arms bound his Cero did not gather on");
+                    beams[1].discard();
+                })
+                .thenSucceed();
     }
 }
