@@ -45,11 +45,11 @@ public final class ArrancarUniformItem extends ArmorItem {
         tooltip.add(Component.translatable("tooltip.bleach.arrancar_uniform").withStyle(ChatFormatting.GRAY));
     }
 
-    /** On a named Espada, his own cut of it ({@link NamedEspada.Look#uniform}); on anyone else, the uniform's own. */
+    /** On a named Espada, his own cut of it in his form now ({@link NamedEspada#uniform}); on anyone else, its own. */
     @Override
     public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer,
                                             boolean innerModel) {
-        return entity instanceof NamedEspada espada ? espada.look().uniform().texture(innerModel) : null;
+        return entity instanceof NamedEspada espada ? espada.uniform().texture(innerModel) : null;
     }
 
     /** Whether the entity wears the whole uniform: jacket, hakama, and zōri with tabi. */

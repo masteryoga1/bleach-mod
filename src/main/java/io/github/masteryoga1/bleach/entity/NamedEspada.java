@@ -91,8 +91,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * him away his days, beaten by the souls it credits, and out of Hueco Mundo it is gone within a second, as his post is
  * there. A body made by {@code /summon} has an id of its own, and its fall marks nothing.
  *
- * <p>His look is his row's ({@link Look}): his hole, his number's spot, the cut of his uniform, worn whole, and his own
- * sealed blade, in his right hand, the same whatever his UUID, so every client draws them from his class alone.
+ * <p>His look is his row's ({@link Look}): his hole, his number's spot, the cut of his uniform, worn whole, sealed and
+ * released, and his own sealed blade, in his right hand, the same whatever his UUID, so every client draws them from
+ * his class alone and his synced form ({@link #uniform}).
  *
  * <p>He speaks in chat under his name, his lines {@code message.bleach.<his type>.<line>} ({@link #line}). At home each
  * soul he hunts is challenged, alone, as it steps onto his ground ({@link #challenge}). A blow that leaves him at three
@@ -134,8 +135,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * How he looks: his hole's place (as {@link ArrancarNpc#holePlace} counts it), his number's spot, his uniform's own
      * armour textures, and his sealed blade's name ({@code arrancar_blade.bleach.<blade>}), colour and item model.
      */
-    public record Look(int hole, ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform, String blade, int bladeColour,
-                       int bladeModel) {
+    public record Look(int hole, ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform,
+                       ArmorMaterial.Layer releasedUniform, String blade, int bladeColour, int bladeModel) {
     }
 
     /**
@@ -269,6 +270,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** His look, a constant of his class. Both sides. */
     public Look look() {
         return row().look();
+    }
+
+    /** His uniform's armour textures in his form now, which is synced, so each side draws him in the server's form. */
+    public ArmorMaterial.Layer uniform() {
+        return isReleased() ? look().releasedUniform() : look().uniform();
     }
 
     @Override

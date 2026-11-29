@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.entity.HollowMask;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
@@ -429,6 +430,10 @@ public final class ClientSmokeTest {
     private static final int RUNUGANGA_AT = VASTO_LORDE_AT + 120;
     /** Grimmjow's beat, as Runuganga's ends, and the run ends after it. */
     private static final int GRIMMJOW_AT = RUNUGANGA_AT + 120;
+    /** The ids of the summoned Grimmjow facing the soul and of the one turned away, as both were seen sealed. */
+    private static int grimmjowFacing = -1, grimmjowAway = -1;
+    /** Whether the server has released the Grimmjow facing the soul, set on the server thread. */
+    private static volatile boolean grimmjowReleasedOnServer;
     /** How far Zabimaru's snake may trail its place at a turning baboon's back on the client, in blocks. */
     private static final double SNAKE_TRAIL = 0.75;
     /** How far before the soul's eyes the golem its serpent lashes at is hung, and the tag it is killed by. */
@@ -2068,15 +2073,18 @@ public final class ClientSmokeTest {
             case RUNUGANGA_AT + 74 -> command(minecraft, "kill @e[type=bleach:runuganga]");
             // Two Grimmjows summoned still before the soul in the air cleared for Runuganga, one facing it and one turned
             // away to show the 6 low on his back, the soul facing north and level again so both are in view to be drawn;
-            // killed by command near the soul alone, so that the one kept at his post in Las Noches, should its chunks be
-            // loaded, is left as it is.
+            // once both are seen sealed the one facing it is released on the server (checkGrimmjow), and both are shot
+            // from before and from 4 blocks beyond them. Killed by command near the soul alone, so that the one kept at
+            // his post in Las Noches, should its chunks be loaded, is left as it is.
             case GRIMMJOW_AT -> {
                 command(minecraft, "tp @s ~ ~ ~ 180 0");
                 command(minecraft, "summon bleach:grimmjow ~-1 ~ ~-4 " + STILL);
                 command(minecraft, "summon bleach:grimmjow ~1 ~ ~-4 " + STILL.replace("[0f,", "[180f,"));
             }
             case GRIMMJOW_AT + 40 -> shot(minecraft, "grimmjow");
-            case GRIMMJOW_AT + 42 -> command(minecraft, "kill @e[type=bleach:grimmjow,distance=..24]");
+            case GRIMMJOW_AT + 41 -> command(minecraft, "tp @s ~ ~ ~-8 0 0");
+            case GRIMMJOW_AT + 60 -> shot(minecraft, "grimmjow_behind");
+            case GRIMMJOW_AT + 62 -> command(minecraft, "kill @e[type=bleach:grimmjow,distance=..24]");
             case GRIMMJOW_AT + 120 -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3197,32 +3205,79 @@ public final class ClientSmokeTest {
 
     /**
      * Grimmjow's beat: both reach the client unhidden in his look, as his class alone gives it the client (his hole, his
-     * 6's spot) and as the server sends it (his 6, his jacket and hakama, Pantera in its own model), and each is drawn
-     * in his look's own layer; the one facing the soul is looked at for their shot, as the two stand equally near.
-     * Killed by command, they are gone.
+     * 6's spot) and as the server sends it (his 6, his jacket and hakama, Pantera in its own model), sealed, and each
+     * is drawn sealed in his look's own layer; the one facing the soul is looked at for their shot, as the two stand
+     * equally near, and released on the server, as no command can. Then his client copy is released, and he alone is
+     * drawn so. Killed by command, they are gone.
      */
     private static void checkGrimmjow(Minecraft minecraft) {
-        if (expectWithin(minecraft, GRIMMJOW_AT + 2, GRIMMJOW_AT + 35, () -> grimmjowSeen(minecraft),
-                "the two summoned Grimmjows never reached the client unhidden in his look, or were not drawn in it")) {
-            Grimmjow grimmjow = nearest(minecraft, Grimmjow.class, SUMMONED_RANGE,
-                    body -> body.isAlive() && Math.abs(Mth.wrapDegrees(body.getYRot())) < 90.0F);
-            if (grimmjow != null) {
-                look(minecraft, grimmjow.position().add(0.0, grimmjow.getBbHeight() * 0.5, 0.0));
+        if (expectWithin(minecraft, GRIMMJOW_AT + 2, GRIMMJOW_AT + 35, () -> grimmjowsSeen(minecraft).size() == 2,
+                "the two summoned Grimmjows never reached the client unhidden and sealed, or were not drawn sealed")) {
+            for (Grimmjow body : grimmjowsSeen(minecraft)) {
+                if (Math.abs(Mth.wrapDegrees(body.getYRot())) < 90.0F) {
+                    grimmjowFacing = body.getId();
+                    look(minecraft, body.position().add(0.0, body.getBbHeight() * 0.5, 0.0));
+                } else {
+                    grimmjowAway = body.getId();
+                }
             }
+            releaseOnServer(minecraft, grimmjowFacing);
         }
-        expectWithin(minecraft, GRIMMJOW_AT + 44, GRIMMJOW_AT + 100,
+        expectWithin(minecraft, GRIMMJOW_AT + 3, GRIMMJOW_AT + 39, () -> grimmjowFormsReached(minecraft),
+                grimmjowReleasedOnServer ? "the Grimmjow released on the server is not so on the client, or the other is"
+                        : "the Grimmjow facing the soul was not released on the server");
+        expectWithin(minecraft, GRIMMJOW_AT + 4, GRIMMJOW_AT + 39, ClientSmokeTest::grimmjowsDrawnInForms,
+                "the released Grimmjow was not drawn with his 11 parts shown and Pantera not, or the other not sealed");
+        expectWithin(minecraft, GRIMMJOW_AT + 64, GRIMMJOW_AT + 100,
                 () -> nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) == null,
                 "a Grimmjow killed by command still lives");
     }
 
-    private static boolean grimmjowSeen(Minecraft minecraft) {
+    /** The Grimmjows unhidden and sealed in his look, each drawn sealed, none of his release shown, Pantera drawn. */
+    private static List<Grimmjow> grimmjowsSeen(Minecraft minecraft) {
         return minecraft.level.getEntitiesOfClass(Grimmjow.class, minecraft.player.getBoundingBox().inflate(SUMMONED_RANGE),
                 body -> body.isAlive() && !ClientSouls.isHiddenFromViewer(body) && body.tattooNumber() == 6
                         && body.holePlace() == 2 && body.tattooSpot() == ArrancarRank.Spot.LOWER_BACK_RIGHT
                         && body.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARRANCAR_JACKET.get())
                         && body.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARRANCAR_HAKAMA.get())
                         && body.getMainHandItem().is(ModItems.ARRANCAR_BLADE.get())
-                        && modelOf(body.getMainHandItem()) == 1 && NamedEspadaRenderer.drawn(body.getId())).size() == 2;
+                        && modelOf(body.getMainHandItem()) == 1 && !body.isReleased()
+                        && NamedEspadaRenderer.drawnIn(body.getId()) == NamedEspada.SEALED
+                        && NamedEspadaRenderer.shownIn(body.getId()) == 0
+                        && NamedEspadaRenderer.heldIn(body.getId()) == NamedEspada.SEALED);
+    }
+
+    /** Whether the client copies of the two seen have their synced forms: the one facing the soul released alone. */
+    private static boolean grimmjowFormsReached(Minecraft minecraft) {
+        return minecraft.level.getEntity(grimmjowFacing) instanceof Grimmjow facing && facing.isReleased()
+                && minecraft.level.getEntity(grimmjowAway) instanceof Grimmjow away && !away.isReleased();
+    }
+
+    /** Whether he alone was last drawn released, all 11 parts of his release shown and Pantera never, the other none. */
+    private static boolean grimmjowsDrawnInForms() {
+        return NamedEspadaRenderer.drawnIn(grimmjowFacing) == NamedEspada.RELEASED
+                && NamedEspadaRenderer.shownIn(grimmjowFacing) == 11
+                && NamedEspadaRenderer.heldIn(grimmjowFacing) == NamedEspada.SEALED
+                && NamedEspadaRenderer.drawnIn(grimmjowAway) == NamedEspada.SEALED
+                && NamedEspadaRenderer.shownIn(grimmjowAway) == 0;
+    }
+
+    /**
+     * Releases the Grimmjow with this id on the server thread, with no hold, as the blow to half his health would: his
+     * form is never saved, so no command or NBT can.
+     */
+    private static void releaseOnServer(Minecraft minecraft, int id) {
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        LocalPlayer local = minecraft.player;
+        if (server != null) {
+            server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(local.getUUID());
+                if (player != null && player.serverLevel().getEntity(id) instanceof Grimmjow body) {
+                    body.release(0);
+                    grimmjowReleasedOnServer = body.isReleased();
+                }
+            });
+        }
     }
 
     /** Whether Zangetsu stands near, drawn since he came out, in a texture the client has, with his cleaver in hand. */
@@ -3519,8 +3574,11 @@ public final class ClientSmokeTest {
                 && !runugangaSeen(minecraft)
                 || ticksInWorld == RUNUGANGA_AT + 69 && !windowsPassed.contains(RUNUGANGA_AT + 44)
                 && !runugangaSoaked(minecraft)
-                || ticksInWorld == GRIMMJOW_AT + 34 && !windowsPassed.contains(GRIMMJOW_AT + 2) && !grimmjowSeen(minecraft)
-                || ticksInWorld == GRIMMJOW_AT + 99 && !windowsPassed.contains(GRIMMJOW_AT + 44)
+                || ticksInWorld == GRIMMJOW_AT + 34 && !windowsPassed.contains(GRIMMJOW_AT + 2)
+                && grimmjowsSeen(minecraft).size() != 2
+                || ticksInWorld == GRIMMJOW_AT + 38 && !windowsPassed.contains(GRIMMJOW_AT + 4)
+                && !(grimmjowFormsReached(minecraft) && grimmjowsDrawnInForms())
+                || ticksInWorld == GRIMMJOW_AT + 99 && !windowsPassed.contains(GRIMMJOW_AT + 64)
                 && nearest(minecraft, Grimmjow.class, SUMMONED_RANGE, Grimmjow::isAlive) != null;
         return late && ++serverWaitTicks <= SERVER_WAIT_TICKS;
     }
