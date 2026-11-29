@@ -3018,9 +3018,10 @@ public final class BleachConfig {
 
         builder.push("ranks");
         ESPADA_MIN_MAX_REIRYOKU = builder
-                .comment("Maximum reiryoku an Arrancar needs to hold a seat among the Espada. The ten strongest at or above"
-                        + " it hold the seats, the strongest the first; the rest are Números, numbered in the order they"
-                        + " were born. (This was [arrancar.gran_rey_cero] min_max_reiryoku.)")
+                .comment("Maximum reiryoku an Arrancar needs to hold a seat among the Espada. The strongest at or above it"
+                        + " hold the seats, the strongest the first, all but those the named Espada of Las Noches hold (the"
+                        + " Sexta's is Grimmjow's); the rest are Números, numbered in the order they were born. (This was"
+                        + " [arrancar.gran_rey_cero] min_max_reiryoku.)")
                 .defineInRange("espada_min_max_reiryoku", 1500.0, 0.0, 10_000.0);
         RANK_ABSENT_HOURS = builder
                 .comment("Hours of the server running an Arrancar may stay away before it gives up its seat, and its"

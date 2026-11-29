@@ -12,8 +12,9 @@ import net.minecraft.world.entity.player.Player;
  * come with a Privaron Espada, when a beaten one is recalled, and their Cero and Bala. The numbers come from
  * {@code [arrancar.npc]} and its two kinds, read each time, so a changed config reaches them at once.
  *
- * <p>No NPC is seated but a named Espada, who holds his own: the Espada's seats belong to the server's roster of
- * Arrancar players, and any other NPC given a seat holds the Privaron number of it instead ({@link #unseated}).
+ * <p>No NPC is seated but a named Espada, who holds his own, which the server's roster of Arrancar players never
+ * deals: the other seats are its, and any other NPC given a seat holds the Privaron number of it instead
+ * ({@link #unseated}).
  */
 public final class ArrancarNpcLogic {
     private ArrancarNpcLogic() {

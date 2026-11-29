@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Grimmjow;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
@@ -16,6 +18,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -33,7 +36,10 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -41,13 +47,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Tests for the Arrancar ranks: the rank the soul's record saves and how old saves read, the Números given in
  * birth order and taken back from the longest away, the Espada seats dealt by strength, the seats given up by
- * staying away or leaving, the seats pinned by command and the roster's save, the record kept right from the
- * roster and the Gran Rey Cero it gates, and the number tattoo's spot and look. Every roster test makes its own
- * {@link ArrancarRoster}, so none touches the server's, which every test in the run shares. Mock players are plain
- * {@link Player}s that are not in the world and never tick, so the record is kept through
- * {@link ArrancarRoster#keep(Player, SoulData, ArrancarRoster, long)} with that fresh roster, and no test can see a
- * milestone or a chat line, which only a real player gets. Times passed in stand for later ticks, and a setting
- * changed for a test is put back before the test's tick ends.
+ * staying away or leaving, the seats pinned by command and the roster's save, the named Espada's seats, which no
+ * player is dealt, pinned to or left holding, and the line a soul moved from one is told once, the record kept right
+ * from the roster and the Gran Rey Cero it gates, and the number tattoo's spot and look. Every roster test makes its
+ * own {@link ArrancarRoster}, so none touches the server's, which every test in the run shares. Mock players are
+ * plain {@link Player}s that are not in the world and never tick, so the record is kept through
+ * {@link ArrancarRoster#keep(Player, SoulData, ArrancarRoster, long)} with that fresh roster; none is granted a
+ * milestone, which only a real player gets, and only the named seats' mocks keep what they are told. Times passed in
+ * stand for later ticks, and a setting changed for a test is put back before the test's tick ends.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -299,6 +306,11 @@ public final class ArrancarRankTests {
 
     // ---- The Espada ----
 
+    /**
+     * The seats go to the strongest, but the Sexta's, which is Grimmjow's: the nine strongest hold the other nine, the
+     * sixth strongest the Séptima, and a stronger arrival moves each below it down one and the Diez out. Kills: his
+     * seat dealt to a soul (no seat taken before the deal) and the skip off by one (the Séptima or the Diez wrong).
+     */
     @GameTest(template = "empty")
     public static void espadaSeatsGoToTheStrongest(GameTestHelper helper) {
         long now = HollowPlayerTests.now(helper);
@@ -308,32 +320,39 @@ public final class ArrancarRankTests {
             note(roster, n, 1_500.0F + 100.0F * (n - 1), now);
         }
         note(roster, 12, 1_499.0F, now);
-        for (int n = 2; n <= 11; n++) {
-            assertRank(helper, rank(roster, n, now), ArrancarRank.Kind.ESPADA, 12 - n, "soul " + n);
+        // The Sexta's seat is Grimmjow's: the nine strongest hold the other nine, the sixth strongest the Séptima.
+        int sexta = Grimmjow.ROW.seat();
+        for (int n = 3; n <= 11; n++) {
+            assertRank(helper, rank(roster, n, now), ArrancarRank.Kind.ESPADA, n >= 7 ? 12 - n : 13 - n, "soul " + n);
         }
+        assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.NUMERO, 12, "soul 2, the tenth strongest");
         assertRank(helper, rank(roster, 1, now), ArrancarRank.Kind.NUMERO, 11, "soul 1, the eleventh strongest");
         assertRank(helper, rank(roster, 12, now), ArrancarRank.Kind.NUMERO, 22, "soul 12, below the line");
 
-        // As strong as the Primera: the elder Número keeps the seat, and the Diez falls out.
+        // As strong as the Primera: the elder Número keeps the seat, each below moves down one, and the Diez falls out.
         note(roster, 13, 2_500.0F, now);
         assertRank(helper, rank(roster, 11, now), ArrancarRank.Kind.ESPADA, 1, "soul 11, the elder at 2500");
         assertRank(helper, rank(roster, 13, now), ArrancarRank.Kind.ESPADA, 2, "soul 13, the younger at 2500");
-        assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.ESPADA, 10, "soul 3, at 1700");
-        assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.PRIVARON, 100, "soul 2, the old Diez");
+        assertRank(helper, rank(roster, 7, now), ArrancarRank.Kind.ESPADA, sexta + 1, "soul 7, the sixth strongest");
+        assertRank(helper, rank(roster, 4, now), ArrancarRank.Kind.ESPADA, 10, "soul 4, at 1800");
+        assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.PRIVARON, 100, "soul 3, the old Diez");
 
         // Set for these calls, in this one tick, and put back before any other test runs.
         boolean privaron = BleachConfig.get(BleachConfig.PRIVARON_ESPADA);
         BleachConfig.PRIVARON_ESPADA.set(false);
         try {
-            assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.NUMERO, 12, "soul 2 with no Privaron Espada");
+            assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.NUMERO, 13, "soul 3 with no Privaron Espada");
         } finally {
             BleachConfig.PRIVARON_ESPADA.set(privaron);
         }
 
         // Grown the strongest, it wins the Primera and forgets the seat it lost; the new Diez falls out in turn.
-        note(roster, 2, 2_600.0F, now);
-        assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.ESPADA, 1, "soul 2 at 2600");
-        assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.PRIVARON, 100, "soul 3, the next Diez");
+        note(roster, 3, 2_600.0F, now);
+        assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.ESPADA, 1, "soul 3 at 2600");
+        assertRank(helper, rank(roster, 4, now), ArrancarRank.Kind.PRIVARON, 100, "soul 4, the next Diez");
+        for (ArrancarRoster.Entry entry : roster.entries(now)) {
+            helper.assertFalse(entry.rank().seat() == sexta, entry.name() + " holds Grimmjow's seat");
+        }
 
         // A tie again, on a roster of its own where the order they came in and their ids both favour the younger:
         // the first asks for Número 15, the second is given 11, and only the elder Número seats the second first.
@@ -350,14 +369,15 @@ public final class ArrancarRankTests {
                 helper.assertFalse(entry.rank().kind() == ArrancarRank.Kind.ESPADA,
                         entry.name() + " holds a seat below a line of 3000: " + entry.rank());
             }
-            for (int n = 2; n <= 13; n++) {
+            for (int n = 3; n <= 13; n++) {
                 if (n != 12) {
                     helper.assertTrue(rank(roster, n, now).kind() == ArrancarRank.Kind.PRIVARON,
                             "soul " + n + ", a former Espada, is " + rank(roster, n, now));
                 }
             }
+            assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.NUMERO, 12, "soul 2, never seated, below 3000");
             // The seat it lost last is the one it is numbered by: the Primera, not the Diez it lost before.
-            assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.PRIVARON, 101, "soul 2 below a line of 3000");
+            assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.PRIVARON, 101, "soul 3 below a line of 3000");
             assertRank(helper, rank(roster, 4, now), ArrancarRank.Kind.PRIVARON, 100, "soul 4 below a line of 3000");
         } finally {
             BleachConfig.ESPADA_MIN_MAX_REIRYOKU.set(needs);
@@ -526,6 +546,128 @@ public final class ArrancarRankTests {
         soul.putInt("lost_seat", 0);
         soul.putInt("pin", pin);
         return soul;
+    }
+
+    // ---- The named Espada's seats ----
+
+    /**
+     * Test S1. Each named Espada's row holds a seat of its own, one to ten, and only those seats are held. No soul is
+     * pinned to Grimmjow's, though the pin it had stands and a pin beside his seat holds. A roster saved before he held
+     * it, a weak soul in his seat and another pinned to it, reads back as saved and refuses a pin to his seat without
+     * touching the old one; dealt again, it unpins the second, leaves the first his seat's Privaron number and is to be
+     * saved. The rank command refuses his seat by name before it asks whether the soul is an Arrancar, and asks that of
+     * any other seat. Kills: a row's seat out of range or shared, {@code holdsSeat} true of a seat no row holds,
+     * {@code pin} taking his seat or refusing it only after it unpins another, a pin on it kept, a load that marks the
+     * roster to be saved, and the command's refusal missing or after the Arrancar check.
+     */
+    @GameTest(template = "empty")
+    public static void theNamedEspadasSeatsAreNoPlayers(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        int sexta = Grimmjow.ROW.seat();
+        Set<Integer> held = new HashSet<>();
+        for (NamedEspada.Row row : NamedEspada.rows()) {
+            helper.assertTrue(row.seat() >= 1 && row.seat() <= ArrancarRank.SEATS && held.add(row.seat()),
+                    "a named Espada's seat " + row.seat() + " is out of range or another's too");
+        }
+        helper.assertTrue(NamedEspada.rows().contains(Grimmjow.ROW) && sexta == 6, "Grimmjow has no row, or not the Sexta's");
+        for (int seat = 0; seat <= ArrancarRank.SEATS + 1; seat++) {
+            helper.assertTrue(NamedEspada.holdsSeat(seat) == held.contains(seat),
+                    "seat " + seat + " is held: " + NamedEspada.holdsSeat(seat));
+        }
+
+        ArrancarRoster roster = new ArrancarRoster();
+        note(roster, 1, 2_000.0F, now);
+        note(roster, 2, 100.0F, now);
+        note(roster, 3, 100.0F, now);
+        helper.assertTrue(roster.pin(id(2), 5) && !roster.pin(id(2), sexta) && roster.pin(id(3), sexta + 1),
+                "B could not be pinned to the Quinto or was pinned to the Sexta, or C not to the Séptima");
+        assertRank(helper, rank(roster, 1, now), ArrancarRank.Kind.ESPADA, 1, "A at 2000");
+        assertRank(helper, rank(roster, 2, now), ArrancarRank.Kind.ESPADA, 5, "B, its pin on the Quinto standing");
+        assertRank(helper, rank(roster, 3, now), ArrancarRank.Kind.ESPADA, sexta + 1, "C, pinned beside his seat");
+
+        // A save from before he held it: D, weak, in his seat, and E pinned to it. A pin there is refused before it
+        // would unpin E, so the roster just read is still not to be saved.
+        CompoundTag tag = new CompoundTag();
+        ListTag souls = new ListTag();
+        souls.add(saved(id(4), "sitting", 11, sexta, 0, now));
+        souls.add(saved(id(5), "pinned", 12, 0, sexta, now));
+        tag.put("souls", souls);
+        ArrancarRoster loaded = ArrancarRoster.load(tag, registries);
+        helper.assertTrue(!loaded.pin(id(4), sexta) && !loaded.isDirty(),
+                "the roster just read pinned D to his seat, or is marked to be saved: " + loaded.isDirty());
+        List<ArrancarRoster.Entry> entries = loaded.entries(now);
+        ArrancarRoster.Entry sat = entry(entries, id(4));
+        ArrancarRoster.Entry pinned = entry(entries, id(5));
+        helper.assertTrue(sat != null && sat.rank().equals(new ArrancarRank(11, 106)) && pinned != null
+                        && !pinned.pinned() && pinned.rank().equals(new ArrancarRank(12, 0)) && loaded.isDirty(),
+                "the old save in his seat reads as " + sat + " and " + pinned + ", to be saved " + loaded.isDirty());
+
+        // The command: his seat refused by name, whoever is named; any other seat asks for an Arrancar.
+        ServerPlayer human = TestPlayers.join(helper, GameType.SURVIVAL, ROOM);
+        String command = "bleach rank " + BossLedgerTests.named(human, "bleach_rank_named_seat") + " espada ";
+        List<Component> refused = GateTests.run(helper.getLevel(), command + sexta);
+        List<Component> asked = GateTests.run(helper.getLevel(), command + (sexta - 1));
+        helper.assertTrue(refused.size() == 1 && GateTests.says(refused.get(0), "commands.bleach.rank.named_seat", -1)
+                        && asked.size() == 1 && GateTests.says(asked.get(0), "commands.bleach.rank.not_arrancar", -1),
+                "the rank command said " + refused + " for his seat and " + asked + " for the Quinto");
+        helper.succeed();
+    }
+
+    /**
+     * Test S2. A soul whose record holds Grimmjow's seat, on a roster saved before he held it, is moved on the roster
+     * when a stronger soul is kept, which is told only of its own seat; kept itself, it is told once that the seat is
+     * his and what it is now, and never again, kept a second time or after the roster is saved and read back. A soul
+     * whose record holds it but whose strength wins no seat is told the same, with its Número. Kills: the line missing
+     * (the lost or Espada line instead), told on each keep, told to the soul that moved it, the seat or the rank wrong
+     * in it, and told only to a soul still seated.
+     */
+    @GameTest(template = "empty")
+    public static void aSoulInHisSeatIsMovedAndToldOnce(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        ServerLevel level = helper.getLevel();
+        HolderLookup.Provider registries = level.registryAccess();
+        int sexta = Grimmjow.ROW.seat();
+        String key = "message.bleach.arrancar.rank.named_seat";
+        Vec3 at = helper.absoluteVec(ROOM);
+        List<Component> toldX = new ArrayList<>();
+        List<Component> toldY = new ArrayList<>();
+        List<Component> toldZ = new ArrayList<>();
+        Player x = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 2_000.0F, at, toldX);
+        Player y = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 2_500.0F, at, toldY);
+        Player z = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 1_000.0F, at, toldZ);
+        SoulData xData = SoulLogic.get(x);
+        SoulData zData = SoulLogic.get(z);
+        giveRank(xData, new ArrancarRank(11, sexta));
+        giveRank(zData, new ArrancarRank(13, sexta));
+        CompoundTag tag = new CompoundTag();
+        ListTag souls = new ListTag();
+        CompoundTag sitting = saved(x.getUUID(), "x", 11, sexta, 0, now);
+        sitting.putInt("strength", 2_000);
+        souls.add(sitting);
+        tag.put("souls", souls);
+        tag.putInt("last_numero", 11);
+        ArrancarRoster roster = ArrancarRoster.load(tag, registries);
+
+        // Y comes, stronger: X moves to the Segunda on the roster before it is kept, and Y is told only of its seat.
+        assertRank(helper, ArrancarRoster.keep(y, SoulLogic.get(y), roster, now), ArrancarRank.Kind.ESPADA, 1, "Y at 2500");
+        helper.assertTrue(toldY.size() == 1 && !GateTests.says(toldY.get(0), key, -1), "Y was told " + toldY);
+        ArrancarRank segunda = new ArrancarRank(11, 2);
+        assertRank(helper, ArrancarRoster.keep(x, xData, roster, now), ArrancarRank.Kind.ESPADA, 2, "X kept");
+        helper.assertTrue(toldX.size() == 1 && keyed(toldX.get(0), key, ArrancarRank.seatName(sexta), segunda.label()),
+                "X, kept, was told " + toldX);
+        ArrancarRoster.keep(x, xData, roster, now);
+        ArrancarRoster reread = ArrancarRoster.load(roster.save(new CompoundTag(), registries), registries);
+        ArrancarRoster.keep(x, xData, reread, now);
+        helper.assertTrue(toldX.size() == 1 && xData.hollow().arrancar().rank().equals(segunda),
+                "X was told again, kept twice or after the roster was read back: " + toldX);
+
+        // Z's strength wins no seat: told the same, with the Número it holds.
+        ArrancarRank numero = ArrancarRoster.keep(z, zData, new ArrancarRoster(), now);
+        helper.assertTrue(numero.equals(new ArrancarRank(13, 0)) && toldZ.size() == 1
+                        && keyed(toldZ.get(0), key, ArrancarRank.seatName(sexta), numero.label()),
+                "Z, at 1000, is " + numero + " and was told " + toldZ);
+        helper.succeed();
     }
 
     // ---- The record kept, and the Gran Rey Cero ----
