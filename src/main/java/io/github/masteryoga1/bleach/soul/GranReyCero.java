@@ -28,7 +28,8 @@ import org.joml.Vector3f;
  * Cero (Ch. 280, where Grimmjow plants his sword and cuts his finger on it), in a colour of its own, here its
  * blade's. Only the Espada have it ({@link #eligible}: the rank the server's {@link ArrancarRoster} gives); one
  * sneaks and presses the Cero key. Sealed, it needs its own blade in the main hand to draw the blood on; released,
- * its claws do the cutting.
+ * its claws do the cutting. What is seen and heard of it, the cut, the ring and the shot, takes any caster's hand and
+ * sound ({@link #cut}, {@link #gathers}, {@link #shown}).
  *
  * <p>The blood is paid when the gather starts, as health and never as a blow, so nothing softens it and it can
  * never kill: it is refused unless enough health would be left, and creative pays none. The beam gathers as long
@@ -257,11 +258,7 @@ public final class GranReyCero {
         if (!player.hasInfiniteMaterials()) {
             player.setHealth(player.getHealth() - blood());
         }
-        Vec3 hand = hand(player);
-        SpiritSenses.play(level, hand.x, hand.y, hand.z, ModSounds.GRAN_REY_CERO_CUT.get(), SoundSource.PLAYERS,
-                CUT_VOLUME, 1.0F, false);
-        SpiritSenses.particles(level, BLOOD, hand.x, hand.y, hand.z, CUT_BLOOD, CUT_BLOOD_SPREAD, CUT_BLOOD_SPREAD,
-                CUT_BLOOD_SPREAD, 0.0);
+        cut(level, hand(player), SoundSource.PLAYERS);
         return null;
     }
 
@@ -365,7 +362,9 @@ public final class GranReyCero {
             player.displayClientMessage(message(Refusal.BOUND, data, now), true);
             return;
         }
-        gathering(player, data, beam, now);
+        if (player.level() instanceof ServerLevel level) {
+            gathers(level, beam, player.getViewVector(1.0F), hand(player), now - data.granReyCeroStartedAt);
+        }
     }
 
     /** Whether a Gran Rey Cero is gathering, as far as the soul knows. */
@@ -398,8 +397,7 @@ public final class GranReyCero {
 
     /**
      * A Gran Rey Cero fired: its cost, never below the reserve, and the wait from now, kept in the saved record;
-     * then the warped space and the two strands along the shot, its roar at the muzzle over the Cero's own, and
-     * the milestone.
+     * then the shot shown ({@link #shown}), and the milestone.
      */
     private static void paid(Player player, SoulData data, CeroBeam beam, long now) {
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - cost(data)));
@@ -407,29 +405,30 @@ public final class GranReyCero {
         long cooldown = BleachConfig.get(BleachConfig.GRAN_REY_CERO_COOLDOWN_SECONDS) * 20L;
         data.setHollow(hollow.withArrancar(hollow.arrancar().withGranReyCeroReadyAt(now + cooldown)));
         if (player.level() instanceof ServerLevel level) {
-            CeroBeam.Shot shot = beam.lastShot();
-            Vec3 muzzle = shot != null ? shot.from() : beam.position();
-            if (shot != null) {
-                fired(level, shot, beam.radius(), beam.colour());
-            }
-            SpiritSenses.play(level, muzzle.x, muzzle.y, muzzle.z, ModSounds.GRAN_REY_CERO_FIRE.get(), SoundSource.PLAYERS,
-                    FIRE_VOLUME, 1.0F, false);
+            shown(level, beam, SoundSource.PLAYERS);
         }
         if (player instanceof ServerPlayer server) {
             Milestones.grant(server, Milestones.GRAN_REY_CERO);
         }
     }
 
+    /** The cut as a gather starts: its sound and a spatter of blood at this hand, in this category of sound. */
+    public static void cut(ServerLevel level, Vec3 hand, SoundSource source) {
+        SpiritSenses.play(level, hand.x, hand.y, hand.z, ModSounds.GRAN_REY_CERO_CUT.get(), source, CUT_VOLUME, 1.0F, false);
+        SpiritSenses.particles(level, BLOOD, hand.x, hand.y, hand.z, CUT_BLOOD, CUT_BLOOD_SPREAD, CUT_BLOOD_SPREAD,
+                CUT_BLOOD_SPREAD, 0.0);
+    }
+
     /**
-     * While it gathers: a ring of the Arrancar's colour turning about the orb, across the way it looks, and a drop
-     * of blood from the hand every few ticks. Timed by the game's clock, so it waits under a frozen tick rate.
+     * While it gathers, this many ticks in: a ring of the beam's colour turning about the orb, across the way its caster
+     * looks, and a drop of blood from this hand every few ticks. Only while the game runs, so it waits under a frozen
+     * tick rate.
      */
-    private static void gathering(Player player, SoulData data, CeroBeam beam, long now) {
-        if (!(player.level() instanceof ServerLevel level) || !level.tickRateManager().runsNormally()) {
+    public static void gathers(ServerLevel level, CeroBeam beam, Vec3 look, Vec3 hand, long age) {
+        if (!level.tickRateManager().runsNormally()) {
             return;
         }
-        long age = now - data.granReyCeroStartedAt;
-        Across across = Across.of(player.getViewVector(1.0F));
+        Across across = Across.of(look);
         double radius = RING_SHARE * beam.radius();
         DustParticleOptions dust = dust(beam.colour(), RING_DUST_SIZE);
         Vec3 orb = beam.position();
@@ -438,9 +437,19 @@ public final class GranReyCero {
             SpiritSenses.particles(level, dust, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
         if (Math.floorMod(age, DRIP_TICKS) == 0) {
-            Vec3 hand = hand(player);
             SpiritSenses.particles(level, BLOOD, hand.x, hand.y, hand.z, 1, DRIP_SPREAD, 0.0, DRIP_SPREAD, 0.0);
         }
+    }
+
+    /** As it fires: the warped space and the two strands along its shot, and its roar at the muzzle over the Cero's. */
+    public static void shown(ServerLevel level, CeroBeam beam, SoundSource source) {
+        CeroBeam.Shot shot = beam.lastShot();
+        Vec3 muzzle = shot != null ? shot.from() : beam.position();
+        if (shot != null) {
+            fired(level, shot, beam.radius(), beam.colour());
+        }
+        SpiritSenses.play(level, muzzle.x, muzzle.y, muzzle.z, ModSounds.GRAN_REY_CERO_FIRE.get(), source, FIRE_VOLUME,
+                1.0F, false);
     }
 
     /**
