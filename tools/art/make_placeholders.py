@@ -159,9 +159,10 @@ ARRANCAR_WHITE = rgb(242, 242, 238)
 ARRANCAR_FOLD = rgb(214, 214, 208)
 ARRANCAR_BLACK = rgb(30, 30, 34)
 TATTOO_GLYPH = rgb(255, 255, 255)
-# An Arrancar NPC's pale skin, and Grimmjow's blue hair over it; Pantera's deep blue wrap and grey guard.
+# An Arrancar NPC's pale skin, and Grimmjow's blue hair over it and its shade; Pantera's deep blue wrap and grey guard.
 ARRANCAR_SKIN = rgb(226, 214, 200)
 GRIMMJOW_HAIR = rgb(84, 156, 214)
+GRIMMJOW_HAIR_SHADE = rgb(58, 120, 184)
 PANTERA_WRAP = rgb(46, 92, 150)
 PANTERA_GUARD = rgb(160, 166, 176)
 # A Shinigami on duty's warm skin and short dark hair.
@@ -1621,16 +1622,51 @@ def grimmjow_uniform_layer_2():
     return c
 
 
+def grimmjow_uniform_layer_1_released():
+    """Grimmjow released: no jacket, his chest and back bare, but white plates of bone all round his forearms, where his
+    blades stand, and greaves from his knees down over his feet, shaded at the wrist and the sole."""
+    c = Canvas(64, 32)
+    bone_plate(c, 40, 26, 56, 32)
+    bone_plate(c, 0, 25, 16, 32)
+    return c
+
+
 def grimmjow_look():
     """The parts of Grimmjow's look no NPC shares, on GrimmjowModel's boxes: the jaw of bone across his right cheek,
     shaded along its lower edge, with a dark notch between its teeth, its side running back along the cheek, and the
-    teeth. The rest stays clear for the parts of his release."""
+    teeth; and his release's: his ears, deep blue inside, the marks by his eyes, the mane and the fall, streaked down
+    their backs, the fall's hem ragged, the tail and its darker tip, his hands' claws, tipped at each corner and shaded
+    beneath, his toes' two claws, and his forearm's blade, its outer edge shaded."""
     c = Canvas(64, 64)
     box(c, 0, 0, 3, 2, 1, BONE)
     c.rect(1, 2, 4, 3, BONE_SHADE)
     c.put(2, 1, VOID)
     box(c, 0, 4, 1, 2, 3, BONE_SHADE)
     box(c, 0, 10, 1, 1, 1, TOOTH)
+    box(c, 8, 0, 2, 3, 1, GRIMMJOW_HAIR)
+    c.rect(9, 2, 11, 4, PANTERA_WRAP)
+    for x, y in ((9, 1), (13, 1)):
+        c.put(x, y, CLEAR)
+    for x, y in ((16, 0), (17, 0), (16, 1), (22, 0), (23, 0), (23, 1)):
+        c.put(x, y, PANTERA_WRAP)
+    box(c, 24, 0, 8, 8, 1, GRIMMJOW_HAIR)
+    box(c, 42, 0, 5, 10, 1, GRIMMJOW_HAIR)
+    for x, bottom in ((35, 9), (38, 9), (41, 9), (50, 11), (52, 11)):
+        c.rect(x, 1, x + 1, bottom, GRIMMJOW_HAIR_SHADE)
+    for x in (43, 45, 47, 49, 51, 53):
+        c.put(x, 10, CLEAR)
+    box(c, 0, 12, 1, 1, 7, GRIMMJOW_HAIR)
+    box(c, 16, 12, 1, 1, 6, GRIMMJOW_HAIR_SHADE)
+    c.rect(30, 15, 42, 17, BONE)
+    c.rect(30, 17, 42, 18, BONE_SHADE)
+    for x in (31, 34, 37, 40):
+        c.put(x, 17, CLEAR)
+    c.rect(36, 12, 39, 15, BONE_SHADE)
+    box(c, 42, 12, 3, 1, 2, BONE)
+    for x, y in ((45, 13), (45, 14)):
+        c.put(x, y, CLEAR)
+    box(c, 52, 12, 2, 7, 1, BONE)
+    c.rect(52, 13, 53, 20, BONE_SHADE)
     return c
 
 
@@ -2829,6 +2865,10 @@ TEXTURES = {
     "models/armor/arrancar_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/grimmjow_uniform_layer_1.png": grimmjow_uniform_layer_1,
     "models/armor/grimmjow_uniform_layer_2.png": grimmjow_uniform_layer_2,
+    "models/armor/grimmjow_uniform_layer_1_released.png": grimmjow_uniform_layer_1_released,
+    "models/armor/grimmjow_uniform_layer_2_released.png": recoloured(grimmjow_uniform_layer_2,
+                                                                       {ARRANCAR_BLACK: ARRANCAR_WHITE},
+                                                                       "grimmjow_uniform_layer_2_released"),
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,

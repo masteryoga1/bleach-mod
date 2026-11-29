@@ -57,7 +57,7 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
     public void render(ArrancarNpc npc, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int packedLight) {
         PlayerModel<ArrancarNpc> model = getModel();
-        HumanoidModel.ArmPose main = npc.getMainHandItem().isEmpty()
+        HumanoidModel.ArmPose main = npc.getMainHandItem().isEmpty() || !showsHeld(npc)
                 ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
         if (npc.getMainArm() == HumanoidArm.RIGHT) {
             model.rightArmPose = main;
@@ -68,6 +68,11 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
         }
         model.crouching = npc.isCrouching();
         super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
+    }
+
+    /** Whether what this NPC holds is drawn, and its arm posed to hold it: always, unless a renderer says otherwise. */
+    protected boolean showsHeld(ArrancarNpc npc) {
+        return true;
     }
 
     /** A kneeling Número is drawn lower by as much as a sneaking player is, so its feet stay on the ground as it stoops. */

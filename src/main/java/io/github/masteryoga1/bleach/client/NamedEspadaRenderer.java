@@ -4,9 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -27,13 +28,16 @@ import net.minecraft.world.entity.EntityType;
  * {@code textures/entity/<his type>.png}. What his class fixes ({@link NamedEspada.Look}: his hole, his number's spot,
  * his uniform's cut) the NPC's layers and the armour layer already draw, as they ask the creature itself; what no NPC
  * shares, such as Grimmjow's jaw of bone, a model of his own draws over it all ({@link LookModel}), posed as his body
- * is. His class is known on every client, as his type is, so nothing is sent for any of it.
+ * is. Released, he holds nothing that shows ({@link #showsHeld}). His class is known on every client, as his type is,
+ * and his form is synced, so nothing more is sent for any of it.
  */
 public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     /** How many bodies drawn in a look of their own are kept by entity id for the smoke test, the latest ones. */
     private static final int DRAWN_KEPT = 16;
-    /** The ids of the latest bodies drawn in a look of their own, the earliest first. */
-    private static final Set<Integer> DRAWN = new LinkedHashSet<>();
+    /** How each of the latest bodies drawn in a look of their own was last drawn, by id, the longest unseen first. */
+    private static final Map<Integer, Drawn> DRAWN = new LinkedHashMap<>(16, 0.75F, true);
+    /** The form each of the latest bodies was in when what it holds was last drawn, by id, the longest unseen first. */
+    private static final Map<Integer, Byte> HELD = new LinkedHashMap<>(16, 0.75F, true);
 
     private final ResourceLocation skin;
 
@@ -41,6 +45,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
                                LookModel look) {
         super(context);
         skin = BleachMod.id("textures/entity/" + EntityType.getKey(type).getPath() + ".png");
+        layers.replaceAll(layer -> layer instanceof ItemInHandLayer<?, ?> ? new HeldLayer(this, layer) : layer);
         addLayer(new LookLayer(this, look));
     }
 
@@ -50,11 +55,36 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     }
 
     /**
-     * Whether the body with this entity id is among the latest drawn in a look of its own: the smoke test reads it to
-     * see each body drawn so.
+     * The form the body with this entity id was last drawn in, in a look of its own, or -1 if it is not among the
+     * latest drawn so: the smoke test reads it to see each body drawn, and in which form.
      */
-    public static boolean drawn(int id) {
-        return DRAWN.contains(id);
+    public static byte drawnIn(int id) {
+        Drawn drawn = DRAWN.get(id);
+        return drawn == null ? -1 : drawn.form();
+    }
+
+    /** How many parts of his release that drawing showed ({@link LookModel#shown}), or -1: for the smoke test too. */
+    public static int shownIn(int id) {
+        Drawn drawn = DRAWN.get(id);
+        return drawn == null ? -1 : drawn.shown();
+    }
+
+    /** The form the body was in when what it holds was last drawn, or -1 if not among the latest: for the smoke test. */
+    public static byte heldIn(int id) {
+        return HELD.getOrDefault(id, (byte) -1);
+    }
+
+    /** Keeps how this body was drawn, the longest unseen dropped past the few kept, so no long game's summons grow it. */
+    private static <V> void keep(Map<Integer, V> drawn, int id, V value) {
+        if (drawn.put(id, value) == null && drawn.size() > DRAWN_KEPT) {
+            drawn.remove(drawn.keySet().iterator().next());
+        }
+    }
+
+    /** Released, he holds nothing that shows, and his arms hang free with their claws. */
+    @Override
+    protected boolean showsHeld(ArrancarNpc npc) {
+        return !(npc instanceof NamedEspada espada && espada.isReleased());
     }
 
     /**
@@ -75,8 +105,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             return mesh;
         }
 
-        /** Shows the parts this body wears now, once the model is posed as his own is this frame. */
-        protected abstract void wear(NamedEspada npc);
+        /** Shows the parts this body wears in his form now, once the model is posed as his own is this frame. */
+        protected abstract void wear(NamedEspada npc, float ageInTicks);
+
+        /** How many of the parts of his release the last {@link #wear} showed, for the smoke test to read. */
+        protected abstract int shown();
 
         /** The texture his parts are drawn on: by default {@code textures/entity/<his type>_look.png}. */
         protected ResourceLocation texture(NamedEspada npc) {
@@ -100,12 +133,37 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
                 return;
             }
             getParentModel().copyPropertiesTo(look);
-            look.wear(espada);
+            look.wear(espada, ageInTicks);
             look.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(look.texture(espada))),
                     packedLight, LivingEntityRenderer.getOverlayCoords(npc, 0.0F));
-            // Kept to the latest few, so a long game's summons never grow it.
-            if (DRAWN.add(npc.getId()) && DRAWN.size() > DRAWN_KEPT) {
-                DRAWN.remove(DRAWN.iterator().next());
+            keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown()));
+        }
+    }
+
+    /** How a body was last drawn in his look: in which form, and how many parts of his release showed. */
+    private record Drawn(byte form, int shown) {
+    }
+
+    /** Draws what he holds only while {@link #showsHeld} says it shows, noting his form each time for the smoke test. */
+    private final class HeldLayer extends RenderLayer<ArrancarNpc, PlayerModel<ArrancarNpc>> {
+        private final RenderLayer<ArrancarNpc, PlayerModel<ArrancarNpc>> held;
+
+        HeldLayer(RenderLayerParent<ArrancarNpc, PlayerModel<ArrancarNpc>> parent,
+                  RenderLayer<ArrancarNpc, PlayerModel<ArrancarNpc>> held) {
+            super(parent);
+            this.held = held;
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, ArrancarNpc npc, float limbSwing,
+                           float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (!showsHeld(npc)) {
+                return;
+            }
+            held.render(poseStack, buffer, packedLight, npc, limbSwing, limbSwingAmount, partialTick, ageInTicks,
+                    netHeadYaw, headPitch);
+            if (npc instanceof NamedEspada espada) {
+                keep(HELD, npc.getId(), espada.form());
             }
         }
     }
