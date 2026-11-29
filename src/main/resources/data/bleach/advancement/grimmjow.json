@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:runuganga",
+  "display": {
+    "icon": {
+      "id": "minecraft:light_blue_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.grimmjow.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.grimmjow.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "grimmjow": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "grimmjow"
+      }
+    }
+  }
+}
