@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -725,6 +726,23 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         }
     }
 
+    /**
+     * Whether its Sonído may land here: anywhere, but a resident only inside its bound and on no Espada's ground. A
+     * named Espada lands only on his own ({@link NamedEspada}).
+     */
+    public boolean mayLand(ServerLevel server, Vec3 end) {
+        return !resident || LasNochesResidents.keeps(server, end) && !EspadaGround.onAny(server, BlockPos.containing(end));
+    }
+
+    /**
+     * A resident's bound leaves out every Espada's ground, so its strolls never end there and, standing on one with
+     * nothing to fight, it walks back to the court ({@link #keepHome}).
+     */
+    @Override
+    public boolean isWithinRestriction(BlockPos pos) {
+        return super.isWithinRestriction(pos) && !(resident && EspadaGround.onAny(level(), pos));
+    }
+
     // ---- Leaving ----
 
     /** When it leaves: {@link #NEVER}, {@link #UNTIMED} or a game time. */
@@ -817,7 +835,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
      * A Sonído step along the ground this way, at most {@code distance} and its reach ({@link Sonido#distance}, less
      * under Slowness), landing at least {@code minDistance} away on footing it can stand on, past nothing solid,
      * harmful or unloaded. Refused without AI, while riding, held, leaving, under Gritz or a Bakudō's hold, before its
-     * cooldown is over, or for a resident, landing out of its bound. Returns whether it stepped.
+     * cooldown is over, or landing where it may not ({@link #mayLand}). Returns whether it stepped.
      */
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
         if (!(level() instanceof ServerLevel server) || isNoAi() || !isAlive() || departing || isPassenger()
@@ -838,7 +856,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         FlashStep.DashPath path = FlashStep.sweep(server, this, getBoundingBox(), flat.normalize(), step, true);
         Vec3 end = path.end();
         if (!path.supported() || !Double.isFinite(end.x) || !Double.isFinite(end.y) || !Double.isFinite(end.z)
-                || end.distanceTo(start) < minDistance || resident && !LasNochesResidents.keeps(server, end)) {
+                || end.distanceTo(start) < minDistance || !mayLand(server, end)) {
             return false;
         }
         teleportTo(end.x, end.y, end.z);
@@ -1210,16 +1228,17 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     /**
      * It goes after its prey ({@link #hunts}), strikes back at whoever just hurt it, and guards its
      * leader: what struck the leader just now, what the leader fights, and what it took on for the leader (kept with
-     * no leader left). Never another Arrancar NPC, its leader, or a player in creative or spectator mode. Every goal
-     * asks this, so a target that stops being one is dropped. Kneeling, it fights nothing. A pledged Fracción has no
-     * prey of its own, also turns on what its Espada struck just now, and never on what its Espada may not harm
-     * ({@link #mayHarmForEspada}).
+     * no leader left). Never another Arrancar NPC, its leader, a player in creative or spectator mode, or, for a
+     * resident, what stands on an Espada's ground ({@link EspadaGround}). Every goal asks this, so a target that stops
+     * being one is dropped. Kneeling, it fights nothing. A pledged Fracción has no prey of its own, also turns on what
+     * its Espada struck just now, and never on what its Espada may not harm ({@link #mayHarmForEspada}).
      */
     @Override
     public boolean canAttack(LivingEntity target) {
         if (!super.canAttack(target) || target == this || target instanceof ArrancarNpc
                 || (leaderId != null && leaderId.equals(target.getUUID()))
-                || (target instanceof Player player && (player.isCreative() || player.isSpectator()))) {
+                || (target instanceof Player player && (player.isCreative() || player.isSpectator()))
+                || resident && EspadaGround.onAny(level(), target.blockPosition())) {
             return false;
         }
         if (yieldedTo != null || (pledged && !mayHarmForEspada(target))) {
