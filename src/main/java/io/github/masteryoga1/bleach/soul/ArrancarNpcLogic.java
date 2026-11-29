@@ -37,6 +37,14 @@ public final class ArrancarNpcLogic {
                 - ArrancarRank.FIRST_NUMERO + 1), 0);
     }
 
+    /**
+     * Releases a named Espada's soul, as an Arrancar player's Resurrección does its own, so the player arts' rules give
+     * his Hierro, Sonído and Bala their released numbers. Never saved, as the flag is not, so every body begins sealed.
+     */
+    public static void release(SoulData soul) {
+        soul.resurreccionActive = true;
+    }
+
     /** A Privaron Espada of 100 to 109, at random: the mark of whichever seat it lost. */
     public static ArrancarRank rollPrivaron(RandomSource random) {
         return new ArrancarRank(0, ArrancarRank.PRIVARON_BASE + random.nextInt(ArrancarRank.SEATS));

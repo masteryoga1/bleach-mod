@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
@@ -12,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.Negacion;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
@@ -45,6 +47,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
@@ -90,9 +96,10 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  *
  * <p>He speaks in chat under his name, his lines {@code message.bleach.<his type>.<line>} ({@link #line}). At home each
  * soul he hunts is challenged, alone, as it steps onto his ground ({@link #challenge}). A blow that leaves him at three
- * quarters of his health or under draws his taunt, once until he is whole again or released, and his fall his last
- * word; both are heard only by the souls on the server whose blows have landed on him since he was last whole while
- * sealed ({@link #audience}), so no bystander hears a fight it is not in.
+ * quarters of his health or under draws his taunt, once until he is whole again or released, his release its call,
+ * his blade's command and name as a soul's own release is called, and his fall his last word; each is heard only by
+ * the souls on the server whose blows have landed on him since he was last whole while sealed ({@link #audience}), so
+ * no bystander hears a fight it is not in.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below once released: the blow that leaves him there is his fall. */
@@ -103,6 +110,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     public static final int RELEASE_TICKS = 40;
     /** His forms ({@link #form}): sealed, as every body of his is made, and released. */
     public static final byte SEALED = 0, RELEASED = 1;
+    /** How far his release's burst pushes back the souls about him, in blocks, and how hard: a caught blade's throw. */
+    public static final double RELEASE_REACH = 4.0, RELEASE_PUSH = 0.8;
     /** The share of his health a blow must leave him at, or under, for his taunt: well before his fall. */
     public static final float TAUNT_SHARE = 0.75F;
     /** The puffs of ink where he goes, should no light hold him or one let him go. */
@@ -113,9 +122,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private static final EntityDataAccessor<Byte> DATA_FORM =
             SynchedEntityData.defineId(NamedEspada.class, EntityDataSerializers.BYTE);
 
-    /** What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour, ground and look. */
+    /**
+     * What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour sealed and
+     * released, ground and look.
+     */
     public record Row(int seat, HollowTier origin, float maxReiryoku, ModConfigSpec.DoubleValue health,
-                      BossEvent.BossBarColor colour, EspadaGround ground, Look look) {
+                      BossEvent.BossBarColor colour, BossEvent.BossBarColor releasedColour, EspadaGround ground, Look look) {
     }
 
     /**
@@ -521,9 +533,14 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * His Resurrección, once, as the blow that brought him to half his health ends, or at once for the tests. A Cero or
-     * Gran Rey Cero gathering fizzles, the blood for the second spilt and his minute kept. He is released and healed in
-     * full, his taunt may come again, and for these ticks no blow lands on him and he stands still; his strikers stay,
-     * so his fall credits the souls of both halves. Server side; public for the tests.
+     * Gran Rey Cero gathering fizzles, the blood for the second spilt and his minute kept, and each goal of his that runs
+     * stops, to begin afresh once the hold is over; his target he keeps. He is released and healed in full, his taunt
+     * may come again, and for these ticks no blow lands on him and he stands still; his strikers stay, so his fall
+     * credits the souls of both halves. His soul is released, so the player arts' rules give his Hierro, Sonído and Bala
+     * their released numbers, and his pace and blow rise as an Arrancar player's of his origin do, by modifiers never
+     * saved; his bar takes its released name and colour; he calls his release to the souls in the fight; and its burst,
+     * a soul's own, throws back the souls about him who see spirits and play by survival's rules. Server side; public for
+     * the tests.
      */
     public void release(int untouchableTicks) {
         releaseDue = false;
@@ -534,11 +551,33 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (gathering != null) {
             gathering.cancel();
         }
+        goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).toList().forEach(WrappedGoal::stop);
         entityData.set(DATA_FORM, RELEASED);
         setHealth(getMaxHealth());
         taunted = false;
         untouchableUntil = server.getGameTime() + untouchableTicks;
         getNavigation().stop();
+        SoulData soul = soul();
+        ArrancarNpcLogic.release(soul);
+        AttributeInstance pace = getAttribute(Attributes.MOVEMENT_SPEED), blow = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (pace != null && blow != null) {
+            pace.addOrUpdateTransientModifier(new AttributeModifier(ArrancarLogic.SPEED_ID, ArrancarLogic.speedBonus(soul),
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            blow.addOrUpdateTransientModifier(new AttributeModifier(ArrancarLogic.DAMAGE_ID,
+                    ArrancarLogic.damageMultiplier(soul) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        String type = EntityType.getKey(getType()).getPath(), blade = "arrancar_blade.bleach." + look().blade();
+        bar.restyle("bossbar.bleach." + type + ".released", row().releasedColour(), BossEvent.BossBarOverlay.PROGRESS);
+        say(audience(server), Component.translatable("speech.bleach.release", Component.translatable(blade + ".command"),
+                Component.translatable(blade).withColor(look().bladeColour())));
+        ResurreccionEvents.burst(this, look().bladeColour(), getSoundSource());
+        for (ServerPlayer near : SpiritSenses.awareNear(server, position(), RELEASE_REACH)) {
+            if (!HollowPlayerLogic.survivalRules(near)) {
+                continue;
+            }
+            near.knockback(RELEASE_PUSH, getX() - near.getX(), getZ() - near.getZ());
+            near.hurtMarked = true;
+        }
     }
 
     // ---- His Gran Rey Cero ----
@@ -635,8 +674,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** Says this line of his to these souls in chat, under his name, as a player's own words are shown. */
     protected void say(List<? extends Player> souls, String line) {
-        Component words = Component.translatable("chat.type.text", getDisplayName(), Component.translatable(line(line)));
-        souls.forEach(soul -> soul.sendSystemMessage(words));
+        say(souls, Component.translatable(line(line)));
+    }
+
+    /** Says these words of his to these souls in chat, under his name, as a player's own words are shown. */
+    protected void say(List<? extends Player> souls, Component words) {
+        Component said = Component.translatable("chat.type.text", getDisplayName(), words);
+        souls.forEach(soul -> soul.sendSystemMessage(said));
     }
 
     /**

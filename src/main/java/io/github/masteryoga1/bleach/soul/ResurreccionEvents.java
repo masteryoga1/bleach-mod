@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -96,14 +97,7 @@ public final class ResurreccionEvents {
 
         ArrancarLogic.Blade blade = ArrancarLogic.blade(player.getUUID());
         ShikaiEvents.speak(player, Component.translatable("speech.bleach.release", blade.command(), blade.displayName()));
-        if (player.level() instanceof ServerLevel level) {
-            SpiritSenses.particles(level, dust(blade.colour()), player.getX(), player.getY(0.5), player.getZ(),
-                    RELEASE_DUST, 0.5, 0.8, 0.5, 0.05);
-            SpiritSenses.particles(level, ParticleTypes.SCULK_SOUL, player.getX(), player.getY(0.5), player.getZ(),
-                    RELEASE_SOULS, player.getBbWidth() / 2.0, player.getBbHeight() / 2.0, player.getBbWidth() / 2.0, 0.02);
-        }
-        SpiritSenses.play(player, ModSounds.ZANPAKUTO_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 0.7F, false);
-        SpiritSenses.play(player, ModSounds.MASK_CRACK.get(), SoundSource.PLAYERS, 1.0F, 0.8F, false);
+        burst(player, blade.colour(), SoundSource.PLAYERS);
         player.displayClientMessage(Component.translatable(Result.RELEASED.messageKey(), blade.displayName()), true);
         if (player instanceof ServerPlayer serverPlayer) {
             Milestones.grant(serverPlayer, Milestones.RESURRECCION);
@@ -226,6 +220,23 @@ public final class ResurreccionEvents {
     /** Whole seconds, rounded up, until the next release may be called out. */
     private static long secondsToReady(SoulData data, long now) {
         return Math.max(1L, (long) Math.ceil((data.hollow().arrancar().releaseReadyAt() - now) / 20.0));
+    }
+
+    /**
+     * A release's burst of reiatsu about this body, for those who see spirits: dust in its blade's colour, souls rising
+     * and the release's sound with a mask's crack, in this category. A soul's own release and a named Espada's share it.
+     * Does nothing on the client.
+     */
+    public static void burst(LivingEntity body, int colour, SoundSource category) {
+        if (!(body.level() instanceof ServerLevel level)) {
+            return;
+        }
+        SpiritSenses.particles(level, dust(colour), body.getX(), body.getY(0.5), body.getZ(), RELEASE_DUST, 0.5, 0.8, 0.5,
+                0.05);
+        SpiritSenses.particles(level, ParticleTypes.SCULK_SOUL, body.getX(), body.getY(0.5), body.getZ(), RELEASE_SOULS,
+                body.getBbWidth() / 2.0, body.getBbHeight() / 2.0, body.getBbWidth() / 2.0, 0.02);
+        SpiritSenses.play(body, ModSounds.ZANPAKUTO_RELEASE.get(), category, 1.0F, 0.7F, false);
+        SpiritSenses.play(body, ModSounds.MASK_CRACK.get(), category, 1.0F, 0.8F, false);
     }
 
     private static DustParticleOptions dust(int colour) {

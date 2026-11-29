@@ -41,13 +41,15 @@ import net.minecraft.world.phys.Vec3;
 public class Grimmjow extends NamedEspada {
     /**
      * The sixth seat, an Adjuchas's origin, and 2,000 maximum reiryoku: over the Espada's line of 1,500 and under a
-     * Vasto Lorde's 2,500. His health is {@code [bosses.espada] grimmjow_health}, his bar is blue, as his hair, and his
-     * ground is the Sexta's palace in Las Noches. His hole is through his belly and his 6 on the right of his lower back,
-     * his uniform his own cut, and Pantera's name is in his hair's blue, drawn in the Arrancar blade's model 1.
+     * Vasto Lorde's 2,500. His health is {@code [bosses.espada] grimmjow_health}, his bar is blue, as his hair, and white
+     * once released, and his ground is the Sexta's palace in Las Noches. His hole is through his belly and his 6 on the
+     * right of his lower back, his uniform his own cut, and Pantera's name is in his hair's blue, drawn in the Arrancar
+     * blade's model 1.
      */
     public static final Row ROW = new Row(6, HollowTier.ADJUCHAS, 2_000.0F, BleachConfig.GRIMMJOW_HEALTH,
-            BossEvent.BossBarColor.BLUE, EspadaGround.SEXTA, new Look(2, ArrancarRank.Spot.LOWER_BACK_RIGHT,
-            new ArmorMaterial.Layer(BleachMod.id("grimmjow_uniform")), "pantera", 0x549CD6, 1));
+            BossEvent.BossBarColor.BLUE, BossEvent.BossBarColor.WHITE, EspadaGround.SEXTA, new Look(2,
+            ArrancarRank.Spot.LOWER_BACK_RIGHT, new ArmorMaterial.Layer(BleachMod.id("grimmjow_uniform")), "pantera",
+            0x549CD6, 1));
     /** How long his hand takes to be ready again after a catch, in ticks: 3 seconds. */
     public static final int CATCH_WAIT_TICKS = 60;
     /** How hard a caught blade's soul is thrown back: twice a plain blow's knockback. */

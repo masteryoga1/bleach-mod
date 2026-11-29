@@ -1,5 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
@@ -8,13 +10,32 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.Hierro;
+import io.github.masteryoga1.bleach.soul.Sonido;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -23,10 +44,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for Grimmjow's release, his Resurrección, at half his health: what brings it, what it holds him to, and what it
- * keeps of the fight. Each Grimmjow is still and without free will, his AI on for one call where a test asks his
- * Sonído, and every body, beam, light and item a test leaves goes as it ends, passed or failed; joined souls leave as
- * their tests end.
+ * Tests for Grimmjow's release, his Resurrección, at half his health: what brings it, what it holds him to, what it
+ * keeps of the fight and what it changes in him. Each Grimmjow is still and without free will, his AI on for one call
+ * where a test asks his Sonído, and every body, beam, light and item a test leaves goes as it ends, passed or failed;
+ * joined souls leave as their tests end.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -45,6 +66,21 @@ public final class GrimmjowReleaseTests {
     /** How many times this joined soul has heard his line of this key. */
     private static long heard(ServerPlayer soul, String key) {
         return GrimmjowGroundTests.said(TestPlayers.chat(soul), key);
+    }
+
+    /** How many times this joined soul has heard his release called in chat: this blade's command, then its name. */
+    private static long called(ServerPlayer soul, String blade) {
+        return TestPlayers.chat(soul).stream().filter(line -> line.getContents() instanceof TranslatableContents chat
+                && chat.getKey().equals("chat.type.text") && chat.getArgs().length == 2
+                && chat.getArgs()[1] instanceof Component words && key(words).equals("speech.bleach.release")
+                && words.getContents() instanceof TranslatableContents call && call.getArgs().length == 2
+                && call.getArgs()[0] instanceof Component command && key(command).equals(blade + ".command")
+                && call.getArgs()[1] instanceof Component name && key(name).equals(blade)).count();
+    }
+
+    /** The key of these words, or none. */
+    private static String key(Component words) {
+        return words.getContents() instanceof TranslatableContents translated ? translated.getKey() : "";
     }
 
     /**
@@ -225,5 +261,128 @@ public final class GrimmjowReleaseTests {
                             "his fall did not credit the soul of each half");
                 })
                 .thenSucceed();
+    }
+
+    // ---- R3. What his release changes ----
+
+    /**
+     * Test R3. Released, his soul is an Arrancar's in Resurrección, so by the player arts' own rules his Hierro turns
+     * more of a soul's blow and his Sonído reaches farther, and his pace and blow rise by his origin's released
+     * numbers. His bar is the same one, white and named for his release. He calls his release once to the soul in the
+     * fight and to none out of it, its burst is heard at his feet in the hostile sounds and seen at his chest, and it
+     * throws back the aware soul 2 blocks from him, not one 8 away nor a creative one 2 away. His Cero gathering
+     * fizzles and his running goal stops. A body loaded from his save has neither modifier, and every named Espada's
+     * call and released bar have their lines, Pantera's command canon's. Kills: his soul left sealed; either modifier
+     * missing, wrong in amount or operation, or saved; the bar's name or colour, or a second bar; the call missing or
+     * to a bystander; the burst's sound or its players' category; the push missing, unmarked, towards him, as far as 8
+     * blocks or on a creative soul; the cancel kept to a Gran Rey Cero; the stop dropped; and a lang line missing.
+     */
+    @GameTest(template = "field", batch = "grimmjow_credit")
+    public static void hisReleaseChangesHim(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Grimmjow grimmjow = GrimmjowFallTests.grimmjowWithGoals(helper, 4, 2, 4);
+        CeroBeam[] beam = new CeroBeam[1];
+        Grimmjow[] twin = new Grimmjow[1];
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            TravelTests.discard(beam);
+            TravelTests.discard(twin);
+            GrimmjowFallTests.sweep(helper, grimmjow);
+        });
+        // Two blocks south of him and in the fight; eight east, out of the fight and the burst's reach; two north, in
+        // creative, which sees spirits but is never pushed.
+        ServerPlayer near = GrimmjowFallTests.joined(helper, GameType.SURVIVAL, 4.5, 6.5);
+        ServerPlayer far = GrimmjowFallTests.joined(helper, GameType.SURVIVAL, 12.5, 4.5);
+        ServerPlayer maker = GrimmjowFallTests.joined(helper, GameType.CREATIVE, 4.5, 2.5);
+        helper.assertTrue(GrimmjowFallTests.strike(grimmjow, near, WOUND), "the near soul's blow never landed");
+        // His Cero begun outside its goal, as C2 begins it, so only the release's own cancel ends it; his float goal
+        // begun through its wrapper, so only the release's stop ends it.
+        List<WrappedGoal> goals = List.copyOf(grimmjow.goalSelector.getAvailableGoals());
+        WrappedGoal cero = goals.stream().filter(goal -> goal.getPriority() == 1).toList().get(1);
+        WrappedGoal floating = goals.stream().filter(goal -> goal.getGoal() instanceof FloatGoal).findFirst().orElseThrow();
+        KidoTests.withConfig(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS, false, () -> cero.getGoal().start());
+        floating.start();
+        beam[0] = grimmjow.chargingBeam();
+        helper.assertTrue(beam[0] != null && beam[0].kind() == CeroBeam.Kind.CERO && !cero.isRunning()
+                        && floating.isRunning(), "no Cero of his gathered outside its goal, or his float goal is idle");
+        TestPlayers.watchEffects(near);
+        for (ServerPlayer player : List.of(near, far, maker)) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.hurtMarked = false;
+        }
+        SoulData soul = grimmjow.soul();
+        DamageSource blow = near.damageSources().playerAttack(near);
+        float hierro = Hierro.multiplier(grimmjow, blow, GrimmjowFallTests.STRIKER, soul.maxReiryoku());
+        double reach = Sonido.distance(soul, -1);
+        double pace = grimmjow.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        double harm = grimmjow.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        ServerBossEvent bar = grimmjow.bossBar().event();
+        grimmjow.release(0);
+        List<Packet<?>> effects = TestPlayers.takeEffects(near);
+
+        // Both under their caps at the defaults: sealed, his reach is 14.7 of 16, and released his Hierro's share 0.686.
+        helper.assertTrue(ArrancarLogic.released(soul)
+                        && Hierro.multiplier(grimmjow, blow, GrimmjowFallTests.STRIKER, soul.maxReiryoku()) < hierro
+                        && Sonido.distance(soul, -1) > reach,
+                "released, his soul is sealed, his Hierro turns no more or his Sonído reaches no farther than " + reach);
+        AttributeModifier speed = grimmjow.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(ArrancarLogic.SPEED_ID);
+        AttributeModifier damage = grimmjow.getAttribute(Attributes.ATTACK_DAMAGE).getModifier(ArrancarLogic.DAMAGE_ID);
+        helper.assertTrue(speed != null && speed.amount() > 0.0 && speed.amount() == ArrancarLogic.speedBonus(soul)
+                        && speed.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+                        && grimmjow.getAttributeValue(Attributes.MOVEMENT_SPEED) > pace,
+                "released, his pace rose by " + speed + " from " + pace);
+        double times = ArrancarLogic.damageMultiplier(soul);
+        helper.assertTrue(damage != null && times > 1.0
+                        && damage.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                        && Math.abs(grimmjow.getAttributeValue(Attributes.ATTACK_DAMAGE) - harm * times) < SAME,
+                "released, his blow rose by " + damage + " from " + harm + ", not " + times + " times");
+        helper.assertTrue(grimmjow.bossBar().event() == bar && bar.getColor() == BossEvent.BossBarColor.WHITE
+                        && key(bar.getName()).equals("bossbar.bleach.grimmjow.released"),
+                "released, his bar is " + bar.getColor() + " and named " + bar.getName());
+
+        String blade = "arrancar_blade.bleach.pantera";
+        helper.assertTrue(called(near, blade) == 1 && called(far, blade) == 0, "his release was called "
+                + called(near, blade) + " times to the soul in the fight and " + called(far, blade) + " to the one out");
+        Vec3 chest = new Vec3(grimmjow.getX(), grimmjow.getY(0.5), grimmjow.getZ());
+        helper.assertTrue(GranReyCeroTests.near(GranReyCeroTests.heard(effects, ModSounds.ZANPAKUTO_RELEASE.get(),
+                                SoundSource.HOSTILE), GranReyCeroTests.asSent(grimmjow.position()),
+                        GranReyCeroTests.HEARD_NEAR) == 1
+                        && GranReyCeroTests.near(GranReyCeroTests.dust(effects), chest, GranReyCeroTests.SEEN_NEAR) == 1,
+                "the near soul did not hear his release once in the hostile sounds, or see its dust once at his chest");
+        helper.assertTrue(near.getDeltaMovement().z > 0.5 && near.hurtMarked,
+                "the near soul was thrown " + near.getDeltaMovement() + ", marked " + near.hurtMarked);
+        helper.assertTrue(far.getDeltaMovement().lengthSqr() == 0.0 && !far.hurtMarked,
+                "the soul 8 blocks off was thrown " + far.getDeltaMovement());
+        helper.assertTrue(maker.getDeltaMovement().lengthSqr() == 0.0 && !maker.hurtMarked,
+                "the creative soul 2 blocks off was thrown " + maker.getDeltaMovement());
+        helper.assertTrue(beam[0].isRemoved() && !beam[0].isFired() && grimmjow.chargingBeam() == null
+                        && goals.stream().noneMatch(WrappedGoal::isRunning),
+                "his release did not fizzle his gathering Cero, or left a goal of his running");
+
+        // Never added: a twin from his save.
+        twin[0] = ModEntities.GRIMMJOW.get().create(level);
+        helper.assertTrue(twin[0] != null, "no Grimmjow could be made");
+        CompoundTag saved = new CompoundTag();
+        grimmjow.addAdditionalSaveData(saved);
+        twin[0].readAdditionalSaveData(saved);
+        helper.assertTrue(twin[0].getAttribute(Attributes.MOVEMENT_SPEED).getModifier(ArrancarLogic.SPEED_ID) == null
+                        && twin[0].getAttribute(Attributes.ATTACK_DAMAGE).getModifier(ArrancarLogic.DAMAGE_ID) == null,
+                "a body loaded from his save keeps his release's pace or blow");
+
+        // Every named Espada's lines, read by the keys his release asks: one body here for each row.
+        JsonObject lang = JsonParser.parseString(new String(BankaiFormTests.asset(helper, "lang/en_us.json"),
+                StandardCharsets.UTF_8)).getAsJsonObject();
+        List<NamedEspada> bodies = List.of(grimmjow);
+        helper.assertTrue(bodies.stream().map(NamedEspada::look).toList()
+                        .equals(NamedEspada.rows().stream().map(NamedEspada.Row::look).toList()),
+                "a named Espada's row has no body here");
+        for (NamedEspada body : bodies) {
+            String type = EntityType.getKey(body.getType()).getPath(), his = "arrancar_blade.bleach." + body.look().blade();
+            for (String line : List.of("speech.bleach.release", his + ".command", "bossbar.bleach." + type + ".released")) {
+                helper.assertTrue(lang.has(line), "the lang has no line " + line);
+            }
+        }
+        helper.assertTrue(lang.get(blade + ".command").getAsString().equals("Kishire"),
+                "Pantera's command is " + lang.get(blade + ".command"));
+        helper.succeed();
     }
 }
