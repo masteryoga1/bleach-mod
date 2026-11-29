@@ -594,6 +594,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue RUNUGANGA_PIT_COOLDOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_HEALTH;
     public static final ModConfigSpec.IntValue GRIMMJOW_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue GRIMMJOW_CATCH_CHANCE;
 
     public static final ModConfigSpec.BooleanValue NATURAL_ARRANCAR;
     public static final ModConfigSpec.DoubleValue ADJUCHAS_TEAR_CHANCE;
@@ -2768,6 +2769,11 @@ public final class BleachConfig {
                 .comment("Game days, of twenty minutes whether anyone sleeps or not, before Grimmjow stands at his post again"
                         + " once he is beaten and lifted away, or killed by a command. 0 sets him there again at once.")
                 .defineInRange("grimmjow_return_days", 3, 0, 365);
+        GRIMMJOW_CATCH_CHANCE = builder
+                .comment("The chance that Grimmjow catches a soul's full swing of a blade bare-handed as it strikes him from"
+                        + " in front: the blow does nothing and its soul is thrown back. His hand is then not ready for 3"
+                        + " seconds, and he never catches a stronger soul's blade. 0 turns his catch off.")
+                .defineInRange("grimmjow_catch_chance", 0.25, 0.0, 1.0);
         builder.pop();
         builder.pop();
 

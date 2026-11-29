@@ -55,9 +55,12 @@ public final class GrimmjowGroundTests {
 
     // ---- Helpers ----
 
-    /** A player of this world in this mode, standing here, with a fresh soul; never joined. What it is told, kept. */
-    private static Player soul(ServerLevel level, GameType mode, SoulState state, float maxReiryoku, Vec3 at,
-                               List<Component> told) {
+    /**
+     * A player of this world in this mode, standing here, with a fresh soul; never joined. What it is told, kept. For
+     * his kit's tests too.
+     */
+    static Player soul(ServerLevel level, GameType mode, SoulState state, float maxReiryoku, Vec3 at,
+                       List<Component> told) {
         Player player = new Player(level, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "test-mock-player")) {
             @Override
             public boolean isSpectator() {

@@ -804,9 +804,10 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
 
     /**
      * Whether the user stands in the target's view: within {@link #FRONT_HALF_ANGLE} of where its head faces, measured
-     * across only. A user right on top of it, closer than {@link #SEEN_MIN_DISTANCE} across, is not seen.
+     * across only. A user right on top of it, closer than {@link #SEEN_MIN_DISTANCE} across, is not seen. Grimmjow's
+     * catch asks it of a blade's striker.
      */
-    private static boolean sees(LivingEntity target, Player user) {
+    static boolean sees(LivingEntity target, Entity user) {
         Vec3 across = new Vec3(user.getX() - target.getX(), 0.0, user.getZ() - target.getZ());
         if (across.horizontalDistance() < SEEN_MIN_DISTANCE) {
             return false;
