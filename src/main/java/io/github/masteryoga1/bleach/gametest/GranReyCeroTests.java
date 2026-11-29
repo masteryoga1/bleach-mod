@@ -41,6 +41,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
@@ -87,7 +88,7 @@ public final class GranReyCeroTests {
     private static final List<HollowTier> ORIGINS = List.of(HollowTier.GILLIAN, HollowTier.ADJUCHAS, HollowTier.VASTO_LORDE);
     /** Strong enough to pay for a Gran Rey Cero; a seat comes from {@link ArrancarRankTests#seat}. */
     private static final float STRONG = 1_600.0F;
-    /** How near its point a sound is heard: the packet keeps where it is to an eighth of a block. */
+    /** How near a sound is heard to its point as the packet carries that point ({@link #asSent}). */
     private static final double HEARD_NEAR = 0.25;
     /** How near its point a particle is sent, which the packet keeps exactly. */
     private static final double SEEN_NEAR = 1.0E-3;
@@ -182,6 +183,16 @@ public final class GranReyCeroTests {
             }
         }
         return at;
+    }
+
+    /**
+     * Where a sound played at this point is heard. The packet keeps an eighth of a block and reads it back as a float,
+     * so out at the test server's origins, millions of blocks away, it is heard up to a block off.
+     */
+    private static Vec3 asSent(Vec3 at) {
+        ClientboundSoundPacket sent = new ClientboundSoundPacket(SoundEvents.UI_BUTTON_CLICK, SoundSource.PLAYERS, at.x, at.y,
+                at.z, 1.0F, 1.0F, 0L);
+        return new Vec3(sent.getX(), sent.getY(), sent.getZ());
     }
 
     /** How many of these points are within this far of that one. */
@@ -459,7 +470,7 @@ public final class GranReyCeroTests {
             HollowPlayerTests.assertClose(helper, player.getHealth(), 16.0, "the health after the blood");
             List<Packet<?>> cut = TestPlayers.takeEffects(watcher);
             Vec3 hand = hand(player);
-            helper.assertTrue(near(heard(cut, ModSounds.GRAN_REY_CERO_CUT.get()), hand, HEARD_NEAR) == 1
+            helper.assertTrue(near(heard(cut, ModSounds.GRAN_REY_CERO_CUT.get()), asSent(hand), HEARD_NEAR) == 1
                     && near(dust(cut), hand, SEEN_NEAR) == 1, "the watcher was not sent one cut in the players' sounds and "
                     + "its blood at the hand " + hand + ", among " + cut.size() + " effects");
             CeroBeam gathering = onlyBeam(helper);
@@ -509,7 +520,7 @@ public final class GranReyCeroTests {
             CeroBeam.Shot shot = full.lastShot();
             helper.assertTrue(shot != null && shot.struck().contains(spider),
                     "the Gran Rey Cero struck " + (shot == null ? null : shot.struck()));
-            helper.assertTrue(near(heard(fire, ModSounds.GRAN_REY_CERO_FIRE.get()), shot.from(), HEARD_NEAR) == 1,
+            helper.assertTrue(near(heard(fire, ModSounds.GRAN_REY_CERO_FIRE.get()), asSent(shot.from()), HEARD_NEAR) == 1,
                     "the watcher did not hear one roar in the players' sounds at the muzzle " + shot.from());
             DamageSource source = spider.getLastDamageSource();
             helper.assertTrue(source != null && source.is(GranReyCero.DAMAGE), "the Spider Hollow was struck by " + source);
