@@ -105,8 +105,12 @@ public final class GrimmjowFallTests {
         return strike(espada, striker.damageSources().playerAttack(striker), amount);
     }
 
-    /** Brings him from just over his floor down onto it with a blow of this source: his fall. Whether it landed. */
+    /**
+     * Releases him at once, with no hold, then brings him from just over his floor down onto it with a blow of this
+     * source: his fall. Whether it landed.
+     */
     static boolean fell(NamedEspada espada, DamageSource source) {
+        espada.release(0);
         espada.setHealth(espada.floor() + 1.0F);
         return strike(espada, source, FELLING);
     }
@@ -150,8 +154,9 @@ public final class GrimmjowFallTests {
     // ---- F1. The fall ----
 
     /**
-     * Test F1. His floor is a tenth of his 400. The blow that takes him there leaves him alive, beaten and his bar empty,
-     * taking no blow and no foe; a light holds him from the next tick and carries him off, no death, nothing dropped.
+     * Test F1. His floor is half his 400 while sealed, and a tenth once released, as the fall's helper releases him. The
+     * blow that takes him there leaves him alive, beaten and his bar empty, taking no blow and no foe; a light holds him
+     * from the next tick and carries him off, no death, nothing dropped.
      */
     @GameTest(template = "field", batch = "grimmjow_fall", timeoutTicks = 300)
     public static void heFallsAndIsLiftedAway(GameTestHelper helper) {
@@ -159,9 +164,9 @@ public final class GrimmjowFallTests {
         Ends.atEnd(helper, () -> sweep(helper, grimmjow));
         Player striker = HollowPlayerTests.soulPlayer(helper, GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER,
                 new Vec3(4.5, 2.0, 6.5));
-        helper.assertTrue(BleachConfig.GRIMMJOW_HEALTH.getDefault() == 400.0 && Math.abs(grimmjow.floor() - 40.0F) < SAME
+        helper.assertTrue(BleachConfig.GRIMMJOW_HEALTH.getDefault() == 400.0 && Math.abs(grimmjow.floor() - 200.0F) < SAME
                         && BossBar.progress(grimmjow) > 1.0F - SAME,
-                "his floor is " + grimmjow.floor() + ", not 40, or his bar starts at " + BossBar.progress(grimmjow));
+                "sealed, his floor is " + grimmjow.floor() + ", not 200, or his bar starts at " + BossBar.progress(grimmjow));
         helper.assertTrue(grimmjow.canAttack(striker), "he may not attack a soul before his fall");
         helper.assertTrue(fell(grimmjow, striker.damageSources().playerAttack(striker)), "the felling blow never landed");
         helper.assertTrue(grimmjow.isAlive() && grimmjow.isBeaten() && Math.abs(grimmjow.getHealth() - 40.0F) < SAME,

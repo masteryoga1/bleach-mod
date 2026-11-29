@@ -120,11 +120,12 @@ public final class GrimmjowKitTests {
      * back away from him and told so once, and the next blade, inside his hand's 3 seconds, lands. Even at 1 these land: a
      * blade from behind or 90 degrees aside, a fist, a stronger soul's blade, an arrow, thorns or a soul's blow through
      * another body, a blade on his bound arms, a joined soul's blade swung uncharged, a half swing, and a blade inside his
-     * immunity after a blow; at 0, every blade. His hand ready again, he catches even the blow that would fell him; beaten
-     * (another of him, whose hand is ready), he catches nothing. Kills: the front clause (behind or aside caught), the blade,
-     * source, direct body, reiryoku, bound, charge, full swing or immunity clause dropped (that blow caught), the chance
-     * ignored, no wait, the throw missing, unmarked or towards him, no line or one to the wrong soul, the catch after the
-     * blow lands (health lost), a wait that never ends, and the beaten clause.
+     * immunity after a blow; at 0, every blade. His hand ready again, he catches even the blow that would release him;
+     * released (another of him, whose hand is ready), he catches nothing, and beaten no blade lands. Kills: the front
+     * clause (behind or aside caught), the blade, source, direct body, reiryoku, bound, charge, full swing or immunity
+     * clause dropped (that blow caught), the chance ignored, no wait, the throw missing, unmarked or towards him, no line
+     * or one to the wrong soul, the catch after the blow lands (health lost), a wait that never ends, and the released
+     * clause.
      */
     @GameTest(template = "field", batch = "grimmjow_catch", timeoutTicks = 200)
     public static void heCatchesABladeFromInFrontNowAndThen(GameTestHelper helper) {
@@ -184,8 +185,10 @@ public final class GrimmjowKitTests {
                 .thenExecute(() -> KidoTests.withConfig(BleachConfig.GRIMMJOW_CATCH_CHANCE, 1.0, () -> {
                     grimmjow.setHealth(grimmjow.floor() + 1.0F);
                     helper.assertFalse(GrimmjowFallTests.strike(grimmjow, blade(front), GrimmjowFallTests.FELLING)
-                                    || grimmjow.isBeaten() || caught(told) != 2,
-                            "his hand ready again, he did not catch the blade that would fell him");
+                                    || grimmjow.isReleased() || caught(told) != 2,
+                            "his hand ready again, he did not catch the blade that would release him");
+                    fallen.release(0);
+                    helper.assertTrue(lands(fallen, blade(front)) && caught(told) == 2, "released, he caught a blade");
                     helper.assertTrue(GrimmjowFallTests.fell(fallen, blade(fist)) && fallen.isBeaten(),
                             "the fist did not fell him");
                     front.setDeltaMovement(Vec3.ZERO);

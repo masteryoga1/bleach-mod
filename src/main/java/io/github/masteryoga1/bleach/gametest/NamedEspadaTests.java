@@ -296,6 +296,8 @@ public final class NamedEspadaTests {
         try {
             helper.assertTrue(beat(numero, espada) && numero.isYielding(),
                     "a beaten Número did not kneel, so the kneel was never tried");
+            // Released first: sealed, the blow that leaves him at a fifth would release him, and no blow lands in its hold.
+            grimmjow.release(0);
             helper.assertTrue(beat(grimmjow, espada), "the Espada's blow never reached Grimmjow");
             helper.assertFalse(grimmjow.isYielding(), "Grimmjow knelt to a seated Espada");
             ArrancarNpcEvents.Pledge pledge = ArrancarNpcEvents.pledge(grimmjow, espada, HollowPlayerTests.now(helper));
