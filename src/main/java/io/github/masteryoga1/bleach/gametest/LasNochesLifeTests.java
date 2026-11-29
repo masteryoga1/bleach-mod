@@ -59,7 +59,7 @@ public final class LasNochesLifeTests {
     /** W1's chunk, the centre's, and the 8 the wake lays the shell in. */
     private static final List<ChunkPos> WAKE_SQUARE = ChunkPos.rangeClosed(LasNoches.HOME, 1).toList();
     /** R3's chunk, x 16 to 31 and z -48 to -33: open floor of the halls, its 147 cells within r 48 among them. */
-    private static final ChunkPos RESIDENTS = new ChunkPos(1, -3);
+    static final ChunkPos RESIDENTS = new ChunkPos(1, -3);
     /** The chunk west of it, where R3 lays the shell alone: its halls wait on the shell in chunks R3 holds but never lays. */
     private static final ChunkPos SHELL_ONLY = new ChunkPos(0, -3);
     /** A floor cell in R3's chunk, r 46.5, and an eye 36 under its feet in the Forest of Menos, hidden by the crust. */

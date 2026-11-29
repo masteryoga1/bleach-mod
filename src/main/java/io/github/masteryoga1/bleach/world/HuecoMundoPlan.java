@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.world;
 
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
@@ -106,6 +107,57 @@ public final class HuecoMundoPlan {
     public static final float SEXTA_YAW = 180.0F;
 
     /**
+     * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
+     * crust between the cavern's ceiling and the floor's top course, leaving both whole; or on the dome, over its foot and
+     * outside its shell.
+     */
+    public enum Region {
+        UNDER_DOME, UNDER_FLOOR, ON_DOME;
+
+        /** Whether this cell lies in the region. */
+        public boolean holds(int x, int y, int z) {
+            return switch (this) {
+                case UNDER_DOME -> y >= LEVEL_Y && fromDomeCentre(x, y, z) < DOME_INNER_RADIUS;
+                case UNDER_FLOOR -> y > CAVERN_CEILING_Y && y < FLOOR_Y
+                        && fromDomeCentre(x, FLOOR_Y, z) < DOME_INNER_RADIUS;
+                case ON_DOME -> radius(x, z) < DOME_INNER_RADIUS && fromDomeCentre(x, y, z) >= LAS_NOCHES_RADIUS;
+            };
+        }
+    }
+
+    /**
+     * An Espada's palace, a line of the table: its id, which names its structure and is saved with its piece; its name,
+     * for the log; its ground, which holds every cell it lays; the region each of them lies in; and what it lays in a
+     * cell, never null, as a palace given none lays nothing. Its stamp, and whether it stands in a chunk, are
+     * {@link LasNoches}'.
+     */
+    public record Palace(String id, String name, BoundingBox ground, Region region, Lays lays) {
+        /** The Sexta's, on the floor between the south and west corridors. */
+        public static final Palace SEXTA = new Palace("sexta_palace", "the Sexta's palace", SEXTA_GROUND,
+                Region.UNDER_DOME, HuecoMundoPlan::sextaPalaceAt);
+        /** Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run. */
+        public static final List<Palace> ALL = List.of(SEXTA);
+
+        /** A palace given no Lays, as one whose ground is kept but bare, lays nothing. */
+        public Palace {
+            lays = lays == null ? (x, y, z) -> null : lays;
+        }
+
+        /** What this palace lays in this cell, of the halls' kinds, or null for what stands there, as off its ground. */
+        @Nullable
+        public Hall at(int x, int y, int z) {
+            return ground.isInside(x, y, z) ? lays.at(x, y, z) : null;
+        }
+    }
+
+    /** What a palace lays in a cell of its ground, of the halls' kinds, or null for what stands there. */
+    @FunctionalInterface
+    public interface Lays {
+        @Nullable
+        Hall at(int x, int y, int z);
+    }
+
+    /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
      * faces this way, or a slab on the cell's floor.
      */
@@ -208,12 +260,11 @@ public final class HuecoMundoPlan {
         if (fromDomeCentre(x, y, z) >= DOME_INNER_RADIUS) {
             return null;
         }
-        boolean hallFootprint = Math.abs(x + 0.5) < Math.abs(z + 0.5) && z < 0 && along >= HALL_FROM && along <= HALL_TO
-                && across < HALL_HALF_WIDTH + 1;
+        boolean hallFootprint = underMeetingHall(x, z, along, across);
         if (hallFootprint && y < HALL_TOP_Y) {
             return hall(x, y, along, across);
         }
-        if (!hallFootprint && along >= COURT && across < DOOR_HALF_WIDTH + 1 && y < CORRIDOR_TOP_Y) {
+        if (inCorridor(hallFootprint, along, across) && y < CORRIDOR_TOP_Y) {
             if (across < DOOR_HALF_WIDTH) {
                 return y < DOOR_TOP_Y ? null : Hall.TILES;
             }
@@ -261,6 +312,34 @@ public final class HuecoMundoPlan {
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
     private static int along(int x, int z) {
         return (int) (Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) - 0.5);
+    }
+
+    /** Whether this column lies in the open court about the fifth tower's foot, short of every corridor and the hall. */
+    public static boolean inCourt(int x, int z) {
+        return along(x, z) < COURT;
+    }
+
+    /** Whether this column lies under the meeting hall on the north arm, its walls and doors among them. */
+    public static boolean underMeetingHall(int x, int z) {
+        return underMeetingHall(x, z, along(x, z), SeireiteiPlan.axisDistance(x, z));
+    }
+
+    /** Whether this column lies in a corridor out from the court, its walls among them, where the meeting hall is not. */
+    public static boolean inCorridor(int x, int z) {
+        int along = along(x, z);
+        double across = SeireiteiPlan.axisDistance(x, z);
+        return inCorridor(underMeetingHall(x, z, along, across), along, across);
+    }
+
+    /** The meeting hall's columns, by how far along and across its arm the column lies, as the halls' table holds them. */
+    private static boolean underMeetingHall(int x, int z, int along, double across) {
+        return Math.abs(x + 0.5) < Math.abs(z + 0.5) && z < 0 && along >= HALL_FROM && along <= HALL_TO
+                && across < HALL_HALF_WIDTH + 1;
+    }
+
+    /** A corridor's columns, by whether the meeting hall stands over the column and how far along and across it lies. */
+    private static boolean inCorridor(boolean underHall, int along, double across) {
+        return !underHall && along >= COURT && across < DOOR_HALF_WIDTH + 1;
     }
 
     /** The meeting hall, under its roof: walls banded as a tower's, a door at each end, and the table and its seats. */

@@ -1,0 +1,288 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import io.github.masteryoga1.bleach.world.LasNoches;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The Espada's grounds in Las Noches, by HuecoMundoPlan's own formulas: each palace of the table, and each ground of the
+ * round not yet built, a line here until its part lays it, lies in its region, clear of the court, the corridors, the
+ * meeting hall, the wake spots, the residents' chunk and every other ground; and each has an arena 20 or more across, with
+ * room over its post and its farthest open column for its Espada's tallest form and 4 more.
+ */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class PalaceTableTests {
+    /** How far out a gap is looked for: a column this far off gives one less, and none within it gives this. */
+    private static final int REACH = 16;
+    /** How far a ground keeps from the residents' chunk, which test R3 lays the shell about and holds at radius 2. */
+    private static final int RESIDENTS_CLEAR = 2;
+    /** The headroom over his tallest form that each Espada's ground leaves him, over his post and its farthest column. */
+    private static final double HEADROOM = 4.0;
+
+    /**
+     * A ground: its palace's id and region and the box his palace lays in and he keeps to; his post; how far across his
+     * arena is and, for a ring about the fifth tower, how far out from the dome's axis it begins (0 for the box's own
+     * columns); the height of his tallest form; and the first y over his post that a building of his ground not yet laid
+     * closes, its roof (HEIGHT where none does, and once his palace is in the table, whose cells close it then).
+     */
+    private record Ground(String id, HuecoMundoPlan.Region region, BoundingBox box, Vec3 post, int across, int from,
+                          double tallest, int roof) {
+    }
+
+    /** A cell a region holds or not, at one of its edges. */
+    private record Edge(HuecoMundoPlan.Region region, int x, int y, int z, boolean holds, String what) {
+    }
+
+    /**
+     * The ground table: the Sexta's, laid, then those the round's ground parts are to lay, each adding its palace to
+     * the table when it does: Aaroniero's hall, Szayelaporro's laboratory, Zommari's hall, Nnoitra's floor, where
+     * nothing is laid, Ulquiorra's crown, a terrace about the fifth tower from the dome's face up to y 144, and Yammy's
+     * rooms. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3,
+     * Segunda Etapa 2.2 and Ira 10.
+     */
+    private static final List<Ground> LINES = List.of(
+            new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
+                    HuecoMundoPlan.SEXTA_POST, 21, 0, 1.8, HuecoMundoPlan.HEIGHT),
+            new Ground("aaroniero_hall", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(-33, 96, -40, -11, 108, -18),
+                    new Vec3(-21.5, 97.0, -34.5), 21, 0, 4.0, 107),
+            new Ground("szayelaporro_laboratory", HuecoMundoPlan.Region.UNDER_FLOOR,
+                    new BoundingBox(-32, 81, 26, -10, 94, 48), new Vec3(-20.5, 82.0, 37.5), 21, 0, 2.2, 94),
+            new Ground("zommari_hall", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(30, 96, 6, 49, 127, 25),
+                    new Vec3(40.5, 96.0, 13.5), 20, 0, 3.5, 112),
+            new Ground("nnoitra_floor", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(6, 96, 17, 26, 127, 39),
+                    new Vec3(16.5, 96.0, 28.5), 21, 0, 3.0, HuecoMundoPlan.HEIGHT),
+            new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, new BoundingBox(-30, 137, -30, 29, 144, 29),
+                    new Vec3(0.5, 144.0, -20.5), 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 2.2, HuecoMundoPlan.HEIGHT),
+            new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(17, 96, -30, 37, 127, -10),
+                    new Vec3(22.5, 96.0, -19.5), 21, 0, 10.0, HuecoMundoPlan.HEIGHT));
+
+    private PalaceTableTests() {
+    }
+
+    // ---- Shared helpers ----
+
+    /** A test of one column. */
+    @FunctionalInterface
+    private interface Column {
+        boolean holds(int x, int z);
+    }
+
+    /** The ground table's line of this id, or null. */
+    @Nullable
+    private static Ground line(String id) {
+        return LINES.stream().filter(each -> each.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /**
+     * How many free columns lie between this box's columns and the nearest the test holds, by the larger of the two
+     * distances along x and z, as a ground is laid square: -1 if the box holds one, 0 for one beside it, 15 for one 16
+     * off, the farthest looked at, and REACH if none lies within that.
+     */
+    private static int gap(BoundingBox box, Column test) {
+        int best = REACH;
+        for (int x = box.minX() - REACH; x <= box.maxX() + REACH; x++) {
+            for (int z = box.minZ() - REACH; z <= box.maxZ() + REACH; z++) {
+                int apart = Math.max(Math.max(box.minX() - x, x - box.maxX()), Math.max(box.minZ() - z, z - box.maxZ()));
+                if (Math.max(apart, 0) - 1 < best && test.holds(x, z)) {
+                    best = Math.max(apart, 0) - 1;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Its arena's cells at its post's height: its box's columns, or for a ring those from its start out to its width. */
+    private static List<BlockPos> arena(Ground line) {
+        BoundingBox box = line.box();
+        int y = Mth.floor(line.post().y);
+        List<BlockPos> cells = new ArrayList<>();
+        for (int x = box.minX(); x <= box.maxX(); x++) {
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                double r = HuecoMundoPlan.radius(x, z);
+                if (line.from() == 0 || r >= line.from() && r < line.from() + line.across()) {
+                    cells.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        return cells;
+    }
+
+    /** Whether this cell is open once the shell, the halls and every palace of the table are laid: none of them lays it. */
+    private static boolean open(int x, int y, int z) {
+        HuecoMundoPlan.Hall hall = HuecoMundoPlan.hallsAt(x, y, z);
+        return HuecoMundoPlan.shellAt(x, y, z) == null && (hall == null || hall == HuecoMundoPlan.Hall.CUT)
+                && HuecoMundoPlan.Palace.ALL.stream().allMatch(palace -> palace.at(x, y, z) == null);
+    }
+
+    /** Its arena's open cell farthest from the dome's axis, where the lining hangs lowest; its post if none is open. */
+    private static BlockPos farthest(Ground line) {
+        return arena(line).stream().filter(cell -> open(cell.getX(), cell.getY(), cell.getZ()))
+                .max(Comparator.comparingDouble(cell -> HuecoMundoPlan.radius(cell.getX(), cell.getZ())))
+                .orElse(BlockPos.containing(line.post()));
+    }
+
+    /** How many cells stand open over this cell of a ground, from it up to its roof, the lining or the world's top. */
+    private static int room(Ground line, BlockPos cell) {
+        int y = cell.getY();
+        while (y < Math.min(line.roof(), HuecoMundoPlan.HEIGHT) && open(cell.getX(), y, cell.getZ())) {
+            y++;
+        }
+        return y - cell.getY();
+    }
+
+    // ---- G1. Where each lies ----
+
+    /**
+     * Test G1. Each region holds the cells at its edges it should: under the floor, y 81 to 94 over a column inside the
+     * dome; under the dome, from y 96 to under 62 from its centre; on the dome, 64 or more from it inside its foot. A
+     * palace given no Lays lays nothing, and one that would lay stone everywhere lays it only on its ground. Every
+     * palace of the table has its line, by the same box and region, and lays only cells of its region that neither the
+     * shell nor the halls lay, those under the dome 2 or more inside the lining. Every ground's post and arena lie in
+     * its region, those under the dome on a box from y 96 and over a floor 2 inside the lining, the one under the floor
+     * between the cavern's ceiling and the floor's top course, the one on the dome above every hall; a box's upper
+     * corners may leave the dome, as three of the Sexta's do, its palace's at keeping its cells inside. Every ground
+     * under the dome or the floor lies 1 or more columns clear of the court, a corridor's walls, the meeting hall and
+     * the wake spots, and 2 of the residents' chunk; and every two grounds' boxes are 1 or more apart.
+     */
+    @GameTest(template = "empty")
+    public static void everyGroundLiesClearInItsRegion(GameTestHelper helper) {
+        HuecoMundoPlan.Region floor = HuecoMundoPlan.Region.UNDER_FLOOR, dome = HuecoMundoPlan.Region.UNDER_DOME,
+                onDome = HuecoMundoPlan.Region.ON_DOME;
+        for (Edge edge : List.of(
+                new Edge(floor, 0, 80, 0, false, "the cavern's ceiling"), new Edge(floor, 0, 81, 0, true, "the crust's foot"),
+                new Edge(floor, 0, 94, 0, true, "the crust's top"), new Edge(floor, 0, 95, 0, false, "the floor's course"),
+                new Edge(floor, 59, 90, 0, true, "a column whose floor cell is 61.5 from the dome's centre"),
+                new Edge(floor, 60, 90, 0, false, "a column whose floor cell is 62.5 from it, outside the dome"),
+                new Edge(dome, 0, 95, 0, false, "the floor's course"), new Edge(dome, 0, 96, 0, true, "the floor's top"),
+                new Edge(dome, 0, 141, 0, true, "a cell 61.5 from the dome's centre"),
+                new Edge(dome, 59, 97, 1, false, "a cell 62.04 from it, the dome's own"),
+                new Edge(onDome, 0, 143, 0, false, "a cell 63.5 from the dome's centre, in its shell"),
+                new Edge(onDome, 52, 116, 3, true, "a cell 64.04 from it, on its flank"),
+                new Edge(onDome, 61, 140, 0, true, "a column 61.5 from the dome's axis, over its foot"),
+                new Edge(onDome, 62, 140, 0, false, "a column 62.5 from its axis, past its foot"))) {
+            helper.assertTrue(edge.region().holds(edge.x(), edge.y(), edge.z()) == edge.holds(), edge.region() + " "
+                    + (edge.holds() ? "leaves out " : "holds ") + edge.what() + " (" + edge.x() + ", " + edge.y() + ", "
+                    + edge.z() + ")");
+        }
+        BoundingBox spare = new BoundingBox(0, 100, 0, 2, 102, 2);
+        HuecoMundoPlan.Palace bare = new HuecoMundoPlan.Palace("bare", "a bare ground", spare, dome, null);
+        HuecoMundoPlan.Palace solid = new HuecoMundoPlan.Palace("solid", "a solid ground", spare, dome,
+                (x, y, z) -> HuecoMundoPlan.Hall.STONE);
+        helper.assertTrue(BlockPos.betweenClosedStream(spare)
+                        .allMatch(cell -> bare.at(cell.getX(), cell.getY(), cell.getZ()) == null),
+                "a palace given no Lays lays a cell of its ground");
+        helper.assertTrue(solid.at(0, 100, 0) == HuecoMundoPlan.Hall.STONE && solid.at(2, 102, 2) == HuecoMundoPlan.Hall.STONE
+                        && Stream.of(new BlockPos(-1, 100, 0), new BlockPos(3, 102, 2), new BlockPos(0, 99, 0),
+                                new BlockPos(2, 103, 2), new BlockPos(0, 100, -1), new BlockPos(2, 102, 3))
+                        .allMatch(cell -> solid.at(cell.getX(), cell.getY(), cell.getZ()) == null),
+                "a palace that would lay stone everywhere lays it off its ground " + spare + ", or not at its corners");
+
+        for (HuecoMundoPlan.Palace palace : HuecoMundoPlan.Palace.ALL) {
+            Ground line = line(palace.id());
+            helper.assertTrue(line != null && line.box().equals(palace.ground()) && line.region() == palace.region(),
+                    palace.id() + " has no line of the ground table, or one of another box or region");
+            BoundingBox box = palace.ground();
+            for (BlockPos cell : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(),
+                    box.maxZ())) {
+                int x = cell.getX(), y = cell.getY(), z = cell.getZ();
+                HuecoMundoPlan.Hall kind = palace.at(x, y, z);
+                helper.assertTrue(kind == null || palace.region().holds(x, y, z) && HuecoMundoPlan.shellAt(x, y, z) == null
+                                && HuecoMundoPlan.hallsAt(x, y, z) == null
+                                && (palace.region() != HuecoMundoPlan.Region.UNDER_DOME
+                                || HuecoMundoPlan.fromDomeCentre(x, y, z) <= HuecoMundoPlan.LINING_RADIUS - 2),
+                        palace.id() + " lays " + kind + " at " + cell.toShortString() + ", out of its region or another's");
+            }
+        }
+        for (Ground line : LINES) {
+            BoundingBox box = line.box();
+            HuecoMundoPlan.Region region = line.region();
+            BlockPos post = BlockPos.containing(line.post());
+            List<BlockPos> arena = arena(line);
+            helper.assertTrue(box.isInside(post) && region.holds(post.getX(), post.getY(), post.getZ()) && !arena.isEmpty()
+                            && arena.stream().allMatch(cell -> region.holds(cell.getX(), cell.getY(), cell.getZ())),
+                    line.id() + "'s post or arena lies outside its box or its region, " + region);
+            boolean layer = switch (region) {
+                case UNDER_DOME -> box.minY() >= HuecoMundoPlan.LEVEL_Y && arena.stream().allMatch(cell -> HuecoMundoPlan
+                        .fromDomeCentre(cell.getX(), box.minY(), cell.getZ()) <= HuecoMundoPlan.LINING_RADIUS - 2);
+                case UNDER_FLOOR -> box.minY() > HuecoMundoPlan.CAVERN_CEILING_Y && box.maxY() < HuecoMundoPlan.FLOOR_Y;
+                case ON_DOME -> box.minY() > HuecoMundoPlan.HALL_TOP_Y;
+            };
+            helper.assertTrue(layer, line.id() + "'s box " + box + " is not where " + region + " lays");
+            if (region != HuecoMundoPlan.Region.ON_DOME) {
+                int court = gap(box, HuecoMundoPlan::inCourt), corridor = gap(box, HuecoMundoPlan::inCorridor);
+                int hall = gap(box, HuecoMundoPlan::underMeetingHall), wake = gap(box, (x, z) -> LasNoches.WAKE_SPOTS
+                        .stream().anyMatch(spot -> Mth.floor(spot.x) == x && Mth.floor(spot.z) == z));
+                int residents = gap(box, (x, z) -> x >> 4 == LasNochesLifeTests.RESIDENTS.x
+                        && z >> 4 == LasNochesLifeTests.RESIDENTS.z);
+                helper.assertTrue(court >= 1 && corridor >= 1 && hall >= 1 && wake >= 1 && residents >= RESIDENTS_CLEAR,
+                        line.id() + " lies " + court + " clear of the court, " + corridor + " of a corridor's walls, "
+                                + hall + " of the meeting hall, " + wake + " of a wake spot and " + residents
+                                + " of the residents' chunk");
+            }
+        }
+        for (int i = 0; i < LINES.size(); i++) {
+            for (Ground other : LINES.subList(i + 1, LINES.size())) {
+                helper.assertFalse(LINES.get(i).box().inflatedBy(1).intersects(other.box()),
+                        LINES.get(i).id() + "'s ground and " + other.id() + "'s meet");
+            }
+        }
+        helper.succeed();
+    }
+
+    // ---- G2. The room on each ----
+
+    /**
+     * Test G2. Every ground's arena is 20 or more across, a ring of it starting past the fifth tower, and lies in its box;
+     * its post stands on its arena; over its post and over its arena's open cell farthest from the dome's axis, where the
+     * lining hangs lowest, stand its Espada's tallest form and 4 more, under the shell, the halls, each palace of the table
+     * and the line's own roof; and the Sexta's line gives Grimmjow's own height. The farthest cell's rule is pinned on
+     * Yammy's rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
+     */
+    @GameTest(template = "empty")
+    public static void everyGroundHasRoomForItsEspada(GameTestHelper helper) {
+        float grimmjow = ModEntities.GRIMMJOW.get().getHeight();
+        Ground sexta = line(HuecoMundoPlan.Palace.SEXTA.id());
+        helper.assertTrue(sexta != null && Math.abs(sexta.tallest() - grimmjow) < 1.0E-6,
+                "the Sexta's line gives " + (sexta == null ? "nothing" : sexta.tallest()) + ", not Grimmjow's height "
+                        + grimmjow);
+        for (Ground line : LINES) {
+            BoundingBox box = line.box();
+            int out = line.from() + line.across();
+            boolean fits = line.from() == 0 ? box.getXSpan() >= line.across() && box.getZSpan() >= line.across()
+                    : line.from() >= HuecoMundoPlan.FIFTH_TOWER_RADIUS && BlockPos.betweenClosedStream(-out, 0, -out, out,
+                            0, out).allMatch(column -> HuecoMundoPlan.radius(column.getX(), column.getZ()) >= out
+                            || HuecoMundoPlan.radius(column.getX(), column.getZ()) < line.from()
+                            || column.getX() >= box.minX() && column.getX() <= box.maxX() && column.getZ() >= box.minZ()
+                            && column.getZ() <= box.maxZ());
+            BlockPos post = BlockPos.containing(line.post()), far = farthest(line);
+            int overPost = room(line, post), overFar = room(line, far);
+            double needs = line.tallest() + HEADROOM;
+            helper.assertTrue(line.across() >= 20 && fits && arena(line).contains(post) && overPost >= needs
+                            && overFar >= needs,
+                    line.id() + "'s arena is " + line.across() + " across" + (fits ? "" : ", past its box") + ", with "
+                            + overPost + " open over its post and " + overFar + " over " + far.toShortString()
+                            + ", where its Espada needs " + needs);
+        }
+        Ground yammy = line("yammy_rooms");
+        int yammyPost = yammy == null ? -1 : room(yammy, BlockPos.containing(yammy.post()));
+        int yammyFar = yammy == null ? -1 : room(yammy, farthest(yammy));
+        helper.assertTrue(yammyPost == 37 && yammyFar == 22, "Yammy's rooms leave " + yammyPost + " open over his post and "
+                + yammyFar + " over his farthest cell, not 37 and 22");
+        helper.succeed();
+    }
+}
