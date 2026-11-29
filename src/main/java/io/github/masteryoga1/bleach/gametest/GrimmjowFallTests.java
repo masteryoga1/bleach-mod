@@ -34,9 +34,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -263,7 +261,7 @@ public final class GrimmjowFallTests {
     // ---- F3. What harms him, what lifts him ----
 
     /**
-     * Test F3. Only a creature's blow harms him: a cactus's lands nothing, a pig's does. A Gillian player's Negación
+     * Test F3. Only a creature's blow harms him: a cactus's lands nothing, the Número's does. A Gillian player's Negación
      * refuses him as busy where it lifts a Número beside him. His bar is his own, named for him and blue.
      */
     @GameTest(template = "field")
@@ -283,9 +281,9 @@ public final class GrimmjowFallTests {
         float whole = grimmjow.getHealth();
         helper.assertFalse(strike(grimmjow, level.damageSources().cactus(), 5.0F) || grimmjow.getHealth() < whole,
                 "a cactus harmed him");
-        Pig pig = EntityType.PIG.create(level);
-        helper.assertTrue(pig != null && strike(grimmjow, level.damageSources().mobAttack(pig), 5.0F)
-                && grimmjow.getHealth() < whole, "a creature's blow never harmed him");
+        // A spirit creature's, as no mundane creature's blow touches a spirit (SpiritEvents.blindToSpirit).
+        helper.assertTrue(strike(grimmjow, level.damageSources().mobAttack(numero), 5.0F)
+                && grimmjow.getHealth() < whole, "the Número's blow never harmed him");
         ServerBossEvent bar = grimmjow.bossBar().event();
         helper.assertTrue(bar.getColor() == BossEvent.BossBarColor.BLUE
                         && bar.getName().getContents() instanceof TranslatableContents name

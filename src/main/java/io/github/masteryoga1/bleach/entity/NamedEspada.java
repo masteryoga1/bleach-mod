@@ -44,9 +44,10 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * {@code instanceof NamedEspada}, so one search finds them all.
  *
  * <p>He is beaten, not slain ({@link BossFloor}): the blow that leaves him at a tenth of his health is his fall
- * ({@link #fall}), crediting each soul whose own blow took his health since he was last whole; a pet's, a golem's or a
- * spirit's lands as any creature's does, crediting no one. Then no blow lands, he fights no more, and his next tick a
- * Negación lifts him away. Only what passes every floor (a command's kill, the void) kills him, crediting no one.
+ * ({@link #fall}), crediting each soul whose own blow took his health since he was last whole; a Hollow's or a
+ * zanpakutō spirit's lands but credits no one, and no mundane creature's touches him, as none touches a spirit. Then
+ * no blow lands, he fights no more, and his next tick a Negación lifts him away. Only what passes every floor (a
+ * command's kill, the void) kills him, crediting no one.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below: the blow that leaves him there is his fall. */
