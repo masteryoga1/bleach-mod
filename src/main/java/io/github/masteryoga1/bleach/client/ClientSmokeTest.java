@@ -2067,9 +2067,9 @@ public final class ClientSmokeTest {
             case RUNUGANGA_AT + 72 -> shot(minecraft, "runuganga_wet");
             case RUNUGANGA_AT + 74 -> command(minecraft, "kill @e[type=bleach:runuganga]");
             // Two Grimmjows summoned still before the soul in the air cleared for Runuganga, one facing it and one turned
-            // away to show the 6 low on his back, the soul facing north and level again so both are in view; killed by
-            // command near the soul alone, so that the one kept at his post in Las Noches, should its chunks be loaded, is
-            // left as it is.
+            // away to show the 6 low on his back, the soul facing north and level again so both are in view to be drawn;
+            // killed by command near the soul alone, so that the one kept at his post in Las Noches, should its chunks be
+            // loaded, is left as it is.
             case GRIMMJOW_AT -> {
                 command(minecraft, "tp @s ~ ~ ~ 180 0");
                 command(minecraft, "summon bleach:grimmjow ~-1 ~ ~-4 " + STILL);
@@ -3197,12 +3197,13 @@ public final class ClientSmokeTest {
 
     /**
      * Grimmjow's beat: both reach the client unhidden in his look, as his class alone gives it the client (his hole, his
-     * 6's spot) and as the server sends it (his 6, his jacket and hakama, Pantera in its own model); the one facing the
-     * soul is looked at for their shot, as the two stand equally near. Killed by command, they are gone.
+     * 6's spot) and as the server sends it (his 6, his jacket and hakama, Pantera in its own model), and each is drawn
+     * in his look's own layer; the one facing the soul is looked at for their shot, as the two stand equally near.
+     * Killed by command, they are gone.
      */
     private static void checkGrimmjow(Minecraft minecraft) {
         if (expectWithin(minecraft, GRIMMJOW_AT + 2, GRIMMJOW_AT + 35, () -> grimmjowSeen(minecraft),
-                "the two summoned Grimmjows never reached the client unhidden in his look")) {
+                "the two summoned Grimmjows never reached the client unhidden in his look, or were not drawn in it")) {
             Grimmjow grimmjow = nearest(minecraft, Grimmjow.class, SUMMONED_RANGE,
                     body -> body.isAlive() && Math.abs(Mth.wrapDegrees(body.getYRot())) < 90.0F);
             if (grimmjow != null) {
@@ -3221,7 +3222,7 @@ public final class ClientSmokeTest {
                         && body.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARRANCAR_JACKET.get())
                         && body.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARRANCAR_HAKAMA.get())
                         && body.getMainHandItem().is(ModItems.ARRANCAR_BLADE.get())
-                        && modelOf(body.getMainHandItem()) == 1).size() == 2;
+                        && modelOf(body.getMainHandItem()) == 1 && NamedEspadaRenderer.drawn(body.getId())).size() == 2;
     }
 
     /** Whether Zangetsu stands near, drawn since he came out, in a texture the client has, with his cleaver in hand. */

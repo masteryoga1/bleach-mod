@@ -198,6 +198,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return look().tattoo();
     }
 
+    /** None of an NPC's shapes: what his mask left him is his own, drawn by his own renderer. */
+    @Override
+    public int remnantShape() {
+        return -1;
+    }
+
     /** He always wears his jacket, whatever the share of the bare-chested. */
     @Override
     protected boolean wearsJacket(RandomSource random) {

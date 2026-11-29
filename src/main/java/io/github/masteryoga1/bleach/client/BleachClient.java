@@ -6,7 +6,6 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
-import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Gillian;
@@ -217,14 +216,9 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.QUINCY_HUNTER.get(),
                 context -> new QuincyNpcRenderer<QuincyHunter>(context, hunter));
         event.registerEntityRenderer(ModEntities.ARRANCAR.get(), ArrancarNpcRenderer::new);
-        // Grimmjow, until his own look: an Arrancar NPC's, hole, remnant and tattoo, in a skin with his blue hair.
-        ResourceLocation grimmjow = BleachMod.id("textures/entity/grimmjow.png");
-        event.registerEntityRenderer(ModEntities.GRIMMJOW.get(), context -> new ArrancarNpcRenderer(context) {
-            @Override
-            public ResourceLocation getTextureLocation(ArrancarNpc npc) {
-                return grimmjow;
-            }
-        });
+        // Grimmjow in his own look: an NPC's in a skin with his blue hair, his class's hole, 6 and uniform, his jaw of bone.
+        event.registerEntityRenderer(ModEntities.GRIMMJOW.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.GRIMMJOW.get(), new GrimmjowModel(context.bakeLayer(BleachModelLayers.GRIMMJOW))));
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,

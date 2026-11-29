@@ -27,6 +27,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation VASTO_LORDE = layer("vasto_lorde");
     /** Runuganga: a giant of sand drawn at four times a mob's size (see {@link RunugangaModel}). */
     public static final ModelLayerLocation RUNUGANGA = layer("runuganga");
+    /** Grimmjow's own look over an NPC's, his jaw of bone (see {@link GrimmjowModel}). */
+    public static final ModelLayerLocation GRIMMJOW = layer("grimmjow");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
     public static final ModelLayerLocation VOLLSTANDIG = layer("vollstandig");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
@@ -61,6 +63,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(GRAND_FISHER, GrandFisherModel::createBodyLayer);
         event.registerLayerDefinition(VASTO_LORDE, VastoLordeModel::createBodyLayer);
         event.registerLayerDefinition(RUNUGANGA, RunugangaModel::createBodyLayer);
+        event.registerLayerDefinition(GRIMMJOW, GrimmjowModel::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);
         event.registerLayerDefinition(VEIN_SHELL,
