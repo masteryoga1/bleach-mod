@@ -55,11 +55,11 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * makes him himself must be a constant of his class ({@link #row}). He keeps the NPC's blade, Sonído, Bala, Cero and
  * Hierro, and a Privaron Espada's numbers in the config ({@code [arrancar.npc.privaron]}) but his health.
  *
- * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}), and his rank, no Número's and
- * no Privaron's, never kneels, leads or is recalled. He never lives in the halls and takes no arrival's room. His death
- * counts as no Número's and drops nothing, and neither a Caja Negación nor a player's Negación holds him. Never saved,
- * he goes with his chunk, and no portal takes him. A rule elsewhere that leaves him out by his class asks
- * {@code instanceof NamedEspada}, so one search finds them all.
+ * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}) and never a player's
+ * ({@link #holdsSeat}), and his rank, no Número's and no Privaron's, never kneels, leads or is recalled. He never lives
+ * in the halls and takes no arrival's room. His death counts as no Número's and drops nothing, and neither a Caja
+ * Negación nor a player's Negación holds him. Never saved, he goes with his chunk, and no portal takes him. A rule
+ * elsewhere that leaves him out by his class asks {@code instanceof NamedEspada}, so one search finds them all.
  *
  * <p>He is beaten, not slain ({@link BossFloor}): the blow that leaves him at a tenth of his health is his fall
  * ({@link #fall}), crediting each soul whose own blow took his health since he was last whole; a Hollow's or a
@@ -107,6 +107,20 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      */
     public record Look(int hole, ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform, String blade, int bladeColour,
                        int bladeModel) {
+    }
+
+    /**
+     * Every named Espada's row, one for each of their types: each seat in them is his alone, never a player's, whether
+     * or not he stands anywhere now ({@code ArrancarRoster}). A method, not a field, so that no row is read before its
+     * class has set it; each Espada to come adds his row here.
+     */
+    public static List<Row> rows() {
+        return List.of(Grimmjow.ROW);
+    }
+
+    /** Whether a named Espada holds this seat, so that no player is ever dealt it, pinned to it or seated in it. */
+    public static boolean holdsSeat(int seat) {
+        return rows().stream().anyMatch(row -> row.seat() == seat);
     }
 
     /** His bar, as full as his health above his floor. */

@@ -181,7 +181,7 @@ public final class BossLedgerTests {
      * Tags this soul and gives the selector that names it alone. A UUID names an entity, which a player argument refuses,
      * and every joined test soul has the same name.
      */
-    private static String named(ServerPlayer player, String tag) {
+    static String named(ServerPlayer player, String tag) {
         player.addTag(tag);
         return "@a[tag=" + tag + ",limit=1]";
     }

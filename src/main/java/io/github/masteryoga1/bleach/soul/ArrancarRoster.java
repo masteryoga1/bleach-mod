@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -26,8 +27,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The server's Arrancar ranks, in the overworld's data like MenosEvolution.VastoLordes: each Arrancar's Número
- * (from 11, by birth order), its strength and when it was last seen, and the ten Espada seats dealt by
- * strength. The souls' records only cache what this says; keep() puts them right once a second.
+ * (from 11, by birth order), its strength and when it was last seen, and the Espada seats dealt by strength, all
+ * but those the named Espada of Las Noches hold ({@link NamedEspada#holdsSeat}), which are never a player's. The
+ * souls' records only cache what this says; keep() puts them right once a second.
  *
  * <p>Canon numbers the Números by birth and never gives a number twice, and seats the Espada by reiryoku, not by
  * killing ability. Here strength is whole maximum reiryoku, which only grows in play, so seats do not flicker. An
@@ -217,18 +219,24 @@ public final class ArrancarRoster extends SavedData {
     }
 
     /**
-     * Deals the ten seats again: a soul away too long loses its pin, each pinned soul takes its pinned seat, then
-     * the present, unpinned souls strong enough for a seat fill the free ones, the strongest the lowest. A soul that
-     * loses its seat remembers it (the mark of a Privaron Espada), and one that gains a seat forgets any it lost.
-     * Marks dirty only on a change.
+     * Deals the seats again, all but the named Espada's: a soul away too long, or pinned to a named Espada's seat (as
+     * a save from before he held it may be), loses its pin, each pinned soul takes its pinned seat, then the present,
+     * unpinned souls strong enough for a seat fill the free ones, the strongest the lowest. A soul that loses its seat
+     * remembers it (the mark of a Privaron Espada), and one that gains a seat forgets any it lost. Marks dirty only on
+     * a change.
      */
     public void reseat(long now) {
         boolean[] taken = new boolean[ArrancarRank.SEATS + 1];
+        // A named Espada's seat is his alone, whether or not he stands anywhere now.
+        for (int seat = 1; seat <= ArrancarRank.SEATS; seat++) {
+            taken[seat] = NamedEspada.holdsSeat(seat);
+        }
         boolean changed = false;
         for (Place place : places.values()) {
             place.dealt = 0;
-            // Staying away ends a pin, as it ends a seat: the soul must be pinned again on its return.
-            if (place.pin > 0 && absent(place, now)) {
+            // Staying away ends a pin, as it ends a seat: the soul must be pinned again on its return. No pin holds a
+            // named Espada's seat.
+            if (place.pin > 0 && (absent(place, now) || NamedEspada.holdsSeat(place.pin))) {
                 place.pin = 0;
                 changed = true;
             }
@@ -284,13 +292,13 @@ public final class ArrancarRoster extends SavedData {
     }
 
     /**
-     * Pins this soul to this seat (1..10), unpinning any other soul pinned there.
+     * Pins this soul to this seat (1..10), unpinning any other soul pinned there; never to a named Espada's.
      *
-     * @return false if not on the roster or out of range
+     * @return false if not on the roster, out of range or a named Espada's seat
      */
     public boolean pin(UUID id, int seat) {
         Place place = places.get(id);
-        if (place == null || !isSeat(seat)) {
+        if (place == null || !isSeat(seat) || NamedEspada.holdsSeat(seat)) {
             return false;
         }
         for (Place other : places.values()) {
@@ -391,12 +399,18 @@ public final class ArrancarRoster extends SavedData {
     }
 
     /**
-     * Tells the Arrancar its new rank in chat, once: a seat in gold, with where its number is tattooed (it cannot see
-     * its own back); a seat lost in grey; a Número in white; no number in grey. Any other change goes untold.
+     * Tells the Arrancar its new rank in chat, once: one whose record held a named Espada's seat, that the seat is his
+     * and what it is now, in gold if it still holds a seat; a seat in gold, with where its number is tattooed (it
+     * cannot see its own back); a seat lost in grey; a Número in white; no number in grey. Any other change goes
+     * untold. The record is the mark: once it is rewritten, the same change is never told again, after a restart too.
      */
     private static void tell(Player player, ArrancarRank before, ArrancarRank after) {
         Component message;
-        if (after.kind() == ArrancarRank.Kind.ESPADA) {
+        if (before.kind() == ArrancarRank.Kind.ESPADA && NamedEspada.holdsSeat(before.seat())) {
+            ChatFormatting colour = after.kind() == ArrancarRank.Kind.ESPADA ? ChatFormatting.GOLD : ChatFormatting.GRAY;
+            message = Component.translatable("message.bleach.arrancar.rank.named_seat",
+                    ArrancarRank.seatName(before.seat()), after.label()).withStyle(colour);
+        } else if (after.kind() == ArrancarRank.Kind.ESPADA) {
             message = Component.translatable("message.bleach.arrancar.rank.espada", after.seat(),
                     ArrancarRank.seatName(after.seat()), ArrancarRank.tattooSpot(player.getUUID()).phrase())
                     .withStyle(ChatFormatting.GOLD);
