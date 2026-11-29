@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -78,10 +79,18 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  *
  * <p>His look is his row's ({@link Look}): his hole, his number's spot, the cut of his uniform, worn whole, and his own
  * sealed blade, in his right hand, the same whatever his UUID, so every client draws them from his class alone.
+ *
+ * <p>He speaks in chat under his name, his lines {@code message.bleach.<his type>.<line>} ({@link #line}). At home each
+ * soul he hunts is challenged, alone, as it steps onto his ground ({@link #challenge}). A blow that leaves him at three
+ * quarters of his health or under draws his taunt, once until he is whole again, and his fall his last word; both are
+ * heard only by the souls on the server whose blows have landed on him since he was last whole ({@link #audience}), so
+ * no bystander hears a fight it is not in.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below: the blow that leaves him there is his fall. */
     public static final float FALL_SHARE = 0.1F;
+    /** The share of his health a blow must leave him at, or under, for his taunt: well before his fall. */
+    public static final float TAUNT_SHARE = 0.75F;
     /** The puffs of ink where he goes, should no light hold him or one let him go. */
     private static final int INK = 24;
     /** What a soul is told whose blow, struck from beyond his ground, lands nothing. */
@@ -108,6 +117,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private boolean beaten;
     /** Whether a light has held him since his fall: once it lets him go, he is gone. */
     private boolean lifted;
+    /** The souls challenged since they last stepped onto his ground, by id. Server side; never saved. */
+    private final Set<UUID> met = new HashSet<>();
+    /** Whether a soul has heard his taunt since he was last whole. Server side. */
+    private boolean taunted;
 
     protected NamedEspada(EntityType<? extends NamedEspada> type, Level level) {
         super(type, level);
@@ -263,7 +276,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /**
      * A blow that took health is noted by its soul, for his fall. At home a soul's own blow struck from off his ground,
      * or from another world, lands nothing, and the soul is told so; then one he turns aside himself ({@link #catches})
-     * lands nothing either, so it is no blow for his fall, his Hierro or his dodge.
+     * lands nothing either, so it is no blow for his fall, his Hierro or his dodge. The first blow to leave him at
+     * {@link #TAUNT_SHARE} of his health or under, alive, draws his taunt, if anyone in the fight is there to hear it.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -281,6 +295,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
         if (getHealth() < before) {
             struckBy(source);
+            if (!taunted && isAlive() && getHealth() <= getMaxHealth() * TAUNT_SHARE
+                    && level() instanceof ServerLevel server) {
+                List<ServerPlayer> heard = audience(server);
+                taunted = !heard.isEmpty();
+                say(heard, "taunt");
+            }
         }
         return true;
     }
@@ -314,8 +334,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * Server side, with no AI too. Beaten, a Negación holds him from his next tick, and once it lets him go, or if none
-     * could, he goes in a puff of ink, no death. Whole, he forgets who struck him, once a second. The body kept at his
-     * post is gone within a second anywhere but Hueco Mundo.
+     * could, he goes in a puff of ink, no death. Once a second, what {@link #everySecond} does, with the souls in his
+     * world. The body kept at his post is gone within a second anywhere but Hueco Mundo.
      */
     @Override
     public void tick() {
@@ -333,11 +353,26 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             lifted = true;
         }
         super.tick();
-        if (level() instanceof ServerLevel && !isRemoved()) {
-            if (!beaten && tickCount % 20 == 0 && getHealth() >= getMaxHealth()) {
-                strikers.clear();
-            }
+        if (level() instanceof ServerLevel server && !isRemoved()) {
+            everySecond(server.players());
             bar.tick();
+        }
+    }
+
+    /**
+     * On each 20th tick of his, unless beaten: whole, he forgets who struck him and that he taunted, so the next fight is
+     * a fresh one; at home he challenges these souls ({@link #challenge}). Server side; public for the tests.
+     */
+    public void everySecond(List<? extends Player> souls) {
+        if (beaten || tickCount % 20 != 0) {
+            return;
+        }
+        if (getHealth() >= getMaxHealth()) {
+            strikers.clear();
+            taunted = false;
+        }
+        if (atHome()) {
+            challenge(souls);
         }
     }
 
@@ -359,9 +394,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /**
      * His fall, once. Each soul noted, on the server now (a respawned one too), alive, with a soul and by survival's
      * rules, grows as for slaying an Arrancar of his reiatsu, gains a Privaron Espada's experience and earns his
-     * advancement, named by his type's id, once however many blows it struck. Then he fights no more and his bar goes.
-     * The body kept at his post marks him away in the ledger, beaten by the souls credited, as a lift is no death for
-     * the ledger to see.
+     * advancement, named by his type's id, once however many blows it struck. Then his last word, heard by the souls
+     * that struck him, and he fights no more and his bar goes. The body kept at his post marks him away in the ledger,
+     * beaten by the souls credited, as a lift is no death for the ledger to see.
      */
     private void fall(ServerLevel server) {
         beaten = true;
@@ -381,10 +416,53 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             MinecraftServer host = server.getServer();
             BossLedger.get(host).markAway(keeper.id(), BossLedger.now(host), keeper.returnDays(), credited);
         }
+        say(audience(server), "fall");
         strikers.clear();
         setTarget(null);
         getNavigation().stop();
         bar.setHidden(true);
+    }
+
+    // ---- His words ----
+
+    /** The key of one of his lines: {@code message.bleach.<his type>.<line>}. */
+    public String line(String line) {
+        return "message.bleach." + EntityType.getKey(getType()).getPath() + "." + line;
+    }
+
+    /**
+     * His challenge: each of these souls he hunts is told it, alone, once on his ground, and not again until it has
+     * stepped off and back. Server side; public for the tests.
+     */
+    public void challenge(List<? extends Player> souls) {
+        Set<UUID> hunted = new HashSet<>();
+        for (Player soul : souls) {
+            if (hunts(soul)) {
+                hunted.add(soul.getUUID());
+                if (met.add(soul.getUUID())) {
+                    say(List.of(soul), "challenge");
+                }
+            }
+        }
+        met.retainAll(hunted);
+    }
+
+    /** Says this line of his to these souls in chat, under his name, as a player's own words are shown. */
+    protected void say(List<? extends Player> souls, String line) {
+        Component words = Component.translatable("chat.type.text", getDisplayName(), Component.translatable(line(line)));
+        souls.forEach(soul -> soul.sendSystemMessage(words));
+    }
+
+    /** Who hears him in a fight: the souls on the server now whose blows have landed on him since he was last whole. */
+    protected List<ServerPlayer> audience(ServerLevel server) {
+        List<ServerPlayer> heard = new ArrayList<>();
+        for (UUID id : strikers) {
+            ServerPlayer soul = server.getServer().getPlayerList().getPlayer(id);
+            if (soul != null) {
+                heard.add(soul);
+            }
+        }
+        return heard;
     }
 
     // ---- His ground ----

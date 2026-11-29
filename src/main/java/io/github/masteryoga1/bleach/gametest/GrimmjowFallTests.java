@@ -191,10 +191,21 @@ public final class GrimmjowFallTests {
                         + earned + ", where credited is " + credited);
     }
 
+    /** How many times this joined soul has heard his line of this key. */
+    private static long heard(ServerPlayer soul, String key) {
+        return GrimmjowGroundTests.said(TestPlayers.chat(soul), key);
+    }
+
     /**
      * Test F2. His fall credits each soul whose blow took health since he was last whole, once, the felling soul and a
      * respawned one among them, if it plays by survival's rules at the blow and at the fall. A blow struck before he was
      * whole again earns nothing, nor does a machine's for the soul it stands for. A kill past his floor credits no one.
+     * His taunt comes with the first blow to leave him at three quarters of his health or under that a soul in the fight
+     * hears, once, and again once he has been whole; his last word with his fall. Each is heard by the souls whose blows
+     * landed since he was whole, and by no other. Kills: the taunt's share or its once; spent on the machine's unheard
+     * blow; never cleared when whole (no second); heard by a soul he forgot or one who never struck him, as he dies by
+     * a kill, or after his last word, as by a body felled at one blow; the last word missing, said after the strikers
+     * are cleared, or to others.
      */
     @GameTest(template = "field", batch = "grimmjow_credit", timeoutTicks = 200)
     public static void hisFallCreditsEachSoulThatStruckHim(GameTestHelper helper) {
@@ -202,7 +213,9 @@ public final class GrimmjowFallTests {
         MinecraftServer server = level.getServer();
         Grimmjow grimmjow = grimmjow(helper, 4, 2, 4);
         Grimmjow killed = grimmjow(helper, 11, 2, 4);
-        Ends.atEnd(helper, () -> sweep(helper, grimmjow, killed));
+        // Never struck until the blow that fells him: no taunt is said before it.
+        Grimmjow sudden = grimmjow(helper, 7, 2, 4);
+        Ends.atEnd(helper, () -> sweep(helper, grimmjow, killed, sudden));
         ServerPlayer twice = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         ServerPlayer respawned = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
         ServerPlayer creative = joined(helper, GameType.CREATIVE, 5.5, 8.5);
@@ -216,12 +229,18 @@ public final class GrimmjowFallTests {
         int xp = BleachConfig.get(ArrancarNpcLogic.numbers(grimmjow.kind()).xp());
         double growth = HollowLogic.killGrowth(grimmjow.soul().maxReiryoku(), STRIKER, false);
         helper.assertTrue(xp > 0 && growth > 1.0, "his fall would give " + xp + " experience and " + growth + " reiryoku");
+        String taunt = grimmjow.line("taunt"), fall = grimmjow.line("fall");
+        // Under three quarters of his health from the machine's blow on, which no soul in the fight is there to hear.
+        grimmjow.setHealth(grimmjow.getMaxHealth() * NamedEspada.TAUNT_SHARE + 1.0F);
+        strike(grimmjow, machine, WOUND);
         helper.assertTrue(strike(grimmjow, before, WOUND) && grimmjow.getHealth() < grimmjow.getMaxHealth(),
                 "the first blow took no health");
+        helper.assertTrue(strike(grimmjow, before, WOUND) && heard(before, taunt) == 1,
+                "the soul whose blows took him under three quarters heard his taunt " + heard(before, taunt) + " times");
         grimmjow.setHealth(grimmjow.getMaxHealth());
         ServerPlayer[] fresh = new ServerPlayer[1];
         helper.startSequence()
-                // Whole, he forgets that blow on his 20th tick; 21 leave one to spare.
+                // Whole, he forgets those blows and his taunt on his 20th tick; 21 leave one to spare.
                 .thenIdle(21)
                 .thenExecute(() -> {
                     helper.assertTrue(strike(grimmjow, twice, WOUND) && strike(grimmjow, twice, WOUND)
@@ -240,8 +259,16 @@ public final class GrimmjowFallTests {
                 // Short of whole, he forgets no one, though a once-a-second check falls within these ticks.
                 .thenIdle(25)
                 .thenExecute(() -> {
+                    grimmjow.setHealth(grimmjow.getMaxHealth() * NamedEspada.TAUNT_SHARE + 1.0F);
+                    helper.assertTrue(strike(grimmjow, twice, WOUND) && strike(grimmjow, twice, WOUND)
+                                    && heard(twice, taunt) == 1 && heard(fresh[0], taunt) == 1 && heard(before, taunt) == 1,
+                            "whole again, his taunt was heard " + heard(twice, taunt) + " and " + heard(fresh[0], taunt)
+                                    + " times by souls who struck him, or again by the soul he forgot");
                     helper.assertTrue(fell(grimmjow, finisher.damageSources().playerAttack(finisher)) && grimmjow.isBeaten(),
                             "the finisher's blow did not fell him");
+                    helper.assertTrue(heard(finisher, fall) == 1 && heard(twice, fall) == 1 && heard(fresh[0], fall) == 1
+                                    && heard(before, fall) == 0,
+                            "his last word was not heard once by each soul who struck him, or was by the soul he forgot");
                     credited(helper, twice, true, growth, xp, "the soul who struck twice");
                     credited(helper, fresh[0], true, growth, xp, "the respawned soul");
                     credited(helper, finisher, true, growth, xp, "the soul whose one blow felled him");
@@ -254,6 +281,11 @@ public final class GrimmjowFallTests {
                             "the kill past his floor never landed");
                     helper.assertTrue(killed.isDeadOrDying() && !killed.isBeaten(), "the kill past his floor was a fall");
                     credited(helper, twice, true, growth, xp, "after a kill, the soul who struck both");
+                    helper.assertTrue(heard(twice, taunt) == 1, "the kill past his floor drew his taunt as he died");
+                    helper.assertTrue(fell(sudden, finisher.damageSources().playerAttack(finisher)) && sudden.isBeaten()
+                                    && heard(finisher, fall) == 2 && heard(finisher, taunt) == 0 && heard(twice, fall) == 1,
+                            "felled at one blow, he said his last word " + heard(finisher, fall) + " times in all to its"
+                                    + " soul, taunted it " + heard(finisher, taunt) + " times after, or spoke to another");
                 })
                 .thenSucceed();
     }

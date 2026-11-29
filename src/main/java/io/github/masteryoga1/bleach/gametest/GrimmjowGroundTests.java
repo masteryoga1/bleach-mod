@@ -31,8 +31,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for Grimmjow's ground, the Sexta's palace: whom he fights at home, where he walks, lands and may be struck
- * from, who sees his bar, what his Cero breaks, and that no resident goes onto it; elsewhere he is as any Arrancar NPC.
+ * Tests for Grimmjow's ground, the Sexta's palace: whom he fights and challenges at home, where he walks, lands and
+ * may be struck from, who sees his bar, what his Cero breaks, and that no resident goes onto it; elsewhere he is as
+ * any Arrancar NPC.
  * The bodies are made in the real Hueco Mundo and the souls there as mocks, none added to a level, so no chunk of Las
  * Noches is loaded or laid and nothing is left behind. A soul of the test's own world at the same spot stands for one
  * in another world.
@@ -56,8 +57,8 @@ public final class GrimmjowGroundTests {
     // ---- Helpers ----
 
     /**
-     * A player of this world in this mode, standing here, with a fresh soul; never joined. What it is told, kept. For
-     * his kit's tests too.
+     * A player of this world in this mode, standing here, with a fresh soul; never joined. What it is told, on its
+     * action bar or in chat, kept. For his kit's tests too.
      */
     static Player soul(ServerLevel level, GameType mode, SoulState state, float maxReiryoku, Vec3 at,
                        List<Component> told) {
@@ -74,6 +75,11 @@ public final class GrimmjowGroundTests {
 
             @Override
             public void displayClientMessage(Component line, boolean actionBar) {
+                told.add(line);
+            }
+
+            @Override
+            public void sendSystemMessage(Component line) {
                 told.add(line);
             }
         };
@@ -105,6 +111,14 @@ public final class GrimmjowGroundTests {
     private static long saidFar(List<Component> told) {
         return told.stream().filter(line -> line.getContents() instanceof TranslatableContents words
                 && words.getKey().equals(NamedEspada.FAR)).count();
+    }
+
+    /** How many of these lines are his line of this key, said in chat as a player's words are. For his fall's too. */
+    static long said(List<Component> lines, String key) {
+        return lines.stream().filter(line -> line.getContents() instanceof TranslatableContents chat
+                && chat.getKey().equals("chat.type.text") && chat.getArgs().length == 2
+                && chat.getArgs()[1] instanceof Component words && words.getContents() instanceof TranslatableContents inner
+                && inner.getKey().equals(key)).count();
     }
 
     // ---- G1. Whom he fights ----
@@ -217,6 +231,58 @@ public final class GrimmjowGroundTests {
         resident.setLastHurtByMob(onGround);
         helper.assertFalse(resident.canAttack(onGround), "a resident fights a soul on his ground that struck it");
         helper.assertTrue(resident.canAttack(offGround), "a resident does not fight a soul it hunts off his ground");
+        helper.succeed();
+    }
+
+    // ---- G4. His challenge ----
+
+    /**
+     * Test G4. At home, on a 20th tick of his ({@code everySecond}), each soul he hunts on his ground is challenged in chat
+     * under his name, alone, once as it steps onto it and again only once it has stepped off and back; no unaware,
+     * creative or off-ground soul ever is, and neither a body away from home nor a beaten one challenges a soul it hunts.
+     * Kills: the seam not challenging, or off a 20th tick, away from home or beaten; a soul he does not hunt told, or
+     * every soul; {@code met} dropped (told twice at once); {@code retainAll} dropped (once in all); the line not said
+     * as a player's words, or its key.
+     */
+    @GameTest(template = "empty")
+    public static void heChallengesEachSoulAsItStepsOntoHisGround(GameTestHelper helper) {
+        ServerLevel hueco = LasNochesTests.hueco(helper), here = helper.getLevel();
+        List<Component> told = new ArrayList<>(), others = new ArrayList<>();
+        Grimmjow grimmjow = atHome(helper, hueco);
+        Grimmjow away = made(helper, here, ModEntities.GRIMMJOW.get(), ON);
+        Grimmjow beaten = atHome(helper, hueco);
+        Player shinigami = shinigami(hueco, ON, told);
+        Player there = shinigami(here, ON, others);
+        List<Player> souls = List.of(shinigami, soul(hueco, GameType.SURVIVAL, SoulState.HUMAN, UNAWARE, ON, others),
+                soul(hueco, GameType.CREATIVE, SoulState.SHINIGAMI, GrimmjowFallTests.STRIKER, ON, others),
+                shinigami(hueco, OFF, others));
+        String challenge = grimmjow.line("challenge");
+        helper.assertTrue(challenge.equals("message.bleach.grimmjow.challenge"), "his challenge's key is " + challenge);
+        grimmjow.tickCount = 19;
+        grimmjow.everySecond(souls);
+        helper.assertTrue(told.isEmpty(), "on his 19th tick a soul on his ground was told " + told);
+        grimmjow.tickCount = 20;
+        grimmjow.everySecond(souls);
+        helper.assertTrue(said(told, challenge) == 1 && told.size() == 1,
+                "on his 20th tick a soul on his ground was told " + told + ", not his challenge once");
+        grimmjow.challenge(souls);
+        helper.assertTrue(told.size() == 1, "a soul still on his ground was challenged again: " + told);
+        shinigami.moveTo(OFF.x, OFF.y, OFF.z, 0.0F, 0.0F);
+        grimmjow.challenge(souls);
+        shinigami.moveTo(ON.x, ON.y, ON.z, 0.0F, 0.0F);
+        grimmjow.challenge(souls);
+        helper.assertTrue(said(told, challenge) == 2,
+                "a soul that stepped off his ground and back was challenged " + said(told, challenge) + " times in all");
+        // Each a soul it hunts, unmet: only being away from home or beaten keeps it untold.
+        away.tickCount = 20;
+        away.everySecond(List.of(there));
+        helper.assertTrue(GrimmjowFallTests.fell(beaten, shinigami.damageSources().playerAttack(shinigami))
+                && beaten.isBeaten(), "the second body never fell");
+        beaten.tickCount = 20;
+        beaten.everySecond(souls);
+        helper.assertTrue(away.hunts(there) && beaten.hunts(shinigami) && said(told, challenge) == 2 && others.isEmpty(),
+                "a body away from home or beaten challenged a soul, or an unaware, creative or off-ground soul was told "
+                        + others);
         helper.succeed();
     }
 }
