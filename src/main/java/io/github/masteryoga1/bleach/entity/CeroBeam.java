@@ -396,6 +396,12 @@ public class CeroBeam extends Entity {
         return kind;
     }
 
+    /** What it does when it fires, as it was charged, or weakened if let go early. Server only: null on a client. */
+    @Nullable
+    public Spec spec() {
+        return spec;
+    }
+
     /** Whoever charges it, or null for none or one gone from view. */
     @Nullable
     public LivingEntity owner() {

@@ -20,11 +20,13 @@ import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,8 +35,14 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageScaling;
@@ -66,8 +74,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  * real player earns, and no mock reaches the server's roster of ranks: a seat is written into the record
  * ({@link ArrancarRankTests#seat}). The game time stands still within a test, and a gathering beam does not tick
  * between calls, so a later time passed in stands for a later tick. Players stand at {@link #ROOM} in the
- * {@code empty} template and at {@link #SPOT} in the {@code field}, facing south. A setting changed for a test is put
- * back before the test's tick ends.
+ * {@code empty} template and at {@link #SPOT} in the {@code field}, facing south; one joined Shinigami watches what a
+ * gather sends. A setting changed for a test is put back before the test's tick ends.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -80,6 +88,10 @@ public final class GranReyCeroTests {
     private static final List<HollowTier> ORIGINS = List.of(HollowTier.GILLIAN, HollowTier.ADJUCHAS, HollowTier.VASTO_LORDE);
     /** Strong enough to pay for a Gran Rey Cero; a seat comes from {@link ArrancarRankTests#seat}. */
     private static final float STRONG = 1_600.0F;
+    /** How near a sound is heard to its point as the packet carries that point ({@link #asSent}). */
+    private static final double HEARD_NEAR = 0.25;
+    /** How near its point a particle is sent, which the packet keeps exactly. */
+    private static final double SEEN_NEAR = 1.0E-3;
 
     private GranReyCeroTests() {
     }
@@ -137,6 +149,55 @@ public final class GranReyCeroTests {
                 entity.discard();
             }
         }
+    }
+
+    /**
+     * Where a right-handed soul's hand is as its Gran Rey Cero draws the blood, as {@link GranReyCero} places it: half a
+     * block ahead of the eyes along the look, 0.35 out to the right and 0.45 down.
+     */
+    private static Vec3 hand(Player player) {
+        Vec3 right = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F);
+        return player.getEyePosition().add(player.getViewVector(1.0F).scale(0.5)).add(right.scale(0.35))
+                .subtract(0.0, 0.45, 0.0);
+    }
+
+    /** Where each sound of this event among these watched effects was heard, if in the players' category. */
+    private static List<Vec3> heard(List<Packet<?>> effects, SoundEvent sound) {
+        List<Vec3> at = new ArrayList<>();
+        for (Packet<?> packet : effects) {
+            if (packet instanceof ClientboundSoundPacket heard && heard.getSound().value() == sound
+                    && heard.getSource() == SoundSource.PLAYERS) {
+                at.add(new Vec3(heard.getX(), heard.getY(), heard.getZ()));
+            }
+        }
+        return at;
+    }
+
+    /** Where each packet of dust among these watched effects was sent. */
+    private static List<Vec3> dust(List<Packet<?>> effects) {
+        List<Vec3> at = new ArrayList<>();
+        for (Packet<?> packet : effects) {
+            if (packet instanceof ClientboundLevelParticlesPacket motes
+                    && motes.getParticle().getType() == ParticleTypes.DUST) {
+                at.add(new Vec3(motes.getX(), motes.getY(), motes.getZ()));
+            }
+        }
+        return at;
+    }
+
+    /**
+     * Where a sound played at this point is heard. The packet keeps an eighth of a block and reads it back as a float,
+     * so out at the test server's origins, millions of blocks away, it is heard up to a block off.
+     */
+    private static Vec3 asSent(Vec3 at) {
+        ClientboundSoundPacket sent = new ClientboundSoundPacket(SoundEvents.UI_BUTTON_CLICK, SoundSource.PLAYERS, at.x, at.y,
+                at.z, 1.0F, 1.0F, 0L);
+        return new Vec3(sent.getX(), sent.getY(), sent.getZ());
+    }
+
+    /** How many of these points are within this far of that one. */
+    private static long near(List<Vec3> points, Vec3 to, double within) {
+        return points.stream().filter(at -> at.distanceTo(to) < within).count();
     }
 
     /**
@@ -379,7 +440,15 @@ public final class GranReyCeroTests {
 
     // ---- The blood and the fire ----
 
-    @GameTest(template = "field")
+    /**
+     * A soul's Gran Rey Cero spills its blood as it starts, scatters if let go early, and fires only full, for its cost
+     * and its wait. A joined Shinigami out of the shot's way is shown the warning: as it starts, one cut, in the players'
+     * sounds, and its blood, both at the hand; a tick in, the ring's six motes about the orb, across the way the soul
+     * looks; and as it fires, one roar at the muzzle. Only those points are counted, as the batch's other tests send
+     * their own. In K1's batch, which already has a joined soul. Kills: the cut, the ring or the shot shown dropped from
+     * the soul's path, another category of sound, or any of them at another point.
+     */
+    @GameTest(template = "field", batch = "grimmjow_catch")
     public static void granReyCeroSpillsBloodAndFiresOnlyFull(GameTestHelper helper) {
         long now = HollowPlayerTests.now(helper);
         Player player = ArrancarTests.arrancar(helper, HollowTier.VASTO_LORDE, STRONG, SPOT);
@@ -389,6 +458,9 @@ public final class GranReyCeroTests {
         SpiderHollow spider = HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 8, 12);
         // A Spider Hollow stands lower than the eyes, so the shot is aimed down at it.
         player.lookAt(EntityAnchorArgument.Anchor.EYES, spider.getBoundingBox().getCenter());
+        // In the north-west corner, clear of the beam down the middle of the field and of its blast at the south edge.
+        ServerPlayer watcher = GrimmjowFallTests.joined(helper, GameType.SURVIVAL, 1.5, 1.5);
+        TestPlayers.watchEffects(watcher);
         // The shot goes on into the floor near the edge of the field, and its blast must break nothing outside it.
         boolean breaks = BleachConfig.get(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS);
         BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS.set(false);
@@ -396,11 +468,23 @@ public final class GranReyCeroTests {
             GranReyCero.Refusal first = GranReyCero.start(player, data, now);
             helper.assertTrue(first == null && GranReyCero.charging(data), "the Gran Rey Cero did not gather: " + first);
             HollowPlayerTests.assertClose(helper, player.getHealth(), 16.0, "the health after the blood");
+            List<Packet<?>> cut = TestPlayers.takeEffects(watcher);
+            Vec3 hand = hand(player);
+            helper.assertTrue(near(heard(cut, ModSounds.GRAN_REY_CERO_CUT.get()), asSent(hand), HEARD_NEAR) == 1
+                    && near(dust(cut), hand, SEEN_NEAR) == 1, "the watcher was not sent one cut in the players' sounds and "
+                    + "its blood at the hand " + hand + ", among " + cut.size() + " effects");
             CeroBeam gathering = onlyBeam(helper);
             helper.assertTrue(gathering.kind() == GranReyCero.KIND && gathering.radius() == 2.0F
                     && gathering.chargeTicks() == 15 && gathering.colour() == ArrancarLogic.blade(player.getUUID()).colour(),
                     "the gathering beam is " + gathering.kind() + ", " + gathering.radius() + " wide, "
                             + gathering.chargeTicks() + " ticks, " + Integer.toHexString(gathering.colour()));
+            // A tick in: the ring, three fifths of the beam's half-width out from the orb, across the way the soul looks.
+            GranReyCero.tick(player, data, now + 1L);
+            Vec3 orb = gathering.position(), look = player.getViewVector(1.0F);
+            double out = 0.6 * gathering.radius();
+            long ring = dust(TestPlayers.takeEffects(watcher)).stream().map(at -> at.subtract(orb))
+                    .filter(off -> Math.abs(off.dot(look)) < SEEN_NEAR && Math.abs(off.length() - out) < SEEN_NEAR).count();
+            helper.assertTrue(ring == 6, "a tick in, the watcher was sent " + ring + " of the ring's six motes about " + orb);
 
             // One beam at a time.
             HollowCero.Refusal cero = HollowCero.start(player, data, now);
@@ -421,7 +505,9 @@ public final class GranReyCeroTests {
             helper.assertTrue(second == null && GranReyCero.charging(data), "the second Gran Rey Cero gave " + second);
             HollowPlayerTests.assertClose(helper, player.getHealth(), 12.0, "the health after the second blood");
             CeroBeam full = onlyBeam(helper);
+            TestPlayers.takeEffects(watcher);
             GranReyCero.release(player, data, now + 21L);
+            List<Packet<?>> fire = TestPlayers.takeEffects(watcher);
             helper.assertTrue(!GranReyCero.charging(data) && full.isFired(), "a fully gathered Gran Rey Cero did not fire");
             // The kill grows the maximum a little before the fire is paid for, as with the Cero, so the cost is read
             // after it: 640 and a twentieth.
@@ -434,6 +520,8 @@ public final class GranReyCeroTests {
             CeroBeam.Shot shot = full.lastShot();
             helper.assertTrue(shot != null && shot.struck().contains(spider),
                     "the Gran Rey Cero struck " + (shot == null ? null : shot.struck()));
+            helper.assertTrue(near(heard(fire, ModSounds.GRAN_REY_CERO_FIRE.get()), asSent(shot.from()), HEARD_NEAR) == 1,
+                    "the watcher did not hear one roar in the players' sounds at the muzzle " + shot.from());
             DamageSource source = spider.getLastDamageSource();
             helper.assertTrue(source != null && source.is(GranReyCero.DAMAGE), "the Spider Hollow was struck by " + source);
             GranReyCero.Refusal soon = GranReyCero.start(player, data, now + 22L);

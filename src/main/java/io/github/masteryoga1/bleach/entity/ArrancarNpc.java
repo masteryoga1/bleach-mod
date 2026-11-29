@@ -1046,6 +1046,12 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return toward.lengthSqr() < 1.0E-6 ? null : toward.normalize();
     }
 
+    /** The beam gathering now, null when none is. Server side; for the tests. */
+    @Nullable
+    public CeroBeam chargingBeam() {
+        return charging;
+    }
+
     /** A charge holds while it is alive, free, not leaving, and its target lives. */
     @Override
     public boolean keepsCharging() {
@@ -1536,9 +1542,10 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
      * The charge: stand, face the prey, gather, and let go. It starts only when it may fight, on the ground, at a
      * target the beam would strike, in sight, within reach but not too close, with nothing solid where the Cero
      * gathers. Once started nothing interrupts it but the charge breaking: the head follows the prey until the aim
-     * locks, then holds along the locked aim, so the prey has a moment to step aside.
+     * locks, then holds along the locked aim, so the prey has a moment to step aside. Its wait, its beam and its
+     * gather are hooks ({@link #ready}, {@link #nextSpec}, {@link #gather}), so a charge of another kind can keep the rest.
      */
-    static final class CeroGoal extends Goal {
+    static class CeroGoal extends Goal {
         private final ArrancarNpc npc;
         @Nullable
         private CeroBeam beam;
@@ -1557,7 +1564,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         public boolean canUse() {
             LivingEntity target = npc.getTarget();
             // The cheap checks first: this is asked every other tick while the Cero is cooling down.
-            if (target == null || !target.isAlive() || npc.level().getGameTime() < npc.ceroReadyAt || !npc.onGround()
+            if (target == null || !target.isAlive() || !ready(npc.level().getGameTime()) || !npc.onGround()
                     || !npc.keepsCharging()) {
                 return false;
             }
@@ -1570,7 +1577,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
             if (dx * dx + dz * dz < minRange * minRange) {
                 return false;
             }
-            CeroBeam.Spec next = npc.ceroSpec();
+            CeroBeam.Spec next = nextSpec();
             Vec3 muzzle = npc.ceroMuzzle(1.0F);
             if (muzzle.distanceToSqr(target.getBoundingBox().getCenter()) > next.range() * next.range()
                     || !npc.hasLineOfSight(target)) {
@@ -1592,9 +1599,9 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         @Override
         public void start() {
             lockedLook = null;
-            CeroBeam.Spec use = spec != null ? spec : npc.ceroSpec();
+            CeroBeam.Spec use = spec != null ? spec : nextSpec();
             spec = use;
-            beam = npc.level() instanceof ServerLevel level ? CeroBeam.charge(level, npc, use) : null;
+            beam = npc.level() instanceof ServerLevel level ? gather(level, use) : null;
             if (beam == null) {
                 npc.onCeroCancelled();
                 return;
@@ -1634,6 +1641,22 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
             beam = null;
             spec = null;
             lockedLook = null;
+        }
+
+        /** Whether its wait is over at this game time: its own Cero's. */
+        boolean ready(long now) {
+            return now >= npc.ceroReadyAt;
+        }
+
+        /** The beam it would gather now: its own Cero. */
+        CeroBeam.Spec nextSpec() {
+            return npc.ceroSpec();
+        }
+
+        /** Gathers this beam at its muzzle: null, and nothing begun, when the world will not have it. */
+        @Nullable
+        CeroBeam gather(ServerLevel level, CeroBeam.Spec use) {
+            return CeroBeam.charge(level, npc, use);
         }
 
         @Override
