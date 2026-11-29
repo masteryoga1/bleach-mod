@@ -58,6 +58,12 @@ public interface Boss {
         return present(server) > 0 ? Component.translatable("commands.bleach.boss.summon.about", name()) : null;
     }
 
+    /** What a summon says once it has brought it: by default, whom it comes for. A boss kept at a post says otherwise. */
+    default Component summoned(@Nullable ServerPlayer near) {
+        return near != null ? Component.translatable("commands.bleach.boss.summon.success", name(), near.getDisplayName())
+                : Component.translatable("commands.bleach.boss.summon.success_alone", name());
+    }
+
     /** Lines of its own for {@code /bleach boss <id> status}, after the ledger's. */
     default List<Component> status(MinecraftServer server) {
         return List.of();

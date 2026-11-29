@@ -593,6 +593,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue RUNUGANGA_PIT_PULL;
     public static final ModConfigSpec.IntValue RUNUGANGA_PIT_COOLDOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_HEALTH;
+    public static final ModConfigSpec.IntValue GRIMMJOW_RETURN_DAYS;
 
     public static final ModConfigSpec.BooleanValue NATURAL_ARRANCAR;
     public static final ModConfigSpec.DoubleValue ADJUCHAS_TEAR_CHANCE;
@@ -2763,6 +2764,10 @@ public final class BleachConfig {
                 .comment("Grimmjow's health, sealed (2 is a heart). Difficulty does not change it, as for every Arrancar"
                         + " NPC; the rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("grimmjow_health", 400.0, 1.0, 1024.0);
+        GRIMMJOW_RETURN_DAYS = builder
+                .comment("Game days, of twenty minutes whether anyone sleeps or not, before Grimmjow stands at his post again"
+                        + " once he is beaten and lifted away, or killed by a command. 0 sets him there again at once.")
+                .defineInRange("grimmjow_return_days", 3, 0, 365);
         builder.pop();
         builder.pop();
 

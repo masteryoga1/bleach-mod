@@ -1,0 +1,189 @@
+package io.github.masteryoga1.bleach.world;
+
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.Boss;
+import io.github.masteryoga1.bleach.soul.BossLedger;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.BiPredicate;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * A named Espada kept at his post, as the ledger lists him ({@link Boss}). Once a second, in Hueco Mundo, once every
+ * chunk of his ground is loaded with its creatures in and ticking and his palace is laid in each (so the halls stood
+ * first, and a body of his loaded there is found before another is made), his wait over and none of him about, his body
+ * is made at his post, facing as the post faces, with the one id the ledger keeps for him, so the level itself refuses a
+ * second. Peaceful brings none and takes the one there; mob spawning is not asked, as no gatekeeper asks it. Every body
+ * comes whole, and none is saved with its chunk. His fall marks him away and credits its souls ({@link NamedEspada});
+ * a death past his floor (a command's kill, the void) is the ledger's to mark, credited to no one.
+ */
+public final class EspadaKeeper implements Boss {
+    /**
+     * Grimmjow, the Sexta, on the Sexta's ground once his palace stands in its four chunks. Named here, not read from
+     * his class, so that listing him in the ledger's table sets up no entity class.
+     */
+    public static final EspadaKeeper GRIMMJOW = new EspadaKeeper("grimmjow", ModEntities.GRIMMJOW, EspadaGround.SEXTA,
+            BleachConfig.GRIMMJOW_RETURN_DAYS, LasNoches::sextaStands);
+    /** Every Espada kept at a post. */
+    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW);
+
+    private final String id;
+    private final Supplier<? extends EntityType<? extends NamedEspada>> type;
+    private final EspadaGround ground;
+    private final ModConfigSpec.IntValue returnDays;
+    /** Whether his palace is laid in a chunk of his ground. */
+    private final BiPredicate<ServerLevel, ChunkAccess> stands;
+
+    private EspadaKeeper(String id, Supplier<? extends EntityType<? extends NamedEspada>> type, EspadaGround ground,
+                         ModConfigSpec.IntValue returnDays, BiPredicate<ServerLevel, ChunkAccess> stands) {
+        this.id = id;
+        this.type = type;
+        this.ground = ground;
+        this.returnDays = returnDays;
+        this.stands = stands;
+    }
+
+    /** The keeper whose kept body this is, or null for any other body, one made by {@code /summon} among them. */
+    @Nullable
+    public static EspadaKeeper keeping(LivingEntity body) {
+        return ALL.stream().filter(keeper -> keeper.isBody(body)).findFirst().orElse(null);
+    }
+
+    /** Once a second, never on the game-test server, whose tests keep him by hand: the keeping ({@link #keepAll}). */
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        if (server.getTickCount() % 20 == 0 && !(server instanceof GameTestServer)) {
+            keepAll(server);
+        }
+    }
+
+    /** Makes each Espada's body at his post where it should stand there and does not. */
+    public static void keepAll(MinecraftServer server) {
+        ServerLevel hueco = server.getLevel(BleachWorlds.HUECO_MUNDO);
+        if (hueco != null) {
+            ALL.forEach(keeper -> keeper.keep(hueco));
+        }
+    }
+
+    /** Makes his body at his post if it should stand there and does not (see the class): the body made, or null. */
+    @Nullable
+    public NamedEspada keep(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        return ready(level) && mayCome(server, BossLedger.now(server)) ? make(level) : null;
+    }
+
+    /**
+     * Whether his post may hold him now: this is Hueco Mundo and not on Peaceful, and every chunk of his ground is loaded
+     * with its creatures in, ticking, and his palace laid in it. Loads no chunk.
+     */
+    public boolean ready(ServerLevel level) {
+        if (level.dimension() != BleachWorlds.HUECO_MUNDO || level.getDifficulty() == Difficulty.PEACEFUL) {
+            return false;
+        }
+        for (ChunkPos pos : chunks()) {
+            ChunkAccess chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk == null || !level.areEntitiesLoaded(pos.toLong()) || !level.isNaturalSpawningAllowed(pos)
+                    || !stands.test(level, chunk)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** His ground and his post on it. */
+    public EspadaGround ground() {
+        return ground;
+    }
+
+    /** The chunks his ground covers. */
+    public List<ChunkPos> chunks() {
+        BoundingBox box = ground.box();
+        return ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4),
+                new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).toList();
+    }
+
+    /** His body, set up at his post with his kept id and added to the level; null if the level refused it. */
+    @Nullable
+    private NamedEspada make(ServerLevel level) {
+        NamedEspada body = type.get().create(level);
+        if (body == null) {
+            return null;
+        }
+        body.setUp(ArrancarRank.NONE, level.getRandom(), ArrancarNpc.NEVER);
+        Vec3 post = ground.post();
+        body.moveTo(post.x, post.y, post.z, ground.yaw(), 0.0F);
+        body.setYHeadRot(ground.yaw());
+        body.setYBodyRot(ground.yaw());
+        body.setUUID(BossLedger.get(level.getServer()).keptId(id));
+        return level.addFreshEntity(body) ? body : null;
+    }
+
+    // ---- The boss ----
+
+    @Override
+    public String id() {
+        return id;
+    }
+
+    /** His body is the one with his kept id: one made by {@code /summon}, with an id of its own, is never his. */
+    @Override
+    public boolean isBody(LivingEntity entity) {
+        return entity.getType() == type.get() && entity.level() instanceof ServerLevel level
+                && entity.getUUID().equals(BossLedger.get(level.getServer()).kept(id));
+    }
+
+    @Override
+    public int returnDays() {
+        return BleachConfig.get(returnDays);
+    }
+
+    /** One while his body is loaded and alive in any world, found by his kept id; none before any was made. */
+    @Override
+    public int present(MinecraftServer server) {
+        UUID kept = BossLedger.get(server).kept(id);
+        if (kept != null) {
+            for (ServerLevel level : server.getAllLevels()) {
+                Entity body = level.getEntity(kept);
+                if (body != null && body.isAlive()) {
+                    return 1;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** Makes him at his post now, whatever his wait and wherever the player; refused while his post is not ready. */
+    @Override
+    @Nullable
+    public Component summon(MinecraftServer server, @Nullable ServerPlayer near) {
+        ServerLevel hueco = server.getLevel(BleachWorlds.HUECO_MUNDO);
+        return hueco != null && ready(hueco) && make(hueco) != null ? null
+                : Component.translatable("commands.bleach.boss.summon.unloaded", name());
+    }
+
+    /** He comes for no one: he stands at his post. */
+    @Override
+    public Component summoned(@Nullable ServerPlayer near) {
+        return Component.translatable("commands.bleach.boss.summon.at_post", name());
+    }
+}

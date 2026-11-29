@@ -8,8 +8,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * Grimmjow Jaegerjaquez, the Sexta Espada, risen from an Adjuchas. So far he has an NPC's look in a skin of his own,
- * and only a summons makes him.
+ * Grimmjow Jaegerjaquez, the Sexta Espada, risen from an Adjuchas. So far he has an NPC's look in a skin of his own.
+ * He is kept at his post in his palace ({@code EspadaKeeper.GRIMMJOW}), and an operator's summons may make another.
  */
 public class Grimmjow extends NamedEspada {
     /**
