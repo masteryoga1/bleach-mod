@@ -771,6 +771,16 @@
       }
     ]
   },
+  "entity.grimmjow.desgarron": {
+    "subtitle": "subtitles.bleach.entity.grimmjow.desgarron",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "pitch": 1.5
+      }
+    ]
+  },
   "entity.runuganga.pit": {
     "subtitle": "subtitles.bleach.entity.runuganga.pit",
     "sounds": [

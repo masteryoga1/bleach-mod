@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.GintoCast;
+import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.PanteraDart;
@@ -149,7 +150,8 @@ public final class RegistrationTests {
                 "entity.shrieker_leech.burst", "entity.grand_fisher.ambient", "entity.grand_fisher.hurt",
                 "entity.grand_fisher.death", "entity.grand_fisher_lure.sob", "entity.grand_fisher_lure.cry",
                 "entity.vasto_lorde.dash", "entity.runuganga.rise", "entity.runuganga.slump",
-                "entity.runuganga.soak", "entity.runuganga.pit", "entity.grimmjow.garra")) {
+                "entity.runuganga.soak", "entity.runuganga.pit", "entity.grimmjow.garra",
+                "entity.grimmjow.desgarron")) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(BleachMod.id(name)), "bleach:" + name + " is not a sound event");
         }
         helper.assertTrue(helper.getLevel().getRecipeManager().byKey(BleachMod.id("denreishinki")).isPresent(),
@@ -207,6 +209,12 @@ public final class RegistrationTests {
         helper.assertTrue(garra.isPresent() && garra.get().is(DamageTypeTags.BYPASSES_COOLDOWN)
                         && garra.get().is(DamageTypeTags.IS_PROJECTILE) && !garra.get().is(BleachTags.PURIFIES),
                 "the darts' damage type did not load, keeps to the hurt cooldown, is no projectile or purifies");
+        Optional<Holder.Reference<DamageType>> claws = helper.getLevel().registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(Grimmjow.DESGARRON_DAMAGE);
+        // One blow of all ten claws to each creature in the arc: it keeps to the cooldown, and is no arrow.
+        helper.assertTrue(claws.isPresent() && !claws.get().is(DamageTypeTags.BYPASSES_COOLDOWN)
+                        && !claws.get().is(DamageTypeTags.IS_PROJECTILE),
+                "the Desgarrón's damage type did not load, passes the hurt cooldown, or is a projectile");
         helper.succeed();
     }
 

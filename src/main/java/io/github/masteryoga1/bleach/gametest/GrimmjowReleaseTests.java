@@ -87,7 +87,7 @@ public final class GrimmjowReleaseTests {
      * Whether he steps by Sonído this way as far as his dodge would, his AI on for this one call: a body with no goals,
      * as {@link GrimmjowFallTests#grimmjow} makes, runs nothing for it.
      */
-    private static boolean steps(Grimmjow grimmjow, Vec3 way) {
+    static boolean steps(Grimmjow grimmjow, Vec3 way) {
         grimmjow.setNoAi(false);
         try {
             return grimmjow.sonido(way, BleachConfig.get(BleachConfig.ARRANCAR_NPC_SONIDO_DODGE_BLOCKS), DODGE_MIN_STEP);

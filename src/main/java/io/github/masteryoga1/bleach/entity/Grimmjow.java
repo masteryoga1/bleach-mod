@@ -8,33 +8,43 @@ import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SoulEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Grimmjow Jaegerjaquez, the Sexta Espada, risen from an Adjuchas, in a look of his own: blue hair, a jaw of bone along
@@ -47,7 +57,8 @@ import net.minecraft.world.phys.Vec3;
  * leaves it ({@link #hand}).
  *
  * <p>Released, he looses the blade on each forearm as darts, his Garra de la Pantera ({@link #garra}), and his blades
- * are gone from his forearms until they grow back; a goal of his own begins it ({@link GarraGoal}).
+ * are gone from his forearms until they grow back; a goal of his own begins it ({@link GarraGoal}). Near a foe he
+ * raises his hands and rakes ten claws of blue across the arc before him, his Desgarrón ({@link DesgarronGoal}).
  */
 public class Grimmjow extends NamedEspada {
     /**
@@ -87,12 +98,27 @@ public class Grimmjow extends NamedEspada {
     public static final double GARRA_MIN_RANGE = 3.0, GARRA_MAX_RANGE = 20.0;
     /** The ticks from the start of one art of his release before any may begin: 2 seconds, so never two at once. */
     public static final int ARTS_GAP_TICKS = 40;
+    /** Where a fingertip of his is, his arms raised, in blocks at his size of 1: aside and up from his feet. */
+    public static final double FINGERTIP_SIDE = 0.375, FINGERTIP_UP = 2.15;
+    /** His Desgarrón: five claws a hand, seen this many ticks and this wide; his fingertips glow this often. */
+    public static final int CLAWS_PER_HAND = 5, CLAW_TICKS = 10, GLOW_EVERY = 4;
+    public static final float CLAW_RADIUS = 0.08F;
+    /** His Desgarrón's reach before his chest, his foe's nearness for it and his chest's height, at his size of 1. */
+    public static final double DESGARRON_REACH = 6.0, DESGARRON_WITHIN = 4.0, CHEST = 1.1;
+    /** Its arc, in degrees: under half a turn, so it reaches nothing beside or behind him. */
+    public static final float DESGARRON_ARC = 150.0F;
+    /** The claws' damage type, and their kind: as a quiet shot's, one blow to each creature in the arc. */
+    public static final ResourceKey<DamageType> DESGARRON_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("desgarron"));
+    private static final CeroBeam.Kind DESGARRON = new CeroBeam.Kind(DESGARRON_DAMAGE, true, Integer.MAX_VALUE);
     /** Above this many ticks of his immunity after a blow, the game refuses the next or lets through only its excess. */
     private static final int IMMUNE_ABOVE = 10;
     private static final int CATCH_SPARKS = 8;
     private static final double CATCH_SPARK_SPREAD = 0.1;
     /** The bits of his synced arts: his forearm blades gone, loosed as darts. */
     private static final byte BLADES_GONE = 1;
+    /** And his hands raised over his head for a Desgarrón. */
+    private static final byte CLAWS_RAISED = 2;
     private static final EntityDataAccessor<Byte> DATA_ARTS =
             SynchedEntityData.defineId(Grimmjow.class, EntityDataSerializers.BYTE);
 
@@ -123,6 +149,7 @@ public class Grimmjow extends NamedEspada {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new GarraGoal(this));
+        goalSelector.addGoal(1, new DesgarronGoal(this));
     }
 
     /** Server side, with no AI too: his blades grow back on his forearms once their time after a volley is over. */
@@ -132,6 +159,10 @@ public class Grimmjow extends NamedEspada {
         if (!isRemoved() && bladesGone() && level() instanceof ServerLevel server
                 && server.getGameTime() >= bladesBackAt) {
             setArt(BLADES_GONE, false);
+        }
+        // Held (his release's hold, a Negación) or beaten, he runs no goal: his raised hands lower here.
+        if (!isRemoved() && raisesArms() && level() instanceof ServerLevel && (isImmobile() || isBeaten())) {
+            raiseClaws(false);
         }
     }
 
@@ -216,6 +247,77 @@ public class Grimmjow extends NamedEspada {
         Vec3 side = Vec3.directionFromRotation(0.0F, yaw + (arm == HumanoidArm.RIGHT ? 90.0F : -90.0F));
         double size = getScale();
         return getPosition(partialTick).add(side.scale(aside * size)).add(0.0, up * size, 0.0);
+    }
+
+    /** Where a fingertip of this hand is, his arms raised for his Desgarrón, as a forearm's blade is. Both sides. */
+    public Vec3 fingertip(HumanoidArm arm, float partialTick) {
+        return onBody(arm, partialTick, FINGERTIP_SIDE, FINGERTIP_UP);
+    }
+
+    /** Raises his hands for a Desgarrón, or lowers them. Server side; public for the tests and the smoke test. */
+    public void raiseClaws(boolean raised) {
+        setArt(CLAWS_RAISED, raised);
+    }
+
+    /** Whether his hands are raised over his head for a Desgarrón, and drawn so. Both sides, as it is synced. */
+    @Override
+    public boolean raisesArms() {
+        return (entityData.get(DATA_ARTS) & CLAWS_RAISED) != 0;
+    }
+
+    /** No Sonído or Bala while his hands are raised; a step so refused waits for his next try, as any refused one. */
+    @Override
+    public boolean sonido(Vec3 direction, double distance, double minDistance) {
+        return !raisesArms() && super.sonido(direction, distance, minDistance);
+    }
+
+    @Override
+    public boolean fireBala(LivingEntity target) {
+        return !raisesArms() && super.fireBala(target);
+    }
+
+    /**
+     * His Desgarrón, now: ten claws of Pantera's blue from his fingertips rake {@link #DESGARRON_ARC} degrees about this
+     * way, {@link #DESGARRON_REACH} blocks before his chest, striking once ({@code grimmjow_desgarron_damage}), as a shot,
+     * each creature there his Cero would, in the open from his chest ({@link CeroBeam#inCone}). His hands lower. Server
+     * side; public for the tests and the smoke test. Returns the creatures struck, nearest first.
+     */
+    public List<LivingEntity> desgarron(Vec3 way) {
+        setArt(CLAWS_RAISED, false);
+        if (!(level() instanceof ServerLevel server) || way.x * way.x + way.z * way.z < 1.0E-6) {
+            return List.of();
+        }
+        Vec3 axis = new Vec3(way.x, 0.0, way.z).normalize();
+        double size = getScale(), reach = DESGARRON_REACH * size;
+        Vec3 apex = position().add(0.0, CHEST * size, 0.0);
+        // As for a beam, the claws and not his hand are what a shield meets: a marker at his chest, never added.
+        Marker claws = new Marker(EntityType.MARKER, server);
+        claws.setPos(apex);
+        DamageSource source = CeroBeam.sourceOf(server, this, claws, DESGARRON);
+        float damage = (float) BleachConfig.get(BleachConfig.GRIMMJOW_DESGARRON_DAMAGE);
+        List<LivingEntity> struck = new ArrayList<>();
+        // A body a Negación holds takes no blow (Negacion's own guard), so the claws pass it.
+        for (LivingEntity target : CeroBeam.inCone(server, this, apex, axis, reach, DESGARRON_ARC)) {
+            if (target.hurt(source, damage)) {
+                struck.add(target);
+            }
+        }
+        for (HumanoidArm arm : HumanoidArm.values()) {
+            Vec3 from = fingertip(arm, 1.0F);
+            for (int i = 0; i < CLAWS_PER_HAND; i++) {
+                // Turned to the right is a negative turn about the way: the right hand's five fan over the right half.
+                float share = ((arm == HumanoidArm.RIGHT ? 0 : CLAWS_PER_HAND) + i + 0.5F) / (2 * CLAWS_PER_HAND);
+                Vec3 far = apex.add(axis.yRot((share - 0.5F) * DESGARRON_ARC * Mth.DEG_TO_RAD).scale(reach));
+                SpiritClip.Hit wall = SpiritClip.clip(server, new ClipContext(from, far, ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, CollisionContext.empty()));
+                CeroBeam.Shot shot = new CeroBeam.Shot(from, wall.block().getLocation(), false, false, List.of(), 0);
+                CeroBeam.trace(server, this, shot, CLAW_RADIUS, look().bladeColour(), CLAW_TICKS);
+            }
+        }
+        swing(InteractionHand.MAIN_HAND);
+        SpiritSenses.play(server, apex.x, apex.y, apex.z, SoundEvents.PLAYER_ATTACK_SWEEP, getSoundSource(), 1.0F, 0.6F,
+                false);
+        return struck;
     }
 
     /** Turns him, head and body, the way of this line across the ground, at once. */
@@ -317,6 +419,103 @@ public class Grimmjow extends NamedEspada {
             Vec3 at = target.getBoundingBox().getCenter();
             grimmjow.turnTo(at.subtract(grimmjow.position()));
             grimmjow.garra(at);
+        }
+    }
+
+    /**
+     * His Desgarrón's goal: at a foe within {@link #DESGARRON_WITHIN} blocks whom an art may meet ({@link #mayArt}),
+     * its wait over ({@code grimmjow_desgarron_seconds}), he turns to it and raises his hands, rooted, for
+     * {@code grimmjow_desgarron_wind_up_ticks}, then rakes the way he then faced; his bound arms, a Negación or his fall
+     * end it unraked. Public for the tests.
+     */
+    public static final class DesgarronGoal extends Goal {
+        private final Grimmjow grimmjow;
+        /** The game time its wait is over: from his release on, at first. */
+        private long readyAt;
+        /** The ticks since it began, how many its wind-up holds as the config said then, and the way it then locked. */
+        private int ticks, windUp;
+        private Vec3 way = Vec3.ZERO;
+
+        DesgarronGoal(Grimmjow grimmjow) {
+            this.grimmjow = grimmjow;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = grimmjow.getTarget();
+            return grimmjow.level().getGameTime() >= readyAt && grimmjow.mayArt(target)
+                    && grimmjow.distanceTo(target) <= DESGARRON_WITHIN * grimmjow.getScale();
+        }
+
+        /** Whether his wind-up holds: alive, neither held nor beaten, his arms free and his hands still raised. */
+        private boolean holds() {
+            return grimmjow.isAlive() && !grimmjow.isImmobile() && !grimmjow.isBeaten() && !BakudoEffect.bound(grimmjow)
+                    && grimmjow.raisesArms();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return ticks < windUp && holds();
+        }
+
+        @Override
+        public void start() {
+            LivingEntity target = grimmjow.getTarget();
+            long now = grimmjow.level().getGameTime();
+            readyAt = now + BleachConfig.get(BleachConfig.GRIMMJOW_DESGARRON_SECONDS) * 20L;
+            grimmjow.artsFreeAt = now + ARTS_GAP_TICKS;
+            windUp = BleachConfig.get(BleachConfig.GRIMMJOW_DESGARRON_WIND_UP_TICKS);
+            ticks = 0;
+            Vec3 toward = target != null ? target.position().subtract(grimmjow.position()) : grimmjow.getViewVector(1.0F);
+            way = new Vec3(toward.x, 0.0, toward.z);
+            // A foe straight over or under him: the way his body faces.
+            if (way.lengthSqr() < 1.0E-6) {
+                way = Vec3.directionFromRotation(0.0F, grimmjow.yBodyRot);
+            }
+            grimmjow.getNavigation().stop();
+            grimmjow.turnTo(way);
+            grimmjow.raiseClaws(true);
+            SpiritSenses.play(grimmjow, ModSounds.GRIMMJOW_DESGARRON.get(), grimmjow.getSoundSource(), 1.0F, 1.0F, false);
+        }
+
+        /** Counts its wind-up, raking on its last tick if it still holds, else lowering his hands unraked. */
+        @Override
+        public void tick() {
+            if (ticks >= windUp) {
+                return;
+            }
+            if (!holds()) {
+                grimmjow.raiseClaws(false);
+                return;
+            }
+            grimmjow.getNavigation().stop();
+            grimmjow.turnTo(way);
+            if (grimmjow.level() instanceof ServerLevel server && ticks % GLOW_EVERY == 0) {
+                for (HumanoidArm arm : HumanoidArm.values()) {
+                    Vec3 tip = grimmjow.fingertip(arm, 1.0F);
+                    SpiritSenses.particles(server, ParticleTypes.SOUL_FIRE_FLAME, tip.x, tip.y, tip.z, 2, 0.1, 0.1, 0.1,
+                            0.0);
+                }
+            }
+            if (++ticks == windUp) {
+                grimmjow.desgarron(way);
+            }
+        }
+
+        @Override
+        public void stop() {
+            grimmjow.raiseClaws(false);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public boolean isInterruptable() {
+            return false;
         }
     }
 }

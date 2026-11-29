@@ -5,8 +5,11 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.PanteraDart;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.soul.Negacion;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -18,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.Husk;
@@ -56,7 +60,7 @@ public final class GrimmjowArtsTests {
     private static void sweepAtEnd(GameTestHelper helper, Entity... bodies) {
         GrimmjowFallTests.Ends.atEnd(helper, () -> {
             GrimmjowFallTests.sweep(helper, bodies);
-            for (Class<? extends Entity> kind : List.of(PanteraDart.class, CeroBeam.class)) {
+            for (Class<? extends Entity> kind : List.of(PanteraDart.class, CeroBeam.class, NegacionLight.class)) {
                 helper.getLevel().getEntitiesOfClass(kind, about(helper)).forEach(Entity::discard);
             }
         });
@@ -72,6 +76,17 @@ public final class GrimmjowArtsTests {
     private static void foe(Grimmjow grimmjow, LivingEntity foe) {
         grimmjow.setTarget(foe);
         grimmjow.setLastHurtByMob(foe);
+    }
+
+    /** Whether this creature is whole, unhurt by any art of his. */
+    private static boolean whole(LivingEntity body) {
+        return body.getHealth() == body.getMaxHealth();
+    }
+
+    /** His claws seen about the test: fired beams of Pantera's blue. */
+    private static List<CeroBeam> claws(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(CeroBeam.class, about(helper),
+                beam -> beam.isFired() && beam.colour() == Grimmjow.ROW.look().bladeColour());
     }
 
     /** The angle between these two lines, in degrees. */
@@ -224,6 +239,170 @@ public final class GrimmjowArtsTests {
         }).thenExecuteAfter(42, () -> {
             foe(free, foe);
             helper.assertFalse(garra.canUse(), "past the 2 seconds between his arts, his wait of 3 not over, he would loose");
+        }).thenSucceed();
+    }
+
+    // ---- A3 and A4. His Desgarrón ----
+
+    /**
+     * Test A3. His hands raised, raked south at his foe 4 blocks ahead with a damage of 6, his Desgarrón strikes it
+     * alone, once, of the claws' type from a stand-in at his chest, he the cause, and his hands lower; ten claws of his
+     * blue and width are drawn, five from each raised fingertip. Each husk made his to strike in turn and raked south,
+     * it strikes the one 62 degrees aside, and none beside him, behind him, behind a wall, 8 blocks off, or held by a
+     * Negación in the arc; raked north, still facing south, it strikes the one behind him. Kills: an arc of half a turn
+     * or more, the way ignored for his facing, no reach or wall, his hand or he as the direct cause, the claws from his
+     * eyes or forearms, another count, colour or width, his hands kept up, a held body struck.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void hisClawsRakeTheArcBeforeHimAndNothingBehind(GameTestHelper helper) {
+        Grimmjow grimmjow = GrimmjowFallTests.grimmjow(helper, 8, 2, 6);
+        Husk ahead = MenosTests.husk(helper, 8, 10);
+        Husk aside = MenosTests.husk(helper, 12, 8);
+        Husk beside = MenosTests.husk(helper, 13, 6);
+        Husk behind = MenosTests.husk(helper, 8, 2);
+        Husk walled = MenosTests.husk(helper, 4, 9);
+        Husk far = MenosTests.husk(helper, 8, 14);
+        Husk held = MenosTests.husk(helper, 10, 9);
+        sweepAtEnd(helper, grimmjow, ahead, aside, beside, behind, walled, far, held);
+        // A wall between his chest and the husk 53 degrees to his right, in the arc and in reach.
+        SekkisekiTests.Restore.on(helper).fill(6, 2, 7, 6, 3, 9, Blocks.STONE);
+        helper.assertTrue(Negacion.lift(helper.getLevel(), held) != null, "no Negación held the husk in his arc");
+        grimmjow.release(0);
+        GrimmjowKitTests.face(grimmjow, 0.0F);
+        // Facing south, his right is west.
+        double size = grimmjow.getScale();
+        Vec3 feet = grimmjow.position(), south = new Vec3(0.0, 0.0, 1.0), chest = feet.add(0.0, 1.1 * size, 0.0);
+        Vec3 right = feet.add(-0.375 * size, 2.15 * size, 0.0), left = feet.add(0.375 * size, 2.15 * size, 0.0);
+        grimmjow.raiseClaws(true);
+        helper.assertTrue(grimmjow.raisesArms(), "his hands were raised, but he does not say so");
+        grimmjow.setTarget(ahead);
+        List<LivingEntity> first = new ArrayList<>();
+        KidoTests.withConfig(BleachConfig.GRIMMJOW_DESGARRON_DAMAGE, 6.0, () -> first.addAll(grimmjow.desgarron(south)));
+        helper.assertTrue(first.equals(List.of(ahead)) && !grimmjow.raisesArms(),
+                "it struck " + first + ", not the husk ahead alone, or his hands stayed raised");
+        DamageSource source = ahead.getLastDamageSource();
+        helper.assertTrue(source != null && source.is(Grimmjow.DESGARRON_DAMAGE)
+                        && source.getDirectEntity() instanceof Marker && source.getEntity() == grimmjow
+                        && source.getSourcePosition() != null && source.getSourcePosition().distanceTo(chest) < NEAR,
+                "the husk ahead was struck by " + source + ", not his claws from his chest");
+        float lost = ahead.getMaxHealth() - ahead.getHealth();
+        helper.assertTrue(lost > 5.0F && lost <= 6.0F, "the husk ahead lost " + lost + ", not one blow of 6 less armour");
+        List<CeroBeam> drawn = claws(helper);
+        long fromRight = drawn.stream().filter(claw -> claw.position().distanceTo(right) < NEAR).count();
+        long fromLeft = drawn.stream().filter(claw -> claw.position().distanceTo(left) < NEAR).count();
+        helper.assertTrue(drawn.size() == 10 && fromRight == 5 && fromLeft == 5
+                        && drawn.stream().allMatch(claw -> Math.abs(claw.radius() - 0.08F) < 1.0E-4F),
+                drawn.size() + " claws were drawn, " + fromRight + " from his right fingertips and " + fromLeft
+                        + " from his left, or not a claw's width");
+        // Made his foe, the held husk is one his claws would strike but for the Negación.
+        grimmjow.setTarget(held);
+        helper.assertTrue(CeroBeam.inCone(helper.getLevel(), grimmjow, chest, south, 6.0 * size, 150.0F).contains(held),
+                "the husk a Negación holds, his foe, is not in his arc");
+        // From here `ahead` is no longer his foe, so the rakes below pass it, though it stands in the arc.
+        List<Husk> probes = List.of(aside, beside, behind, walled, far, held);
+        for (Husk probe : probes) {
+            // The one behind him is his to strike as what last hurt him, with no foe; each other as his foe.
+            grimmjow.setTarget(probe == behind ? null : probe);
+            grimmjow.setLastHurtByMob(probe == behind ? behind : null);
+            List<LivingEntity> struck = grimmjow.desgarron(south);
+            helper.assertTrue(struck.equals(probe == aside ? List.of(aside) : List.of()),
+                    "raked south, it struck " + struck + " with the husk at " + probe.position() + " his to strike");
+        }
+        helper.assertTrue(probes.stream().allMatch(probe -> probe == aside ? !whole(probe) : whole(probe)),
+                "a husk but the one aside was struck, or that one was not");
+        grimmjow.setTarget(behind);
+        List<LivingEntity> turned = grimmjow.desgarron(south.reverse());
+        helper.assertTrue(turned.equals(List.of(behind)), "raked north, it struck " + turned + ", not the husk behind him");
+        helper.succeed();
+    }
+
+    /**
+     * Test A4. His Desgarrón's goal begins none sealed or at a foe 9 blocks off, and one at a foe 3 before him. Through
+     * its wind-up but the last tick it strikes nothing and draws no claw, his hands raised, his Bala refused and his
+     * darts kept back 2 seconds. His foe slips past his flank, within a walk in his default wind-up: the
+     * last tick rakes the way he faced, striking what last hurt him, where a 1.5-block side step would have taken the
+     * foe, and sparing it; his hands lower, it ends, a tick more rakes nothing, and stopped, his Bala fires. Another of
+     * him bound in his wind-up rakes nothing; begun again and held by a Negación, a tick lowers his hands, no stop
+     * called, and it ends. His hands raised he steps by no Sonído, lowered he does. Kills: the sealed or within clause,
+     * a rake early, late or twice, the way followed, the arc widened, a default wind-up under the escape, no Bala
+     * refusal or one kept, no gap, the bound clause in the goal's tick, no lowering in his own tick, no Sonído refusal.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void hisRakeCanBeOutrun(GameTestHelper helper) {
+        Grimmjow raking = GrimmjowFallTests.grimmjowWithGoals(helper, 4, 2, 3);
+        Grimmjow other = GrimmjowFallTests.grimmjowWithGoals(helper, 12, 2, 3);
+        Husk foe = MenosTests.husk(helper, 4, 6);
+        // Where a step of 1.5 blocks east from the foe's place would take it.
+        Husk hurter = QuincyTests.still(helper.spawnWithNoFreeWill(EntityType.HUSK, 6.0F, 2.0F, 6.5F));
+        Husk distant = MenosTests.husk(helper, 4, 12);
+        Husk otherFoe = MenosTests.husk(helper, 12, 6);
+        sweepAtEnd(helper, raking, other, foe, hurter, distant, otherFoe);
+        Goal rake = goal(raking, Grimmjow.DesgarronGoal.class), garra = goal(raking, Grimmjow.GarraGoal.class);
+        Goal broken = goal(other, Grimmjow.DesgarronGoal.class);
+        foe(raking, foe);
+        helper.assertFalse(rake.canUse(), "sealed, he would begin a Desgarrón");
+        raking.release(0);
+        foe(raking, distant);
+        helper.assertFalse(rake.canUse(), "he would begin a Desgarrón at a foe 9 blocks off");
+        foe(raking, foe);
+        helper.assertTrue(rake.canUse(), "released, at a foe 3 blocks before him, he would begin no Desgarrón");
+
+        // The other of him, bound once his wind-up began, rakes nothing at its end.
+        other.release(0);
+        foe(other, otherFoe);
+        int windUp = BleachConfig.get(BleachConfig.GRIMMJOW_DESGARRON_WIND_UP_TICKS);
+        broken.start();
+        broken.tick();
+        other.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+        for (int i = 1; i < windUp; i++) {
+            broken.tick();
+        }
+        helper.assertTrue(!other.raisesArms() && whole(otherFoe) && claws(helper).isEmpty() && !broken.canContinueToUse(),
+                "his arms bound in his wind-up, he raked, or his hands stayed raised");
+        other.removeEffect(ModEffects.BAKUDO_BOUND);
+
+        rake.start();
+        raking.setLastHurtByMob(hurter);
+        for (int i = 1; i < windUp; i++) {
+            rake.tick();
+        }
+        helper.assertTrue(rake.canContinueToUse() && raking.raisesArms() && whole(foe) && whole(hurter)
+                && claws(helper).isEmpty(), "before its wind-up's last tick it raked, or his hands were not raised");
+        helper.assertFalse(raking.fireBala(hurter), "his hands raised, he fired a Bala");
+        foe(raking, distant);
+        helper.assertFalse(garra.canUse(), "within 2 seconds of his Desgarrón's start he would loose his darts");
+        raking.setTarget(foe);
+        raking.setLastHurtByMob(hurter);
+        // His foe slips past his flank, 0.75 east of his feet and a little ahead, in no more than a walk's time.
+        Vec3 out = helper.absoluteVec(new Vec3(5.25, 2.0, 3.55));
+        double step = out.distanceTo(foe.position());
+        helper.assertTrue(step <= (BleachConfig.GRIMMJOW_DESGARRON_WIND_UP_TICKS.getDefault() - 5) * 0.2158,
+                "past his flank is " + step + " blocks, more than his default wind-up gives a walk");
+        foe.moveTo(out.x, out.y, out.z);
+        double size = raking.getScale();
+        List<LivingEntity> arc = CeroBeam.inCone(helper.getLevel(), raking, raking.position().add(0.0, 1.1 * size, 0.0),
+                new Vec3(0.0, 0.0, 1.0), Grimmjow.DESGARRON_REACH * size, Grimmjow.DESGARRON_ARC);
+        helper.assertTrue(arc.contains(hurter) && !arc.contains(foe), "his arc holds " + arc + ", past his flank too");
+        rake.tick();
+        helper.assertTrue(!whole(hurter) && whole(foe) && !raking.raisesArms() && !rake.canContinueToUse(),
+                "its last tick raked not the way he faced as it began, or not then, or his hands stayed raised");
+        rake.tick();
+        helper.assertTrue(claws(helper).size() == 10, claws(helper).size() + " claws were drawn, not one rake's ten");
+        rake.stop();
+        helper.assertTrue(raking.fireBala(hurter), "his hands lowered, his Bala is still refused");
+
+        // The other of him, begun again and held by a Negación, runs no goal: his own tick lowers his hands.
+        broken.start();
+        helper.assertTrue(other.raisesArms() && Negacion.lift(helper.getLevel(), other) != null,
+                "the other of him raised no hands, or no Negación held him");
+        Vec3 south = new Vec3(0.0, 0.0, 1.0);
+        helper.startSequence().thenExecuteAfter(1, () -> {
+            helper.assertTrue(!other.raisesArms() && !broken.canContinueToUse(),
+                    "held by a Negación a tick, his hands stayed raised, or his Desgarrón held on");
+            raking.raiseClaws(true);
+            helper.assertFalse(GrimmjowReleaseTests.steps(raking, south), "his hands raised, he stepped by Sonído");
+            rake.stop();
+            helper.assertTrue(GrimmjowReleaseTests.steps(raking, south), "his hands lowered, he stepped nowhere by Sonído");
         }).thenSucceed();
     }
 }

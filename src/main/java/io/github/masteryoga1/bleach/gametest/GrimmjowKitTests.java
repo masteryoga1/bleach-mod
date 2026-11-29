@@ -272,8 +272,9 @@ public final class GrimmjowKitTests {
     }
 
     /**
-     * Test C1. His Gran Rey Cero's goal is asked first of those at his Cero's priority, his Garra de la Pantera's after
-     * his Cero's. Whole it begins none; at three quarters of his health it begins one at his prey, in Pantera's blue at
+     * Test C1. His Gran Rey Cero's goal is asked first of those at his Cero's priority, his Garra de la Pantera's and
+     * then his Desgarrón's after his Cero's.
+     * Whole it begins none; at three quarters of his health it begins one at his prey, in Pantera's blue at
      * his free hand, as wide and gathering as long as the config and an Adjuchas-born soul make it, its spec the one he
      * would gather now, dealing 54 at the defaults. The blood is paid from his health, as no blow, and the next waits a
      * minute from the start. A watcher is sent, in his own sounds, the cut and its blood at his hand, a tick in the
@@ -282,7 +283,7 @@ public final class GrimmjowKitTests {
      * missing or after his Cero's, his Garra de la Pantera's missing or before his Cero's, his Cero's wait, beam or
      * gather in the goal's, the share's clause, another kind, colour, width, gather, muzzle, spec or damage, the blood
      * unpaid or a blow, no wait or one from the shot, the cut, ring or roar dropped from his path, at another point or
-     * in another category, and the catch while it gathers, or after it.
+     * in another category, the catch while it gathers, or after it, and his Desgarrón's missing or before his Garra's.
      */
     @GameTest(template = "field", batch = "grimmjow_catch", timeoutTicks = 100)
     public static void heSpillsHisBloodIntoAGranReyCero(GameTestHelper helper) {
@@ -308,9 +309,9 @@ public final class GrimmjowKitTests {
         grimmjow.setTarget(prey);
         grimmjow.setLastHurtByMob(prey);
         List<Goal> first = firstGoals(grimmjow);
-        helper.assertTrue(first.size() == 3 && first.get(0) instanceof NamedEspada.GranReyCeroGoal
+        helper.assertTrue(first.size() == 4 && first.get(0) instanceof NamedEspada.GranReyCeroGoal
                         && first.get(1).getClass().equals(NamedEspada.GranReyCeroGoal.class.getSuperclass())
-                        && first.get(2) instanceof Grimmjow.GarraGoal,
+                        && first.get(2) instanceof Grimmjow.GarraGoal && first.get(3) instanceof Grimmjow.DesgarronGoal,
                 "his first goals are " + first.stream().map(goal -> goal.getClass().getSimpleName()).toList());
         Goal goal = first.get(0);
         helper.assertFalse(goal.canUse(), "whole, his goal would begin a Gran Rey Cero");
