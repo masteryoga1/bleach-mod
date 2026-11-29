@@ -926,6 +926,7 @@
   "message.bleach.caja_negacion.too_big": "That one is far too large for the Caja Negación.",
   "message.bleach.caja_negacion.busy": "That one is already held, or cannot be shut away now.",
   "message.bleach.named_espada.far": "%s heeds no blow struck from beyond this ground.",
+  "message.bleach.grimmjow.caught": "%s catches your blade in his bare hand and throws you back.",
   "message.bleach.caja_negacion.protected": "PvP or team rules keep that one from the Caja Negación.",
   "message.bleach.caja_negacion.sees_it": "It sees you coming. Get behind it first.",
   "message.bleach.caja_negacion.closed": "%1$s is shut away in the Caja Negación for %2$s seconds.",

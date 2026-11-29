@@ -926,10 +926,15 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         bullet.setPos(from);
         CeroBeam.Shot shot = CeroBeam.fire(server, this, bullet, from, aim.normalize(), spec, Bala.KIND);
         CeroBeam.trace(server, this, shot, spec.radius(), Bala.COLOUR, Bala.TRACE_TICKS);
-        swing(InteractionHand.MAIN_HAND);
+        swing(firingHand());
         SpiritSenses.play(server, from.x, from.y, from.z, ModSounds.BALA.get(), getSoundSource(), 1.0F, 1.0F, false);
         balaReadyAt = server.getGameTime() + BleachConfig.get(ArrancarNpcLogic.numbers(kind()).balaCooldownTicks());
         return true;
+    }
+
+    /** The hand its Bala leaves, swung as it fires: its blade's, unless a kind of its own fires from the other. */
+    protected InteractionHand firingHand() {
+        return InteractionHand.MAIN_HAND;
     }
 
     /**
@@ -1007,15 +1012,23 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
      */
     @Override
     public Vec3 ceroMuzzle(float partialTick) {
+        return shortOfWall(getEyePosition(partialTick).add(getViewVector(partialTick).scale(MUZZLE_AHEAD * getScale())),
+                partialTick);
+    }
+
+    /**
+     * This point, or as far towards it from the eyes as stays short of a wall between them, so that nothing gathers or
+     * leaves inside a block. Both sides.
+     */
+    protected Vec3 shortOfWall(Vec3 point, float partialTick) {
         Vec3 eye = getEyePosition(partialTick);
-        Vec3 view = getViewVector(partialTick);
-        Vec3 ahead = eye.add(view.scale(MUZZLE_AHEAD * getScale()));
-        BlockHitResult wall = SpiritClip.clip(level(), new ClipContext(eye, ahead, ClipContext.Block.COLLIDER,
+        BlockHitResult wall = SpiritClip.clip(level(), new ClipContext(eye, point, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, CollisionContext.empty())).block();
         if (wall.getType() == HitResult.Type.MISS) {
-            return ahead;
+            return point;
         }
-        return eye.add(view.scale(Math.max(0.0, wall.getLocation().distanceTo(eye) - MUZZLE_WALL_MARGIN)));
+        Vec3 toward = point.subtract(eye).normalize();
+        return eye.add(toward.scale(Math.max(0.0, wall.getLocation().distanceTo(eye) - MUZZLE_WALL_MARGIN)));
     }
 
     /**

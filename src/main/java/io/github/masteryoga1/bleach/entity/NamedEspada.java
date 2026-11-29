@@ -262,13 +262,17 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * A blow that took health is noted by its soul, for his fall. At home a soul's own blow struck from off his ground,
-     * or from another world, lands nothing, and the soul is told so.
+     * or from another world, lands nothing, and the soul is told so; then one he turns aside himself ({@link #catches})
+     * lands nothing either, so it is no blow for his fall, his Hierro or his dodge.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (atHome() && source.getEntity() instanceof Player player && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && !standsOnGround(player)) {
             player.displayClientMessage(Component.translatable(FAR, getDisplayName()).withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (catches(source, amount)) {
             return false;
         }
         float before = getHealth();
@@ -279,6 +283,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             struckBy(source);
         }
         return true;
+    }
+
+    /** Whether he turns this blow aside himself before it lands, as Grimmjow catches a blade: none by default. */
+    protected boolean catches(DamageSource source, float amount) {
+        return false;
     }
 
     /** Beaten, no blow lands; none ever does that no creature struck (a cactus, lava), but /kill and the void still do. */

@@ -475,7 +475,8 @@ public final class BankaiReleaseTests {
         holder.getInventory().setItem(5, zangetsu);
         holder.getInventory().setItem(6, renji.getMainHandItem().copy());
         int start = holder.tickCount;
-        ServerPlayer ichigo = joined(helper, ZanpakutoSpirits.ZANGETSU, new Vec3(3.5, 1.0, 1.5));
+        // Inside the template's box: only its chunks are forced, and the owner must tick.
+        ServerPlayer ichigo = joined(helper, ZanpakutoSpirits.ZANGETSU, new Vec3(0.5, 1.0, 1.5));
         toBankai(helper, ichigo);
         ItemStack own = ichigo.getMainHandItem();
         int from = ichigo.tickCount;
