@@ -156,7 +156,7 @@ public final class LasNochesHallsTests {
 
     /**
      * Holds chunks of the real Hueco Mundo under tickets of its own, made now, and as its test ends, passed or failed,
-     * lets them go, discards what the test set down, sets the shell's, the halls' and the Sexta's palace's cells of the
+     * lets them go, discards what the test set down, sets the shell's, the halls' and every palace's cells of the
      * chunks it clears back to the level ground, air over white sand, and takes their references away.
      */
     record Hold(ServerLevel hueco, List<ChunkPos> centres, List<Integer> radii, List<ChunkPos> cleared,
@@ -216,7 +216,7 @@ public final class LasNochesHallsTests {
                     for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                         for (int y = HuecoMundoPlan.FLOOR_Y; y <= HuecoMundoPlan.SHELL_BOX.maxY(); y++) {
                             if (HuecoMundoPlan.shellAt(x, y, z) != null || HuecoMundoPlan.hallsAt(x, y, z) != null
-                                    || HuecoMundoPlan.sextaPalaceAt(x, y, z) != null) {
+                                    || HuecoMundoPlan.Palace.laidAt(x, y, z) != null) {
                                 hueco.setBlock(at.set(x, y, z), y == HuecoMundoPlan.FLOOR_Y
                                         ? ModBlocks.WHITE_SAND.get().defaultBlockState() : Blocks.AIR.defaultBlockState(),
                                         Block.UPDATE_CLIENTS);
@@ -228,7 +228,8 @@ public final class LasNochesHallsTests {
                 Map<Structure, LongSet> others = new HashMap<>(laid.getAllReferences());
                 others.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.STRUCTURE));
                 others.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.HALLS));
-                others.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.SEXTA_PALACE));
+                HuecoMundoPlan.Palace.ALL.forEach(palace -> others.remove(hueco.registryAccess()
+                        .registryOrThrow(Registries.STRUCTURE).get(LasNoches.key(palace))));
                 laid.setAllReferences(others);
             }
             hueco.getChunkSource().pollTask();

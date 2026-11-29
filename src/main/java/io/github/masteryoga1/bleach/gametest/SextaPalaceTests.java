@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModWorldgen;
@@ -10,10 +11,13 @@ import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import io.github.masteryoga1.bleach.world.gen.LasNochesHallsPiece;
-import io.github.masteryoga1.bleach.world.gen.SextaPalacePiece;
-import io.github.masteryoga1.bleach.world.gen.SextaPalaceStructure;
+import io.github.masteryoga1.bleach.world.gen.PalacePiece;
+import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +32,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -59,7 +64,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Sexta's palace in Las Noches: its table, where it stands under the dome, and the light and air it leaves; laid as
- * worldgen lays it, and by its stamp in a world made before it once the halls stand.
+ * worldgen lays it, and by its stamp in a world made before it once the halls stand and the key lets it; its old piece.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -72,6 +77,11 @@ public final class SextaPalaceTests {
     private static final ChunkPos FAR = new ChunkPos(-3, 2);
     /** Test P4's chunk, x -32 to -17 and z 16 to 31: the tower, the post, the hall's north door and most of the dais. */
     private static final ChunkPos TOWER = new ChunkPos(-2, 1);
+    /** Every palace's stamp test P4 checks, each later ground adding its own line. */
+    private static final List<Stamped> STAMPED = List.of(new Stamped(HuecoMundoPlan.Palace.SEXTA, TOWER,
+            Map.of(HuecoMundoPlan.Hall.STONE, 986, HuecoMundoPlan.Hall.TILES, 357, HuecoMundoPlan.Hall.TRIM, 94,
+                    HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29),
+            new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20)));
     private static final double SAME = 1.0E-6;
 
     private SextaPalaceTests() {
@@ -81,6 +91,17 @@ public final class SextaPalaceTests {
 
     /** A cell worked by hand, and what the palace lays there; null for nothing. */
     private record Cell(int x, int y, int z, @Nullable HuecoMundoPlan.Hall kind) {
+    }
+
+    /** A palace's stamp as test P4 checks it: its chunk held, every palace's cells there once laid, and a cell to break. */
+    private record Stamped(HuecoMundoPlan.Palace palace, ChunkPos chunk, Map<HuecoMundoPlan.Hall, Integer> tally,
+                           BlockPos broken) {
+        /** Its stamp's site for its chunk: its ground's chunks counted row by row. */
+        int site() {
+            BoundingBox ground = palace.ground();
+            return chunk.x - (ground.minX() >> 4) + (chunk.z - (ground.minZ() >> 4)) * ((ground.maxX() >> 4)
+                    - (ground.minX() >> 4) + 1);
+        }
     }
 
     /** Whether this cell over the floor is air once the shell, the halls and the palace are laid over the level ground. */
@@ -289,7 +310,7 @@ public final class SextaPalaceTests {
     }
 
     /**
-     * Asserts that every cell of this chunk's column from the floor to the shell's top holds what the palace lays there,
+     * Asserts that every cell of this chunk's column from the floor to the shell's top holds what a palace lays there,
      * else what the shell and then the halls lay; counts each kind of the palace's cells.
      */
     private static Map<HuecoMundoPlan.Hall, Integer> assertPalaceLaid(GameTestHelper helper, ServerLevel hueco,
@@ -299,7 +320,7 @@ public final class SextaPalaceTests {
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
             for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
                 for (int y = HuecoMundoPlan.FLOOR_Y; y <= HuecoMundoPlan.SHELL_BOX.maxY(); y++) {
-                    HuecoMundoPlan.Hall kind = HuecoMundoPlan.sextaPalaceAt(x, y, z);
+                    HuecoMundoPlan.Hall kind = HuecoMundoPlan.Palace.laidAt(x, y, z);
                     BlockState found = hueco.getBlockState(at.set(x, y, z)), expected = kind != null
                             ? LasNochesHallsPiece.state(kind) : LasNochesHallsTests.planned(x, y, z, true);
                     helper.assertTrue(found == expected, at.toShortString() + " holds " + found + ", not " + expected);
@@ -318,8 +339,9 @@ public final class SextaPalaceTests {
      * Test P3. The palace's data: its tag holds the one biome it starts in; it is its own structure, laid with the
      * underground ores' step, which comes after the halls', the land unbent and no spawns of its own; its piece is
      * registered by its id; its set rings it once at the centre's chunk, in Hueco Mundo alone. Set out from the centre's
-     * chunk on its own biome it is one piece over its ground, within the 8 chunks references reach, saved and read back by
-     * its ids and plan; and laid in its far chunk with the shell and the halls, it lays its table there over theirs.
+     * chunk on its own biome it is one piece, the Sexta's, over its ground, within the 8 chunks references reach, saved
+     * and read back by its ids, palace and plan; and laid in its far chunk with the shell and the halls, it lays its table
+     * there over theirs.
      */
     @GameTest(template = "empty", batch = "sexta_palace", timeoutTicks = 300)
     public static void sextaPalaceIsSetOutAndLaid(GameTestHelper helper) {
@@ -331,13 +353,14 @@ public final class SextaPalaceTests {
         helper.assertTrue(tagged.equals(List.of("bleach:las_noches")), "the palace may start in " + tagged);
         Structure palace = access.registryOrThrow(Registries.STRUCTURE).get(LasNoches.SEXTA_PALACE),
                 halls = access.registryOrThrow(Registries.STRUCTURE).get(LasNoches.HALLS);
-        helper.assertTrue(palace instanceof SextaPalaceStructure && palace.type() == ModWorldgen.SEXTA_PALACE.get()
+        helper.assertTrue(palace instanceof PalaceStructure laid && laid.palace() == HuecoMundoPlan.Palace.SEXTA
+                        && palace.type() == ModWorldgen.PALACE.get()
                         && palace.biomes().unwrapKey().equals(Optional.of(STARTS_IN))
                         && palace.step() == GenerationStep.Decoration.UNDERGROUND_ORES && halls != null
                         && palace.step().ordinal() > halls.step().ordinal()
                         && palace.terrainAdaptation() == TerrainAdjustment.NONE && palace.spawnOverrides().isEmpty(),
                 "the palace is not its own structure on its tag, laid after the halls, unbending and spawnless");
-        helper.assertTrue(BuiltInRegistries.STRUCTURE_PIECE.getKey(ModWorldgen.SEXTA_PALACE_PIECE.get())
+        helper.assertTrue(BuiltInRegistries.STRUCTURE_PIECE.getKey(ModWorldgen.PALACE_PIECE.get())
                 .equals(LasNoches.SEXTA_PALACE.location()), "the palace's piece is not registered as bleach:sexta_palace");
         Holder<StructureSet> set = access.registryOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(SET);
         helper.assertTrue(set.value().structures().size() == 1
@@ -363,7 +386,8 @@ public final class SextaPalaceTests {
         StructureStart start = LasNochesTests.generate(hueco, palace, LasNoches.HOME, palace.biomes()::contains);
         BoundingBox ground = HuecoMundoPlan.SEXTA_GROUND;
         helper.assertTrue(start.isValid() && start.getPieces().size() == 1
-                        && start.getPieces().get(0) instanceof SextaPalacePiece piece && piece.getBoundingBox().equals(ground)
+                        && start.getPieces().get(0) instanceof PalacePiece piece
+                        && piece.palace() == HuecoMundoPlan.Palace.SEXTA && piece.getBoundingBox().equals(ground)
                         && start.getBoundingBox().equals(ground) && start.getChunkPos().equals(LasNoches.HOME)
                         && Stream.of(ground.minX(), ground.maxX(), ground.minZ(), ground.maxZ())
                         .allMatch(edge -> Math.abs(edge >> 4) <= 8),
@@ -373,11 +397,12 @@ public final class SextaPalaceTests {
         CompoundTag child = tag.getList("Children", Tag.TAG_COMPOUND).getCompound(0);
         String id = LasNoches.SEXTA_PALACE.location().toString();
         helper.assertTrue(tag.getString("id").equals(id) && child.getString("id").equals(id)
-                && child.getInt("Plan") == SextaPalacePiece.PLAN, "the palace was saved as " + tag);
+                && child.getString("Palace").equals(HuecoMundoPlan.Palace.SEXTA.id())
+                && child.getInt("Plan") == PalacePiece.PLAN, "the palace was saved as " + tag);
         StructureStart loaded = StructureStart.loadStaticStart(context, tag, hueco.getSeed());
-        helper.assertTrue(loaded != null && loaded.getPieces().get(0) instanceof SextaPalacePiece read
-                        && read.getBoundingBox().equals(ground) && read.plan() == SextaPalacePiece.PLAN,
-                "the saved palace could not be read back by its plan");
+        helper.assertTrue(loaded != null && loaded.getPieces().get(0) instanceof PalacePiece read
+                        && read.palace() == HuecoMundoPlan.Palace.SEXTA && read.getBoundingBox().equals(ground)
+                        && read.plan() == PalacePiece.PLAN, "the saved palace could not be read back by its palace and plan");
 
         // In one tick, under no ticket of the test's own; its end sets the chunk back to the level ground.
         LasNochesHallsTests.Hold.hold(helper, hueco, List.of(), 0, List.of(FAR));
@@ -393,24 +418,28 @@ public final class SextaPalaceTests {
     // ---- P4. The palace in an old world ----
 
     /**
-     * Test P4. In a world made before the palace, its tower's chunk held as an old world loads it: while the shell stands
-     * there alone, neither the halls nor the palace are laid there and the palace's stamp refuses it; once the chunks past
-     * those beside it load, the shell is laid about it, the halls in it, and their nudge lays the palace cell for cell over
-     * theirs and marks the chunk, once only, a broken tile staying broken. A pig in the tower's stone is set down outside
-     * the wall and a resident on the floor where the dais goes is discarded; pigs on the dais's slab and tiles stay.
+     * Test P4. In a world made before the palaces, each one's chunk of {@link #STAMPED} held as an old world loads it:
+     * while the shell stands there alone, neither the halls nor the palace are laid there and the palace's stamp refuses
+     * it; once the chunks past those beside it load, the shell is laid about it, the halls in it, and their nudge lays the
+     * palace cell for cell over theirs and marks the chunk, once only, a broken cell staying broken. Its mark taken away,
+     * as a world explored before it has none, its stamp holds it back while stamp_in_old_worlds is off and lays it again
+     * once it is on. In the Sexta's, a pig in the tower's stone is set down outside the wall and a resident on the floor
+     * where the dais goes is discarded; pigs on the dais's slab and tiles stay.
      */
     @GameTest(template = "empty", batch = "sexta_palace_stamp", timeoutTicks = 900)
     public static void thePalaceIsLaidOnceTheHallsStand(GameTestHelper helper) {
         ServerLevel hueco = LasNochesTests.hueco(helper);
-        BoundingBox ground = HuecoMundoPlan.SEXTA_GROUND;
-        int site = TOWER.x - (ground.minX() >> 4) + (TOWER.z - (ground.minZ() >> 4)) * ((ground.maxX() >> 4)
-                - (ground.minX() >> 4) + 1);
-        helper.assertTrue(LasNoches.SEXTA_STAMP.covered(site).equals(List.of(TOWER))
-                        && LasNoches.SEXTA_STAMP.startChunk(site).equals(LasNoches.HOME),
-                "the palace's site " + site + " is not " + TOWER);
-        // Radius 1: the 8 beside are full and those past them not, so the shell's stamp lays the tower's chunk alone.
-        LasNochesHallsTests.Hold hold = LasNochesHallsTests.Hold.hold(helper, hueco, List.of(TOWER), 1,
-                ChunkPos.rangeClosed(TOWER, 1).toList());
+        helper.assertTrue(HuecoMundoPlan.Palace.ALL.stream().map(LasNoches::stamp).distinct().count()
+                == HuecoMundoPlan.Palace.ALL.size(), "the palaces' stamps are not one for each palace");
+        for (Stamped each : STAMPED) {
+            helper.assertTrue(LasNoches.stamp(each.palace()).covered(each.site()).equals(List.of(each.chunk()))
+                            && LasNoches.stamp(each.palace()).startChunk(each.site()).equals(LasNoches.HOME),
+                    each.palace().id() + "'s site " + each.site() + " is not " + each.chunk());
+        }
+        List<ChunkPos> held = STAMPED.stream().map(Stamped::chunk).toList();
+        // Radius 1: the 8 beside are full and those past them not, so the shell's stamp lays each held chunk alone.
+        LasNochesHallsTests.Hold hold = LasNochesHallsTests.Hold.hold(helper, hueco, held, 1,
+                held.stream().flatMap(chunk -> ChunkPos.rangeClosed(chunk, 1)).distinct().toList());
         Vec3 slab = new Vec3(-25.5, 96.5, 17.5), tiles = new Vec3(-28.5, 97.0, 20.5),
                 floor = new Vec3(-26.5, HuecoMundoPlan.LEVEL_Y, 19.5);
         double over = HuecoMundoPlan.SHELL_BOX.maxY() + 2.0;
@@ -426,14 +455,17 @@ public final class SextaPalaceTests {
         List<LivingEntity> bodies = List.of(buried, stepped, standing, resident);
         helper.startSequence()
                 .thenWaitUntil(() -> GateTests.patiently(helper,
-                        LasNochesHallsTests.marked(hueco, LasNoches.STRUCTURE, TOWER),
-                        "the shell's stamp has not laid " + TOWER))
+                        held.stream().allMatch(chunk -> LasNochesHallsTests.marked(hueco, LasNoches.STRUCTURE, chunk)),
+                        "the shell's stamp has not laid " + held))
                 .thenExecuteAfter(5, () -> {
-                    helper.assertFalse(LasNochesHallsTests.marked(hueco, LasNoches.HALLS, TOWER)
-                                    || LasNochesHallsTests.marked(hueco, LasNoches.SEXTA_PALACE, TOWER),
-                            "the halls or the palace were laid before the shell stood about the tower's chunk");
-                    helper.assertFalse(LasNoches.SEXTA_STAMP.layNow(hueco, TOWER), "the palace was laid before the halls");
-                    LasNochesHallsTests.assertLaid(helper, hueco, TOWER, false);
+                    for (Stamped each : STAMPED) {
+                        helper.assertFalse(LasNochesHallsTests.marked(hueco, LasNoches.HALLS, each.chunk())
+                                        || LasNochesHallsTests.marked(hueco, LasNoches.key(each.palace()), each.chunk()),
+                                "the halls or " + each.palace().id() + " were laid before the shell stood about it");
+                        helper.assertFalse(LasNoches.stamp(each.palace()).layNow(hueco, each.chunk()),
+                                each.palace().id() + " was laid before the halls");
+                        LasNochesHallsTests.assertLaid(helper, hueco, each.chunk(), false);
+                    }
                     // Joining above the shell's box and moved in, so only a lay frees them.
                     hold.add(buried).moveTo(-21.5, 100.0, 20.5, 0.0F, 0.0F);
                     hold.add(stepped).moveTo(slab.x, slab.y, slab.z, 0.0F, 0.0F);
@@ -442,17 +474,16 @@ public final class SextaPalaceTests {
                 })
                 .thenWaitUntil(() -> GateTests.patiently(helper, hueco.getEntitiesOfClass(LivingEntity.class,
                         AABB.of(column(hueco, TOWER))).containsAll(bodies), "the palace's lay could not find its bodies"))
-                .thenExecute(() -> hold.widen(TOWER, 2))
-                .thenWaitUntil(() -> GateTests.patiently(helper,
-                        LasNoches.sextaStands(hueco, hueco.getChunk(TOWER.x, TOWER.z)),
-                        "the palace's stamp has not laid " + TOWER + " once the halls stood there"))
+                .thenExecute(() -> held.forEach(chunk -> hold.widen(chunk, 2)))
+                .thenWaitUntil(() -> GateTests.patiently(helper, STAMPED.stream().allMatch(each -> stands(hueco, each)),
+                        "a palace's stamp has not laid its chunk once the halls stood there"))
                 .thenExecute(() -> {
-                    helper.assertTrue(LasNochesHallsTests.marked(hueco, LasNoches.HALLS, TOWER),
-                            "the palace was laid where the halls do not stand");
-                    Map<HuecoMundoPlan.Hall, Integer> tally = assertPalaceLaid(helper, hueco, TOWER);
-                    helper.assertTrue(tally.equals(Map.of(HuecoMundoPlan.Hall.STONE, 986, HuecoMundoPlan.Hall.TILES, 357,
-                                    HuecoMundoPlan.Hall.TRIM, 94, HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29)),
-                            "the tower's chunk holds " + tally + " of the palace");
+                    for (Stamped each : STAMPED) {
+                        helper.assertTrue(LasNochesHallsTests.marked(hueco, LasNoches.HALLS, each.chunk()),
+                                each.palace().id() + " was laid where the halls do not stand");
+                        Map<HuecoMundoPlan.Hall, Integer> tally = assertPalaceLaid(helper, hueco, each.chunk());
+                        helper.assertTrue(tally.equals(each.tally()), each.chunk() + " holds " + tally + " of the palaces");
+                    }
                     // By shape: in the tower's stone a pig is buried; on the slab's top half and on the tiles, not.
                     LasNochesTests.onSandOutside(helper, hueco, buried, buried.position(), new Vec3(-98.5, 96.0, 93.5),
                             "the pig in the tower's stone");
@@ -462,15 +493,119 @@ public final class SextaPalaceTests {
                     helper.assertTrue(resident.getRemovalReason() == Entity.RemovalReason.DISCARDED
                                     && resident.position().distanceTo(floor) < SAME,
                             "the resident under the dais was not discarded where it stood, but is at " + resident.position());
-                    // Never laid twice: a broken tile stays broken and the chunk keeps its reference.
-                    BlockPos tile = new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20);
-                    hueco.setBlock(tile, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    helper.assertFalse(LasNoches.SEXTA_STAMP.ensureBuilt(hueco, site),
-                            "the palace's stamp laid the tower's chunk again");
-                    helper.assertTrue(hueco.getBlockState(tile).isAir()
-                                    && LasNoches.sextaStands(hueco, hueco.getChunk(TOWER.x, TOWER.z)),
-                            "the palace's stamp set back a tile of a chunk it had laid, or took its reference");
+                    STAMPED.forEach(each -> layAgain(helper, hueco, each));
                 })
                 .thenSucceed();
+    }
+
+    /** Whether this line's palace stands in its chunk, by its reference to the palace's structure. */
+    private static boolean stands(ServerLevel hueco, Stamped each) {
+        return LasNoches.stands(each.palace(), hueco, hueco.getChunk(each.chunk().x, each.chunk().z));
+    }
+
+    /**
+     * P4's end for one line: never laid twice, a broken cell staying broken and the chunk keeping its reference; then with
+     * its reference taken away, held back while stamp_in_old_worlds is off, the cell still broken, and laid again once on.
+     */
+    private static void layAgain(GameTestHelper helper, ServerLevel hueco, Stamped each) {
+        var stamp = LasNoches.stamp(each.palace());
+        BlockPos cell = each.broken();
+        int site = each.site();
+        String name = each.palace().id() + "'s stamp";
+        hueco.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        helper.assertFalse(stamp.ensureBuilt(hueco, site), name + " laid " + each.chunk() + " again");
+        helper.assertTrue(hueco.getBlockState(cell).isAir() && stands(hueco, each),
+                name + " set back a cell of a chunk it had laid, or took its reference");
+        var chunk = hueco.getChunk(each.chunk().x, each.chunk().z);
+        Map<Structure, LongSet> others = new HashMap<>(chunk.getAllReferences());
+        others.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.key(each.palace())));
+        chunk.setAllReferences(others);
+        var key = BleachConfig.ESPADA_STAMP_IN_OLD_WORLDS;
+        boolean[] laid = new boolean[2];
+        KidoTests.withConfig(key, false, () -> laid[0] = stamp.ensureBuilt(hueco, site));
+        helper.assertTrue(!laid[0] && hueco.getBlockState(cell).isAir() && !stands(hueco, each),
+                name + " laid " + each.chunk() + " with stamp_in_old_worlds off");
+        KidoTests.withConfig(key, true, () -> laid[1] = stamp.ensureBuilt(hueco, site));
+        helper.assertTrue(laid[1] && stands(hueco, each) && hueco.getBlockState(cell)
+                        == LasNochesHallsPiece.state(HuecoMundoPlan.Palace.laidAt(cell.getX(), cell.getY(), cell.getZ())),
+                name + " did not lay " + each.chunk() + " again once stamp_in_old_worlds was on");
+    }
+
+    // ---- P5. A palace's piece in an old world ----
+
+    /**
+     * Test P5. A palace's piece saved while the Sexta's stood alone names no palace: saved now, its palace taken out, as
+     * 8p's was, it reads back as the Sexta's over his ground at 8p's plan, 1, alone and in its start; with no plan, at this
+     * one's, and with a later plan, at that. One naming a palace the table lacks is dropped from its start, then not valid.
+     */
+    @GameTest(template = "empty")
+    public static void anOldPieceIsTheSextas(GameTestHelper helper) {
+        ServerLevel hueco = LasNochesTests.hueco(helper);
+        StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(hueco);
+        Structure palace = hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.SEXTA_PALACE);
+        CompoundTag start = LasNochesTests.generate(hueco, palace, LasNoches.HOME, palace.biomes()::contains)
+                .createTag(context, LasNoches.HOME);
+        ListTag children = start.getList("Children", Tag.TAG_COMPOUND);
+        CompoundTag old = children.getCompound(0);
+        old.remove("Palace");
+        CompoundTag planless = old.copy(), later = old.copy();
+        planless.remove("Plan");
+        later.putInt("Plan", PalacePiece.PLAN + 1);
+        var read = ModWorldgen.PALACE_PIECE.get().load(context, old);
+        var unplanned = ModWorldgen.PALACE_PIECE.get().load(context, planless);
+        helper.assertTrue(read instanceof PalacePiece piece && piece.palace() == HuecoMundoPlan.Palace.SEXTA
+                        && piece.getBoundingBox().equals(HuecoMundoPlan.SEXTA_GROUND) && piece.plan() == 1
+                        && unplanned instanceof PalacePiece bare && bare.palace() == HuecoMundoPlan.Palace.SEXTA
+                        && bare.plan() == PalacePiece.PLAN
+                        && ModWorldgen.PALACE_PIECE.get().load(context, later) instanceof PalacePiece next
+                        && next.plan() == PalacePiece.PLAN + 1,
+                "8p's piece read back as " + read + ", with no plan as " + unplanned + ", or a later plan not as its own");
+        StructureStart loaded = StructureStart.loadStaticStart(context, start, hueco.getSeed());
+        helper.assertTrue(loaded != null && loaded.isValid() && loaded.getStructure() instanceof PalaceStructure laid
+                        && laid.palace() == HuecoMundoPlan.Palace.SEXTA && loaded.getPieces().size() == 1
+                        && loaded.getPieces().get(0) instanceof PalacePiece piece
+                        && piece.palace() == HuecoMundoPlan.Palace.SEXTA,
+                "8p's start read back as " + (loaded == null ? null : loaded.getPieces()));
+        CompoundTag unknown = old.copy();
+        unknown.putString("Palace", "no_such_palace");
+        children.set(0, unknown);
+        StructureStart dropped = StructureStart.loadStaticStart(context, start, hueco.getSeed());
+        helper.assertTrue(dropped != null && !dropped.isValid() && dropped.getPieces().isEmpty(),
+                "a start whose piece names a palace the table lacks read back as " + (dropped == null ? null
+                        : dropped.getPieces()));
+        helper.succeed();
+    }
+
+    // ---- P6. Old worlds, by leave ----
+
+    /**
+     * Test P6. A palace's stamp may lay a chunk only where the halls stand, and only while [bosses.espada]
+     * stamp_in_old_worlds is on, as it is by default, asked afresh each time: off, it may lay none, though the halls stand.
+     */
+    @GameTest(template = "empty")
+    public static void palacesAreLaidInOldWorldsByLeave(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
+        Structure halls = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.HALLS);
+        var key = BleachConfig.ESPADA_STAMP_IN_OLD_WORLDS;
+        helper.assertTrue(halls != null && !LasNoches.hallsStand(level, chunk) && key.getDefault()
+                        && key.getPath().equals(List.of("bosses", "espada", "stamp_in_old_worlds")),
+                "the halls stand in the test's own chunk, or [bosses.espada] stamp_in_old_worlds is not on by default");
+        boolean[] laid = new boolean[3];
+        KidoTests.withConfig(key, true, () -> laid[0] = LasNoches.mayLay(level, List.of(chunk)));
+        // The halls' reference in the test's own chunk for this tick alone, then its references as they were, copied whole.
+        Map<Structure, LongSet> before = new HashMap<>();
+        chunk.getAllReferences().forEach((structure, starts) -> before.put(structure, new LongOpenHashSet(starts)));
+        chunk.addReferenceForStructure(halls, LasNoches.HOME.toLong());
+        try {
+            KidoTests.withConfig(key, true, () -> laid[1] = LasNoches.mayLay(level, List.of(chunk)));
+            KidoTests.withConfig(key, false, () -> laid[2] = LasNoches.mayLay(level, List.of(chunk)));
+        } finally {
+            chunk.setAllReferences(before);
+        }
+        helper.assertTrue(!laid[0] && laid[1] && !laid[2] && !LasNoches.hallsStand(level, chunk),
+                "a palace's stamp may lay a chunk without the halls: " + laid[0] + "; with them, the key on: " + laid[1]
+                        + "; the key off: " + laid[2]);
+        helper.succeed();
     }
 }

@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.gen.LasNochesPiece;
 import io.github.masteryoga1.bleach.world.gen.LasNochesStructure;
+import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -627,8 +629,11 @@ public final class LasNochesTests {
                 .filter(each -> each.getValue().structures().stream()
                         .anyMatch(entry -> standing.contains(entry.structure().getRegisteredName())))
                 .map(each -> each.getKey().location().toString()).sorted().toList();
-        List<String> only = List.of(LasNoches.STRUCTURE.location().toString(), LasNoches.HALLS.location().toString(),
-                LasNoches.SEXTA_PALACE.location().toString());
+        List<String> only = Stream.concat(Stream.of(LasNoches.STRUCTURE, LasNoches.HALLS),
+                HuecoMundoPlan.Palace.ALL.stream().map(LasNoches::key)).map(key -> key.location().toString())
+                .sorted().toList();
+        HuecoMundoPlan.Palace.ALL.forEach(palace -> helper.assertTrue(structures.get(LasNoches.key(palace))
+                instanceof PalaceStructure laid && laid.palace() == palace, palace.id() + "'s structure does not name it"));
         helper.assertTrue(standing.equals(only) && sets.equals(only),
                 "the structures that may stand in Hueco Mundo are " + standing + ", placed by " + sets);
         helper.succeed();

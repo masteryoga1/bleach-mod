@@ -1,5 +1,6 @@
 {
   "type": "bleach:sexta_palace",
+  "palace": "sexta_palace",
   "biomes": "#bleach:has_structure/sexta_palace",
   "spawn_overrides": {},
   "step": "underground_ores",

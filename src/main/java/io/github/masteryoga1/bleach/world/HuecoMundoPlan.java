@@ -148,6 +148,24 @@ public final class HuecoMundoPlan {
         public Hall at(int x, int y, int z) {
             return ground.isInside(x, y, z) ? lays.at(x, y, z) : null;
         }
+
+        /** The palace of this id, or null if the table holds none. */
+        @Nullable
+        public static Palace byId(String id) {
+            return ALL.stream().filter(palace -> palace.id.equals(id)).findFirst().orElse(null);
+        }
+
+        /** What the first palace of the table to lay this cell lays there, or null where none does. */
+        @Nullable
+        public static Hall laidAt(int x, int y, int z) {
+            for (Palace palace : ALL) {
+                Hall kind = palace.at(x, y, z);
+                if (kind != null) {
+                    return kind;
+                }
+            }
+            return null;
+        }
     }
 
     /** What a palace lays in a cell of its ground, of the halls' kinds, or null for what stands there. */

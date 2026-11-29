@@ -603,6 +603,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
+    public static final ModConfigSpec.BooleanValue ESPADA_STAMP_IN_OLD_WORLDS;
 
     public static final ModConfigSpec.BooleanValue NATURAL_ARRANCAR;
     public static final ModConfigSpec.DoubleValue ADJUCHAS_TEAR_CHANCE;
@@ -2815,6 +2816,13 @@ public final class BleachConfig {
                 .comment("Ticks before a named Espada's Gran Rey Cero fires that its aim stays where it locked, so a soul may"
                         + " step out of its way; at most the whole gather.")
                 .defineInRange("gran_rey_cero_aim_lock_ticks", 20, 0, 100);
+        ESPADA_STAMP_IN_OLD_WORLDS = builder
+                .comment("Whether each Espada's palace is laid into a world explored before it, or made with structures off,"
+                        + " a chunk at a time once Las Noches' halls stand in it, over whatever souls built there. Off, such"
+                        + " a world keeps what it has, and an Espada whose palace is not laid there never comes to his post,"
+                        + " though /summon still makes one. On again, a chunk held back is laid when a chunk beside it next"
+                        + " loads, or when the halls' nudge reaches it.")
+                .define("stamp_in_old_worlds", true);
         builder.pop();
         builder.pop();
 
