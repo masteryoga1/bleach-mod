@@ -595,6 +595,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GRIMMJOW_HEALTH;
     public static final ModConfigSpec.IntValue GRIMMJOW_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_CATCH_CHANCE;
+    public static final ModConfigSpec.IntValue GRIMMJOW_GARRA_SECONDS;
+    public static final ModConfigSpec.DoubleValue GRIMMJOW_GARRA_DAMAGE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2778,6 +2780,15 @@ public final class BleachConfig {
                         + " in front: the blow does nothing and its soul is thrown back. His hand is then not ready for 3"
                         + " seconds, and he never catches a stronger soul's blade, nor once released. 0 turns his catch off.")
                 .defineInRange("grimmjow_catch_chance", 0.25, 0.0, 1.0);
+        GRIMMJOW_GARRA_SECONDS = builder
+                .comment("Seconds from one Garra de la Pantera of Grimmjow's, once released, to the soonest next:"
+                        + " four darts loosed from his forearm blades at a foe 3 to 20 blocks off. His blades grow back"
+                        + " in half this time.")
+                .defineInRange("grimmjow_garra_seconds", 12, 1, 600);
+        GRIMMJOW_GARRA_DAMAGE = builder
+                .comment("The damage each dart of Grimmjow's Garra de la Pantera deals the creature it strikes, more or"
+                        + " less by difficulty against a player (2 is a heart); every dart of a volley lands.")
+                .defineInRange("grimmjow_garra_damage", 4.0, 0.0, 100.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

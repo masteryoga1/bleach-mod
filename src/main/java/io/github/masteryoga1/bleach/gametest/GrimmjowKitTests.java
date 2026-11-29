@@ -67,8 +67,11 @@ public final class GrimmjowKitTests {
 
     // ---- Helpers ----
 
-    /** Turns this body, its head and its gaze to this yaw, level, this tick and the last, as if it had stood so. */
-    private static void face(LivingEntity body, float yaw) {
+    /**
+     * Turns this body, its head and its gaze to this yaw, level, this tick and the last, as if it had stood so. For his
+     * arts' tests too.
+     */
+    static void face(LivingEntity body, float yaw) {
         body.setYRot(yaw);
         body.yRotO = yaw;
         body.setYBodyRot(yaw);
@@ -262,23 +265,24 @@ public final class GrimmjowKitTests {
 
     // ---- C1 and C2. His Gran Rey Cero ----
 
-    /** His two goals at his Cero's priority, in the order they are asked. */
-    private static List<Goal> firstGoals(Grimmjow grimmjow) {
+    /** His goals at his Cero's priority, in the order they are asked. For his arts' tests too. */
+    static List<Goal> firstGoals(Grimmjow grimmjow) {
         return grimmjow.goalSelector.getAvailableGoals().stream().filter(goal -> goal.getPriority() == 1)
                 .map(WrappedGoal::getGoal).toList();
     }
 
     /**
-     * Test C1. His Gran Rey Cero's goal is asked first of the two at his Cero's priority. Whole it begins none; at three
-     * quarters of his health it begins one at his prey, in Pantera's blue at his free hand, as wide and gathering as
-     * long as the config and an Adjuchas-born soul make it, its spec the one he would gather now, dealing 54 at the
-     * defaults. The blood is paid from his health, as no blow, and the next waits a minute from the start. A watcher is
-     * sent, in his own sounds, the cut and its blood at his hand, a tick in the ring about the orb, and at the shot the
-     * roar at the muzzle. While it gathers he catches no blade; fired, it strikes his prey, he catches again and still
-     * waits. In K1's batch, as the watcher is joined. Kills: the goal missing or after his Cero's, his Cero's wait, beam
-     * or gather in the goal's, the share's clause, another kind, colour, width, gather, muzzle, spec or damage, the
-     * blood unpaid or a blow, no wait or one from the shot, the cut, ring or roar dropped from his path, at another
-     * point or in another category, and the catch while it gathers, or after it.
+     * Test C1. His Gran Rey Cero's goal is asked first of those at his Cero's priority, his Garra de la Pantera's after
+     * his Cero's. Whole it begins none; at three quarters of his health it begins one at his prey, in Pantera's blue at
+     * his free hand, as wide and gathering as long as the config and an Adjuchas-born soul make it, its spec the one he
+     * would gather now, dealing 54 at the defaults. The blood is paid from his health, as no blow, and the next waits a
+     * minute from the start. A watcher is sent, in his own sounds, the cut and its blood at his hand, a tick in the
+     * ring about the orb, and at the shot the roar at the muzzle. While it gathers he catches no blade; fired, it
+     * strikes his prey, he catches again and still waits. In K1's batch, as the watcher is joined. Kills: the goal
+     * missing or after his Cero's, his Garra de la Pantera's missing or before his Cero's, his Cero's wait, beam or
+     * gather in the goal's, the share's clause, another kind, colour, width, gather, muzzle, spec or damage, the blood
+     * unpaid or a blow, no wait or one from the shot, the cut, ring or roar dropped from his path, at another point or
+     * in another category, and the catch while it gathers, or after it.
      */
     @GameTest(template = "field", batch = "grimmjow_catch", timeoutTicks = 100)
     public static void heSpillsHisBloodIntoAGranReyCero(GameTestHelper helper) {
@@ -304,8 +308,9 @@ public final class GrimmjowKitTests {
         grimmjow.setTarget(prey);
         grimmjow.setLastHurtByMob(prey);
         List<Goal> first = firstGoals(grimmjow);
-        helper.assertTrue(first.size() == 2 && first.get(0) instanceof NamedEspada.GranReyCeroGoal
-                        && first.get(1).getClass().equals(NamedEspada.GranReyCeroGoal.class.getSuperclass()),
+        helper.assertTrue(first.size() == 3 && first.get(0) instanceof NamedEspada.GranReyCeroGoal
+                        && first.get(1).getClass().equals(NamedEspada.GranReyCeroGoal.class.getSuperclass())
+                        && first.get(2) instanceof Grimmjow.GarraGoal,
                 "his first goals are " + first.stream().map(goal -> goal.getClass().getSimpleName()).toList());
         Goal goal = first.get(0);
         helper.assertFalse(goal.canUse(), "whole, his goal would begin a Gran Rey Cero");

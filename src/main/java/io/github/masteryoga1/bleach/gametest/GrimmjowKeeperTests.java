@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
@@ -26,6 +27,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
@@ -84,7 +87,9 @@ public final class GrimmjowKeeperTests {
     /**
      * Test K1. In the real palace, held, he is kept at his post only once its four chunks are loaded, laid and ticking,
      * never on Peaceful and never twice: whole, facing north, in the sixth seat, with his kept id. Going with his chunk
-     * or on Peaceful marks nothing; his fall keeps him away 3 days, which a summons skips and a reset ends.
+     * or on Peaceful marks nothing; his fall keeps him away 3 days, which a summons skips and a reset ends. Felled
+     * released, his blades loosed, he comes back after a reset whole and sealed at his post, facing north in the sixth
+     * seat, his blades on and nothing of his release left in him: kills his form, blades, pace or blow carried over.
      */
     @GameTest(template = "empty", batch = "grimmjow_keeper", timeoutTicks = 1800)
     public static void heIsKeptAtHisPost(GameTestHelper helper) {
@@ -203,6 +208,29 @@ public final class GrimmjowKeeperTests {
                     body[0] = KEEPER.keep(hueco);
                     helper.assertTrue(body[0] != null, "after a reset he was not kept again");
                     hold.placed().add(body[0]);
+                    // Released, his darts loosed at the floor below him, where they stop at once, then felled.
+                    Grimmjow pantera = (Grimmjow) body[0];
+                    pantera.release(0);
+                    helper.assertTrue(pantera.garra(pantera.position().subtract(0.0, 1.0, 0.0)) == 4 && pantera.bladesGone()
+                                    && GrimmjowFallTests.fell(pantera, hueco.damageSources().mobAttack(numero)),
+                            "released, he loosed no Garra de la Pantera, or a creature's felling blow did not fell him");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(body[0].isRemoved(), "his second lift never carried him off"))
+                .thenExecute(() -> {
+                    GateTests.run(hueco, "bleach boss grimmjow reset");
+                    body[0] = KEEPER.keep(hueco);
+                    helper.assertTrue(body[0] instanceof Grimmjow, "after his fall released and a reset he was not kept");
+                    hold.placed().add(body[0]);
+                    Grimmjow back = (Grimmjow) body[0];
+                    AttributeModifier pace = back.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(ArrancarLogic.SPEED_ID);
+                    AttributeModifier blow = back.getAttribute(Attributes.ATTACK_DAMAGE).getModifier(ArrancarLogic.DAMAGE_ID);
+                    helper.assertTrue(back.getHealth() == back.getMaxHealth() && !back.isReleased() && !back.isBeaten()
+                                    && !back.bladesGone() && pace == null && blow == null
+                                    && back.position().distanceTo(post) < SAME && back.getYRot() == 180.0F
+                                    && back.getYHeadRot() == 180.0F && back.rank().seat() == 6 && KEEPER.isBody(back),
+                            "after his fall released and a reset he stands at " + back.position() + " facing "
+                                    + back.getYRot() + " with " + back.getHealth() + " health in seat " + back.rank().seat()
+                                    + ", released " + back.isReleased() + ", his pace " + pace + " and blow " + blow);
                 })
                 .thenSucceed();
     }
