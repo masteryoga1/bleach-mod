@@ -132,11 +132,15 @@ abstract class NamedEspadaSupport {
     }
 
     /**
-     * Releases him at once, with no hold, then brings him from just over his floor down onto it with a blow of this
-     * source: his fall. Whether it landed.
+     * Releases him at once, with no hold, until his form stops rising, so a row of two releases (9f6a) is served too,
+     * then brings him from just over his floor down onto it with a blow of this source: his fall. Whether it landed.
      */
     static boolean fell(NamedEspada espada, DamageSource source) {
-        espada.release(0);
+        byte before;
+        do {
+            before = espada.form();
+            espada.release(0);
+        } while (espada.form() > before);
         espada.setHealth(espada.floor() + 1.0F);
         return strike(espada, source, FELLING);
     }

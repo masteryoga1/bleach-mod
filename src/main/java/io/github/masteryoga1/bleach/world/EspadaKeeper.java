@@ -125,6 +125,11 @@ public final class EspadaKeeper implements Boss {
         return ground;
     }
 
+    /** His type, whose class holds his row ({@link NamedEspada.Row}). */
+    public EntityType<? extends NamedEspada> type() {
+        return type.get();
+    }
+
     /** The chunks his ground covers. */
     public List<ChunkPos> chunks() {
         BoundingBox box = ground.box();

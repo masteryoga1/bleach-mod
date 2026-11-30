@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -74,8 +75,20 @@ public final class ArrancarRoster extends SavedData {
     private final Map<UUID, Place> places = new LinkedHashMap<>();
     /** The last Número given in turn; the next is the first free one after it, coming round from 99 to 11. */
     private int lastNumero = ArrancarRank.FIRST_NUMERO - 1;
+    /** The seats no player is dealt, pinned to or left holding untold: the named Espada's, or a test's own. */
+    private final IntPredicate seatHeld;
 
+    /** The server's roster, whose held seats are the named Espada's ({@link NamedEspada#holdsSeat}). */
     public ArrancarRoster() {
+        this(NamedEspada::holdsSeat);
+    }
+
+    /**
+     * A roster whose held seats are these: for the tests, which deal seats about held seats of their own. A seat won
+     * from a named Espada comes to the server's roster through this, by its factory, never by a check beside it.
+     */
+    public ArrancarRoster(IntPredicate seatHeld) {
+        this.seatHeld = Objects.requireNonNull(seatHeld, "seatHeld");
     }
 
     public static SavedData.Factory<ArrancarRoster> factory() {
@@ -91,7 +104,12 @@ public final class ArrancarRoster extends SavedData {
      * clearing any number, seat or pin that is out of range or already taken by a soul read earlier. Never throws.
      */
     public static ArrancarRoster load(CompoundTag tag, HolderLookup.Provider registries) {
-        ArrancarRoster loaded = new ArrancarRoster();
+        return load(tag, registries, NamedEspada::holdsSeat);
+    }
+
+    /** The same, read into a roster whose held seats are these ({@link #ArrancarRoster(IntPredicate)}). */
+    public static ArrancarRoster load(CompoundTag tag, HolderLookup.Provider registries, IntPredicate seatHeld) {
+        ArrancarRoster loaded = new ArrancarRoster(seatHeld);
         loaded.lastNumero = Mth.clamp(tag.getInt(LAST_NUMERO), ArrancarRank.FIRST_NUMERO - 1, ArrancarRank.LAST_NUMERO);
         boolean[] numeros = new boolean[ArrancarRank.LAST_NUMERO + 1];
         boolean[] seats = new boolean[ArrancarRank.SEATS + 1];
@@ -229,14 +247,14 @@ public final class ArrancarRoster extends SavedData {
         boolean[] taken = new boolean[ArrancarRank.SEATS + 1];
         // A named Espada's seat is his alone, whether or not he stands anywhere now.
         for (int seat = 1; seat <= ArrancarRank.SEATS; seat++) {
-            taken[seat] = NamedEspada.holdsSeat(seat);
+            taken[seat] = seatHeld.test(seat);
         }
         boolean changed = false;
         for (Place place : places.values()) {
             place.dealt = 0;
             // Staying away ends a pin, as it ends a seat: the soul must be pinned again on its return. No pin holds a
             // named Espada's seat.
-            if (place.pin > 0 && (absent(place, now) || NamedEspada.holdsSeat(place.pin))) {
+            if (place.pin > 0 && (absent(place, now) || seatHeld.test(place.pin))) {
                 place.pin = 0;
                 changed = true;
             }
@@ -298,7 +316,7 @@ public final class ArrancarRoster extends SavedData {
      */
     public boolean pin(UUID id, int seat) {
         Place place = places.get(id);
-        if (place == null || !isSeat(seat) || NamedEspada.holdsSeat(seat)) {
+        if (place == null || !isSeat(seat) || seatHeld.test(seat)) {
             return false;
         }
         for (Place other : places.values()) {
@@ -390,7 +408,7 @@ public final class ArrancarRoster extends SavedData {
         }
         data.setHollow(data.hollow().withArrancar(record.withRank(after)));
         if (ArrancarLogic.isArrancar(data)) {
-            tell(player, before, after);
+            tell(player, before, after, roster.seatHeld);
         }
         if (after.kind() == ArrancarRank.Kind.ESPADA && player instanceof ServerPlayer serverPlayer) {
             Milestones.grant(serverPlayer, Milestones.ESPADA);
@@ -404,9 +422,9 @@ public final class ArrancarRoster extends SavedData {
      * cannot see its own back); a seat lost in grey; a Número in white; no number in grey. Any other change goes
      * untold. The record is the mark: once it is rewritten, the same change is never told again, after a restart too.
      */
-    private static void tell(Player player, ArrancarRank before, ArrancarRank after) {
+    private static void tell(Player player, ArrancarRank before, ArrancarRank after, IntPredicate seatHeld) {
         Component message;
-        if (before.kind() == ArrancarRank.Kind.ESPADA && NamedEspada.holdsSeat(before.seat())) {
+        if (before.kind() == ArrancarRank.Kind.ESPADA && seatHeld.test(before.seat())) {
             ChatFormatting colour = after.kind() == ArrancarRank.Kind.ESPADA ? ChatFormatting.GOLD : ChatFormatting.GRAY;
             message = Component.translatable("message.bleach.arrancar.rank.named_seat",
                     ArrancarRank.seatName(before.seat()), after.label()).withStyle(colour);

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcEvents;
@@ -17,6 +18,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -28,10 +30,12 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +52,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * removes him; and nothing saves him, and no portal takes him.
  *
  * <p>Every NPC here is set up at once and checked in the tick it was made: each is spawned without free will and made
- * still, but for the one summoned by the real path, and those made only to read saved data never join the world.
+ * still, but for the one summoned by the real path, and those made only to read saved data, or of a row of a test's
+ * own, never join the world.
  * Where a rule passes him by, a plain Número or Privaron Espada beside him shows that the same rule does reach it, so
  * no test passes because a rule reaches no one. Every creature a test spawns, and all it drops, is taken away before it
  * ends, a setting it changes is put back within its tick, and none writes to the Espada ledger or the Arrancar roster.
@@ -410,6 +415,142 @@ public final class NamedEspadaTests {
             helper.assertTrue(grimmjow.isRemoved(), "Peaceful left Grimmjow standing");
         } finally {
             discard(grimmjow);
+        }
+        helper.succeed();
+    }
+
+    // ---- His row ----
+
+    /** Grimmjow's row but for these phases: his releases' shares and his health once released. */
+    private static NamedEspada.Row grimmjowBut(List<Float> releases, float releasedHealth) {
+        NamedEspada.Row his = Grimmjow.ROW;
+        return new NamedEspada.Row(his.seat(), his.origin(), his.maxReiryoku(), his.health(), his.colour(),
+                his.releasedColour(), his.ground(), his.look(), releases, releasedHealth);
+    }
+
+    /** A Grimmjow of a row of two releases, at a half and a quarter, and twice his health once released; not set up. */
+    private static Grimmjow twoReleases(GameTestHelper helper) {
+        return new Grimmjow(ModEntities.GRIMMJOW.get(), helper.getLevel()) {
+            @Override
+            protected NamedEspada.Row row() {
+                // Built on each call: his constructor reads it before any field of this body is set.
+                return grimmjowBut(List.of(0.5F, 0.25F), 2.0F);
+            }
+        };
+    }
+
+    /** This body, never added to the world, at the {@code empty} template's room, set up as a summons sets him up. */
+    private static Grimmjow unadded(GameTestHelper helper, Grimmjow body) {
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        body.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        body.setUp(ArrancarRank.NONE, helper.getLevel().getRandom(), ArrancarNpc.NEVER);
+        return body;
+    }
+
+    /** Whether making this throws an {@link IllegalArgumentException}. */
+    private static boolean throwsIae(Runnable make) {
+        try {
+            make.run();
+            return false;
+        } catch (IllegalArgumentException refused) {
+            return true;
+        }
+    }
+
+    /**
+     * Test P1. A row's phases are his. A body of a row of two releases, at a half and a quarter, and twice his health
+     * once released (his sealed health at most 512, so that twice it is within the most of 1,024) floors at half his
+     * health sealed, where his release is due and not his fall; released, he is whole at twice his sealed health, his
+     * floor a quarter of it, where a second release is due; after it he is whole at the same health, by one modifier on
+     * his base, in his released uniform, his floor a tenth, a third changes nothing, and at that floor he falls. Saved
+     * and loaded, he is sealed at his sealed health with no modifier. Grimmjow's row gives one release at a half and his
+     * health released as sealed, with no modifier, his floor a tenth once released, and the forms are 0, 1 and 2. A row
+     * of no release or three, a share at or under a tenth or at the whole, or a released health of 0 or under, endless
+     * or NaN, throws, and a row keeps a copy of its list; every row's default health released is within 1,024. Kills: a
+     * floor on the fixed shares, a fall at a floor before the last form, a release past the last, the released health
+     * unread, a modifier at a share of 1, of another amount or operation, or saved, the form saved, the heal before it,
+     * the forms' values moved, a rule of the row's dropped or loosened, and the list kept as given. Neither body is ever
+     * in the world, so nothing is left to sweep.
+     */
+    @GameTest(template = "empty")
+    public static void aRowsPhasesAreHis(GameTestHelper helper) {
+        Grimmjow twice = unadded(helper, twoReleases(helper));
+        float sealed = twice.getMaxHealth();
+        helper.assertTrue(sealed <= 512.0F, "his sealed health of " + sealed + " doubled passes the most health, 1,024");
+        DamageSource blow = helper.getLevel().damageSources().generic();
+        HollowPlayerTests.assertClose(helper, twice.floor(), sealed * 0.5F, "his sealed floor");
+        twice.atFloor(blow);
+        helper.assertTrue(!twice.isBeaten() && twice.isImmobile() && twice.form() == NamedEspada.SEALED,
+                "at his sealed floor he fell, or no release was due");
+        twice.release(0);
+        helper.assertTrue(twice.form() == NamedEspada.RELEASED && twice.getHealth() == twice.getMaxHealth()
+                        && twice.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID) != null,
+                "released once, he is in form " + twice.form() + " at " + twice.getHealth() + " of " + twice.getMaxHealth());
+        HollowPlayerTests.assertClose(helper, twice.getMaxHealth(), sealed * 2.0F, "his health released");
+        HollowPlayerTests.assertClose(helper, twice.floor(), sealed * 2.0F * 0.25F, "his floor released once");
+        twice.atFloor(blow);
+        helper.assertTrue(!twice.isBeaten() && twice.isImmobile(),
+                "at his first released floor he fell, or no release was due");
+        twice.release(0);
+        AttributeModifier swell = twice.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID);
+        helper.assertTrue(twice.form() == NamedEspada.SECOND && twice.isReleased()
+                        && twice.getHealth() == twice.getMaxHealth()
+                        && twice.uniform() == Grimmjow.ROW.look().releasedUniform(),
+                "released twice, he is in form " + twice.form() + " at " + twice.getHealth() + " of " + twice.getMaxHealth());
+        helper.assertTrue(swell != null && swell.amount() == 2.0F - 1.0
+                        && swell.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
+                "his health released twice is by " + swell);
+        HollowPlayerTests.assertClose(helper, twice.getMaxHealth(), sealed * 2.0F, "his health released twice");
+        HollowPlayerTests.assertClose(helper, twice.floor(), twice.getMaxHealth() * 0.1F, "his floor released twice");
+        CompoundTag saved = new CompoundTag();
+        twice.addAdditionalSaveData(saved);
+        Grimmjow twin = twoReleases(helper);
+        twin.readAdditionalSaveData(saved);
+        helper.assertTrue(twin.form() == NamedEspada.SEALED && twin.getMaxHealth() == sealed
+                        && twin.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID) == null,
+                "saved released twice and loaded, he is in form " + twin.form() + " at most " + twin.getMaxHealth());
+        twice.setHealth(twice.floor());
+        twice.release(0);
+        helper.assertTrue(twice.form() == NamedEspada.SECOND && twice.getHealth() == twice.floor(),
+                "a third release left him in form " + twice.form() + " at " + twice.getHealth());
+        twice.atFloor(blow);
+        helper.assertTrue(twice.isBeaten(), "at his last floor he did not fall");
+
+        Grimmjow grimmjow = ModEntities.GRIMMJOW.get().create(helper.getLevel());
+        helper.assertTrue(grimmjow != null, "no Grimmjow could be made");
+        unadded(helper, grimmjow).release(0);
+        helper.assertTrue(grimmjow.isReleased() && grimmjow.getMaxHealth() == sealed && grimmjow.getHealth() == sealed
+                        && grimmjow.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID) == null
+                        && grimmjow.floor() == sealed * 0.1F,
+                "Grimmjow released is at " + grimmjow.getHealth() + " of " + grimmjow.getMaxHealth() + ", his floor "
+                        + grimmjow.floor());
+        NamedEspada.Row his = Grimmjow.ROW;
+        helper.assertTrue(his.releases().equals(List.of(NamedEspada.RELEASE_SHARE)) && NamedEspada.RELEASE_SHARE == 0.5F
+                        && his.lastForm() == NamedEspada.RELEASED && his.healthShare(NamedEspada.RELEASED) == 1.0F
+                        && NamedEspada.SEALED == 0 && NamedEspada.RELEASED == 1 && NamedEspada.SECOND == 2,
+                "Grimmjow's row is released at " + his.releases() + ", his health released " + his.releasedHealth());
+
+        helper.assertTrue(throwsIae(() -> grimmjowBut(List.of(), 1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(0.5F, 0.25F, 0.2F), 1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(0.0F), 1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(0.05F), 1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(0.1F), 1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(1.0F), 1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(Float.NaN), 1.0F)),
+                "a row of no release, three, or a share not strictly between a tenth and the whole was made");
+        helper.assertTrue(throwsIae(() -> grimmjowBut(List.of(0.5F), 0.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(0.5F), -1.0F))
+                        && throwsIae(() -> grimmjowBut(List.of(0.5F), Float.NaN))
+                        && throwsIae(() -> grimmjowBut(List.of(0.5F), Float.POSITIVE_INFINITY)),
+                "a row of a released health of 0 or under, NaN or endless was made");
+        List<Float> shares = new ArrayList<>(List.of(0.5F));
+        NamedEspada.Row copied = grimmjowBut(shares, 1.0F);
+        shares.add(0.25F);
+        helper.assertTrue(copied.releases().equals(List.of(0.5F)) && copied.lastForm() == NamedEspada.RELEASED,
+                "a row's releases followed the list it was made from to " + copied.releases());
+        for (NamedEspada.Row row : NamedEspada.rows()) {
+            helper.assertTrue(row.health().getDefault() * row.releasedHealth() <= 1024.0,
+                    "the seat " + row.seat() + "'s default health released passes the most health, 1,024");
         }
         helper.succeed();
     }

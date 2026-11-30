@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -35,6 +37,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,10 +76,10 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * Negación nor a player's Negación holds him. Never saved, he goes with his chunk, and no portal takes him. A rule
  * elsewhere that leaves him out by his class asks {@code instanceof NamedEspada}, so one search finds them all.
  *
- * <p>He is beaten, not slain ({@link BossFloor}), in two halves. Sealed, the blow that leaves him at half his health is
+ * <p>He is beaten, not slain ({@link BossFloor}), in his row's phases. The blow leaving him at a release's share is
  * his release ({@link #release}), his Resurrección: healed in full, he stands untouchable and still for 2 seconds, and
- * his form, synced, is released. Released, the blow that leaves him at a tenth is his fall ({@link #fall}), crediting
- * each soul whose own blow took his health, in either half, since he was last whole while sealed; a Hollow's or a
+ * his form, synced, moves on. In his last, the blow that leaves him at a tenth is his fall ({@link #fall}), crediting
+ * each soul whose own blow took his health, in any phase, since he was last whole while sealed; a Hollow's or a
  * zanpakutō spirit's lands but credits no one, and no mundane creature's touches him, as none touches a spirit. Then
  * no blow lands, he fights no more, and his next tick a Negación lifts him away. Only what passes every floor (a
  * command's kill, the void) kills him, in his release's hold too, crediting no one.
@@ -103,14 +106,19 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * no bystander hears a fight it is not in.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
-    /** The share of his health no blow takes him below once released: the blow that leaves him there is his fall. */
+    /** The share of his health no blow takes him below in his last form: the blow that leaves him there is his fall. */
     public static final float FALL_SHARE = 0.1F;
-    /** The share of his health no blow takes him below while sealed: the blow that leaves him there is his release. */
+    /** The share of his health Grimmjow's one release comes at, as his row gives it: a half ({@link Row#releases}). */
     public static final float RELEASE_SHARE = 0.5F;
     /** How long his release holds him, untouchable and still, in ticks: 2 seconds. */
     public static final int RELEASE_TICKS = 40;
-    /** His forms ({@link #form}): sealed, as every body of his is made, and released. */
-    public static final byte SEALED = 0, RELEASED = 1;
+    /**
+     * His forms ({@link #form}): sealed, as every body of his is made, released, and released a second time, for a row of
+     * two releases; each release moves him on one, to his row's last ({@link Row#lastForm}).
+     */
+    public static final byte SEALED = 0, RELEASED = 1, SECOND = 2;
+    /** His maximum health once released, his row's share of his sealed ({@link Row#releasedHealth}): never saved. */
+    public static final ResourceLocation RELEASED_HEALTH_ID = BleachMod.id("named_espada_released_health");
     /** How far his release's burst pushes back the souls about him, in blocks, and how hard: a caught blade's throw. */
     public static final double RELEASE_REACH = 4.0, RELEASE_PUSH = 0.8;
     /** The share of his health a blow must leave him at, or under, for his taunt: well before his fall. */
@@ -125,10 +133,52 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour sealed and
-     * released, ground and look.
+     * released, ground and look; and his phases, the share of his health each release of his comes at, in order (one or
+     * two: Grimmjow's one, a half), and his maximum health once released, as a share of his sealed (1 but for one who
+     * swells). Each share is of his health in the form before, which each release heals whole, so two need no order. A
+     * second release keeps the first's health and number: one with its own, as Ulquiorra's Segunda Etapa, is a change
+     * to this frame to come. A plain record, with no codec: no part of it is saved or sent, as every side reads it from
+     * his class. A row that breaks these rules throws as his class loads, never in a fight.
      */
     public record Row(int seat, HollowTier origin, float maxReiryoku, ModConfigSpec.DoubleValue health,
-                      BossEvent.BossBarColor colour, BossEvent.BossBarColor releasedColour, EspadaGround ground, Look look) {
+                      BossEvent.BossBarColor colour, BossEvent.BossBarColor releasedColour, EspadaGround ground, Look look,
+                      List<Float> releases, float releasedHealth) {
+        public Row {
+            Objects.requireNonNull(origin, "origin");
+            Objects.requireNonNull(health, "health");
+            Objects.requireNonNull(colour, "colour");
+            Objects.requireNonNull(releasedColour, "releasedColour");
+            Objects.requireNonNull(ground, "ground");
+            Objects.requireNonNull(look, "look");
+            releases = List.copyOf(Objects.requireNonNull(releases, "releases"));
+            if (releases.isEmpty() || releases.size() > SECOND) {
+                throw new IllegalArgumentException("a named Espada has one release or two, not " + releases.size());
+            }
+            for (float share : releases) {
+                // Strictly over his fall's share and under the whole, written so that NaN fails it too.
+                if (!(share > FALL_SHARE && share < 1.0F)) {
+                    throw new IllegalArgumentException("a release's share of his health is " + share);
+                }
+            }
+            if (!Float.isFinite(releasedHealth) || !(releasedHealth > 0.0F)) {
+                throw new IllegalArgumentException("his health once released is " + releasedHealth + " of his sealed");
+            }
+        }
+
+        /** His last form, which his fall comes in: released, or released a second time for two releases. */
+        public int lastForm() {
+            return releases.size();
+        }
+
+        /** The share of his health his floor is at in this form: his next release's while one is to come, else his fall's. */
+        public float floorShare(int form) {
+            return form < releases.size() ? releases.get(form) : FALL_SHARE;
+        }
+
+        /** His maximum health in this form, as a share of his sealed health. */
+        public float healthShare(int form) {
+            return form == SEALED ? 1.0F : releasedHealth;
+        }
     }
 
     /**
@@ -191,16 +241,16 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * His form, {@link #SEALED} or {@link #RELEASED}. Both sides, as it is synced; never saved, so each body of his
-     * begins sealed.
+     * His form, {@link #SEALED}, {@link #RELEASED} or {@link #SECOND}. Both sides, as it is synced; never saved, so each
+     * body of his begins sealed.
      */
     public byte form() {
         return entityData.get(DATA_FORM);
     }
 
-    /** Whether he is released, in his Resurrección: from the blow that brings him to half his health on. Both sides. */
+    /** Whether he is released, in his Resurrección, once or twice: from his first release on. Both sides. */
     public boolean isReleased() {
-        return form() == RELEASED;
+        return form() >= RELEASED;
     }
 
     /** Whether his arms are drawn raised over his head now, as an art may hold them: never, unless his class says. */
@@ -334,17 +384,18 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * Half his health while sealed, where his release comes, and a tenth once released, where his fall does: no blow but
-     * one past every floor takes him below it ({@link BossFloor}), and one that would cross both stops at the first.
+     * His row's share of his health in his form now ({@link Row#floorShare}): where his next release comes while one is
+     * to, Grimmjow's half sealed, and a tenth in his last form, where his fall does. No blow but one past every floor
+     * takes him below it ({@link BossFloor}), and one that would cross two stops at the first.
      */
     @Override
     public float floor() {
-        return getMaxHealth() * (isReleased() ? FALL_SHARE : RELEASE_SHARE);
+        return getMaxHealth() * row().floorShare(form());
     }
 
     /**
-     * A blow has left him on his floor, its soul among those his fall credits. Sealed, his release is due, to come as
-     * the blow ends ({@link #hurt}), as no floor's hook may heal; released, it is his fall, once.
+     * A blow has left him on his floor, its soul among those his fall credits. Before his last form his next release is
+     * due, to come as the blow ends ({@link #hurt}), as no floor's hook may heal; in it, it is his fall, once.
      */
     @Override
     public void atFloor(DamageSource source) {
@@ -352,7 +403,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             return;
         }
         struckBy(source);
-        if (isReleased()) {
+        if (form() >= row().lastForm()) {
             fall(server);
         } else {
             releaseDue = true;
@@ -370,7 +421,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * A blow that took health is noted by its soul, for his fall. One that cannot land ({@link #isInvulnerableTo}) is
      * refused first, untold. At home a soul's own blow struck from off his ground, or from another world, lands nothing,
      * and the soul is told so; then one he turns aside himself ({@link #catches}) lands nothing either, so it is no blow
-     * for his fall, his Hierro or his dodge. The blow that leaves him at his sealed floor ends in his release. The first
+     * for his fall, his Hierro or his dodge. The blow that leaves him at a release's floor ends in that release. The first
      * blow to leave him at {@link #TAUNT_SHARE} of his health or under, alive, draws his taunt, if anyone in the fight is
      * there to hear it.
      */
@@ -543,11 +594,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     // ---- His release ----
 
     /**
-     * His Resurrección, once, as the blow that brought him to half his health ends, or at once for the tests. A Cero or
+     * His next Resurrección, as the blow that brought him to its floor ends, or at once for the tests. A Cero or
      * Gran Rey Cero gathering fizzles, the blood for the second spilt and his minute kept, and each goal of his that runs
-     * stops, to begin afresh once the hold is over; his target he keeps. He is released and healed in full, his taunt
+     * stops, to begin afresh once the hold is over; his target he keeps. He moves on a form, healed in full, his taunt
      * may come again, and for these ticks no blow lands on him and he stands still; his strikers stay, so his fall
-     * credits the souls of both halves. His soul is released, so the player arts' rules give his Hierro, Sonído and Bala
+     * credits the souls of every phase. His soul is released, so the player arts' rules give his Hierro, Sonído and Bala
      * their released numbers, and his pace and blow rise as an Arrancar player's of his origin do, by modifiers never
      * saved; his bar takes its released name and colour; he calls his release to the souls in the fight; and its burst,
      * a soul's own, throws back the souls about him who see spirits and play by survival's rules. Server side; public for
@@ -555,7 +606,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      */
     public void release(int untouchableTicks) {
         releaseDue = false;
-        if (isReleased() || beaten || !(level() instanceof ServerLevel server)) {
+        if (form() >= row().lastForm() || beaten || !(level() instanceof ServerLevel server)) {
             return;
         }
         CeroBeam gathering = chargingBeam();
@@ -563,7 +614,14 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             gathering.cancel();
         }
         goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).toList().forEach(WrappedGoal::stop);
-        entityData.set(DATA_FORM, RELEASED);
+        byte form = (byte) (form() + 1);
+        entityData.set(DATA_FORM, form);
+        AttributeInstance whole = getAttribute(Attributes.MAX_HEALTH);
+        float share = row().healthShare(form);
+        if (whole != null && share != 1.0F) {
+            whole.addOrUpdateTransientModifier(new AttributeModifier(RELEASED_HEALTH_ID, share - 1.0,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
         setHealth(getMaxHealth());
         taunted = false;
         untouchableUntil = server.getGameTime() + untouchableTicks;
