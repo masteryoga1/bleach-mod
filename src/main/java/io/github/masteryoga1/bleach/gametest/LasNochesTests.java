@@ -630,9 +630,9 @@ public final class LasNochesTests {
                         .anyMatch(entry -> standing.contains(entry.structure().getRegisteredName())))
                 .map(each -> each.getKey().location().toString()).sorted().toList();
         List<String> only = Stream.concat(Stream.of(LasNoches.STRUCTURE, LasNoches.HALLS),
-                HuecoMundoPlan.Palace.ALL.stream().map(LasNoches::key)).map(key -> key.location().toString())
+                HuecoMundoPlan.Palace.LAID.stream().map(LasNoches::key)).map(key -> key.location().toString())
                 .sorted().toList();
-        HuecoMundoPlan.Palace.ALL.forEach(palace -> helper.assertTrue(structures.get(LasNoches.key(palace))
+        HuecoMundoPlan.Palace.LAID.forEach(palace -> helper.assertTrue(structures.get(LasNoches.key(palace))
                 instanceof PalaceStructure laid && laid.palace() == palace, palace.id() + "'s structure does not name it"));
         helper.assertTrue(standing.equals(only) && sets.equals(only),
                 "the structures that may stand in Hueco Mundo are " + standing + ", placed by " + sets);

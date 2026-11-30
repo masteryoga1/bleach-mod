@@ -55,11 +55,12 @@ public final class BossLedger extends SavedData {
     private static final Map<String, Boss> TABLE = new LinkedHashMap<>();
 
     static {
-        // One line per boss. A boss's own class holds its Boss; it must not read this table while it is made.
+        // One line per boss, and the kept Espada by their keepers' list. A boss's own class holds its Boss; it must not
+        // read this table while it is made.
         add(ShriekerComing.BOSS);
         add(GrandFisherComing.BOSS);
         add(RunugangaComing.BOSS);
-        add(EspadaKeeper.GRIMMJOW);
+        EspadaKeeper.all().forEach(BossLedger::add);
     }
 
     // In the order the bosses were first noted, which is the order they are saved in.

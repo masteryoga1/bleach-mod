@@ -60,12 +60,12 @@ public final class LasNoches {
     public static final SiteStamp HALLS_STAMP = SiteStamp.chunkwise(BleachWorlds.HUECO_MUNDO, HALLS,
             "Las Noches' halls in Hueco Mundo", HOME, HuecoMundoPlan.HALLS_BOX, LasNoches::hallsPlaced,
             LasNoches::shellAround);
-    /** Each palace's structure, by the palace's id, which names it. */
-    private static final Map<String, ResourceKey<Structure>> KEYS = HuecoMundoPlan.Palace.ALL.stream().collect(
+    /** Each laid palace's structure, by the palace's id, which names it; a bare palace has none. */
+    private static final Map<String, ResourceKey<Structure>> KEYS = HuecoMundoPlan.Palace.LAID.stream().collect(
             Collectors.toUnmodifiableMap(HuecoMundoPlan.Palace::id,
                     palace -> ResourceKey.create(Registries.STRUCTURE, BleachMod.id(palace.id()))));
-    /** Each palace's stamp, in the table's order: each lays every chunk of its palace alone, once the halls stand in it. */
-    private static final List<SiteStamp> PALACE_STAMPS = HuecoMundoPlan.Palace.ALL.stream()
+    /** Each laid palace's stamp, in the table's order: each lays every chunk of it alone, once the halls stand in it. */
+    private static final List<SiteStamp> PALACE_STAMPS = HuecoMundoPlan.Palace.LAID.stream()
             .map(palace -> SiteStamp.chunkwise(BleachWorlds.HUECO_MUNDO, key(palace), palace.name() + " in Las Noches",
                     HOME, palace.ground(), LasNoches::palacePlaced, LasNoches::mayLay))
             .toList();
@@ -189,21 +189,30 @@ public final class LasNoches {
         return halls != null && chunk.getReferencesForStructure(halls).contains(HOME.toLong());
     }
 
-    /** Whether this palace stands in this chunk, by its reference to it; never where its structure is missing. */
+    /**
+     * Whether this palace stands in this chunk: by its reference to it, never where its structure is missing; a bare
+     * one, which lays nothing, wherever the halls stand.
+     */
     public static boolean stands(HuecoMundoPlan.Palace row, ServerLevel level, ChunkAccess chunk) {
+        if (row.bare()) {
+            return hallsStand(level, chunk);
+        }
         Structure palace = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(key(row));
         return palace != null && chunk.getReferencesForStructure(palace).contains(HOME.toLong());
     }
 
-    /** This palace's structure, named by its id ({@link #SEXTA_PALACE} for the Sexta's), or null for one the table lacks. */
+    /**
+     * This palace's structure, named by its id ({@link #SEXTA_PALACE} for the Sexta's), or null for a bare one or one the
+     * table lacks.
+     */
     @Nullable
     public static ResourceKey<Structure> key(HuecoMundoPlan.Palace palace) {
         return KEYS.get(palace.id());
     }
 
-    /** This palace's stamp, found by its id; one the table lacks has none. */
+    /** This palace's stamp, found by its id; a bare one, or one the table lacks, has none. */
     public static SiteStamp stamp(HuecoMundoPlan.Palace palace) {
-        int row = HuecoMundoPlan.Palace.ALL.stream().map(HuecoMundoPlan.Palace::id).toList().indexOf(palace.id());
+        int row = HuecoMundoPlan.Palace.LAID.stream().map(HuecoMundoPlan.Palace::id).toList().indexOf(palace.id());
         if (row < 0) {
             throw new IllegalArgumentException("No stamp for " + palace.id());
         }

@@ -1,7 +1,11 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import java.util.ArrayList;
@@ -12,6 +16,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
@@ -21,8 +26,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The Espada's grounds in Las Noches, by HuecoMundoPlan's own formulas: each palace of the table, and each ground of the
  * round not yet built, a line here until its part lays it, lies in its region, clear of the court, the corridors, the
- * meeting hall, the wake spots, the residents' chunk and every other ground; and each has an arena 20 or more across, with
- * room over its post and its farthest open column for its Espada's tallest form and 4 more.
+ * meeting hall, the wake spots, the residents' chunk and every other ground; each has an arena 20 or more across, with
+ * room over its post and its farthest open column for its Espada's tallest form and 4 more; and each kept Espada's
+ * ground is his palace's.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -134,6 +140,12 @@ public final class PalaceTableTests {
         return arena(line).stream().filter(cell -> open(cell.getX(), cell.getY(), cell.getZ()))
                 .max(Comparator.comparingDouble(cell -> HuecoMundoPlan.radius(cell.getX(), cell.getZ())))
                 .orElse(BlockPos.containing(line.post()));
+    }
+
+    /** A ground of this line's box and region, its palace bare, at its post. */
+    private static EspadaGround ground(Ground line) {
+        return new EspadaGround(new HuecoMundoPlan.Palace(line.id(), line.id(), line.box(), line.region(), null),
+                line.post(), 0.0F);
     }
 
     /** How many cells stand open over this cell of a ground, from it up to its roof, the lining or the world's top. */
@@ -283,6 +295,101 @@ public final class PalaceTableTests {
         int yammyFar = yammy == null ? -1 : room(yammy, farthest(yammy));
         helper.assertTrue(yammyPost == 37 && yammyFar == 22, "Yammy's rooms leave " + yammyPost + " open over his post and "
                 + yammyFar + " over his farthest cell, not 37 and 22");
+        helper.succeed();
+    }
+
+    // ---- G3. Each ground its palace's ----
+
+    /** The bound a ground's circle should reach, worked out here: its box's farthest corner from its post, up, and 2. */
+    private static int farthestCorner(EspadaGround ground) {
+        BoundingBox box = ground.box();
+        double far = 0.0;
+        for (int x : new int[] {box.minX(), box.maxX() + 1}) {
+            for (int z : new int[] {box.minZ(), box.maxZ() + 1}) {
+                far = Math.max(far, Math.hypot(x - ground.post().x, z - ground.post().z));
+            }
+        }
+        return (int) Math.ceil(far) + 2;
+    }
+
+    /**
+     * Test G3. Every kept Espada's ground, as the keepers list them, is his palace's ground and region, his palace a row
+     * of the table and, unless bare, a laid one, and it is his row's; the ledger lists the three other bosses, then the
+     * keepers in their order, each by his id; his post is on his ground in Hueco Mundo alone and on some Espada's ground,
+     * the column just west of his box not on his. A ground holds a cell only in its box's columns, from its floor up and
+     * in its region: over the Sexta's columns and the ring 1 past them, his holds every cell the dome encloses in his
+     * columns and no other, so not y 95 under his post but y 96; the laboratory's line holds a cell of the crust under
+     * his dais that his does not, and his the cell over it that the laboratory's does not; and the crown's line, on the
+     * dome, holds its floor and its post but not the cavern under them, which its region holds. Each ground's bound is
+     * its box's farthest corner from its post's exact point, rounded up, and 2 more, worked out here: the Sexta's 24, the
+     * laboratory's 19, the crown's 61, and 28 for the Sexta's palace with a post at (-19.5, 97, 34.5), near its box's
+     * south-east corner. No wake spot is on any ground. Kills: the floor, the region or any side of the columns dropped
+     * from holds, a top given it, the dimension unasked; a bound from the near or the far side alone, the post's block or
+     * without its 2; a keeper or a row out of the other's list, the table or the ledger, and the ledger's order changed.
+     */
+    @GameTest(template = "empty")
+    public static void everyGroundIsItsPalaces(GameTestHelper helper) {
+        ServerLevel hueco = LasNochesTests.hueco(helper), here = helper.getLevel();
+        List<EspadaKeeper> keepers = EspadaKeeper.all();
+        helper.assertTrue(!keepers.isEmpty() && NamedEspada.rows().stream().allMatch(row -> keepers.stream()
+                        .filter(keeper -> keeper.ground() == row.ground()).count() == 1)
+                        && keepers.stream().allMatch(keeper -> NamedEspada.rows().stream()
+                        .anyMatch(row -> row.ground() == keeper.ground())),
+                "the keepers' grounds are not the rows', one each");
+        List<String> listed = BossLedger.bosses().stream().map(boss -> boss.id()).toList();
+        List<String> order = Stream.concat(Stream.of("shrieker", "grand_fisher", "runuganga"),
+                keepers.stream().map(EspadaKeeper::id)).toList();
+        helper.assertTrue(listed.equals(order), "the ledger lists " + listed + ", not " + order);
+        for (EspadaKeeper keeper : keepers) {
+            EspadaGround ground = keeper.ground();
+            HuecoMundoPlan.Palace palace = ground.palace();
+            helper.assertTrue(HuecoMundoPlan.Palace.ALL.contains(palace), keeper.id() + "'s palace is no row of the table");
+            helper.assertTrue(palace.bare() || HuecoMundoPlan.Palace.LAID.contains(palace),
+                    keeper.id() + "'s palace lays cells but is not among the laid palaces");
+            BoundingBox box = ground.box();
+            BlockPos post = BlockPos.containing(ground.post());
+            helper.assertTrue(box == palace.ground() && ground.region() == palace.region()
+                            && BossLedger.boss(keeper.id()) == keeper,
+                    keeper.id() + "'s ground is not his palace's, or the ledger lists another under his id");
+            helper.assertTrue(ground.holds(hueco, post) && !ground.holds(here, post) && EspadaGround.onAny(hueco, post)
+                            && !ground.holds(hueco, new BlockPos(box.minX() - 1, post.getY(), post.getZ())),
+                    keeper.id() + "'s post is not on his ground in Hueco Mundo alone, or the column west of his box is");
+            helper.assertTrue(ground.bound() == farthestCorner(ground),
+                    keeper.id() + "'s bound is " + ground.bound() + ", not his farthest corner's " + farthestCorner(ground));
+        }
+        EspadaGround sexta = EspadaGround.SEXTA;
+        BoundingBox dais = sexta.box();
+        BlockPos stray = BlockPos.betweenClosedStream(dais.minX() - 1, HuecoMundoPlan.MIN_Y, dais.minZ() - 1,
+                        dais.maxX() + 1, HuecoMundoPlan.HEIGHT - 1, dais.maxZ() + 1)
+                .filter(cell -> sexta.holds(hueco, cell) != (cell.getX() >= dais.minX() && cell.getX() <= dais.maxX()
+                        && cell.getZ() >= dais.minZ() && cell.getZ() <= dais.maxZ()
+                        && HuecoMundoPlan.enclosed(cell.getX(), cell.getY(), cell.getZ())))
+                .map(BlockPos::immutable).findFirst().orElse(null);
+        BlockPos stand = BlockPos.containing(sexta.post());
+        helper.assertTrue(stray == null && !sexta.holds(hueco, stand.atY(95)) && sexta.holds(hueco, stand.atY(96)),
+                "over the Sexta's columns and the ring past them his ground is not what the dome encloses in them, at "
+                        + stray + ", or it holds y 95 under his post or not y 96");
+        Ground lab = line("szayelaporro_laboratory"), top = line("ulquiorra_crown");
+        helper.assertTrue(lab != null && top != null, "the ground table has no laboratory's or crown's line");
+        EspadaGround laboratory = ground(lab), crown = ground(top);
+        EspadaGround far = new EspadaGround(HuecoMundoPlan.Palace.SEXTA, new Vec3(-19.5, 97.0, 34.5), 0.0F);
+        helper.assertTrue(sexta.bound() == 24 && laboratory.bound() == 19 && crown.bound() == 61 && far.bound() == 28
+                        && Stream.of(sexta, laboratory, crown, far).allMatch(each -> each.bound() == farthestCorner(each)),
+                "the Sexta's, the laboratory's, the crown's and the far post's bounds are " + sexta.bound() + ", "
+                        + laboratory.bound() + ", " + crown.bound() + " and " + far.bound() + ", not 24, 19, 61 and 28");
+        BlockPos crust = new BlockPos(-20, 90, 30), over = new BlockPos(-20, 97, 30);
+        helper.assertTrue(laboratory.holds(hueco, crust) && !sexta.holds(hueco, crust) && sexta.holds(hueco, over)
+                        && !laboratory.holds(hueco, over),
+                "the laboratory's ground and the Sexta's over it do not each hold only their own of " + crust.toShortString()
+                        + " and " + over.toShortString());
+        BlockPos cavern = new BlockPos(-30, 28, -30), floor = new BlockPos(-30, 137, -30);
+        helper.assertTrue(HuecoMundoPlan.Region.ON_DOME.holds(cavern.getX(), cavern.getY(), cavern.getZ())
+                        && !crown.holds(hueco, cavern) && crown.holds(hueco, floor)
+                        && crown.holds(hueco, BlockPos.containing(crown.post())) && !crown.holds(here, floor),
+                "the crown's ground holds the cavern under it at " + cavern.toShortString() + ", or not its floor at "
+                        + floor.toShortString() + " or its post, or holds out of Hueco Mundo");
+        helper.assertFalse(LasNoches.WAKE_SPOTS.stream().anyMatch(spot -> EspadaGround.onAny(hueco,
+                BlockPos.containing(spot))), "a wake spot is on an Espada's ground");
         helper.succeed();
     }
 }
