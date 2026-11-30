@@ -6,10 +6,8 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.BossBar;
-import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
-import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -20,7 +18,6 @@ import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
-import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
@@ -32,7 +29,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -48,14 +44,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Tests for Grimmjow's fall: his floor and lift, whom it credits, and what harms and lifts him. Each Grimmjow is still
  * and without free will, and every body, light, tear, item and orb a test leaves goes as it ends, passed or failed.
+ * The helpers every named Espada's tests share are {@link NamedEspadaSupport}'s, and so this class's too.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
-public final class GrimmjowFallTests {
-    /** The strikers' reiryoku: over a third of his 2,000, so the reiatsu difference cuts none of a blow. */
-    static final float STRIKER = 700.0F;
-    /** A blow past anything his Hierro and armour turn, to bring him from just over his floor down onto it. */
-    static final float FELLING = 1000.0F;
+public final class GrimmjowFallTests extends NamedEspadaSupport {
     /**
      * A blow that takes at least 1 health at the defaults, as Hierro turns at most 0.75 of it and armour at most 0.8 of
      * the rest; nothing heals him, since an Arrancar NPC heals only as a pledged Fracción.
@@ -70,60 +63,17 @@ public final class GrimmjowFallTests {
 
     // ---- Helpers, for the ground's and the keeper's tests too ----
 
-    /** Grimmjow, still and without free will in the field, set up as a summons sets him up. */
+    /** Grimmjow, still and without free will in the field, set up as a summons sets him up ({@link #espada}). */
     static Grimmjow grimmjow(GameTestHelper helper, int x, int y, int z) {
-        Grimmjow grimmjow = QuincyTests.still(helper.spawnWithNoFreeWill(ModEntities.GRIMMJOW.get(), x, y, z));
-        grimmjow.setUp(ArrancarRank.NONE, helper.getLevel().getRandom(), ArrancarNpc.NEVER);
-        return grimmjow;
+        return espada(helper, ModEntities.GRIMMJOW.get(), x, y, z);
     }
 
     /**
-     * Grimmjow as {@link #grimmjow} sets him up, but with his goals, which the bodies it makes have none of: still, so
-     * none runs unless a test calls it. For the tests that ask his goals, his Gran Rey Cero's now and later ones too.
+     * Grimmjow as {@link #grimmjow} sets him up, but with his goals ({@link #espadaWithGoals}). For the tests that ask
+     * his goals, his Gran Rey Cero's now and later ones too.
      */
     static Grimmjow grimmjowWithGoals(GameTestHelper helper, int x, int y, int z) {
-        Grimmjow grimmjow = QuincyTests.still(helper.spawn(ModEntities.GRIMMJOW.get(), x, y, z));
-        grimmjow.setUp(ArrancarRank.NONE, helper.getLevel().getRandom(), ArrancarNpc.NEVER);
-        return grimmjow;
-    }
-
-    /** A real player joined in this mode at this spot in the field, a Shinigami of {@link #STRIKER} reiryoku. */
-    static ServerPlayer joined(GameTestHelper helper, GameType mode, double x, double z) {
-        ServerPlayer player = TestPlayers.join(helper, mode, new Vec3(x, 2.0, z));
-        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, STRIKER));
-        return player;
-    }
-
-    /** A blow of this source, past his last blow's immunity. Whether it landed. */
-    static boolean strike(NamedEspada espada, DamageSource source, float amount) {
-        espada.invulnerableTime = 0;
-        return espada.hurt(source, amount);
-    }
-
-    /** A blow of this much from this player, past his last blow's immunity. Whether it landed. */
-    static boolean strike(NamedEspada espada, Player striker, float amount) {
-        return strike(espada, striker.damageSources().playerAttack(striker), amount);
-    }
-
-    /**
-     * Releases him at once, with no hold, then brings him from just over his floor down onto it with a blow of this
-     * source: his fall. Whether it landed.
-     */
-    static boolean fell(NamedEspada espada, DamageSource source) {
-        espada.release(0);
-        espada.setHealth(espada.floor() + 1.0F);
-        return strike(espada, source, FELLING);
-    }
-
-    /** Takes away these bodies and every light, tear, item and orb about the test, high over it too. */
-    static void sweep(GameTestHelper helper, Entity... bodies) {
-        TravelTests.discard(bodies);
-        AABB about = helper.getBounds().inflate(2.0, 24.0, 2.0);
-        ServerLevel level = helper.getLevel();
-        for (Class<? extends Entity> kind : List.of(NegacionLight.class, GargantaRift.class, ItemEntity.class,
-                ExperienceOrb.class)) {
-            level.getEntitiesOfClass(kind, about).forEach(Entity::discard);
-        }
+        return espadaWithGoals(helper, ModEntities.GRIMMJOW.get(), x, y, z);
     }
 
     /** Runs this as its test ends, passed or failed, its time-out included. */
