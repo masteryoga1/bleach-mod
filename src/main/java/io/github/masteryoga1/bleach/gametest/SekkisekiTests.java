@@ -2,10 +2,10 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
-import io.github.masteryoga1.bleach.entity.PanteraDart;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
@@ -154,7 +154,7 @@ public final class SekkisekiTests {
                 new Row("Bala", (h, z) -> cero(h, z, (p, d) -> Bala.spec(d), Bala.KIND)),
                 new Row("Gran Rey Cero", (h, z) -> cero(h, z, GranReyCero::spec, GranReyCero.KIND)),
                 // A dart of Grimmjow's from an Arrancar's hand, as the test's mocks fire every art.
-                new Row("Garra de la Pantera", (h, z) -> PanteraDart.launch(h.getLevel(), arrancar(h, z),
+                new Row("Garra de la Pantera", (h, z) -> Dart.launch(h.getLevel(), Dart.Kind.GARRA, arrancar(h, z),
                         abs(h, 7.5, 2.5, z), EAST, 4.0F))));
         for (ResourceKey<KidoSpell> key : List.of(KidoSpell.SHO, KidoSpell.BYAKURAI, KidoSpell.SHAKKAHO,
                 KidoSpell.SOKATSUI, KidoSpell.RAIKOHO, KidoSpell.TENRAN, KidoSpell.SAI, KidoSpell.HAINAWA, KidoSpell.GEKI,

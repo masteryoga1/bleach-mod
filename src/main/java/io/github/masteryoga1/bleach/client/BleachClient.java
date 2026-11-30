@@ -304,7 +304,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.PLUS.get(), PlusRenderer::new);
         event.registerEntityRenderer(ModEntities.GARGANTA.get(), GargantaRenderer::new);
         event.registerEntityRenderer(ModEntities.GETSUGA_TENSHO.get(), GetsugaTenshoRenderer::new);
-        event.registerEntityRenderer(ModEntities.PANTERA_DART.get(), PanteraDartRenderer::new);
+        event.registerEntityRenderer(ModEntities.DART.get(), DartRenderer::new);
         event.registerEntityRenderer(ModEntities.ZABIMARU_LASH.get(), ZabimaruLashRenderer::new);
         event.registerEntityRenderer(ModEntities.HEILIG_PFEIL.get(), HeiligPfeilRenderer::new);
         // A Seele Schneider is the same size however it was drawn; a Letzt Pfeil is always huge.

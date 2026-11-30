@@ -242,7 +242,7 @@ public final class GrimmjowLookTests {
      * This file's texels by row, as ARGB; it fails unless it is an 8-bit RGBA PNG this wide and high whose data's
      * chunks inflate to rows each filtered by none, as the art script writes every file.
      */
-    private static int[][] texels(GameTestHelper helper, String path, int width, int height) {
+    static int[][] texels(GameTestHelper helper, String path, int width, int height) {
         ByteBuffer png = ByteBuffer.wrap(BankaiFormTests.asset(helper, path));
         helper.assertTrue(png.limit() >= 26 && png.getLong(0) == PNG_SIGNATURE && png.getInt(12) == IHDR
                         && png.getInt(16) == width && png.getInt(20) == height && png.get(24) == 8 && png.get(25) == 6,

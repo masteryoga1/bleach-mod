@@ -351,7 +351,7 @@ public class Grimmjow extends NamedEspada {
             Vec3 from = forearm(arm, 1.0F), aim = at.subtract(from);
             for (int i = 0; i < DARTS_PER_ARM && aim.lengthSqr() > 1.0E-6; i++) {
                 float turn = DART_FAN * ((float) i / (DARTS_PER_ARM - 1) - 0.5F);
-                if (PanteraDart.launch(server, this, from, aim.yRot(turn * Mth.DEG_TO_RAD), damage) != null) {
+                if (Dart.launch(server, Dart.Kind.GARRA, this, from, aim.yRot(turn * Mth.DEG_TO_RAD), damage) != null) {
                     loosed++;
                 }
             }

@@ -1,12 +1,12 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
-import io.github.masteryoga1.bleach.entity.PanteraDart;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
@@ -134,7 +134,7 @@ public final class RegistrationTests {
     public static void hollowsAndPlusesAreRegistered(GameTestHelper helper) {
         for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus",
                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
-                "vasto_lorde", "grimmjow", "pantera_dart")) {
+                "vasto_lorde", "grimmjow", "dart")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
         }
         for (String name : List.of("spider_hollow_spawn_egg", "hexapodus_spawn_egg", "hound_hollow_spawn_egg",
@@ -170,9 +170,9 @@ public final class RegistrationTests {
                 && grimmjow.canSummon(), "bleach:grimmjow is no spirit or Hollow, is saved, or cannot be summoned");
         helper.assertTrue(grimmjow.fireImmune() && !BuiltInRegistries.ITEM.containsKey(BleachMod.id("grimmjow_spawn_egg")),
                 "bleach:grimmjow burns, or hatches from an egg");
-        EntityType<?> dart = ModEntities.PANTERA_DART.get();
+        EntityType<?> dart = ModEntities.DART.get();
         helper.assertTrue(dart.is(SoulLogic.SPIRITS) && !dart.canSerialize() && !dart.canSummon() && dart.fireImmune(),
-                "bleach:pantera_dart is no spirit, is saved or summoned, or burns");
+                "bleach:dart is no spirit, is saved or summoned, or burns");
         EntityType<?> lure = ModEntities.GRAND_FISHER_LURE.get();
         helper.assertTrue(lure.is(SoulLogic.SPIRITS) && !lure.is(BleachTags.HOLLOWS) && !lure.canSerialize()
                 && !lure.canSummon(), "bleach:grand_fisher_lure is no spirit, is a Hollow, or is saved or summoned");
@@ -204,7 +204,7 @@ public final class RegistrationTests {
                         && !burst.get().is(DamageTypeTags.IS_EXPLOSION) && !burst.get().is(BleachTags.PURIFIES),
                 "the leech burst's damage type did not load, keeps to the hurt cooldown, or explodes or purifies");
         Optional<Holder.Reference<DamageType>> garra = helper.getLevel().registryAccess()
-                .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(PanteraDart.DAMAGE_TYPE);
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(Dart.Kind.GARRA.damage());
         // Every dart of a volley lands, through the hurt cooldown the one before it left, and counts as an arrow does.
         helper.assertTrue(garra.isPresent() && garra.get().is(DamageTypeTags.BYPASSES_COOLDOWN)
                         && garra.get().is(DamageTypeTags.IS_PROJECTILE) && !garra.get().is(BleachTags.PURIFIES),

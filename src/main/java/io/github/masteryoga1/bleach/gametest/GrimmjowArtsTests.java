@@ -3,10 +3,10 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
-import io.github.masteryoga1.bleach.entity.PanteraDart;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import java.util.ArrayList;
@@ -52,15 +52,15 @@ public final class GrimmjowArtsTests {
     }
 
     /** The darts flying about the test. */
-    private static List<PanteraDart> darts(GameTestHelper helper) {
-        return helper.getLevel().getEntitiesOfClass(PanteraDart.class, about(helper));
+    private static List<Dart> darts(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Dart.class, about(helper));
     }
 
     /** As the test ends, takes away these bodies as his fall's tests do, and every dart and beam about it. */
     private static void sweepAtEnd(GameTestHelper helper, Entity... bodies) {
         GrimmjowFallTests.Ends.atEnd(helper, () -> {
             GrimmjowFallTests.sweep(helper, bodies);
-            for (Class<? extends Entity> kind : List.of(PanteraDart.class, CeroBeam.class, NegacionLight.class)) {
+            for (Class<? extends Entity> kind : List.of(Dart.class, CeroBeam.class, NegacionLight.class)) {
                 helper.getLevel().getEntitiesOfClass(kind, about(helper)).forEach(Entity::discard);
             }
         });
@@ -104,6 +104,7 @@ public final class GrimmjowArtsTests {
      * flies, where a dart lives 15. Kills: the strike filter dropped (the bystander struck), the dart as the cause or
      * he as the direct one, the cooldown kept (one dart's worth), a dart striking twice, one passing or breaking the
      * stone, one flying on once its owner is gone (it flies at tick 2, and its strike passes the band).
+     * The striking dart's kind is asserted to guard the rename, and kills nothing until 9e3a's second kind.
      */
     @GameTest(template = "field", timeoutTicks = 30)
     public static void hisDartsPassAllButHisFoeAndStrikeIt(GameTestHelper helper) {
@@ -119,11 +120,11 @@ public final class GrimmjowArtsTests {
         Vec3 from = grimmjow.position().add(0.0, 1.0, 0.0), at = foe.getBoundingBox().getCenter();
         for (int i = 0; i < 5; i++) {
             Vec3 aim = (i < 4 ? at : at.add(0.0, 2.0, 2.0)).subtract(from);
-            helper.assertTrue(PanteraDart.launch(helper.getLevel(), grimmjow, from, aim, 3.0F) != null,
+            helper.assertTrue(Dart.launch(helper.getLevel(), Dart.Kind.GARRA, grimmjow, from, aim, 3.0F) != null,
                     "the level refused a dart");
         }
         Vec3 secondFrom = second.position().add(0.0, 1.0, 0.0);
-        PanteraDart orphan = PanteraDart.launch(helper.getLevel(), second, secondFrom, at.subtract(secondFrom), 3.0F);
+        Dart orphan = Dart.launch(helper.getLevel(), Dart.Kind.GARRA, second, secondFrom, at.subtract(secondFrom), 3.0F);
         helper.assertTrue(orphan != null, "the level refused the second Grimmjow's dart");
         second.discard();
         float whole = foe.getHealth();
@@ -133,8 +134,9 @@ public final class GrimmjowArtsTests {
             float lost = whole - foe.getHealth();
             helper.assertTrue(lost > 10.0F && lost < 13.0F, "his foe lost " + lost + ", not four darts' worth");
             DamageSource last = foe.getLastDamageSource();
-            helper.assertTrue(last != null && last.is(PanteraDart.DAMAGE_TYPE)
-                            && last.getDirectEntity() instanceof PanteraDart && last.getEntity() == grimmjow
+            helper.assertTrue(last != null && last.is(Dart.Kind.GARRA.damage())
+                            && last.getDirectEntity() instanceof Dart dart && dart.kind() == Dart.Kind.GARRA
+                            && last.getEntity() == grimmjow
                             && foe.getLastHurtByMob() == grimmjow,
                     "his foe was last struck by " + last + ", not his dart");
             helper.assertTrue(bystander.getHealth() == bystander.getMaxHealth(),
@@ -159,6 +161,7 @@ public final class GrimmjowArtsTests {
      * turn, the aim reversed or from his eyes, his sides swapped, the fan dropped, widened or too wide to land at 20
      * blocks, another count, owner or damage, the wait or the gap never set or never over, his blades back at once,
      * at the full wait or never.
+     * Its darts' kind is asserted to guard the rename, and kills nothing until 9e3a's second kind.
      */
     @GameTest(template = "field", timeoutTicks = 100)
     public static void heLoosesHisForearmBladesOnlyReleasedAndFree(GameTestHelper helper) {
@@ -206,17 +209,18 @@ public final class GrimmjowArtsTests {
         helper.assertTrue(free.getViewVector(1.0F).distanceTo(new Vec3(0.0, 0.0, 1.0)) < 0.01
                         && free.forearm(HumanoidArm.RIGHT, 1.0F).distanceTo(right) < NEAR,
                 "he looks " + free.getViewVector(1.0F) + ", his right forearm at " + free.forearm(HumanoidArm.RIGHT, 1.0F));
-        List<PanteraDart> loosed = darts(helper);
+        List<Dart> loosed = darts(helper);
         for (Vec3 arm : List.of(right, left)) {
-            List<PanteraDart> pair = loosed.stream().filter(dart -> dart.position().distanceTo(arm) < NEAR).toList();
+            List<Dart> pair = loosed.stream().filter(dart -> dart.position().distanceTo(arm) < NEAR).toList();
             helper.assertTrue(pair.size() == 2 && pair.stream().allMatch(dart -> dart.getOwner() == free
+                            && dart.kind() == Dart.Kind.GARRA
                             && dart.damage() == 3.0F && degrees(dart.getDeltaMovement(), at.subtract(arm)) < 3.0)
                             && Math.abs(degrees(pair.get(0).getDeltaMovement(), pair.get(1).getDeltaMovement()) - 2.0) < 0.3,
                     "the darts from his forearm at " + arm + " fly "
                             + pair.stream().map(dart -> dart.getDeltaMovement() + " for " + dart.damage()).toList());
         }
         double astray = Grimmjow.GARRA_MAX_RANGE * Math.tan(Math.toRadians(Grimmjow.DART_FAN / 2.0));
-        helper.assertTrue(astray < 0.3 + PanteraDart.HALF_WIDTH, "at his farthest reach a dart is " + astray
+        helper.assertTrue(astray < 0.3 + Dart.HALF_WIDTH, "at his farthest reach a dart is " + astray
                 + " off the line to a foe's centre, and passes beside one as wide as a player");
         helper.assertTrue(loosed.size() == 4 && free.bladesGone() && !garra.canUse(),
                 "he loosed " + loosed.size() + " darts, his blades gone " + free.bladesGone() + ", and would loose again");
