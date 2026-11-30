@@ -9,7 +9,9 @@ import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,7 +19,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,6 +39,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -41,13 +47,15 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for Grimmjow's keeper: where and when his body is kept, and which body's going the ledger marks. The keeper's
- * own tick never runs on the game-test server, so the tests keep him by hand. Each changes the server's ledger, K1 its
- * difficulty too, in a batch of its own, and sets them back as it ends, passed or failed, its bodies gone.
+ * Tests for Grimmjow's keeper: where and when his body is kept, and which body's going the ledger marks; and every
+ * keeper's readiness, walked without a wait (K3). The keeper's own tick never runs on the game-test server, so the tests
+ * keep him by hand. K1 and K2 each change the server's ledger, K1 its difficulty too, in a batch of its own, and set them
+ * back as it ends, passed or failed, its bodies gone. The helpers every named Espada's tests share are
+ * {@link NamedEspadaSupport}'s.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
-public final class GrimmjowKeeperTests {
+public final class GrimmjowKeeperTests extends NamedEspadaSupport {
     private static final EspadaKeeper KEEPER = EspadaKeeper.GRIMMJOW;
     private static final String ID = KEEPER.id();
     private static final long DAYS = 3L * BossLedger.TICKS_PER_DAY;
@@ -66,20 +74,6 @@ public final class GrimmjowKeeperTests {
 
     private static boolean says(@Nullable Component line, String key) {
         return line != null && GateTests.says(line, key, -1);
-    }
-
-    /** A body with his kept id, still and set up, added at this spot in the field: the kept one, out of Hueco Mundo. */
-    private static Grimmjow keptBody(GameTestHelper helper, List<Entity> made, int x, int z) {
-        ServerLevel level = helper.getLevel();
-        Grimmjow body = ModEntities.GRIMMJOW.get().create(level);
-        helper.assertTrue(body != null, "no Grimmjow could be made");
-        Vec3 at = helper.absoluteVec(new Vec3(x + 0.5, 2.0, z + 0.5));
-        body.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        body.setUp(ArrancarRank.NONE, level.getRandom(), ArrancarNpc.NEVER);
-        body.setUUID(BossLedger.get(level.getServer()).keptId(ID));
-        made.add(QuincyTests.still(body));
-        helper.assertTrue(level.addFreshEntity(body), "the level refused a body with his kept id");
-        return body;
     }
 
     // ---- K1. Kept at his post ----
@@ -260,7 +254,7 @@ public final class GrimmjowKeeperTests {
             GrimmjowFallTests.sweep(helper, made.toArray(new Entity[0]));
         });
         ServerPlayer soul = GrimmjowFallTests.joined(helper, GameType.SURVIVAL, 1.5, 8.5);
-        Grimmjow keptOne = keptBody(helper, made, 4, 4);
+        Grimmjow keptOne = keptBody(helper, made, ModEntities.GRIMMJOW.get(), ID, 4, 4);
         Grimmjow summoned = GrimmjowFallTests.grimmjow(helper, 11, 2, 4);
         made.add(summoned);
         helper.assertTrue(KEEPER.isBody(keptOne) && !KEEPER.isBody(summoned) && KEEPER.present(server) == 1,
@@ -280,7 +274,7 @@ public final class GrimmjowKeeperTests {
                     helper.assertTrue(ledger.waitLeft(ID, now) == DAYS && ledger.beatenBy(ID).size() == 1,
                             "his going out of Hueco Mundo changed his mark");
                     ledger.reset(ID);
-                    whole[0] = keptBody(helper, made, 4, 10);
+                    whole[0] = keptBody(helper, made, ModEntities.GRIMMJOW.get(), ID, 4, 10);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(whole[0].isRemoved(), "a whole kept body stayed out of Hueco Mundo"))
                 .thenExecute(() -> {
@@ -290,7 +284,7 @@ public final class GrimmjowKeeperTests {
                                     + " ticks");
                     helper.assertTrue(ledger.mayCome(ID, BossLedger.now(server)) && ledger.beatenBy(ID).isEmpty(),
                             "a kept body's going out of Hueco Mundo marked him");
-                    Grimmjow killed = keptBody(helper, made, 10, 10);
+                    Grimmjow killed = keptBody(helper, made, ModEntities.GRIMMJOW.get(), ID, 10, 10);
                     long at = BossLedger.now(server);
                     killed.kill();
                     helper.assertTrue(killed.isDeadOrDying() && ledger.waitLeft(ID, at) == DAYS
@@ -299,5 +293,63 @@ public final class GrimmjowKeeperTests {
                                     + ledger.beatenBy(ID));
                 })
                 .thenSucceed();
+    }
+
+    // ---- K3. Every keeper's readiness ----
+
+    /**
+     * Test K3. For every Espada the keepers list, without a wait: his post is not ready in the test's world; the chunks
+     * his readiness walks are those his ground's columns lie in, each once; and his palace has a structure, and in the
+     * test's own chunk stands by its own reference alone, or for a bare one the halls', not by the halls' or any other
+     * palace's. Kills: a stands true with no reference, a laid palace's keeper asking the halls', a walk of chunks other
+     * than his ground's (one chunk off, or his post's alone) or of one twice. The dimension is K1's and K2's to pin, and
+     * ready's chunk loop K1's. From 9b1, with a second laid palace, it kills a keeper asking another palace than his
+     * own; from 9e1a, with the first bare keeper, Nnoitra's, a keeper asking the Sexta's palace instead of his own and a
+     * bare keeper asking a reference. K1 stays the one real wait, the Sexta's.
+     */
+    @GameTest(template = "empty")
+    public static void everyKeeperWalksHisOwnGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LevelChunk chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
+        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Structure halls = structures.get(LasNoches.HALLS);
+        List<Structure> palaces = HuecoMundoPlan.Palace.LAID.stream()
+                .map(palace -> structures.get(LasNoches.key(palace))).toList();
+        helper.assertTrue(halls != null && !palaces.contains(null) && !LasNoches.hallsStand(level, chunk),
+                "the halls or a laid palace have no structure, or the halls stand in the test's own chunk");
+        for (EspadaKeeper keeper : EspadaKeeper.all()) {
+            BoundingBox box = keeper.ground().box();
+            Set<ChunkPos> under = BlockPos.betweenClosedStream(box.minX(), 0, box.minZ(), box.maxX(), 0, box.maxZ())
+                    .map(ChunkPos::new).collect(Collectors.toSet());
+            List<ChunkPos> walked = keeper.chunks();
+            HuecoMundoPlan.Palace palace = keeper.ground().palace();
+            Structure own = palace.bare() ? halls : structures.get(LasNoches.key(palace));
+            // His own key and structure, before any reference is touched: a palace the table lacks has neither.
+            helper.assertTrue((palace.bare() || LasNoches.key(palace) != null) && own != null,
+                    keeper.id() + "'s palace, " + palace.id() + ", has no key or no structure");
+            List<Structure> others = new ArrayList<>(palaces);
+            others.add(halls);
+            others.remove(own);
+            // Every other's reference in the test's own chunk, then his own too, for this tick alone; then its
+            // references as they were, copied whole.
+            boolean[] stands = new boolean[3];
+            Map<Structure, LongSet> before = new HashMap<>();
+            chunk.getAllReferences().forEach((structure, starts) -> before.put(structure, new LongOpenHashSet(starts)));
+            try {
+                stands[0] = keeper.stands(level, chunk);
+                others.forEach(other -> chunk.addReferenceForStructure(other, LasNoches.HOME.toLong()));
+                stands[1] = keeper.stands(level, chunk);
+                chunk.addReferenceForStructure(own, LasNoches.HOME.toLong());
+                stands[2] = keeper.stands(level, chunk);
+            } finally {
+                chunk.setAllReferences(before);
+            }
+            helper.assertTrue(!keeper.ready(level) && walked.size() == under.size() && Set.copyOf(walked).equals(under),
+                    keeper.id() + "'s post is ready in the test's world, or his readiness walks " + walked + ", not "
+                            + under);
+            helper.assertTrue(!stands[0] && !stands[1] && stands[2], keeper.id() + "'s palace stands with no reference: "
+                    + stands[0] + "; with every other's: " + stands[1] + "; with its own: " + stands[2]);
+        }
+        helper.succeed();
     }
 }

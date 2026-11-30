@@ -1,6 +1,5 @@
 package io.github.masteryoga1.bleach.gametest;
 
-import com.mojang.authlib.GameProfile;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
@@ -9,13 +8,11 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
-import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -36,11 +33,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * any Arrancar NPC.
  * The bodies are made in the real Hueco Mundo and the souls there as mocks, none added to a level, so no chunk of Las
  * Noches is loaded or laid and nothing is left behind. A soul of the test's own world at the same spot stands for one
- * in another world.
+ * in another world. The helpers every named Espada's tests share are {@link NamedEspadaSupport}'s.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
-public final class GrimmjowGroundTests {
+public final class GrimmjowGroundTests extends NamedEspadaSupport {
     /** On his ground, before his post, north of it. */
     private static final Vec3 ON = new Vec3(-29.5, 97.0, 18.5);
     /** Off it, on the halls' floor west of the palace, under the dome. */
@@ -55,38 +52,6 @@ public final class GrimmjowGroundTests {
     }
 
     // ---- Helpers ----
-
-    /**
-     * A player of this world in this mode, standing here, with a fresh soul; never joined. What it is told, on its
-     * action bar or in chat, kept. For his kit's tests too.
-     */
-    static Player soul(ServerLevel level, GameType mode, SoulState state, float maxReiryoku, Vec3 at,
-                       List<Component> told) {
-        Player player = new Player(level, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "test-mock-player")) {
-            @Override
-            public boolean isSpectator() {
-                return mode == GameType.SPECTATOR;
-            }
-
-            @Override
-            public boolean isCreative() {
-                return mode.isCreative();
-            }
-
-            @Override
-            public void displayClientMessage(Component line, boolean actionBar) {
-                told.add(line);
-            }
-
-            @Override
-            public void sendSystemMessage(Component line) {
-                told.add(line);
-            }
-        };
-        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(state, maxReiryoku));
-        player.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        return player;
-    }
 
     /** An aware Shinigami in survival of the strikers' reiryoku, standing here. */
     private static Player shinigami(ServerLevel level, Vec3 at, List<Component> told) {
@@ -111,14 +76,6 @@ public final class GrimmjowGroundTests {
     private static long saidFar(List<Component> told) {
         return told.stream().filter(line -> line.getContents() instanceof TranslatableContents words
                 && words.getKey().equals(NamedEspada.FAR)).count();
-    }
-
-    /** How many of these lines are his line of this key, said in chat as a player's words are. For his fall's too. */
-    static long said(List<Component> lines, String key) {
-        return lines.stream().filter(line -> line.getContents() instanceof TranslatableContents chat
-                && chat.getKey().equals("chat.type.text") && chat.getArgs().length == 2
-                && chat.getArgs()[1] instanceof Component words && words.getContents() instanceof TranslatableContents inner
-                && inner.getKey().equals(key)).count();
     }
 
     // ---- G1. Whom he fights ----
