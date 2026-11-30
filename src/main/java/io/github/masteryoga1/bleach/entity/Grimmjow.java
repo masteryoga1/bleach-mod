@@ -67,13 +67,14 @@ public class Grimmjow extends NamedEspada {
      * once released, and his ground is the Sexta's palace in Las Noches. His hole is through his belly and his 6 on the
      * right of his lower back, his uniform his own cut, once released plates of bone and a white hakama, and Pantera's
      * name is in his hair's blue, drawn in the Arrancar blade's model 1. He is released once, at half his health, his
-     * health released as sealed.
+     * health released as sealed; his numbers are a Privaron Espada's, he alone fires the Gran Rey Cero, and he bears
+     * his 6 released too.
      */
     public static final Row ROW = new Row(6, HollowTier.ADJUCHAS, 2_000.0F, BleachConfig.GRIMMJOW_HEALTH,
             BossEvent.BossBarColor.BLUE, BossEvent.BossBarColor.WHITE, EspadaGround.SEXTA, new Look(2,
             ArrancarRank.Spot.LOWER_BACK_RIGHT, new ArmorMaterial.Layer(BleachMod.id("grimmjow_uniform")),
-            new ArmorMaterial.Layer(BleachMod.id("grimmjow_uniform"), "_released", false), "pantera", 0x549CD6, 1),
-            List.of(RELEASE_SHARE), 1.0F);
+            new ArmorMaterial.Layer(BleachMod.id("grimmjow_uniform"), "_released", false), "pantera", 0x549CD6, 1, 6),
+            List.of(RELEASE_SHARE), 1.0F, BleachConfig.ARRANCAR_NPC_PRIVARON, true);
     /** How long his hand takes to be ready again after a catch, in ticks: 3 seconds. */
     public static final int CATCH_WAIT_TICKS = 60;
     /** How hard a caught blade's soul is thrown back: twice a plain blow's knockback. */

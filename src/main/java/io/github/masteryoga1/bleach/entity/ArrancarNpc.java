@@ -142,7 +142,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     /** How long a blow counts as just now: for guarding the leader, and for the leader's own "hurt recently". */
     static final int GUARD_MEMORY_TICKS = 100;
     /** Up to this many ticks are added at random to the first Cero and each cooldown, so a group does not fire in step. */
-    static final int CERO_JITTER_TICKS = 40;
+    public static final int CERO_JITTER_TICKS = 40;
     /** How long a broken charge waits before the next. */
     static final int CERO_RETRY_TICKS = 40;
     /** How far in front of the face the Cero gathers, in blocks. */
@@ -282,9 +282,14 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return ArrancarNpcLogic.rollMaxReiryoku(kind(), random.nextDouble());
     }
 
-    /** Its base health: its kind's, from the config. */
+    /** Its base health: its numbers', from the config. */
     protected double baseHealth() {
-        return BleachConfig.get(ArrancarNpcLogic.numbers(kind()).health());
+        return BleachConfig.get(numbers().health());
+    }
+
+    /** Its numbers in the config, read live: its kind's ({@link ArrancarNpcLogic#numbers}), unless its class says. */
+    protected BleachConfig.ArrancarNpcKind numbers() {
+        return ArrancarNpcLogic.numbers(kind());
     }
 
     /** Whether it has been set up: it has its soul. */
@@ -307,7 +312,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return kind() == ArrancarRank.Kind.PRIVARON;
     }
 
-    /** The number tattooed on it, 0 for none. Both sides. */
+    /** The number tattooed on it: its rank's, 0 for none, or a named Espada's by his form, 0 a numeral. Both sides. */
     public int tattooNumber() {
         return entityData.get(DATA_TATTOO) & 0xFF;
     }
@@ -321,12 +326,12 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     }
 
     /**
-     * Its kind's body from the config, again after every load so a changed config reaches it: the base health,
-     * armour, speed, footing and notice, a blow of 1 and its kind's bonus (the blade adds its own damage less 1),
+     * The body of its numbers ({@link #numbers}), again after every load so a changed config reaches it: the base
+     * health, armour, speed, footing and notice, a blow of 1 and their bonus (the blade adds its own damage less 1),
      * and the damage multiplier. It changes nothing that is already so, and leaves the current health alone.
      */
     private void applyRankStats() {
-        BleachConfig.ArrancarNpcKind numbers = ArrancarNpcLogic.numbers(rank.kind());
+        BleachConfig.ArrancarNpcKind numbers = numbers();
         setBase(Attributes.MAX_HEALTH, baseHealth());
         setBase(Attributes.ARMOR, BleachConfig.get(numbers.armor()));
         setBase(Attributes.MOVEMENT_SPEED, BleachConfig.get(numbers.speed()));
@@ -742,7 +747,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /** Its Cero as it fires now: a resident's breaks no block, so the halls stand whatever the server allows. */
     public CeroBeam.Spec ceroSpec() {
-        return ArrancarNpcLogic.ceroSpec(soul(), kind(), !resident);
+        return ArrancarNpcLogic.ceroSpec(soul(), numbers(), !resident);
     }
 
     /**
@@ -900,7 +905,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         // Dust where it was and where it lands, as a player's Sonído leaves.
         Sonido.effects(server, start);
         Sonido.effects(server, end);
-        sonidoReadyAt = server.getGameTime() + BleachConfig.get(ArrancarNpcLogic.numbers(kind()).sonidoCooldownTicks());
+        sonidoReadyAt = server.getGameTime() + BleachConfig.get(numbers().sonidoCooldownTicks());
         return true;
     }
 
@@ -928,7 +933,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         CeroBeam.trace(server, this, shot, spec.radius(), Bala.COLOUR, Bala.TRACE_TICKS);
         swing(firingHand());
         SpiritSenses.play(server, from.x, from.y, from.z, ModSounds.BALA.get(), getSoundSource(), 1.0F, 1.0F, false);
-        balaReadyAt = server.getGameTime() + BleachConfig.get(ArrancarNpcLogic.numbers(kind()).balaCooldownTicks());
+        balaReadyAt = server.getGameTime() + BleachConfig.get(numbers().balaCooldownTicks());
         return true;
     }
 
@@ -1052,6 +1057,11 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return charging;
     }
 
+    /** The game time its next Cero may begin. Server side; for the tests. */
+    public long ceroReadyAt() {
+        return ceroReadyAt;
+    }
+
     /** A charge holds while it is alive, free, not leaving, and its target lives. */
     @Override
     public boolean keepsCharging() {
@@ -1061,7 +1071,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     @Override
     public void onCeroFired(CeroBeam.Shot shot) {
-        ceroReadyAt = level().getGameTime() + BleachConfig.get(ArrancarNpcLogic.numbers(kind()).ceroCooldownSeconds()) * 20L
+        ceroReadyAt = level().getGameTime() + BleachConfig.get(numbers().ceroCooldownSeconds()) * 20L
                 + random.nextInt(CERO_JITTER_TICKS + 1);
         charging = null;
     }

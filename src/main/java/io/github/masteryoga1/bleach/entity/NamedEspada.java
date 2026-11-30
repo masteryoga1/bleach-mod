@@ -67,8 +67,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * A named Espada of Las Noches: an Arrancar NPC who holds a seat of his own. Each is a type and a class of his own,
  * since an NPC's goals are made while the superclasses construct it, before any field of its own is set, so what
  * makes him himself must be a constant of his class ({@link #row}). He keeps the NPC's blade, Sonído, Bala, Cero and
- * Hierro, and a Privaron Espada's numbers in the config ({@code [arrancar.npc.privaron]}) but his health, and once
- * hurt he spills his own blood into a Gran Rey Cero ({@link #mayGranReyCero}).
+ * Hierro, and his row's numbers in the config ({@link #numbers}; Grimmjow's a Privaron Espada's,
+ * {@code [arrancar.npc.privaron]}) but his health, and if his row says, once hurt he spills his own blood into a Gran
+ * Rey Cero ({@link #mayGranReyCero}).
  *
  * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}) and never a player's
  * ({@link #holdsSeat}), and his rank, no Número's and no Privaron's, never kneels, leads or is recalled. He never lives
@@ -137,12 +138,16 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * two: Grimmjow's one, a half), and his maximum health once released, as a share of his sealed (1 but for one who
      * swells). Each share is of his health in the form before, which each release heals whole, so two need no order. A
      * second release keeps the first's health and number: one with its own, as Ulquiorra's Segunda Etapa, is a change
-     * to this frame to come. A plain record, with no codec: no part of it is saved or sent, as every side reads it from
-     * his class. A row that breaks these rules throws as his class loads, never in a fight.
+     * to this frame to come. Then his numbers in the config, read live (Grimmjow's a Privaron Espada's section): he
+     * reads their armour, blow, pace, knockback, waits, Cero and experience, never their health, reiryoku range or
+     * origin shares, which his row gives. Last, whether he fires the Gran Rey Cero: Grimmjow alone does. A plain record,
+     * with no codec: no part of it is saved or sent, as every side reads it from his class. A row that breaks these
+     * rules throws as his class loads, never in a fight.
      */
     public record Row(int seat, HollowTier origin, float maxReiryoku, ModConfigSpec.DoubleValue health,
                       BossEvent.BossBarColor colour, BossEvent.BossBarColor releasedColour, EspadaGround ground, Look look,
-                      List<Float> releases, float releasedHealth) {
+                      List<Float> releases, float releasedHealth, BleachConfig.ArrancarNpcKind numbers,
+                      boolean granReyCero) {
         public Row {
             Objects.requireNonNull(origin, "origin");
             Objects.requireNonNull(health, "health");
@@ -150,6 +155,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             Objects.requireNonNull(releasedColour, "releasedColour");
             Objects.requireNonNull(ground, "ground");
             Objects.requireNonNull(look, "look");
+            Objects.requireNonNull(numbers, "numbers");
             releases = List.copyOf(Objects.requireNonNull(releases, "releases"));
             if (releases.isEmpty() || releases.size() > SECOND) {
                 throw new IllegalArgumentException("a named Espada has one release or two, not " + releases.size());
@@ -183,10 +189,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * How he looks: his hole's place (as {@link ArrancarNpc#holePlace} counts it), his number's spot, his uniform's own
-     * armour textures, and his sealed blade's name ({@code arrancar_blade.bleach.<blade>}), colour and item model.
+     * armour textures, his sealed blade's name ({@code arrancar_blade.bleach.<blade>}), colour and item model, and the
+     * number he bears once released, 0 to 99: his seat's, but for one whose number changes, as Yammy's 0.
      */
     public record Look(int hole, ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform,
-                       ArmorMaterial.Layer releasedUniform, String blade, int bladeColour, int bladeModel) {
+                       ArmorMaterial.Layer releasedUniform, String blade, int bladeColour, int bladeModel,
+                       int releasedNumber) {
     }
 
     /**
@@ -279,6 +287,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return BleachConfig.get(row().health());
     }
 
+    /** His row's numbers, whatever his kind's: his armour, blow, pace, knockback, waits, Cero and experience. */
+    @Override
+    protected BleachConfig.ArrancarNpcKind numbers() {
+        return row().numbers();
+    }
+
     /** Set up as any NPC is, but to stay until beaten or killed, whatever time he is given to leave. */
     @Override
     public void setUp(ArrancarRank rank, RandomSource random, long leaveAt) {
@@ -341,6 +355,15 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     @Override
     public ArrancarRank.Spot tattooSpot() {
         return look().tattoo();
+    }
+
+    /**
+     * The number he bears in his form now: his seat's sealed, his look's once released, where 0 is the numeral (the
+     * renderers draw 1 to 99 today). Both sides, as his form is synced and his look his class's.
+     */
+    @Override
+    public int tattooNumber() {
+        return isReleased() ? look().releasedNumber() : super.tattooNumber();
     }
 
     /** None of an NPC's shapes: what his mask left him is his own, drawn by his own renderer. */
@@ -561,7 +584,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * His fall, once. Each soul noted, on the server now (a respawned one too), alive, with a soul and by survival's
-     * rules, grows as for slaying an Arrancar of his reiatsu, gains a Privaron Espada's experience and earns his
+     * rules, grows as for slaying an Arrancar of his reiatsu, gains his numbers' experience and earns his
      * advancement, named by his type's id, once however many blows it struck. Then his last word, heard by the souls
      * that struck him, and he fights no more and his bar goes. The body kept at his post marks him away in the ledger,
      * beaten by the souls credited, as a lift is no death for the ledger to see.
@@ -574,7 +597,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             if (player != null && player.isAlive() && HollowPlayerLogic.survivalRules(player) && SoulLogic.hasSoul(player)) {
                 SoulData data = SoulLogic.get(player);
                 SoulLogic.grow(data, HollowLogic.killGrowth(soul().maxReiryoku(), data.maxReiryoku(), false));
-                player.giveExperiencePoints(BleachConfig.get(ArrancarNpcLogic.numbers(kind()).xp()));
+                player.giveExperiencePoints(BleachConfig.get(numbers().xp()));
                 Milestones.grant(player, EntityType.getKey(getType()).getPath());
                 credited.add(id);
             }
@@ -659,15 +682,17 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * Whether his Gran Rey Cero may begin now, by its own gates: its wait over ({@code [bosses.espada]
-     * gran_rey_cero_seconds} from the start of the last), at {@code gran_rey_cero_share} of his health or under, with
-     * more than the blood's health ({@code [arrancar.gran_rey_cero] blood_health}) above his floor, so the cut is never
-     * his release or his fall; never beaten, with his arms bound or with a Cero gathering. His goal adds what his Cero's
-     * asks: a target in range and in sight, and his feet on the ground. Server side; public for the tests.
+     * Whether his Gran Rey Cero may begin now: never unless his row fires it ({@link Row#granReyCero}), then by its own
+     * gates: its wait over ({@code [bosses.espada] gran_rey_cero_seconds} from the start of the last), at
+     * {@code gran_rey_cero_share} of his health or under, with more than the blood's health
+     * ({@code [arrancar.gran_rey_cero] blood_health}) above his floor, so the cut is never his release or his fall; never
+     * beaten, with his arms bound or with a Cero gathering. His goal adds what his Cero's asks: a target in range and in
+     * sight, and his feet on the ground. Server side; public for the tests.
      */
     public boolean mayGranReyCero() {
         float health = getHealth();
-        return level() instanceof ServerLevel server && server.getGameTime() >= granReyCeroReadyAt && charging == null
+        return row().granReyCero() && level() instanceof ServerLevel server
+                && server.getGameTime() >= granReyCeroReadyAt && charging == null
                 && !beaten && isAlive() && !BakudoEffect.bound(this)
                 && health <= getMaxHealth() * BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SHARE)
                 && health - GranReyCero.blood() > floor();
@@ -699,7 +724,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** His Gran Rey Cero as it would gather now, in his blade's colour: at home it breaks no block, as his Cero. */
     public CeroBeam.Spec granReyCeroSpec() {
-        return ArrancarNpcLogic.granReyCeroSpec(soul(), kind(), look().bladeColour(), !atHome());
+        return ArrancarNpcLogic.granReyCeroSpec(soul(), numbers(), look().bladeColour(), !atHome());
     }
 
     /** The game time his next Gran Rey Cero may begin. Server side; for the tests. */
@@ -803,7 +828,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** At home his Cero breaks no block, so his palace and the halls stand; elsewhere, as any Arrancar NPC's. */
     @Override
     public CeroBeam.Spec ceroSpec() {
-        return ArrancarNpcLogic.ceroSpec(soul(), kind(), !atHome());
+        return ArrancarNpcLogic.ceroSpec(soul(), numbers(), !atHome());
     }
 
     /**
