@@ -17,8 +17,10 @@ import io.github.masteryoga1.bleach.soul.Hierro;
 import io.github.masteryoga1.bleach.soul.Sonido;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -271,11 +273,12 @@ public final class GrimmjowReleaseTests {
      * numbers. His bar is the same one, white and named for his release. He calls his release once to the soul in the
      * fight and to none out of it, its burst is heard at his feet in the hostile sounds and seen at his chest, and it
      * throws back the aware soul 2 blocks from him, not one 8 away nor a creative one 2 away. His Cero gathering
-     * fizzles and his running goal stops. A body loaded from his save has neither modifier, and every named Espada's
-     * call and released bar have their lines, Pantera's command canon's. Kills: his soul left sealed; either modifier
-     * missing, wrong in amount or operation, or saved; the bar's name or colour, or a second bar; the call missing or
-     * to a bystander; the burst's sound or its players' category; the push missing, unmarked, towards him, as far as 8
-     * blocks or on a creative soul; the cancel kept to a Gran Rey Cero; the stop dropped; and a lang line missing.
+     * fizzles and his running goal stops. A body loaded from his save has neither modifier, and a body of each keeper's
+     * type, one for each row, has its call and released bar's lines, Pantera's command canon's. Kills: his soul left
+     * sealed; either modifier missing, wrong in amount or operation, or saved; the bar's name or colour, or a second bar;
+     * the call missing or to a bystander; the burst's sound or its players' category; the push missing, unmarked,
+     * towards him, as far as 8 blocks or on a creative soul; the cancel kept to a Gran Rey Cero; the stop dropped; a
+     * keeper's type that makes no body, a row with no keeper or a keeper whose look is no row's; and a lang line missing.
      */
     @GameTest(template = "field", batch = "grimmjow_credit")
     public static void hisReleaseChangesHim(GameTestHelper helper) {
@@ -368,13 +371,16 @@ public final class GrimmjowReleaseTests {
                         && twin[0].getAttribute(Attributes.ATTACK_DAMAGE).getModifier(ArrancarLogic.DAMAGE_ID) == null,
                 "a body loaded from his save keeps his release's pace or blow");
 
-        // Every named Espada's lines, read by the keys his release asks: one body here for each row.
+        // Every named Espada's lines, read by the keys his release asks: a body of each keeper's type, never added, and
+        // so one for each row.
         JsonObject lang = JsonParser.parseString(new String(BankaiFormTests.asset(helper, "lang/en_us.json"),
                 StandardCharsets.UTF_8)).getAsJsonObject();
-        List<NamedEspada> bodies = List.of(grimmjow);
-        helper.assertTrue(bodies.stream().map(NamedEspada::look).toList()
-                        .equals(NamedEspada.rows().stream().map(NamedEspada.Row::look).toList()),
-                "a named Espada's row has no body here");
+        List<NamedEspada> bodies = EspadaKeeper.all().stream().<NamedEspada>map(keeper -> keeper.type().create(level))
+                .toList();
+        helper.assertTrue(bodies.stream().allMatch(body -> body != null) && bodies.size() == NamedEspada.rows().size()
+                        && Set.copyOf(bodies.stream().map(NamedEspada::look).toList())
+                        .equals(Set.copyOf(NamedEspada.rows().stream().map(NamedEspada.Row::look).toList())),
+                "a named Espada's row has no keeper's body here, or a keeper's type no row: " + bodies);
         for (NamedEspada body : bodies) {
             String type = EntityType.getKey(body.getType()).getPath(), his = "arrancar_blade.bleach." + body.look().blade();
             for (String line : List.of("speech.bleach.release", his + ".command", "bossbar.bleach." + type + ".released")) {
