@@ -466,7 +466,7 @@ public final class NamedEspadaTests {
     }
 
     /** Whether making this throws an {@link IllegalArgumentException}. */
-    private static boolean throwsIae(Runnable make) {
+    static boolean throwsIae(Runnable make) {
         try {
             make.run();
             return false;

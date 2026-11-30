@@ -2176,7 +2176,7 @@ public final class ClientSmokeTest {
             // one facing where it stood, released, looses his Garra de la Pantera south, away from the soul, on the server.
             case LINE_UP_AT + 41 -> command(minecraft, "tp @s ~ ~ ~" + ARTS_STAND_Z + " 0 0");
             case LINE_UP_AT + 42 -> {
-                grimmjowDartsBefore = PanteraDartRenderer.drawnFrames();
+                grimmjowDartsBefore = DartRenderer.drawnFrames();
                 onServer(minecraft, grimmjowFacing, Grimmjow.class,
                         body -> body.garra(body.position().add(0.0, 1.0, 12.0)));
             }
@@ -3433,7 +3433,7 @@ public final class ClientSmokeTest {
 
     /** Whether a dart was drawn since he was made to loose, and his look last showed 9 parts, his blades gone. */
     private static boolean grimmjowLoosed() {
-        return PanteraDartRenderer.drawnFrames() > grimmjowDartsBefore && NamedEspadaRenderer.shownIn(grimmjowFacing) == 9;
+        return DartRenderer.drawnFrames() > grimmjowDartsBefore && NamedEspadaRenderer.shownIn(grimmjowFacing) == 9;
     }
 
     /** Holds each table row to its rules as the steps begin, and a row made to break them three ways to its three. */

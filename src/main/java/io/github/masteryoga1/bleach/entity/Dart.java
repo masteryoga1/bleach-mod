@@ -3,11 +3,16 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -24,17 +29,18 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /**
- * One of Grimmjow's forearm blades shot as a dart, in his Garra de la Pantera. It flies straight at {@link #SPEED}
+ * A dart of one {@link Kind}, such as Grimmjow's forearm blades in Garra de la Pantera. It flies straight at {@link #SPEED}
  * blocks a tick, no gravity bending it, for {@link #LIFE_TICKS} ticks, and strikes the first creature in its path that
  * its owner's Cero would strike ({@link CeroBeam#mayStrike}), once, passing every other, and ends there. It stops at
  * the first solid block, breaking none, comes undone at one that undoes reiryoku ({@link SpiritClip}), and a Dankū
  * weighs it as a Bala. The dart is the blow's direct cause, so a shield takes it as it takes an arrow; its damage type
  * passes the hurt cooldown, so every dart of a volley lands. The server decides all it does; a client slides it along.
- * It goes when its owner does, and is never saved.
+ * It goes when its owner does, and is never saved; a client is sent its kind, which it is drawn and named by.
  */
-public class PanteraDart extends Projectile {
-    public static final ResourceKey<DamageType> DAMAGE_TYPE =
-            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("garra_de_la_pantera"));
+public class Dart extends Projectile {
+    /** Its kind's place in {@link Kind#ALL}: Garra de la Pantera's, the first, is the default, so never sent. */
+    private static final EntityDataAccessor<Byte> DATA_KIND = SynchedEntityData.defineId(Dart.class,
+            EntityDataSerializers.BYTE);
     /** Blocks a tick: a Getsuga Tenshō's pace. */
     public static final float SPEED = 1.6F;
     /** How long it flies: 24 blocks at its pace. */
@@ -47,26 +53,93 @@ public class PanteraDart extends Projectile {
     /** The damage it deals, as it was loosed. A client is never sent it. */
     private float damage;
 
-    public PanteraDart(EntityType<? extends PanteraDart> type, Level level) {
+    /**
+     * What a dart is: its blow's damage type, whose death lines and the dart's name the lang gives, and its face, the
+     * patch {@code across} by {@code along} from {@code u}, {@code v} of a square sheet {@code sheet} texels a side, its
+     * top end leading, a sixteenth of a block a texel. A later art's dart is a kind added to {@link #ALL}.
+     */
+    public record Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
+                       int along) {
+        /** Grimmjow's forearm blade: the face of his look's blade box ({@code GrimmjowModel}'s patch at 52, 12). */
+        public static final Kind GARRA = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE,
+                BleachMod.id("garra_de_la_pantera")), BleachMod.id("textures/entity/grimmjow_look.png"), 64, 53, 13, 2, 7);
+        /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
+        public static final List<Kind> ALL = List.of(GARRA);
+
+        public Kind {
+            if (across < 1 || along < 1 || u < 0 || v < 0 || u + across > sheet || v + along > sheet) {
+                throw new IllegalArgumentException("a dart's face lies off its sheet " + texture);
+            }
+        }
+
+        /** The kind at this place in {@link #ALL}; Garra de la Pantera's for a place no kind holds. */
+        public static Kind of(int index) {
+            return index >= 0 && index < ALL.size() ? ALL.get(index) : GARRA;
+        }
+
+        /** The lang key of the name its dart goes by: {@code entity.bleach.dart.<its damage type's path>}. */
+        public String name() {
+            return ModEntities.DART.getId().toLanguageKey("entity", damage.location().getPath());
+        }
+
+        /** Its face's left and right edges, and its top and bottom, on its sheet. */
+        public float u0() {
+            return u / (float) sheet;
+        }
+
+        public float u1() {
+            return (u + across) / (float) sheet;
+        }
+
+        public float v0() {
+            return v / (float) sheet;
+        }
+
+        public float v1() {
+            return (v + along) / (float) sheet;
+        }
+
+        /** Half its drawn length and half its drawn width in blocks, a sixteenth of a block a texel. */
+        public float halfLength() {
+            return along / 32.0F;
+        }
+
+        public float halfWidth() {
+            return across / 32.0F;
+        }
+    }
+
+    public Dart(EntityType<? extends Dart> type, Level level) {
         super(type, level);
         noPhysics = true;
         setNoGravity(true);
     }
 
     /**
-     * Looses a dart from {@code from} along {@code direction}, owned by {@code owner}, dealing {@code damage}, turned
-     * as vanilla turns a projectile by its motion, and adds it to the level. Returns it, or null if the level refuses
-     * it.
+     * A dart of this kind from {@code from} along {@code direction}, owned by {@code owner}, dealing {@code damage},
+     * turned as vanilla turns a projectile by its motion, not yet in the level. A kind that is not itself in
+     * {@link Kind#ALL} is refused, even one equal to a kind there, as a dart sends its place.
      */
-    @Nullable
-    public static PanteraDart launch(Level level, LivingEntity owner, Vec3 from, Vec3 direction, float damage) {
-        PanteraDart dart = new PanteraDart(ModEntities.PANTERA_DART.get(), level);
+    public static Dart aimed(Level level, Kind kind, LivingEntity owner, Vec3 from, Vec3 direction, float damage) {
+        int index = Kind.ALL.indexOf(kind);
+        if (index < 0 || Kind.ALL.get(index) != kind) {
+            throw new IllegalArgumentException("a dart's kind is not in Dart.Kind.ALL: " + kind);
+        }
+        Dart dart = new Dart(ModEntities.DART.get(), level);
+        dart.entityData.set(DATA_KIND, (byte) index);
         dart.setOwner(owner);
         Vec3 motion = direction.normalize().scale(SPEED);
         dart.moveTo(from.x, from.y, from.z, (float) (Mth.atan2(motion.x, motion.z) * Mth.RAD_TO_DEG),
                 (float) (Mth.atan2(motion.y, motion.horizontalDistance()) * Mth.RAD_TO_DEG));
         dart.setDeltaMovement(motion);
         dart.damage = damage;
+        return dart;
+    }
+
+    /** Looses a dart as {@link #aimed} and adds it to the level. Returns it, or null if the level refuses it. */
+    @Nullable
+    public static Dart launch(Level level, Kind kind, LivingEntity owner, Vec3 from, Vec3 direction, float damage) {
+        Dart dart = aimed(level, kind, owner, from, direction, damage);
         return level.addFreshEntity(dart) ? dart : null;
     }
 
@@ -75,8 +148,20 @@ public class PanteraDart extends Projectile {
         return damage;
     }
 
+    /** Its kind, on either side; Garra de la Pantera's for a place no kind holds. */
+    public Kind kind() {
+        return Kind.of(entityData.get(DATA_KIND));
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_KIND, (byte) 0);
+    }
+
+    /** It goes by its kind's name: Grimmjow's by his art's, Garra de la Pantera. */
+    @Override
+    protected Component getTypeName() {
+        return Component.translatable(kind().name());
     }
 
     /**
@@ -121,7 +206,7 @@ public class PanteraDart extends Projectile {
             // The walls it outweighed on the way to this creature shatter; none beyond it does.
             wards.upTo(nearest, shooter, DankuWall.Art.BALA);
             first.hurt(new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
-                    .getHolderOrThrow(DAMAGE_TYPE), this, shooter), damage);
+                    .getHolderOrThrow(kind().damage()), this, shooter), damage);
             discard();
         } else if (wards.upTo(reach, shooter, DankuWall.Art.BALA) != null || blocked) {
             if (blocked && wall.negated() && reach >= from.distanceTo(end)) {
