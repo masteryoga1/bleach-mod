@@ -33,7 +33,7 @@ import net.minecraft.world.entity.EntityType;
  */
 public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     /** How many bodies drawn in a look of their own are kept by entity id for the smoke test, the latest ones. */
-    private static final int DRAWN_KEPT = 16;
+    static final int DRAWN_KEPT = 16;
     /** How each of the latest bodies drawn in a look of their own was last drawn, by id, the longest unseen first. */
     private static final Map<Integer, Drawn> DRAWN = new LinkedHashMap<>(16, 0.75F, true);
     /** The form each of the latest bodies was in when what it holds was last drawn, by id, the longest unseen first. */

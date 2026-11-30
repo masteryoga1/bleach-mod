@@ -113,6 +113,7 @@ public final class BleachClient {
         if (ClientSmokeTest.isEnabled()) {
             NeoForge.EVENT_BUS.addListener(ClientSmokeTest::onClientTick);
             NeoForge.EVENT_BUS.addListener(ClientSmokeTest::onSystemChat);
+            NeoForge.EVENT_BUS.addListener(ClientSmokeTest::onRenderFrame);
         }
     }
 
