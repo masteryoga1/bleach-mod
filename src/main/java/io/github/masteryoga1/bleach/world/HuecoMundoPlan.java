@@ -109,7 +109,8 @@ public final class HuecoMundoPlan {
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
      * crust between the cavern's ceiling and the floor's top course, leaving both whole; or on the dome, over its foot and
-     * outside its shell.
+     * outside its shell. ON_DOME has no floor of its own: the cavern deep under the dome's centre lies as far from it as
+     * the shell's outer face, so a ground there keeps to its box's floor and up ({@link EspadaGround#holds}).
      */
     public enum Region {
         UNDER_DOME, UNDER_FLOOR, ON_DOME;
@@ -127,20 +128,37 @@ public final class HuecoMundoPlan {
 
     /**
      * An Espada's palace, a line of the table: its id, which names its structure and is saved with its piece; its name,
-     * for the log; its ground, which holds every cell it lays; the region each of them lies in; and what it lays in a
-     * cell, never null, as a palace given none lays nothing. Its stamp, and whether it stands in a chunk, are
+     * for the log; its ground, which holds every cell it lays and is its Espada's ({@link EspadaGround}); the region each
+     * of them lies in; and what it lays in a cell, never null. A palace given none is bare: it lays nothing and has no
+     * structure, piece or stamp, its ground as the halls leave it. A bare row passes null or {@link Lays#NOTHING}, never
+     * a lambda that lays nothing, which would be laid. Its stamp, and whether it stands in a chunk, are
      * {@link LasNoches}'.
      */
     public record Palace(String id, String name, BoundingBox ground, Region region, Lays lays) {
         /** The Sexta's, on the floor between the south and west corridors. */
         public static final Palace SEXTA = new Palace("sexta_palace", "the Sexta's palace", SEXTA_GROUND,
                 Region.UNDER_DOME, HuecoMundoPlan::sextaPalaceAt);
-        /** Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run. */
+        /**
+         * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
+         * Declare each palace's constant above this list.
+         */
         public static final List<Palace> ALL = List.of(SEXTA);
+        /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
+        public static final List<Palace> LAID = laid(ALL);
 
-        /** A palace given no Lays, as one whose ground is kept but bare, lays nothing. */
+        /** A palace given no Lays is bare: it lays nothing. */
         public Palace {
-            lays = lays == null ? (x, y, z) -> null : lays;
+            lays = lays == null ? Lays.NOTHING : lays;
+        }
+
+        /** Whether it is bare, given no Lays: it lays nothing, and no structure, piece or stamp is its. */
+        public boolean bare() {
+            return lays == Lays.NOTHING;
+        }
+
+        /** These palaces less the bare ones, in their order: {@link #LAID} is the table's. */
+        public static List<Palace> laid(List<Palace> palaces) {
+            return palaces.stream().filter(palace -> !palace.bare()).toList();
         }
 
         /** What this palace lays in this cell, of the halls' kinds, or null for what stands there, as off its ground. */
@@ -149,10 +167,13 @@ public final class HuecoMundoPlan {
             return ground.isInside(x, y, z) ? lays.at(x, y, z) : null;
         }
 
-        /** The palace of this id, or null if the table holds none. */
+        /**
+         * The laid palace of this id, or null if the table holds none: a bare one has no structure or piece to name it, so
+         * neither loads.
+         */
         @Nullable
         public static Palace byId(String id) {
-            return ALL.stream().filter(palace -> palace.id.equals(id)).findFirst().orElse(null);
+            return LAID.stream().filter(palace -> palace.id.equals(id)).findFirst().orElse(null);
         }
 
         /** What the first palace of the table to lay this cell lays there, or null where none does. */
@@ -171,6 +192,9 @@ public final class HuecoMundoPlan {
     /** What a palace lays in a cell of its ground, of the halls' kinds, or null for what stands there. */
     @FunctionalInterface
     public interface Lays {
+        /** A bare palace's: nothing in any cell. */
+        Lays NOTHING = (x, y, z) -> null;
+
         @Nullable
         Hall at(int x, int y, int z);
     }

@@ -228,7 +228,7 @@ public final class LasNochesHallsTests {
                 Map<Structure, LongSet> others = new HashMap<>(laid.getAllReferences());
                 others.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.STRUCTURE));
                 others.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.HALLS));
-                HuecoMundoPlan.Palace.ALL.forEach(palace -> others.remove(hueco.registryAccess()
+                HuecoMundoPlan.Palace.LAID.forEach(palace -> others.remove(hueco.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE).get(LasNoches.key(palace))));
                 laid.setAllReferences(others);
             }

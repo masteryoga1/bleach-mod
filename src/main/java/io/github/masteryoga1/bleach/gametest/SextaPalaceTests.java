@@ -64,7 +64,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Sexta's palace in Las Noches: its table, where it stands under the dome, and the light and air it leaves; laid as
- * worldgen lays it, and by its stamp in a world made before it once the halls stand and the key lets it; its old piece.
+ * worldgen lays it, and by its stamp in a world made before it once the halls stand and the key lets it; its old piece;
+ * and a bare palace, which stands where the halls do.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -429,8 +430,8 @@ public final class SextaPalaceTests {
     @GameTest(template = "empty", batch = "sexta_palace_stamp", timeoutTicks = 900)
     public static void thePalaceIsLaidOnceTheHallsStand(GameTestHelper helper) {
         ServerLevel hueco = LasNochesTests.hueco(helper);
-        helper.assertTrue(HuecoMundoPlan.Palace.ALL.stream().map(LasNoches::stamp).distinct().count()
-                == HuecoMundoPlan.Palace.ALL.size(), "the palaces' stamps are not one for each palace");
+        helper.assertTrue(HuecoMundoPlan.Palace.LAID.stream().map(LasNoches::stamp).distinct().count()
+                == HuecoMundoPlan.Palace.LAID.size(), "the laid palaces' stamps are not one for each");
         for (Stamped each : STAMPED) {
             helper.assertTrue(LasNoches.stamp(each.palace()).covered(each.site()).equals(List.of(each.chunk()))
                             && LasNoches.stamp(each.palace()).startChunk(each.site()).equals(LasNoches.HOME),
@@ -606,6 +607,66 @@ public final class SextaPalaceTests {
         helper.assertTrue(!laid[0] && laid[1] && !laid[2] && !LasNoches.hallsStand(level, chunk),
                 "a palace's stamp may lay a chunk without the halls: " + laid[0] + "; with them, the key on: " + laid[1]
                         + "; the key off: " + laid[2]);
+        helper.succeed();
+    }
+
+    // ---- P7. A bare palace ----
+
+    /**
+     * Test P7. A palace given no Lays is bare and one given its Lays is not; the laid palaces of a list are its palaces
+     * less the bare ones, in order, and the table's are its rows' so; no bare row has a key or a stamp, as none of a
+     * palace the table lacks. A bare palace stands in a chunk wherever the halls do, and only there; the Sexta's by its
+     * own reference alone, never the halls'. Kills: a bare palace asked by its reference, a laid one by the halls',
+     * stands with no reference, bare() wrong either way, a filter that keeps a bare palace; from 9e1a, with a bare row in
+     * the table, the table's laid palaces taking it, or a key or a stamp made for it.
+     */
+    @GameTest(template = "empty")
+    public static void aBarePalaceStandsWhereTheHallsDo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
+        HuecoMundoPlan.Palace sexta = HuecoMundoPlan.Palace.SEXTA;
+        HuecoMundoPlan.Palace bare = new HuecoMundoPlan.Palace("bare", "a bare ground", sexta.ground(), sexta.region(), null);
+        helper.assertTrue(bare.bare() && !sexta.bare()
+                        && HuecoMundoPlan.Palace.laid(List.of(bare, sexta)).equals(List.of(sexta))
+                        && HuecoMundoPlan.Palace.LAID.equals(HuecoMundoPlan.Palace.laid(HuecoMundoPlan.Palace.ALL))
+                        && HuecoMundoPlan.Palace.LAID.contains(sexta),
+                "a palace given no Lays is not bare, the Sexta's is, or the laid palaces are not the list's less the bare");
+        for (HuecoMundoPlan.Palace palace : Stream.concat(Stream.of(bare), HuecoMundoPlan.Palace.ALL.stream()
+                .filter(HuecoMundoPlan.Palace::bare)).toList()) {
+            boolean stamped;
+            try {
+                LasNoches.stamp(palace);
+                stamped = true;
+            } catch (IllegalArgumentException none) {
+                stamped = false;
+            }
+            helper.assertFalse(stamped || LasNoches.key(palace) != null, palace.id() + ", bare, has a stamp or a key");
+        }
+        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Structure halls = structures.get(LasNoches.HALLS), laid = structures.get(LasNoches.SEXTA_PALACE);
+        helper.assertTrue(halls != null && laid != null && !LasNoches.hallsStand(level, chunk),
+                "the halls or the Sexta's palace have no structure, or the halls stand in the test's own chunk");
+        // Their references in the test's own chunk for this tick alone, the halls' then the Sexta's palace's, then its
+        // references as they were, copied whole.
+        boolean[] stands = new boolean[6];
+        Map<Structure, LongSet> before = new HashMap<>();
+        chunk.getAllReferences().forEach((structure, starts) -> before.put(structure, new LongOpenHashSet(starts)));
+        try {
+            stands[0] = LasNoches.stands(bare, level, chunk);
+            stands[1] = LasNoches.stands(sexta, level, chunk);
+            chunk.addReferenceForStructure(halls, LasNoches.HOME.toLong());
+            stands[2] = LasNoches.stands(bare, level, chunk);
+            stands[3] = LasNoches.stands(sexta, level, chunk);
+            chunk.addReferenceForStructure(laid, LasNoches.HOME.toLong());
+            stands[4] = LasNoches.stands(bare, level, chunk);
+            stands[5] = LasNoches.stands(sexta, level, chunk);
+        } finally {
+            chunk.setAllReferences(before);
+        }
+        helper.assertTrue(!stands[0] && !stands[1] && stands[2] && !stands[3] && stands[4] && stands[5],
+                "a bare palace and the Sexta's stand with no reference: " + stands[0] + ", " + stands[1]
+                        + "; with the halls': " + stands[2] + ", " + stands[3] + "; with his palace's too: " + stands[4]
+                        + ", " + stands[5]);
         helper.succeed();
     }
 }

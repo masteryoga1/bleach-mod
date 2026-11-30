@@ -165,10 +165,11 @@ public final class GrimmjowGroundTests {
 
     /**
      * Test G2. His ground is the palace's columns under the dome in Hueco Mundo alone; his bound and his Sonído keep to
-     * it. A soul's blow from beyond it lands nothing and tells it why; one on it lands. Only souls on it see his bar,
-     * and there neither his Cero nor his Gran Rey Cero breaks a block. Set down in another world, none of it holds:
-     * each breaks blocks as the config allows, his Gran Rey Cero none with either of its two settings off (kills the
-     * home clause, or either setting, dropped).
+     * it, and his once-a-second step at home sets his bound's circle about his post within his ground's bound, 24
+     * (kills the circle dropped, about him or of another radius). A soul's blow from beyond it lands nothing and tells
+     * it why; one on it lands. Only souls on it see his bar, and there neither his Cero nor his Gran Rey Cero breaks a
+     * block. Set down in another world, none of it holds: each breaks blocks as the config allows, his Gran Rey Cero
+     * none with either of its two settings off (kills the home clause, or either setting, dropped).
      */
     @GameTest(template = "empty")
     public static void heKeepsToHisGround(GameTestHelper helper) {
@@ -187,6 +188,23 @@ public final class GrimmjowGroundTests {
         Grimmjow away = made(helper, here, ModEntities.GRIMMJOW.get(), ON);
         helper.assertTrue(grimmjow.isWithinRestriction(on) && !grimmjow.isWithinRestriction(off)
                 && !grimmjow.isWithinRestriction(corner), "his bound is not his ground");
+        // His once-a-second step by aiStep, his AI on for that call alone: over the world's top, his goals gone and no soul
+        // near to hunt, so that it reads no block, and off his post, so that only his post can centre the circle it sets.
+        Grimmjow stepping = atHome(helper, hueco);
+        stepping.removeFreeWill();
+        stepping.moveTo(ground.post().x, HuecoMundoPlan.HEIGHT + 16.0, ground.post().z, 0.0F, 0.0F);
+        stepping.tickCount = 40;
+        boolean loose = !stepping.hasRestriction();
+        stepping.setNoAi(false);
+        try {
+            stepping.aiStep();
+        } finally {
+            stepping.setNoAi(true);
+        }
+        helper.assertTrue(loose && stepping.getRestrictCenter().equals(BlockPos.containing(ground.post()))
+                        && stepping.getRestrictRadius() == ground.bound() && stepping.getRestrictRadius() == 24.0F,
+                "his step bounds him about " + stepping.getRestrictCenter().toShortString() + " within "
+                        + stepping.getRestrictRadius() + ", not about his post within his ground's bound, 24");
         helper.assertTrue(grimmjow.mayLand(hueco, ON) && !grimmjow.mayLand(hueco, OFF),
                 "his Sonído may not land on his ground, or may off it");
         float whole = grimmjow.getHealth();

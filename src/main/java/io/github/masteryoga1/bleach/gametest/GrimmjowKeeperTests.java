@@ -86,10 +86,12 @@ public final class GrimmjowKeeperTests {
 
     /**
      * Test K1. In the real palace, held, he is kept at his post only once its four chunks are loaded, laid and ticking,
-     * never on Peaceful and never twice: whole, facing north, in the sixth seat, with his kept id. Going with his chunk
-     * or on Peaceful marks nothing; his fall keeps him away 3 days, which a summons skips and a reset ends. Felled
-     * released, his blades loosed, he comes back after a reset whole and sealed at his post, facing north in the sixth
-     * seat, his blades on and nothing of his release left in him: kills his form, blades, pace or blow carried over.
+     * each of the four asked (his palace's reference taken from any one alone, he is not kept), never on Peaceful and
+     * never twice: whole, facing north, in the sixth seat, with his kept id. Going with his chunk or on Peaceful marks
+     * nothing; his fall keeps him away 3 days, which a summons skips and a reset ends. Felled released, his blades
+     * loosed, he comes back after a reset whole and sealed at his post, facing north in the sixth seat, his blades on
+     * and nothing of his release left in him: kills his form, blades, pace or blow carried over, and a ready that asks
+     * his palace in fewer than his four chunks.
      */
     @GameTest(template = "empty", batch = "grimmjow_keeper", timeoutTicks = 1800)
     public static void heIsKeptAtHisPost(GameTestHelper helper) {
@@ -132,16 +134,20 @@ public final class GrimmjowKeeperTests {
                 .thenExecute(() -> {
                     helper.assertTrue(KEEPER.ready(hueco) && KEEPER.present(server) == 0,
                             "the game-test server kept him by itself, or his post was no longer ready");
-                    LevelChunk chunk = hueco.getChunk(-3, 2);
-                    Map<Structure, LongSet> laid = new HashMap<>(chunk.getAllReferences());
-                    Map<Structure, LongSet> without = new HashMap<>(laid);
-                    without.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE).get(LasNoches.SEXTA_PALACE));
-                    chunk.setAllReferences(without);
-                    try {
-                        helper.assertFalse(KEEPER.ready(hueco) || KEEPER.keep(hueco) != null,
-                                "his post was ready with no palace laid in " + chunk.getPos());
-                    } finally {
-                        chunk.setAllReferences(laid);
+                    // His palace's reference taken from each chunk of his ground alone in turn, then set back.
+                    for (ChunkPos each : palace) {
+                        LevelChunk chunk = hueco.getChunk(each.x, each.z);
+                        Map<Structure, LongSet> laid = new HashMap<>(chunk.getAllReferences());
+                        Map<Structure, LongSet> without = new HashMap<>(laid);
+                        without.remove(hueco.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                                .get(LasNoches.SEXTA_PALACE));
+                        chunk.setAllReferences(without);
+                        try {
+                            helper.assertFalse(KEEPER.ready(hueco) || KEEPER.keep(hueco) != null,
+                                    "his post was ready with no palace laid in " + chunk.getPos());
+                        } finally {
+                            chunk.setAllReferences(laid);
+                        }
                     }
                     EspadaKeeper.keepAll(server);
                     helper.assertTrue(hueco.getEntity(kept) instanceof NamedEspada, "no body was kept at his ready post");

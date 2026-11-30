@@ -9,7 +9,6 @@ import io.github.masteryoga1.bleach.soul.Boss;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.BiPredicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTestServer;
@@ -30,12 +29,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * A named Espada kept at his post, as the ledger lists him ({@link Boss}). Once a second, in Hueco Mundo, once every
- * chunk of his ground is loaded with its creatures in and ticking and his palace is laid in each (so the halls stood
- * first, and a body of his loaded there is found before another is made), his wait over and none of him about, his body
- * is made at his post, facing as the post faces, with the one id the ledger keeps for him, so the level itself refuses a
- * second. Peaceful brings none and takes the one there; mob spawning is not asked, as no gatekeeper asks it. Every body
- * comes whole, and none is saved with its chunk. His fall marks him away and credits its souls ({@link NamedEspada});
- * a death past his floor (a command's kill, the void) is the ledger's to mark, credited to no one.
+ * chunk of his ground is loaded with its creatures in and ticking and his palace stands in each (laid there, or for a
+ * bare one the halls; so the halls stood first, and a body of his loaded there is found before another is made), his
+ * wait over and none of him about, his body is made at his post, facing as the post faces, with the one id the ledger
+ * keeps for him, so the level itself refuses a second. Peaceful brings none and takes the one there; mob spawning is not
+ * asked, as no gatekeeper asks it. Every body comes whole, and none is saved with its chunk. His fall marks him away and
+ * credits its souls ({@link NamedEspada}); a death past his floor (a command's kill, the void) is the ledger's to mark,
+ * credited to no one.
  */
 public final class EspadaKeeper implements Boss {
     /**
@@ -43,25 +43,29 @@ public final class EspadaKeeper implements Boss {
      * his class, so that listing him in the ledger's table sets up no entity class.
      */
     public static final EspadaKeeper GRIMMJOW = new EspadaKeeper("grimmjow", ModEntities.GRIMMJOW, EspadaGround.SEXTA,
-            BleachConfig.GRIMMJOW_RETURN_DAYS,
-            (level, chunk) -> LasNoches.stands(HuecoMundoPlan.Palace.SEXTA, level, chunk));
-    /** Every Espada kept at a post. */
+            BleachConfig.GRIMMJOW_RETURN_DAYS);
+    /**
+     * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
+     * each keeper's constant above this list.
+     */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW);
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;
     private final EspadaGround ground;
     private final ModConfigSpec.IntValue returnDays;
-    /** Whether his palace is laid in a chunk of his ground. */
-    private final BiPredicate<ServerLevel, ChunkAccess> stands;
 
     private EspadaKeeper(String id, Supplier<? extends EntityType<? extends NamedEspada>> type, EspadaGround ground,
-                         ModConfigSpec.IntValue returnDays, BiPredicate<ServerLevel, ChunkAccess> stands) {
+                         ModConfigSpec.IntValue returnDays) {
         this.id = id;
         this.type = type;
         this.ground = ground;
         this.returnDays = returnDays;
-        this.stands = stands;
+    }
+
+    /** Every Espada kept at a post, in the order listed: the ledger's table lists them so, after the other bosses. */
+    public static List<EspadaKeeper> all() {
+        return ALL;
     }
 
     /** The keeper whose kept body this is, or null for any other body, one made by {@code /summon} among them. */
@@ -95,7 +99,7 @@ public final class EspadaKeeper implements Boss {
 
     /**
      * Whether his post may hold him now: this is Hueco Mundo and not on Peaceful, and every chunk of his ground is loaded
-     * with its creatures in, ticking, and his palace laid in it. Loads no chunk.
+     * with its creatures in, ticking, and his palace standing in it ({@link #stands}). Loads no chunk.
      */
     public boolean ready(ServerLevel level) {
         if (level.dimension() != BleachWorlds.HUECO_MUNDO || level.getDifficulty() == Difficulty.PEACEFUL) {
@@ -104,11 +108,16 @@ public final class EspadaKeeper implements Boss {
         for (ChunkPos pos : chunks()) {
             ChunkAccess chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null || !level.areEntitiesLoaded(pos.toLong()) || !level.isNaturalSpawningAllowed(pos)
-                    || !stands.test(level, chunk)) {
+                    || !stands(level, chunk)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** Whether his palace stands in this chunk of his ground: by its reference to it, or for a bare one the halls'. */
+    public boolean stands(ServerLevel level, ChunkAccess chunk) {
+        return LasNoches.stands(ground.palace(), level, chunk);
     }
 
     /** His ground and his post on it. */

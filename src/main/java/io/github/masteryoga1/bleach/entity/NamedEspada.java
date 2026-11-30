@@ -760,7 +760,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
         Vec3 post = row().ground().post();
         if (!hasRestriction()) {
-            restrictTo(BlockPos.containing(post), EspadaGround.BOUND);
+            restrictTo(BlockPos.containing(post), row().ground().bound());
         }
         if (getTarget() == null && !isWithinRestriction(blockPosition()) && getNavigation().isDone()) {
             getNavigation().moveTo(post.x, post.y, post.z, 0.8);

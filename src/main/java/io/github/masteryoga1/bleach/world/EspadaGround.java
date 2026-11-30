@@ -1,36 +1,55 @@
 package io.github.masteryoga1.bleach.world;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A named Espada's ground in Las Noches, the columns of his palace under the dome, and his post on it. In Hueco Mundo he
- * fights only souls on it, keeps to it, lands his Sonído only on it, takes no soul's own blow struck from beyond it and
- * shows his bar only to souls on it, and no resident walks, lands or fights on any Espada's ground ({@link #onAny}).
- * Out of Hueco Mundo none of it is asked. The box's upper corners past the dome are the shell's, never his ground: a
- * cell counts only where it is enclosed.
+ * A named Espada's ground in Las Noches, his palace's ground and region, read from the palace, and his post on it. In
+ * Hueco Mundo he fights only souls on it, keeps to it, lands his Sonído only on it, takes no soul's own blow struck from
+ * beyond it and shows his bar only to souls on it, and no resident walks, lands or fights on any Espada's ground
+ * ({@link #onAny}). Out of Hueco Mundo none of it is asked. A cell counts only in the box's columns, from its floor up,
+ * and in the region: the box's upper corners past the dome are the shell's, never his ground.
  */
-public record EspadaGround(BoundingBox box, Vec3 post, float yaw) {
+public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** The Sexta's: his palace's dais and all on it, his post before his hall's north door, facing north. */
-    public static final EspadaGround SEXTA = new EspadaGround(HuecoMundoPlan.SEXTA_GROUND, HuecoMundoPlan.SEXTA_POST,
+    public static final EspadaGround SEXTA = new EspadaGround(HuecoMundoPlan.Palace.SEXTA, HuecoMundoPlan.SEXTA_POST,
             HuecoMundoPlan.SEXTA_YAW);
-    /** How far from his post his bound's circle reaches: past every column of his ground, so the ground bounds him. */
-    public static final int BOUND = 24;
-    /** Every Espada's ground. */
-    private static final List<EspadaGround> ALL = List.of(SEXTA);
+    /** How far past his ground's farthest corner from his post his bound's circle reaches. */
+    private static final int BOUND_PAST = 2;
 
-    /** Whether this cell is on it: in Hueco Mundo, in its columns, from the floor up and under the dome. */
-    public boolean holds(Level level, BlockPos cell) {
-        return level.dimension() == BleachWorlds.HUECO_MUNDO && cell.getX() >= box.minX() && cell.getX() <= box.maxX()
-                && cell.getZ() >= box.minZ() && cell.getZ() <= box.maxZ()
-                && HuecoMundoPlan.enclosed(cell.getX(), cell.getY(), cell.getZ());
+    /** His palace's ground: its columns, from its floor up, hold every cell of his. */
+    public BoundingBox box() {
+        return palace.ground();
     }
 
-    /** Whether this cell is on any Espada's ground. */
+    /** The region his palace lays in, which holds every cell of his ground. */
+    public HuecoMundoPlan.Region region() {
+        return palace.region();
+    }
+
+    /**
+     * How far from his post his bound's circle reaches: past every column of his ground, the farthest corner of its box
+     * rounded up and 2 more, so the ground bounds him; the Sexta's is 24.
+     */
+    public int bound() {
+        BoundingBox box = box();
+        double dx = Math.max(post.x - box.minX(), box.maxX() + 1 - post.x);
+        double dz = Math.max(post.z - box.minZ(), box.maxZ() + 1 - post.z);
+        return (int) Math.ceil(Math.sqrt(dx * dx + dz * dz)) + BOUND_PAST;
+    }
+
+    /** Whether this cell is on it: in Hueco Mundo, in the box's columns, from its floor up, and in the region. */
+    public boolean holds(Level level, BlockPos cell) {
+        BoundingBox box = box();
+        return level.dimension() == BleachWorlds.HUECO_MUNDO && cell.getX() >= box.minX() && cell.getX() <= box.maxX()
+                && cell.getZ() >= box.minZ() && cell.getZ() <= box.maxZ() && cell.getY() >= box.minY()
+                && region().holds(cell.getX(), cell.getY(), cell.getZ());
+    }
+
+    /** Whether this cell is on any Espada's ground: each kept Espada's, as EspadaKeeper's list holds them. */
     public static boolean onAny(Level level, BlockPos cell) {
-        return ALL.stream().anyMatch(ground -> ground.holds(level, cell));
+        return EspadaKeeper.all().stream().anyMatch(keeper -> keeper.ground().holds(level, cell));
     }
 }
