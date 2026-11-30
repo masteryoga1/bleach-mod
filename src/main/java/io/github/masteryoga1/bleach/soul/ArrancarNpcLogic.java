@@ -23,8 +23,8 @@ public final class ArrancarNpcLogic {
     // ---- Rank and soul ----
 
     /**
-     * The numbers of this kind: a Privaron Espada's own section, which a named Espada's seat shares (his health set
-     * apart), else a Número's (which also stands for none).
+     * The numbers of this kind: a Privaron Espada's own section, which an Espada seat shares, though a named Espada
+     * reads his row's ({@code NamedEspada.Row#numbers}), else a Número's (which also stands for none).
      */
     public static BleachConfig.ArrancarNpcKind numbers(ArrancarRank.Kind kind) {
         return kind == ArrancarRank.Kind.PRIVARON || kind == ArrancarRank.Kind.ESPADA ? BleachConfig.ARRANCAR_NPC_PRIVARON
@@ -169,14 +169,13 @@ public final class ArrancarNpcLogic {
     // ---- Arts ----
 
     /**
-     * An Arrancar NPC's Cero: the Cero of the form its soul rose from ({@link HollowCero#spec}), with its kind's damage
+     * An Arrancar NPC's Cero: the Cero of the form its soul rose from ({@link HollowCero#spec}), with its numbers' damage
      * (times {@code damage_multiplier}) and gather, the NPCs' reach and aim lock, and blasting blocks only where
      * {@code mayBreak} (never for a resident of Las Noches), {@code [arrancar.npc] cero_breaks_blocks} and
      * {@code [menos] cero_breaks_blocks} allow. The width, the blast, the blocks, the knockback and the red stay the form's.
      */
-    public static CeroBeam.Spec ceroSpec(SoulData soul, ArrancarRank.Kind kind, boolean mayBreak) {
+    public static CeroBeam.Spec ceroSpec(SoulData soul, BleachConfig.ArrancarNpcKind numbers, boolean mayBreak) {
         CeroBeam.Spec form = HollowCero.spec(soul, ArrancarLogic.origin(soul));
-        BleachConfig.ArrancarNpcKind numbers = numbers(kind);
         float damage = (float) (BleachConfig.get(numbers.ceroDamage())
                 * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER));
         boolean breaksBlocks = mayBreak && BleachConfig.get(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS)
@@ -189,16 +188,16 @@ public final class ArrancarNpcLogic {
 
     /**
      * A named Espada's Gran Rey Cero: the beam of {@code [arrancar.gran_rey_cero]}, its reach, width, blast, blocks and
-     * knockback, dealing its {@code damage_multiplier} times his kind's Cero (no more than its {@code max_damage}) times
+     * knockback, dealing its {@code damage_multiplier} times his numbers' Cero (no more than its {@code max_damage}) times
      * {@code [arrancar.npc] damage_multiplier}, gathered as long as a soul of his origin gathers one
      * ({@link GranReyCero#chargeTicks}), in this colour, its aim locked for {@code [bosses.espada]
      * gran_rey_cero_aim_lock_ticks}, and blasting blocks only where {@code mayBreak}, its own {@code breaks_blocks} and
      * {@code [arrancar.npc] cero_breaks_blocks} allow ({@code [menos] cero_breaks_blocks} is asked as it bursts).
      */
-    public static CeroBeam.Spec granReyCeroSpec(SoulData soul, ArrancarRank.Kind kind, int colour, boolean mayBreak) {
+    public static CeroBeam.Spec granReyCeroSpec(SoulData soul, BleachConfig.ArrancarNpcKind numbers, int colour,
+                                                boolean mayBreak) {
         double grand = Math.min(BleachConfig.get(BleachConfig.GRAN_REY_CERO_MAX_DAMAGE),
-                BleachConfig.get(BleachConfig.GRAN_REY_CERO_DAMAGE_MULTIPLIER)
-                        * BleachConfig.get(numbers(kind).ceroDamage()));
+                BleachConfig.get(BleachConfig.GRAN_REY_CERO_DAMAGE_MULTIPLIER) * BleachConfig.get(numbers.ceroDamage()));
         boolean breaksBlocks = mayBreak && BleachConfig.get(BleachConfig.GRAN_REY_CERO_BREAKS_BLOCKS)
                 && BleachConfig.get(BleachConfig.ARRANCAR_NPC_CERO_BREAKS_BLOCKS);
         return new CeroBeam.Spec((float) (grand * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER)),

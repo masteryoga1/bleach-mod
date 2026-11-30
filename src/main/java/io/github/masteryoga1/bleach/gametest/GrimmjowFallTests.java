@@ -9,7 +9,6 @@ import io.github.masteryoga1.bleach.entity.BossBar;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
-import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -191,7 +190,7 @@ public final class GrimmjowFallTests extends NamedEspadaSupport {
         // A machine under the owner's id, with a soul as the joined ones have; it is in no level, so none is left behind.
         FakePlayer machine = FakePlayerFactory.get(level, new GameProfile(owner.getUUID(), "machine"));
         machine.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, STRIKER));
-        int xp = BleachConfig.get(ArrancarNpcLogic.numbers(grimmjow.kind()).xp());
+        int xp = BleachConfig.get(Grimmjow.ROW.numbers().xp());
         double growth = HollowLogic.killGrowth(grimmjow.soul().maxReiryoku(), STRIKER, false);
         helper.assertTrue(xp > 0 && growth > 1.0, "his fall would give " + xp + " experience and " + growth + " reiryoku");
         String taunt = grimmjow.line("taunt"), fall = grimmjow.line("fall");

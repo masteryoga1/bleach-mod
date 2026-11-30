@@ -256,8 +256,8 @@ public final class NamedEspadaTests {
                     "Grimmjow rose from Hollow tier " + soul.tier(PowerPath.HOLLOW) + " with " + soul.maxReiryoku());
             helper.assertTrue(grimmjow.getName().equals(ModEntities.GRIMMJOW.get().getDescription()),
                     "Grimmjow is called " + grimmjow.getName().getString());
-            helper.assertTrue(ArrancarNpcLogic.numbers(ArrancarRank.Kind.ESPADA) == BleachConfig.ARRANCAR_NPC_PRIVARON,
-                    "a named Espada's numbers are not a Privaron Espada's");
+            helper.assertTrue(Grimmjow.ROW.numbers() == BleachConfig.ARRANCAR_NPC_PRIVARON,
+                    "Grimmjow's row's numbers are not a Privaron Espada's");
             for (Holder<Attribute> attribute : List.of(Attributes.ARMOR, Attributes.ATTACK_DAMAGE,
                     Attributes.MOVEMENT_SPEED)) {
                 helper.assertTrue(grimmjow.getAttributeValue(attribute) == privaron.getAttributeValue(attribute),
@@ -424,19 +424,37 @@ public final class NamedEspadaTests {
     /** Grimmjow's row but for these phases: his releases' shares and his health once released. */
     private static NamedEspada.Row grimmjowBut(List<Float> releases, float releasedHealth) {
         NamedEspada.Row his = Grimmjow.ROW;
-        return new NamedEspada.Row(his.seat(), his.origin(), his.maxReiryoku(), his.health(), his.colour(),
-                his.releasedColour(), his.ground(), his.look(), releases, releasedHealth);
+        return grimmjowBut(releases, releasedHealth, his.numbers(), his.granReyCero(), his.look().releasedNumber());
     }
 
-    /** A Grimmjow of a row of two releases, at a half and a quarter, and twice his health once released; not set up. */
+    /** Grimmjow's row but for these phases, these numbers, this Gran Rey Cero or none and this number once released. */
+    private static NamedEspada.Row grimmjowBut(List<Float> releases, float releasedHealth,
+                                               BleachConfig.ArrancarNpcKind numbers, boolean granReyCero, int number) {
+        NamedEspada.Row his = Grimmjow.ROW;
+        NamedEspada.Look look = his.look();
+        return new NamedEspada.Row(his.seat(), his.origin(), his.maxReiryoku(), his.health(), his.colour(),
+                his.releasedColour(), his.ground(), new NamedEspada.Look(look.hole(), look.tattoo(), look.uniform(),
+                look.releasedUniform(), look.blade(), look.bladeColour(), look.bladeModel(), number), releases,
+                releasedHealth, numbers, granReyCero);
+    }
+
+    /**
+     * A Grimmjow of a row of two releases, at a half and a quarter, and twice his health once released, bearing a 4
+     * then, where sealed he bears his seat's 6; not set up.
+     */
     private static Grimmjow twoReleases(GameTestHelper helper) {
         return new Grimmjow(ModEntities.GRIMMJOW.get(), helper.getLevel()) {
             @Override
             protected NamedEspada.Row row() {
                 // Built on each call: his constructor reads it before any field of this body is set.
-                return grimmjowBut(List.of(0.5F, 0.25F), 2.0F);
+                return grimmjowBut(List.of(0.5F, 0.25F), 2.0F, Grimmjow.ROW.numbers(), true, 4);
             }
         };
+    }
+
+    /** The base value of one of his attributes, before any modifier. */
+    private static double base(Grimmjow body, Holder<Attribute> attribute) {
+        return body.getAttribute(attribute).getBaseValue();
     }
 
     /** This body, never added to the world, at the {@code empty} template's room, set up as a summons sets him up. */
@@ -462,15 +480,16 @@ public final class NamedEspadaTests {
      * once released (his sealed health at most 512, so that twice it is within the most of 1,024) floors at half his
      * health sealed, where his release is due and not his fall; released, he is whole at twice his sealed health, his
      * floor a quarter of it, where a second release is due; after it he is whole at the same health, by one modifier on
-     * his base, in his released uniform, his floor a tenth, a third changes nothing, and at that floor he falls. Saved
-     * and loaded, he is sealed at his sealed health with no modifier. Grimmjow's row gives one release at a half and his
-     * health released as sealed, with no modifier, his floor a tenth once released, and the forms are 0, 1 and 2. A row
-     * of no release or three, a share at or under a tenth or at the whole, or a released health of 0 or under, endless
-     * or NaN, throws, and a row keeps a copy of its list; every row's default health released is within 1,024. Kills: a
-     * floor on the fixed shares, a fall at a floor before the last form, a release past the last, the released health
-     * unread, a modifier at a share of 1, of another amount or operation, or saved, the form saved, the heal before it,
-     * the forms' values moved, a rule of the row's dropped or loosened, and the list kept as given. Neither body is ever
-     * in the world, so nothing is left to sweep.
+     * his base, in his released uniform and bearing his look's released number, his floor a tenth, a third changes
+     * nothing, and at that floor he falls. Saved and loaded, he is sealed at his sealed health with no modifier.
+     * Grimmjow's row gives one release at a half and his health released as sealed, with no modifier, his floor a tenth
+     * once released, and the forms are 0, 1 and 2. A row of no release or three, a share at or under a tenth or at the
+     * whole, or a released health of 0 or under, endless or NaN, throws, and a row keeps a copy of its list; every row's
+     * default health released is within 1,024. Kills: a floor on the fixed shares, a fall at a floor before the last
+     * form, a release past the last, the released health unread, a modifier at a share of 1, of another amount or
+     * operation, or saved, the form saved, the heal before it, the forms' values moved, his number in his second form
+     * his sealed one, a rule of the row's dropped or loosened, and the list kept as given. Neither body is ever in the
+     * world, so nothing is left to sweep.
      */
     @GameTest(template = "empty")
     public static void aRowsPhasesAreHis(GameTestHelper helper) {
@@ -495,8 +514,10 @@ public final class NamedEspadaTests {
         AttributeModifier swell = twice.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID);
         helper.assertTrue(twice.form() == NamedEspada.SECOND && twice.isReleased()
                         && twice.getHealth() == twice.getMaxHealth()
-                        && twice.uniform() == Grimmjow.ROW.look().releasedUniform(),
-                "released twice, he is in form " + twice.form() + " at " + twice.getHealth() + " of " + twice.getMaxHealth());
+                        && twice.uniform() == Grimmjow.ROW.look().releasedUniform()
+                        && twice.tattooNumber() == twice.look().releasedNumber(),
+                "released twice, he is in form " + twice.form() + " at " + twice.getHealth() + " of " + twice.getMaxHealth()
+                        + ", bearing " + twice.tattooNumber());
         helper.assertTrue(swell != null && swell.amount() == 2.0F - 1.0
                         && swell.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
                 "his health released twice is by " + swell);
@@ -551,6 +572,84 @@ public final class NamedEspadaTests {
         for (NamedEspada.Row row : NamedEspada.rows()) {
             helper.assertTrue(row.health().getDefault() * row.releasedHealth() <= 1024.0,
                     "the seat " + row.seat() + "'s default health released passes the most health, 1,024");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Test P2. A row's numbers, Gran Rey Cero and released number are his. Beside Grimmjow, a body of a row of a
+     * Número's numbers, no Gran Rey Cero and a 0 once released has a Número's base armour, blow, pace and knockback,
+     * Cero and Gran Rey Cero, and its next Cero waits a Número's seconds and up to the jitter more, where Grimmjow's
+     * are a Privaron Espada's (the two waits, 240 to 280 ticks and 180 to 220 at the defaults, never meet). Under the
+     * Gran Rey Cero's share Grimmjow may begin one and the body may not. Both bear the 6 of his seat sealed; released,
+     * the body bears its 0 and Grimmjow his 6. Grimmjow's row gives a Privaron Espada's numbers, the Gran Rey Cero and
+     * his seat's number released, and an Espada seat's numbers are still the Privaron's; of every row, Grimmjow's alone
+     * fires the Gran Rey Cero (R5), and each bears 0 to 99 released. Kills: the kind's numbers read for any of these,
+     * the flag unread, the released number unread or read sealed, any of Grimmjow's values changed, and a second row
+     * given the Gran Rey Cero. Not pinned for a row unlike his, and so checked by reading: the Sonído's and the Bala's
+     * waits, as either needs ground and a target to fire, and the fall's experience, as it needs a joined player; the
+     * fall's credit test (GrimmjowFallTests) pins Grimmjow's experience, not the row's reading of it. Neither body is
+     * ever in the world.
+     */
+    @GameTest(template = "empty")
+    public static void aRowsNumbersAreHis(GameTestHelper helper) {
+        Grimmjow quiet = unadded(helper, new Grimmjow(ModEntities.GRIMMJOW.get(), helper.getLevel()) {
+            @Override
+            protected NamedEspada.Row row() {
+                return grimmjowBut(List.of(NamedEspada.RELEASE_SHARE), 1.0F, BleachConfig.ARRANCAR_NPC_NUMERO, false, 0);
+            }
+        });
+        Grimmjow grimmjow = ModEntities.GRIMMJOW.get().create(helper.getLevel());
+        helper.assertTrue(grimmjow != null, "no Grimmjow could be made");
+        unadded(helper, grimmjow);
+        BleachConfig.ArrancarNpcKind privaron = BleachConfig.ARRANCAR_NPC_PRIVARON;
+        double times = BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER);
+        double grand = BleachConfig.get(BleachConfig.GRAN_REY_CERO_DAMAGE_MULTIPLIER);
+        double most = BleachConfig.get(BleachConfig.GRAN_REY_CERO_MAX_DAMAGE);
+        float share = (float) BleachConfig.get(BleachConfig.ESPADA_GRAN_REY_CERO_SHARE);
+        long now = helper.getLevel().getGameTime();
+        for (Grimmjow body : List.of(quiet, grimmjow)) {
+            BleachConfig.ArrancarNpcKind his = body == quiet ? BleachConfig.ARRANCAR_NPC_NUMERO : privaron;
+            String who = body == quiet ? "a Número's row" : "Grimmjow";
+            helper.assertTrue(base(body, Attributes.ARMOR) == BleachConfig.get(his.armor())
+                            && base(body, Attributes.ATTACK_DAMAGE) == 1.0 + BleachConfig.get(his.attackBonus())
+                            && base(body, Attributes.MOVEMENT_SPEED) == BleachConfig.get(his.speed())
+                            && base(body, Attributes.KNOCKBACK_RESISTANCE) == BleachConfig.get(his.knockbackResistance()),
+                    who + "'s armour, blow, pace and knockback are " + base(body, Attributes.ARMOR) + ", "
+                            + base(body, Attributes.ATTACK_DAMAGE) + ", " + base(body, Attributes.MOVEMENT_SPEED) + " and "
+                            + base(body, Attributes.KNOCKBACK_RESISTANCE));
+            double cero = BleachConfig.get(his.ceroDamage());
+            HollowPlayerTests.assertClose(helper, body.ceroSpec().damage(), cero * times, who + "'s Cero");
+            HollowPlayerTests.assertClose(helper, body.granReyCeroSpec().damage(), Math.min(most, grand * cero) * times,
+                    who + "'s Gran Rey Cero");
+            // No class of his overrides this, and it reads nothing of the shot.
+            body.onCeroFired(null);
+            long wait = BleachConfig.get(his.ceroCooldownSeconds()) * 20L, waited = body.ceroReadyAt() - now;
+            helper.assertTrue(waited >= wait && waited <= wait + ArrancarNpc.CERO_JITTER_TICKS, who + "'s next Cero waits "
+                    + waited + " ticks, not " + wait + " and up to " + ArrancarNpc.CERO_JITTER_TICKS + " more");
+            // Under the Gran Rey Cero's share, and far more than its blood above his floor.
+            body.setHealth(body.getMaxHealth() * share - 1.0F);
+        }
+        helper.assertTrue(grimmjow.mayGranReyCero() && !quiet.mayGranReyCero(), "Grimmjow may begin a Gran Rey Cero: "
+                + grimmjow.mayGranReyCero() + "; a row without it may: " + quiet.mayGranReyCero());
+        helper.assertTrue(quiet.tattooNumber() == 6 && grimmjow.tattooNumber() == 6,
+                "sealed, a Número's row bears " + quiet.tattooNumber() + " and Grimmjow " + grimmjow.tattooNumber());
+        quiet.release(0);
+        grimmjow.release(0);
+        helper.assertTrue(quiet.isReleased() && grimmjow.isReleased() && quiet.tattooNumber() == 0
+                        && grimmjow.tattooNumber() == 6,
+                "released, a row bearing 0 bears " + quiet.tattooNumber() + " and Grimmjow " + grimmjow.tattooNumber());
+        NamedEspada.Row sexta = Grimmjow.ROW;
+        helper.assertTrue(sexta.numbers() == privaron && sexta.granReyCero() && sexta.look().releasedNumber() == sexta.seat()
+                        && ArrancarNpcLogic.numbers(ArrancarRank.Kind.ESPADA) == privaron,
+                "Grimmjow's row gives the Gran Rey Cero " + sexta.granReyCero() + " and released the "
+                        + sexta.look().releasedNumber() + ", or his numbers or an Espada seat's are not a Privaron Espada's");
+        List<NamedEspada.Row> granting = NamedEspada.rows().stream().filter(NamedEspada.Row::granReyCero).toList();
+        helper.assertTrue(granting.equals(List.of(Grimmjow.ROW)), "the seats " + granting.stream()
+                .map(NamedEspada.Row::seat).toList() + " fire the Gran Rey Cero, where R5 gives it to Grimmjow alone");
+        for (NamedEspada.Row each : NamedEspada.rows()) {
+            int number = each.look().releasedNumber();
+            helper.assertTrue(number >= 0 && number <= 99, "the seat " + each.seat() + " bears " + number + " released");
         }
         helper.succeed();
     }
