@@ -74,6 +74,21 @@ public final class EspadaKeeper implements Boss {
         return ALL.stream().filter(keeper -> keeper.isBody(body)).findFirst().orElse(null);
     }
 
+    /** The keeper of the Espada whose row holds this seat ({@link #seat}), or null for a seat no kept Espada holds. */
+    @Nullable
+    public static EspadaKeeper ofSeat(int seat) {
+        return seat <= 0 ? null : ALL.stream().filter(keeper -> keeper.seat() == seat).findFirst().orElse(null);
+    }
+
+    /**
+     * Whether the Espada kept at a post whose seat this is is away now, his wait not over in the ledger: the one thing
+     * that keeps a seat won from him won ({@code ArrancarRoster}). False for a seat no kept Espada holds.
+     */
+    public static boolean away(MinecraftServer server, int seat, long now) {
+        EspadaKeeper keeper = ofSeat(seat);
+        return keeper != null && !BossLedger.get(server).mayCome(keeper.id, now);
+    }
+
     /** Once a second, never on the game-test server, whose tests keep him by hand: the keeping ({@link #keepAll}). */
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
@@ -123,6 +138,15 @@ public final class EspadaKeeper implements Boss {
     /** His ground and his post on it. */
     public EspadaGround ground() {
         return ground;
+    }
+
+    /**
+     * His seat: that of the row whose ground he keeps ({@link NamedEspada#rows}), or 0 if no row's is. Read from the
+     * rows when asked, never as the keepers are listed, so listing him sets up no entity class.
+     */
+    public int seat() {
+        return NamedEspada.rows().stream().filter(row -> row.ground().equals(ground)).mapToInt(NamedEspada.Row::seat)
+                .findFirst().orElse(0);
     }
 
     /** His type, whose class holds his row ({@link NamedEspada.Row}). */

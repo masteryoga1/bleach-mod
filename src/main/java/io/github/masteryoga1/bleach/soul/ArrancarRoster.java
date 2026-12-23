@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -29,8 +30,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 /**
  * The server's Arrancar ranks, in the overworld's data like MenosEvolution.VastoLordes: each Arrancar's Número
  * (from 11, by birth order), its strength and when it was last seen, and the Espada seats dealt by strength, all
- * but those the named Espada of Las Noches hold ({@link NamedEspada#holdsSeat}), which are never a player's. The
- * souls' records only cache what this says; keep() puts them right once a second.
+ * but those the named Espada of Las Noches hold ({@link NamedEspada#holdsSeat}), which no player is dealt but one that
+ * won it from him, while he is away ({@link #win}). The souls' records only cache what this says; keep() puts them
+ * right once a second.
  *
  * <p>Canon numbers the Números by birth and never gives a number twice, and seats the Espada by reiryoku, not by
  * killing ability. Here strength is whole maximum reiryoku, which only grows in play, so seats do not flicker. An
@@ -57,6 +59,7 @@ public final class ArrancarRoster extends SavedData {
     private static final String SEAT = "seat";
     private static final String LOST_SEAT = "lost_seat";
     private static final String PIN = "pin";
+    private static final String WON_SEAT = "won_seat";
 
     /** The order seats are dealt in: strongest first, then the elder Número (none last), then the id. */
     private static final Comparator<Place> BY_STRENGTH = Comparator.<Place>comparingInt(place -> -place.strength)
@@ -75,45 +78,74 @@ public final class ArrancarRoster extends SavedData {
     private final Map<UUID, Place> places = new LinkedHashMap<>();
     /** The last Número given in turn; the next is the first free one after it, coming round from 99 to 11. */
     private int lastNumero = ArrancarRank.FIRST_NUMERO - 1;
-    /** The seats no player is dealt, pinned to or left holding untold: the named Espada's, or a test's own. */
+    /**
+     * The seats no player is dealt but the one that won it, pinned to or left holding untold: the named Espada's, or a
+     * test's own.
+     */
     private final IntPredicate seatHeld;
+    /** Whether the named Espada of a seat is away at a time: a seat won from him is held only while he is. */
+    private final Away away;
 
-    /** The server's roster, whose held seats are the named Espada's ({@link NamedEspada#holdsSeat}). */
-    public ArrancarRoster() {
-        this(NamedEspada::holdsSeat);
+    /**
+     * Whether the named Espada holding this seat is away at this time, his wait not over: a seat won from him lapses once
+     * he is not. The server's roster learns it from the boss ledger, through its factory alone.
+     */
+    @FunctionalInterface
+    public interface Away {
+        /** Never away: no seat stays won. */
+        Away NEVER = (seat, now) -> false;
+
+        boolean of(int seat, long now);
+    }
+
+    /** A roster whose held seats are these, and on which no seat stays won: for the tests. */
+    public ArrancarRoster(IntPredicate seatHeld) {
+        this(seatHeld, Away.NEVER);
     }
 
     /**
-     * A roster whose held seats are these: for the tests, which deal seats about held seats of their own. A seat won
-     * from a named Espada comes to the server's roster through this, by its factory, never by a check beside it.
+     * A roster whose held seats are these, a seat won from one held while he is away: for the tests, which deal seats
+     * about held seats of their own. The server's comes from its factory, never with a check beside these.
      */
-    public ArrancarRoster(IntPredicate seatHeld) {
+    public ArrancarRoster(IntPredicate seatHeld, Away away) {
         this.seatHeld = Objects.requireNonNull(seatHeld, "seatHeld");
+        this.away = Objects.requireNonNull(away, "away");
     }
 
-    public static SavedData.Factory<ArrancarRoster> factory() {
-        return new SavedData.Factory<>(ArrancarRoster::new, ArrancarRoster::load, null);
+    /**
+     * The server's roster, new or read: its held seats the named Espada's ({@link NamedEspada#holdsSeat}), and a seat
+     * won from one held while his keeper says he is away ({@link EspadaKeeper#away}), in both alike.
+     */
+    public static SavedData.Factory<ArrancarRoster> factory(MinecraftServer server) {
+        IntPredicate seatHeld = NamedEspada::holdsSeat;
+        Away away = (seat, now) -> EspadaKeeper.away(server, seat, now);
+        return new SavedData.Factory<>(() -> new ArrancarRoster(seatHeld, away),
+                (tag, registries) -> load(tag, registries, seatHeld, away), null);
     }
 
     public static ArrancarRoster get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(factory(), NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(factory(server), NAME);
+    }
+
+    /** The same as the four-argument load, into a roster on which no seat stays won. */
+    public static ArrancarRoster load(CompoundTag tag, HolderLookup.Provider registries, IntPredicate seatHeld) {
+        return load(tag, registries, seatHeld, Away.NEVER);
     }
 
     /**
-     * Reads the souls one by one, leaving out (and logging) any whose id cannot be read or was read already, and
-     * clearing any number, seat or pin that is out of range or already taken by a soul read earlier. Never throws.
+     * Reads the souls one by one into a roster with these held seats and this away, leaving out (and logging) any whose
+     * id cannot be read or was read already, and clearing any number, seat or pin that is out of range or already
+     * taken by a soul read earlier, and any won seat that no row holds too. Never asks whether he is away, so a file
+     * reads the same whatever the ledger says. Never throws.
      */
-    public static ArrancarRoster load(CompoundTag tag, HolderLookup.Provider registries) {
-        return load(tag, registries, NamedEspada::holdsSeat);
-    }
-
-    /** The same, read into a roster whose held seats are these ({@link #ArrancarRoster(IntPredicate)}). */
-    public static ArrancarRoster load(CompoundTag tag, HolderLookup.Provider registries, IntPredicate seatHeld) {
-        ArrancarRoster loaded = new ArrancarRoster(seatHeld);
+    public static ArrancarRoster load(CompoundTag tag, HolderLookup.Provider registries, IntPredicate seatHeld,
+                                      Away away) {
+        ArrancarRoster loaded = new ArrancarRoster(seatHeld, away);
         loaded.lastNumero = Mth.clamp(tag.getInt(LAST_NUMERO), ArrancarRank.FIRST_NUMERO - 1, ArrancarRank.LAST_NUMERO);
         boolean[] numeros = new boolean[ArrancarRank.LAST_NUMERO + 1];
         boolean[] seats = new boolean[ArrancarRank.SEATS + 1];
         boolean[] pins = new boolean[ArrancarRank.SEATS + 1];
+        boolean[] won = new boolean[ArrancarRank.SEATS + 1];
         // Empty when "souls" is missing or not a list of compounds.
         ListTag list = tag.getList(SOULS, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -154,6 +186,11 @@ public final class ArrancarRoster extends SavedData {
                 place.pin = pin;
                 pins[pin] = true;
             }
+            int wonSeat = entry.getInt(WON_SEAT);
+            if (isSeat(wonSeat) && seatHeld.test(wonSeat) && !won[wonSeat]) {
+                place.won = wonSeat;
+                won[wonSeat] = true;
+            }
             loaded.places.put(id, place);
         }
         return loaded;
@@ -173,6 +210,7 @@ public final class ArrancarRoster extends SavedData {
             entry.putInt(SEAT, place.seat);
             entry.putInt(LOST_SEAT, place.lostSeat);
             entry.putInt(PIN, place.pin);
+            entry.putInt(WON_SEAT, place.won);
             list.add(entry);
         }
         tag.put(SOULS, list);
@@ -197,9 +235,13 @@ public final class ArrancarRoster extends SavedData {
             return;
         }
         boolean changed = false;
-        // A pin ends with a long absence, before the sight below would make the soul present again.
+        // A pin ends with a long absence, before the sight below would make the soul present again, and so does a win.
         if (place.pin != 0 && absent(place, now)) {
             place.pin = 0;
+            changed = true;
+        }
+        if (place.won != 0 && absent(place, now)) {
+            place.won = 0;
             changed = true;
         }
         if (!Objects.equals(place.name, shown)) {
@@ -238,10 +280,11 @@ public final class ArrancarRoster extends SavedData {
 
     /**
      * Deals the seats again, all but the named Espada's: a soul away too long, or pinned to a named Espada's seat (as
-     * a save from before he held it may be), loses its pin, each pinned soul takes its pinned seat, then the present,
-     * unpinned souls strong enough for a seat fill the free ones, the strongest the lowest. A soul that loses its seat
-     * remembers it (the mark of a Privaron Espada), and one that gains a seat forgets any it lost. Marks dirty only on
-     * a change.
+     * a save from before he held it may be), loses its pin; a seat won from one lapses once no row holds it, he may come
+     * again or its winner is away too long; each winner takes its won seat, each other pinned soul its pinned seat,
+     * then the present souls neither pinned nor winners and strong enough for a seat fill the free ones, the strongest
+     * the lowest. A soul that loses its seat remembers it (the mark of a Privaron Espada), and one that gains a seat
+     * forgets any it lost. Marks dirty only on a change.
      */
     public void reseat(long now) {
         boolean[] taken = new boolean[ArrancarRank.SEATS + 1];
@@ -251,16 +294,22 @@ public final class ArrancarRoster extends SavedData {
         }
         boolean changed = false;
         for (Place place : places.values()) {
-            place.dealt = 0;
             // Staying away ends a pin, as it ends a seat: the soul must be pinned again on its return. No pin holds a
             // named Espada's seat.
             if (place.pin > 0 && (absent(place, now) || seatHeld.test(place.pin))) {
                 place.pin = 0;
                 changed = true;
             }
+            // A won seat lapses as soon as no row holds it, he may come again or its winner has stayed away.
+            if (place.won > 0 && (!seatHeld.test(place.won) || !away.of(place.won, now) || absent(place, now))) {
+                place.won = 0;
+                changed = true;
+            }
+            // A won seat is a held one, so it is taken already: its winner holds it ahead of any pin.
+            place.dealt = place.won;
         }
         for (Place place : places.values()) {
-            if (place.pin > 0 && !taken[place.pin]) {
+            if (place.dealt == 0 && place.pin > 0 && !taken[place.pin]) {
                 place.dealt = place.pin;
                 taken[place.pin] = true;
             }
@@ -268,7 +317,7 @@ public final class ArrancarRoster extends SavedData {
         double needs = BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU);
         List<Place> candidates = new ArrayList<>();
         for (Place place : places.values()) {
-            if (place.pin == 0 && !absent(place, now) && place.strength >= needs) {
+            if (place.won == 0 && place.pin == 0 && !absent(place, now) && place.strength >= needs) {
                 candidates.add(place);
             }
         }
@@ -310,6 +359,43 @@ public final class ArrancarRoster extends SavedData {
     }
 
     /**
+     * Seats this soul in a named Espada's seat, won from him while he is away: reseated, it holds the seat ahead of any
+     * pin, which waits, until he may come again, it stays away too long or no row holds the seat, and a soul that held
+     * it before loses it.
+     *
+     * @return false if it is not on the roster, the seat is no named Espada's, he is not away, or it is away too long
+     *         or seated higher
+     */
+    public boolean win(UUID id, int seat, long now) {
+        Place place = places.get(id);
+        if (place == null || !isSeat(seat) || !seatHeld.test(seat) || !away.of(seat, now)) {
+            return false;
+        }
+        // Dealt first, so a seat it holds now is read as now; one away too long would lose the seat at once.
+        reseat(now);
+        if (absent(place, now) || (place.seat > 0 && place.seat < seat)) {
+            return false;
+        }
+        for (Place other : places.values()) {
+            if (other.won == seat) {
+                other.won = 0;
+            }
+        }
+        place.won = seat;
+        setDirty();
+        reseat(now);
+        return true;
+    }
+
+    /**
+     * Whether a named Espada holds this seat, won from him or not: no soul is dealt it but by beating him, nor pinned to
+     * it, as the rank command asks.
+     */
+    public boolean holds(int seat) {
+        return seatHeld.test(seat);
+    }
+
+    /**
      * Pins this soul to this seat (1..10), unpinning any other soul pinned there; never to a named Espada's.
      *
      * @return false if not on the roster, out of range or a named Espada's seat
@@ -332,17 +418,18 @@ public final class ArrancarRoster extends SavedData {
         return true;
     }
 
-    /** Unpins, and forgets its seat and any lost seat; false if it is not on the roster. */
+    /** Unpins, and forgets its seat, any lost seat and any won seat; false if it is not on the roster. */
     public boolean clear(UUID id) {
         Place place = places.get(id);
         if (place == null) {
             return false;
         }
         // Its seat goes too, so the next deal does not count it as a seat lost.
-        if (place.pin != 0 || place.seat != 0 || place.lostSeat != 0) {
+        if (place.pin != 0 || place.seat != 0 || place.lostSeat != 0 || place.won != 0) {
             place.pin = 0;
             place.seat = 0;
             place.lostSeat = 0;
+            place.won = 0;
             setDirty();
         }
         return true;
@@ -417,14 +504,15 @@ public final class ArrancarRoster extends SavedData {
     }
 
     /**
-     * Tells the Arrancar its new rank in chat, once: one whose record held a named Espada's seat, that the seat is his
-     * and what it is now, in gold if it still holds a seat; a seat in gold, with where its number is tattooed (it
-     * cannot see its own back); a seat lost in grey; a Número in white; no number in grey. Any other change goes
-     * untold. The record is the mark: once it is rewritten, the same change is never told again, after a restart too.
+     * Tells the Arrancar its new rank in chat, once: one whose record held a named Espada's seat and whose seat moved (he
+     * holds it now, its win lapsed or another won it), that the seat is his and what it is now, in gold if it still
+     * holds a seat; a seat in gold, with where its number is tattooed (it cannot see its own back); a seat lost in grey;
+     * a Número in white; no number in grey. Any other change goes untold. The record is the mark: once it is rewritten,
+     * the same change is never told again, after a restart too.
      */
     private static void tell(Player player, ArrancarRank before, ArrancarRank after, IntPredicate seatHeld) {
         Component message;
-        if (before.kind() == ArrancarRank.Kind.ESPADA && seatHeld.test(before.seat())) {
+        if (before.kind() == ArrancarRank.Kind.ESPADA && seatHeld.test(before.seat()) && after.seat() != before.seat()) {
             ChatFormatting colour = after.kind() == ArrancarRank.Kind.ESPADA ? ChatFormatting.GOLD : ChatFormatting.GRAY;
             message = Component.translatable("message.bleach.arrancar.rank.named_seat",
                     ArrancarRank.seatName(before.seat()), after.label()).withStyle(colour);
@@ -527,6 +615,8 @@ public final class ArrancarRoster extends SavedData {
         private int lostSeat;
         /** The seat an operator pinned it to, 1 to 10, or 0. */
         private int pin;
+        /** The named Espada's seat it won from him and holds while he is away, 1 to 10, or 0. */
+        private int won;
         /** The seat the deal under way gives it; only {@link ArrancarRoster#reseat} reads it. */
         private int dealt;
 
