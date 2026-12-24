@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
@@ -75,8 +76,10 @@ public class Yammy extends NamedEspada {
      * drawn, while his release holds him, or felled, a man in both though he is released; as Ira rearing, or throwing.
      */
     public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3, DRAWN = 4, FELLED = 5, STAMP = 6, THROWN = 7;
-    /** And in his last rage bent, both his hands in the floor. */
-    public static final byte BENT = 8;
+    /** And in his last rage bent, both his hands in the floor; or asleep at home, on his back as he is put there. */
+    public static final byte BENT = 8, ASLEEP = 9;
+    /** How many seconds of nobody to fight send him to sleep: time for one thrown off his floor to step back on it. */
+    private static final int NAP_SECONDS = 10;
     /** His box on his back, 1.6 by 0.9 blocks once his size is on it, as on every box of his. Public for the smoke test. */
     public static final EntityDimensions LYING = EntityDimensions.scalable(1.6F / SIZE, 0.9F / SIZE);
     /** Ira's size, over a box of its own: 5 blocks by 8, his eyes at 7.2; and 5 by 5 once his legs give. */
@@ -126,13 +129,15 @@ public class Yammy extends NamedEspada {
      * All else of him his box holds, and this too the rest of the time, shut to nothing at his middle ({@link #placeFist}).
      */
     private final GiantPart<?>[] parts;
-    /** The game time his fist, by its goal, comes free of the floor, he gets up, or Ira comes; or 0. Never saved. */
+    /** The game time his fist, by its goal, is free of the floor, he gets up, Ira comes or, felled, the barks do; or 0. */
     long freeAt;
     /** The game time his anger ends. Server side; never saved. */
     private long calmAt;
     /** The blows that count towards his next fall, whoever struck them; and where he stood at his last. Server side. */
     private int count;
     private Vec3 stood = Vec3.ZERO;
+    /** For how many seconds he has been where he may sleep, with nobody he fights on his floor. Server side. */
+    private int alone;
     /** How far over on his back he is, 0 to 1, a tick ago and now: a client draws him between them. */
     private float wasTipped, tipped;
     /** For how many ticks Ira has reared up, and how far, 0 to 1: down again on the tick he stamps. */
@@ -248,7 +253,7 @@ public class Yammy extends NamedEspada {
 
     @Override
     public EntityDimensions getDefaultDimensions(Pose pose) {
-        return raging() ? LAST : great() ? act() == DOWN ? IRA_DOWN : IRA : act() == DOWN ? LYING
+        return raging() ? LAST : great() ? act() == DOWN ? IRA_DOWN : IRA : act() == DOWN || act() == ASLEEP ? LYING
                 : super.getDefaultDimensions(pose);
     }
 
@@ -311,16 +316,24 @@ public class Yammy extends NamedEspada {
         super.tick();
         placeFist();
         wasTipped = tipped;
-        tipped = Mth.approach(tipped, act() == DOWN ? 1.0F : 0.0F, 0.2F);
+        tipped = Mth.approach(tipped, act() == DOWN || act() == ASLEEP ? 1.0F : 0.0F, 0.2F);
         int stamps = BleachConfig.get(BleachConfig.YAMMY_STAMP_WIND_UP_TICKS);
         rearing = act() == STAMP ? rearing + 1 : 0;
         wasReared = reared;
         reared = rearing == 0 ? Mth.approach(reared, 0.0F, 0.25F)
                 : Math.min(1.0F, Math.min(1.5F * rearing / stamps, 0.25F * Math.max(0, stamps - rearing)));
-        if (!(level() instanceof ServerLevel server) || !isAlive() || isBeaten()) {
+        if (!(level() instanceof ServerLevel server) || !isAlive()) {
             return;
         }
-        long now = server.getGameTime();
+        long now = server.getGameTime(), since = now - freeAt;
+        if (isBeaten()) {
+            // The light has him by now: three small barks where he fell, and nothing to be seen there.
+            if (since >= 0L && since <= 16L && since % 8L == 0L) {
+                SpiritSenses.play(server, stood.x, stood.y, stood.z, ModSounds.YAMMY_BARK.get(), getSoundSource(), 1.0F, 1.0F,
+                        false);
+            }
+            return;
+        }
         if (freeAt != 0L && now >= freeAt) {
             switch (act()) {
                 case DOWN -> getUp(server);
@@ -337,6 +350,33 @@ public class Yammy extends NamedEspada {
         if (getTarget() == null && getHealth() >= getMaxHealth()) {
             count = 0;
         }
+    }
+
+    /**
+     * With nobody to fight for {@link #NAP_SECONDS} he lies down and sleeps, snoring now and then, until that ends: before
+     * the frame challenges whoever has come, so that they hear his grumble and then his challenge.
+     */
+    @Override
+    public void everySecond(List<? extends Player> souls) {
+        if (tickCount % 20 == 0) {
+            List<? extends Player> foes = souls.stream().filter(this::hunts).toList();
+            alone = foes.isEmpty() && mayNap() ? alone + 1 : 0;
+            if (act() == ASLEEP && alone == 0) {
+                wakes(foes);
+            } else if (act() == ASLEEP && alone % 4 == 0) {
+                SpiritSenses.play(this, ModSounds.YAMMY_SNORE.get(), getSoundSource(), 1.0F, 1.0F, false);
+            } else if (act() == NOTHING && alone >= NAP_SECONDS) {
+                stopAll();
+                setAct(ASLEEP, null);
+            }
+        }
+        super.everySecond(souls);
+    }
+
+    /** Whether he may sleep: at home, on his own floor, sealed, whole and calm, held by nothing and with no foe. */
+    private boolean mayNap() {
+        return atHome() && standsOnGround(this) && !isReleased() && getHealth() >= getMaxHealth() && !angry()
+                && getTarget() == null && !super.isImmobile() && !BakudoEffect.held(this) && !BakudoEffect.bound(this);
     }
 
     /** Whether he is angry, for a time after each fall. Both sides. */
@@ -361,6 +401,9 @@ public class Yammy extends NamedEspada {
         float before = getHealth();
         boolean landed = super.hurt(source,
                 open ? (float) (amount * BleachConfig.get(BleachConfig.YAMMY_DOWN_MULTIPLIER)) : amount);
+        if (landed && act() == ASLEEP && isAlive() && level() instanceof ServerLevel server) {
+            wakes(hearers(server));
+        }
         int needed = BleachConfig.get(BleachConfig.YAMMY_TOPPLE_BLOWS);
         if (counts && offBalance() && getHealth() < before && needed > 0 && level() instanceof ServerLevel server) {
             // Higher each time: all that tells a soul they are counted.
@@ -381,6 +424,13 @@ public class Yammy extends NamedEspada {
         setAct(DOWN, null);
         freeAt = server.getGameTime() + BleachConfig.get(BleachConfig.YAMMY_DOWN_TICKS);
         SpiritSenses.play(this, SoundEvents.GENERIC_BIG_FALL, getSoundSource(), 2.0F, 0.4F, false);
+    }
+
+    /** Wakes him where he lies, with a grumble to these souls. It is no fall: the blow that does it is as any other. */
+    private void wakes(List<? extends Player> souls) {
+        setAct(NOTHING, null);
+        alone = 0;
+        say(souls, "awake");
     }
 
     /** Gets him up, angry, with a shout: where he lies, or where he stood if a blow has sent him under something low. */
@@ -479,9 +529,12 @@ public class Yammy extends NamedEspada {
                 ? BleachConfig.YAMMY_LAST_HEALTH_SHARE : BleachConfig.YAMMY_RELEASED_HEALTH_SHARE);
     }
 
-    /** Released, he taunts with a line of its own. */
+    /** Released, he taunts with a line of its own; and one blow may bring a sleeper to his taunt, who wakes first. */
     @Override
     protected void say(List<? extends Player> souls, String line) {
+        if (act() == ASLEEP) {
+            wakes(souls);
+        }
         super.say(souls, isReleased() && line.equals("taunt") ? "taunt_released" : line);
     }
 
@@ -489,6 +542,8 @@ public class Yammy extends NamedEspada {
     @Override
     protected void falls(ServerLevel server) {
         settle(FELLED);
+        stood = position();
+        freeAt = server.getGameTime() + 12L;
     }
 
     @Override
@@ -499,7 +554,7 @@ public class Yammy extends NamedEspada {
     /** Nor with his sword drawn, so that nothing of his begins in the tick his release's hold is over and he grows. */
     @Override
     public boolean isImmobile() {
-        return super.isImmobile() || act() == DOWN || act() == DRAWN;
+        return super.isImmobile() || act() == DOWN || act() == DRAWN || act() == ASLEEP;
     }
 
     public float tipped(float partialTick) {

@@ -620,7 +620,7 @@ public final class ClientSmokeTest {
             ModEntities.YAMMY, -4.5, -13.0, 45.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE),
             body -> ((Yammy) body).setAct(Yammy.DRIVEN, body.position().add(-3.5, 0.0, 3.5)), 23, (byte) -1, YAMMY_SEALED,
             (byte) -1), new Sitter(ModEntities.YAMMY, 4.5, -14.0, 0.0F, NamedEspada.SECOND, Yammy.LAST.scale(Yammy.LAST_SIZE),
-            body -> ((Yammy) body).setAct(Yammy.BENT, body.position().add(0.0, 0.0, 5.0)), 22, (byte) -1, YAMMY_SEALED,
+            body -> ((Yammy) body).setAct(Yammy.BENT, body.position().add(0.0, 0.0, 5.0)), 8, (byte) -1, YAMMY_SEALED,
             (byte) -1)));
     /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
     private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0

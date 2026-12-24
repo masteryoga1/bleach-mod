@@ -32,6 +32,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.player.Player;
@@ -99,13 +100,14 @@ public final class YammyTests extends NamedEspadaSupport {
         String jacket = "textures/models/armor/yammy_uniform_layer_1.png", hakama = jacket.replace("_1", "_2");
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false)), "he wears another's uniform");
         for (String path : List.of(jacket, hakama, jacket.replace("_1", "_1_released"), hakama.replace("_2", "_2_released"),
-                "textures/entity/yammy.png", "textures/entity/yammy_look.png", "textures/entity/yammy_last.png")) {
+                "textures/entity/yammy.png", "textures/entity/yammy_look.png", "textures/entity/yammy_last.png",
+                "textures/entity/yammy_last_look.png")) {
             BankaiFormTests.asset(helper, path);
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), "bossbar.bleach.yammy",
                 "death.attack.bleach.yammy_fist", "death.attack.bleach.yammy_fist.item", body.line("angry"),
-                "death.attack.bleach.yammy_stamp", "death.attack.bleach.yammy_stamp.item",
+                "death.attack.bleach.yammy_stamp", "death.attack.bleach.yammy_stamp.item", body.line("awake"),
                 body.line("taunt_released"), "bossbar.bleach.yammy.released", "speech.bleach.yammy.last",
                 "arrancar_blade.bleach.ira.command\": \"Buchikirero")) {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);
@@ -161,6 +163,77 @@ public final class YammyTests extends NamedEspadaSupport {
         helper.assertTrue(resident.canAttack(foe), "a resident does not answer a soul beside his floor");
         foe.moveTo(on.x, on.y, on.z, 0.0F, 0.0F);
         helper.assertFalse(resident.canAttack(foe), "a resident fights on his floor");
+        helper.succeed();
+    }
+
+    /** One standing here and added to no level, what he says kept in these by its keys' ends, in his order. */
+    private static Yammy speaking(ServerLevel level, Vec3 at, List<String> said) {
+        Yammy his = new Yammy(ModEntities.YAMMY.get(), level) {
+            @Override
+            protected void say(List<? extends Player> souls, String line) {
+                super.say(souls, line);
+                said.add(line);
+            }
+        };
+        his.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        his.setUp(ArrancarRank.NONE, level.getRandom(), ArrancarNpc.NEVER);
+        return his;
+    }
+
+    /** What he does once so many seconds of his have gone by, with these souls in his world. */
+    private static byte after(Yammy his, int seconds, List<Player> souls) {
+        for (int i = 0; i < seconds; i++) {
+            his.tickCount += 20;
+            his.everySecond(souls);
+        }
+        return his.act();
+    }
+
+    /**
+     * Test Y15. Whole at his post, with only souls about whom he may not fight, he is up for 9 seconds and on his back asleep
+     * in the 10th; off his floor, out of Hueco Mundo, hurt or released, never. A light blow has him up with a grumble, one of
+     * over a quarter with that before his taunt, taking what it takes of him awake; and a soul's step onto his floor with it
+     * before his challenge. Kills: a nap at any foe, or one that nothing ends; a first blow doubled; a line lost.
+     */
+    @GameTest(template = "empty")
+    public static void heSleepsUntilSomebodyComes(GameTestHelper helper) {
+        ServerLevel hueco = LasNochesTests.hueco(helper);
+        Vec3 post = Yammy.ROW.ground().post(), beside = new Vec3(27.5, post.y, HuecoMundoPlan.YAMMY_ROOMS.maxZ() + 1.5);
+        List<Component> told = new ArrayList<>();
+        Player foe = soul(hueco, GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER, post, told);
+        List<Player> others = List.of(soul(hueco, GameType.SURVIVAL, SoulState.HUMAN, 10.0F, post, told),
+                soul(hueco, GameType.CREATIVE, SoulState.SHINIGAMI, STRIKER, post, told),
+                soul(hueco, GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER, beside, told));
+        DamageSource blade = foe.damageSources().playerAttack(foe);
+        List<String> said = new ArrayList<>();
+        Yammy his = speaking(hueco, post, said);
+        helper.assertTrue(after(his, 9, others) == Yammy.NOTHING && after(his, 1, others) == Yammy.ASLEEP
+                && his.isImmobile() && his.getBbHeight() < 1.0F && his.position().equals(post) && after(his, 30, others)
+                == Yammy.ASLEEP && said.isEmpty(), "he does " + his.act() + " in " + his.getBoundingBox() + ", says " + said);
+        helper.assertTrue(after(speaking(hueco, beside, said), 12, List.of()) == Yammy.NOTHING && after(speaking(
+                helper.getLevel(), post, said), 12, List.of()) == Yammy.NOTHING, "he sleeps off his floor, or away");
+        helper.assertTrue(YammyDownTests.taken(his, blade, 40.0F) > 0.0F && his.act() == Yammy.NOTHING
+                && said.equals(List.of("awake")) && after(his, 12, others) == Yammy.NOTHING, "struck he does " + his.act()
+                + ", saying " + said + ", or hurt he sleeps");
+        float heavy = 40.0F;
+        while (YammyDownTests.taken(his, blade, heavy) < 0.27F * his.getMaxHealth()) {
+            heavy += 20.0F;
+        }
+        float left = his.getHealth();
+        his.setHealth(his.getMaxHealth());
+        byte slept = after(his, 10, others);
+        said.clear();
+        YammyDownTests.taken(his, blade, heavy);
+        helper.assertTrue(slept == Yammy.ASLEEP && his.getHealth() == left && his.act() == Yammy.NOTHING && !his.isReleased()
+                && said.equals(List.of("awake", "taunt")), heavy + " leaves him " + his.getHealth() + ", awake " + left
+                + ", and he says " + said);
+        his.setHealth(his.getMaxHealth());
+        slept = after(his, 10, others);
+        said.clear();
+        helper.assertTrue(slept == Yammy.ASLEEP && after(his, 2, List.of(others.get(0), foe)) == Yammy.NOTHING
+                && said.equals(List.of("awake", "challenge")), "with a soul on his floor he says " + said);
+        his.release(0);
+        helper.assertTrue(after(his, 12, others) == Yammy.NOTHING && his.great(), "released he sleeps");
         helper.succeed();
     }
 }
