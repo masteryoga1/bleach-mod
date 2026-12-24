@@ -57,7 +57,7 @@ import net.minecraft.world.phys.Vec3;
  * told to nobody before: helmet, robe, lance and dive gone, two long horns up from his brow, black fur on his shoulders,
  * his forearms and his legs, a larger hole in his bare chest, his eyes yellow, his hands bare and a tenth more pace. He
  * keeps the wings and the black Cero, and is still no taller; and he has a long tail, which goes low round him at a foe
- * near him ({@link TailGoal}). Only in it is he beaten.
+ * near him ({@link TailGoal}), and a spear of light for a foe who stands off ({@link LanzaGoal}). Only in it is he beaten.
  *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
@@ -88,6 +88,8 @@ public class Ulquiorra extends NamedEspada {
     public static final byte RISE = 3, HANG = 4, SPENT = 5;
     /** His tail drawn back, and then as it goes round him: one byte, as a client counts its ticks ({@link #lashed}). */
     public static final byte TAIL = 6;
+    /** His spear of light growing between his raised hands, as a client counts its ticks ({@link #gathered}). */
+    public static final byte LANCE = 7;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Ulquiorra.class, EntityDataSerializers.BYTE);
     /** His hand is up this long at most, and once it falls he strikes nothing for this long, in ticks. */
@@ -132,8 +134,8 @@ public class Ulquiorra extends NamedEspada {
     private long handUntil, handReadyAt, strikesAt;
     /** Whether he has said that he draws, since he was last whole. */
     private boolean toldDraw;
-    /** How many ticks of his tail's art he is drawn at. Client side. */
-    private int lashed;
+    /** How many ticks of his tail's art he is drawn at, and of his spear's gathering. Client side. */
+    private int lashed, gathered;
 
     public Ulquiorra(EntityType<? extends Ulquiorra> type, Level level) {
         super(type, level);
@@ -149,6 +151,7 @@ public class Ulquiorra extends NamedEspada {
         super.registerGoals();
         goalSelector.addGoal(1, new DiveGoal(this));
         goalSelector.addGoal(1, new TailGoal(this));
+        goalSelector.addGoal(1, new LanzaGoal(this));
     }
 
     @Override
@@ -219,7 +222,7 @@ public class Ulquiorra extends NamedEspada {
         entityData.set(DATA_WINDS, shown);
     }
 
-    /** His dive, to the last tick he kneels, and his tail's round: so no Bala leaves him in them, and he takes no step. */
+    /** His dive, till he is off his knee, his tail's round and his spear: no Bala leaves him then, and he takes no step. */
     @Override
     public boolean windingUp() {
         return winds() >= RISE;
@@ -248,6 +251,7 @@ public class Ulquiorra extends NamedEspada {
         }
         super.tick();
         lashed = level().isClientSide() && winds() == TAIL ? Math.max(lashed, 2) + 1 : 0;
+        gathered = level().isClientSide() && winds() == LANCE ? gathered + 1 : 0;
         if (lashed > 0) {
             float round = Mth.clamp((lashed + 1 - TailGoal.BACK_TICKS) / (float) TailGoal.ROUND_TICKS, 0.0F, 1.0F);
             setYBodyRot(getYRot() + 360.0F * round);
@@ -260,10 +264,15 @@ public class Ulquiorra extends NamedEspada {
         return lashed - 1 + partialTick;
     }
 
-    /** His free arm alone, while its hand is up. */
+    /** How many ticks his spear has gathered, as a client draws it at this part of a tick; below 0, not yet one. */
+    public float gathered(float partialTick) {
+        return gathered - 1 + partialTick;
+    }
+
+    /** His free arm alone, while its hand is up; and both while his spear gathers between them. */
     @Override
     public boolean raisesArm(boolean main) {
-        return !main && winds() == HAND;
+        return winds() == LANCE || !main && winds() == HAND;
     }
 
     /**
