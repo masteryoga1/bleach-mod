@@ -659,7 +659,7 @@ public final class AaronieroTests extends NamedEspadaSupport {
     }
 
     /** Asserts the box he stands in, this wide and high, and how far up his eyes are. */
-    private static void stands(GameTestHelper helper, Aaroniero his, double width, double height, double eyes, String when) {
+    static void stands(GameTestHelper helper, NamedEspada his, double width, double height, double eyes, String when) {
         AABB box = his.getBoundingBox();
         helper.assertTrue(Math.abs(box.getXsize() - width) < 1.0E-5 && Math.abs(box.getZsize() - width) < 1.0E-5
                         && Math.abs(box.getYsize() - height) < 1.0E-5 && Math.abs(his.getEyeHeight() - eyes) < 1.0E-5,

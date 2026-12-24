@@ -186,6 +186,8 @@ SZAYELAPORRO_HAIR_SHADE = rgb(204, 116, 150)
 SZAYELAPORRO_EYE = rgb(216, 156, 48)
 FORNICARAS_WRAP = rgb(104, 124, 148)
 FORNICARAS_GUARD = rgb(176, 184, 196)
+# Released, the pale of his strands and wings, its shade, and the dark wine that beads on the wings and tips his fingers.
+FORNICARAS_PALE, FORNICARAS_SHADE, FORNICARAS_WINE = rgb(230, 222, 230), rgb(190, 174, 194), rgb(112, 36, 78)
 # His two servants' plum hair, a shade apart.
 LUMINA_HAIR, VERONA_HAIR = rgb(134, 84, 120), rgb(100, 78, 128)
 # Zommari's dark brown skin, its shade, for his ears, mouth and jaw, and his amber eyes; Brujería's rose wrap and dark guard.
@@ -1812,6 +1814,17 @@ def szayelaporro_uniform_layer_1():
     return c
 
 
+def szayelaporro_uniform_layer_1_released():
+    """Szayelaporro released: a thin white robe in segments, from his neck to his waist and down over his wrists, with
+    nothing on the legs he then has not."""
+    c = Canvas(64, 32)
+    for x0, y0, x1, y1 in ((20, 16, 36, 20), (44, 16, 52, 20), (16, 20, 56, 32)):
+        c.rect(x0, y0, x1, y1, ARRANCAR_WHITE)
+    for y in (22, 25, 28, 31):
+        c.rect(16, y, 56, y + 1, ARRANCAR_FOLD)
+    return c
+
+
 def szayelaporro():
     """Szayelaporro's skin, an Arrancar NPC's in pink hair, streaked at the fringe, one lock of it falling between his
     eyes, which are amber. His collar hides his mouth, so none is drawn."""
@@ -1828,8 +1841,9 @@ def szayelaporro():
 def szayelaporro_look():
     """The parts of Szayelaporro's look no NPC shares, on SzayelaporroModel's boxes: the spectacle frame, two rims of bone,
     shaded below, and the bridge between them, clear within; his hair, streaked, its ends ragged; the collar, white, with
-    three black stripes down its front; and one half of his coat's tails, folded, hemmed in black."""
-    c = Canvas(64, 32)
+    three black stripes down its front; and one half of his coat's tails, folded, hemmed in black. Under them his release's:
+    a strand of his skirt, shaded at its foot; a finger, dark at the tip; and a wing's three pieces and a twig, beaded."""
+    c = Canvas(64, 64)
     for y, xs in ((0, (1, 2, 5, 6)), (1, (0, 3, 4, 7)), (2, (1, 2, 5, 6))):
         for x in xs:
             c.put(x, y, BONE if y == 0 else BONE_SHADE)
@@ -1845,6 +1859,16 @@ def szayelaporro_look():
     box(c, 42, 16, 5, 8, 6, ARRANCAR_WHITE)
     paint_where(c, [(42, 22, 64, 30)], ARRANCAR_FOLD, lambda x, y: x % 3 == 1)
     c.rect(42, 29, 64, 30, ARRANCAR_BLACK)
+    box(c, 0, 32, 2, 17, 1, FORNICARAS_PALE)
+    paint_where(c, [(0, 33, 6, 50)], FORNICARAS_SHADE, lambda x, y: x in (0, 2, 5) or y > 47)
+    box(c, 8, 32, 1, 8, 1, ARRANCAR_SKIN)
+    c.rect(8, 38, 12, 41, FORNICARAS_WINE)
+    for u, w, h in ((12, 2, 13), (20, 1, 12), (24, 1, 11), (28, 1, 5)):
+        box(c, u, 32, w, h, w, FORNICARAS_PALE)
+        mottle(c, u, 32, u + 4 * w, 32 + w + h, FORNICARAS_SHADE, 3)
+        mottle(c, u, 32, u + 4 * w, 32 + w + h, FORNICARAS_WINE, 11, u)
+    for u in (24, 28):
+        c.rect(u, 32, u + 4, 35, FORNICARAS_WINE)
     return c
 
 
@@ -3141,6 +3165,8 @@ TEXTURES = {
     "models/armor/aaroniero_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/szayelaporro_uniform_layer_1.png": szayelaporro_uniform_layer_1,
     "models/armor/szayelaporro_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/szayelaporro_uniform_layer_1_released.png": szayelaporro_uniform_layer_1_released,
+    "models/armor/szayelaporro_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/zommari_uniform_layer_1.png": zommari_uniform_layer_1,
     "models/armor/zommari_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,

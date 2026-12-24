@@ -5,6 +5,9 @@ import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -21,12 +24,17 @@ import net.minecraft.world.phys.Vec3;
  * ground can begin a great release: each start asks {@link #undoes} before it takes anything from the soul. What stood
  * before goes on, and so does every lesser art. It is a living body, as a soul's arts find no other, and any soul may break
  * it, with a fist too; nothing mends or moves it, and its Espada never sets up another ({@link Szayelaporro#furnish}).
+ *
+ * <p>Once its Espada is released it undoes nothing more. It stands dark and silent, and may still be broken, for nothing.
  */
 public class SealEngine extends EspadaCreature {
     /** The reach of the one in his laboratory: his ground itself, whatever the distance. Any other is blocks about it. */
     public static final double GROUND = 0.0;
     /** How far from a soul an engine is looked for: farther than any cell of his ground is from where it stands there. */
     private static final double LOOK = 32.0;
+    /** Whether it has gone dark: for its look and hum alone, as what it undoes is asked of its Espada's form. */
+    private static final EntityDataAccessor<Boolean> DARK =
+            SynchedEntityData.defineId(SealEngine.class, EntityDataSerializers.BOOLEAN);
 
     /** Server side only. */
     private double reach = GROUND;
@@ -42,6 +50,21 @@ public class SealEngine extends EspadaCreature {
         this.reach = reach;
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DARK, false);
+    }
+
+    public boolean isDark() {
+        return entityData.get(DARK);
+    }
+
+    void goDark() {
+        entityData.set(DARK, true);
+        playSound(SoundEvents.BEACON_DEACTIVATE, 1.5F, 0.8F);
+    }
+
     /**
      * Whether an engine undoes a great release this soul would begin now, flaring as it does. Every such start asks once the
      * soul could release at all, and before any cost, wait or cooldown, so that what is undone takes nothing.
@@ -49,7 +72,7 @@ public class SealEngine extends EspadaCreature {
     public static boolean undoes(Player soul) {
         if (soul.level() instanceof ServerLevel level) {
             for (SealEngine engine : level.getEntitiesOfClass(SealEngine.class, soul.getBoundingBox().inflate(LOOK),
-                    each -> each.isAlive() && each.owner() != null && each.reaches(soul))) {
+                    each -> each.isAlive() && each.owner() != null && !each.owner().isReleased() && each.reaches(soul))) {
                 SpiritSenses.particles(level, ParticleTypes.END_ROD, engine.getX(), engine.getY(0.8), engine.getZ(), 40,
                         0.5, 0.6, 0.5, 0.15);
                 engine.playSound(ModSounds.SEAL_ENGINE_HUM.get(), 1.5F, 1.8F);
@@ -101,7 +124,9 @@ public class SealEngine extends EspadaCreature {
 
     @Override
     public void playAmbientSound() {
-        playSound(ModSounds.SEAL_ENGINE_HUM.get(), 1.0F, 1.0F);
+        if (!isDark()) {
+            playSound(ModSounds.SEAL_ENGINE_HUM.get(), 1.0F, 1.0F);
+        }
     }
 
     @Override

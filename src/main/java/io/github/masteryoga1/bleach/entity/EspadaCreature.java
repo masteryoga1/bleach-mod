@@ -93,9 +93,14 @@ public abstract class EspadaCreature extends Mob {
         return null;
     }
 
-    /** Ended, it is gone on the next tick in a puff only those who see spirits see. */
+    /** Ended, it is gone on the next tick. */
     @Override
     protected void tickDeath() {
+        vanish();
+    }
+
+    /** Goes now, in a puff only those who see spirits see. */
+    void vanish() {
         if (level() instanceof ServerLevel server && !isRemoved()) {
             SpiritSenses.particles(server, ParticleTypes.POOF, getX(), getY(0.5), getZ(), 20, 0.3, 0.4, 0.3, 0.02);
             remove(RemovalReason.KILLED);

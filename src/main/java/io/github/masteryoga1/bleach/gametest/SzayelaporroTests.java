@@ -4,8 +4,10 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
+import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -13,6 +15,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -28,14 +31,17 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for what makes Szayelaporro himself, his row, his look and his one phase, on the frame Grimmjow's tests pin. */
+/** Tests for what makes Szayelaporro himself, his row, his look and his release, on the frame Grimmjow's tests pin. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class SzayelaporroTests extends NamedEspadaSupport {
@@ -48,11 +54,11 @@ public final class SzayelaporroTests extends NamedEspadaSupport {
      * Test O1. His kept body holds the eighth seat, risen from an Adjuchas with 1,700 reiryoku, at 380 health or what his
      * own key sets, both between his neighbours' in the seats, with no Gran Rey Cero, his ground his laboratory. No mark is
      * drawn on him, he wears his own cut and holds Fornicarás in the Arrancar blade's model 4, and his art's files and his
-     * lines are there. A blow past half his health, and a release asked of him, leave him sealed as he was, his floor a
+     * lines are there. Released, once, at a half, he is dressed for it, a blow lands on him, and his floor is a
      * tenth; there he falls, crediting both souls who struck him, and is away the days his own key sets, 3 by default, his
      * seat with the Arrancar who did him most harm, as his status says. All in one tick, on the server's ledger and roster,
-     * both put back as it ends. Kills: his health, days or ground read from another's; a row given a release, or floored at
-     * a half; his row or his keeper left out of its list; the blade's model or name wrong or its override missing; and a
+     * both put back as it ends. Kills: his health, days or ground read from another's; a row of no release, or of two;
+     * his row or his keeper left out of its list; the blade's model or name wrong or its override missing; and a
      * file, a line or his advancement missing.
      */
     @GameTest(template = "field", batch = "szayelaporro")
@@ -102,7 +108,8 @@ public final class SzayelaporroTests extends NamedEspadaSupport {
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false))
                         && BleachMod.id(hakama).equals(body.uniform().texture(true)),
                 "he wears " + body.uniform().texture(false) + " and " + body.uniform().texture(true));
-        for (String path : List.of(jacket, hakama, "textures/entity/szayelaporro.png",
+        for (String path : List.of(jacket, hakama, body.look().releasedUniform().texture(false).getPath(),
+                body.look().releasedUniform().texture(true).getPath(), "textures/entity/szayelaporro.png",
                 "textures/entity/szayelaporro_look.png", "textures/item/fornicaras.png", "models/item/fornicaras.json")) {
             BankaiFormTests.asset(helper, path);
         }
@@ -110,7 +117,7 @@ public final class SzayelaporroTests extends NamedEspadaSupport {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 4}, \"model\": \"bleach:item/fornicaras\""),
                 "the Arrancar blade's model 4 is not Fornicarás: " + blades);
-        for (String key : List.of("challenge", "taunt", "mend_lumina", "mend_verona", "fall")) {
+        for (String key : List.of("challenge", "taunt", "mend_lumina", "mend_verona", "switch", "fall")) {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
 
@@ -120,15 +127,13 @@ public final class SzayelaporroTests extends NamedEspadaSupport {
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));
         ServerPlayer felling = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
         souls.add(most.getUUID());
-        body.setHealth(whole * 0.5F + 1.0F);
-        helper.assertTrue(strike(body, most, 60.0F) && body.getHealth() < whole * 0.5F, "the blow left him at "
-                + body.getHealth() + ", not under half his health");
-        float left = body.getHealth();
         body.release(0);
-        helper.assertTrue(body.form() == NamedEspada.SEALED && !body.isImmobile() && !body.isBeaten()
-                        && body.getHealth() == left && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3,
-                "under half his health he is in form " + body.form() + " at " + body.getHealth() + ", his floor "
-                        + body.floor());
+        helper.assertTrue(row.releases().equals(List.of(0.5F)) && row.releasedHealth() == 0.85F
+                        && body.form() == NamedEspada.RELEASED
+                        && body.uniform().texture(false).getPath().endsWith("_layer_1_released.png")
+                        && Math.abs(body.floor() - body.getMaxHealth() * 0.1F) < 1.0E-3 && strike(body, most, 60.0F),
+                "released, from " + row.releases() + " to " + row.releasedHealth() + ", he is in form " + body.form() + " in "
+                        + body.uniform().texture(false) + ", his floor " + body.floor() + ", or no blow lands");
         helper.assertTrue(BleachConfig.SZAYELAPORRO_RETURN_DAYS.getDefault() == 3, "his return days' default is not 3");
         KidoTests.withConfig(BleachConfig.SZAYELAPORRO_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
@@ -144,5 +149,59 @@ public final class SzayelaporroTests extends NamedEspadaSupport {
                 "the Arrancar who did him most harm is " + ArrancarRank.of(SoulLogic.get(most)) + ", and the status said "
                         + status);
         helper.succeed();
+    }
+
+    /**
+     * Test O2. In his engine's reach an Arrancar's release is undone. The blow that then brings him to half is his own, and
+     * in that tick it is called once to the soul who struck him, with his line for the switch; he is whole at his row's
+     * share of his sealed health, in his released box; his engine stands dark and undoes nothing, so the Arrancar releases;
+     * and his two are gone, Verona, whose chunk had unloaded, set no more than the rest by a second furnishing. His hold
+     * over, all of it still so, a second soul fells him at a tenth of his new whole, and both have beaten him. Kills: a
+     * share not applied, or a release at a lower one; an engine that never asks his form, stays lit or goes; one of the two
+     * left, or set again; his type's box, or the great one's before it; and the blows before his release forgotten.
+     */
+    @GameTest(template = "field", batch = "seal_engine", timeoutTicks = 200)
+    public static void fornicarasSilencesTheRoom(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Szayelaporro body = espada(helper, ModEntities.SZAYELAPORRO.get(), 13, 2, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body));
+        Vec3 at = helper.absoluteVec(new Vec3(12.5, 2.0, 12.5)), heel = body.position().add(1.0, 0.0, 0.0);
+        SealEngine engine = body.furnish(level, at, 6.0, heel, heel);
+        List<EspadaServant> two = EspadaServantTests.his(body);
+        ServerPlayer most = joined(helper, GameType.SURVIVAL, 9.5, 11.5);
+        ServerPlayer felling = joined(helper, GameType.SURVIVAL, 8.5, 9.5);
+        Player arrancar = ArrancarTests.arrancar(helper, HollowTier.ADJUCHAS, STRIKER, new Vec3(9.5, 2.0, 9.5));
+        long now = level.getGameTime();
+        helper.assertTrue(engine != null && !engine.isDark() && two.size() == 2 && ResurreccionEvents.release(arrancar,
+                SoulLogic.get(arrancar), now) == ResurreccionEvents.Result.UNDONE, "sealed, he has " + two
+                + ", or his engine undid nothing");
+        AaronieroTests.stands(helper, body, 0.6, 1.8, 1.62, "sealed");
+        two.get(1).setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+
+        float whole = body.getMaxHealth(), share = Szayelaporro.ROW.releasedHealth();
+        body.setHealth(whole * 0.5F + 1.0F);
+        helper.assertTrue(strike(body, most, 60.0F) && body.form() == NamedEspada.RELEASED && share < 1.0F
+                        && Math.abs(body.getMaxHealth() - whole * share) < 1.0E-3 && body.getHealth() == body.getMaxHealth()
+                        && GrimmjowReleaseTests.called(most, "arrancar_blade.bleach.fornicaras") == 1
+                        && said(TestPlayers.chat(most), body.line("switch")) == 1,
+                "brought to half he is in form " + body.form() + " at " + body.getHealth() + " of " + body.getMaxHealth()
+                        + ", or his call or his line was not heard once");
+        Runnable silent = () -> helper.assertTrue(engine.isAlive() && engine.isDark() && !SealEngine.undoes(arrancar)
+                        && body.furnish(level, at, 6.0, heel, heel) == null && EspadaServantTests.his(body).isEmpty(),
+                "released, his engine is " + engine + ", dark " + engine.isDark() + ", or he has "
+                        + EspadaServantTests.his(body));
+        silent.run();
+        helper.assertTrue(ResurreccionEvents.release(arrancar, SoulLogic.get(arrancar), now)
+                == ResurreccionEvents.Result.RELEASED, "the room still undoes the Arrancar's release");
+        AaronieroTests.stands(helper, body, Szayelaporro.RELEASED_WIDTH, Szayelaporro.RELEASED_HEIGHT,
+                Szayelaporro.RELEASED_EYES, "released");
+        helper.startSequence().thenIdle(NamedEspada.RELEASE_TICKS + 1).thenExecute(() -> {
+            silent.run();
+            helper.assertTrue(fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
+                    && Math.abs(body.getHealth() - whole * share * 0.1F) < 1.0E-3
+                    && DangaiTests.earned(most, Milestones.SZAYELAPORRO)
+                    && DangaiTests.earned(felling, Milestones.SZAYELAPORRO), "felled at " + body.getHealth()
+                    + " he is beaten " + body.isBeaten() + ", or a soul has not his advancement");
+        }).thenSucceed();
     }
 }

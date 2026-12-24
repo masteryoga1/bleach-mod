@@ -243,7 +243,8 @@ public final class ResurreccionEvents {
         SpiritSenses.play(body, ModSounds.MASK_CRACK.get(), category, 1.0F, 0.8F, false);
     }
 
-    private static DustParticleOptions dust(int colour) {
+    /** The dust of a release in this colour. */
+    public static DustParticleOptions dust(int colour) {
         return new DustParticleOptions(new Vector3f(((colour >> 16) & 0xFF) / 255.0F, ((colour >> 8) & 0xFF) / 255.0F,
                 (colour & 0xFF) / 255.0F), RELEASE_DUST_SIZE);
     }

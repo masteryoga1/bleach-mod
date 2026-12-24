@@ -15,7 +15,8 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * The Sealing Engine in vanilla's blocks, no art of its own: a foot of polished deepslate, a body of its tiles and a
- * beacon's core on top, lit. The unaware never see it, as with every spirit (see {@code EntityRenderDispatcherMixin}).
+ * beacon's core on top, lit, or unlit obsidian once it is dark. The unaware never see it, as with every spirit (see
+ * {@code EntityRenderDispatcherMixin}).
  */
 public final class SealEngineRenderer extends EntityRenderer<SealEngine> {
     private static int lastDrawn = -1;
@@ -33,7 +34,9 @@ public final class SealEngineRenderer extends EntityRenderer<SealEngine> {
         int overlay = LivingEntityRenderer.getOverlayCoords(engine, 0.0F);
         draw(Blocks.POLISHED_DEEPSLATE, 1.3F, 0.4F, 0.0F, poseStack, buffer, packedLight, overlay);
         draw(Blocks.DEEPSLATE_TILES, 0.9F, 1.1F, 0.4F, poseStack, buffer, packedLight, overlay);
-        draw(Blocks.BEACON, 0.9F, 0.9F, 1.5F, poseStack, buffer, LightTexture.FULL_BRIGHT, overlay);
+        boolean dark = engine.isDark();
+        draw(dark ? Blocks.OBSIDIAN : Blocks.BEACON, 0.9F, 0.9F, 1.5F, poseStack, buffer,
+                dark ? packedLight : LightTexture.FULL_BRIGHT, overlay);
         super.render(engine, entityYaw, partialTick, poseStack, buffer, packedLight);
         lastDrawn = engine.getId();
     }

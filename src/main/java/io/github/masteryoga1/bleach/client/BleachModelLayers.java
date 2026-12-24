@@ -31,7 +31,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation GRIMMJOW = layer("grimmjow");
     /** Aaroniero's, his mask and his collar (see {@link AaronieroModel}). */
     public static final ModelLayerLocation AARONIERO = layer("aaroniero");
-    /** Szayelaporro's, his hair, his spectacle frame, his collar and his coat's tails (see {@link SzayelaporroModel}). */
+    /** Szayelaporro's, his hair, frame, collar and coat's tails, and his release's parts (see {@link SzayelaporroModel}). */
     public static final ModelLayerLocation SZAYELAPORRO = layer("szayelaporro");
     /** His two servants', small and round (see {@link EspadaServantRenderer}). */
     public static final ModelLayerLocation ESPADA_SERVANT = layer("espada_servant");
