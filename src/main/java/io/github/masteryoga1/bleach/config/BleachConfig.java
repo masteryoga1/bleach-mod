@@ -667,6 +667,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HAND_SHARE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_DRAW_SHARE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_RELEASED_HEALTH_SHARE;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_CERO_OSCURAS_DAMAGE;
+    public static final ModConfigSpec.IntValue ULQUIORRA_CERO_OSCURAS_SECONDS;
+    public static final ModConfigSpec.IntValue ULQUIORRA_CERO_OSCURAS_CHARGE_TICKS;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
     public static final ModConfigSpec.IntValue YAMMY_FIST_SECONDS;
@@ -1814,7 +1817,7 @@ public final class BleachConfig {
                 .comment("The same for a Cero, a Menos's or anyone's.")
                 .defineInRange("danku_weight_cero", 1.0, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_GRAN_REY_CERO = builder
-                .comment("The same for a Gran Rey Cero.")
+                .comment("The same for a Gran Rey Cero, and for Ulquiorra's Cero Oscuras.")
                 .defineInRange("danku_weight_gran_rey_cero", 2.0, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_GETSUGA = builder
                 .comment("The same for a Getsuga Tenshō.")
@@ -3121,6 +3124,16 @@ public final class BleachConfig {
         ULQUIORRA_RELEASED_HEALTH_SHARE = builder
                 .comment("Ulquiorra's whole health released, as a share of his health sealed: his release heals him to it.")
                 .defineInRange("ulquiorra_released_health_share", 0.6, 0.05, 1.0);
+        ULQUIORRA_CERO_OSCURAS_DAMAGE = builder
+                .comment("Damage of Cero Oscuras, the black Cero Ulquiorra fires once released, before [arrancar.npc]"
+                        + " damage_multiplier (2 is a heart).")
+                .defineInRange("ulquiorra_cero_oscuras_damage", 19.0, 0.0, 200.0);
+        ULQUIORRA_CERO_OSCURAS_SECONDS = builder
+                .comment("Seconds from one Cero Oscuras of Ulquiorra's to the next, and up to 2 more at random.")
+                .defineInRange("ulquiorra_cero_oscuras_seconds", 14, 1, 600);
+        ULQUIORRA_CERO_OSCURAS_CHARGE_TICKS = builder
+                .comment("Ticks Ulquiorra takes to gather a Cero Oscuras, its aim locked for the last 12; 40 is 2 seconds.")
+                .defineInRange("ulquiorra_cero_oscuras_charge_ticks", 40, 5, 200);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")

@@ -1121,9 +1121,18 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     @Override
     public void onCeroFired(CeroBeam.Shot shot) {
-        ceroReadyAt = level().getGameTime() + BleachConfig.get(numbers().ceroCooldownSeconds()) * 20L
-                + random.nextInt(CERO_JITTER_TICKS + 1);
+        ceroReadyAt = level().getGameTime() + ceroWaitSeconds() * 20L + random.nextInt(CERO_JITTER_TICKS + 1);
         charging = null;
+    }
+
+    /** Seconds from its Cero to the soonest next: its numbers', unless its class says otherwise. */
+    protected int ceroWaitSeconds() {
+        return BleachConfig.get(numbers().ceroCooldownSeconds());
+    }
+
+    /** What its Cero strikes as: a Cero, unless its class says otherwise. Asked as one begins to gather. */
+    protected CeroBeam.Kind ceroKind() {
+        return CeroBeam.Kind.CERO;
     }
 
     @Override
@@ -1716,7 +1725,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         /** Gathers this beam at its muzzle: null, and nothing begun, when the world will not have it. */
         @Nullable
         CeroBeam gather(ServerLevel level, CeroBeam.Spec use) {
-            return CeroBeam.charge(level, npc, use);
+            return CeroBeam.charge(level, npc, use, npc.ceroKind());
         }
 
         @Override
