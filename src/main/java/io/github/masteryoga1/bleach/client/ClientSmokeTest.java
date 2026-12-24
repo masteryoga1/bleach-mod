@@ -227,7 +227,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * each drawn as its form.
  *
  * <p>Then the bare-handed Vasto Lorde becomes an Arrancar by command, seen from in front: a person's
- * size again, with the fragment of its mask, its hole and its own blade in hand. Seated as the Cuatro
+ * size again, with the fragment of its mask, its hole and its own blade in hand. Seated as the Primera
  * Espada by command, its rank and its tattooed number must reach the client. The soul screen is
  * opened on it, and the real Release key calls out its Resurrección, which must draw the released
  * Vasto Lorde and raise its health; the Seal key seals it again, and the wait before the next release
@@ -459,11 +459,17 @@ public final class ClientSmokeTest {
     /**
      * A body a beat summons still: of this type, at this place about the soul as it began (x east, z south), facing this
      * way (0 south); seen sealed in his look, then in this form, of this size, and with this done to him on the server,
-     * drawn with these parts shown and his blade in his hand in the form {@code held}, or his hand empty for -1.
+     * drawn with these parts shown and his blade in his hand in the form {@code held}, or his hand empty for -1; and what
+     * he held as he was first seen, told likewise.
      */
     private record Sitter(Supplier<? extends EntityType<? extends NamedEspada>> type, double x, double z, float yaw,
                           byte form, EntityDimensions size, Consumer<NamedEspada> act, int shown, byte held,
-                          Predicate<NamedEspada> look) {
+                          Predicate<NamedEspada> look, byte first) {
+        /** One first seen with his sealed blade in his hand, as all are but one who draws it late or never. */
+        Sitter(Supplier<? extends EntityType<? extends NamedEspada>> type, double x, double z, float yaw, byte form,
+               EntityDimensions size, Consumer<NamedEspada> act, int shown, byte held, Predicate<NamedEspada> look) {
+            this(type, x, z, yaw, form, size, act, shown, held, look, NamedEspada.SEALED);
+        }
     }
     /**
      * A beat's row of the spacing and fill table: its name and first tick, the air it clears about the soul's block as
@@ -1390,11 +1396,11 @@ public final class ClientSmokeTest {
             case 3745 -> command(minecraft, "bleach tier @s hollow 3");
             case 3775 -> command(minecraft, "bleach tier @s hollow 4");
             // The Vasto Lorde tears free by command, and is seen from in front: fragment, hole and blade. It is
-            // seated as the Cuatro Espada by command, in the same tick, so its number is tattooed.
+            // seated as the Primera Espada, no named Espada's seat, by command in the same tick, so its number is tattooed.
             case 3800 -> {
                 command(minecraft, "item replace entity @s weapon.mainhand with minecraft:air");
                 command(minecraft, "bleach soul @s arrancar");
-                command(minecraft, "bleach rank @s espada 4");
+                command(minecraft, "bleach rank @s espada 1");
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
             case 3832 -> minecraft.setScreen(new SoulStatsScreen());
@@ -2460,9 +2466,9 @@ public final class ClientSmokeTest {
                         && ArrancarLogic.isOwnBlade(player.getMainHandItem(), player)
                         && !hasLook(player, HollowPlayerLogic.LOOK_RESURRECCION)
                         && Math.abs(player.getScale() - 1.0F) < 0.01F
-                        && soul.hollow().arrancar().rank().seat() == 4
-                        && ArrancarRank.lookNumber(ClientSouls.appearance(player).hollowLook()) == 4,
-                "the Vasto Lorde never became an Arrancar with its own blade in hand, seated as the Cuatro Espada")) {
+                        && soul.hollow().arrancar().rank().seat() == 1
+                        && ArrancarRank.lookNumber(ClientSouls.appearance(player).hollowLook()) == 1,
+                "the Vasto Lorde never became an Arrancar with its own blade in hand, seated as the Primera Espada")) {
             shot(minecraft, "arrancar");
         }
         if (expectWithin(minecraft, 3842, 3870,
@@ -3462,8 +3468,8 @@ public final class ClientSmokeTest {
     /**
      * The id of each of this beat's bodies, by its place among them, when each has his near the soul and no other such
      * body is there: alive, unhidden, sealed in his look and drawn so in his look's own layer, no more of him shown yet
-     * and his blade drawn held; the nearest of his type to where he was summoned, within half a block of it across the
-     * ground and in height, facing within a right angle of how he was; or null.
+     * and his hand drawn as his row first has it; the nearest of his type to where he was summoned, within half a block of
+     * it across the ground and in height, facing within a right angle of how he was; or null.
      */
     @Nullable
     private static int[] bodiesSeen(Minecraft minecraft, Window window) {
@@ -3473,9 +3479,8 @@ public final class ClientSmokeTest {
                         && !ClientSouls.isHiddenFromViewer(body) && !body.isReleased()
                         && NamedEspadaRenderer.drawnIn(body.getId()) == NamedEspada.SEALED
                         && NamedEspadaRenderer.shownIn(body.getId()) == 0
-                        && NamedEspadaRenderer.heldIn(body.getId()) == NamedEspada.SEALED
                         && sitters.stream().anyMatch(sitter -> sitter.type().get() == body.getType()
-                        && sitter.look().test(body)));
+                        && NamedEspadaRenderer.heldIn(body.getId()) == sitter.first() && sitter.look().test(body)));
         if (seen.size() != sitters.size()) {
             return null;
         }
