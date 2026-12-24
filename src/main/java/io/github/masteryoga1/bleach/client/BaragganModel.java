@@ -28,7 +28,8 @@ import net.minecraft.world.entity.EquipmentSlot;
  * <p>Released, he is a king of bone: his skin and this look have a texture of their own, on which his face is a skull's,
  * his crown is gold and his hair, his belt and his coat's skirts are clear, and the bands are at his wrists. A robe hangs
  * from his waist to the floor, over which he glides, no leg of his drawn; and he has a necklace, and a chain from his right
- * wrist. Until the hold of his release is over he is drawn as he was ({@link #crowned}).
+ * wrist. Until the hold of his release is over he is drawn as he was ({@link #crowned}). Beaten, he throws Gran Caída and
+ * goes from the hem up, robe, bones, skull and crown, each by {@link Baraggan}'s ticks of it.
  */
 final class BaragganModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", CROWN = "crown", HAIR = "hair", FUR = "fur", BELT = "belt", BAND = "band",
@@ -47,6 +48,8 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
     /** His hair's locks at his nape: where each grows from, then how far it leans back and to his right. */
     private static final float[][] LOCKS = {{-2.9F, -4.2F, 4.9F, 0.5F, 0.25F}, {0.0F, -4.8F, 5.1F, 0.6F, 0.0F},
             {2.9F, -4.2F, 4.9F, 0.5F, -0.25F}};
+    /** How far down he is drawn seated, his coat then on the stone, and how many ticks he is getting up from there. */
+    private static final float SEAT = 0.5F, UP_TICKS = 10.0F;
     private final ModelPart axe, granCaida, robe, chain;
     private final List<ModelPart> bands, kings;
 
@@ -143,7 +146,25 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = BROAD;
         }
+        his.setAllVisible(gone(npc) < Baraggan.UNBONED);
+        his.head.visible = his.hat.visible = gone(npc) < Baraggan.HEADLESS;
         his.rightLeg.visible = his.leftLeg.visible = his.rightPants.visible = his.leftPants.visible = !crowned(npc);
+    }
+
+    /** How many ticks he has been going, beaten, or 0. */
+    private static int gone(NamedEspada npc) {
+        return does(npc, Baraggan.GONE) ? ((Baraggan) npc).lasted : 0;
+    }
+
+    /** How far down on his seat he is drawn: 1 as he sits, then less until he has got up. */
+    private static float down(NamedEspada npc) {
+        return does(npc, Baraggan.SEATED) ? 1.0F : !does(npc, Baraggan.RISES) ? 0.0F
+                : Math.max(0.0F, 1.0F - ((Baraggan) npc).lasted / UP_TICKS);
+    }
+
+    @Override
+    protected boolean sits(NamedEspada npc) {
+        return down(npc) > 0.0F;
     }
 
     /** Whether he is drawn released: once the hold of his release is over, for in it he is seen as he was. */
@@ -163,7 +184,7 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
 
     @Override
     protected float lift(NamedEspada npc) {
-        return crowned(npc) ? LIFT : 0.0F;
+        return crowned(npc) ? LIFT : -SEAT * down(npc);
     }
 
     private static boolean does(NamedEspada npc, byte act) {
@@ -172,7 +193,7 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
 
     /** Whether his axe is held straight out. */
     private static boolean out(NamedEspada npc) {
-        return does(npc, Baraggan.BACK) || does(npc, Baraggan.TURNS);
+        return does(npc, Baraggan.BACK) || does(npc, Baraggan.TURNS) || does(npc, Baraggan.GONE);
     }
 
     /** Both arms straight out, on the haft; his free one, its hand open; both spread, drawing breath; bent low, choking. */
@@ -195,34 +216,48 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
             his.rightLeg.z = his.leftLeg.z = 4.0F;
             his.rightArm.setRotation(-0.9F, -0.65F, 0.0F);
             his.leftArm.setRotation(-0.9F, 0.65F, 0.0F);
+        } else if (sits(npc)) { // Vanilla has laid them out before him.
+            his.rightLeg.xRot *= down(npc);
+            his.leftLeg.xRot *= down(npc);
         }
     }
 
     /** Released, his hand is empty but for the turn: Gran Caída is seen then alone. */
     @Override
     protected boolean holds(NamedEspada npc) {
-        return !crowned(npc) && !out(npc) && !does(npc, Baraggan.CHOKES);
+        return !crowned(npc) && !out(npc) && !does(npc, Baraggan.CHOKES) && !sits(npc);
     }
 
     /**
      * Anything worn on his head (a helmet or a skull given by command) hides all he has on it, as with Grimmjow's jaw. Bowed
      * as he chokes, his robe still hangs straight from his waist, to the same floor, as the chain does from his wrist.
+     * Thrown, his axe goes straight on the way it points, thinner all the way.
      */
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
+        float gone = gone(npc) == 0 ? 0.0F : gone(npc) + ageInTicks - npc.tickCount;
+        float flown = Mth.clamp((gone - Baraggan.THROWN) / (Baraggan.SPENT - Baraggan.THROWN), 0.0F, 1.0F);
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        head.getChild(FACE).visible = head.getChild(HAIR).visible = gone < Baraggan.HEADLESS;
+        body.visible = rightArm.visible = leftArm.visible = gone < Baraggan.UNBONED;
         axe.visible = out(npc) && !crowned(npc);
-        granCaida.visible = out(npc) && crowned(npc);
-        kings.forEach(part -> part.visible = crowned(npc));
+        granCaida.visible = out(npc) && crowned(npc) && flown < 1.0F;
+        granCaida.z = (float) -Baraggan.THROW * 16.0F / BROAD * flown;
+        granCaida.xScale = (1.0F - flown) / BROAD;
+        granCaida.zScale = 1.0F - flown;
+        body.getChild(FUR).visible = gone < Baraggan.UNROBED;
+        kings.forEach(part -> part.visible = crowned(npc) && body.getChild(FUR).visible);
         bands.forEach(band -> band.y = crowned(npc) ? 3.2F : 0.0F);
         robe.xRot = -body.xRot;
-        robe.yScale = (GROUND - body.y - WAIST * Mth.cos(body.xRot)) / (GROUND - WAIST);
+        robe.yScale = (GROUND - body.y - WAIST * Mth.cos(body.xRot)) / (GROUND - WAIST)
+                * Mth.clamp((Baraggan.UNROBED - gone) / (Baraggan.UNROBED - Baraggan.SPENT), 0.0F, 1.0F);
         chain.setRotation(-rightArm.xRot, 0.0F, -rightArm.zRot);
     }
 
-    /** His axe, held out; and released his robe, his necklace, his chain and, held out, Gran Caída. */
+    /** His axe, held out; that he sits; and released his robe, his necklace, his chain and, held out, Gran Caída. */
     @Override
     protected int shown() {
-        return (int) Stream.concat(kings.stream(), Stream.of(axe, granCaida)).filter(part -> part.visible).count();
+        return (int) Stream.concat(kings.stream(), Stream.of(axe, granCaida)).filter(part -> part.visible).count()
+                + (riding ? 1 : 0);
     }
 }

@@ -106,6 +106,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     protected void scale(ArrancarNpc npc, PoseStack poseStack, float partialTick) {
         super.scale(npc, poseStack, partialTick);
         if (npc instanceof NamedEspada espada) {
+            model.riding |= look.sits(espada); // Told afresh for each body before this, and posed by after it.
             poseStack.translate(0.0F, -look.lift(espada), 0.0F);
             float tilt = look.tilt(espada, partialTick);
             if (tilt != 0.0F) {
@@ -240,6 +241,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         /** How far over the ground he is drawn, in blocks at his size of 1: none, unless what he stands on is drawn too. */
         protected float lift(NamedEspada npc) {
             return 0.0F;
+        }
+
+        /** Whether he is posed sitting, as a rider is, his hips no lower than as he stands: not at all. */
+        protected boolean sits(NamedEspada npc) {
+            return false;
         }
 
         /** How far over on his back he is drawn, 0 to 1: not at all. Asked each frame before he is posed. */

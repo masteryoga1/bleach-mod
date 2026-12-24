@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -171,16 +172,33 @@ public final class Respira {
                 .block();
     }
 
-    /** Lays, or lays afresh, every cell about this head that it can reach, none behind a Dankū; a new one is seen at once. */
+    /** Lays, or lays afresh, every cell about this head that it can reach. */
     private void lays(ServerLevel level, Head head) {
-        long clears = level.getGameTime() + BleachConfig.get(BleachConfig.BARAGGAN_RESPIRA_LIES_SECONDS) * 20L;
-        for (BlockPos each : BlockPos.betweenClosed(BlockPos.containing(head.at.add(-REACH, 0.0, -REACH)),
-                BlockPos.containing(head.at.add(REACH, 0.0, REACH)))) {
-            double x = each.getX() + 0.5 - head.at.x, z = each.getZ() + 0.5 - head.at.z;
-            Vec3 floor = x * x + z * z > REACH * REACH ? null : along(level, head.at, x, z);
-            if (floor != null && !DankuWall.shelters(level, head.at.add(0.0, OVER, 0.0), floor.add(0.0, OVER, 0.0), his,
-                    DankuWall.Art.HADO) && bed.put(BlockPos.containing(floor.add(0.0, 0.01, 0.0)), clears) == null) {
-                mote(level, BlockPos.containing(floor.add(0.0, 0.01, 0.0)));
+        lays(level, head.at, REACH, (x, z) -> x * x + z * z <= REACH * REACH,
+                BleachConfig.get(BleachConfig.BARAGGAN_RESPIRA_LIES_SECONDS) * 20L);
+    }
+
+    /** What his axe leaves, come so many degrees round to this yaw: a way one wide, 3 to 4 from him, that lies 5 seconds. */
+    void wake(float hand, float by) {
+        lays((ServerLevel) his.level(), his.position(), 4.0, (x, z) -> {
+            double off = Math.hypot(x, z), yaw = Mth.atan2(z, x) * Mth.RAD_TO_DEG - 90.0;
+            return off >= 3.0 && off < 4.0 && Mth.positiveModulo(hand - yaw, 360.0) < by + 0.01;
+        }, 100L);
+    }
+
+    /** Lays each of these cells about here that it can reach, none behind a Dankū, so long; a new one is seen at once. */
+    private void lays(ServerLevel level, Vec3 from, double reach, BiPredicate<Double, Double> here, long ticks) {
+        for (BlockPos each : BlockPos.betweenClosed(BlockPos.containing(from.add(-reach, 0.0, -reach)),
+                BlockPos.containing(from.add(reach, 0.0, reach)))) {
+            double x = each.getX() + 0.5 - from.x, z = each.getZ() + 0.5 - from.z;
+            Vec3 floor = here.test(x, z) ? along(level, from, x, z) : null;
+            if (floor != null && !DankuWall.shelters(level, from.add(0.0, OVER, 0.0), floor.add(0.0, OVER, 0.0), his,
+                    DankuWall.Art.HADO)) {
+                BlockPos cell = BlockPos.containing(floor.add(0.0, 0.01, 0.0));
+                if (!bed.containsKey(cell)) {
+                    mote(level, cell);
+                }
+                bed.merge(cell, level.getGameTime() + ticks, Math::max);
             }
         }
     }

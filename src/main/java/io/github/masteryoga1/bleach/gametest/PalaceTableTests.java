@@ -425,9 +425,9 @@ public final class PalaceTableTests {
 
     /**
      * Test G2b. Baraggan's hall lays its 684 cells, counted by kind, its bone vanilla's, and is alike on either side of its
-     * middle line. On that line he stands on the dais, facing down the hall, the footstool, the seat and the back behind
-     * him; and at his feet's height 709 of the box's 784 columns are open. Kills: his post moved or turned, or on the seat
-     * itself, where there is no room; a pillar, an arm or a lamp gone; the throne's bone or its footstool left out, as an
+     * middle line. On that line he sits on the seat, facing down the hall, the footstool and the dais before him and the back
+     * behind him; and at his feet's height 715 of the box's 784 columns are open. Kills: his post moved or turned, or still
+     * on the dais, where he stood; a pillar, an arm or a lamp gone; the throne's bone or its footstool left out, as an
      * old world is laid but once; the hall a row or a column off.
      */
     @GameTest(template = "empty")
@@ -446,10 +446,10 @@ public final class PalaceTableTests {
                         new BlockPos(50, 97, -80), new BlockPos(51, 97, -80), new BlockPos(52, 98, -80))
                 .map(cell -> hall.at(cell.getX(), cell.getY(), cell.getZ())).toList();
         long shut = arena(line(hall.id())).stream().filter(cell -> !open(cell.getX(), cell.getY(), cell.getZ())).count();
-        helper.assertTrue(post.equals(new Vec3(48.5, 97.0, -80.0)) && HuecoMundoPlan.BARAGGAN_YAW == 90.0F
+        helper.assertTrue(post.equals(new Vec3(51.0, 98.0, -80.0)) && HuecoMundoPlan.BARAGGAN_YAW == 90.0F
                         && behind.equals(List.of(HuecoMundoPlan.Hall.TILES, HuecoMundoPlan.Hall.SLAB,
-                        HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.STONE)) && shut == 75,
-                "Baraggan stands at " + post + ", on and before " + behind + ", with " + shut + " columns shut, not 75");
+                        HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.STONE)) && shut == 69,
+                "Baraggan sits at " + post + ", among " + behind + ", with " + shut + " columns shut, not 69");
         helper.succeed();
     }
 

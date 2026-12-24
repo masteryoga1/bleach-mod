@@ -646,13 +646,16 @@ public final class ClientSmokeTest {
     /**
      * Baraggan's row: him sealed at the west, his axe then held out and going round, near east at the shot; and released at
      * the east, his robe, his necklace, his chain and Gran Caída shown, near the soul's way at the shot. He stands 7.2 off:
-     * the soul is hunted here, and within 7 his ring would halve its pace and narrow its view.
+     * the soul is hunted here, and within 7 his ring would halve its pace and narrow its view. Between them, 8 off, he sits,
+     * though on no seat, his axe not in his hand: that is counted, as it is that the two who stand are not drawn seated.
      */
     private static final Window BARAGGAN = new Window("baraggan", BARAGGAN_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.BARAGGAN, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Baraggan) body).setAct(Baraggan.TURNS, 90.0F), 1, (byte) -1,
             BARAGGAN_SEALED), new Sitter(ModEntities.BARAGGAN, 4.0, -6.0, 35.0F, NamedEspada.RELEASED, MAN,
-            body -> ((Baraggan) body).setAct(Baraggan.TURNS, 132.0F), 4, (byte) -1, BARAGGAN_SEALED)));
+            body -> ((Baraggan) body).setAct(Baraggan.TURNS, 132.0F), 4, (byte) -1, BARAGGAN_SEALED), new Sitter(
+            ModEntities.BARAGGAN, 0.0, -8.0, 0.0F, NamedEspada.SEALED, MAN,
+            body -> ((Baraggan) body).setAct(Baraggan.SEATED, 0.0F), 1, (byte) -1, BARAGGAN_SEALED)));
     /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him, ducking. */
     private static final Window STARRK = new Window("starrk", STARRK_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.STARRK, -4.0, -5.0, -40.0F,

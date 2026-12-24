@@ -70,6 +70,9 @@ public final class HandOfTheClockGoal extends WindUpGoal {
     protected void follows(int ticks, Vec3 way) {
         relock(Vec3.directionFromRotation(0.0F, his.handAt(ticks)));
         winds(ticks);
+        if (his.temper) {
+            his.breath.wake(his.handAt(ticks), 360.0F / his.turnTicks());
+        }
         passes(his.handAt(ticks));
     }
 
