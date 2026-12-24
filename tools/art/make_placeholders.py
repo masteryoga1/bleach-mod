@@ -240,6 +240,7 @@ STARRK_EYE, STARRK_HAIR, STARRK_HAIR_SHADE = rgb(84, 106, 128), rgb(58, 42, 36),
 LOS_LOBOS_WRAP, LOS_LOBOS_GUARD = rgb(40, 58, 88), rgb(62, 64, 72)
 STARRK_COAT, STARRK_COAT_SHADE = rgb(112, 112, 122), rgb(90, 90, 100)
 STARRK_FUR, STARRK_FUR_TIP = rgb(150, 148, 154), rgb(188, 186, 190)
+CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
 # A Shinigami on duty's warm skin and short dark hair.
@@ -2777,13 +2778,16 @@ def starrk_uniform_layer_1():
 
 
 def starrk_uniform_layer_1_released():
-    """Starrk's coat: grey, open before on his white jacket and its black sash, its sleeves furred short of his hands."""
+    """Starrk's coat: grey, open before on his white jacket, its sleeves furred short of his hands, two belts round it."""
     c = starrk_uniform_layer_1()
     for x0, y0, x1, y1 in ((20, 16, 36, 20), (16, 20, 22, 32), (26, 20, 40, 32), (44, 16, 48, 20), (40, 20, 56, 28)):
         c.rect(x0, y0, x1, y1, STARRK_COAT)
         paint_where(c, [(x0, max(y0, 20), x1, y1)], STARRK_COAT_SHADE, lambda x, y: x % 4 == 1)
     fur(c, 40, 26, 56, 28)
     c.rect(40, 28, 56, 29, CLEAR)
+    for y in (27, 30):
+        c.rect(16, y, 40, y + 2, ARRANCAR_BLACK)
+        paint_where(c, [(16, y, 40, y + 2)], CARTRIDGE, lambda x, y: x % 2 == 0)
     return c
 
 
@@ -4195,6 +4199,9 @@ TEXTURES = {
     "entity/starrk_look.png": starrk_look,
     "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),
     "entity/lilynette.png": lilynette,
+    # A wolf of his pack: the hound without its hole, in grey-blue light half seen through.
+    "entity/pack_wolf.png": recoloured(hound, {HOLLOW_BLACK: (108, 134, 176, 130), HOLLOW_SHADE: (164, 188, 222, 160),
+                                               VOID: (108, 134, 176, 130)}, "pack_wolf"),
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

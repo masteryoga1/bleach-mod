@@ -746,6 +746,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue STARRK_VOLLEY_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue STARRK_VOLLEY_DAMAGE;
     public static final ModConfigSpec.IntValue STARRK_VOLLEY_DEGREES;
+    public static final ModConfigSpec.IntValue STARRK_PACK_SECONDS, STARRK_WOLVES;
+    public static final ModConfigSpec.DoubleValue STARRK_WOLF_DAMAGE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -1873,7 +1875,7 @@ public final class BleachConfig {
                 .defineInRange("danku_reiatsu_margin", 1.25, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_BALA = builder
                 .comment("How heavily a Bala weighs against a Dankū, times its shooter's reiatsu, and each line of Starrk's"
-                        + " Cero Metralleta. 0 lets every wall stop it.")
+                        + " Cero Metralleta and each burst of his wolves. 0 lets every wall stop it.")
                 .defineInRange("danku_weight_bala", 0.5, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_CERO = builder
                 .comment("The same for a Cero, a Menos's or anyone's.")
@@ -3450,6 +3452,12 @@ public final class BleachConfig {
                 .comment("How wide it goes in its 2 seconds over, half to each side of where his foe stood as it began. Past"
                         + " 120 its lines part before their end, at 24 blocks.")
                 .defineInRange("starrk_volley_degrees", 120, 60, 180);
+        STARRK_PACK_SECONDS = builder.comment("Seconds from Starrk calling his pack to the soonest next, or 0: never.")
+                .defineInRange("starrk_pack_seconds", 24, 0, 600);
+        STARRK_WOLVES = builder.comment("How many wolves come, shared out evenly among all who struck him.")
+                .defineInRange("starrk_wolves", 6, 1, 9);
+        STARRK_WOLF_DAMAGE = builder.comment("Damage of a wolf's burst, before arrancar.npc damage_multiplier: 2 is a heart.")
+                .defineInRange("starrk_wolf_damage", 4.0, 0.0, 200.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
