@@ -29,6 +29,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -480,16 +481,19 @@ public final class NamedEspadaTests {
      * once released (his sealed health at most 512, so that twice it is within the most of 1,024) floors at half his
      * health sealed, where his release is due and not his fall; released, he is whole at twice his sealed health, his
      * floor a quarter of it, where a second release is due; after it he is whole at the same health, by one modifier on
-     * his base, in his released uniform and bearing his look's released number, his floor a tenth, a third changes
-     * nothing, and at that floor he falls. Saved and loaded, he is sealed at his sealed health with no modifier.
+     * his base, in his released uniform and bearing his look's released number, his bar as after the first, his floor a
+     * tenth, a third changes nothing, and at that floor he falls. Saved and loaded, he is sealed at his sealed health with
+     * no modifier. One whose class gives his second release a share of 1, a bar and a call of its own has them then and
+     * not before: whole at his sealed health, by no modifier.
      * Grimmjow's row gives one release at a half and his health released as sealed, with no modifier, his floor a tenth
      * once released, and the forms are 0, 1 and 2. A row of no release falls sealed, at a tenth. A row of three releases, a
      * share at or under a tenth or at the whole, or a released health of 0 or under, endless or NaN, throws, and a row
      * keeps a copy of its list; every row's default health released is within 1,024. Kills: a floor on the fixed shares,
-     * a fall at a floor before the last form, a release past the last, the released health unread, a modifier at a share
+     * a fall at a floor before the last form, a release past the last, the released health unread, the first release's
+     * modifier left under the second's 1, a form's bar or call unasked or asked before he is in it, a modifier at a share
      * of 1, of another amount or operation, or saved, the form saved, the heal before it, the forms' values moved, his
      * number in his second form his sealed one, a rule of the row's dropped or loosened, and the list kept as given.
-     * Neither body is ever in the world, so nothing is left to sweep.
+     * No body is ever in the world, so nothing is left to sweep.
      */
     @GameTest(template = "empty")
     public static void aRowsPhasesAreHis(GameTestHelper helper) {
@@ -514,7 +518,8 @@ public final class NamedEspadaTests {
         AttributeModifier swell = twice.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID);
         helper.assertTrue(twice.form() == NamedEspada.SECOND && twice.isReleased()
                         && twice.getHealth() == twice.getMaxHealth()
-                        && twice.uniform() == Grimmjow.ROW.look().releasedUniform()
+                        && twice.uniform() == Grimmjow.ROW.look().releasedUniform() && NamedEspadaSupport.shows(twice,
+                        "bossbar.bleach.grimmjow.released", Grimmjow.ROW.releasedColour())
                         && twice.tattooNumber() == twice.look().releasedNumber(),
                 "released twice, he is in form " + twice.form() + " at " + twice.getHealth() + " of " + twice.getMaxHealth()
                         + ", bearing " + twice.tattooNumber());
@@ -536,6 +541,45 @@ public final class NamedEspadaTests {
                 "a third release left him in form " + twice.form() + " at " + twice.getHealth());
         twice.atFloor(blow);
         helper.assertTrue(twice.isBeaten(), "at his last floor he did not fall");
+
+        List<Byte> called = new ArrayList<>();
+        Grimmjow own = unadded(helper, new Grimmjow(ModEntities.GRIMMJOW.get(), helper.getLevel()) {
+            @Override
+            protected NamedEspada.Row row() {
+                return grimmjowBut(List.of(0.5F, 0.25F), 2.0F);
+            }
+
+            @Override
+            protected float healthShare(byte form) {
+                return form == SECOND ? 1.0F : super.healthShare(form);
+            }
+
+            @Override
+            protected String barName() {
+                return form() == SECOND ? "own" : super.barName();
+            }
+
+            @Override
+            protected BossEvent.BossBarColor barColour() {
+                return form() == SECOND ? BossEvent.BossBarColor.GREEN : super.barColour();
+            }
+
+            @Override
+            protected void call(ServerLevel server) {
+                called.add(form());
+            }
+        });
+        own.release(0);
+        helper.assertTrue(own.getMaxHealth() == sealed * 2.0F && called.equals(List.of(NamedEspada.RELEASED))
+                        && NamedEspadaSupport.shows(own, "bossbar.bleach.grimmjow.released", Grimmjow.ROW.releasedColour()),
+                "in his first release he has his second's: " + own.getMaxHealth() + ", called in " + called);
+        own.release(0);
+        helper.assertTrue(own.getMaxHealth() == sealed && own.getHealth() == sealed
+                        && own.getAttribute(Attributes.MAX_HEALTH).getModifier(NamedEspada.RELEASED_HEALTH_ID) == null
+                        && called.equals(List.of(NamedEspada.RELEASED, NamedEspada.SECOND))
+                        && NamedEspadaSupport.shows(own, "own", BossEvent.BossBarColor.GREEN),
+                "in his second he has not its own: " + own.getHealth() + " of " + own.getMaxHealth()
+                        + ", called in " + called);
 
         Grimmjow grimmjow = ModEntities.GRIMMJOW.get().create(helper.getLevel());
         helper.assertTrue(grimmjow != null, "no Grimmjow could be made");

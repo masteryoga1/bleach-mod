@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.DiveGoal;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -33,7 +34,7 @@ public final class DiveTests extends NamedEspadaSupport {
     }
 
     /** Him with his goals, his Cero a while off, struck last by this husk, after this soul he hunts, not in the level. */
-    private static Ulquiorra his(GameTestHelper helper, int x, int z, Player foe, Husk near) {
+    static Ulquiorra his(GameTestHelper helper, int x, int z, Player foe, Husk near) {
         Ulquiorra his = espadaWithGoals(helper, ModEntities.ULQUIORRA.get(), x, 2, z);
         his.setTarget(foe);
         his.setLastHurtByMob(near);
@@ -45,7 +46,7 @@ public final class DiveTests extends NamedEspadaSupport {
         return his;
     }
 
-    private static boolean dives(Ulquiorra his) {
+    static boolean dives(Ulquiorra his) {
         return his.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(DiveGoal.class::isInstance)
                 .findFirst().orElseThrow().canUse();
     }
@@ -116,22 +117,22 @@ public final class DiveTests extends NamedEspadaSupport {
     }
 
     /**
-     * Test V2. Hanging he has no weight. A blow, a bind, a Bakudō's hold and his fall each give it back by his next tick,
-     * and he comes to the floor, but from his fall, where a Negación takes him up. The blow has him down where he rose,
-     * spent 30 ticks there, and nobody in his ring harmed. One read back from his tag in the air has weight from his first
-     * tick; so has one his release holds. Kills: weight that only his dive gives back; a hold not asked; a blow he hangs on
-     * through, or that sends him down on his ring.
+     * Test V2. Hanging he has no weight. A blow, a bind, a Bakudō's hold and the blow that brings his second release each
+     * give it back by his next tick, and he comes to the floor. The first has him down where he rose, spent 30 ticks there,
+     * and nobody in his ring harmed; the last leaves him nothing wound up. One read back from his tag in the air has weight
+     * from his first tick; so has one his release holds. Kills: weight that only his dive gives back; a hold not asked; a
+     * blow he hangs on through, or that sends him down on his ring; a dive that outlasts Murciélago.
      */
     @GameTest(template = "field", batch = "ulquiorra", timeoutTicks = 20)
     public static void nothingLeavesHimHanging(GameTestHelper helper) {
-        SekkisekiTests.Restore.on(helper); // It takes his bodies and the light away.
+        SekkisekiTests.Restore.on(helper); // It takes his bodies away.
         Husk near = MenosTests.husk(helper, 8, 9);
         Player foe = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 900.0F, near.position(),
                 new ArrayList<>());
         Map<String, Consumer<Ulquiorra>> ends = Map.of("a blow", his -> strike(his, foe, 40.0F),
                 "a bind", his -> his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 200)),
                 "a hold", his -> his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 200)),
-                "his fall", his -> fell(his, foe.damageSources().playerAttack(foe)));
+                "his second release", his -> strike(his, foe, FELLING));
         CompoundTag saved = new CompoundTag();
         ends.forEach((name, end) -> {
             Ulquiorra his = his(helper, 8, 2, foe, near);
@@ -143,14 +144,15 @@ public final class DiveTests extends NamedEspadaSupport {
             end.accept(his);
             his.setLastHurtByMob(near);
             his.tick();
-            helper.assertTrue(!his.isNoGravity() && his.isBeaten() == name.equals("his fall"), name + " leaves him hanging");
+            helper.assertTrue(!his.isNoGravity() && name.equals("his second release") == (his.form() == NamedEspada.SECOND
+                    && his.winds() == Ulquiorra.NOTHING), name + " leaves him hanging, or in form " + his.form());
             if (name.equals("a blow")) {
                 boolean[] down = {false};
                 int spent = ticks(his, Ulquiorra.SPENT, () -> down[0] = his.onGround()
                         && near.getZ() - his.getZ() > 6.9 && near.getHealth() == near.getMaxHealth());
                 helper.assertTrue(down[0] && spent > 35 && spent < 50, "struck, he is spent " + spent + ", " + down[0]);
             }
-            helper.assertTrue(his.isBeaten() || lands(his), name + " leaves him at " + his.position());
+            helper.assertTrue(lands(his), name + " leaves him at " + his.position());
             his.discard();
         });
         Ulquiorra back = ModEntities.ULQUIORRA.get().create(helper.getLevel()), held = his(helper, 3, 3, foe, near);

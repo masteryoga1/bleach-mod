@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -28,12 +29,13 @@ import net.minecraft.world.entity.EquipmentSlot;
  *
  * <p>Released, the lines down his face are black, the helmet is whole, with a second horn, his hair falls down his back, a
  * robe is in his hakama's place, two black wings of two pieces grow from his shoulder blades and a lance of light lies at
- * his right hand. The wings stir by his age, and open wide with each blow.
+ * his right hand. The wings stir by his age, and open wide with each blow. In his Segunda Etapa helmet, robe and lance are
+ * gone and two long black horns stand up from his brow; the black lines, the long hair and the wings stay.
  */
 final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", HELMET = "helmet", HORN = "horn", COLLAR = "collar", LEG = "leg",
             TUFT = "tuft", BLACK_FACE = "black_face", HALF = "half", FALL = "fall", ROBE = "robe", WING = "wing",
-            JOINT = "joint", LANCE = "lance";
+            JOINT = "joint", LANCE = "lance", HORNED = "horned";
     /** The size his face is drawn at: a pixel of its texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** How thick his limbs and his body are beside an NPC's, no shorter. */
@@ -48,14 +50,16 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     /** His hair's fall, a lock to a row: where it hangs from, then how far it leans back and to his left. */
     private static final float[][] LOCKS = {{0.0F, 0.0F, 3.6F, 0.12F, 0.0F}, {-2.6F, 0.2F, 3.3F, 0.2F, 0.16F},
             {2.6F, 0.2F, 3.3F, 0.2F, -0.16F}};
+    /** His last two horns, as those rows are: they lean back a little, and out. */
+    private static final float[][] UPRIGHTS = {{-2.4F, -7.6F, -2.4F, -0.2F, -0.15F}, {2.4F, -7.6F, -2.4F, -0.2F, 0.15F}};
     /** His lance's turn from his arm; how far back a wing's two pieces are swept at rest; and how fast and far they stir. */
     private static final float LANCE_TURN = 1.3F, SWEEP = 1.0F, BEND = -0.6F, PACE = 0.07F, STIR = 0.06F;
     /** How fast they beat as he rises; how far each leg turns as he kneels, one before him; and how much lower he then is. */
     private static final float BEAT = 0.8F, KNEE = 1.0F, KNEEL = 0.32F;
 
     private final ModelPart lance;
-    /** What he shows only sealed, and only released. */
-    private final List<ModelPart> sealed, released;
+    /** What he shows only sealed; and in Murciélago and in his Segunda Etapa, which share some. */
+    private final List<ModelPart> sealed, released, segunda;
 
     UlquiorraModel(ModelPart root) {
         super(root);
@@ -65,6 +69,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         sealed = List.of(face, head.getChild(TUFT), collar, rightLeg.getChild(LEG), leftLeg.getChild(LEG));
         released = List.of(black, head.getChild(HALF), body.getChild(FALL), rightLeg.getChild(ROBE), leftLeg.getChild(ROBE),
                 body.getChild(WING + -1), body.getChild(WING + 1), lance);
+        segunda = List.of(black, head.getChild(HORNED), body.getChild(FALL), body.getChild(WING + -1),
+                body.getChild(WING + 1));
         // It hangs from his body, drawn thin: so much wider, it stands clear of his head.
         collar.xScale = collar.zScale = 1.0F / THIN;
     }
@@ -93,6 +99,10 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         helmet(head.addOrReplaceChild(HELMET, CubeListBuilder.create(), PartPose.ZERO), 1);
         helmet(head.addOrReplaceChild(HALF, CubeListBuilder.create().texOffs(80, 0)
                 .addBox(-0.5F, -9.7F, -5.4F, 1.0F, 5.0F, 9.0F), PartPose.ZERO), -1);
+        strands(head.addOrReplaceChild(HORNED, CubeListBuilder.create(), PartPose.ZERO), UPRIGHTS, CubeListBuilder.create()
+                .texOffs(100, 24).addBox(-1.5F, -5.0F, -1.5F, 3.0F, 5.0F, 3.0F)
+                .texOffs(112, 24).addBox(-1.0F, -9.8F, -1.0F, 2.0F, 5.0F, 2.0F)
+                .texOffs(120, 24).addBox(-0.5F, -14.6F, -0.5F, 1.0F, 5.0F, 1.0F));
         root.getChild("body").addOrReplaceChild(COLLAR, CubeListBuilder.create().texOffs(0, 32)
                 .addBox(-6.0F, -3.6F, -5.5F, 12.0F, 4.0F, 11.0F, EnumSet.of(Direction.NORTH, Direction.EAST,
                         Direction.SOUTH, Direction.WEST)), PartPose.ZERO);
@@ -189,8 +199,12 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        boolean last = npc.form() == NamedEspada.SECOND;
         sealed.forEach(part -> part.visible = !npc.isReleased());
-        released.forEach(part -> part.visible = npc.isReleased());
+        // The other release's parts are hidden first, as the two share some.
+        (last ? released : segunda).forEach(part -> part.visible = false);
+        (last ? segunda : released).forEach(part -> part.visible = npc.isReleased());
+        head.getChild(HELMET).visible = !last;
         lance.copyFrom(rightArm);
         // Shut at rest and as he falls, beating as he rises, and open as he hangs and at the height of any blow.
         byte winds = npc instanceof Ulquiorra his ? his.winds() : Ulquiorra.NOTHING;
@@ -210,9 +224,9 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
                 LightTexture.FULL_BRIGHT, overlay);
     }
 
-    /** None sealed; released, each part of it. */
+    /** None sealed; released, each part of his form, and any of his other release's that is shown with it. */
     @Override
     protected int shown() {
-        return (int) released.stream().filter(part -> part.visible).count();
+        return (int) Stream.of(released, segunda).flatMap(List::stream).distinct().filter(part -> part.visible).count();
     }
 }

@@ -19,6 +19,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -134,7 +135,7 @@ abstract class NamedEspadaSupport {
     }
 
     /**
-     * Releases him at once, with no hold, until his form stops rising, so a row of two releases (9f6a) is served too,
+     * Releases him at once, with no hold, until his form stops rising, so a row of two releases is served too,
      * then brings him from just over his floor down onto it with a blow of this source: his fall. Whether it landed.
      */
     static boolean fell(NamedEspada espada, DamageSource source) {
@@ -159,6 +160,11 @@ abstract class NamedEspadaSupport {
                 ArrancarRoster.get(server).note(above, "above" + seat, 0, 1.0E6F, BossLedger.now(server));
             }
         }
+    }
+
+    /** Whether his bar is in this name, by its key, and this colour. */
+    static boolean shows(NamedEspada espada, String name, BossEvent.BossBarColor colour) {
+        return GateTests.says(espada.bossBar().event().getName(), name, -1) && espada.bossBar().event().getColor() == colour;
     }
 
     /** How many of these lines are his line of this key, said in chat as a player's words are. */

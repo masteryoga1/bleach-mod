@@ -669,6 +669,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HAND_SHARE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_DRAW_SHARE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_RELEASED_HEALTH_SHARE;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_SEGUNDA_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_CERO_OSCURAS_DAMAGE;
     public static final ModConfigSpec.IntValue ULQUIORRA_CERO_OSCURAS_SECONDS;
     public static final ModConfigSpec.IntValue ULQUIORRA_CERO_OSCURAS_CHARGE_TICKS;
@@ -3125,8 +3126,9 @@ public final class BleachConfig {
                 .defineInRange("nnoitra_guard_seconds", 20, 0, 600);
         ULQUIORRA_HEALTH = builder
                 .comment("Ulquiorra's health sealed (2 is a heart), whatever the difficulty; no blow takes him below 0.6 of"
-                        + " it, where he releases Murciélago, nor below a tenth of what he has released, where he falls. The"
-                        + " rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                        + " it, where he releases Murciélago, below 0.3 of what he has then, where his Segunda Etapa comes,"
+                        + " nor below a tenth of what he has in that, where he falls. The rest of his body is a Privaron"
+                        + " Espada's (arrancar.npc.privaron).")
                 .defineInRange("ulquiorra_health", 480.0, 1.0, 1024.0);
         ULQUIORRA_RETURN_DAYS = builder
                 .comment("Game days before Ulquiorra is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
@@ -3144,6 +3146,9 @@ public final class BleachConfig {
         ULQUIORRA_RELEASED_HEALTH_SHARE = builder
                 .comment("Ulquiorra's whole health released, as a share of his health sealed: his release heals him to it.")
                 .defineInRange("ulquiorra_released_health_share", 0.6, 0.05, 1.0);
+        ULQUIORRA_SEGUNDA_HEALTH_SHARE = builder
+                .comment("The same once he releases again, in his Segunda Etapa: a share of his health sealed too.")
+                .defineInRange("ulquiorra_segunda_health_share", 0.5, 0.05, 1.0);
         ULQUIORRA_CERO_OSCURAS_DAMAGE = builder
                 .comment("Damage of Cero Oscuras, the black Cero Ulquiorra fires once released, before [arrancar.npc]"
                         + " damage_multiplier (2 is a heart).")
