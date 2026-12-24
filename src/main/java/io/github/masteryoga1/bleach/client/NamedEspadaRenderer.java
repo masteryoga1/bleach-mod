@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -70,6 +71,12 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             look.dress(espada, model);
         }
         super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
+    }
+
+    /** Bodiless ({@link NamedEspada#bodiless}), nothing of him is: neither his body and all it bears nor his shadow. */
+    @Override
+    public boolean shouldRender(ArrancarNpc npc, Frustum view, double x, double y, double z) {
+        return !(npc instanceof NamedEspada espada && espada.bodiless()) && super.shouldRender(npc, view, x, y, z);
     }
 
     @Override

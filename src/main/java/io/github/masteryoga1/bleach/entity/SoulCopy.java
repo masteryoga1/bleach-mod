@@ -40,6 +40,8 @@ import net.minecraft.world.phys.Vec3;
 public class SoulCopy extends EspadaCreature {
     private static final EntityDataAccessor<Optional<UUID>> SOUL =
             SynchedEntityData.defineId(SoulCopy.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Boolean> GLOWS =
+            SynchedEntityData.defineId(SoulCopy.class, EntityDataSerializers.BOOLEAN);
     /** A modifier of nothing: a stack with an empty list falls back to its item's own. */
     private static final ItemAttributeModifiers NOTHING = ItemAttributeModifiers.EMPTY.withModifierAdded(Attributes.ARMOR,
             new AttributeModifier(BleachMod.id("soul_copy"), 0.0, AttributeModifier.Operation.ADD_VALUE),
@@ -66,11 +68,15 @@ public class SoulCopy extends EspadaCreature {
         return copy;
     }
 
-    /** The souls of his copies that stand now. */
+    /** His copies that stand now. */
+    static List<SoulCopy> standing(Szayelaporro his) {
+        return his.level() instanceof ServerLevel level ? List.copyOf(level.getEntities(ModEntities.SOUL_COPY.get(),
+                copy -> copy.isAlive() && copy.owner() == his)) : List.of();
+    }
+
+    /** The souls they are of. */
     public static List<UUID> copied(Szayelaporro his) {
-        return his.level() instanceof ServerLevel level ? level.getEntities(ModEntities.SOUL_COPY.get(),
-                copy -> copy.isAlive() && copy.owner() == his).stream().flatMap(copy -> copy.soulId().stream()).toList()
-                : List.of();
+        return standing(his).stream().flatMap(copy -> copy.soulId().stream()).toList();
     }
 
     /**
@@ -89,6 +95,32 @@ public class SoulCopy extends EspadaCreature {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(SOUL, Optional.empty());
+        builder.define(GLOWS, false);
+    }
+
+    void glow() {
+        entityData.set(GLOWS, true);
+    }
+
+    /** Whether he is in it ({@link Szayelaporro#evades}): it stands still from then until it goes, whatever its time. */
+    public boolean glows() {
+        return entityData.get(GLOWS);
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || glows();
+    }
+
+    /** Outlined in his pink as the game's own Glowing outlines a body, so for those alone who see it. */
+    @Override
+    public boolean isCurrentlyGlowing() {
+        return glows() || super.isCurrentlyGlowing();
+    }
+
+    @Override
+    public int getTeamColor() {
+        return glows() ? Szayelaporro.ROW.look().bladeColour() : super.getTeamColor();
     }
 
     /** The soul it is a copy of. Both sides. */
@@ -101,7 +133,8 @@ public class SoulCopy extends EspadaCreature {
     public void tick() {
         super.tick();
         updateSwingTime();
-        if (level() instanceof ServerLevel && tickCount >= BleachConfig.get(BleachConfig.SZAYELAPORRO_COPY_SECONDS) * 20) {
+        if (level() instanceof ServerLevel && !glows()
+                && tickCount >= BleachConfig.get(BleachConfig.SZAYELAPORRO_COPY_SECONDS) * 20) {
             vanish();
         }
     }

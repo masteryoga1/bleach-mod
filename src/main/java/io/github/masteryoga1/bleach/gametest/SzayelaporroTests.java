@@ -117,7 +117,8 @@ public final class SzayelaporroTests extends NamedEspadaSupport {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 4}, \"model\": \"bleach:item/fornicaras\""),
                 "the Arrancar blade's model 4 is not Fornicarás: " + blades);
-        for (String key : List.of("challenge", "taunt", "mend_lumina", "mend_verona", "switch", "rain", "titere", "fall")) {
+        for (String key : List.of("challenge", "taunt", "mend_lumina", "mend_verona", "switch", "rain", "titere", "gabriel",
+                "fall")) {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
 

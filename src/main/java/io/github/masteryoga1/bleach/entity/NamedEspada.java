@@ -453,7 +453,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * A blow has left him on his floor, its soul among those his fall credits. Before his last form his next release is
-     * due, to come as the blow ends ({@link #hurt}), as no floor's hook may heal; in it, it is his fall, once.
+     * due, to come as the blow ends ({@link #hurt}), as no floor's hook may heal; in it, unless evaded, it is his fall, once.
      */
     @Override
     public void atFloor(DamageSource source) {
@@ -461,11 +461,21 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             return;
         }
         struckBy(source, getHealth() - floor());
-        if (form() >= row().lastForm()) {
-            fall(server);
-        } else {
+        if (form() < row().lastForm()) {
             releaseDue = true;
+        } else if (!evades(server)) {
+            fall(server);
         }
+    }
+
+    /** Whether he lets his fall's blow go by, to be {@link #bodiless} from then: never, unless his class says. */
+    protected boolean evades(ServerLevel server) {
+        return false;
+    }
+
+    /** Whether he is out of his body now, whose place no blow then lands on: never, unless his class says. Both sides. */
+    public boolean bodiless() {
+        return false;
     }
 
     /** As full as his health above his floor, so his bar is empty at his release, and again at his fall. */
@@ -503,8 +513,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (released) {
             release(RELEASE_TICKS);
         }
-        if (!landed) {
-            return false;
+        // No blow lands on him bodiless, so he let this one go by: its harm was noted at his floor too.
+        if (!landed || bodiless()) {
+            return landed;
         }
         if (getHealth() < before) {
             if (!released) {
@@ -547,9 +558,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return super.isImmobile() || releasing();
     }
 
-    /** Whether his release holds him: from the blow that brings it until its 2 seconds are over. Server side. */
+    /** Whether his release holds him: from the blow that brings it until its 2 seconds are over. So does being bodiless. */
     private boolean releasing() {
-        return releaseDue || level().getGameTime() < untouchableUntil;
+        return releaseDue || bodiless() || level().getGameTime() < untouchableUntil;
     }
 
     /**
@@ -674,12 +685,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /**
      * His seat to the credited soul whose blows took the most of his health, the first to land between equals, if it is
      * an Arrancar of the line as his fall leaves it ({@link ArrancarRank#ofTheLine}) seated no higher: it holds it while he
-     * is away ({@link ArrancarRoster#win}), noted first so the one keep after tells it once. Any other's harm moves none.
+     * is away ({@link ArrancarRoster#win}), noted first so the one keep after tells it once. Any other's harm moves none,
+     * nor does a blow that took nothing of him, as one that cut down only what he had gone into ({@link #evades}).
      */
     private void offerSeat(MinecraftServer server, List<UUID> credited, long now) {
         UUID top = null;
         for (UUID id : credited) {
-            if (top == null || harm.get(id) > harm.get(top)) {
+            if (harm.get(id) > (top == null ? 0.0F : harm.get(top))) {
                 top = id;
             }
         }
@@ -714,11 +726,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (form() >= row().lastForm() || beaten || !(level() instanceof ServerLevel server)) {
             return;
         }
-        CeroBeam gathering = chargingBeam();
-        if (gathering != null) {
-            gathering.cancel();
-        }
-        goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).toList().forEach(WrappedGoal::stop);
+        stopAll();
         byte form = (byte) (form() + 1);
         entityData.set(DATA_FORM, form);
         AttributeInstance whole = getAttribute(Attributes.MAX_HEALTH);
@@ -730,7 +738,6 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         setHealth(getMaxHealth());
         taunted = false;
         untouchableUntil = server.getGameTime() + untouchableTicks;
-        getNavigation().stop();
         SoulData soul = soul();
         ArrancarNpcLogic.release(soul);
         AttributeInstance pace = getAttribute(Attributes.MOVEMENT_SPEED), blow = getAttribute(Attributes.ATTACK_DAMAGE);
@@ -752,6 +759,16 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             near.knockback(RELEASE_PUSH, getX() - near.getX(), getZ() - near.getZ());
             near.hurtMarked = true;
         }
+    }
+
+    /** A Cero or Gran Rey Cero gathering fizzles, and each goal of his that runs stops, whatever he winds up to with it. */
+    protected void stopAll() {
+        CeroBeam gathering = chargingBeam();
+        if (gathering != null) {
+            gathering.cancel();
+        }
+        goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).toList().forEach(WrappedGoal::stop);
+        getNavigation().stop();
     }
 
     // ---- His arts ----
