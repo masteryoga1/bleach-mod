@@ -223,7 +223,7 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
      * user is no seated Espada (or the Caja is off); its cube is not ready (creative users need not wait); the
      * creature has no Hollow hole; it is too big (as for Negación, a Gillian or a giant player); it is busy (the user
      * itself, held already, carrying a rider, in another world, a named Espada, whom no cube shuts away mid-fight, or
-     * a creature the cage may not hold now); a player the PvP or team rules protect, or one in creative or spectator;
+     * Tesla, or a creature the cage may not hold now); a player the PvP or team rules protect, or in creative or spectator;
      * and it sees the user coming, standing in its view, unless it is the user's own Fracción.
      */
     @Nullable
@@ -242,7 +242,7 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
             return Refusal.TOO_BIG;
         }
         if (target == user || target.level() != user.level() || Negacion.held(target) || target.isVehicle()
-                || !Negacion.mayHold(target) || target instanceof NamedEspada) {
+                || !Negacion.mayHold(target) || target instanceof NamedEspada || target instanceof Tesla) {
             return Refusal.BUSY;
         }
         if (target instanceof Player player && !mayShutAway(user, player)) {

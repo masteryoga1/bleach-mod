@@ -89,7 +89,7 @@ public final class NamedEspadaTests {
         return npc;
     }
 
-    private static ArrancarNpc numero(GameTestHelper helper, int x, int y, int z) {
+    static ArrancarNpc numero(GameTestHelper helper, int x, int y, int z) {
         return npc(helper, new ArrancarRank(NUMERO, 0), x, y, z);
     }
 
@@ -102,7 +102,7 @@ public final class NamedEspadaTests {
     }
 
     /** A mock seated Espada, an Arrancar of the fourth seat, at this spot facing south. */
-    private static Player espada(GameTestHelper helper, Vec3 at) {
+    static Player espada(GameTestHelper helper, Vec3 at) {
         Player player = HollowPlayerTests.soulPlayer(helper, GameType.SURVIVAL, SoulState.ARRANCAR, ESPADA_REIRYOKU, at);
         SoulData data = SoulLogic.get(player);
         data.setHollow(data.hollow().withArrancar(data.hollow().arrancar().withRank(new ArrancarRank(0, 4))));
@@ -110,7 +110,7 @@ public final class NamedEspadaTests {
     }
 
     /** A blow from this player on an NPC beaten low, past its last blow's immunity. Whether it landed. */
-    private static boolean beat(ArrancarNpc npc, Player attacker) {
+    static boolean beat(ArrancarNpc npc, Player attacker) {
         npc.setHealth(npc.getMaxHealth() * BEATEN_SHARE);
         npc.invulnerableTime = 0;
         return npc.hurt(npc.damageSources().playerAttack(attacker), 1.0F);

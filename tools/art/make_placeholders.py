@@ -196,6 +196,8 @@ ZOMMARI_SKIN_SHADE = rgb(100, 64, 44)
 ZOMMARI_EYE = rgb(222, 168, 56)
 BRUJERIA_WRAP = rgb(186, 116, 130)
 BRUJERIA_GUARD = rgb(74, 70, 82)
+# Tesla's dark blond hair and its shade.
+TESLA_HAIR, TESLA_HAIR_SHADE = rgb(158, 126, 70), rgb(124, 96, 52)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2073,6 +2075,35 @@ def nnoitra_look():
     return c
 
 
+def tesla():
+    """Tesla's skin, an Arrancar NPC's in dark blond hair: a black patch over his right eye, a small blue mark on the cheek
+    under it, his coat, shut, and black gloves. Below it TeslaRenderer's own boxes: his hair, the band of his mask, a half of
+    his coat's tails, and his sword's grip, guard, spike, piece of ring, blade and tip."""
+    c = Canvas(64, 128)
+    c.rows[:64] = recoloured(arrancar_npc, {HOLLOW_BLACK: TESLA_HAIR})().rows
+    c.rect(8, 11, 12, 14, HOLLOW_BLACK)
+    line(c, 11, 11, 14, 8, HOLLOW_BLACK)
+    c.rect(9, 14, 11, 15, GRIMMJOW_HAIR_SHADE)
+    c.rect(16, 16, 40, 32, ARRANCAR_WHITE)
+    c.rect(23, 20, 24, 32, ARRANCAR_BLACK)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, ARRANCAR_WHITE)
+        c.rect(u + 8, v, u + 12, v + 4, ARRANCAR_BLACK)
+        c.rect(u, v + 11, u + 16, v + 16, ARRANCAR_BLACK)
+    for u, w, h, d in ((0, 9, 9, 1), (20, 1, 6, 6)):
+        box(c, u, 64, w, h, d, TESLA_HAIR)
+        paint_where(c, faces(u, 64, w, h, d)[2:], TESLA_HAIR_SHADE, lambda x, y: x % 3 == 1)
+    box(c, 0, 76, 9, 1, 9, BONE)
+    box(c, 36, 64, 5, 10, 6, ARRANCAR_WHITE)
+    paint_where(c, [(36, 70, 58, 79)], ARRANCAR_FOLD, lambda x, y: x % 3 == 1)
+    c.rect(36, 79, 58, 80, ARRANCAR_BLACK)
+    for u, w, h, d, colour in ((0, 1, 8, 1, ARRANCAR_BLACK), (4, 2, 1, 9, SILVER_SHADE), (26, 1, 5, 1, SILVER_SHADE),
+                               (30, 1, 1, 3, SILVER_SHADE), (40, 1, 10, 4, SILVER), (50, 1, 2, 2, SILVER)):
+        box(c, u, 86, w, h, d, colour)
+    paint_where(c, [(40, 90, 50, 100)], STEEL, lambda x, y: x in (41, 42, 46, 47))
+    return c
+
+
 def santa_teresa():
     """Santa Teresa sealed: a long, dark pole, two great crescents back to back at its head, three large rings at its butt."""
     c = Canvas(32, 32)
@@ -3353,6 +3384,7 @@ TEXTURES = {
     "entity/zommari_look.png": zommari_look,
     "entity/nnoitra.png": recoloured(arrancar_npc, {VOID: ARRANCAR_SKIN}, "nnoitra"),  # his one eye is his look's
     "entity/nnoitra_look.png": nnoitra_look,
+    "entity/tesla.png": tesla,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

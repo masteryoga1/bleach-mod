@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.EspadaCreature;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -272,7 +273,8 @@ public final class SoulEvents {
         // Damage soaked by absorption hearts still counts as a hit that landed.
         boolean landed = event.getNewDamage() > 0.0F
                 || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F;
-        if (stat == null || !landed || event.getEntity() == attacker || event.getEntity() instanceof EspadaCreature) {
+        if (stat == null || !landed || event.getEntity() == attacker || event.getEntity() instanceof EspadaCreature
+                || event.getEntity() instanceof Tesla) {
             return;
         }
         // One grant per swing at most, so sweeping several mobs or spam-clicking does not train faster.
@@ -322,7 +324,7 @@ public final class SoulEvents {
     /** Surviving a close call against another creature grows reiryoku, and the Asauchi bond, at most once per cooldown. */
     private static void closeCall(ServerPlayer player, DamageSource source) {
         if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == player
-                || attacker instanceof EspadaCreature) {
+                || attacker instanceof EspadaCreature || attacker instanceof Tesla) {
             return;
         }
         SoulData data = SoulLogic.get(player);
