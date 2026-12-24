@@ -86,6 +86,8 @@ public final class LasNochesHallsPiece extends StructurePiece {
             case STAIR_WEST -> stair(Direction.WEST);
             case SLAB -> Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
             case SOFT -> ModBlocks.WHITE_SANDSTONE.get().defaultBlockState();
+            case GLASS -> Blocks.GLASS.defaultBlockState();
+            case LAMP -> Blocks.SEA_LANTERN.defaultBlockState();
         };
     }
 

@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /**
- * {@code bleach:sexta_palace}'s one piece, every palace's: the palace it names over its ground, laid cell by cell from
+ * {@code bleach:sexta_palace}'s one piece, every palace's: the palace it names over its box, laid cell by cell from
  * {@link HuecoMundoPlan.Palace#at} within each chunk's part of it, in the halls' blocks, so worldgen, a command and
  * the stamp lay the same.
  */
@@ -29,7 +29,7 @@ public final class PalacePiece extends StructurePiece {
 
     public PalacePiece(HuecoMundoPlan.Palace palace) {
         // A copy, as a piece may move its own box.
-        super(ModWorldgen.PALACE_PIECE.get(), 0, palace.ground().moved(0, 0, 0));
+        super(ModWorldgen.PALACE_PIECE.get(), 0, palace.box().moved(0, 0, 0));
         setOrientation(null);
         this.palace = palace;
         plan = PLAN;
@@ -65,7 +65,7 @@ public final class PalacePiece extends StructurePiece {
         tag.putInt("Plan", plan);
     }
 
-    /** Lays the palace in this chunk's part of its ground, and leaves every other cell. */
+    /** Lays the palace in this chunk's part of its ground and way, and leaves every other cell. */
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
                             BoundingBox chunk, ChunkPos pos, BlockPos pivot) {

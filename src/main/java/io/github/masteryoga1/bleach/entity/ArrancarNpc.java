@@ -88,6 +88,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -756,7 +757,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /**
      * For a resident in Hueco Mundo, once a second: its bound about the dome's floor, never saved, is set again when
-     * lost, and out of it with nothing to fight, it walks back to the court.
+     * lost, and out of it or under the floor with nothing to fight, it walks back to the court.
      */
     private void keepHome(ServerLevel server) {
         if (server.dimension() != BleachWorlds.HUECO_MUNDO) {
@@ -765,7 +766,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         if (!hasRestriction()) {
             restrictTo(LasNochesResidents.BOUND_CENTRE, LasNochesResidents.BOUND_RADIUS);
         }
-        if (getTarget() == null && !isWithinRestriction() && getNavigation().isDone()) {
+        if (getTarget() == null && (!isWithinRestriction() || underFloor(getY())) && getNavigation().isDone()) {
             getNavigation().moveTo(LasNochesResidents.COURT.x, LasNochesResidents.COURT.y, LasNochesResidents.COURT.z, 0.8);
         }
     }
@@ -785,6 +786,20 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
         return super.isWithinRestriction(pos) && !(resident && EspadaGround.onAny(level(), pos));
+    }
+
+    /**
+     * A resident's stroll never ends under Las Noches' floor, though it follows a foe there. This is no part of its bound:
+     * a stroll asks that of a cell before lifting it out of the ground, and a fight asks it of the foe's cell.
+     */
+    @Override
+    public float getWalkTargetValue(BlockPos pos, LevelReader level) {
+        return resident && underFloor(pos.getY()) ? Float.NEGATIVE_INFINITY : super.getWalkTargetValue(pos, level);
+    }
+
+    /** Whether this height, in Hueco Mundo, is under the floor of Las Noches' halls. */
+    private boolean underFloor(double y) {
+        return level().dimension() == BleachWorlds.HUECO_MUNDO && y < LasNochesResidents.BOUND_CENTRE.getY();
     }
 
     // ---- Leaving ----

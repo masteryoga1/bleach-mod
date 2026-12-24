@@ -55,9 +55,9 @@ public final class PalaceTableTests {
     }
 
     /**
-     * The ground table: the Sexta's and Aaroniero's hall, laid, then those the round's ground parts are to lay, each
-     * adding its palace to the table when it does: Szayelaporro's laboratory, Zommari's hall, Nnoitra's floor, where
-     * nothing is laid, Ulquiorra's crown, a terrace about the fifth tower from the dome's face up to y 144, and Yammy's
+     * The ground table: the Sexta's, Aaroniero's hall and Szayelaporro's laboratory, laid, then those the round's ground
+     * parts are to lay, each adding its palace to the table when it does: Zommari's hall, Nnoitra's floor, where nothing is
+     * laid, Ulquiorra's crown, a terrace about the fifth tower from the dome's face up to y 144, and Yammy's
      * rooms. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3,
      * Segunda Etapa 2.2 and Ira 10.
      */
@@ -67,7 +67,8 @@ public final class PalaceTableTests {
             new Ground("aaroniero_hall", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.AARONIERO_HALL,
                     HuecoMundoPlan.AARONIERO_POST, 21, 0, 4.0, HuecoMundoPlan.HEIGHT),
             new Ground("szayelaporro_laboratory", HuecoMundoPlan.Region.UNDER_FLOOR,
-                    new BoundingBox(-32, 81, 26, -10, 94, 48), new Vec3(-20.5, 82.0, 37.5), 21, 0, 2.2, 94),
+                    HuecoMundoPlan.SZAYELAPORRO_LABORATORY, HuecoMundoPlan.SZAYELAPORRO_POST, 21, 0, 2.2,
+                    HuecoMundoPlan.HEIGHT),
             new Ground("zommari_hall", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(30, 96, 6, 49, 127, 25),
                     new Vec3(40.5, 96.0, 13.5), 20, 0, 3.5, 112),
             new Ground("nnoitra_floor", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(6, 96, 17, 26, 127, 39),
@@ -128,11 +129,9 @@ public final class PalaceTableTests {
         return cells;
     }
 
-    /** Whether this cell is open once the shell, the halls and every palace of the table are laid: none of them lays it. */
+    /** Whether this cell is open once the shell, the halls and every palace of the table are laid. */
     private static boolean open(int x, int y, int z) {
-        HuecoMundoPlan.Hall hall = HuecoMundoPlan.hallsAt(x, y, z);
-        return HuecoMundoPlan.shellAt(x, y, z) == null && (hall == null || hall == HuecoMundoPlan.Hall.CUT)
-                && HuecoMundoPlan.Palace.ALL.stream().allMatch(palace -> palace.at(x, y, z) == null);
+        return SextaPalaceTests.open(x, y, z);
     }
 
     /** Its arena's open cell farthest from the dome's axis, where the lining hangs lowest; its post if none is open. */
@@ -162,10 +161,12 @@ public final class PalaceTableTests {
     /**
      * Test G1. Each region holds the cells at its edges it should: under the floor, y 81 to 94 over a column inside the
      * dome; under the dome, from y 96 to under 62 from its centre; on the dome, 64 or more from it inside its foot. A
-     * palace given no Lays lays nothing, and one that would lay stone everywhere lays it only on its ground. Every
-     * palace of the table has its line, by the same box and region, and lays only cells of its region that neither the
-     * shell nor the halls lay, those under the dome 2 or more inside the lining. Every ground's post and arena lie in
-     * its region, those under the dome on a box from y 96 and over a floor 2 inside the lining, the one under the floor
+     * palace given no Lays lays nothing, and one that would lay stone everywhere lays it only on its ground and its way in.
+     * Every palace of the table has its line, by the same box and region, and lays only cells of its region that neither
+     * the shell nor the halls lay, those under the dome 2 or more inside the lining; but its way in may also cut the
+     * halls' floor through its plain tiles, and lies in the ground's own chunks, by which the stamp goes, in no column of
+     * the court, wake spots and all, a corridor or the meeting hall, nor on another ground. Every ground's post and arena lie
+     * in its region, those under the dome on a box from y 96 and over a floor 2 inside the lining, the one under the floor
      * between the cavern's ceiling and the floor's top course, the one on the dome above every hall; a box's upper
      * corners may leave the dome, as three of the Sexta's do, its palace's at keeping its cells inside. Every ground
      * under the dome or the floor lies 1 or more columns clear of the court, a corridor's walls, the meeting hall and
@@ -193,32 +194,40 @@ public final class PalaceTableTests {
         }
         BoundingBox spare = new BoundingBox(0, 100, 0, 2, 102, 2);
         HuecoMundoPlan.Palace bare = new HuecoMundoPlan.Palace("bare", "a bare ground", spare, dome, null);
-        HuecoMundoPlan.Palace solid = new HuecoMundoPlan.Palace("solid", "a solid ground", spare, dome,
-                (x, y, z) -> HuecoMundoPlan.Hall.STONE);
+        HuecoMundoPlan.Palace solid = new HuecoMundoPlan.Palace("solid", "a solid ground", spare,
+                new BoundingBox(3, 99, 0, 4, 99, 0), dome, (x, y, z) -> HuecoMundoPlan.Hall.STONE);
         helper.assertTrue(BlockPos.betweenClosedStream(spare)
                         .allMatch(cell -> bare.at(cell.getX(), cell.getY(), cell.getZ()) == null),
                 "a palace given no Lays lays a cell of its ground");
         helper.assertTrue(solid.at(0, 100, 0) == HuecoMundoPlan.Hall.STONE && solid.at(2, 102, 2) == HuecoMundoPlan.Hall.STONE
+                        && solid.at(4, 99, 0) == HuecoMundoPlan.Hall.STONE
                         && Stream.of(new BlockPos(-1, 100, 0), new BlockPos(3, 102, 2), new BlockPos(0, 99, 0),
                                 new BlockPos(2, 103, 2), new BlockPos(0, 100, -1), new BlockPos(2, 102, 3))
                         .allMatch(cell -> solid.at(cell.getX(), cell.getY(), cell.getZ()) == null),
-                "a palace that would lay stone everywhere lays it off its ground " + spare + ", or not at its corners");
+                "a palace that would lay stone everywhere lays it off its ground " + spare + " and way, or not at a corner");
 
         for (HuecoMundoPlan.Palace palace : HuecoMundoPlan.Palace.ALL) {
             Ground line = line(palace.id());
             helper.assertTrue(line != null && line.box().equals(palace.ground()) && line.region() == palace.region(),
                     palace.id() + " has no line of the ground table, or one of another box or region");
-            BoundingBox box = palace.ground();
+            BoundingBox box = palace.box(), ground = palace.ground(), way = palace.way();
             for (BlockPos cell : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(),
                     box.maxZ())) {
                 int x = cell.getX(), y = cell.getY(), z = cell.getZ();
-                HuecoMundoPlan.Hall kind = palace.at(x, y, z);
-                helper.assertTrue(kind == null || palace.region().holds(x, y, z) && HuecoMundoPlan.shellAt(x, y, z) == null
-                                && HuecoMundoPlan.hallsAt(x, y, z) == null
+                HuecoMundoPlan.Hall kind = palace.at(x, y, z), hall = HuecoMundoPlan.hallsAt(x, y, z);
+                boolean through = !ground.isInside(cell) && y == HuecoMundoPlan.FLOOR_Y && hall == HuecoMundoPlan.Hall.TILES;
+                helper.assertTrue(kind == null || (through || palace.region().holds(x, y, z) && hall == null)
+                                && HuecoMundoPlan.shellAt(x, y, z) == null
                                 && (palace.region() != HuecoMundoPlan.Region.UNDER_DOME
                                 || HuecoMundoPlan.fromDomeCentre(x, y, z) <= HuecoMundoPlan.LINING_RADIUS - 2),
                         palace.id() + " lays " + kind + " at " + cell.toShortString() + ", out of its region or another's");
             }
+            helper.assertTrue(way == null || box.minX() >> 4 == ground.minX() >> 4 && box.maxX() >> 4 == ground.maxX() >> 4
+                            && box.minZ() >> 4 == ground.minZ() >> 4 && box.maxZ() >> 4 == ground.maxZ() >> 4
+                            && gap(way, (x, z) -> HuecoMundoPlan.inCourt(x, z) || HuecoMundoPlan.inCorridor(x, z)
+                            || HuecoMundoPlan.underMeetingHall(x, z)) >= 0
+                            && LINES.stream().noneMatch(other -> other != line && other.box().intersects(way)),
+                    palace.id() + "'s way in " + way + " leaves its ground's chunks, or meets the court, an arm or a ground");
         }
         for (Ground line : LINES) {
             BoundingBox box = line.box();

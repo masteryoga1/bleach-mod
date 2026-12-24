@@ -79,18 +79,25 @@ public final class SextaPalaceTests {
             ResourceKey.create(Registries.STRUCTURE_SET, BleachMod.id("sexta_palace"));
     /** Test P3's chunk, x -48 to -33 and z 32 to 47: the hall's south-west corner and the dais's far corner. */
     private static final ChunkPos FAR = new ChunkPos(-3, 2);
-    /** Test P4's chunk, x -32 to -17 and z 16 to 31: the tower, the post, the hall's north door and most of the dais. */
+    /** Test P4's chunk, x -32 to -17 and z 16 to 31: the tower, the post, most of the dais, the laboratory under it. */
     private static final ChunkPos TOWER = new ChunkPos(-2, 1);
     /** Every palace's stamp test P4 checks, each later ground adding its own line. */
     private static final List<Stamped> STAMPED = List.of(new Stamped(HuecoMundoPlan.Palace.SEXTA, TOWER,
-            Map.of(HuecoMundoPlan.Hall.STONE, 986, HuecoMundoPlan.Hall.TILES, 357, HuecoMundoPlan.Hall.TRIM, 94,
-                    HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29),
+            Map.of(HuecoMundoPlan.Hall.STONE, 1_154, HuecoMundoPlan.Hall.TILES, 591, HuecoMundoPlan.Hall.TRIM, 136,
+                    HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29, HuecoMundoPlan.Hall.CUT, 828,
+                    HuecoMundoPlan.Hall.GLASS, 54, HuecoMundoPlan.Hall.LAMP, 18),
             new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20)),
             // x -32 to -17 and z -48 to -33: Aaroniero's post under his hall's roof, broken over it, and the north wall.
             new Stamped(HuecoMundoPlan.Palace.AARONIERO, new ChunkPos(-2, -3),
                     Map.of(HuecoMundoPlan.Hall.STONE, 128, HuecoMundoPlan.Hall.TILES, 160, HuecoMundoPlan.Hall.TRIM, 32,
                             HuecoMundoPlan.Hall.SOFT, 112),
-                    new BlockPos(-22, HuecoMundoPlan.AARONIERO_ROOF_Y, -35)));
+                    new BlockPos(-22, HuecoMundoPlan.AARONIERO_ROOF_Y, -35)),
+            // x -16 to -1 and z 16 to 31: the hole in the floor, the laboratory's stair, its fourth step broken, its room.
+            new Stamped(HuecoMundoPlan.Palace.LABORATORY, new ChunkPos(-1, 1),
+                    Map.of(HuecoMundoPlan.Hall.CUT, 390, HuecoMundoPlan.Hall.STONE, 483, HuecoMundoPlan.Hall.TILES, 279,
+                            HuecoMundoPlan.Hall.TRIM, 121, HuecoMundoPlan.Hall.STAIR_NORTH, 33,
+                            HuecoMundoPlan.Hall.GLASS, 54, HuecoMundoPlan.Hall.LAMP, 19),
+                    new BlockPos(-8, 92, 24)));
     private static final double SAME = 1.0E-6;
 
     private SextaPalaceTests() {
@@ -113,24 +120,26 @@ public final class SextaPalaceTests {
         }
     }
 
-    /** Whether this cell over the floor is air once the shell, the halls and the palaces are laid over the level ground. */
+    /** Whether this cell is air with all laid over the level ground: from the floor down, only where a palace cuts it. */
     static boolean open(int x, int y, int z) {
-        HuecoMundoPlan.Hall hall = HuecoMundoPlan.hallsAt(x, y, z);
-        return y > HuecoMundoPlan.FLOOR_Y && HuecoMundoPlan.Palace.laidAt(x, y, z) == null
+        HuecoMundoPlan.Hall kind = HuecoMundoPlan.Palace.laidAt(x, y, z), hall = HuecoMundoPlan.hallsAt(x, y, z);
+        return kind == HuecoMundoPlan.Hall.CUT || kind == null && y > HuecoMundoPlan.FLOOR_Y
                 && (hall == HuecoMundoPlan.Hall.CUT || hall == null && HuecoMundoPlan.shellAt(x, y, z) == null);
     }
 
-    /** Each cell of sky the halls and the palaces lay in this box. */
+    /** Each cell of sky the halls and the palaces lay in this box, and each lamp of theirs, as bright. */
     static List<BlockPos> skyIn(BoundingBox box) {
-        return BlockPos.betweenClosedStream(box).filter(at -> HuecoMundoPlan.Hall.SKY
-                == HuecoMundoPlan.hallsAt(at.getX(), at.getY(), at.getZ()) || HuecoMundoPlan.Hall.SKY
-                == HuecoMundoPlan.Palace.laidAt(at.getX(), at.getY(), at.getZ())).map(BlockPos::immutable).toList();
+        return BlockPos.betweenClosedStream(box).filter(at -> {
+            HuecoMundoPlan.Hall kind = HuecoMundoPlan.Palace.laidAt(at.getX(), at.getY(), at.getZ());
+            return kind == HuecoMundoPlan.Hall.SKY || kind == HuecoMundoPlan.Hall.LAMP
+                    || HuecoMundoPlan.hallsAt(at.getX(), at.getY(), at.getZ()) == HuecoMundoPlan.Hall.SKY;
+        }).map(BlockPos::immutable).toList();
     }
 
     /**
      * What each cell of this box gets of what spreads from these with this strength through its {@link #open} cells, 1 less
-     * a step, every block stopping it, slabs too: block light, from sky at 15, or air, too strong to run out. A cell it
-     * never reaches is not in the map.
+     * a step, every block stopping it, slabs and glass too: block light, from sky at 15, or air, too strong to run out. A
+     * cell it never reaches is not in the map.
      */
     static Map<BlockPos, Integer> spread(BoundingBox box, List<BlockPos> from, int strength) {
         Map<BlockPos, Integer> reached = new HashMap<>();
@@ -310,7 +319,8 @@ public final class SextaPalaceTests {
 
     /**
      * Asserts that every cell of this chunk's column from the floor to the shell's top holds what a palace lays there,
-     * else what the shell and then the halls lay; counts each kind of the palace's cells.
+     * else what the shell and then the halls lay, and every cell a palace lays under the floor that; counts each kind of
+     * the palace's cells.
      */
     private static Map<HuecoMundoPlan.Hall, Integer> assertPalaceLaid(GameTestHelper helper, ServerLevel hueco,
                                                                      ChunkPos pos) {
@@ -318,8 +328,11 @@ public final class SextaPalaceTests {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
             for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
-                for (int y = HuecoMundoPlan.FLOOR_Y; y <= HuecoMundoPlan.SHELL_BOX.maxY(); y++) {
+                for (int y = HuecoMundoPlan.CAVERN_CEILING_Y; y <= HuecoMundoPlan.SHELL_BOX.maxY(); y++) {
                     HuecoMundoPlan.Hall kind = HuecoMundoPlan.Palace.laidAt(x, y, z);
+                    if (kind == null && y < HuecoMundoPlan.FLOOR_Y) {
+                        continue;
+                    }
                     BlockState found = hueco.getBlockState(at.set(x, y, z)), expected = kind != null
                             ? LasNochesHallsPiece.state(kind) : LasNochesHallsTests.planned(x, y, z, true);
                     helper.assertTrue(found == expected, at.toShortString() + " holds " + found + ", not " + expected);
@@ -423,7 +436,7 @@ public final class SextaPalaceTests {
      * palace cell for cell over theirs and marks the chunk, once only, a broken cell staying broken. Its mark taken away,
      * as a world explored before it has none, its stamp holds it back while stamp_in_old_worlds is off and lays it again
      * once it is on. In the Sexta's, a pig in the tower's stone is set down outside the wall and a resident on the floor
-     * where the dais goes is discarded; pigs on the dais's slab and tiles stay.
+     * where the dais goes is discarded; pigs on the dais's slab and tiles stay. The laboratory's hole is open in the floor.
      */
     @GameTest(template = "empty", batch = "sexta_palace_stamp", timeoutTicks = 1200)
     public static void thePalaceIsLaidOnceTheHallsStand(GameTestHelper helper) {
@@ -476,7 +489,11 @@ public final class SextaPalaceTests {
                 .thenWaitUntil(() -> GateTests.patiently(helper, hueco.getEntitiesOfClass(LivingEntity.class,
                         AABB.of(column(hueco, TOWER))).containsAll(bodies), "the palace's lay could not find its bodies"))
                 .thenExecute(() -> held.forEach(chunk -> hold.widen(chunk, 2)))
-                .thenWaitUntil(() -> GateTests.patiently(helper, STAMPED.stream().allMatch(each -> stands(hueco, each)),
+                // Every palace over a held chunk: the laboratory lies under the Sexta's dais too, each by its own stamp.
+                .thenWaitUntil(() -> GateTests.patiently(helper, held.stream().allMatch(chunk -> HuecoMundoPlan.Palace.LAID
+                                .stream().filter(palace -> palace.ground().intersects(chunk.getMinBlockX(),
+                                        chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ()))
+                                .allMatch(palace -> LasNoches.stands(palace, hueco, hueco.getChunk(chunk.x, chunk.z)))),
                         "a palace's stamp has not laid its chunk once the halls stood there"))
                 .thenExecute(() -> {
                     for (Stamped each : STAMPED) {
@@ -485,6 +502,10 @@ public final class SextaPalaceTests {
                         Map<HuecoMundoPlan.Hall, Integer> tally = assertPalaceLaid(helper, hueco, each.chunk());
                         helper.assertTrue(tally.equals(each.tally()), each.chunk() + " holds " + tally + " of the palaces");
                     }
+                    helper.assertTrue(hueco.getBlockState(new BlockPos(-8, HuecoMundoPlan.FLOOR_Y, 24)).isAir()
+                                    && hueco.getBlockState(new BlockPos(-8, 91, 24))
+                                    == LasNochesHallsPiece.state(HuecoMundoPlan.Hall.STONE),
+                            "the laboratory's stair is shut under the halls' floor, or its fourth step stands on no stone");
                     // By shape: in the tower's stone a pig is buried; on the slab's top half and on the tiles, not.
                     LasNochesTests.onSandOutside(helper, hueco, buried, buried.position(), new Vec3(-98.5, 96.0, 93.5),
                             "the pig in the tower's stone");

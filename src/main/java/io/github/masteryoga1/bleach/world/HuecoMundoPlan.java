@@ -120,6 +120,32 @@ public final class HuecoMundoPlan {
     /** Where Aaroniero stands: on the dais in the dark under the roof, in line with the door and facing it, south. */
     public static final Vec3 AARONIERO_POST = new Vec3(-21.5, LEVEL_Y + 1, -34.5);
     public static final float AARONIERO_YAW = 0.0F;
+    /**
+     * Szayelaporro's laboratory in the crust under the halls' floor, south-west of the court: his ground, one room 21
+     * columns square and 12 high within its walls, floor and roof, from the crust's foot to its top.
+     */
+    public static final BoundingBox SZAYELAPORRO_LABORATORY = new BoundingBox(-32, CAVERN_CEILING_Y + 1, 26, -10,
+            FLOOR_Y - 1, 48);
+    /**
+     * The way down to it, no part of his ground: from a hole in the halls' floor, between the court, the Sexta's ground
+     * and the south corridor, a stair south inside walls that keep the crust's sand out, to a landing at the room's door.
+     */
+    public static final BoundingBox SZAYELAPORRO_WAY = new BoundingBox(-10, CAVERN_CEILING_Y + 1, 20, -6, FLOOR_Y, 40);
+    /**
+     * The stair's steps, one lower each, down to the room's floor; the cells cut over each, none over the halls' floor; and
+     * its lamps in the east wall, one by every eighth step, for no light from the halls or the tanks reaches its middle.
+     */
+    public static final int SZAYELAPORRO_STEPS = 14, SZAYELAPORRO_HEADROOM = 4, SZAYELAPORRO_WAY_LAMPS = 8;
+    /** The room's one doorway, 5 across about the middle of its east wall, open from its floor to below 87. */
+    public static final int SZAYELAPORRO_DOOR_HALF_WIDTH = 2, SZAYELAPORRO_DOOR_TOP_Y = 87;
+    /**
+     * Its four glass tanks from floor to roof, each 3 square, this far each way from its middle; every fourth course of
+     * each is lamps, whole and from the second over the floor, or the floor between them would be too dim.
+     */
+    public static final int SZAYELAPORRO_TANK_OFFSET = 6, SZAYELAPORRO_LAMP_SPACING = 4;
+    /** Where Szayelaporro is to stand: on the floor between the four tanks, in line with the door and facing it, east. */
+    public static final Vec3 SZAYELAPORRO_POST = new Vec3(-20.5, CAVERN_CEILING_Y + 2, 37.5);
+    public static final float SZAYELAPORRO_YAW = -90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -143,30 +169,44 @@ public final class HuecoMundoPlan {
 
     /**
      * An Espada's palace, a line of the table: its id, which names its structure and is saved with its piece; its name,
-     * for the log; its ground, which holds every cell it lays and is its Espada's ({@link EspadaGround}); the region each
+     * for the log; its ground, its Espada's ({@link EspadaGround}), which holds all it lays but its way in; the region each
      * of them lies in; and what it lays in a cell, never null. A palace given none is bare: it lays nothing and has no
      * structure, piece or stamp, its ground as the halls leave it. A bare row passes null or {@link Lays#NOTHING}, never
      * a lambda that lays nothing, which would be laid. Its stamp, and whether it stands in a chunk, are
-     * {@link LasNoches}'.
+     * {@link LasNoches}'. Its way in, or null, is a second box of cells it lays, bound to no region, so it may cut the
+     * halls' floor, but in no chunk its ground is not in, for its stamp goes by the ground.
      */
-    public record Palace(String id, String name, BoundingBox ground, Region region, Lays lays) {
+    public record Palace(String id, String name, BoundingBox ground, @Nullable BoundingBox way, Region region, Lays lays) {
         /** The Sexta's, on the floor between the south and west corridors. */
         public static final Palace SEXTA = new Palace("sexta_palace", "the Sexta's palace", SEXTA_GROUND,
                 Region.UNDER_DOME, HuecoMundoPlan::sextaPalaceAt);
         /** Aaroniero's, on the floor between the north and west corridors. */
         public static final Palace AARONIERO = new Palace("aaroniero_hall", "Aaroniero's hall", AARONIERO_HALL,
                 Region.UNDER_DOME, HuecoMundoPlan::aaronieroHallAt);
+        /** Szayelaporro's, under the floor between the south and west corridors, its stair by the court. */
+        public static final Palace LABORATORY = new Palace("szayelaporro_laboratory", "Szayelaporro's laboratory",
+                SZAYELAPORRO_LABORATORY, SZAYELAPORRO_WAY, Region.UNDER_FLOOR, HuecoMundoPlan::laboratoryAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
         /** A palace given no Lays is bare: it lays nothing. */
         public Palace {
             lays = lays == null ? Lays.NOTHING : lays;
+        }
+
+        /** A palace with no way in: it lays cells of its ground alone. */
+        public Palace(String id, String name, BoundingBox ground, Region region, Lays lays) {
+            this(id, name, ground, null, region, lays);
+        }
+
+        /** Every cell it may lay, and its piece's box: its ground, joined with its way in if it has one. */
+        public BoundingBox box() {
+            return way == null ? ground : BoundingBox.encapsulatingBoxes(List.of(ground, way)).orElse(ground);
         }
 
         /** Whether it is bare, given no Lays: it lays nothing, and no structure, piece or stamp is its. */
@@ -179,10 +219,10 @@ public final class HuecoMundoPlan {
             return palaces.stream().filter(palace -> !palace.bare()).toList();
         }
 
-        /** What this palace lays in this cell, of the halls' kinds, or null for what stands there, as off its ground. */
+        /** What this palace lays in this cell of its ground or way, of the halls' kinds, or null for what stands there. */
         @Nullable
         public Hall at(int x, int y, int z) {
-            return ground.isInside(x, y, z) ? lays.at(x, y, z) : null;
+            return ground.isInside(x, y, z) || way != null && way.isInside(x, y, z) ? lays.at(x, y, z) : null;
         }
 
         /**
@@ -207,7 +247,7 @@ public final class HuecoMundoPlan {
         }
     }
 
-    /** What a palace lays in a cell of its ground, of the halls' kinds, or null for what stands there. */
+    /** What a palace lays in a cell of its ground or way, of the halls' kinds, or null for what stands there. */
     @FunctionalInterface
     public interface Lays {
         /** A bare palace's: nothing in any cell. */
@@ -219,10 +259,11 @@ public final class HuecoMundoPlan {
 
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
-     * faces this way, or a slab on the cell's floor; and, in a palace alone, stone soft enough for every art to break.
+     * faces this way, or a slab on the cell's floor; and, in a palace alone, air cut from the crust, stone soft enough for
+     * every art to break, glass, or a lamp, as bright as the sky.
      */
     public enum Hall {
-        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT
+        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP
     }
 
     private HuecoMundoPlan() {
@@ -391,6 +432,44 @@ public final class HuecoMundoPlan {
             return doorway && y < AARONIERO_DOOR_TOP_Y ? null : hallsCourse(y, hall.maxY() + 1);
         }
         return y == AARONIERO_ROOF_Y && z < AARONIERO_FRONT_Z ? Hall.SOFT : null;
+    }
+
+    /**
+     * What Szayelaporro's laboratory lays in this cell, of the halls' kinds, or null for what stands there. The room, its
+     * floor and roof tiles and its walls banded as a tower's under 94, holds air but for the four tanks. The way's box is
+     * laid solid but for the stair, the air over it and the landing, so no cut cell touches the crust, whose sand would
+     * fall in; in the halls' floor it lays only the hole over the first steps and its dark rim. It is to be laid after
+     * the halls, whose floor would else close the hole.
+     */
+    @Nullable
+    public static Hall laboratoryAt(int x, int y, int z) {
+        BoundingBox room = SZAYELAPORRO_LABORATORY, way = SZAYELAPORRO_WAY;
+        if (room.isInside(x, y, z)) {
+            int dx = Math.abs(x - (room.minX() + room.maxX()) / 2), dz = Math.abs(z - (room.minZ() + room.maxZ()) / 2);
+            if (y == room.minY() || y == room.maxY()) {
+                return Hall.TILES;
+            }
+            if (x == room.minX() || x == room.maxX() || z == room.minZ() || z == room.maxZ()) {
+                return x == room.maxX() && dz <= SZAYELAPORRO_DOOR_HALF_WIDTH && y < SZAYELAPORRO_DOOR_TOP_Y ? Hall.CUT
+                        : hallsCourse(y, room.maxY());
+            }
+            boolean tank = Math.abs(dx - SZAYELAPORRO_TANK_OFFSET) <= 1 && Math.abs(dz - SZAYELAPORRO_TANK_OFFSET) <= 1;
+            return !tank ? Hall.CUT : (y - room.minY()) % SZAYELAPORRO_LAMP_SPACING == 2 ? Hall.LAMP : Hall.GLASS;
+        }
+        if (!way.isInside(x, y, z)) {
+            return null;
+        }
+        // The first step lies in the halls' floor, a row in from the north wall; past the last, the landing runs level.
+        int step = z - way.minZ() - 1, tread = Math.max(way.maxY() - step, way.minY() + 1);
+        if (x > way.minX() && x < way.maxX() && step >= 0 && z < way.maxZ() && y >= tread
+                && y <= tread + SZAYELAPORRO_HEADROOM) {
+            return y == tread && step < SZAYELAPORRO_STEPS ? Hall.STAIR_NORTH : Hall.CUT;
+        }
+        if (x == way.maxX() && step % SZAYELAPORRO_WAY_LAMPS == 7 && y == tread + 2) {
+            return Hall.LAMP;
+        }
+        return y == way.maxY() ? step <= SZAYELAPORRO_HEADROOM + 1 ? Hall.TRIM : null
+                : y == way.minY() ? Hall.TILES : hallsCourse(y, room.maxY());
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
- * {@code bleach:sexta_palace}, every palace's type: the palace its JSON names, one piece set out on its ground wherever
+ * {@code bleach:sexta_palace}, every palace's type: the palace its JSON names, one piece set out on its box wherever
  * it is started; its set starts it in the centre's chunk, as the halls' does, and its step lays it after the halls.
  */
 public final class PalaceStructure extends Structure {

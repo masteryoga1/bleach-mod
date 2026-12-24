@@ -198,7 +198,7 @@ public final class GrimmjowGroundTests extends NamedEspadaSupport {
 
     /**
      * Test G3. A resident's bound and Sonído leave out his ground, and it fights nothing on it, not even a soul that
-     * struck it, while on the halls' floor beside it, it walks, lands and fights as before.
+     * struck it, while on the halls' floor beside it, it walks, lands and fights as before; no stroll ends under the floor.
      */
     @GameTest(template = "empty")
     public static void noResidentGoesOntoHisGround(GameTestHelper helper) {
@@ -211,6 +211,9 @@ public final class GrimmjowGroundTests extends NamedEspadaSupport {
         Player offGround = shinigami(hueco, OFF, told);
         helper.assertTrue(resident.isResident() && !resident.isWithinRestriction(on) && resident.isWithinRestriction(off),
                 "a resident's bound takes in his ground, or leaves out the halls' floor beside it");
+        helper.assertTrue(resident.getWalkTargetValue(off.below(), hueco) == Float.NEGATIVE_INFINITY
+                && Float.isFinite(resident.getWalkTargetValue(off, hueco)) && resident.isWithinRestriction(off.below()),
+                "a resident's stroll may end under the halls' floor or not on it, or no foe under it can be fought");
         helper.assertFalse(resident.mayLand(hueco, ON), "a resident's Sonído may land on his ground");
         helper.assertTrue(resident.mayLand(hueco, OFF), "a resident's Sonído may not land on the halls' floor");
         resident.setLastHurtByMob(onGround);
