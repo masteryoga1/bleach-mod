@@ -1,14 +1,22 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -23,11 +31,17 @@ import net.minecraft.world.phys.Vec3;
  * leaves him out by his class.
  */
 public class Tesla extends ArrancarNpc {
+    /** The degrees before him his ring shield covers, and the blows it turns to its cracking. */
+    private static final int SHIELD_ARC = 120, SHIELD_BLOWS = 3;
+    private static final EntityDataAccessor<Boolean> DATA_GUARDS =
+            SynchedEntityData.defineId(Tesla.class, EntityDataSerializers.BOOLEAN);
     /**
      * The one body he belongs to, by its entity id: each kept at the post has the last one's UUID, which his following asks
      * for, and must not take on the last one's man. Server side.
      */
     private int masterId = -1;
+    /** The blows his shield has turned since he raised it. Server side. */
+    private int turned;
 
     public Tesla(EntityType<? extends Tesla> type, Level level) {
         super(type, level);
@@ -45,7 +59,7 @@ public class Tesla extends ArrancarNpc {
 
     /** His Nnoitra while he stands in his world, unbeaten, or null. Server side. */
     @Nullable
-    private Nnoitra master() {
+    Nnoitra master() {
         return level().getEntity(masterId) instanceof Nnoitra his && his.isAlive() && !his.isBeaten() ? his : null;
     }
 
@@ -63,6 +77,54 @@ public class Tesla extends ArrancarNpc {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.removeAllGoals(CeroGoal.class::isInstance);
+        goalSelector.addGoal(1, new TeslaGuardGoal(this));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_GUARDS, false);
+    }
+
+    /** Raises his ring shield, whole, or lowers it. Public for the smoke test. */
+    public void guard(boolean up) {
+        turned = 0;
+        entityData.set(DATA_GUARDS, up);
+    }
+
+    /** Whether his ring shield is up, and so shown. Both sides. */
+    public boolean guarding() {
+        return entityData.get(DATA_GUARDS) && isAlive();
+    }
+
+    /** His one Sonído: onto this spot, or not at all. A step ends up to a quarter of a block short. */
+    boolean stepTo(Vec3 spot) {
+        Vec3 way = spot.subtract(position());
+        double off = way.horizontalDistance();
+        return off < 0.5 || super.sonido(way, off, off - 0.3);
+    }
+
+    /**
+     * A blow from before his raised shield rings on it and does nothing else: it pays nobody and makes him no foe. The third
+     * cracks it, and this guard is over; one that would do no harm counts for nothing. What passes any shield passes this.
+     */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        Vec3 from = source.getSourcePosition();
+        if (level().isClientSide || !guarding() || from == null || source.is(DamageTypeTags.BYPASSES_SHIELD)
+                || !KidoWard.faces(this, from, SHIELD_ARC)) {
+            return super.hurt(source, amount);
+        }
+        // One counts in half a second. So short a pause swallows no blow, and one from behind still lands.
+        if (amount > 0.0F && invulnerableTime == 0) {
+            invulnerableTime = Grimmjow.IMMUNE_ABOVE;
+            turned++;
+        }
+        boolean cracks = turned >= SHIELD_BLOWS;
+        entityData.set(DATA_GUARDS, !cracks);
+        SpiritSenses.play(this, (cracks ? ModSounds.TESLA_SHIELD_CRACKS : ModSounds.TESLA_SHIELD).get(), getSoundSource(),
+                0.6F, cracks ? 0.8F : 1.5F, false);
+        return false;
     }
 
     /** The soul who last struck him, for the 5 seconds a mob remembers it, while his master may fight it: nobody else. */

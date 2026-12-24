@@ -870,6 +870,14 @@
       }
     ]
   },
+  "entity.tesla.shield": {
+    "subtitle": "subtitles.bleach.entity.tesla.shield",
+    "sounds": ["minecraft:random/anvil_land"]
+  },
+  "entity.tesla.shield_cracks": {
+    "subtitle": "subtitles.bleach.entity.tesla.shield_cracks",
+    "sounds": ["minecraft:random/break"]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [
