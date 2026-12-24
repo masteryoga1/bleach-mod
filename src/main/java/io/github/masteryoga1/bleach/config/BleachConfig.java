@@ -626,6 +626,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_COPY_HEALTH;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_COPY_DAMAGE;
     public static final ModConfigSpec.IntValue SZAYELAPORRO_COPY_SECONDS;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_TITERE_SECONDS;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_TITERE_WIND_UP_TICKS;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_TITERE_GEM_TICKS;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_TITERE_DAMAGE;
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ZOMMARI_SONIDO_TICKS;
@@ -2943,6 +2947,18 @@ public final class BleachConfig {
         SZAYELAPORRO_COPY_SECONDS = builder
                 .comment("Seconds a copy stands, unless it is cut down or Szayelaporro falls first.")
                 .defineInRange("szayelaporro_copy_seconds", 30, 1, 600);
+        SZAYELAPORRO_TITERE_SECONDS = builder
+                .comment("Seconds from one Teatro de Títere of his to the next, never while its doll hangs. 0 turns it off.")
+                .defineInRange("szayelaporro_titere_seconds", 20, 0, 600);
+        SZAYELAPORRO_TITERE_WIND_UP_TICKS = builder
+                .comment("Ticks his wing is drawn back before it closes on the nearest soul before him; 30 is 1.5 seconds.")
+                .defineInRange("szayelaporro_titere_wind_up_ticks", 30, 1, 100);
+        SZAYELAPORRO_TITERE_GEM_TICKS = builder
+                .comment("Ticks to the first of a doll's three gems breaking, and from each to the next; 60 is 3 seconds.")
+                .defineInRange("szayelaporro_titere_gem_ticks", 60, 1, 600);
+        SZAYELAPORRO_TITERE_DAMAGE = builder
+                .comment("Damage a soul takes as each gem of its doll breaks: 2 is a heart. 0 leaves only the gems' effects.")
+                .defineInRange("szayelaporro_titere_damage", 4.0, 0.0, 20.0);
         ZOMMARI_HEALTH = builder
                 .comment("Zommari's health, sealed and released (2 is a heart): no blow takes him below half of it sealed,"
                         + " where he releases Brujería and is healed whole, nor below a tenth released, where he falls."

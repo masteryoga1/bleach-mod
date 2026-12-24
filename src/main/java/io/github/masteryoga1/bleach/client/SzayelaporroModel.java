@@ -26,7 +26,8 @@ import net.minecraft.world.entity.EquipmentSlot;
  *
  * <p>Released he has no legs and no tails, but a skirt of pale strands from his waist to the ground, four long fingers on
  * each hand, and four wings like bare branches from his back: folded round before him while his release holds him, then
- * open ({@link Szayelaporro#unfolded}). The strands and the wings sway a little, by his age alone.
+ * open ({@link Szayelaporro#unfolded}). For his Teatro de Títere the upper right one draws back, then falls round before
+ * him and opens again. The strands and the wings sway a little, by his age alone.
  */
 final class SzayelaporroModel extends NamedEspadaRenderer.LookModel {
     static final String HAIR = "hair", FRAME = "frame", COLLAR = "collar", TAILS = "tails",
@@ -43,6 +44,8 @@ final class SzayelaporroModel extends NamedEspadaRenderer.LookModel {
      */
     private static final float[][] FOLDED = {{0.0F, 1.45F, 1.5F, 0.0F, 1.5F, 0.0F}, {0.0F, 1.75F, 1.5F, 0.0F, 1.5F, 0.0F}},
             OPEN = {{-0.4F, 0.95F, 0.1F, -0.5F, 0.2F, 0.65F}, {-0.3F, 2.0F, 0.1F, -0.6F, 0.2F, 0.5F}};
+    /** The upper right wing's third: raised behind him, its tip bent forward over his head. */
+    private static final float[] DRAWN = {-1.1F, 0.7F, 0.5F, 0.2F, 0.9F, -0.3F};
     /** How fast the strands and the wings sway a tick, and how far each way, in radians. */
     private static final float PACE = 0.07F, SWAY = 0.05F;
 
@@ -135,10 +138,11 @@ final class SzayelaporroModel extends NamedEspadaRenderer.LookModel {
         for (int i = 0; i < STRANDS; i++) {
             skirt.getChild(STRAND + i).xRot = -LEANS[i % 2] + Mth.sin(ageInTicks * PACE - i * 2.0F) * SWAY;
         }
-        float open = npc instanceof Szayelaporro espada ? espada.unfolded(ageInTicks) : 1.0F;
         for (int i = 0; i < wings.size(); i++) {
             ModelPart piece = wings.get(i);
-            float[] folded = FOLDED[i / 2], opened = OPEN[i / 2];
+            boolean draws = i == 0 && npc instanceof Szayelaporro his && his.winds() == Szayelaporro.TITERE;
+            float[] folded = draws ? OPEN[0] : FOLDED[i / 2], opened = draws ? DRAWN : OPEN[i / 2];
+            float open = npc instanceof Szayelaporro espada ? espada.unfolded(ageInTicks, i) : 1.0F;
             float side = i % 2 == 0 ? -1.0F : 1.0F, sway = Mth.sin(ageInTicks * PACE - i / 2) * SWAY;
             for (int turn = 0; turn < folded.length; turn += 2) {
                 piece = turn == 0 ? piece : piece.getChild(JOINT);

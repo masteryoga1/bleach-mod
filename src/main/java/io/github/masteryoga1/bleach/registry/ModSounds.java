@@ -154,6 +154,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_BREAK = variable("entity.seal_engine.break");
+    /** A gem breaking on a doll of Szayelaporro's Teatro de Títere, and the doll taken from him. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TITERE_DOLL_GEM = variable("entity.titere_doll.gem");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TITERE_DOLL_FREED = variable("entity.titere_doll.freed");
     /** Reiatsu gathering at a Menos's mouth for a Cero. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CERO_CHARGE = fixed("entity.cero.charge", 48.0F);
     /** A Cero let go. */
