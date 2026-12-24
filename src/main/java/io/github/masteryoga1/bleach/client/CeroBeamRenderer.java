@@ -25,7 +25,8 @@ import org.joml.Vector3f;
  * Once it fires, a tube of the beam's colour runs from the mouth to where it stopped, around a white-hot
  * core, with its texture streaming outwards and a flare at either end, and it narrows and fades over its
  * last ticks. It is the vanilla beacon beam tinted, glows as brightly in the dark as at noon, and is seen
- * from inside as well as out. The entity gives the box it is culled by, which holds the whole beam, or
+ * from inside as well as out. A Cero Oscuras is black at heart ({@link CeroBeam#core}), and nearly all heart:
+ * its colour is only an edge about it. The entity gives the box it is culled by, which holds the whole beam, or
  * the orb with its motes, and is drawn from up to 128 blocks away; the unaware never see it, as with
  * every spirit (see {@code mixin.client}). A caster looking out through its own eyes does not see its own
  * orb, which would sit in the camera (a player's HUD shows the gathering instead), and sees the fired beam
@@ -35,6 +36,11 @@ public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
     public static final ResourceLocation BEAM_TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/entity/beacon_beam.png");
     static final RenderType TYPE = RenderType.entityTranslucentEmissive(BEAM_TEXTURE);
+    /**
+     * A black core's own type, the same look but a different type, so that asking for it draws all before it first: in
+     * one type the near side of the edge about it is drawn over the core, which would show green.
+     */
+    private static final RenderType BLACK_CORE_TYPE = RenderType.entityTranslucentEmissive(BEAM_TEXTURE, false);
 
     /** Motes streaming in to a gathering orb, one along each of {@link #MOTE_DIRECTIONS}. */
     private static final int MOTES = 12;
@@ -63,6 +69,8 @@ public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
     private static final float ORB_CHURN = 0.05F;
     /** The fired beam's white core, as a share of its half-width. */
     private static final float CORE_SHARE = 0.35F;
+    /** A black core's share, of the width as it narrows, so that the edge outlasts it. */
+    private static final float BLACK_CORE_SHARE = 0.75F;
     /** The share of its half-width the outer tube loses as it fades. */
     private static final float BEAM_NARROWING = 0.4F;
     private static final float BEAM_ALPHA = 0.55F;
@@ -123,7 +131,6 @@ public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
         VertexConsumer consumer = buffer.getBuffer(TYPE);
         float core = radius * (ORB_START + (1.0F - ORB_START) * progress) * ORB_CORE;
         float churn = -time * ORB_CHURN;
-        cube(consumer, pose, at, core, churn, CeroBeam.HOT_CORE, ORB_CORE_ALPHA);
         float pulse = 1.0F - HALO_PULSE + HALO_PULSE * Mth.sin(time * HALO_PULSE_SPEED);
         cube(consumer, pose, at, core * ORB_HALO, churn, colour, HALO_ALPHA * pulse);
 
@@ -135,9 +142,16 @@ public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
         for (int i = 0; i < MOTES; i++) {
             float come = Mth.frac(time / MOTE_PERIOD + (float) i / MOTES);
             Vec3 mote = at.add(MOTE_DIRECTIONS[i].scale(start * (1.0F - come)));
-            flare(consumer, pose, mote, size, right, up, mix(colour, CeroBeam.HOT_CORE, come),
+            flare(consumer, pose, mote, size, right, up, mix(colour, CeroBeam.core(colour), come),
                     MOTE_ALPHA + (1.0F - MOTE_ALPHA) * come);
         }
+        // Last, as a black one's type is drawn over all before it. A hot one's quads are sorted by distance with the rest.
+        cube(buffer.getBuffer(coreType(colour)), pose, at, core, churn, CeroBeam.core(colour), ORB_CORE_ALPHA);
+    }
+
+    /** What the heart of a beam of this colour is drawn with. */
+    private static RenderType coreType(int colour) {
+        return CeroBeam.core(colour) == CeroBeam.HOT_CORE ? TYPE : BLACK_CORE_TYPE;
     }
 
     /**
@@ -167,10 +181,14 @@ public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
             poseStack.translate(0.0, gap, 0.0);
             PoseStack.Pose along = poseStack.last();
             float tubeLength = (float) (length - gap);
-            tube(consumer, along, upright, tubeLength, radius * (1.0F - BEAM_NARROWING + BEAM_NARROWING * fade),
-                    scroll, colour, BEAM_ALPHA * fade);
-            tube(consumer, along, upright, tubeLength, radius * CORE_SHARE, scroll, CeroBeam.HOT_CORE,
+            float wide = radius * (1.0F - BEAM_NARROWING + BEAM_NARROWING * fade);
+            tube(consumer, along, upright, tubeLength, wide, scroll, colour, BEAM_ALPHA * fade);
+            RenderType coreType = coreType(colour);
+            tube(buffer.getBuffer(coreType), along, upright, tubeLength,
+                    coreType == TYPE ? radius * CORE_SHARE : wide * BLACK_CORE_SHARE, scroll, CeroBeam.core(colour),
                     CORE_ALPHA * fade);
+            // Asked for again: a black core's type ended it.
+            consumer = buffer.getBuffer(TYPE);
             poseStack.popPose();
         }
         Quaternionf camera = entityRenderDispatcher.cameraOrientation();

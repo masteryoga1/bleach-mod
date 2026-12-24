@@ -14,14 +14,18 @@ import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -29,6 +33,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,8 +48,8 @@ import net.minecraft.world.phys.Vec3;
  * ({@link #catches}); and however it falls, he is open for a second.
  *
  * <p>At 0.6 of his health he releases Murciélago: a whole helmet of two horns, long hair, a white robe, two black wings and
- * a lance of light at his right arm, which reaches a block further than his hand. His free hand turns nothing then. He is
- * no taller, and he does not fly.
+ * a lance of light at his right arm, which reaches a block further than his hand. His free hand turns nothing then, and his
+ * Cero is Cero Oscuras, black, wide, long and slow to gather ({@link #ceroSpec}). He is no taller, and he does not fly.
  *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
@@ -56,6 +61,16 @@ public class Ulquiorra extends NamedEspada {
     public static final int OFF_GROUND_TICKS = 40;
     /** His blade's name, and his Cero as he fires it sealed, brighter. */
     static final int BLADE_GREEN = 0x3FBF7F, CERO_GREEN = 0x5CF08C;
+    /** Cero Oscuras: loud, bursting and on through every creature in its way, as a Cero, but with a harm of its own. */
+    public static final ResourceKey<DamageType> OSCURAS_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("cero_oscuras"));
+    private static final CeroBeam.Kind OSCURAS = new CeroBeam.Kind(OSCURAS_DAMAGE, false, Integer.MAX_VALUE);
+    /** Its half-width and its reach, in blocks, and how long before it leaves him its aim is locked, in ticks. */
+    private static final float OSCURAS_RADIUS = 1.2F;
+    private static final double OSCURAS_RANGE = 48.0;
+    private static final int OSCURAS_LOCK_TICKS = 12;
+    /** How loudly it gathers: heard for 16 blocks times this, all its reach. */
+    private static final float OSCURAS_VOLUME = 3.0F;
     /** What he holds up to be seen: nothing, his free hand open to turn a blow, or its finger as his Cero gathers there. */
     public static final byte NOTHING = 0, HAND = 1, FINGER = 2;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
@@ -187,6 +202,9 @@ public class Ulquiorra extends NamedEspada {
             setWinds(NOTHING);
         } else if (shown == NOTHING && charging != null) {
             setWinds(FINGER);
+            if (isReleased()) {
+                SpiritSenses.play(this, ModSounds.ULQUIORRA_OSCURAS.get(), getSoundSource(), OSCURAS_VOLUME, 1.0F, false);
+            }
         } else if (shown == NOTHING && free && now >= handReadyAt && foe != null && foe.isAlive()
                 && closerThan(foe, HAND_REACH)) {
             handUntil = now + HAND_UP_TICKS;
@@ -289,15 +307,28 @@ public class Ulquiorra extends NamedEspada {
 
     /**
      * The frame's; but first he leaves his terrace's edge ({@link #leavesTheEdge}), as it throws every soul near him, and
-     * puts his hand down, as he thinks of nothing while it holds him.
+     * puts his hand down, as he thinks of nothing while it holds him; and if it took, the {@link #shower} falls about him.
      */
     @Override
     public void release(int untouchableTicks) {
+        byte before = form();
         if (form() < row().lastForm() && !isBeaten() && level() instanceof ServerLevel server) {
             leavesTheEdge(server);
             setWinds(NOTHING);
         }
         super.release(untouchableTicks);
+        if (form() > before && level() instanceof ServerLevel server) {
+            shower(server);
+        }
+    }
+
+    /**
+     * Black motes falling about him, over some 12 blocks, for those who see spirits. One packet to each, at once: the dust
+     * begins 3 to 9 blocks over his feet and comes down by itself, through the 2 seconds his release holds him and after.
+     */
+    private void shower(ServerLevel server) {
+        SpiritSenses.particles(server, new BlockParticleOption(ParticleTypes.FALLING_DUST,
+                Blocks.BLACK_CONCRETE_POWDER.defaultBlockState()), getX(), getY() + 6.0, getZ(), 240, 3.0, 1.5, 3.0, 0.0);
     }
 
     /** At home, on his terrace, he steps in from its edge, and nowhere else. A test stands a terrace of its own in here. */
@@ -336,12 +367,32 @@ public class Ulquiorra extends NamedEspada {
         return isReleased() ? man.inflate(WINGS) : man;
     }
 
-    /** The frame's, at home or away, in his green. */
+    /**
+     * The frame's, at home or away, in his green. Released, Cero Oscuras in its place, with the config's harm and gather. It
+     * breaks no block anywhere. Its burst and its push stay the frame's, and do not grow with its width: his ground ends in
+     * a drop.
+     */
     @Override
     public CeroBeam.Spec ceroSpec() {
         CeroBeam.Spec spec = super.ceroSpec();
+        if (isReleased()) {
+            return new CeroBeam.Spec((float) (BleachConfig.get(BleachConfig.ULQUIORRA_CERO_OSCURAS_DAMAGE)
+                    * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER)), OSCURAS_RANGE, OSCURAS_RADIUS,
+                    spec.blastRadius(), spec.blastShare(), 0, spec.knockback(), CeroBeam.OSCURAS_EDGE,
+                    BleachConfig.get(BleachConfig.ULQUIORRA_CERO_OSCURAS_CHARGE_TICKS), OSCURAS_LOCK_TICKS, false);
+        }
         return new CeroBeam.Spec(spec.damage(), spec.range(), spec.radius(), spec.blastRadius(), spec.blastShare(),
                 spec.maxBlocks(), spec.knockback(), CERO_GREEN, spec.chargeTicks(), spec.aimLockTicks(), spec.breaksBlocks());
+    }
+
+    @Override
+    protected CeroBeam.Kind ceroKind() {
+        return isReleased() ? OSCURAS : super.ceroKind();
+    }
+
+    @Override
+    protected int ceroWaitSeconds() {
+        return isReleased() ? BleachConfig.get(BleachConfig.ULQUIORRA_CERO_OSCURAS_SECONDS) : super.ceroWaitSeconds();
     }
 
     /**

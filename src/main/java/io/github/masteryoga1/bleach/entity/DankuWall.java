@@ -255,7 +255,10 @@ public class DankuWall extends Entity {
         };
     }
 
-    /** The art of a shot through the Cero's engine, by its damage: a Hadō, a Bala, a Gran Rey Cero, or else a Cero. */
+    /**
+     * The art of a shot through the Cero's engine, by its damage: a Hadō, a Bala, a Gran Rey Cero, as which Ulquiorra's
+     * Cero Oscuras weighs too, or else a Cero.
+     */
     public static Art artOf(CeroBeam.Kind kind) {
         ResourceKey<DamageType> damage = kind.damage();
         if (KidoEvents.HADO.equals(damage)) {
@@ -264,7 +267,7 @@ public class DankuWall extends Entity {
         if (Bala.DAMAGE.equals(damage)) {
             return Art.BALA;
         }
-        return GranReyCero.DAMAGE.equals(damage) ? Art.GRAN_REY_CERO : Art.CERO;
+        return GranReyCero.DAMAGE.equals(damage) || Ulquiorra.OSCURAS_DAMAGE.equals(damage) ? Art.GRAN_REY_CERO : Art.CERO;
     }
 
     /** The art of a projectile: a Letzt Pfeil, another arrow of light (Seele Schneider's too), or any other. */
