@@ -198,6 +198,9 @@ BRUJERIA_WRAP = rgb(186, 116, 130)
 BRUJERIA_GUARD = rgb(74, 70, 82)
 # Tesla's dark blond hair and its shade.
 TESLA_HAIR, TESLA_HAIR_SHADE = rgb(158, 126, 70), rgb(124, 96, 52)
+# Ulquiorra: his skin, paler than any other's, and the green of his eyes and of the line down from each.
+ULQUIORRA_SKIN = rgb(226, 231, 227)
+ULQUIORRA_GREEN = rgb(30, 142, 86)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2129,6 +2132,49 @@ def santa_teresa():
     return c
 
 
+def ulquiorra_uniform_layer_1():
+    """Ulquiorra's coat: the uniform's jacket with its black sash, its neck open on the hole at his throat between lapels,
+    pale as black ones would read as part of it."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    for y, half in ((20, 2), (21, 2), (22, 2), (23, 2), (24, 1)):
+        c.rect(23 - half, y, 25 + half, y + 1, ARRANCAR_FOLD)
+        c.rect(24 - half, y, 24 + half, y + 1, CLEAR)
+    return c
+
+
+def ulquiorra_look():
+    """The parts of Ulquiorra's look no NPC shares, on UlquiorraModel's boxes: his face at twice the skin's fineness, with a
+    green line down from each eye; his hair, streaked, ragged at its edge; the helmet and the horn, of bone; the collar, clear
+    before his mouth between black edges; and a leg of his hakama, a tail of his coat and an end of his sash."""
+    c = Canvas(64, 64)
+    for eye, tear in ((2, 3), (10, 12)):
+        c.rect(eye, 7, eye + 4, 8, HOLLOW_BLACK)
+        c.rect(eye, 8, eye + 4, 10, WHITE)
+        c.rect(eye + 1, 8, eye + 3, 10, ULQUIORRA_GREEN)
+        c.rect(tear, 10, tear + 1, 16, ULQUIORRA_GREEN)
+    c.rect(6, 13, 10, 14, ARRANCAR_FOLD)
+    c.rect(7, 6, 8, 9, HOLLOW_BLACK)
+    for u, v, w, h, d in ((16, 0, 9, 3, 9), (16, 12, 9, 4, 4), (52, 0, 2, 3, 1)):
+        box(c, u, v, w, h, d, HOLLOW_BLACK)
+        paint_where(c, faces(u, v, w, h, d), HOLLOW_SHADE, lambda x, y: x % 4 == 1)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == v + d + h - 1 and x % 3 == 0)
+    for u, w, h, d in ((0, 5, 4, 8), (26, 1, 3, 5), (38, 3, 4, 3), (50, 2, 4, 2), (58, 1, 4, 1)):
+        box(c, u, 20, w, h, d, BONE)
+        paint_where(c, faces(u, 20, w, h, d)[2:], BONE_SHADE, lambda x, y: y == 19 + d + h)
+    c.rect(10, 20, 11, 28, BONE_SHADE)
+    box(c, 0, 32, 12, 4, 11, ARRANCAR_WHITE)
+    c.rect(0, 43, 46, 44, ARRANCAR_BLACK)
+    c.rect(12, 43, 22, 47, ARRANCAR_BLACK)
+    c.rect(13, 43, 21, 47, CLEAR)
+    box(c, 0, 47, 7, 9, 7, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 47, 7, 9, 7)[2:], ARRANCAR_FOLD, lambda x, y: x % 2 == 0 and y > 55)
+    box(c, 28, 47, 4, 10, 1, ARRANCAR_BLACK)
+    c.rect(34, 48, 37, 57, ARRANCAR_WHITE)
+    box(c, 38, 47, 1, 5, 1, ARRANCAR_BLACK)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -3347,6 +3393,8 @@ TEXTURES = {
     "models/armor/zommari_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/nnoitra_uniform_layer_1.png": nnoitra_uniform_layer_1,
     "models/armor/nnoitra_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/ulquiorra_uniform_layer_1.png": ulquiorra_uniform_layer_1,
+    "models/armor/ulquiorra_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3393,6 +3441,8 @@ TEXTURES = {
     "entity/nnoitra.png": recoloured(arrancar_npc, {VOID: ARRANCAR_SKIN}, "nnoitra"),  # his one eye is his look's
     "entity/nnoitra_look.png": nnoitra_look,
     "entity/tesla.png": tesla,
+    "entity/ulquiorra.png": recoloured(arrancar_npc, {ARRANCAR_SKIN: ULQUIORRA_SKIN, VOID: ULQUIORRA_SKIN}, "ulquiorra"),
+    "entity/ulquiorra_look.png": ulquiorra_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

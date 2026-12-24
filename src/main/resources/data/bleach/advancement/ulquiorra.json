@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:green_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.ulquiorra.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.ulquiorra.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "ulquiorra": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "ulquiorra"
+      }
+    }
+  }
+}

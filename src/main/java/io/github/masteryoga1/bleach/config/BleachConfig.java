@@ -657,6 +657,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_THROW_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_THROW_DAMAGE;
     public static final ModConfigSpec.DoubleValue NNOITRA_TESLA_HEALTH;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_HEALTH;
+    public static final ModConfigSpec.IntValue ULQUIORRA_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3063,6 +3065,13 @@ public final class BleachConfig {
         NNOITRA_TESLA_HEALTH = builder
                 .comment("Health of Tesla, who comes once with each Nnoitra kept at his post. 0 keeps him away.")
                 .defineInRange("nnoitra_tesla_health", 80.0, 0.0, 1024.0);
+        ULQUIORRA_HEALTH = builder
+                .comment("Ulquiorra's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
+                        + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("ulquiorra_health", 480.0, 1.0, 1024.0);
+        ULQUIORRA_RETURN_DAYS = builder
+                .comment("Game days before Ulquiorra is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("ulquiorra_return_days", 3, 0, 365);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
@@ -3329,7 +3338,7 @@ public final class BleachConfig {
         ESPADA_MIN_MAX_REIRYOKU = builder
                 .comment("Maximum reiryoku an Arrancar needs to hold a seat among the Espada. The strongest at or above it"
                         + " hold the seats, the strongest the first, all but those the named Espada of Las Noches hold (the"
-                        + " Quinto's is Nnoitra's, the"
+                        + " Cuarta's is Ulquiorra's, the Quinto's is Nnoitra's, the"
                         + " Sexta's is Grimmjow's, the Séptima's Zommari's, the Octava's Szayelaporro's, the Noveno's"
                         + " Aaroniero's); the rest are Números, numbered in the order they were born. (This was"
                         + " [arrancar.gran_rey_cero] min_max_reiryoku.)")

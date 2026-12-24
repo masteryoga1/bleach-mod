@@ -41,6 +41,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation NNOITRA = layer("nnoitra");
     /** Tesla's, his hair, his band, his coat's tails and his sword (see {@link TeslaRenderer}). */
     public static final ModelLayerLocation TESLA = layer("tesla");
+    /** Ulquiorra's, his face, hair, half helmet, collar, coat's tails and hakama (see {@link UlquiorraModel}). */
+    public static final ModelLayerLocation ULQUIORRA = layer("ulquiorra");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
     public static final ModelLayerLocation VOLLSTANDIG = layer("vollstandig");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
@@ -82,6 +84,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(ZOMMARI, ZommariModel::createLayer);
         event.registerLayerDefinition(NNOITRA, NnoitraModel::createLayer);
         event.registerLayerDefinition(TESLA, TeslaRenderer::createLayer);
+        event.registerLayerDefinition(ULQUIORRA, UlquiorraModel::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);
         event.registerLayerDefinition(VEIN_SHELL,

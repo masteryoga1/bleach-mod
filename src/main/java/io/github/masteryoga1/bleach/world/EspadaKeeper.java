@@ -57,11 +57,14 @@ public final class EspadaKeeper implements Boss {
     /** Nnoitra, the Quinto, on his bare floor once the halls stand in its four chunks. */
     public static final EspadaKeeper NNOITRA = new EspadaKeeper("nnoitra", ModEntities.NNOITRA, EspadaGround.NNOITRA,
             BleachConfig.NNOITRA_RETURN_DAYS);
+    /** Ulquiorra, the Cuarta, on the terrace once it stands in its sixteen chunks, those over the court among them. */
+    public static final EspadaKeeper ULQUIORRA = new EspadaKeeper("ulquiorra", ModEntities.ULQUIORRA,
+            EspadaGround.ULQUIORRA, BleachConfig.ULQUIORRA_RETURN_DAYS);
     /**
      * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
      * each keeper's constant above this list.
      */
-    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA);
+    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA);
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;
