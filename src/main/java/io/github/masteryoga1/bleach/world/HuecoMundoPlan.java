@@ -169,6 +169,11 @@ public final class HuecoMundoPlan {
     /** Zommari's post: on the halls' bare floor at the middle of the eight pillars, facing the corridor, north. */
     public static final Vec3 ZOMMARI_POST = new Vec3(40.0, LEVEL_Y, 16.0);
     public static final float ZOMMARI_YAW = 180.0F;
+    /** Nnoitra's ground on the halls' floor, a column clear of the south corridor's east wall, 21 by 23, and bare. */
+    public static final BoundingBox NNOITRA_FLOOR = new BoundingBox(6, LEVEL_Y, 17, 26, 127, 39);
+    /** Nnoitra's post: the middle of his ground, on the halls' own floor, facing the south corridor, west. */
+    public static final Vec3 NNOITRA_POST = new Vec3(16.5, LEVEL_Y, 28.5);
+    public static final float NNOITRA_YAW = 90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -212,11 +217,14 @@ public final class HuecoMundoPlan {
         /** Zommari's, on the floor between the east and south corridors. */
         public static final Palace ZOMMARI = new Palace("zommari_hall", "Zommari's hall", ZOMMARI_HALL,
                 Region.UNDER_DOME, HuecoMundoPlan::zommariHallAt);
+        /** Nnoitra's, bare, on the floor between the south corridor and Zommari's hall. */
+        public static final Palace NNOITRA = new Palace("nnoitra_floor", "Nnoitra's floor", NNOITRA_FLOOR,
+                Region.UNDER_DOME, null);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 

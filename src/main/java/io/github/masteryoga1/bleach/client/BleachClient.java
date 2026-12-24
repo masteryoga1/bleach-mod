@@ -229,6 +229,8 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.ESPADA_SERVANT.get(), EspadaServantRenderer::new);
         event.registerEntityRenderer(ModEntities.ZOMMARI.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.ZOMMARI.get(), new ZommariModel(context.bakeLayer(BleachModelLayers.ZOMMARI))));
+        event.registerEntityRenderer(ModEntities.NNOITRA.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.NNOITRA.get(), new NnoitraModel(context.bakeLayer(BleachModelLayers.NNOITRA))));
         event.registerEntityRenderer(ModEntities.SONIDO_IMAGE.get(), SonidoImageRenderer::new);
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),

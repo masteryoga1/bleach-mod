@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:white_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.nnoitra.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.nnoitra.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "nnoitra": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "nnoitra"
+      }
+    }
+  }
+}

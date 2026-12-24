@@ -304,7 +304,7 @@ public final class GrimmjowKeeperTests extends NamedEspadaSupport {
      * palace's. Kills: a stands true with no reference, a laid palace's keeper asking the halls', a walk of chunks other
      * than his ground's (one chunk off, or his post's alone) or of one twice. The dimension is K1's and K2's to pin, and
      * ready's chunk loop K1's. With a second laid palace, Aaroniero's, it kills a keeper asking another palace than his
-     * own; from 9e1a, with the first bare keeper, Nnoitra's, a keeper asking the Sexta's palace instead of his own and a
+     * own; and with the first bare keeper, Nnoitra's, a keeper asking the Sexta's palace instead of his own and a
      * bare keeper asking a reference. K1 stays the one real wait, the Sexta's.
      */
     @GameTest(template = "empty")

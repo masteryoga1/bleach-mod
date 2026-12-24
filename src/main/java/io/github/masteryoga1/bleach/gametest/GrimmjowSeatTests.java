@@ -26,8 +26,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for winning Grimmjow's seat at the fall of his kept body, each in a batch of its own, as it marks the server's
- * ledger and roster: five souls of no player hold the Primera to the Quinto, so none of its own sits higher than the
- * Sexta, and as it ends his row is reset and its souls taken off. All in one tick, so no keep of its souls runs between.
+ * ledger and roster: souls of no player hold every seat over the Sexta that no named Espada holds, so none of its own sits
+ * higher, and as it ends his row is reset and its souls taken off. All in one tick, so no keep of its souls runs between.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -43,15 +43,11 @@ public final class GrimmjowSeatTests extends NamedEspadaSupport {
 
     // ---- Helpers ----
 
-    /** His row reset and five souls of no player seated above the test's; all undone, its bodies swept, as it ends. */
+    /** His row reset and souls of no player seated above the test's; all undone, its bodies swept, as it ends. */
     private static void seated(GameTestHelper helper, List<UUID> souls, List<Entity> made) {
         MinecraftServer server = helper.getLevel().getServer();
         BossLedger.get(server).reset(ID);
-        for (int n = 0; n < 5; n++) {
-            UUID above = UUID.randomUUID();
-            souls.add(above);
-            ArrancarRoster.get(server).note(above, "above" + n, 0, 1.0E6F, BossLedger.now(server));
-        }
+        seatAbove(server, Grimmjow.ROW, souls);
         GrimmjowFallTests.Ends.atEnd(helper, () -> {
             BossLedger.get(server).reset(ID);
             souls.forEach(ArrancarRoster.get(server)::remove);
