@@ -16,22 +16,29 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Water of Harribel's: a pool, where a drop of La Gota ended. It is no block, and no creature, which is what every art looks
- * for, so none meets it; it stops, wets, slows and harms nothing. It is only seen, by whoever sees a dart. It goes with its
- * time, her life or her fall, or once she is not in its world, and is never saved.
+ * for, so none meets it; it stops, wets and slows nothing, and harms nothing till she has boiled it ({@link HirviendoGoal}).
+ * It is only seen, by whoever sees a dart. It goes with its time, her life or her fall, or once she is not in its world, and
+ * is never saved.
  */
 public class TiburonWater extends Entity {
     private static final EntityDataAccessor<Integer> DATA_OWNER =
             SynchedEntityData.defineId(TiburonWater.class, EntityDataSerializers.INT);
-    /** What it does, told to clients with whose it is, for a later art to change: it lies, and that is all there is yet. */
+    /** What it does, told to clients with whose it is: it lies, or it boils. */
     private static final EntityDataAccessor<Byte> DATA_SHAPE =
             SynchedEntityData.defineId(TiburonWater.class, EntityDataSerializers.BYTE);
-    private static final byte LIES = 0;
+    private static final byte LIES = 0, BOILS = 1;
+    /**
+     * How far from its middle a soul's feet still stand in it, in blocks: across the ground, as wide as it is drawn; and up
+     * or down, more than a plain jump rises and less than another's head.
+     */
+    private static final double WITHIN = 1.5;
 
     public TiburonWater(EntityType<? extends TiburonWater> type, Level level) {
         super(type, level);
@@ -72,19 +79,44 @@ public class TiburonWater extends Entity {
                 .sorted(Comparator.comparingInt(Entity::getId)).toList();
     }
 
+    /** Whether it boils, white and steaming, about to burst. Both sides. */
+    public boolean boils() {
+        return entityData.get(DATA_SHAPE) == BOILS;
+    }
+
+    /** Has it boil, for as long as she points her blade down. */
+    void boil() {
+        entityData.set(DATA_SHAPE, BOILS);
+    }
+
+    /** Whether this soul stands in it, by the middle of its feet, whatever holds them up: ground, air, a bed or a mount. */
+    boolean holds(LivingEntity soul) {
+        Vec3 off = soul.position().subtract(position());
+        return off.horizontalDistance() < WITHIN && Math.abs(off.y) < WITHIN;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_OWNER, -1);
         builder.define(DATA_SHAPE, LIES);
     }
 
-    /** Only whether it is time it went: no fire, water or portal takes it. */
+    /**
+     * Only whether it is time it went, or lay still again, and its steam: no fire, water or portal takes it. The steam is
+     * puffs that rise, as a cloud's sink to the feet of a player near them.
+     */
     @Override
     public void tick() {
-        if (level() instanceof ServerLevel server
-                && (!(server.getEntity(entityData.get(DATA_OWNER)) instanceof Harribel her) || !her.isAlive()
-                || her.isBeaten() || tickCount >= BleachConfig.get(BleachConfig.HARRIBEL_WATER_SECONDS) * 20)) {
+        if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        if (!(server.getEntity(entityData.get(DATA_OWNER)) instanceof Harribel her) || !her.isAlive() || her.isBeaten()
+                || tickCount >= BleachConfig.get(BleachConfig.HARRIBEL_WATER_SECONDS) * 20) {
             discard();
+        } else if (boils() && her.act() != Harribel.POINT_DOWN) {
+            entityData.set(DATA_SHAPE, LIES);
+        } else if (boils() && tickCount % 2 == 0) {
+            SpiritSenses.particles(server, ParticleTypes.POOF, getX(), getY() + 0.8, getZ(), 3, 0.6, 0.4, 0.6, 0.0);
         }
     }
 

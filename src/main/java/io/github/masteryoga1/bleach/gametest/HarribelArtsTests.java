@@ -39,7 +39,7 @@ public final class HarribelArtsTests extends NamedEspadaSupport {
         return art(her, OlaAzulGoal.class);
     }
 
-    private static Goal art(Harribel her, Class<? extends Goal> kind) {
+    static Goal art(Harribel her, Class<? extends Goal> kind) {
         return her.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(kind::isInstance)
                 .findFirst().orElseThrow();
     }
@@ -49,7 +49,7 @@ public final class HarribelArtsTests extends NamedEspadaSupport {
     }
 
     /** Stands this creature at rest, whole and past its pause, this far east and up and south of there. */
-    private static void stand(LivingEntity creature, Vec3 there, double east, double up, double south) {
+    static void stand(LivingEntity creature, Vec3 there, double east, double up, double south) {
         creature.moveTo(there.x + east, there.y + up, there.z + south);
         creature.setDeltaMovement(Vec3.ZERO);
         creature.setHealth(creature.getMaxHealth());
