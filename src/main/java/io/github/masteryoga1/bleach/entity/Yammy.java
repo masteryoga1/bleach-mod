@@ -54,7 +54,8 @@ import org.joml.Vector3f;
  * kept at his post on bare floor ({@code EspadaKeeper.YAMMY}), and an operator's summons may make another. He carries his
  * blade, Ira, but it is drawn sheathed at his hip ({@code YammyModel}). He strikes with his fist alone, and never untold
  * ({@link YammyFistGoal}), and takes no Sonído, which he is nowhere shown to use. A few blows while his fist sticks put him
- * on his back, and he gets up angry, for a time. The rest is his kind's.
+ * on his back, and he gets up angry, for a time. A foe further off his breath draws to him ({@link GonzuiGoal}). The rest is
+ * his kind's.
  *
  * <p>At half his health he draws it, once, to release it ({@link #release}): the sword is in his hand while his release holds
  * him, and as that ends it is gone and Ira's body comes ({@link #great}), 5 blocks by 8, with more health than he had
@@ -78,6 +79,8 @@ public class Yammy extends NamedEspada {
     public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3, DRAWN = 4, FELLED = 5, STAMP = 6, THROWN = 7;
     /** And in his last rage bent, both his hands in the floor; or asleep at home, on his back as he is put there. */
     public static final byte BENT = 8, ASLEEP = 9;
+    /** Or breathing in, for his Gonzui, sealed or as Ira. */
+    public static final byte BREATH = 10;
     /** How many seconds of nobody to fight send him to sleep: time for one thrown off his floor to step back on it. */
     private static final int NAP_SECONDS = 10;
     /** His box on his back, 1.6 by 0.9 blocks once his size is on it, as on every box of his. Public for the smoke test. */
@@ -283,7 +286,7 @@ public class Yammy extends NamedEspada {
         return great() ? box.inflate(past, 4.0, past) : box;
     }
 
-    /** Of two at one priority the first wins a tie: his Cero, his stamp, his fist; and Ira's walk, over the blade's. */
+    /** Of two at one priority the first wins a tie: his Cero, stamp, fist and breath; and Ira's walk, over the blade's. */
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new YammyStrideGoal(this));
@@ -291,6 +294,7 @@ public class Yammy extends NamedEspada {
         goalSelector.addGoal(1, new StampGoal(this));
         goalSelector.addGoal(1, new YammyFistGoal(this));
         goalSelector.addGoal(1, new ThreeFistsGoal(this));
+        goalSelector.addGoal(1, new GonzuiGoal(this));
     }
 
     /** As Ira he pushes nobody: he walks over a soul, and it between his legs. */
@@ -392,6 +396,7 @@ public class Yammy extends NamedEspada {
      * On his back, or bent, a blow does him more harm, as Aaroniero bared, and still none past his floor. One counts towards
      * his fall if a creature struck it while he was off his balance, past the last one's half second (so an arrow and a
      * blade in one breath, or a whole volley, are one), and it took health and neither released nor beat him.
+     * Any harm that takes health ends his Gonzui.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -403,6 +408,9 @@ public class Yammy extends NamedEspada {
                 open ? (float) (amount * BleachConfig.get(BleachConfig.YAMMY_DOWN_MULTIPLIER)) : amount);
         if (landed && act() == ASLEEP && isAlive() && level() instanceof ServerLevel server) {
             wakes(hearers(server));
+        }
+        if (act() == BREATH && getHealth() < before) {
+            endWindUp();
         }
         int needed = BleachConfig.get(BleachConfig.YAMMY_TOPPLE_BLOWS);
         if (counts && offBalance() && getHealth() < before && needed > 0 && level() instanceof ServerLevel server) {
@@ -585,7 +593,8 @@ public class Yammy extends NamedEspada {
     /** Not on his back, which would end as an art does while he cannot move. */
     @Override
     public boolean windingUp() {
-        return act() == FIST || act() == DRIVEN || act() == STAMP || act() == THROWN || act() == BENT;
+        return act() == FIST || act() == DRIVEN || act() == STAMP || act() == THROWN || act() == BENT
+                || act() == BREATH;
     }
 
     @Override

@@ -54,7 +54,9 @@ public final class LosLobosTests extends NamedEspadaSupport {
             }
         });
         helper.startSequence().thenExecuteAfter(70, () -> {
-            helper.assertTrue(his.asleep() && hers(helper).size() == 1 && strike(his, foe, FELLING), "he was not asleep");
+            helper.assertTrue(his.asleep() && hers(helper).size() == 1 && strike(his, foe, FELLING), "he was not asleep with "
+                    + "her by, or not struck: he does " + his.act() + " at " + his.position() + ", his bed at " + his.bed()
+                    + ", she " + hers(helper));
             helper.assertTrue(his.isReleased() && his.act() == Starrk.JOINS && Math.abs(his.getHealth() - 363.0F) < 0.01F
                     && Math.abs(his.floor() - 36.3F) < 0.01F && his.hunts(foe) && said(TestPlayers.chat(foe),
                     his.line("woken")) == 0 && shows(his, "bossbar.bleach.starrk.released", BossEvent.BossBarColor.BLUE),

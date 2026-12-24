@@ -1021,6 +1021,16 @@
       }
     ]
   },
+  "entity.yammy.gonzui": {
+    "subtitle": "subtitles.bleach.entity.yammy.gonzui",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.harribel.hollow": {
     "subtitle": "subtitles.bleach.entity.harribel.hollow",
     "sounds": [
