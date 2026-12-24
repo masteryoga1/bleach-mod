@@ -659,6 +659,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_SCYTHES_SECONDS;
     public static final ModConfigSpec.IntValue NNOITRA_SCYTHES_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_SCYTHES_DAMAGE;
+    public static final ModConfigSpec.IntValue NNOITRA_ARM_SECONDS;
+    public static final ModConfigSpec.DoubleValue NNOITRA_SIX_ARMS_SHARE;
     public static final ModConfigSpec.DoubleValue NNOITRA_TESLA_HEALTH;
     public static final ModConfigSpec.IntValue NNOITRA_GUARD_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HEALTH;
@@ -3095,14 +3097,20 @@ public final class BleachConfig {
                 .comment("Damage Nnoitra's thrown blade deals each creature it meets, going out and again coming home.")
                 .defineInRange("nnoitra_throw_damage", 8.0, 0.0, 200.0);
         NNOITRA_SCYTHES_SECONDS = builder
-                .comment("Seconds from the end of released Nnoitra's four scythes to the soonest next. 0 turns them off.")
+                .comment("Seconds from the end of released Nnoitra's scythes to the soonest next. 0 turns them off.")
                 .defineInRange("nnoitra_scythes_seconds", 8, 0, 600);
         NNOITRA_SCYTHES_WIND_UP_TICKS = builder
-                .comment("Ticks Nnoitra stands rooted, all four arms raised, before the first falls; 20 is 1 second.")
+                .comment("Ticks Nnoitra stands rooted, every arm raised, before the first falls; 20 is 1 second.")
                 .defineInRange("nnoitra_scythes_wind_up_ticks", 20, 1, 100);
         NNOITRA_SCYTHES_DAMAGE = builder
-                .comment("Damage each of Nnoitra's four strokes, half a second apart, deals each creature it meets.")
+                .comment("Damage each stroke of Nnoitra's scythes, one for each arm, deals each creature it meets.")
                 .defineInRange("nnoitra_scythes_damage", 6.0, 0.0, 200.0);
+        NNOITRA_ARM_SECONDS = builder
+                .comment("Seconds an arm Nnoitra has lost to a blow is gone. 0: no blow takes one.")
+                .defineInRange("nnoitra_arm_seconds", 10, 0, 600);
+        NNOITRA_SIX_ARMS_SHARE = builder
+                .comment("The share of his released health at which Nnoitra's two hidden arms come out. 0: they never do.")
+                .defineInRange("nnoitra_six_arms_share", 0.4, 0.0, 1.0);
         NNOITRA_TESLA_HEALTH = builder
                 .comment("Health of Tesla, who comes once with each Nnoitra kept at his post. 0 keeps him away.")
                 .defineInRange("nnoitra_tesla_health", 80.0, 0.0, 1024.0);

@@ -3,13 +3,14 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import java.util.stream.Stream;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Nnoitra's four scythes, released alone: every arm raised, gold motes low over the floor showing the quarter circle on each
- * side of his front, then a stroke for each {@link Nnoitra.Arm} in turn ({@link NnoitraArts#stroke}). It outlasts the pause
+ * Nnoitra's four scythes, or six, released alone: every arm raised, gold motes low over the floor showing the quarter circle
+ * each will cut, then a stroke for each {@link Nnoitra.Arm} in its turn ({@link NnoitraArts#stroke}). It outlasts the pause
  * between two arts, so its waits count from its end. Public for the tests.
  */
 public final class ScythesGoal extends WindUpGoal {
@@ -19,7 +20,7 @@ public final class ScythesGoal extends WindUpGoal {
      * times, whether it ticks before him or after, so that one lands whole.
      */
     private static final int APART = 10;
-    private static final Nnoitra.Arm[] ARMS = Nnoitra.Arm.values();
+    private static final int TURNS = 4;
     private final Nnoitra nnoitra;
 
     ScythesGoal(Nnoitra nnoitra) {
@@ -41,10 +42,10 @@ public final class ScythesGoal extends WindUpGoal {
 
     @Override
     protected void winds(int ticks) {
-        if (ticks % 4 == 0 && nnoitra.raises(ARMS[0]) && nnoitra.level() instanceof ServerLevel server) {
+        if (ticks % 4 == 0 && ticks < BleachConfig.get(BleachConfig.NNOITRA_SCYTHES_WIND_UP_TICKS)
+                && nnoitra.level() instanceof ServerLevel server) {
             Vec3 way = Vec3.directionFromRotation(0.0F, nnoitra.getYRot());
-            NnoitraArts.traceStroke(server, nnoitra, false, way, 0.3, NnoitraArts.MOTE);
-            NnoitraArts.traceStroke(server, nnoitra, true, way, 0.3, NnoitraArts.MOTE);
+            NnoitraArts.tell(server, nnoitra, way);
         }
     }
 
@@ -55,7 +56,7 @@ public final class ScythesGoal extends WindUpGoal {
 
     @Override
     protected boolean goesOn(int ticks) {
-        return ticks < APART * (ARMS.length - 1);
+        return ticks < APART * (TURNS - 1);
     }
 
     @Override
@@ -65,10 +66,11 @@ public final class ScythesGoal extends WindUpGoal {
         }
     }
 
-    /** Brings this one of his arms down: with the last none is up, and he winds up no more. */
-    private void stroke(int arm, Vec3 way) {
-        nnoitra.setWinds(arm + 1 < ARMS.length ? (byte) (Nnoitra.SCYTHES + arm + 1) : Nnoitra.NOTHING);
-        NnoitraArts.stroke(nnoitra, ARMS[arm], way);
+    /** Brings down his arms of this turn: with the last none is up. With all of them gone he keeps his pose, and his art. */
+    private void stroke(int turn, Vec3 way) {
+        nnoitra.setWinds(turn + 1 < TURNS ? (byte) (Nnoitra.SCYTHES + turn + 1) : Nnoitra.NOTHING);
+        Stream.of(Nnoitra.Arm.values()).filter(arm -> arm.turn == turn && nnoitra.has(arm))
+                .forEach(arm -> NnoitraArts.stroke(nnoitra, arm, way));
     }
 
     @Override

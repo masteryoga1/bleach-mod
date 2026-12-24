@@ -279,7 +279,8 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             look.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(look.texture(espada))),
                     packedLight, overlay);
             look.glaze(espada, poseStack, buffer, packedLight, overlay);
-            int raised = (getParentModel().rightArm.xRot < RAISED ? 1 : 0) + (getParentModel().leftArm.xRot < RAISED ? 1 : 0)
+            ModelPart right = getParentModel().rightArm, left = getParentModel().leftArm;
+            int raised = (right.visible && right.xRot < RAISED ? 1 : 0) + (left.visible && left.xRot < RAISED ? 1 : 0)
                     + look.raised(RAISED);
             keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown(), raised));
         }

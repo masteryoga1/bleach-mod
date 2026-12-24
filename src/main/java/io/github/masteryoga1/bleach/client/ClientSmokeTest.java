@@ -562,7 +562,7 @@ public final class ClientSmokeTest {
      * Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up;
      * another behind at the west, his hand empty, his blade thrown east past the first's back, out 44 ticks, past the shot;
      * and one released at the east, clear of its way and past his release's push, at his released size, his other face, his
-     * two horns and his four arms shown, all raised for his scythes, 2 blocks to each side of him: clear of Tesla, in view.
+     * two horns and five of his six arms shown, all raised for his scythes, 2 blocks about him: clear of Tesla, in view.
      */
     private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 11, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
@@ -570,8 +570,10 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, -4.0, -8.0, -90.0F, NamedEspada.SEALED,
             MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
             NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, 4.5, -6.0, 0.0F, NamedEspada.RELEASED,
-            MAN.scale(Nnoitra.RELEASED_SIZE), body -> ((Nnoitra) body).setWinds(Nnoitra.SCYTHES), 7, (byte) -1,
-            NNOITRA_SEALED)));
+            MAN.scale(Nnoitra.RELEASED_SIZE), body -> {
+                ((Nnoitra) body).setWinds(Nnoitra.SCYTHES);
+                ((Nnoitra) body).setArms(Nnoitra.SIX | 1 << Nnoitra.Arm.UPPER_RIGHT.ordinal());
+            }, 8, (byte) -1, NNOITRA_SEALED)));
     /** Ulquiorra's look sealed, as theirs: his hole at his throat, his 4 hidden, and Murciélago his blade, drawn or not. */
     private static final Predicate<NamedEspada> ULQUIORRA_SEALED = body -> body.holePlace() == 0
             && body.tattooSpot() == null && dressed(body, 7);
@@ -954,8 +956,8 @@ public final class ClientSmokeTest {
         checkImage(minecraft);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
-        expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 4,
-                "the released Nnoitra winding up to his four scythes was not drawn with four arms raised");
+        expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
+                "the released Nnoitra, one of his six arms gone, was not drawn with the other five raised");
         checkCrescent(minecraft);
         expectWithin(minecraft, ULQUIORRA_AT + 5, ULQUIORRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "Ulquiorra, his free hand up, was not drawn with one arm raised");
@@ -4226,7 +4228,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 5)
                 && NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1
                 || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 8)
-                && NamedEspadaRenderer.armsRaisedIn(seenAs[2]) != 4
+                && NamedEspadaRenderer.armsRaisedIn(seenAs[2]) != 5
                 || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 6)
                 && !crescentOut(minecraft, true)
                 || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 65)

@@ -865,6 +865,14 @@
     "subtitle": "subtitles.bleach.entity.nnoitra.scythes",
     "sounds": ["minecraft:item/trident/riptide1"]
   },
+  "entity.nnoitra.arm": {
+    "subtitle": "subtitles.bleach.entity.nnoitra.arm",
+    "sounds": [{"name": "minecraft:block.amethyst_cluster.break", "type": "event"}]
+  },
+  "entity.nnoitra.laugh": {
+    "subtitle": "subtitles.bleach.entity.nnoitra.laugh",
+    "sounds": [{"name": "minecraft:entity.pillager.celebrate", "type": "event"}]
+  },
   "entity.nnoitra.chain": {
     "subtitle": "subtitles.bleach.entity.nnoitra.chain",
     "sounds": [
