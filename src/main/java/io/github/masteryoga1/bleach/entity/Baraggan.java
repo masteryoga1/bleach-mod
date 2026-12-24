@@ -61,14 +61,14 @@ import net.minecraft.world.phys.Vec3;
  * Nor does anything hurry near him: his foes go at half pace in the ring about him, and what they strike him with from
  * outside it is dust. The years his hand lays on a soul are his own, and struck by one that carries enough he chokes on them.
  * Released, at half his health, he is Arrogante, a crowned king of bone robed to the floor: his ring reaches further and his
- * axe, told for less, comes round quicker, but he walks no faster, and has no Sonído at all.
+ * axe, told for less, comes round quicker; he walks no faster and has no Sonído, but his breath goes out ({@link Respira}).
  */
 public class Baraggan extends NamedEspada {
     /**
      * What he does, for a client to draw: stands, shows his back, turns with his axe, holds his free hand out, chokes, or, in
-     * his release's hold, stands sealed to the eye still.
+     * his release's hold, stands sealed to the eye still; or draws breath.
      */
-    public static final byte STANDS = 0, BACK = 1, TURNS = 2, TOUCHES = 3, CHOKES = 4, CHANGES = 5;
+    public static final byte STANDS = 0, BACK = 1, TURNS = 2, TOUCHES = 3, CHOKES = 4, CHANGES = 5, DRAWS = 6;
     /** How long his axe takes to go round, sealed and released; and how long a choke holds him. */
     public static final int TURN_TICKS = 72, RELEASED_TURN_TICKS = 45, CHOKE_TICKS = 50;
     /** How many of his years a blow must come with to give them back to him. */
@@ -86,7 +86,8 @@ public class Baraggan extends NamedEspada {
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("kings_axe"));
     public static final ResourceKey<DamageType> TOUCH_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("senescencia")), RETURNED_DAMAGE =
-            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("given_back"));
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("given_back")), BREATH_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("respira"));
     /** The cuts of his uniform, sealed and released. Declared before his row, which reads them. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("baraggan_uniform")),
             ROBE = new ArmorMaterial.Layer(BleachMod.id("baraggan_uniform"), "_released", false);
@@ -117,6 +118,8 @@ public class Baraggan extends NamedEspada {
     private long chokesUntil;
     /** The ticks the dust has climbed round him as he changes. */
     private int climbed;
+    /** His breath, its heads and its bed. Public for the tests. */
+    public final Respira breath = new Respira(this);
 
     public Baraggan(EntityType<? extends Baraggan> type, Level level) {
         super(type, level);
@@ -134,13 +137,14 @@ public class Baraggan extends NamedEspada {
         builder.define(DATA_ACT, STANDS);
     }
 
-    /** His walk before the kind's blade, at its priority, so the blade never holds him; over both his axe, then his touch. */
+    /** His walk before the kind's blade, at its priority, so the blade never holds him; over both, axe, touch and breath. */
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new WalkGoal());
         super.registerGoals();
         goalSelector.addGoal(1, new HandOfTheClockGoal(this));
         goalSelector.addGoal(1, new TouchOfYearsGoal(this));
+        goalSelector.addGoal(1, new RespiraGoal(this));
     }
 
     public byte act() {
@@ -165,7 +169,7 @@ public class Baraggan extends NamedEspada {
 
     @Override
     public boolean windingUp() {
-        return act() == BACK || act() == TURNS || act() == TOUCHES;
+        return act() == BACK || act() == TURNS || act() == TOUCHES || act() == DRAWS;
     }
 
     @Override
@@ -203,6 +207,7 @@ public class Baraggan extends NamedEspada {
                         high * 0.25, 0.35, 0.0);
             }
             keepRing(server);
+            breath.tick(server);
         }
     }
 
@@ -238,6 +243,11 @@ public class Baraggan extends NamedEspada {
         Vec3 off = each.position().subtract(position());
         return each.level() == level() && off.horizontalDistance() <= ring() && off.y < RING_HEIGHT
                 && off.y + each.getBbHeight() > 0.0;
+    }
+
+    /** Whether this place on the floor is in his ring, and that open. */
+    boolean inRing(Vec3 at) {
+        return ringOpen() && at.subtract(position()).horizontalDistance() <= ring();
     }
 
     /** Whom he may fight of those in his ring: no Número, no villager, nobody in creative. */
@@ -321,10 +331,11 @@ public class Baraggan extends NamedEspada {
                         SoulLogic.reiatsu(this)));
     }
 
-    /** Whatever he was at ends with his goals, a choke too, which none of them holds. */
+    /** Whatever he was at ends with his goals, a choke too, which none of them holds, and what lies of his breath. */
     @Override
     protected void stopAll() {
         endWindUp();
+        breath.clear();
         super.stopAll();
     }
 

@@ -175,7 +175,7 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
         return does(npc, Baraggan.BACK) || does(npc, Baraggan.TURNS);
     }
 
-    /** Both arms straight out, his hands on the haft; his free one, its hand open; or, choking, bent low, both hands in. */
+    /** Both arms straight out, on the haft; his free one, its hand open; both spread, drawing breath; bent low, choking. */
     @Override
     protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
         if (out(npc)) {
@@ -183,6 +183,10 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
             his.leftArm.setRotation(his.rightArm.xRot, 0.45F, 0.0F);
         } else if (does(npc, Baraggan.TOUCHES)) {
             his.leftArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
+        } else if (does(npc, Baraggan.DRAWS)) {
+            his.head.xRot = -0.35F;
+            his.rightArm.setRotation(0.2F, 0.0F, 0.6F);
+            his.leftArm.setRotation(0.2F, 0.0F, -0.6F);
         } else if (does(npc, Baraggan.CHOKES)) {
             his.head.xRot = his.body.xRot = 0.5F;
             his.head.y = 4.2F;
@@ -213,7 +217,7 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
         bands.forEach(band -> band.y = crowned(npc) ? 3.2F : 0.0F);
         robe.xRot = -body.xRot;
         robe.yScale = (GROUND - body.y - WAIST * Mth.cos(body.xRot)) / (GROUND - WAIST);
-        chain.xRot = -rightArm.xRot;
+        chain.setRotation(-rightArm.xRot, 0.0F, -rightArm.zRot);
     }
 
     /** His axe, held out; and released his robe, his necklace, his chain and, held out, Gran Caída. */

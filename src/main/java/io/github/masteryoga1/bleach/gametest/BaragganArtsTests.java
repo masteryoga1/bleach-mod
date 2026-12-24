@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.HandOfTheClockGoal;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.RespiraGoal;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -390,6 +391,7 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
             foe.moveTo(his.position().add(0.0, 0.0, 13.0));
             foe.setHealth(foe.getMaxHealth());
             was[1] = his.position();
+            his.goalSelector.removeAllGoals(goal -> goal instanceof RespiraGoal); // Or he would stand to draw breath.
             his.setNoAi(false);
         }).thenExecuteAfter(20, () -> was[0] = his.position()).thenExecuteAfter(40, () -> {
             double walked = his.position().distanceTo(was[0]);

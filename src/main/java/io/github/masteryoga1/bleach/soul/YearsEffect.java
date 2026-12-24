@@ -19,7 +19,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  * counting down at once, and saved with it. Health over the lowered ceiling is lost, and only the ceiling comes back.
  */
 public final class YearsEffect extends MobEffect {
-    private static final int MOST = 5;
+    public static final int MOST = 5;
 
     public YearsEffect() {
         super(MobEffectCategory.HARMFUL, 0xC9C2B5);
