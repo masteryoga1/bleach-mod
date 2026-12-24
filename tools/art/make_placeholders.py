@@ -2461,8 +2461,9 @@ def baraggan_uniform_layer_1():
 def baraggan_look():
     """The parts of Baraggan's look no NPC shares, on BaragganModel's boxes: his face at twice the skin's fineness, with heavy
     brows, his left eye open and his right shut under the line of an old scar; his moustache; the crown of bone, its band and
-    a point; his hair, streaked back; the fur; the chain and the sun of gold, a band; and a half of his coat's skirts."""
-    c = Canvas(64, 80)
+    a point; his hair, streaked back; the fur; the chain and the sun of gold, a band; a half of his coat's skirts; and the axe
+    he holds out, its haft with a spike at its end and one of its two blades, which are each other's mirror."""
+    c = Canvas(96, 80)
     for x in (2, 9):
         c.rect(x, 5, x + 5, 7, BARAGGAN_HAIR)
         c.rect(x, 9 - x // 4, x + 5, 10 - x // 4, BARAGGAN_SHADE)
@@ -2490,6 +2491,15 @@ def baraggan_look():
     c.rect(0, 79, 28, 80, ARRANCAR_BLACK)
     c.rect(10, 69, 11, 80, ARRANCAR_BLACK)
     c.rect(11, 69, 21, 80, CLEAR)
+    box(c, 64, 0, 2, 56, 2, ARROGANTE_HAFT)
+    for y, ends, colour in ((2, 4, BARAGGAN_GOLD), (28, 30, BARAGGAN_GOLD), (44, 47, BARAGGAN_GOLD), (52, 58, STEEL)):
+        c.rect(64, y, 72, ends, colour)
+    box(c, 72, 0, 10, 9, 1, BARAGGAN_GOLD_SHADE)
+    # Broadening to its edge, which is this far from the haft's side in the front face and the back.
+    for face, out in (((73, 11, 79, 27), lambda x: x - 73), ((80, 11, 86, 27), lambda x: 85 - x)):
+        paint_where(c, [face], ARROGANTE_IRON, lambda x, y: abs(2 * y - 37) <= 9 + out(x) * 6 // 5)
+        paint_where(c, [face], EDGE, lambda x, y: out(x) == 5)
+    c.rect(79, 11, 80, 27, EDGE)
     return c
 
 

@@ -144,10 +144,10 @@ public final class NnoitraArts {
     }
 
     /** Shows this over so wide an arc about this level way, this high, from this near him out, each line short of a wall. */
-    private static void trace(ServerLevel server, Nnoitra his, Vec3 way, float arc, double near, double reach, double up,
-                              ParticleOptions mote) {
+    static void trace(ServerLevel server, NamedEspada his, Vec3 way, float arc, double near, double reach, double up,
+                      ParticleOptions mote) {
         Vec3 from = his.position().add(0.0, up, 0.0);
-        int gaps = Math.round(arc / GAP);
+        int gaps = Math.max(1, Math.round(arc / GAP));
         for (int i = 0; i <= gaps; i++) {
             Vec3 line = way.normalize().yRot(arc * ((float) i / gaps - 0.5F) * Mth.DEG_TO_RAD);
             Vec3 end = SpiritClip.clip(server, new ClipContext(from, from.add(line.scale(reach)), ClipContext.Block.COLLIDER,

@@ -174,6 +174,8 @@ public final class ModSounds {
     /** The hollow of Harribel's blade filled with light, and that light drawn back to be loosed. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HARRIBEL_HOLLOW = variable("entity.harribel.hollow"),
             HARRIBEL_OLA_AZUL = variable("entity.harribel.ola_azul");
+    /** A bell, as Baraggan turns his back. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BELL = variable("entity.baraggan.bell");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */
