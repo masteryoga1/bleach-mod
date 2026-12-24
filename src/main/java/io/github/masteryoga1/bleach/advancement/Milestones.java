@@ -149,6 +149,8 @@ public final class Milestones {
     public static final String AARONIERO = "aaroniero";
     /** Beat Szayelaporro, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
     public static final String SZAYELAPORRO = "szayelaporro";
+    /** Beat Zommari, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
+    public static final String ZOMMARI = "zommari";
     /**
      * Became a Gillian by devouring. Granted when it happens and by {@link #check}, as are the two below,
      * which also count a form set by command or reached before a purification.

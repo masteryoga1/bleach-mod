@@ -186,6 +186,12 @@ SZAYELAPORRO_HAIR_SHADE = rgb(204, 116, 150)
 SZAYELAPORRO_EYE = rgb(216, 156, 48)
 FORNICARAS_WRAP = rgb(104, 124, 148)
 FORNICARAS_GUARD = rgb(176, 184, 196)
+# Zommari's dark brown skin, its shade, for his ears, mouth and jaw, and his amber eyes; Brujería's rose wrap and dark guard.
+ZOMMARI_SKIN = rgb(126, 84, 58)
+ZOMMARI_SKIN_SHADE = rgb(100, 64, 44)
+ZOMMARI_EYE = rgb(222, 168, 56)
+BRUJERIA_WRAP = rgb(186, 116, 130)
+BRUJERIA_GUARD = rgb(74, 70, 82)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -1848,6 +1854,68 @@ def fornicaras():
     return c
 
 
+def zommari_uniform_layer_1():
+    """Zommari's jacket: the uniform's with no sash, open at the throat in a deeper V between black edges, its own sleeves
+    ending short inside the wide ones of his look, so his hands show. The uniform's zori and hakama go with it as they are."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 32, ARRANCAR_WHITE)
+    c.rect(16, 28, 40, 30, ARRANCAR_WHITE)
+    for y, half in ((20, 2), (21, 2), (22, 1), (23, 1), (24, 0)):
+        c.rect(23 - half, y, 25 + half, y + 1, ARRANCAR_BLACK)
+        c.rect(24 - half, y, 24 + half, y + 1, CLEAR)
+    c.rect(48, 16, 52, 20, CLEAR)
+    c.rect(40, 29, 56, 32, CLEAR)
+    return c
+
+
+def zommari():
+    """Zommari's skin, an Arrancar NPC's in dark brown, his head shaved: amber eyes, an ear at each side and a straight, shut
+    mouth in the skin's shade, as is the edge of his jaw but at the chin. What marks his brow and his jaw is his look's."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: ZOMMARI_SKIN, HOLLOW_BLACK: ZOMMARI_SKIN})()
+    c.rect(0, 15, 10, 16, ZOMMARI_SKIN_SHADE)
+    c.rect(14, 15, 32, 16, ZOMMARI_SKIN_SHADE)
+    for x in (3, 19):
+        c.rect(x, 11, x + 2, 13, ZOMMARI_SKIN_SHADE)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 12, WHITE)
+        c.put(inner, 12, ZOMMARI_EYE)
+    c.rect(11, 14, 13, 15, ZOMMARI_SKIN_SHADE)
+    return c
+
+
+def zommari_look():
+    """The parts of Zommari's look no NPC shares, on ZommariModel's boxes: before his face, at twice the skin's fineness,
+    eight short dark lines on his brow, in two rows, and a dark point up from each side of his jaw, all else clear; the
+    collar, white, open before the throat between black edges; a wide sleeve, folded, hemmed in black; and in bone the
+    foot and the tip of a point of his mask's, the tip an earring's too, and a bead, shaded beneath."""
+    c = Canvas(64, 32)
+    for y in (2, 5):
+        for x in (1, 5, 9, 13):
+            c.rect(x, y, x + 2, y + 1, HOLLOW_BLACK)
+    for x in (1, 12):
+        c.rect(x, 15, x + 3, 16, HOLLOW_BLACK)
+        c.rect(x + 1, 13, x + 2, 15, HOLLOW_BLACK)
+    c.rect(16, 11, 62, 14, ARRANCAR_WHITE)
+    c.rect(28, 11, 38, 14, ARRANCAR_BLACK)
+    c.rect(29, 11, 37, 14, CLEAR)
+    box(c, 0, 16, 7, 5, 7, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 16, 7, 5, 7)[2:], ARRANCAR_FOLD, lambda x, y: x % 4 == 2)
+    c.rect(0, 27, 28, 28, ARRANCAR_BLACK)
+    box(c, 32, 16, 2, 2, 2, BONE_SHADE)
+    box(c, 40, 16, 1, 2, 1, BONE)
+    box(c, 32, 20, 2, 2, 2, BONE)
+    c.rect(32, 23, 40, 24, BONE_SHADE)
+    return c
+
+
+def brujeria():
+    """Brujería sealed: an Asauchi's blade over a rose wrap, its guard round, thick and dark, with short points about it."""
+    c = recoloured(asauchi, {WRAP: BRUJERIA_WRAP, GUARD: BRUJERIA_GUARD})()
+    for x, y in ((3, 9), (5, 10), (6, 12), (3, 12), (2, 8), (7, 13), (2, 11), (4, 13)):
+        c.put(x, y, BRUJERIA_GUARD)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -2961,6 +3029,7 @@ TEXTURES = {
     "item/glotoneria.png": recoloured(asauchi, {WRAP: GLOTONERIA_WRAP, GUARD: GLOTONERIA_GUARD}, "glotoneria"),
     "item/nejibana.png": nejibana,
     "item/fornicaras.png": fornicaras,
+    "item/brujeria.png": brujeria,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -3056,6 +3125,8 @@ TEXTURES = {
     "models/armor/aaroniero_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/szayelaporro_uniform_layer_1.png": szayelaporro_uniform_layer_1,
     "models/armor/szayelaporro_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/zommari_uniform_layer_1.png": zommari_uniform_layer_1,
+    "models/armor/zommari_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3094,6 +3165,8 @@ TEXTURES = {
     "entity/aaroniero_look.png": aaroniero_look,
     "entity/szayelaporro.png": szayelaporro,
     "entity/szayelaporro_look.png": szayelaporro_look,
+    "entity/zommari.png": zommari,
+    "entity/zommari_look.png": zommari_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

@@ -25,6 +25,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
      */
     public static final EspadaGround SZAYELAPORRO = new EspadaGround(HuecoMundoPlan.Palace.LABORATORY,
             HuecoMundoPlan.SZAYELAPORRO_POST, HuecoMundoPlan.SZAYELAPORRO_YAW);
+    /** Zommari's: his hall, open to the corridor, his post at the middle of its eight pillars, facing the corridor, north. */
+    public static final EspadaGround ZOMMARI = new EspadaGround(HuecoMundoPlan.Palace.ZOMMARI,
+            HuecoMundoPlan.ZOMMARI_POST, HuecoMundoPlan.ZOMMARI_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

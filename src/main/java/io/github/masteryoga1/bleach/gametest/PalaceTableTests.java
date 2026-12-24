@@ -273,8 +273,9 @@ public final class PalaceTableTests {
      * its post stands on its arena; over its post and over its arena's open cell farthest from the dome's axis, where the
      * lining hangs lowest, stand its Espada's tallest form and 4 more, under the shell, the halls, each palace of the table
      * and the line's own roof; the Sexta's line gives Grimmjow's own height, Aaroniero's gives Glotonería's, over his sealed
-     * one, and Szayelaporro's is no less than his, both of which are Grimmjow's too. The farthest cell's rule is pinned on
-     * Yammy's rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
+     * one, and Szayelaporro's and Zommari's are no less than theirs, all of which are Grimmjow's too. The farthest cell's
+     * rule is pinned on Yammy's rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out
+     * from the tables.
      */
     @GameTest(template = "empty")
     public static void everyGroundHasRoomForItsEspada(GameTestHelper helper) {
@@ -292,6 +293,10 @@ public final class PalaceTableTests {
         Ground octava = line(HuecoMundoPlan.Palace.LABORATORY.id());
         helper.assertTrue(octava != null && szayelaporro == grimmjow && octava.tallest() >= szayelaporro, "Szayelaporro is "
                 + szayelaporro + " tall, and his line gives " + (octava == null ? "nothing" : octava.tallest()));
+        float zommari = ModEntities.ZOMMARI.get().getHeight();
+        Ground septima = line(HuecoMundoPlan.Palace.ZOMMARI.id());
+        helper.assertTrue(septima != null && zommari == grimmjow && septima.tallest() >= zommari, "Zommari is " + zommari
+                + " tall, and his line gives " + (septima == null ? "nothing" : septima.tallest()));
         for (Ground line : LINES) {
             BoundingBox box = line.box();
             int out = line.from() + line.across();

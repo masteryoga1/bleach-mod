@@ -53,6 +53,7 @@ import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
+import io.github.masteryoga1.bleach.entity.Zommari;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -370,6 +371,17 @@ public final class ModEntities {
                     .noSummon()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("seal_engine").toString()));
+
+    /** Zommari Rureaux, the Séptima Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Zommari>> ZOMMARI =
+            ENTITY_TYPES.register("zommari", () -> EntityType.Builder
+                    .<Zommari>of(Zommari::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("zommari").toString()));
 
     // ---- Seireitei ----
 
@@ -718,6 +730,7 @@ public final class ModEntities {
         event.put(AARONIERO.get(), ArrancarNpc.createAttributes().build());
         event.put(SZAYELAPORRO.get(), ArrancarNpc.createAttributes().build());
         event.put(SEAL_ENGINE.get(), Mob.createMobAttributes().build());
+        event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:yellow_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.zommari.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.zommari.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "zommari": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "zommari"
+      }
+    }
+  }
+}
