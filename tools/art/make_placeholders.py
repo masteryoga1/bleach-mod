@@ -214,6 +214,8 @@ YAMMY_BROW, YAMMY_MARK, YAMMY_EYE = rgb(214, 112, 34), rgb(184, 42, 34), rgb(92,
 # As Ira: the purplish grey of his plates, and its shade.
 IRA_PLATE, IRA_PLATE_SHADE = rgb(138, 126, 150), rgb(100, 90, 114)
 TUBE_RIM, YAMMY_SKIN_DEEP = rgb(84, 80, 94), rgb(140, 100, 70)
+# In his last rage: his dark red fur, and what is darker and lighter in it.
+YAMMY_FUR, YAMMY_FUR_SHADE, YAMMY_FUR_TIP = rgb(104, 28, 26), rgb(70, 18, 20), rgb(134, 44, 36)
 # Harribel: her tan skin, her green eyes, her fair hair and its shade, and the blue her blade's grip is wrapped in.
 HARRIBEL_SKIN, HARRIBEL_EYE = rgb(176, 124, 88), rgb(52, 160, 112)
 HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
@@ -2385,10 +2387,15 @@ def yammy_uniform_released():
 
 
 def yammy_last():
-    """Yammy's skin in his last rage: his own, in dark red fur from his elbows and his waist down, ragged where it begins."""
+    """Yammy's skin in his last rage: his own, in dark red fur from his waist down and on his arms, but for the side of each
+    his number may be on, ragged where it begins; and nothing of them past his elbows, where YammyModel's own bend."""
     c = TEXTURES["entity/yammy.png"]()
-    for u, v, w, top in ((0, 16, 4, 0), (16, 48, 4, 0), (40, 16, 4, 6), (32, 48, 4, 6), (16, 16, 8, 9)):
-        paint_where(c, [(u, v + 4, u + 8 + 2 * w, v + 16)], rgb(104, 28, 26), lambda x, y: y >= v + 4 + top - x * 5 % 3)
+    paint_where(c, [(16, 20, 40, 32)], YAMMY_FUR, lambda x, y: y >= 29 - x * 5 % 3)
+    for u, v, outer in ((40, 16, 0), (32, 48, 8)):
+        paint_where(c, [(u, v, u + 16, v + 13)], YAMMY_FUR,
+                    lambda x, y: x - u - outer not in range(4) or y >= v + 10 - x * 5 % 3)
+        c.rect(u, v + 13, u + 16, v + 16, CLEAR)
+        c.rect(u + 8, v, u + 12, v + 4, CLEAR)
     return c
 
 
@@ -2447,6 +2454,25 @@ def yammy_look():
     # The mouths of his tubes.
     c.rect(112, 3, 114, 5, TUBE_RIM)
     paint_where(c, faces(110, 3, 2, 6, 2)[2:], TUBE_RIM, lambda x, y: y == 5)
+    return c
+
+
+def yammy_last_look():
+    """The same in his last rage: cracks from his eyes for his flames, and over what he shows no more a tuft of his fur, a
+    fist or a foot, its fingers apart, a piece of a ringed horn, and the mantle, open on his chest."""
+    c = yammy_look()
+    c.rect(64, 29, 80, 31, CLEAR)
+    for x, y in ((1, 5), (0, 4), (1, 9), (0, 10), (3, 9), (2, 10), (3, 11), (2, 12), (5, 9), (6, 10), (5, 11)):
+        c.put(64 + x, 20 + y, YAMMY_MARK)
+        c.put(79 - x, 20 + y, YAMMY_MARK)
+    for u, v, w, h, d in ((0, 0, 5, 8, 5), (20, 0, 5, 4, 5), (0, 42, 14, 8, 9)):
+        box(c, u, v, w, h, d, YAMMY_FUR)
+        paint_where(c, faces(u, v, w, h, d), YAMMY_FUR_SHADE, lambda x, y: (x * 5 + y * 2) % 7 < 2)
+        paint_where(c, faces(u, v, w, h, d), YAMMY_FUR_TIP, lambda x, y: (x * 5 + y * 2) % 11 == 5)
+    paint_where(c, faces(20, 0, 5, 4, 5)[2:], HOLLOW_BLACK, lambda x, y: y > 6 and x % 5 in (1, 3))
+    paint_where(c, faces(0, 42, 14, 8, 9)[1:], CLEAR, lambda x, y: y < 51 or y > 58 - x * 5 % 3 or y > 52 and 10 < x < 21)
+    box(c, 40, 0, 3, 6, 3, BONE)
+    paint_where(c, faces(40, 0, 3, 6, 3)[2:], BONE_SHADE, lambda x, y: y % 3 == 0)
     return c
 
 
@@ -4117,6 +4143,7 @@ TEXTURES = {
         arrancar_npc, dict.fromkeys((ARRANCAR_SKIN, HOLLOW_BLACK, VOID), YAMMY_SKIN), "yammy"),
     "entity/yammy_look.png": yammy_look,
     "entity/yammy_last.png": yammy_last,
+    "entity/yammy_last_look.png": yammy_last_look,
     "entity/harribel.png": harribel,
     "entity/harribel_look.png": harribel_look,
     "entity/tiburon_water.png": tiburon_water,

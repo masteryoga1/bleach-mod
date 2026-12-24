@@ -1001,6 +1001,26 @@
       }
     ]
   },
+  "entity.yammy.snore": {
+    "subtitle": "subtitles.bleach.entity.yammy.snore",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.sleep",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.yammy.bark": {
+    "subtitle": "subtitles.bleach.entity.yammy.bark",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wolf.ambient",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
   "entity.harribel.hollow": {
     "subtitle": "subtitles.bleach.entity.harribel.hollow",
     "sounds": [

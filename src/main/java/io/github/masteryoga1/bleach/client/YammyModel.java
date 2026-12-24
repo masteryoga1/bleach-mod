@@ -30,12 +30,14 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>As Ira ({@link Yammy#great}) the man from the hips up rises from the front of a long low body on eight legs a side, a
  * tail behind it: his jaw shut, the marks under his eyes two flames, plates over his skull, tubes on his back and at his
- * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone. In his last rage ({@link
- * Yammy#raging}) that low body is gone, and he stands on his own two legs, thicker and apart, in a skin of its own.
+ * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone.
+ *
+ * <p>In his last rage ({@link Yammy#raging}) all that is gone again but his face and his jaw, and he goes hunched on two
+ * short legs and the knuckles of long arms, fur over his shoulders, two great horns on his back, four on his head, a tail.
  */
 final class YammyModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", RIDGE = "ridge", TAIL = "tail", BLADE = "blade",
-            IRA_FACE = "ira_face", GROWN = "grown", HULL = "hull", LEG = "leg_", PIECE = "piece";
+            IRA_FACE = "ira_face", GROWN = "grown", HULL = "hull", LEG = "leg_", PIECE = "piece", BEAST = "beast";
     /** The size his face and his jaw are drawn at: a pixel of their texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** How thick his chest, his arms and his legs are beside an NPC's, across and through, no longer. */
@@ -68,10 +70,22 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
     private static final float REAR = 0.35F, HAUNCH = 19.0F, FLING = 3.7F, COCKED = 4.0F;
     /** In his last rage: how thick each leg is, how far to its side, and how far his head is bowed as he is bent. */
     private static final float THICK = 1.4F, APART = 3.3F, BOWED = 1.0F;
+    /**
+     * Then too: how much larger his arms are; how broad and how deep his back is, and how much longer, so 15 from his hips to
+     * its end and 12.5 to his shoulders; how high those hips; and how far he leans, on his knuckles and bent.
+     */
+    private static final float HEAVY = 1.5F, WIDE = 1.5F, THROUGH = 1.8F, LONG = 1.25F, BACK = 15.0F, SHOULDER = 12.5F,
+            HIPS = 14.4F, HUNCH = 0.6F, STOOP = 1.0F;
+    /** From his shoulder to his elbow and on to his knuckles, and from his hip to his ankle. */
+    private static final float UPPER = 11.25F, FORE = 9.0F, SHANK = 8.0F;
+    /** His stride, 6.2 blocks at his pace; as {@link #SWING} and {@link #LIFT} are Ira's; how far a fist goes each way. */
+    private static final float LOPE = 22.0F, SPAN = 0.65F, RAISED = 2.5F, PAWED = 4.4F;
     /** The man's own face and jaw, his sheath, his hair's tail; and the low body, a part of no part of his. */
     private final ModelPart face, blade, tail, hull;
     /** All that he shows as Ira: that body, its legs, his other face and what he has grown. */
     private final List<ModelPart> ira = new ArrayList<>();
+    /** And his last rage's, which that list ends with: what hangs from his head, his body, his arms and his legs. */
+    private final List<ModelPart> beast = new ArrayList<>();
     /** Whether the body posed last was bent over his fist, and how far down it was, on his back or as Ira. */
     private boolean bent;
     private float down;
@@ -87,6 +101,12 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         for (int i = 0; i < LEGS; i++) {
             ira.add(hull.getChild(LEG + i));
         }
+        List.of(head, body, rightArm, leftArm, rightLeg, leftLeg).forEach(part -> beast.add(part.getChild(BEAST)));
+        ira.addAll(beast);
+        // However broad his back is, what hangs from it is as it is made.
+        beast.get(1).xScale = 1.0F / WIDE;
+        beast.get(1).yScale = 1.0F / LONG;
+        beast.get(1).zScale = 1.0F / THROUGH;
         for (ModelPart fine : List.of(face, head.getChild(IRA_FACE))) {
             fine.xScale = fine.yScale = fine.zScale = FINE_SCALE;
         }
@@ -100,6 +120,9 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
      * and the last thinner, its top over his hips, where his trunk ends in it, its belly 2 blocks up at his size. Each leg,
      * from within it down to the floor, half of it out past its side, three toes along its outer edge. And his tail, three
      * pieces, each in the end of the one before, and a club.
+     *
+     * <p>Of his last rage, from four nets: the mantle; a tuft of fur, which is a thigh, a forearm and a piece of his tail; a
+     * fist, which is a foot too; and a piece of a horn.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -176,7 +199,42 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
                 .addBox(-4.0F, -3.0F, 0.0F, 8.0F, 6.0F, 5.0F)
                 .addBox(-4.0F, -3.0F, 0.0F, 8.0F, 6.0F, 5.0F, new CubeDeformation(1.2F, -1.0F, -1.2F)),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 3.1F, 0.05F, 0.0F, 0.0F));
+        PartDefinition horns = head.addOrReplaceChild(BEAST, CubeListBuilder.create(), PartPose.ZERO), mantle = root
+                .getChild("body").addOrReplaceChild(BEAST, CubeListBuilder.create().texOffs(0, 42)
+                        .addBox(-7.0F, -2.0F, -4.5F, 14.0F, 8.0F, 9.0F), PartPose.ZERO);
+        for (boolean left : new boolean[] {false, true}) {
+            float side = left ? 1.0F : -1.0F;
+            chain(horns, PIECE + side, 40, 3.0F, 6.0F, 2, -0.2F, 0.3F, -0.6F * side,
+                    PartPose.offsetAndRotation(3.2F * side, -6.0F, -1.5F, -0.55F, 0.0F, 1.2F * side));
+            chain(horns, PIECE + 2.0F * side, 40, 3.0F, 6.0F, 1, -0.8F, 0.0F, 0.0F,
+                    PartPose.offsetAndRotation(1.6F * side, -6.5F, -3.0F, 0.3F, 0.0F, 0.2F * side));
+            chain(mantle, PIECE + side, 40, 3.0F, 6.0F, 4, 0.9F, 0.4F, -0.15F * side,
+                    PartPose.offsetAndRotation(4.5F * side, 1.5F, 3.0F, -0.9F, 0.0F, 0.6F * side));
+            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(BEAST, CubeListBuilder.create()
+                    .texOffs(0, 0).addBox(side - 2.5F, -3.0F, -2.5F, 5.0F, 8.0F, 5.0F, new CubeDeformation(-0.2F))
+                    .texOffs(20, 0).addBox(side - 2.5F, 2.0F, -2.5F, 5.0F, 4.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)),
+                    PartPose.offset(0.0F, UPPER / HEAVY, 0.0F));
+            root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(BEAST, CubeListBuilder.create()
+                    .texOffs(0, 0).addBox(-2.5F, -1.0F, -2.5F, 5.0F, 8.0F, 5.0F, new CubeDeformation(0.2F)), PartPose.ZERO)
+                    .addOrReplaceChild(PIECE, CubeListBuilder.create().texOffs(20, 0).addBox(-2.5F, -2.4F, -3.2F, 5.0F, 4.0F,
+                            5.0F, new CubeDeformation(0.1F, 0.0F, 0.4F)), PartPose.offset(0.0F, SHANK, 0.0F));
+        }
+        chain(mantle, TAIL, 0, 5.0F, 8.0F, 3, 0.0F, 0.3F, 0.0F, PartPose.offset(0.0F, 13.5F, 1.5F));
         return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    /**
+     * Stands so many pieces of the net at (u, 0) on this part, posed so, each on the end of the one before and turned from
+     * it by so much forward and aside; the first so much thicker than its net, each next one thinner.
+     */
+    private static void chain(PartDefinition from, String name, int u, float wide, float high, int pieces, float more,
+                              float bend, float aside, PartPose pose) {
+        for (int i = 0; i < pieces; i++) {
+            float thick = more - 0.45F * i;
+            from = from.addOrReplaceChild(i == 0 ? name : PIECE, CubeListBuilder.create().texOffs(u, 0).addBox(-wide / 2.0F,
+                    -high, -wide / 2.0F, wide, high, wide, new CubeDeformation(thick, 0.0F, thick)), pose);
+            pose = PartPose.offsetAndRotation(0.0F, 1.0F - high, 0.0F, bend, 0.0F, aside);
+        }
     }
 
     private static boolean great(NamedEspada npc) {
@@ -192,17 +250,23 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         return raging(npc) ? own.withPath("textures/entity/yammy_last.png") : own;
     }
 
+    @Override
+    protected ResourceLocation texture(NamedEspada npc) {
+        return raging(npc) ? super.texture(npc).withPath("textures/entity/yammy_last_look.png") : super.texture(npc);
+    }
+
     /** Broad, in all he wears: every layer takes its parts' scale from these, and no other type shares them. */
     @Override
     protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
-        his.body.xScale = BROAD;
+        his.body.xScale = raging(npc) ? WIDE : BROAD;
+        his.body.yScale = raging(npc) ? LONG : 1.0F;
         his.rightLeg.xScale = his.leftLeg.xScale = his.rightLeg.zScale = his.leftLeg.zScale = raging(npc) ? THICK : BROAD;
         his.leftLeg.x = raging(npc) ? APART : 1.9F;
         his.rightLeg.x = -his.leftLeg.x;
-        his.body.zScale = DEEP;
-        his.rightArm.xScale = his.leftArm.xScale = his.rightArm.zScale = his.leftArm.zScale = ARM;
-        his.rightLeg.visible = his.leftLeg.visible = his.rightPants.visible = his.leftPants.visible = raging(npc)
-                || !great(npc);
+        his.body.zScale = raging(npc) ? THROUGH : DEEP;
+        his.rightArm.xScale = his.leftArm.xScale = his.rightArm.zScale = his.leftArm.zScale = raging(npc) ? HEAVY : ARM;
+        his.rightArm.yScale = his.leftArm.yScale = raging(npc) ? HEAVY : 1.0F;
+        his.rightLeg.visible = his.leftLeg.visible = his.rightPants.visible = his.leftPants.visible = !great(npc);
     }
 
     /**
@@ -214,6 +278,10 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         boolean raging = raging(npc), great = great(npc) && !raging;
         Vec3 ring = npc instanceof Yammy yammy && yammy.act() == (raging ? Yammy.BENT : Yammy.DRIVEN) ? yammy.ring() : null;
         bent = ring != null;
+        if (raging) {
+            rage((Yammy) npc, his, ring, age);
+            return;
+        }
         float up = great && npc instanceof Yammy yammy ? REAR * yammy.reared(age - npc.tickCount) : 0.0F;
         hull.xRot = -up;
         hull.y = 24.0F - 24.0F * Mth.cos(up) - HAUNCH * Mth.sin(up);
@@ -236,10 +304,6 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
             // How far to his left and before him the ring is, in the model's sixteenths of a block, his size taken out.
             Vec3 off = ring.subtract(npc.position()).yRot(npc.yBodyRot * Mth.DEG_TO_RAD).scale(16.0 / npc.getScale());
             his.rightArm.setRotation(-0.35F, (float) Mth.atan2(his.rightArm.x - off.x, his.rightArm.z + off.z), 0.0F);
-            if (raging) {
-                his.leftArm.setRotation(-0.35F, (float) Mth.atan2(his.leftArm.x - off.x, his.leftArm.z + off.z), 0.0F);
-                his.head.xRot = BOWED;
-            }
         }
         his.leftArm.xRot -= FLING * up;
         his.rightArm.xRot -= FLING * up + (npc instanceof Yammy yammy && yammy.act() == Yammy.THROWN ? COCKED : 0.0F);
@@ -276,6 +340,60 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         }
     }
 
+    /**
+     * In his last rage: leant from his hips, his feet and his knuckles on the floor, a leg and the other side's arm going
+     * together by the ground he covers; his right fist up as he tells it, or back to throw; or bent, both in the ring.
+     */
+    private void rage(Yammy yammy, PlayerModel<ArrancarNpc> his, Vec3 ring, float age) {
+        float lean = bent ? STOOP : HUNCH, partial = age - yammy.tickCount;
+        float going = Math.min(1.0F, 2.5F * yammy.walkAnimation.speed(partial));
+        his.body.xRot = lean;
+        his.head.y = his.body.y = HIPS - BACK * Mth.cos(lean);
+        his.head.z = his.body.z = -BACK * Mth.sin(lean);
+        his.head.xRot = bent ? BOWED : his.head.xRot;
+        for (int i = 0; i < 2; i++) {
+            float side = 2.0F * i - 1.0F, at = yammy.walkAnimation.position(partial) + 0.5F * LOPE * i, on = at + 0.5F * LOPE;
+            ModelPart leg = i == 0 ? his.rightLeg : his.leftLeg, arm = i == 0 ? his.rightArm : his.leftArm;
+            leg.xRot = SPAN * going * Mth.triangleWave(at, LOPE);
+            leg.y = HIPS + SHANK - SHANK * Mth.cos(leg.xRot) - going * lifted(at);
+            // Level, though the leg it is on is thicker than it is long.
+            beast.get(4 + i).getChild(PIECE).xRot = (float) -Mth.atan2(THICK * Mth.sin(leg.xRot), Mth.cos(leg.xRot));
+            arm.x = 7.5F * side;
+            arm.y = HIPS - SHOULDER * Mth.cos(lean);
+            arm.z = -SHOULDER * Mth.sin(lean);
+            if (ring != null) {
+                Vec3 off = ring.subtract(yammy.position()).yRot(yammy.yBodyRot * Mth.DEG_TO_RAD);
+                float unit = 16.0F / yammy.getScale();
+                reach(arm, beast.get(2 + i), side, 4.0F * side + unit * (float) off.x, 24.0F, -unit * (float) off.z);
+            } else if (i == 0 && yammy.act() == Yammy.FIST) {
+                reach(arm, beast.get(2), side, -12.0F, -11.0F, -9.0F);
+            } else if (i == 0 && yammy.act() == Yammy.THROWN) {
+                reach(arm, beast.get(2), side, -12.0F, 2.0F, 9.0F);
+            } else {
+                reach(arm, beast.get(2 + i), side, 11.8F * side, 24.0F - going * lifted(on),
+                        arm.z + PAWED * going * Mth.triangleWave(on, LOPE));
+            }
+        }
+        beast.get(1).getChild(TAIL).setRotation(-2.2F - lean, 0.0F, 0.1F * Mth.sin(0.05F * age));
+    }
+
+    /** How far off the floor a foot or a fist of his last rage is, so far into its stride. */
+    private static float lifted(float at) {
+        return RAISED * Math.max(0.0F, -Mth.triangleWave(at + LOPE / 4.0F, LOPE));
+    }
+
+    /** Turns this arm at its shoulder and at its elbow, which goes out to his side, so that its knuckles are here. */
+    private static void reach(ModelPart arm, ModelPart fore, float side, float x, float y, float z) {
+        float dx = x - arm.x - HEAVY * side, dy = y - arm.y, dz = z - arm.z;
+        float far = Mth.clamp(Mth.sqrt(dx * dx + dy * dy + dz * dz), UPPER - FORE + 0.1F, UPPER + FORE - 0.01F);
+        float bend = (float) Math.acos((far * far - UPPER * UPPER - FORE * FORE) / (2.0F * UPPER * FORE));
+        float out = (float) Math.asin(FORE * Mth.sin(bend) / far);
+        arm.xRot = (float) Math.asin(Mth.clamp(dz / (far * Mth.cos(out)), -1.0F, 1.0F));
+        arm.yRot = 0.0F;
+        arm.zRot = (float) (Mth.atan2(-dx, dy) - Mth.atan2(side * Mth.sin(out), Mth.cos(out) * Mth.cos(arm.xRot)));
+        fore.zRot = side * bend;
+    }
+
     @Override
     protected Iterable<ModelPart> bodyParts() {
         return Iterables.concat(super.bodyParts(), List.of(hull));
@@ -306,8 +424,8 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         blade.visible = !npc.isReleased();
         boolean great = great(npc);
-        ira.forEach(part -> part.visible = great);
-        hull.visible = great && !raging(npc); // And with it the legs that hang from it.
+        ira.forEach(part -> part.visible = great && beast.contains(part) == raging(npc));
+        head.getChild(IRA_FACE).visible = great;
         face.visible = !great;
         tail.yScale = great ? 1.35F : 1.0F;
     }
