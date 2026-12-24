@@ -647,6 +647,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_SWEEP_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_SWEEP_DAMAGE;
     public static final ModConfigSpec.DoubleValue NNOITRA_HAND_SHARE;
+    public static final ModConfigSpec.IntValue NNOITRA_THROW_SECONDS;
+    public static final ModConfigSpec.IntValue NNOITRA_THROW_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue NNOITRA_THROW_DAMAGE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3022,6 +3025,15 @@ public final class BleachConfig {
         NNOITRA_HAND_SHARE = builder
                 .comment("The share of its harm Nnoitra's plain blow does while he is sealed.")
                 .defineInRange("nnoitra_hand_share", 0.6, 0.0, 1.0);
+        NNOITRA_THROW_SECONDS = builder
+                .comment("Seconds from one throw of Nnoitra's great blade on its chain to the soonest next. 0 turns it off.")
+                .defineInRange("nnoitra_throw_seconds", 12, 0, 600);
+        NNOITRA_THROW_WIND_UP_TICKS = builder
+                .comment("Ticks Nnoitra stands rooted, his blade drawn back, before he throws it; 20 is 1 second.")
+                .defineInRange("nnoitra_throw_wind_up_ticks", 20, 1, 100);
+        NNOITRA_THROW_DAMAGE = builder
+                .comment("Damage Nnoitra's thrown blade deals each creature it meets, going out and again coming home.")
+                .defineInRange("nnoitra_throw_damage", 8.0, 0.0, 200.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

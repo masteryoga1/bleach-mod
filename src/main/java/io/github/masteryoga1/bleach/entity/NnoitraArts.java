@@ -24,7 +24,8 @@ public final class NnoitraArts {
     public static final double CLEAR = 2.5, REACH = 5.5, WITHIN = 6.0;
     /** The sweep's arc, in degrees: all about him but the hundred at his back. */
     private static final float ARC = 260.0F;
-    private static final CeroBeam.Kind SWEEP = new CeroBeam.Kind(Nnoitra.SWEEP_DAMAGE, true, Integer.MAX_VALUE);
+    /** What his blade strikes with, thrown too. */
+    static final CeroBeam.Kind SWEEP = new CeroBeam.Kind(Nnoitra.SWEEP_DAMAGE, true, Integer.MAX_VALUE);
     /** The sweep's tell, and how many gaps are between the lines it is traced in. */
     static final ParticleOptions MOTE = new DustParticleOptions(Vec3.fromRGB24(Nnoitra.GOLD).toVector3f(), 1.0F);
     private static final int GAPS = 10;

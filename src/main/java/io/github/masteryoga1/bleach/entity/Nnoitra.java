@@ -35,15 +35,16 @@ import net.minecraft.world.level.Level;
  * EspadaKeeper.NNOITRA}), and an operator's summons may make another.
  *
  * <p>Sealed, his skin turns most of a soul's first blow by hand, and less of each after it ({@link #skin}), and his own
- * plain blow is a weak one. He sweeps his blade ({@link GreatSweepGoal}) over whoever steps in under it.
+ * plain blow is a weak one. He sweeps his blade ({@link GreatSweepGoal}) over whoever steps in under it, and throws it out
+ * on its chain ({@link CrescentGoal}) at whoever stands off, his hands empty until it is home.
  */
 public class Nnoitra extends NamedEspada {
     /** How large he is beside any Arrancar NPC: 2.07 blocks tall. His box, eyes, muzzle and drawing all follow it. */
     public static final float SIZE = 1.15F;
     /** His blade's name and his Cero, which every other Arrancar NPC fires red. */
     static final int GOLD = 0xE8C84A;
-    /** What he winds up to, synced so a client may pose him for it: nothing, or his great sweep. */
-    public static final byte NOTHING = 0, SWEEP = 1;
+    /** What he winds up to, synced so a client may pose him for it, his sweep or his throw; or his blade away, thrown. */
+    public static final byte NOTHING = 0, SWEEP = 1, THROW = 2, AWAY = 3;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Nnoitra.class, EntityDataSerializers.BYTE);
     public static final ResourceKey<DamageType> SWEEP_DAMAGE =
@@ -96,11 +97,12 @@ public class Nnoitra extends NamedEspada {
         builder.define(DATA_WINDS, NOTHING);
     }
 
-    /** His sweep's goal after his Cero's, at its priority, so that one wins a tie. */
+    /** His sweep's goal and his throw's after his Cero's, at its priority, so that one wins a tie. */
     @Override
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new GreatSweepGoal(this));
+        goalSelector.addGoal(1, new CrescentGoal(this));
     }
 
     /** Public for the smoke test. */
@@ -113,14 +115,20 @@ public class Nnoitra extends NamedEspada {
         return entityData.get(DATA_WINDS) != NOTHING;
     }
 
+    /** Whether his blade is out on its chain, and so shown there and not in his hand ({@link ThrownCrescent}). */
+    public boolean away() {
+        return entityData.get(DATA_WINDS) == AWAY;
+    }
+
     @Override
     protected void endWindUp() {
         setWinds(NOTHING);
     }
 
+    /** One arm for his sweep, which a foe steps in under; both for his throw, which it steps aside from. */
     @Override
     public boolean raisesArm(boolean main) {
-        return main && windingUp();
+        return entityData.get(DATA_WINDS) == THROW || main && entityData.get(DATA_WINDS) == SWEEP;
     }
 
     /**

@@ -43,6 +43,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
@@ -456,7 +457,7 @@ public final class ClientSmokeTest {
     /**
      * A body a beat summons still: of this type, at this place about the soul as it began (x east, z south), facing this
      * way (0 south); seen sealed in his look, then in this form, of this size, and with this done to him on the server,
-     * drawn with these parts shown and his blade last drawn in the form {@code held}.
+     * drawn with these parts shown and his blade in his hand in the form {@code held}, or his hand empty for -1.
      */
     private record Sitter(Supplier<? extends EntityType<? extends NamedEspada>> type, double x, double z, float yaw,
                           byte form, EntityDimensions size, Consumer<NamedEspada> act, int shown, byte held,
@@ -480,7 +481,7 @@ public final class ClientSmokeTest {
     private static final EntityDimensions MAN = EntityDimensions.scalable(0.6F, 1.8F);
     /** Grimmjow facing the soul, released, his 11 parts shown and Pantera not; and one turned away, left sealed. */
     private static final Sitter GRIMMJOW_FACING = new Sitter(ModEntities.GRIMMJOW, -1.0, -4.0, 0.0F, NamedEspada.RELEASED,
-            MAN, body -> { }, 11, NamedEspada.SEALED, GRIMMJOW_SEALED), GRIMMJOW_AWAY = new Sitter(ModEntities.GRIMMJOW,
+            MAN, body -> { }, 11, (byte) -1, GRIMMJOW_SEALED), GRIMMJOW_AWAY = new Sitter(ModEntities.GRIMMJOW,
             1.0, -4.0, 180.0F, NamedEspada.SEALED, MAN, body -> { }, 0, NamedEspada.SEALED, GRIMMJOW_SEALED);
     /**
      * Aaroniero at each end of the row, turned to the soul and masked until one shows the dead lieutenant's face, its hair
@@ -524,7 +525,7 @@ public final class ClientSmokeTest {
             2.0, List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.SZAYELAPORRO, -1.5, -5.0,
             0.0F, NamedEspada.SEALED, MAN, ClientSmokeTest::furnish, 0, NamedEspada.SEALED, SZAYELAPORRO_SEALED),
             new Sitter(ModEntities.SZAYELAPORRO, 3.0, -6.0, 0.0F, NamedEspada.RELEASED, EntityDimensions.scalable(0.8F, 2.2F),
-            ClientSmokeTest::copySoul, 7, NamedEspada.SEALED, SZAYELAPORRO_SEALED)));
+            ClientSmokeTest::copySoul, 7, (byte) -1, SZAYELAPORRO_SEALED)));
     /** Zommari's look sealed, as theirs: no mark drawn on him, and Brujería his blade. */
     private static final Predicate<NamedEspada> ZOMMARI_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 5);
@@ -538,12 +539,20 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> SonidoImage.leave(body, body.position().add(1.5, 0.0, 0.0), 0.0F, WINDOW_TICKS),
             0, NamedEspada.SEALED, ZOMMARI_SEALED), new Sitter(ModEntities.ZOMMARI, 3.0, -6.5, 0.0F, NamedEspada.RELEASED,
             EntityDimensions.scalable(1.8F, 3.5F), body -> ((Zommari) body).open(7), 11,
-            NamedEspada.SEALED, ZOMMARI_SEALED)));
-    /** Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up. */
-    private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 5, 6, -1), 2.0,
+            (byte) -1, ZOMMARI_SEALED)));
+    /** Nnoitra's look sealed, as theirs: no mark drawn on him, and Santa Teresa his blade. */
+    private static final Predicate<NamedEspada> NNOITRA_SEALED = body -> body.holePlace() < 0
+            && body.tattooSpot() == null && dressed(body, 6);
+    /**
+     * Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up; and
+     * another behind at the west, his hand empty, his blade thrown east past the first's back, out 44 ticks, past the shot.
+     */
+    private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 11, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN.scale(Nnoitra.SIZE), body -> ((Nnoitra) body).setWinds(Nnoitra.SWEEP), 0,
-            NamedEspada.SEALED, body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 6))));
+            NamedEspada.SEALED, NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, -4.0, -8.0, -90.0F, NamedEspada.SEALED,
+            MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
+            NNOITRA_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
@@ -893,6 +902,7 @@ public final class ClientSmokeTest {
         checkImage(minecraft);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.oneRaisedIn(seenAs[0]),
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
+        checkCrescent(minecraft);
         if (finished) {
             return;
         }
@@ -3636,6 +3646,20 @@ public final class ClientSmokeTest {
                 || !ClientSouls.isHiddenFromViewer(image) && SonidoImageRenderer.lastDrawn() == image.getId());
     }
 
+    /** Nnoitra's blade: seen out on its chain and drawn there, and gone as he is killed. */
+    private static void checkCrescent(Minecraft minecraft) {
+        expectWithin(minecraft, NNOITRA_AT + 6, NNOITRA_AT + 39, () -> crescentOut(minecraft, true),
+                "the blade Nnoitra threw never reached the client unhidden, or was not drawn");
+        expectWithin(minecraft, NNOITRA_AT + 65, NNOITRA_AT + 100, () -> !crescentOut(minecraft, false),
+                "Nnoitra was killed and left his blade");
+    }
+
+    /** Whether a thrown blade is near the soul: asked if it is seen, one unhidden and drawn. */
+    private static boolean crescentOut(Minecraft minecraft, boolean seen) {
+        return nearest(minecraft, ThrownCrescent.class, SUMMONED_RANGE, blade -> !seen
+                || !ClientSouls.isHiddenFromViewer(blade) && ThrownCrescentRenderer.lastDrawn == blade.getId()) != null;
+    }
+
     /** Holds the dark of Aaroniero's hall to its numbers as the steps begin, for no beat goes to look at it. */
     private static void checkDark(Minecraft minecraft) {
         expect(minecraft, HuecoMundoEffects.kept(0, 1.0F) == 0.25F && HuecoMundoEffects.kept(4, 1.0F) == 0.5F
@@ -4098,6 +4122,10 @@ public final class ClientSmokeTest {
                 && imageOf(minecraft, false) != null
                 || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 5)
                 && !NamedEspadaRenderer.oneRaisedIn(seenAs[0])
+                || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 6)
+                && !crescentOut(minecraft, true)
+                || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 65)
+                && crescentOut(minecraft, false)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

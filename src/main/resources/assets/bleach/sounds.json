@@ -841,6 +841,15 @@
       }
     ]
   },
+  "entity.nnoitra.chain": {
+    "subtitle": "subtitles.bleach.entity.nnoitra.chain",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_chain",
+        "type": "event"
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [
