@@ -221,8 +221,9 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
             helper.assertTrue(!soul.hasEffect(ModEffects.HUSH) && AmorTests.steps(soul), "out of his ring it may not step");
             soul.teleportTo(his.getX(), his.getY(), his.getZ() + 5.7);
         }).thenExecuteAfter(20, () -> {
-            helper.assertTrue(soul.hasEffect(ModEffects.HUSH) && his.distanceTo(soul) > 5.5F, "his ring is not on it again, "
-                    + his.distanceTo(soul) + " off");
+            // He was walking to it, and is up to 0.32 on before he stands; had he walked on he would be 3.9 off.
+            helper.assertTrue(soul.hasEffect(ModEffects.HUSH) && his.distanceTo(soul) > 5.2F, "slowed again: "
+                    + soul.hasEffect(ModEffects.HUSH) + ", " + his.distanceTo(soul) + " off");
             from[0] = his.position();
             soul.moveTo(from[0].add(0.0, 0.0, 5.7));
         }).thenExecuteAfter(115, () -> {
