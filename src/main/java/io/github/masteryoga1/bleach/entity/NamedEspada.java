@@ -148,8 +148,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * released, ground and look; and his phases, the share of his health each release of his comes at, in order (none,
      * one or two: Grimmjow's one, a half), and his maximum health once released, as a share of his sealed (1 for
      * most). Each share is of his health in the form before, which each release heals whole, so two need no order. A
-     * second release keeps the first's health and number: one with its own, as Ulquiorra's Segunda Etapa, is a change
-     * to this frame to come. Then his numbers in the config, read live (Grimmjow's a Privaron Espada's section): he
+     * second release keeps the first's health, bar and call but where his class gives it its own, as Ulquiorra's does
+     * ({@link #healthShare}, {@link #barName}, {@link #barColour}, {@link #call}). Then his numbers in the config, read
+     * live (Grimmjow's a Privaron Espada's section): he
      * reads their armour, blow, pace, knockback, waits, Cero and experience, never their health, reiryoku range or
      * origin shares, which his row gives. Last, whether he fires the Gran Rey Cero: Grimmjow alone does. A plain record,
      * with no codec: no part of it is saved or sent, as every side reads it from his class. A row that breaks these
@@ -296,10 +297,14 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return isReleased() ? row().releasedColour() : row().colour();
     }
 
-    /** Shows his bar anew, on the same bar, in his form's name and its colour now ({@link #barColour}). Server side. */
+    /** The key of the name his bar shows now: his type's, or his released one, unless his class says otherwise. */
+    protected String barName() {
+        return "bossbar.bleach." + EntityType.getKey(getType()).getPath() + (isReleased() ? ".released" : "");
+    }
+
+    /** Shows his bar anew, the same bar, in its name and colour now ({@link #barName}, {@link #barColour}). Server side. */
     protected final void restyleBar() {
-        bar.restyle("bossbar.bleach." + EntityType.getKey(getType()).getPath() + (isReleased() ? ".released" : ""),
-                barColour(), BossEvent.BossBarOverlay.PROGRESS);
+        bar.restyle(barName(), barColour(), BossEvent.BossBarOverlay.PROGRESS);
     }
 
     /** Whether both his arms are drawn raised over his head now. */
@@ -729,8 +734,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * may come again, and for these ticks no blow lands on him and he stands still; the harm done him stays, so his fall
      * credits the souls of every phase. His soul is released, so the player arts' rules give his Hierro, Sonído and Bala
      * their released numbers, and his pace and blow rise as an Arrancar player's of his origin do, by modifiers never
-     * saved; his bar takes its released name and colour; he calls his release to the souls in the fight; and its burst,
-     * a soul's own, throws back the souls about him who see spirits and play by survival's rules. Server side; public for
+     * saved; his bar takes his form's name and colour; he calls his release ({@link #call}); and its burst, a soul's
+     * own, throws back the souls about him who see spirits and play by survival's rules. Server side; public for
      * the tests.
      */
     public void release(int untouchableTicks) {
@@ -743,7 +748,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         entityData.set(DATA_FORM, form);
         AttributeInstance whole = getAttribute(Attributes.MAX_HEALTH);
         float share = healthShare(form);
-        if (whole != null && share != 1.0F) {
+        if (whole != null && share == 1.0F) {
+            whole.removeModifier(RELEASED_HEALTH_ID); // The release before this one may have left its share.
+        } else if (whole != null) {
             whole.addOrUpdateTransientModifier(new AttributeModifier(RELEASED_HEALTH_ID, share - 1.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         }
@@ -760,9 +767,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
                     ArrancarLogic.damageMultiplier(soul) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
         restyleBar();
-        String blade = "arrancar_blade.bleach." + look().blade();
-        say(audience(server), Component.translatable("speech.bleach.release", Component.translatable(blade + ".command"),
-                Component.translatable(blade).withColor(look().bladeColour())));
+        call(server);
         ResurreccionEvents.burst(this, look().bladeColour(), getSoundSource());
         for (ServerPlayer near : SpiritSenses.awareNear(server, position(), RELEASE_REACH)) {
             if (!HollowPlayerLogic.survivalRules(near)) {
@@ -771,6 +776,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             near.knockback(RELEASE_PUSH, getX() - near.getX(), getZ() - near.getZ());
             near.hurtMarked = true;
         }
+    }
+
+    /** What the souls in the fight hear as he releases, now in the new form: his blade's command and name, by default. */
+    protected void call(ServerLevel server) {
+        String blade = "arrancar_blade.bleach." + look().blade();
+        say(audience(server), Component.translatable("speech.bleach.release", Component.translatable(blade + ".command"),
+                Component.translatable(blade).withColor(look().bladeColour())));
     }
 
     /** His maximum health in this form, as a share of his sealed: his row's, unless his class reads it elsewhere. */

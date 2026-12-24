@@ -67,7 +67,7 @@ public final class PalaceTableTests {
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
      * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, Baraggan's hall and Starrk's ground, laid.
      * The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda
-     * Etapa 2.2, Ira 10, Tiburón 1.8 and Arrogante 1.8; 2 is left for the one not yet drawn.
+     * Etapa 1.8, Ira 10, Tiburón 1.8 and Arrogante 1.8; 2 is left for the one not yet drawn.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -82,7 +82,7 @@ public final class PalaceTableTests {
             new Ground("nnoitra_floor", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.NNOITRA_FLOOR,
                     HuecoMundoPlan.NNOITRA_POST, 21, 0, 3.0, HuecoMundoPlan.HEIGHT),
             new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, HuecoMundoPlan.ULQUIORRA_CROWN,
-                    HuecoMundoPlan.ULQUIORRA_POST, 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 2.2, HuecoMundoPlan.HEIGHT),
+                    HuecoMundoPlan.ULQUIORRA_POST, 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.YAMMY_ROOMS,
                     HuecoMundoPlan.YAMMY_POST, 21, 0, 10.0, HuecoMundoPlan.HEIGHT),
             new Ground("harribel_court", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.HARRIBEL_COURT,

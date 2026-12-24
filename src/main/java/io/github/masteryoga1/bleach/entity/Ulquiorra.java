@@ -52,6 +52,10 @@ import net.minecraft.world.phys.Vec3;
  * Cero is Cero Oscuras, black, wide, long and slow to gather ({@link #ceroSpec}). He is no taller, and he does not fly but
  * for one art, his dive ({@link DiveGoal}).
  *
+ * <p>At 0.3 of what he has then, his bar as empty as at a fall, comes his Segunda Etapa, a second release with no command,
+ * told to nobody before: helmet, robe, lance and dive gone, two long horns up from his brow, his hands bare and a tenth
+ * more pace. He keeps the wings and the black Cero, and is still no taller. Only in it is he beaten.
+ *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
  * only where his path finds one of the two stairs; his Sonído never climbs. So he goes home by himself
@@ -99,18 +103,21 @@ public class Ulquiorra extends NamedEspada {
      * than 23 out, where one thrown from the floor, or in a leap on the spot, is down again before the rail at 28.3.
      */
     public static final double RELEASE_WITHIN = 19.0;
-    /** The cuts of his uniform, sealed and released. Declared before his row, which reads them. */
+    /** How much more pace his Segunda Etapa has than Murciélago. */
+    public static final double SEGUNDA_PACE = 1.1;
+    /** The cuts of his uniform, a form each. Declared before his row, which reads the first two. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform")),
-            ROBE = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform"), "_released", false);
+            ROBE = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform"), "_released", false),
+            DARK = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform"), "_segunda", false);
     /**
      * The fourth seat, 2,400 maximum reiryoku and 480 health, over Nnoitra's. An Adjuchas's origin only because a row needs
-     * one: what Hollow he was is told nowhere. His hole is at his throat, and his coat hides his number. He releases once,
-     * at 0.6 of his health, to 0.6 of what he had, as the config may set it ({@link #healthShare}), with a Privaron
-     * Espada's numbers and no Gran Rey Cero. His sealed blade is model 7.
+     * one: what Hollow he was is told nowhere. His hole is at his throat, and his coat hides his number. He releases at 0.6
+     * of his health, to 0.6 of it, and again at 0.3 of that, to half of what he had sealed, as the config may set both
+     * ({@link #healthShare}), with a Privaron Espada's numbers and no Gran Rey Cero. His sealed blade is model 7.
      */
     public static final Row ROW = new Row(4, HollowTier.ADJUCHAS, 2_400.0F, BleachConfig.ULQUIORRA_HEALTH,
             BossEvent.BossBarColor.GREEN, BossEvent.BossBarColor.PURPLE, EspadaGround.ULQUIORRA,
-            new Look(0, null, UNIFORM, ROBE, "murcielago", BLADE_GREEN, 7, 4), List.of(0.6F), 0.6F,
+            new Look(0, null, UNIFORM, ROBE, "murcielago", BLADE_GREEN, 7, 4), List.of(0.6F, 0.3F), 0.6F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** The ticks on end he has been off his ground at home; never saved. */
@@ -149,10 +156,16 @@ public class Ulquiorra extends NamedEspada {
         return isReleased() || getHealth() <= getMaxHealth() * BleachConfig.get(BleachConfig.ULQUIORRA_DRAW_SHARE);
     }
 
-    /** Until he draws, his blow has {@code ulquiorra_hand_share} of his strength, and his pace {@link #WALK} of itself. */
+    /**
+     * Until he draws, his blow has {@code ulquiorra_hand_share} of his strength, and his pace {@link #WALK} of itself; in his
+     * Segunda Etapa his pace has {@link #SEGUNDA_PACE}.
+     */
     @Override
     public double getAttributeValue(Holder<Attribute> attribute) {
         double value = super.getAttributeValue(attribute);
+        if (attribute == Attributes.MOVEMENT_SPEED && form() == SECOND) {
+            return value * SEGUNDA_PACE;
+        }
         // These two first: whether he has drawn asks his greatest health, an attribute too.
         double share = attribute == Attributes.ATTACK_DAMAGE ? BleachConfig.get(BleachConfig.ULQUIORRA_HAND_SHARE)
                 : attribute == Attributes.MOVEMENT_SPEED ? WALK : 1.0;
@@ -340,11 +353,38 @@ public class Ulquiorra extends NamedEspada {
         setWinds(NOTHING);
     }
 
-    /** His released share is the config's, {@code ulquiorra_released_health_share}, read as he releases. */
+    /** Each release's share is the config's own, read as he releases. */
     @Override
     protected float healthShare(byte form) {
-        return form == SEALED ? super.healthShare(form)
-                : (float) BleachConfig.get(BleachConfig.ULQUIORRA_RELEASED_HEALTH_SHARE);
+        return form == SEALED ? super.healthShare(form) : (float) BleachConfig.get(form == SECOND
+                ? BleachConfig.ULQUIORRA_SEGUNDA_HEALTH_SHARE : BleachConfig.ULQUIORRA_RELEASED_HEALTH_SHARE);
+    }
+
+    // His second release has a uniform, a name and a colour on his bar, and words of its own; the rest is the frame's.
+
+    @Override
+    public ArmorMaterial.Layer uniform() {
+        return form() == SECOND ? DARK : super.uniform();
+    }
+
+    @Override
+    protected String barName() {
+        return form() == SECOND ? "bossbar.bleach.ulquiorra.segunda" : super.barName();
+    }
+
+    @Override
+    protected BossEvent.BossBarColor barColour() {
+        return form() == SECOND ? BossEvent.BossBarColor.RED : super.barColour();
+    }
+
+    /** Canon gives it no command, so none is called: he says what it is. */
+    @Override
+    protected void call(ServerLevel server) {
+        if (form() == SECOND) {
+            say(audience(server), "segunda");
+        } else {
+            super.call(server);
+        }
     }
 
     /**
@@ -395,11 +435,11 @@ public class Ulquiorra extends NamedEspada {
                 : out.normalize().scale(RELEASE_WITHIN).add(axis.x, post.y, axis.z);
     }
 
-    /** Released, his lance reaches further than a man's hand, all round him. */
+    /** In Murciélago his lance reaches further than a man's hand, all round him; after it his hands are bare again. */
     @Override
     protected AABB getAttackBoundingBox() {
         AABB hand = super.getAttackBoundingBox();
-        return isReleased() ? hand.inflate(LANCE_REACH, 0.0, LANCE_REACH) : hand;
+        return form() == RELEASED ? hand.inflate(LANCE_REACH, 0.0, LANCE_REACH) : hand;
     }
 
     /** Released, his wings are drawn past his box, which is a man's in every form. */
