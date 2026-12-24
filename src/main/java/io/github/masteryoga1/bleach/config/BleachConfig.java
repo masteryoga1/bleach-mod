@@ -656,6 +656,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_THROW_SECONDS;
     public static final ModConfigSpec.IntValue NNOITRA_THROW_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_THROW_DAMAGE;
+    public static final ModConfigSpec.IntValue NNOITRA_SCYTHES_SECONDS;
+    public static final ModConfigSpec.IntValue NNOITRA_SCYTHES_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue NNOITRA_SCYTHES_DAMAGE;
     public static final ModConfigSpec.DoubleValue NNOITRA_TESLA_HEALTH;
     public static final ModConfigSpec.IntValue NNOITRA_GUARD_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HEALTH;
@@ -3076,6 +3079,15 @@ public final class BleachConfig {
         NNOITRA_THROW_DAMAGE = builder
                 .comment("Damage Nnoitra's thrown blade deals each creature it meets, going out and again coming home.")
                 .defineInRange("nnoitra_throw_damage", 8.0, 0.0, 200.0);
+        NNOITRA_SCYTHES_SECONDS = builder
+                .comment("Seconds from the end of released Nnoitra's four scythes to the soonest next. 0 turns them off.")
+                .defineInRange("nnoitra_scythes_seconds", 8, 0, 600);
+        NNOITRA_SCYTHES_WIND_UP_TICKS = builder
+                .comment("Ticks Nnoitra stands rooted, all four arms raised, before the first falls; 20 is 1 second.")
+                .defineInRange("nnoitra_scythes_wind_up_ticks", 20, 1, 100);
+        NNOITRA_SCYTHES_DAMAGE = builder
+                .comment("Damage each of Nnoitra's four strokes, half a second apart, deals each creature it meets.")
+                .defineInRange("nnoitra_scythes_damage", 6.0, 0.0, 200.0);
         NNOITRA_TESLA_HEALTH = builder
                 .comment("Health of Tesla, who comes once with each Nnoitra kept at his post. 0 keeps him away.")
                 .defineInRange("nnoitra_tesla_health", 80.0, 0.0, 1024.0);

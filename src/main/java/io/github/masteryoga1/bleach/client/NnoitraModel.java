@@ -49,6 +49,9 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
     private static final float[] OUT = {0.6F, 0.35F};
     /** How each pair holds its scythes: how far the pole is turned forward, out to its side and over, in radians. */
     private static final float[][] HELD = {{0.7F, 0.35F, 0.7F}, {0.4F, 0.8F, 0.9F}};
+    /** Raised for his strokes: how far up each arm is, how far each pair leans out then, a fan, and each pole turned up. */
+    private static final float UP = -3.0F, HELD_UP = 3.3F;
+    private static final float[] OUT_UP = {0.45F, 1.1F};
     /** What he wears sealed alone, and what released alone; and of that, what is this look's of each arm, in their order. */
     private final List<ModelPart> sealed, released, arms;
 
@@ -152,11 +155,12 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
 
     /**
      * Released, his arms lean out from him, whichever way each swings or is raised. The lower two hang from under the upper
-     * and behind, a little back, and swing with them half as far, against the leg on their side: no blow or art moves them.
+     * and behind, a little back, and swing with them half as far, against the leg on their side: no blow moves them, and of
+     * his arts only his four scythes, for which each arm rises and falls by itself ({@link Nnoitra#raise}).
      */
     @Override
-    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
-        if (!npc.isReleased()) {
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
+        if (!(npc instanceof Nnoitra nnoitra) || !npc.isReleased()) {
             return;
         }
         for (Nnoitra.Arm arm : Nnoitra.Arm.values()) {
@@ -167,10 +171,19 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
                 part.setPos(upper.x, upper.y + 4.0F, upper.z + 2.5F);
                 part.setRotation(0.5F - 0.35F * (arm.left ? his.leftLeg : his.rightLeg).xRot, his.body.yRot, 0.0F);
             }
-            float out = arm.left ? OUT[arm.pair] : -OUT[arm.pair];
+            float up = nnoitra.raise(arm, age), lean = Mth.lerp(up, OUT[arm.pair], OUT_UP[arm.pair]);
+            float out = arm.left ? lean : -lean;
+            part.xRot = Mth.lerp(up, part.xRot, UP);
+            // Turned in its hand by the time the arm is half up, so that no blade passes through him.
+            arms.get(arm.ordinal()).getChild(SCYTHE).xRot = Mth.clampedLerp(HELD[arm.pair][0], HELD_UP, 2.0F * up);
             part.yRot += out * Mth.sin(part.xRot);
             part.zRot -= out * Mth.cos(part.xRot);
         }
+    }
+
+    @Override
+    protected int raised(float past) {
+        return (int) arms.subList(2, arms.size()).stream().filter(arm -> arm.visible && arm.xRot < past).count();
     }
 
     @Override

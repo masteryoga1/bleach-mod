@@ -83,7 +83,7 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
 
     /** With his fist in the floor, bent over it, that arm turned to its ring. His skin has no outer layer to turn too. */
     @Override
-    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
         Vec3 ring = npc instanceof Yammy yammy && yammy.act() == Yammy.DRIVEN ? yammy.ring() : null;
         bent = ring != null;
         // Vanilla poses neither of these, and every body of his type shares them.

@@ -861,6 +861,10 @@
       }
     ]
   },
+  "entity.nnoitra.scythes": {
+    "subtitle": "subtitles.bleach.entity.nnoitra.scythes",
+    "sounds": ["minecraft:item/trident/riptide1"]
+  },
   "entity.nnoitra.chain": {
     "subtitle": "subtitles.bleach.entity.nnoitra.chain",
     "sounds": [
