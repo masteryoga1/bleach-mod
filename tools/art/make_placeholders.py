@@ -1748,8 +1748,8 @@ def aaroniero_look():
     crown's, with eight dark holes in two columns down its face; the capsule clear glass, its edges and a glint down each
     side drawn, the liquid in it a red seen through, and the two heads in that pale, with dark eyes and mouths; the collar
     white cloth in pleats, its lower edge notched; his hair black, streaked lighter; his bared hand's tentacles purple
-    flesh, paler suckers down them; and in the right half his release's mass, three steps of that flesh flecked darker, and
-    its tentacles' three pieces."""
+    flesh, paler suckers down them; and in the right half his release's mass, three steps of that flesh flecked darker,
+    its tentacles' three pieces, and an eaten Hollow's mask of bone, its eyes and open mouth dark."""
     c = Canvas(128, 64)
     box(c, 0, 0, 9, 14, 9, BONE)
     c.rect(0, 22, 36, 23, BONE_SHADE)
@@ -1789,6 +1789,10 @@ def aaroniero_look():
             paint_where(c, faces(u, v, w, h, d)[2:], mark, lambda x, y: x % 2 == 0 and (x // 2 + y) % 2 == 0)
     mottle(c, 64, 0, 128, 33, GLOTONERIA_WRAP, 5)
     mottle(c, 64, 33, 104, 43, GLOTONERIA_WRAP, 5)
+    box(c, 64, 44, 4, 5, 2, BONE_SHADE)
+    c.rect(66, 46, 70, 51, BONE)
+    for x, y in ((66, 47), (69, 47), (66, 48), (69, 48), (67, 50), (68, 50)):
+        c.put(x, y, VOID)
     return c
 
 
