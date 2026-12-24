@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.HushEffect;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -38,6 +39,8 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
@@ -57,15 +60,21 @@ import net.minecraft.world.phys.Vec3;
  * Nothing of his is quick or untold: he walks or, left alone too long, comes by one Sonído, and strikes with axe or hand.
  * Nor does anything hurry near him: his foes go at half pace in the ring about him, and what they strike him with from
  * outside it is dust. The years his hand lays on a soul are his own, and struck by one that carries enough he chokes on them.
+ * Released, at half his health, he is Arrogante, a crowned king of bone robed to the floor: his ring reaches further and his
+ * axe, told for less, comes round quicker, but he walks no faster, and has no Sonído at all.
  */
 public class Baraggan extends NamedEspada {
-    /** What he does, for a client to draw: stands, shows his back, turns with his axe, holds his free hand out, or chokes. */
-    public static final byte STANDS = 0, BACK = 1, TURNS = 2, TOUCHES = 3, CHOKES = 4;
-    public static final int TURN_TICKS = 72, CHOKE_TICKS = 50;
+    /**
+     * What he does, for a client to draw: stands, shows his back, turns with his axe, holds his free hand out, chokes, or, in
+     * his release's hold, stands sealed to the eye still.
+     */
+    public static final byte STANDS = 0, BACK = 1, TURNS = 2, TOUCHES = 3, CHOKES = 4, CHANGES = 5;
+    /** How long his axe takes to go round, sealed and released; and how long a choke holds him. */
+    public static final int TURN_TICKS = 72, RELEASED_TURN_TICKS = 45, CHOKE_TICKS = 50;
     /** How many of his years a blow must come with to give them back to him. */
     public static final int GIVES_BACK = 3;
-    /** How far his ring reaches about him, how high over his feet, and the bone grey of its edge and of dust. */
-    private static final double RING = 6.0, RING_HEIGHT = 3.0;
+    /** How far his ring reaches about him, sealed and released, how high over his feet, and the bone grey of dust. */
+    private static final double RING = 6.0, RELEASED_RING = 7.0, RING_HEIGHT = 3.0;
     static final int PALE = 0xC9C2B5;
     /** How long he bears one who stands in his ring past his axe before he walks to it. */
     private static final int BEARS_TICKS = 80;
@@ -78,17 +87,18 @@ public class Baraggan extends NamedEspada {
     public static final ResourceKey<DamageType> TOUCH_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("senescencia")), RETURNED_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("given_back"));
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("baraggan_uniform"));
+    /** The cuts of his uniform, sealed and released. Declared before his row, which reads them. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("baraggan_uniform")),
+            ROBE = new ArmorMaterial.Layer(BleachMod.id("baraggan_uniform"), "_released", false);
     /**
      * The second seat, 2,800 maximum reiryoku and 600 health, over every seat's below his. An Adjuchas's origin only because
      * a row needs one: what Hollow he was is told nowhere. Neither hole nor number is drawn on him: his coat hides the one,
-     * and where he bears the other is not known. He names no release, so he is one phase, with a Privaron Espada's numbers
-     * and no Gran Rey Cero.
+     * and where he bears the other is not known. He releases once, at half, with a Privaron Espada's numbers and no Gran Rey
+     * Cero; his share of health released is the config's ({@link #healthShare}).
      */
     public static final Row ROW = new Row(2, HollowTier.ADJUCHAS, 2_800.0F, BleachConfig.BARAGGAN_HEALTH,
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarColor.PURPLE, EspadaGround.BARAGGAN,
-            new Look(-1, null, UNIFORM, UNIFORM, "arrogante", 0x4B3B63, 10, 2), List.of(), 1.0F,
+            new Look(-1, null, UNIFORM, ROBE, "arrogante", 0x4B3B63, 10, 2), List.of(RELEASE_SHARE), 0.6F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** How many ticks of its round his axe is drawn at. Client side. */
@@ -105,6 +115,8 @@ public class Baraggan extends NamedEspada {
     /** The souls told what his years are; and the game time his choke ends. */
     private final Set<UUID> aged = new HashSet<>();
     private long chokesUntil;
+    /** The ticks the dust has climbed round him as he changes. */
+    private int climbed;
 
     public Baraggan(EntityType<? extends Baraggan> type, Level level) {
         super(type, level);
@@ -137,7 +149,12 @@ public class Baraggan extends NamedEspada {
 
     /** The yaw his axe points at, as the server strikes and a client draws it: once round, clockwise as seen from above. */
     public float handAt(float ticks) {
-        return entityData.get(DATA_TURN_FROM) + 360.0F * Mth.clamp(ticks / TURN_TICKS, 0.0F, 1.0F);
+        return entityData.get(DATA_TURN_FROM) + 360.0F * Mth.clamp(ticks / turnTicks(), 0.0F, 1.0F);
+    }
+
+    /** How long his axe takes to go round in his form now: a round begun sealed ends with his release ({@link #stopAll}). */
+    int turnTicks() {
+        return isReleased() ? RELEASED_TURN_TICKS : TURN_TICKS;
     }
 
     /** Sets him to this, his axe to turn from this yaw; no clock ends it. Public for the smoke test. */
@@ -175,10 +192,15 @@ public class Baraggan extends NamedEspada {
             turnTo(Vec3.directionFromRotation(0.0F, Mth.approachDegrees(yBodyRotO, handAt(turned), 45.0F)));
         }
         if (level() instanceof ServerLevel server) {
-            if (act() == CHOKES && (isBeaten() || server.getGameTime() >= chokesUntil)) {
+            if (act() == CHOKES && (isBeaten() || server.getGameTime() >= chokesUntil)
+                    || act() == CHANGES && (climbed >= RELEASE_TICKS || !isImmobile())) {
                 endWindUp();
             } else if (act() == CHOKES) {
                 SpiritSenses.particles(server, ResurreccionEvents.dust(PALE), getX(), getY(0.6), getZ(), 4, 0.3, 0.4, 0.3, 0);
+            } else if (act() == CHANGES) {
+                double high = ++climbed * 2.2 / RELEASE_TICKS;
+                SpiritSenses.particles(server, ResurreccionEvents.dust(PALE), getX(), getY() + high * 0.5, getZ(), 12, 0.35,
+                        high * 0.25, 0.35, 0.0);
             }
             keepRing(server);
         }
@@ -198,6 +220,11 @@ public class Baraggan extends NamedEspada {
         }
     }
 
+    /** How far his ring reaches in his form now. */
+    private double ring() {
+        return isReleased() ? RELEASED_RING : RING;
+    }
+
     /**
      * Whether his ring is open: while he is up. Neither Bakudō nor Sekkiseki shuts it, as it is no art of his hands nor a
      * shot that stone could undo; what holds him whole does, a Negación or a Caja ({@link #isImmobile}).
@@ -209,21 +236,22 @@ public class Baraggan extends NamedEspada {
     /** Whether any height of this creature is in his ring, which begins at his feet: one on a lower step of his dais is. */
     private boolean inRing(Entity each) {
         Vec3 off = each.position().subtract(position());
-        return each.level() == level() && off.horizontalDistance() <= RING && off.y < RING_HEIGHT
+        return each.level() == level() && off.horizontalDistance() <= ring() && off.y < RING_HEIGHT
                 && off.y + each.getBbHeight() > 0.0;
     }
 
     /** Whom he may fight of those in his ring: no Número, no villager, nobody in creative. */
     private List<LivingEntity> foesInRing() {
-        return level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(RING),
+        return level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(ring()),
                 each -> inRing(each) && canAttack(each) && CeroBeam.mayStrike(this, each));
     }
 
-    /** Two motes a tick of the 38 about its edge, a block apart, a hand over whatever floor is there. */
+    /** Two motes a tick of the 38 about its edge, or 44 released, a block apart, a hand over whatever floor is there. */
     private void edge(ServerLevel server) {
+        int side = isReleased() ? 22 : 19;
         for (int half = 0; half < 2; half++) {
-            Vec3 at = position().add(Vec3.directionFromRotation(0.0F, (tickCount * 7 % 19 + 19 * half) * 360.0F / 38.0F)
-                    .scale(RING));
+            Vec3 at = position().add(Vec3.directionFromRotation(0.0F, (tickCount * 7 % side + side * half) * 180.0F / side)
+                    .scale(ring()));
             BlockHitResult floor = SpiritClip.clip(server, new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -1.5, 0.0),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).block();
             SpiritSenses.particles(server, ResurreccionEvents.dust(PALE), at.x, 0.2
@@ -293,6 +321,43 @@ public class Baraggan extends NamedEspada {
                         SoulLogic.reiatsu(this)));
     }
 
+    /** Whatever he was at ends with his goals, a choke too, which none of them holds. */
+    @Override
+    protected void stopAll() {
+        endWindUp();
+        super.stopAll();
+    }
+
+    /** Held as he releases, he is drawn sealed yet, as dust climbs round him; it falls, and he is a king of bone. */
+    @Override
+    public void release(int untouchableTicks) {
+        byte form = form();
+        super.release(untouchableTicks);
+        if (form() != form && untouchableTicks > 0) {
+            climbed = 0;
+            setAct(CHANGES, getYRot());
+        }
+    }
+
+    /** His released share is the config's, {@code baraggan_released_health_share}, read as he releases. */
+    @Override
+    protected float healthShare(byte form) {
+        return form == SEALED ? super.healthShare(form)
+                : (float) BleachConfig.get(BleachConfig.BARAGGAN_RELEASED_HEALTH_SHARE);
+    }
+
+    /** His coat, until the hold of his release is over. */
+    @Override
+    public ArmorMaterial.Layer uniform() {
+        return act() == CHANGES ? look().uniform() : super.uniform();
+    }
+
+    /** Released, his taunt is another. */
+    @Override
+    protected void say(List<? extends Player> souls, String line) {
+        super.say(souls, isReleased() && line.equals("taunt") ? "taunt_released" : line);
+    }
+
     /**
      * Sealed, with a foe but none within his axe's reach for {@code baraggan_sonido_seconds}, he is 2.5 off the one he hunts
      * by one Sonído; it is the kind's, over open ground, so he comes on the side he was seen on. Kept from it, or with
@@ -316,7 +381,7 @@ public class Baraggan extends NamedEspada {
         }
     }
 
-    /** To every other call, no: he steps neither aside from a blow, nor up to his foe, nor away. */
+    /** To every other call, no: he steps neither aside from a blow, nor up to his foe, nor away, and released not at all. */
     @Override
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
         return false;
@@ -357,9 +422,9 @@ public class Baraggan extends NamedEspada {
 
     /**
      * Holds him while he has a foe, so that he never strolls: he walks to it, 2 blocks a second (a step goes by the square of
-     * its speed) whatever a release adds, though not whatever slows him, and stands facing it with any within his axe's
-     * reach, or while he bears it in his ring. At half pace a soul still outwalks him, by 0.16 a second: it is never held.
-     * One that carries his years might not, so to it he never walks.
+     * its speed) in either form, whatever a release adds, though not whatever slows him, and stands facing it with any within
+     * his axe's reach, or while he bears it in his ring. At half pace a soul still outwalks him, by 0.16 a second: it is
+     * never held. One that carries his years might not, so to it he never walks.
      */
     private final class WalkGoal extends Goal {
         WalkGoal() {
@@ -377,8 +442,10 @@ public class Baraggan extends NamedEspada {
             if (foe == null || alone == 0 || borne > 0 && borne < BEARS_TICKS || YearsEffect.of(foe) > 0) {
                 getNavigation().stop();
             } else if (tickCount % 10 < 2) {
-                getNavigation().moveTo(foe, 0.2152 / Math.max(getAttributeValue(Attributes.MOVEMENT_SPEED),
-                        getAttributeBaseValue(Attributes.MOVEMENT_SPEED)));
+                AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+                AttributeModifier haste = speed.getModifier(ArrancarLogic.SPEED_ID);
+                getNavigation().moveTo(foe, 0.2152 / Math.max(speed.getValue(),
+                        speed.getBaseValue() * (haste == null ? 1.0 : 1.0 + haste.amount())));
             }
             if (foe != null) {
                 getLookControl().setLookAt(foe, 10.0F, 30.0F);

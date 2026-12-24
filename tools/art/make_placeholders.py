@@ -231,6 +231,7 @@ BARAGGAN_HAIR, BARAGGAN_HAIR_SHADE = rgb(238, 236, 230), rgb(204, 202, 198)
 BARAGGAN_FUR, BARAGGAN_FUR_TIP = rgb(44, 38, 44), rgb(78, 68, 76)
 BARAGGAN_GOLD, BARAGGAN_GOLD_SHADE = rgb(226, 188, 88), rgb(166, 126, 50)
 ARROGANTE_HAFT, ARROGANTE_IRON = rgb(75, 59, 99), rgb(92, 90, 106)
+ARROGANTE_ROBE, ARROGANTE_BLADE = rgb(40, 30, 54), rgb(56, 48, 68)
 # Starrk: his skin, his lids and his faint beard; his grey-blue eyes, his hair and its strands; his blade's wrap and guard.
 STARRK_SKIN, STARRK_SHADE, STARRK_BEARD = rgb(222, 190, 162), rgb(198, 164, 138), rgb(174, 142, 118)
 STARRK_EYE, STARRK_HAIR, STARRK_HAIR_SHADE = rgb(84, 106, 128), rgb(58, 42, 36), rgb(82, 62, 52)
@@ -2579,7 +2580,7 @@ def baraggan_look():
     brows, his left eye open and his right shut under the line of an old scar; his moustache; the crown of bone, its band and
     a point; his hair, streaked back; the fur; the chain and the sun of gold, a band; a half of his coat's skirts; and the axe
     he holds out, its haft with a spike at its end and one of its two blades, which are each other's mirror."""
-    c = Canvas(96, 80)
+    c = Canvas(96, 112)
     for x in (2, 9):
         c.rect(x, 5, x + 5, 7, BARAGGAN_HAIR)
         c.rect(x, 9 - x // 4, x + 5, 10 - x // 4, BARAGGAN_SHADE)
@@ -2616,6 +2617,71 @@ def baraggan_look():
         paint_where(c, [face], ARROGANTE_IRON, lambda x, y: abs(2 * y - 37) <= 9 + out(x) * 6 // 5)
         paint_where(c, [face], EDGE, lambda x, y: out(x) == 5)
     c.rect(79, 11, 80, 27, EDGE)
+    return c
+
+
+def baraggan_released():
+    """Baraggan's skin released: bone, whole and plain, from his crown to the hands that his sleeves leave bare."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: BONE, HOLLOW_BLACK: BONE, VOID: BONE})()
+    for u, v in ((40, 16), (32, 48)):
+        paint_where(c, [(u, v + 14, u + 16, v + 16)], BONE_SHADE, lambda x, y: x % 2 == 1)    # between his fingers
+        c.rect(u + 8, v, u + 12, v + 4, BONE_SHADE)
+    return c
+
+
+def baraggan_uniform_layer_1_released():
+    """Baraggan's robe about his chest and arms, shut down a seam of purple, its sleeves to his knuckles; none on his legs."""
+    c = Canvas(64, 32)
+    c.rect(20, 16, 36, 20, ARROGANTE_ROBE)
+    c.rect(16, 20, 40, 32, ARROGANTE_ROBE)
+    c.rect(44, 16, 48, 20, ARROGANTE_ROBE)
+    c.rect(40, 20, 56, 30, ARROGANTE_ROBE)
+    paint_where(c, [(16, 20, 40, 32), (40, 20, 56, 30)], ROBE, lambda x, y: x % 4 == 1)
+    c.rect(23, 20, 25, 32, ARROGANTE_HAFT)
+    c.rect(40, 29, 56, 30, ARROGANTE_HAFT)
+    return c
+
+
+def baraggan_released_look():
+    """The parts of Arrogante's look, on BaragganModel's boxes, his hair, belt and skirts clear: a skull's face, pale and
+    shut, a still point in each eye; the crown and the bands of gold; the fur; Gran Caída, its haft and one of two like
+    blades; the robe to the floor, black over dark purple; the necklace and the chain."""
+    c = Canvas(96, 112)
+    c.rect(0, 0, 16, 16, BONE)
+    c.rect(1, 5, 15, 6, BONE_SHADE)
+    for x, brow, eye, cheek in ((2, 5, 4, 1), (10, 10, 11, 13)):
+        c.rect(x, 6, x + 4, 10, VOID)
+        c.put(brow, 6, BONE_SHADE)
+        c.put(eye, 8, BONE_SHADE)
+        c.rect(cheek, 11, cheek + 2, 14, BONE_SHADE)
+    paint_where(c, [(6, 10, 10, 12)], VOID, lambda x, y: y == 11 or x in (7, 8))
+    c.rect(0, 13, 1, 16, BONE_SHADE)
+    c.rect(15, 13, 16, 16, BONE_SHADE)
+    paint_where(c, [(4, 13, 12, 16)], BONE_SHADE, lambda x, y: y == 14 or x % 2 == 0)
+    for u, v, w, h, d in ((0, 16, 20, 4, 12), (44, 6, 3, 3, 1), (52, 6, 1, 6, 1), (28, 62, 7, 2, 7)):
+        box(c, u, v, w, h, d, BARAGGAN_GOLD)
+    c.rect(0, 31, 64, 32, BARAGGAN_GOLD_SHADE)
+    c.rect(28, 70, 56, 71, BARAGGAN_GOLD_SHADE)
+    for u, w, h, d in ((0, 11, 5, 3), (28, 4, 3, 6), (48, 3, 6, 1)):
+        box(c, u, 45, w, h, d, BARAGGAN_FUR)
+        paint_where(c, faces(u, 45, w, h, d), BARAGGAN_FUR_TIP, lambda x, y: (x * 2 + y * 3) % 5 == 0)
+    box(c, 64, 0, 2, 56, 2, ROBE)
+    for y, ends, colour in ((2, 4, BARAGGAN_GOLD), (40, 42, BARAGGAN_GOLD), (50, 58, ARROGANTE_IRON)):
+        c.rect(64, y, 72, ends, colour)
+    # A blade grows from the haft and narrows, swept on, to its point, which is this far out in the front face and the back.
+    for face, out in (((73, 1, 81, 18), lambda x: x - 73), ((82, 1, 90, 18), lambda x: 89 - x)):
+        paint_where(c, [face], ARROGANTE_BLADE, lambda x, y: 2 + out(x) ** 2 // 4 <= y - 1 <= 10 + out(x) * 6 // 7)
+        paint_where(c, [face], EDGE, lambda x, y: y - 1 == 10 + out(x) * 6 // 7)
+    for u, w, h, d in ((0, 12, 9, 8), (40, 14, 9, 10)):
+        box(c, u, 80, w, h, d, ARROGANTE_ROBE)
+        paint_where(c, faces(u, 80, w, h, d)[2:], ROBE, lambda x, y: x % 4 < 2)
+        c.rect(u + d + w // 2 - 1, 80 + d, u + d + w // 2 + 1, 80 + d + h, ARROGANTE_HAFT)
+    c.rect(40, 97, 88, 98, ARROGANTE_HAFT)
+    for x, y in ((0, 0), (0, 1), (1, 2), (1, 3), (2, 4), (5, 0), (5, 1), (4, 2), (4, 3), (3, 4)):
+        c.put(x, 100 + y, BARAGGAN_GOLD)
+    c.rect(2, 105, 4, 107, BARAGGAN_GOLD_SHADE)
+    box(c, 12, 100, 1, 9, 1, BARAGGAN_GOLD)
+    paint_where(c, [(12, 101, 16, 110)], BARAGGAN_GOLD_SHADE, lambda x, y: y % 3 == 0)
     return c
 
 
@@ -3939,7 +4005,9 @@ TEXTURES = {
         arrancar_uniform_layer_2, {ARRANCAR_WHITE: TIBURON_SUIT, ARRANCAR_FOLD: TIBURON_SUIT_SHADE,
                                    ARRANCAR_BLACK: BONE}, "harribel_suit"),
     "models/armor/baraggan_uniform_layer_1.png": baraggan_uniform_layer_1,
+    "models/armor/baraggan_uniform_layer_1_released.png": baraggan_uniform_layer_1_released,
     "models/armor/baraggan_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/baraggan_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
     "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
@@ -4003,6 +4071,8 @@ TEXTURES = {
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/baraggan.png": baraggan,
     "entity/baraggan_look.png": baraggan_look,
+    "entity/baraggan_released.png": baraggan_released,
+    "entity/baraggan_released_look.png": baraggan_released_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
     "entity/duty_shinigami.png": duty_shinigami,

@@ -1,10 +1,12 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -13,6 +15,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 
@@ -21,21 +24,31 @@ import net.minecraft.world.entity.EquipmentSlot;
  * fur on his shoulders, a sun on a chain at his belt, a gold band on each arm and his long coat's skirts. Built in head,
  * body, arm and leg space as {@link GrimmjowModel}'s parts are, no face of theirs in the plane of one it lies over, on him or
  * on his uniform's shells, so none flickers. He is drawn broader than an NPC ({@link #dress}).
+ *
+ * <p>Released, he is a king of bone: his skin and this look have a texture of their own, on which his face is a skull's,
+ * his crown is gold and his hair, his belt and his coat's skirts are clear, and the bands are at his wrists. A robe hangs
+ * from his waist to the floor, over which he glides, no leg of his drawn; and he has a necklace, and a chain from his right
+ * wrist. Until the hold of his release is over he is drawn as he was ({@link #crowned}).
  */
 final class BaragganModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", CROWN = "crown", HAIR = "hair", FUR = "fur", BELT = "belt", BAND = "band",
-            SKIRT = "skirt", AXE = "axe";
+            SKIRT = "skirt", AXE = "axe", ROBE = "robe", NECKLACE = "necklace", CHAIN = "chain", GRAN_CAIDA = "gran_caida";
+    private static final ResourceLocation BONES = BleachMod.id("textures/entity/baraggan_released.png"),
+            BONES_LOOK = BleachMod.id("textures/entity/baraggan_released_look.png");
     /** The size his face and his crown are drawn at: a pixel of their texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** How thick his body and his limbs are beside an NPC's, no taller. */
     private static final float BROAD = 1.1F;
+    /** How far up he glides released, in blocks; where the floor then is, and his robe begins, in his body's space. */
+    private static final float LIFT = 0.1F, GROUND = 24.0F + LIFT * 16.0F, WAIST = 8.4F;
     /** The crown's five points, fine: where each stands on its band, how long it is and how far it turns about his head. */
     private static final float[][] POINTS = {{-9.6F, -4.4F, 3.0F, 1.1F}, {-5.6F, -9.6F, 4.0F, 0.2F},
             {0.0F, -10.0F, 6.0F, 0.0F}, {5.6F, -9.6F, 4.0F, -0.2F}, {9.6F, -4.4F, 3.0F, -1.1F}};
     /** His hair's locks at his nape: where each grows from, then how far it leans back and to his right. */
     private static final float[][] LOCKS = {{-2.9F, -4.2F, 4.9F, 0.5F, 0.25F}, {0.0F, -4.8F, 5.1F, 0.6F, 0.0F},
             {2.9F, -4.2F, 4.9F, 0.5F, -0.25F}};
-    private final ModelPart axe;
+    private final ModelPart axe, granCaida, robe, chain;
+    private final List<ModelPart> bands, kings;
 
     BaragganModel(ModelPart root) {
         super(root);
@@ -43,7 +56,12 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
             fine.xScale = fine.yScale = fine.zScale = FINE_SCALE;
         }
         axe = body.getChild(AXE);
-        axe.xScale = axe.yScale = 1.0F / BROAD;
+        granCaida = body.getChild(GRAN_CAIDA);
+        axe.xScale = axe.yScale = granCaida.xScale = granCaida.yScale = 1.0F / BROAD;
+        robe = body.getChild(ROBE);
+        chain = rightArm.getChild(CHAIN);
+        bands = List.of(rightArm.getChild(BAND), leftArm.getChild(BAND));
+        kings = List.of(robe, body.getChild(NECKLACE), chain);
     }
 
     /**
@@ -52,7 +70,8 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
      * neck, on each shoulder and down each side of his chest. Each half of his coat's skirts hangs from its own leg, open
      * before on his hakama, so that he strides through no cloth.
      * The axe, which held in a hand would point up, is turned straight out of his chest, 1.1 blocks up, to 3.9 from his
-     * middle; its blades, half rolled, fill half a block over and under it.
+     * middle; its blades, half rolled, fill half a block over and under it. Gran Caída is held as high over the floor, and as
+     * long: a point between two narrow blades, each swept on to a point of its own, rolled further to fill as much.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -100,15 +119,51 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
                         .texOffs(72, 10).addBox(5.0F, 46.4F, -0.5F, 6.0F, 16.0F, 1.0F)
                         .mirror().addBox(-11.0F, 46.4F, -0.5F, 6.0F, 16.0F, 1.0F),
                         PartPose.rotation(0.0F, Mth.HALF_PI / 2.0F, 0.0F));
-        return LayerDefinition.create(mesh, 96, 80);
+        body.addOrReplaceChild(GRAN_CAIDA, CubeListBuilder.create()
+                .texOffs(64, 0).addBox(-1.0F, 5.0F, -1.0F, 2.0F, 56.0F, 2.0F),
+                PartPose.offsetAndRotation(0.0F, GROUND - 17.6F, 0.0F, -Mth.HALF_PI, 0.0F, 0.0F))
+                .addOrReplaceChild("blades", CubeListBuilder.create()
+                        .texOffs(72, 0).addBox(1.0F, 45.4F, -0.5F, 8.0F, 17.0F, 1.0F)
+                        .mirror().addBox(-9.0F, 45.4F, -0.5F, 8.0F, 17.0F, 1.0F),
+                        PartPose.rotation(0.0F, Mth.PI / 3.0F, 0.0F));
+        body.addOrReplaceChild(ROBE, CubeListBuilder.create()
+                .texOffs(0, 80).addBox(-6.0F, 0.0F, -4.0F, 12.0F, 9.0F, 8.0F)
+                .texOffs(40, 80).addBox(-7.0F, 9.0F, -5.0F, 14.0F, 8.0F, 10.0F),
+                PartPose.offset(0.0F, WAIST, 0.0F));
+        body.addOrReplaceChild(NECKLACE, CubeListBuilder.create().texOffs(0, 100)
+                .addBox(-3.0F, 0.4F, -4.1F, 6.0F, 7.0F, 0.0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild(CHAIN, CubeListBuilder.create().texOffs(12, 100)
+                .addBox(-0.5F, 0.0F, -0.5F, 1.0F, 9.0F, 1.0F), PartPose.offset(-4.4F, 8.0F, 0.0F));
+        return LayerDefinition.create(mesh, 96, 112);
     }
 
-    /** Broad, in all he wears: every layer takes its parts' scale from these, and no other type shares them. */
+    /** Broad: every layer takes its parts' scale from these, and no other type shares them. Under his robe no leg shows. */
     @Override
     protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = BROAD;
         }
+        his.rightLeg.visible = his.leftLeg.visible = his.rightPants.visible = his.leftPants.visible = !crowned(npc);
+    }
+
+    /** Whether he is drawn released: once the hold of his release is over, for in it he is seen as he was. */
+    private static boolean crowned(NamedEspada npc) {
+        return npc.isReleased() && !does(npc, Baraggan.CHANGES);
+    }
+
+    @Override
+    protected ResourceLocation skin(NamedEspada npc, ResourceLocation own) {
+        return crowned(npc) ? BONES : own;
+    }
+
+    @Override
+    protected ResourceLocation texture(NamedEspada npc) {
+        return crowned(npc) ? BONES_LOOK : super.texture(npc);
+    }
+
+    @Override
+    protected float lift(NamedEspada npc) {
+        return crowned(npc) ? LIFT : 0.0F;
     }
 
     private static boolean does(NamedEspada npc, byte act) {
@@ -124,8 +179,8 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
     @Override
     protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
         if (out(npc)) {
-            his.rightArm.setRotation(-1.2F, -0.45F, 0.0F);
-            his.leftArm.setRotation(-1.2F, 0.45F, 0.0F);
+            his.rightArm.setRotation(crowned(npc) ? -1.05F : -1.2F, -0.45F, 0.0F);
+            his.leftArm.setRotation(his.rightArm.xRot, 0.45F, 0.0F);
         } else if (does(npc, Baraggan.TOUCHES)) {
             his.leftArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
         } else if (does(npc, Baraggan.CHOKES)) {
@@ -139,21 +194,31 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
         }
     }
 
+    /** Released, his hand is empty but for the turn: Gran Caída is seen then alone. */
     @Override
     protected boolean holds(NamedEspada npc) {
-        return super.holds(npc) && !out(npc) && !does(npc, Baraggan.CHOKES);
+        return !crowned(npc) && !out(npc) && !does(npc, Baraggan.CHOKES);
     }
 
-    /** Anything worn on his head (a helmet or a skull given by command) hides all he has on it, as with Grimmjow's jaw. */
+    /**
+     * Anything worn on his head (a helmet or a skull given by command) hides all he has on it, as with Grimmjow's jaw. Bowed
+     * as he chokes, his robe still hangs straight from his waist, to the same floor, as the chain does from his wrist.
+     */
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
-        axe.visible = out(npc);
+        axe.visible = out(npc) && !crowned(npc);
+        granCaida.visible = out(npc) && crowned(npc);
+        kings.forEach(part -> part.visible = crowned(npc));
+        bands.forEach(band -> band.y = crowned(npc) ? 3.2F : 0.0F);
+        robe.xRot = -body.xRot;
+        robe.yScale = (GROUND - body.y - WAIST * Mth.cos(body.xRot)) / (GROUND - WAIST);
+        chain.xRot = -rightArm.xRot;
     }
 
-    /** His axe, held out. */
+    /** His axe, held out; and released his robe, his necklace, his chain and, held out, Gran Caída. */
     @Override
     protected int shown() {
-        return axe.visible ? 1 : 0;
+        return (int) Stream.concat(kings.stream(), Stream.of(axe, granCaida)).filter(part -> part.visible).count();
     }
 }

@@ -13,9 +13,11 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
+import io.github.masteryoga1.bleach.soul.YearsEffect;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -24,8 +26,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,7 +46,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for how Baraggan fights sealed: his axe, once round as a clock's hand, his walk, his one Sonído, and his ring. */
+/** Tests for how Baraggan fights: his axe, once round as a clock's hand, his walk, his one Sonído, his ring; and released. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class BaragganArtsTests extends NamedEspadaSupport {
@@ -51,7 +56,7 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
     /**
      * Tells his axe at this foe, south of him, and lets it go round, the foe then this far off and, as it is loosed, so many
      * degrees on from where it begins, and so many more a tick. Asserts what he does and faces on every tick, and that the
-     * foe was struck on this one alone, or on none for 0.
+     * foe was struck on this one alone, or on none for 0. Sealed 16 ticks, then 72; released 14, then 45.
      */
     private static void round(GameTestHelper helper, Baraggan his, LivingEntity foe, double off, double on, double runs,
                               int struck, String when) {
@@ -60,13 +65,14 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
         foe.setHealth(foe.getMaxHealth());
         foe.setDeltaMovement(Vec3.ZERO);
         hand.start();
-        for (int tick = 1; tick < 92; tick++) {
-            float at = (float) (180.0 + on + runs * (tick - 16));
+        int tells = his.isReleased() ? 14 : 16, turns = his.isReleased() ? 45 : 72;
+        for (int tick = 1; tick < tells + turns + 4; tick++) {
+            float at = (float) (180.0 + on + runs * (tick - tells));
             foe.moveTo(his.position().add(Vec3.directionFromRotation(0.0F, at).scale(off)));
             foe.invulnerableTime = 0;
-            float had = foe.getHealth(), yaw = 180.0F + 5.0F * Mth.clamp(tick - 16, 0, 72);
+            float had = foe.getHealth(), yaw = 180.0F + 360.0F / turns * Mth.clamp(tick - tells, 0, turns);
             hand.tick();
-            byte act = tick < 16 ? Baraggan.BACK : tick < 89 ? Baraggan.TURNS : Baraggan.STANDS;
+            byte act = tick < tells ? Baraggan.BACK : tick <= tells + turns ? Baraggan.TURNS : Baraggan.STANDS;
             helper.assertTrue(foe.getHealth() < had == (tick == struck) && his.act() == act
                     && Math.abs(Mth.wrapDegrees(his.getYRot() - yaw)) < 0.1F, "tick " + tick + ", one who " + when + " has "
                     + foe.getHealth() + ", he does " + his.act() + " and faces " + his.getYRot());
@@ -277,5 +283,124 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
         helper.assertTrue(strike(his, CeroBeam.sourceOf(helper.getLevel(), soul, null, new CeroBeam.Kind(
                 DamageTypes.GENERIC_KILL, true, 1)), 60.0F) && his.getHealth() < his.getMaxHealth(), "a command is dust too");
         helper.succeed();
+    }
+
+    /**
+     * Test B9. Over half his health he is sealed. The blow that would take him past it, as he chokes, releases him: whole at
+     * 360, his bar purple and renamed, no larger, his call heard once, the choke over, the years its soul carries still its
+     * own. Held, he is seen in his coat yet, no blow takes anything and no ring lies about him; then he is in his robe, his
+     * ring on one 6.5 off, whose blow lands, but one from 7.5 is dust; his taunt is another, and he falls at 36. The config's
+     * share is his, read as he releases. Kills: another share, or a key unread; a white bar; a choke or a ring that outlasts
+     * it, or one shut for good or no wider; years given back by it; his robe at once, or never; the sealed taunt again.
+     */
+    @GameTest(template = "field", batch = "baraggan_released", timeoutTicks = 100)
+    public static void arroganteIsAWholeOtherForm(GameTestHelper helper) {
+        Baraggan his = espada(helper, ModEntities.BARAGGAN.get(), 4, 2, 4);
+        Baraggan other = espada(helper, ModEntities.BARAGGAN.get(), 12, 2, 12);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, other));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 4.5, 6.5);
+        striker.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 2_800.0F));
+        float whole = his.getMaxHealth();
+        his.setHealth(whole * 0.7F);
+        helper.assertTrue(strike(his, striker, 60.0F) && his.getHealth() < whole * 0.7F && !his.isReleased()
+                && Math.abs(his.floor() - whole * 0.5F) < 1.0E-3, "over half his health he is in form " + his.form()
+                + " at " + his.getHealth() + ", his floor " + his.floor());
+        YearsEffect.give(striker, 4, his);
+        his.setAct(Baraggan.CHOKES, 0.0F);
+        boolean struck = strike(his, striker, FELLING);
+        helper.assertTrue(struck && his.form() == NamedEspada.RELEASED && Math.abs(his.getMaxHealth() - 360.0F) < 1.0E-3
+                        && his.getHealth() == his.getMaxHealth() && his.act() == Baraggan.CHANGES
+                        && shows(his, "bossbar.bleach.baraggan.released", BossEvent.BossBarColor.PURPLE)
+                        && his.getBbWidth() == 0.6F && his.getBbHeight() == 1.8F && YearsEffect.of(striker) == 4
+                        && GrimmjowReleaseTests.called(striker, "arrancar_blade.bleach.arrogante") == 1,
+                "struck past half he is in form " + his.form() + " at " + his.getHealth() + " of " + his.getMaxHealth()
+                        + ", doing " + his.act() + ", the soul's years " + YearsEffect.of(striker) + ", or not called once");
+        helper.assertTrue(his.isImmobile() && !strike(his, striker, 60.0F) && his.getHealth() == his.getMaxHealth(),
+                "held by his release he may act, or a blow took him to " + his.getHealth());
+        // By teleportTo, for its joining is still to be answered and would set it back.
+        striker.teleportTo(his.getX(), his.getY(), his.getZ() + 6.5);
+        other.setAct(Baraggan.CHOKES, 0.0F);
+        KidoTests.withConfig(BleachConfig.BARAGGAN_RELEASED_HEALTH_SHARE, 0.5, () -> other.release(0));
+        helper.assertTrue(Math.abs(other.getMaxHealth() - whole * 0.5F) < 1.0E-3 && other.act() == Baraggan.STANDS,
+                "released unheld as he choked he has " + other.getMaxHealth() + " and does " + other.act());
+        helper.startSequence().thenExecuteAfter(36, () -> helper.assertTrue(his.act() == Baraggan.CHANGES
+                && his.uniform().texture(false).getPath().endsWith("_layer_1.png") && !striker.hasEffect(ModEffects.HUSH),
+                "36 ticks held he does " + his.act() + " in " + his.uniform().texture(false) + ", or his ring is open"))
+                .thenExecuteAfter(12, () -> {
+                    helper.assertTrue(his.act() == Baraggan.STANDS && striker.hasEffect(ModEffects.HUSH)
+                            && his.uniform().texture(false).getPath().endsWith("_1_released.png"), "48 ticks on he does "
+                            + his.act() + " in " + his.uniform().texture(false) + ", or his ring has not one 6.5 off");
+                    striker.removeEffect(ModEffects.YEARS);
+                    his.setHealth(his.getMaxHealth() * 0.7F);
+                    boolean near = strike(his, striker, 60.0F);
+                    striker.moveTo(his.position().add(0.0, 0.0, 7.5));
+                    helper.assertTrue(near && !strike(his, striker, 60.0F) && said(TestPlayers.chat(striker),
+                            his.line("taunt_released")) == 1 && said(TestPlayers.chat(striker), his.line("taunt")) == 1,
+                            "from 6.5 his blow landed: " + near + ", from 7.5 it did, or his taunt was not another");
+                    striker.moveTo(his.position().add(0.0, 0.0, 2.0));
+                    helper.assertTrue(Math.abs(his.floor() - 36.0F) < 1.0E-3 && fell(his, striker.damageSources()
+                            .playerAttack(striker)) && his.isBeaten(), "at " + his.floor() + " he did not fall");
+                }).thenSucceed();
+    }
+
+    /**
+     * Test B10. One 6.5 off is free of his ring sealed and in it released. Told 14 ticks, his axe is then round in 45, and
+     * strikes once whoever stands anywhere, runs against it or runs before it; a soul that walks from beside him as it is
+     * told, or with five years from 1.5 off, is past it before it comes. He walks 4 blocks in 40 ticks as he did sealed, to
+     * one 13 off, bears it 4 seconds as it comes within 7, then walks to within 4 of it, slower under Slowness I, and in 240
+     * ticks never once goes faster. In a batch of its own, as he hunts. Kills: a form that keeps a sealed number; a hand that
+     * leaps a runner at its quicker pace; one that a slowed soul cannot leave; a walk that his release hastens, or lets no
+     * Slowness slow; his Sonído left in.
+     */
+    @GameTest(template = "field", batch = "baraggan_arrogante", timeoutTicks = 340)
+    public static void hisRingIsWiderAndHisHandQuicker(GameTestHelper helper) {
+        Baraggan his = espadaWithGoals(helper, ModEntities.BARAGGAN.get(), 8, 2, 4);
+        LivingEntity foe = MenosTests.husk(helper, 8, 11);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe));
+        foe.moveTo(his.position().add(0.0, 0.0, 6.5));
+        Vec3[] was = new Vec3[2];
+        double[] most = new double[1];
+        helper.onEachTick(() -> {
+            his.setLastHurtByMob(foe);
+            his.setTarget(foe);
+            most[0] = was[1] == null ? 0.0 : Math.max(most[0], his.position().distanceTo(was[1]));
+            was[1] = was[1] == null ? null : his.position();
+        });
+        helper.startSequence().thenExecuteAfter(10, () -> {
+            helper.assertFalse(foe.hasEffect(ModEffects.HUSH), "sealed, his ring is on one 6.5 off");
+            his.release(0);
+        }).thenExecuteAfter(8, () -> {
+            helper.assertTrue(foe.hasEffect(ModEffects.HUSH), "released, his ring is not on one 6.5 off");
+            round(helper, his, foe, 3.0, 180.0, 0.0, 36, "stands before him");
+            round(helper, his, foe, 4.2, 90.0, 0.0, 25, "stands to the east, at its edge");
+            round(helper, his, foe, 3.0, 0.0, 0.0, 14, "stands where it begins");
+            round(helper, his, foe, 3.0, 350.0, 0.0, 57, "stands where it ends");
+            round(helper, his, foe, 3.0, 189.0, -10.0, 24, "runs against it");
+            round(helper, his, foe, 3.0, 30.0, 4.0, 20, "runs before it");
+            round(helper, his, foe, 4.5, 180.0, 0.0, 0, "is out of its reach");
+            Player soul = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER, his.position(),
+                    new ArrayList<>());
+            double step = 2.158 * BleachConfig.get(BleachConfig.BARAGGAN_RING_PACE);
+            double free = 3.3 / (step * soul.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            YearsEffect.give(soul, 5, his);
+            double aged = 2.8 / (step * soul.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            helper.assertTrue(free < 36.0 && aged < 36.0 && aged > free, "it is past his axe after " + free
+                    + " ticks, or with his years " + aged);
+            his.moveTo(his.position().add(0.0, 0.0, -3.0));
+            foe.moveTo(his.position().add(0.0, 0.0, 13.0));
+            foe.setHealth(foe.getMaxHealth());
+            was[1] = his.position();
+            his.setNoAi(false);
+        }).thenExecuteAfter(20, () -> was[0] = his.position()).thenExecuteAfter(40, () -> {
+            double walked = his.position().distanceTo(was[0]);
+            helper.assertTrue(walked > 3.6 && walked < 4.4, "in 40 ticks he walked " + walked);
+        }).thenExecuteAfter(70, () -> {
+            helper.assertTrue(his.distanceTo(foe) > 6.2F && his.distanceTo(foe) <= 7.0F && most[0] > 0.09 && most[0] < 0.5,
+                    "130 ticks in he is " + his.distanceTo(foe) + " off, and went " + most[0] + " in one tick");
+            most[0] = 0.0;
+            his.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200));
+        }).thenExecuteAfter(110, () -> helper.assertTrue(his.distanceTo(foe) > 3.2F && his.distanceTo(foe) <= 4.0F
+                && most[0] > 0.05 && most[0] < 0.09, "240 ticks in he is " + his.distanceTo(foe) + " off, and slowed went "
+                + most[0] + " in one tick")).thenSucceed();
     }
 }

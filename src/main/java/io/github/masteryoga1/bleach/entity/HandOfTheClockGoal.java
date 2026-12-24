@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Baraggan's axe, the hand of a clock: at a bell he turns his back on his foe, the axe held straight out in both hands, then
  * turns once round where he stands ({@link Baraggan#handAt}), so that it comes to who stood before him halfway. It follows
- * nobody, and goes its round whoever is left. Public for the tests.
+ * nobody, and goes its round whoever is left. Released, it is told 2 ticks less and goes round quicker. Public for the tests.
  */
 public final class HandOfTheClockGoal extends WindUpGoal {
     /** How near one he fights must be as he begins, and how far the line strikes: the axe is drawn to 3.9 from him. */
@@ -28,7 +28,8 @@ public final class HandOfTheClockGoal extends WindUpGoal {
     private final Set<LivingEntity> met = new HashSet<>();
 
     HandOfTheClockGoal(Baraggan his) {
-        super(his, BleachConfig.BARAGGAN_AXE_SECONDS, BleachConfig.BARAGGAN_AXE_WIND_UP_TICKS);
+        super(his, BleachConfig.BARAGGAN_AXE_SECONDS, () -> Math.max(1,
+                BleachConfig.get(BleachConfig.BARAGGAN_AXE_WIND_UP_TICKS) - (his.isReleased() ? 2 : 0)));
         this.his = his;
     }
 
@@ -62,7 +63,7 @@ public final class HandOfTheClockGoal extends WindUpGoal {
 
     @Override
     protected boolean goesOn(int ticks) {
-        return ticks < Baraggan.TURN_TICKS;
+        return ticks < his.turnTicks();
     }
 
     @Override
@@ -84,7 +85,7 @@ public final class HandOfTheClockGoal extends WindUpGoal {
             Vec3 off = each.position().subtract(his.position());
             float aside = Mth.wrapDegrees((float) (Mth.atan2(off.z, off.x) * Mth.RAD_TO_DEG) - 90.0F - hand);
             double wide = Mth.atan2(each.getBbWidth() * 0.5, off.horizontalDistance()) * Mth.RAD_TO_DEG;
-            if (Math.abs(aside) <= wide + 180.0 / Baraggan.TURN_TICKS && off.y <= HIGH
+            if (Math.abs(aside) <= wide + 180.0 / his.turnTicks() && off.y <= HIGH
                     && off.y + each.getBbHeight() >= LOW && met.add(each)
                     && each.hurt(CeroBeam.sourceOf(server, his, AaronieroArts.standIn(server, chest), BLOW),
                     (float) BleachConfig.get(BleachConfig.BARAGGAN_AXE_DAMAGE))) {

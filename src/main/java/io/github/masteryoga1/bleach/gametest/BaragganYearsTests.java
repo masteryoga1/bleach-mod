@@ -157,7 +157,11 @@ public final class BaragganYearsTests extends NamedEspadaSupport {
             helper.assertTrue(Math.abs(all - plain) < 0.05F && YearsEffect.of(each) == 4, "choking he lost " + all);
         }
         for (Baraggan felled : List.of(struck, undone)) {
+            felled.release(0); // His fall is his last form's, whose Hierro takes more off a blow.
             equal.moveTo(felled.position().add(0.0, 0.0, 2.0));
+            equal.removeEffect(ModEffects.YEARS);
+            plain = loses(felled, equal);
+            YearsEffect.give(equal, 4, felled);
             felled.setHealth(felled.floor() + (felled == struck ? 1.0F : plain + 10.0F));
             helper.assertTrue(strike(felled, equal, 60.0F) && felled.isBeaten() && YearsEffect.of(equal) == (felled == struck
                     ? 4 : 0), "felled by " + felled.getLastDamageSource() + ", it carries " + YearsEffect.of(equal));
