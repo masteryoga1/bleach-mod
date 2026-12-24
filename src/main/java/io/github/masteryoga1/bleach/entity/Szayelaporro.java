@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -43,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>At half his health he puts out his own engine, to have his power back, and releases Fornicarás ({@link #release}): a
  * pale robe, a skirt of strands where his legs were and four bare wings, which wrap him while his release holds him. His
  * two servants go, and nothing sets the engine or either of them again for that body of his ({@link #furnish}).
+ * And once, at the blow that would be his fall, he goes into a copy of his, and comes back through it ({@link #evades}).
  */
 public class Szayelaporro extends NamedEspada {
     /** His width, height and eyes released, in blocks at his size of 1. */
@@ -55,8 +57,10 @@ public class Szayelaporro extends NamedEspada {
     private static final int OPENING = 10;
     /** What a client sees him wind up to ({@link #winds}): nothing, or his Teatro de Títere. */
     public static final byte NOTHING = 0, TITERE = 1;
-    static final EntityDataAccessor<Byte> DATA_WINDS =
+    private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Szayelaporro.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DATA_BODILESS =
+            SynchedEntityData.defineId(Szayelaporro.class, EntityDataSerializers.BOOLEAN);
     /** The cut of his uniform, and his robe, with nothing on the legs he then has not. Declared before his row. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform")),
             ROBE = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform"), "_released", false);
@@ -85,6 +89,12 @@ public class Szayelaporro extends NamedEspada {
     private EspadaServant light;
     /** Whether his black rain gathers now. Server side only. */
     boolean raining;
+    /** The copy he is in, bodiless, and the game time he steps out of it. Server side only. */
+    @Nullable
+    private SoulCopy within;
+    private long outAt;
+    /** Whether he has called Gabriel: once for each body of his. */
+    private boolean called;
     /** The age at which his wings begin to open, on a client: from the first for one who was not there to see him release. */
     private int opensAt = -OPENING;
     /** The same for the one he draws back alone, from when it was drawn or let close. */
@@ -111,6 +121,7 @@ public class Szayelaporro extends NamedEspada {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_WINDS, NOTHING);
+        builder.define(DATA_BODILESS, false);
     }
 
     /** His first wing draws back from now, or closes and opens again. */
@@ -185,6 +196,11 @@ public class Szayelaporro extends NamedEspada {
         return entityData.get(DATA_WINDS);
     }
 
+    /** Server side; public for the smoke test. */
+    public void setWinds(byte art) {
+        entityData.set(DATA_WINDS, art);
+    }
+
     /** While his wing is drawn back or, as the server alone knows, a light comes to him or his rain gathers; never held. */
     @Override
     public boolean windingUp() {
@@ -205,6 +221,89 @@ public class Szayelaporro extends NamedEspada {
         if (light != null) {
             light.letGo();
         }
+    }
+
+    /**
+     * Gabriel. The nearest of his copies that stands, if one does, glows and stands still, and he is in it: all he was about
+     * stops, nothing of him is seen but his bar, and nothing finds him but a Pesquisa, there. A doll that hangs hangs on, and
+     * his other copies fight on. Its end within {@code szayelaporro_gabriel_ticks} is his fall ({@link #tick}).
+     */
+    @Override
+    protected boolean evades(ServerLevel server) {
+        SoulCopy nearest = called || !BleachConfig.get(BleachConfig.SZAYELAPORRO_GABRIEL) ? null
+                : SoulCopy.standing(this).stream().min(Comparator.comparingDouble(copy -> copy.distanceToSqr(this)))
+                        .orElse(null);
+        if (nearest == null) {
+            return false;
+        }
+        called = true;
+        stopAll();
+        within = nearest;
+        outAt = server.getGameTime() + BleachConfig.get(BleachConfig.SZAYELAPORRO_GABRIEL_TICKS);
+        entityData.set(DATA_BODILESS, true);
+        nearest.glow();
+        for (int i = 0; i <= 12; i++) {
+            Vec3 at = getBoundingBox().getCenter().lerp(nearest.getBoundingBox().getCenter(), i / 12.0);
+            SpiritSenses.particles(server, ResurreccionEvents.dust(ROW.look().bladeColour()), at.x, at.y, at.z, 10, 0.3, 0.5,
+                    0.3, 0.0);
+        }
+        playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, 0.7F);
+        say(hearers(server), "gabriel");
+        return true;
+    }
+
+    /**
+     * While he is in a copy he stands where it does. Its end, by a soul's blow or by none, is his fall as a blow on him would
+     * be, whoever cut it down credited too; if it stands until his time is up, he steps out in its place and it is gone. Not
+     * in his AI's step, which does not run while he is still.
+     */
+    @Override
+    public void tick() {
+        SoulCopy copy = within;
+        if (copy != null && isAlive() && level() instanceof ServerLevel server) {
+            boolean stands = copy.isAlive();
+            if (stands) {
+                setPos(copy.position());
+                // Moving on from the blow that sent him there, he would shove it along from inside.
+                setDeltaMovement(Vec3.ZERO);
+            }
+            if (!stands || server.getGameTime() >= outAt) {
+                within = null;
+                entityData.set(DATA_BODILESS, false);
+                if (stands) {
+                    setHealth(getMaxHealth() * (float) BleachConfig.get(BleachConfig.SZAYELAPORRO_GABRIEL_HEALTH));
+                    copy.vanish();
+                    playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.7F);
+                } else {
+                    // To the last bit, so that whoever cut it down took nothing of him, and wins no seat by it.
+                    setHealth(floor());
+                    DamageSource cut = copy.isDeadOrDying() ? copy.getLastDamageSource() : null;
+                    atFloor(cut == null ? damageSources().generic() : cut);
+                }
+            }
+        }
+        super.tick();
+    }
+
+    @Override
+    public boolean bodiless() {
+        return entityData.get(DATA_BODILESS);
+    }
+
+    /** Bodiless, no hand, look, art or push finds him, and no foe has him as its target. */
+    @Override
+    public boolean isPickable() {
+        return !bodiless() && super.isPickable();
+    }
+
+    @Override
+    public boolean canBeSeenByAnyone() {
+        return !bodiless() && super.canBeSeenByAnyone();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !bodiless() && super.isPushable();
     }
 
     /** Whom he hunts that sees spirits, on his ground or, where he keeps none, within 16 blocks: this one's nearest first. */

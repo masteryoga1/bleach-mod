@@ -30,10 +30,10 @@ public final class SpiritProjectiles {
      * Quincy of the Human World is never struck, and their own arrows strike only the Hollows they
      * hunt ({@link QuincyNpc#isQuarry}), so a miss passes through everyone else. A practice Hollow is
      * struck by its own student's alone. A projectile whose owner is gone keeps only the rules that do
-     * not need one.
+     * not need one. Nor is an Espada who is out of his body struck ({@link NamedEspada#bodiless}).
      */
     public static boolean mayStrike(@Nullable Entity owner, LivingEntity target) {
-        if (!target.isAlive()) {
+        if (!target.isAlive() || target instanceof NamedEspada espada && espada.bodiless()) {
             return false;
         }
         if (owner != null) {

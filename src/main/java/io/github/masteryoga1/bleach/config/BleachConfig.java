@@ -630,6 +630,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue SZAYELAPORRO_TITERE_WIND_UP_TICKS;
     public static final ModConfigSpec.IntValue SZAYELAPORRO_TITERE_GEM_TICKS;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_TITERE_DAMAGE;
+    public static final ModConfigSpec.BooleanValue SZAYELAPORRO_GABRIEL;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_GABRIEL_TICKS;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_GABRIEL_HEALTH;
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ZOMMARI_SONIDO_TICKS;
@@ -2962,6 +2965,16 @@ public final class BleachConfig {
         SZAYELAPORRO_TITERE_DAMAGE = builder
                 .comment("Damage a soul takes as each gem of its doll breaks: 2 is a heart. 0 leaves only the gems' effects.")
                 .defineInRange("szayelaporro_titere_damage", 4.0, 0.0, 20.0);
+        SZAYELAPORRO_GABRIEL = builder
+                .comment("Whether Szayelaporro, once a fight, at the blow that would be his fall, goes into the nearest copy"
+                        + " of his that stands, which glows, and comes back through it unless it is cut down in time.")
+                .define("szayelaporro_gabriel", true);
+        SZAYELAPORRO_GABRIEL_TICKS = builder
+                .comment("Ticks the copy he is in glows, in which cutting it down is his fall; 80 is 4 seconds.")
+                .defineInRange("szayelaporro_gabriel_ticks", 80, 1, 600);
+        SZAYELAPORRO_GABRIEL_HEALTH = builder
+                .comment("The share of his released health Szayelaporro has as he steps out of it.")
+                .defineInRange("szayelaporro_gabriel_health", 0.3, 0.15, 1.0);
         ZOMMARI_HEALTH = builder
                 .comment("Zommari's health, sealed and released (2 is a heart): no blow takes him below half of it sealed,"
                         + " where he releases Brujería and is healed whole, nor below a tenth released, where he falls."

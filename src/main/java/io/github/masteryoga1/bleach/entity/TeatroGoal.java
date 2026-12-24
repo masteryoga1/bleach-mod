@@ -43,7 +43,7 @@ public final class TeatroGoal extends WindUpGoal {
 
     @Override
     protected void begins() {
-        his.getEntityData().set(Szayelaporro.DATA_WINDS, Szayelaporro.TITERE);
+        his.setWinds(Szayelaporro.TITERE);
         his.say(his.hearers((ServerLevel) his.level()), "titere");
         his.playSound(SoundEvents.PHANTOM_FLAP, 2.0F, 0.6F);
     }

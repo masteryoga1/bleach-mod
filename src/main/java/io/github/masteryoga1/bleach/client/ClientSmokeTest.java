@@ -44,6 +44,7 @@ import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
+import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
@@ -518,8 +519,8 @@ public final class ClientSmokeTest {
             && body.tattooSpot() == null && dressed(body, 4);
     /**
      * Szayelaporro's row, where Glotonería's stood: him sealed, his engine and his two, no sitters, set about him once he
-     * is seen; and him released, past his release's push, his skirt, his two hands' fingers and his four wings shown, with
-     * a copy of the soul itself beside him, no sitter either.
+     * is seen; and him released, past his release's push, his skirt, his two hands' fingers and his four wings shown, one of
+     * them drawn back, with a copy of the soul itself and a doll of it beside him, no sitters either.
      */
     private static final Window LABORATORY = new Window("szayelaporro", LABORATORY_AT, new BoundingBox(-5, 0, -9, 5, 6, -1),
             2.0, List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.SZAYELAPORRO, -1.5, -5.0,
@@ -3605,17 +3606,25 @@ public final class ClientSmokeTest {
 
     /** Sets a copy of the smoke's own soul in his beat's air, before his wings and clear of every body, and stills it. */
     private static void copySoul(NamedEspada body) {
-        SoulCopy.of((Szayelaporro) body, ((ServerLevel) body.level()).players().getFirst(),
-                body.position().add(-1.8, 0.0, 1.5)).setNoAi(true);
+        Szayelaporro his = (Szayelaporro) body;
+        ServerPlayer soul = ((ServerLevel) body.level()).players().getFirst();
+        SoulCopy.of(his, soul, body.position().add(-1.8, 0.0, 1.5)).setNoAi(true);
+        // And a doll of it at his other side, the wing it came of drawn back: still, it keeps its gems and asks for no soul.
+        TitereDoll.of(his, soul, body.position().add(1.4, 0.8, 0.8)).setNoAi(true);
+        his.setWinds(Szayelaporro.TITERE);
     }
 
-    /** The copy of the soul: seen beside him and drawn, and gone as he is killed. */
+    /** The copy of the soul, and the doll of it: each seen beside him and drawn, and gone as he is killed. */
     private static void checkCopy(Minecraft minecraft) {
         expectWithin(minecraft, LABORATORY_AT + 6, LABORATORY_AT + 39, () -> copyOf(minecraft, true) != null,
                 "no copy of the soul reached the client unhidden, stilled and with the soul's id, or it was not drawn in the"
                         + " soul's own skin with a copy's eyes over it");
         expectWithin(minecraft, LABORATORY_AT + 66, LABORATORY_AT + 100, () -> copyOf(minecraft, false) == null,
                 "Szayelaporro was killed and left a copy of the soul");
+        expectWithin(minecraft, LABORATORY_AT + 7, LABORATORY_AT + 39, () -> titereOf(minecraft, true) != null,
+                "no doll of the soul reached the client unhidden, stilled, whole and the soul's own, or it was not drawn");
+        expectWithin(minecraft, LABORATORY_AT + 67, LABORATORY_AT + 100, () -> titereOf(minecraft, false) == null,
+                "Szayelaporro was killed and left a doll of the soul");
     }
 
     /**
@@ -3629,6 +3638,14 @@ public final class ClientSmokeTest {
                 && SoulCopyRenderer.lastDrawn() == copy.getId() && minecraft.getEntityRenderDispatcher().getRenderer(copy)
                 .getTextureLocation(copy).equals(minecraft.player.getSkin().texture())
                 && minecraft.getResourceManager().getResource(SoulCopyRenderer.EYES).isPresent());
+    }
+
+    /** The doll near the soul, or only one seen: unhidden, stilled, of the soul, its gems whole, and drawn; or null. */
+    @Nullable
+    private static TitereDoll titereOf(Minecraft minecraft, boolean seen) {
+        return nearest(minecraft, TitereDoll.class, SUMMONED_RANGE, doll -> !seen || doll.isNoAi()
+                && !ClientSouls.isHiddenFromViewer(doll) && doll.soul() == minecraft.player
+                && doll.gemsLeft() == TitereDoll.GEMS.size() && TitereDollRenderer.lastDrawn == doll.getId());
     }
 
     /** Zommari's image: seen beside him and drawn, and gone as he is killed. */
@@ -4116,6 +4133,10 @@ public final class ClientSmokeTest {
                 && copyOf(minecraft, true) == null
                 || ticksInWorld == LABORATORY_AT + 99 && !windowsPassed.contains(LABORATORY_AT + 66)
                 && copyOf(minecraft, false) != null
+                || ticksInWorld == LABORATORY_AT + 38 && !windowsPassed.contains(LABORATORY_AT + 7)
+                && titereOf(minecraft, true) == null
+                || ticksInWorld == LABORATORY_AT + 99 && !windowsPassed.contains(LABORATORY_AT + 67)
+                && titereOf(minecraft, false) != null
                 || ticksInWorld == ZOMMARI_AT + 38 && !windowsPassed.contains(ZOMMARI_AT + 5)
                 && imageOf(minecraft, true) == null
                 || ticksInWorld == ZOMMARI_AT + 99 && !windowsPassed.contains(ZOMMARI_AT + 65)
