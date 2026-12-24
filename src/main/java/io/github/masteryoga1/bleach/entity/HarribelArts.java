@@ -126,14 +126,21 @@ final class HarribelArts {
      * where the next 3 blocks that way are not open to all of its body, or have no floor less than 4 down.
      */
     static void safePush(ServerLevel server, LivingEntity struck, Vec3 way, double speed) {
+        if (openAhead(server, struck, way)) {
+            give(struck, new Vec3(way.x, 0.0, way.z).normalize().scale(speed));
+        }
+    }
+
+    /** Whether those 3 blocks are open so, and floored: Gonzui draws nobody where they are not. */
+    static boolean openAhead(ServerLevel server, LivingEntity struck, Vec3 way) {
         Vec3 line = new Vec3(way.x, 0.0, way.z).normalize();
         for (int step = 1; step <= 6; step++) {
             AABB there = struck.getBoundingBox().move(line.scale(step * 0.5));
             if (!server.noCollision(struck, there) || server.noCollision(struck, there.expandTowards(0.0, -3.99, 0.0))) {
-                return;
+                return false;
             }
         }
-        give(struck, line.scale(speed));
+        return true;
     }
 
     /** Gives whom she has struck this push, in blocks a tick, less by what it resists, and tells its own client. */

@@ -320,7 +320,7 @@ public final class SoulData {
     /** The heal this soul is channelling on the Kidō key, or null (see {@link KidoHeal}). Not saved. */
     @Nullable
     KidoHeal.Channel kidoHeal;
-    /** Game time this soul's reiryoku may refill again after its last Kaidō pulse that did something. Not saved. */
+    /** Game time this soul's reiryoku may refill again after its last Kaidō pulse that did something, or Gonzui. Unsaved. */
     long kidoHealRestUntil = NEVER;
     /** The Gran Rey Cero this Arrancar is gathering, by entity id, or -1 (see {@link GranReyCero}). */
     int granReyCeroBeamId = -1;

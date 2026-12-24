@@ -2403,7 +2403,7 @@ def yammy_last():
 
 def yammy_look():
     """The parts of Yammy's look no NPC shares, on YammyModel's boxes: his face at twice the skin's fineness, cross, orange
-    brows down to its middle, a red mark under each eye and a tight mouth; the jaw of bone, its eight teeth apart up to
+    brows down to its middle, a red mark under each eye and a dark mouth; the jaw of bone, its eight teeth apart up to
     that mouth; a tuft of his hair, ragged below, its tail and a ridge of his skull; his blade's sheath, guard and hilt.
 
     Of Ira, on the right half: his face again, each mark now a flame up his temple, and the jaw, its teeth shut and its
@@ -2419,11 +2419,11 @@ def yammy_look():
             put(2, 7, 6, 9, WHITE)
             put(4, 7, 6, 9, YAMMY_EYE)
             put(2, 9, 6, 10, YAMMY_MARK)
+            put(4, 11, 8, 15, HOLLOW_BLACK)
             if x:
                 put(0, 8, 2, 10, YAMMY_MARK)
                 put(0, 6, 1, 8, YAMMY_MARK)
                 put(4, 10, 6, 11, YAMMY_MARK)
-    c.rect(4, 11, 12, 12, HOLLOW_BLACK)
     box(c, 0, 16, 18, 5, 8, BONE)
     c.rect(8, 16, 26, 24, CLEAR)
     c.rect(34, 24, 52, 29, CLEAR)

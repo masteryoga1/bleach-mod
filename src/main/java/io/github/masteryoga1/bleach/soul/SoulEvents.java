@@ -184,7 +184,7 @@ public final class SoulEvents {
      * the release ends and the reiatsu settles; standing on reishi footing paid in reiryoku, holding a
      * Shikai that can seal, a Bankai, an Arrancar's Resurrección or a Visored's mask, or weaving Ransōtengai's
      * threads spends it as it comes; channelling Kaidō pours it out, and each pulse of it that does
-     * something rests it for a second after (see {@link KidoHeal}). A Quincy's footing is paid in
+     * something rests it for a second after (see {@link KidoHeal}), as Gonzui does for a tick. A Quincy's footing is paid in
      * reishi instead. Shut in by Sekkiseki ({@link SekkisekiLogic}), it does not refill at all.
      */
     public static boolean mayRegenerate(Player player, SoulData data) {

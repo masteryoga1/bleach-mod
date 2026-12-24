@@ -30,16 +30,20 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>As Ira ({@link Yammy#great}) the man from the hips up rises from the front of a long low body on eight legs a side, a
  * tail behind it: his jaw shut, the marks under his eyes two flames, plates over his skull, tubes on his back and at his
- * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone.
+ * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone. In both, breathing in for his
+ * Gonzui, his jaw drops from a dark mouth and his head goes a little forward.
  *
  * <p>In his last rage ({@link Yammy#raging}) all that is gone again but his face and his jaw, and he goes hunched on two
  * short legs and the knuckles of long arms, fur over his shoulders, two great horns on his back, four on his head, a tail.
  */
 final class YammyModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", RIDGE = "ridge", TAIL = "tail", BLADE = "blade",
-            IRA_FACE = "ira_face", GROWN = "grown", HULL = "hull", LEG = "leg_", PIECE = "piece", BEAST = "beast";
+            IRA_FACE = "ira_face", GROWN = "grown", HULL = "hull", LEG = "leg_", PIECE = "piece", BEAST = "beast",
+            JAW = "jaw";
     /** The size his face and his jaw are drawn at: a pixel of their texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
+    /** Breathing in: how far his jaw is dropped, about its end by his ears, and how far his head is forward. */
+    private static final float AGAPE = 0.5F, CRANED = 1.5F;
     /** How thick his chest, his arms and his legs are beside an NPC's, across and through, no longer. */
     private static final float BROAD = 1.15F, DEEP = 1.3F, ARM = 1.3F;
     /** The three tufts of hair at each side, front to back: how high and how far back each hangs, its lean and its flare. */
@@ -128,8 +132,9 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         MeshDefinition mesh = bare();
         PartDefinition root = mesh.getRoot(), head = root.getChild("head");
         head.addOrReplaceChild(FACE, CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH))
-                .texOffs(0, 16).addBox(-9.0F, -4.8F, -9.6F, 18.0F, 5.0F, 8.0F), PartPose.ZERO);
+                .texOffs(0, 0).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO)
+                .addOrReplaceChild(JAW, CubeListBuilder.create().texOffs(0, 16).addBox(-9.0F, -2.5F, -8.0F, 18.0F, 5.0F,
+                        8.0F), PartPose.offset(0.0F, -2.3F, -1.6F));
         CubeListBuilder tuft = CubeListBuilder.create().texOffs(0, 30).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 5.0F, 3.0F);
         for (float side : new float[] {-1.0F, 1.0F}) {
             for (float[] at : TUFTS) {
@@ -149,8 +154,9 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
                 .texOffs(32, 42).addBox(-0.5F, -0.5F, -6.0F, 1.0F, 1.0F, 5.0F),
                 PartPose.offsetAndRotation(5.7F, 9.0F, -2.4F, -0.35F, 0.0F, 0.0F));
         head.addOrReplaceChild(IRA_FACE, CubeListBuilder.create()
-                .texOffs(64, 20).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH))
-                .texOffs(64, 49).addBox(-9.0F, -5.2F, -9.4F, 18.0F, 5.0F, 8.0F), PartPose.ZERO);
+                .texOffs(64, 20).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO)
+                .addOrReplaceChild(JAW, CubeListBuilder.create().texOffs(64, 49).addBox(-9.0F, -2.5F, -8.0F, 18.0F, 5.0F,
+                        8.0F), PartPose.offset(0.0F, -2.7F, -1.4F));
         head.addOrReplaceChild(GROWN, CubeListBuilder.create().texOffs(84, 26)
                 .addBox(-1.5F, -10.6F, -5.2F, 3.0F, 3.0F, 10.0F, new CubeDeformation(-0.15F, 0.0F, 0.0F))
                 .addBox(-4.5F, -9.6F, -5.2F, 3.0F, 3.0F, 10.0F, new CubeDeformation(-0.15F, 0.0F, -0.4F))
@@ -290,6 +296,7 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         float bend = great ? bent ? LEAN : SLUMP * down - up : bent ? BEND : 0.0F;
         // Vanilla poses neither of these, and every body of his type shares them.
         his.head.z = his.body.z = hull.z - 12.0F * (Mth.sin(up) + Mth.sin(bend));
+        his.head.z -= npc instanceof Yammy yammy && yammy.act() == Yammy.BREATH ? CRANED : 0.0F;
         if (great || bent) {
             his.head.y = his.body.y = (great ? hull.y + 12.0F * Mth.cos(up) : HIP) - 12.0F * Mth.cos(bend);
             his.body.xRot = bend;
@@ -428,6 +435,8 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         head.getChild(IRA_FACE).visible = great;
         face.visible = !great;
         tail.yScale = great ? 1.35F : 1.0F;
+        face.getChild(JAW).xRot = head.getChild(IRA_FACE).getChild(JAW).xRot =
+                npc instanceof Yammy yammy && yammy.act() == Yammy.BREATH ? AGAPE : 0.0F;
     }
 
     /** Ira's parts; and for the smoke test bent over his fist counts as one more, down as two. */

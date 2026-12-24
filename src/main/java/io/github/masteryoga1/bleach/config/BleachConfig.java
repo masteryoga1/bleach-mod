@@ -705,6 +705,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue YAMMY_LAST_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue YAMMY_LAST_FIST_DAMAGE;
     public static final ModConfigSpec.IntValue YAMMY_LAST_FIST_SECONDS;
+    public static final ModConfigSpec.IntValue YAMMY_GONZUI_SECONDS;
+    public static final ModConfigSpec.DoubleValue YAMMY_GONZUI_SHARE;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.DoubleValue HARRIBEL_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
@@ -3303,6 +3305,12 @@ public final class BleachConfig {
         YAMMY_LAST_FIST_SECONDS = builder
                 .comment("Seconds from one run of Yammy's three fists to the next, at the soonest. A run takes nearly 5.")
                 .defineInRange("yammy_last_fist_seconds", 6, 1, 600);
+        YAMMY_GONZUI_SECONDS = builder
+                .comment("Seconds from one Gonzui of Yammy's, a breath that draws souls to him, to the next. 0: none.")
+                .defineInRange("yammy_gonzui_seconds", 14, 0, 600);
+        YAMMY_GONZUI_SHARE = builder
+                .comment("Share of its greatest reiryoku one breath takes of a soul in it to its end, never its last tenth.")
+                .defineInRange("yammy_gonzui_share", 0.03, 0.0, 1.0);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health sealed (2 is a heart), whatever the difficulty; she releases at half of it, and"
                         + " no blow takes her below a tenth of her health released (harribel_released_health_share), where"

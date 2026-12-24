@@ -438,6 +438,18 @@ public final class SoulLogic {
     }
 
     /**
+     * Draws this share of its greatest reiryoku out of a soul, but never its last tenth, and rests its refill this tick and
+     * the next, or one at rest would lose nothing by it. Written directly, so it never tires it out.
+     */
+    public static void drawOff(SoulData data, double share, long now) {
+        double left = Math.max(data.reiryoku() - share * data.maxReiryoku(), RELEASE_MIN_FRACTION * data.maxReiryoku());
+        if (left < data.reiryoku()) {
+            data.setReiryoku((float) left);
+            data.kidoHealRestUntil = Math.max(data.kidoHealRestUntil, now + 2L);
+        }
+    }
+
+    /**
      * Weighs a creature down with released reiatsu: Slowness and Mining Fatigue, plus Weakness for
      * the far weaker. Refreshed while the aura lasts.
      *
