@@ -8,8 +8,13 @@ import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.QuincyArts;
+import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
+import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -104,6 +109,48 @@ public final class SealEngineTests extends NamedEspadaSupport {
             helper.assertTrue(!VisoredLogic.isMasked(mask) && VisoredEvents.putOnMask(visored, mask, now + 5L, true)
                     == VisoredEvents.MaskStart.PUT_ON, "the room kept a mask on, or undid a command's force");
         }).thenSucceed();
+    }
+
+    /**
+     * Test E6, E1's Quincy half. By the key, in an engine's reach, a glove is not torn and no Vollständig comes: each soul is
+     * told so, its reiryoku, its reishi, its glove and its waits as they were. Past that reach each comes, and in it a
+     * command's force brings each. Kills: a start that never asks, or asks once it has cost; a force undone.
+     */
+    @GameTest(template = "field", batch = "seal_engine")
+    public static void theRoomUndoesAQuincysRelease(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        Szayelaporro body = espada(helper, ModEntities.SZAYELAPORRO.get(), 13, 2, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body));
+        helper.assertTrue(body.furnish(level, helper.absoluteVec(ENGINE), REACH) != null, "no engine was set");
+        SoulData gloved = QuincyArtsTests.gloved(QuincyArtsTests.thirdTier(), true);
+        SoulData restored = QuincyArtsTests.restored(QuincyArtsTests.thirdTier());
+        restored.setQuincy(restored.quincy().withTraining(1100));
+        for (SoulData data : List.of(gloved, restored)) {
+            boolean letzt = data == gloved;
+            QuincyLogic.setReishi(data, 40.0F);
+            List<Component> told = new ArrayList<>();
+            Player soul = soul(level, GameType.SURVIVAL, SoulState.HUMAN, STRIKER, helper.absoluteVec(IN), told);
+            soul.setData(SoulAttachments.SOUL, data);
+            Supplier<String> state = () -> data.reiryoku() + " " + QuincyLogic.reishi(data) + QuincyArtsLogic.arts(data);
+            String before = state.get(), key = "message.bleach." + (letzt ? "letzt_stil" : "vollstandig") + ".undone";
+            QuincyArts arts = QuincyArtsLogic.arts(data);
+            // A glove's first press only arms it, its second would tear it, and the third arms it again.
+            for (int press = 0; press < 3; press++) {
+                QuincyArtsEvents.onFormKey(soul, false, now + press * 30L);
+            }
+            helper.assertTrue(before.equals(state.get()) && BankaiReleaseTests.keys(told).get(1).equals(key),
+                    "it went from " + before + " to " + state.get() + ", told " + told);
+            soul.moveTo(helper.absoluteVec(OUT));
+            QuincyArtsEvents.onFormKey(soul, false, now + 90L);
+            helper.assertTrue(letzt ? QuincyArtsLogic.inLetzt(data) && !QuincyArtsLogic.arts(data).glove().worn()
+                    : QuincyArtsLogic.inVollstandig(data) && QuincyLogic.reishi(data) == 20.0F, "outside: " + state.get());
+            QuincyArtsLogic.setArts(data, arts);
+            soul.moveTo(helper.absoluteVec(IN));
+            helper.assertTrue(letzt ? QuincyArtsEvents.startLetzt(soul, data, now, true)
+                    : QuincyArtsEvents.startVollstandig(soul, data, now, true), "the room undid a command's force");
+        }
+        helper.succeed();
     }
 
     /**

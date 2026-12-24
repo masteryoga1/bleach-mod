@@ -34,7 +34,7 @@ import org.joml.Vector3f;
 public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
     public static final ResourceLocation BEAM_TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/entity/beacon_beam.png");
-    private static final RenderType TYPE = RenderType.entityTranslucentEmissive(BEAM_TEXTURE);
+    static final RenderType TYPE = RenderType.entityTranslucentEmissive(BEAM_TEXTURE);
 
     /** Motes streaming in to a gathering orb, one along each of {@link #MOTE_DIRECTIONS}. */
     private static final int MOTES = 12;
@@ -203,8 +203,7 @@ public final class CeroBeamRenderer extends EntityRenderer<CeroBeam> {
     }
 
     /** A cube of this half-size about {@code centre}, lined up with the world, its texture starting at {@code v0}. */
-    private static void cube(VertexConsumer consumer, PoseStack.Pose pose, Vec3 centre, float half, float v0, int rgb,
-                             float alpha) {
+    static void cube(VertexConsumer consumer, PoseStack.Pose pose, Vec3 centre, float half, float v0, int rgb, float alpha) {
         float x0 = (float) centre.x - half;
         float x1 = (float) centre.x + half;
         float y0 = (float) centre.y - half;

@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
+import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
@@ -648,6 +649,10 @@ public final class QuincyArtsEvents {
                 tell(p, Component.translatable(refusal));
                 return false;
             }
+            if (SealEngine.undoes(p)) {
+                tell(p, Component.translatable("message.bleach.letzt_stil.undone"));
+                return false;
+            }
         }
         QuincyArts arts = QuincyArtsLogic.arts(d);
         boolean torn = arts.glove().worn();
@@ -902,6 +907,10 @@ public final class QuincyArtsEvents {
             String refusal = QuincyArtsLogic.vollRefusal(d, now);
             if (refusal != null) {
                 tell(p, vollMessage(refusal, d, now));
+                return false;
+            }
+            if (SealEngine.undoes(p)) {
+                tell(p, Component.translatable("message.bleach.vollstandig.undone"));
                 return false;
             }
             if (!QuincyLogic.trySpendReishi(d, (float) BleachConfig.get(BleachConfig.VOLL_START_COST))) {
