@@ -31,6 +31,9 @@ import net.minecraft.world.entity.EquipmentSlot;
  * <p>Released, his face and its marks stay as they were, in a hood shaped as a skull; a collar stands about his neck and a
  * dome over each shoulder; and he has no legs, but a great ribbed bulb on the ground, a pale face low on every other rib.
  * His seven great eyes are parts by themselves, each named as its {@link Zommari.Eye} is and set where that says.
+ *
+ * <p>In El Embrión the bulb's ribs rise and shut over him. From then on the seven are drawn back to front, as shut lids,
+ * and once it is spent eight eyes stand on his brow where the eight lines were.
  */
 final class ZommariModel extends NamedEspadaRenderer.LookModel {
     static final String FINE = "fine", COLLAR = "collar", SLEEVE = "sleeve",
@@ -46,6 +49,8 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
     private static final float[][] PIECES = {{7.0F, 10.0F, 4.0F, 0.52F, 0.0F}, {8.0F, 12.0F, 5.0F, -0.52F, 22.0F},
             {7.0F, 10.0F, 4.0F, -0.42F, 48.0F}, {5.0F, 9.0F, 4.0F, -0.56F, 70.0F}};
     private static final int RIBS = 10;
+    /** Shut over him, how wide and how long each rib's two upper pieces are drawn, and how those then lean, in radians. */
+    private static final float SHUT_WIDE = 1.4F, SHUT_LONG = 3.1F, SHUT_SIDE = -0.1F, SHUT_TOP = -1.25F;
     /** What the eye he opens ({@link Zommari#eye}) is darkened to, in its own light: all its white, to amber. */
     private static final int OPEN = 0xFFD08A28;
     /** The size his fine parts are drawn at, so that a pixel of their texture is half one of his skin. */
@@ -55,7 +60,7 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
     private static final float[][] BEADS = {{0.0F, 9.0F}, {2.1F, 8.4F}, {4.2F, 7.0F}, {5.8F, 4.9F}, {6.8F, 2.7F}};
 
     private final ModelPart bulb;
-    /** What only his sealed look has, and what only his release gives him, his seven eyes among it. */
+    /** What only his sealed look has, and what only his release gives him: three parts, his seven great eyes, his brow's. */
     private final List<ModelPart> before, after;
     private boolean opened;
 
@@ -72,8 +77,8 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
             scale(bulb.getChild(RIB + i).getChild(JOINT).getChild(FACE), FINE_SCALE);
         }
         for (Zommari.Eye eye : Zommari.Eye.values()) {
-            ModelPart part = (onBulb(eye) ? bulb : body).getChild(eye.name());
-            scale(part, eye.width * 2.0F);
+            ModelPart part = bearer(eye).getChild(eye.name());
+            scale(part, eye == Zommari.Eye.BROW ? FINE_SCALE : eye.width * 2.0F);
             after.add(part);
         }
     }
@@ -82,9 +87,13 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
         part.xScale = part.yScale = part.zScale = scale;
     }
 
-    /** Whether this eye is on his bulb: every other is on his body, and turns with it. */
+    /** What bears this eye, and turns it: his head, his bulb or his body. */
+    private ModelPart bearer(Zommari.Eye eye) {
+        return eye == Zommari.Eye.BROW ? head : onBulb(eye) ? bulb : body;
+    }
+
     private static boolean onBulb(Zommari.Eye eye) {
-        return eye.ordinal() >= Zommari.Eye.RIGHT_BULB.ordinal();
+        return eye == Zommari.Eye.RIGHT_BULB || eye == Zommari.Eye.LEFT_BULB;
     }
 
     /**
@@ -95,7 +104,7 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
      *
      * <p>Of his release: the hood's front is clear but for its edge about his face, its crown raised over his own with the
      * skull's eyes in it; the collar lies on his shoulders, under his mouth, and each dome over the top of an arm; the
-     * ribs stand in a ring, sunk in each other, and close about his waist. Each eye is 8 by 6 pixels of its own size.
+     * ribs stand in a ring, sunk in each other, and close about his waist. Each great eye is 8 by 6 pixels of its own size.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -150,10 +159,12 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
             }
         }
         CubeListBuilder great = CubeListBuilder.create().texOffs(72, 32).addBox(-4.0F, -3.0F, 0.0F, 8.0F, 6.0F, 2.0F);
-        for (Zommari.Eye eye : Zommari.Eye.values()) {
+        for (Zommari.Eye eye : EnumSet.complementOf(EnumSet.of(Zommari.Eye.BROW))) {
             (onBulb(eye) ? bulb : body).addOrReplaceChild(eye.name(), great, PartPose.offsetAndRotation(eye.left * 16.0F,
                     GROUND - eye.up * 16.0F, -eye.ahead * 16.0F, 0.0F, eye.turn, 0.0F));
         }
+        root.getChild("head").addOrReplaceChild(Zommari.Eye.BROW.name(), CubeListBuilder.create().texOffs(104, 44)
+                .addBox(-8.0F, -16.0F, -8.8F, 16.0F, 6.0F, 0.0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 96);
     }
 
@@ -163,6 +174,17 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         before.forEach(part -> part.visible = !npc.isReleased());
         after.forEach(part -> part.visible = npc.isReleased());
+        Zommari his = (Zommari) npc;
+        float shut = his.shuts(ageInTicks);
+        for (int i = 0; i < RIBS; i++) {
+            ModelPart side = bulb.getChild(RIB + i).getChild(JOINT).getChild(JOINT), top = side.getChild(JOINT);
+            side.xScale = Mth.lerp(shut, 1.0F, SHUT_WIDE);
+            side.yScale = Mth.lerp(shut, 1.0F, SHUT_LONG);
+            side.xRot = Mth.lerp(shut, PIECES[2][3], SHUT_SIDE);
+            top.xRot = Mth.lerp(shut, PIECES[3][3], SHUT_TOP);
+        }
+        after.subList(3, 10).forEach(eye -> eye.zScale = eye.xScale * (his.embrion() == Zommari.WHOLE ? 1.0F : -0.25F));
+        after.getLast().visible = his.embrion() == Zommari.SPENT;
     }
 
     /** The eye he opens, drawn again over itself, as it now is: a part he shows more. */
@@ -171,7 +193,7 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
         opened = npc instanceof Zommari his && his.isReleased() && his.eye() > 0;
         if (opened) {
             Zommari.Eye eye = Zommari.Eye.values()[((Zommari) npc).eye() - 1];
-            ModelPart bearer = onBulb(eye) ? bulb : body;
+            ModelPart bearer = bearer(eye);
             poseStack.pushPose();
             bearer.translateAndRotate(poseStack);
             bearer.getChild(eye.name()).render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(texture(npc))),
@@ -203,7 +225,7 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
         return npc.isReleased() ? LIFT : 0.0F;
     }
 
-    /** None sealed; released, his hood, his collar with its domes, his bulb and his seven eyes, the open one twice. */
+    /** None sealed; released, his hood, his collar with its domes, his bulb and his eyes, the open one twice. */
     @Override
     protected int shown() {
         return (int) after.stream().filter(part -> part.visible).count() + (opened ? 1 : 0);
