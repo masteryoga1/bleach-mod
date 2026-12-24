@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.item.QuincyGarbItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
@@ -541,10 +542,11 @@ public final class QuincyEvents {
      * A Heilig Pfeil hurt a creature. A hit on a spirit earns the milestone; a hit on a Hollow, or a
      * Hollow or Arrancar player, trains Reiatsu Control and the Quincy power, more for the mask, each
      * at most once in a while. A shot that kills counts as a destroyed soul instead (see
-     * {@link #onSoulDestroyed}).
+     * {@link #onSoulDestroyed}). Tesla is worth none of it.
      */
     public static void onArrowLanded(@Nullable Entity owner, LivingEntity target, boolean maskStruck) {
-        if (!(owner instanceof Player player) || player.level().isClientSide() || !SoulLogic.hasSoul(player)) {
+        if (!(owner instanceof Player player) || player.level().isClientSide() || !SoulLogic.hasSoul(player)
+                || target instanceof Tesla) {
             return;
         }
         if (player instanceof ServerPlayer serverPlayer && SoulLogic.isSpirit(target)) {

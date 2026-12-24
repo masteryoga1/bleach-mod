@@ -653,6 +653,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_THROW_SECONDS;
     public static final ModConfigSpec.IntValue NNOITRA_THROW_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_THROW_DAMAGE;
+    public static final ModConfigSpec.DoubleValue NNOITRA_TESLA_HEALTH;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3047,6 +3048,9 @@ public final class BleachConfig {
         NNOITRA_THROW_DAMAGE = builder
                 .comment("Damage Nnoitra's thrown blade deals each creature it meets, going out and again coming home.")
                 .defineInRange("nnoitra_throw_damage", 8.0, 0.0, 200.0);
+        NNOITRA_TESLA_HEALTH = builder
+                .comment("Health of Tesla, who comes once with each Nnoitra kept at his post. 0 keeps him away.")
+                .defineInRange("nnoitra_tesla_health", 80.0, 0.0, 1024.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

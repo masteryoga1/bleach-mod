@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -186,10 +187,11 @@ public final class ArrancarNpcEvents {
 
     /**
      * Whether an NPC takes an arrival's room: alive, and neither a player's Fracción, a resident of Las Noches nor a
-     * named Espada, who keeps his seat and comes for no soul.
+     * named Espada, who keeps his seat and comes for no soul, nor his man Tesla.
      */
     private static boolean takesRoom(ArrancarNpc npc) {
-        return npc.isAlive() && !npc.isPledged() && !npc.isResident() && !(npc instanceof NamedEspada);
+        return npc.isAlive() && !npc.isPledged() && !npc.isResident()
+                && !(npc instanceof NamedEspada || npc instanceof Tesla);
     }
 
     // ---- Death ----
@@ -200,11 +202,11 @@ public final class ArrancarNpcEvents {
      * goes up, and it earns the experience the rank is worth. An Arrancar is never purified and leaves no soul
      * behind, whoever kills it, and a Quincy's arrow counts the same. A fake player's kill, such as a machine's,
      * counts for nothing, and so does an Espada's kill of its own Fracción. A named Espada's death counts for nothing
-     * here, whoever brings it about: his fall is his own.
+     * here, whoever brings it about: his fall is his own. Nor does Tesla's, who may be let alone.
      */
     public static void onSlain(ArrancarNpc npc, DamageSource source) {
         if (npc instanceof NamedEspada || !(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer
-                || !SoulLogic.hasSoul(killer)) {
+                || !SoulLogic.hasSoul(killer) || npc instanceof Tesla) {
             return;
         }
         if (npc.isPledged() && killer.getUUID().equals(npc.leaderId())) {
@@ -280,7 +282,7 @@ public final class ArrancarNpcEvents {
      */
     public static void maybeYield(ArrancarNpc npc, DamageSource source) {
         if (!(npc.level() instanceof ServerLevel level) || !npc.isAlive() || npc.isDeparting() || Negacion.held(npc)
-                || npc.isPledged() || npc.isYielding() || npc.kind() != ArrancarRank.Kind.NUMERO
+                || npc.isPledged() || npc.isYielding() || npc.kind() != ArrancarRank.Kind.NUMERO || npc instanceof Tesla
                 || BleachConfig.get(BleachConfig.FRACCION_MAX) <= 0) {
             return;
         }

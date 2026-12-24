@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.EspadaCreature;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.KidoKeyPayload;
@@ -642,9 +643,10 @@ public final class KidoEvents {
         };
         player.displayClientMessage(said.copy().withStyle(ChatFormatting.GRAY), true);
         if (!creative) {
-            // A training dummy struck earns no strike bonus, nor a thing an Espada made: it trains as a cast at the air.
+            // A training dummy struck earns no strike bonus, nor Tesla or a thing an Espada made: it trains as at the air.
             boolean struckOne = struck.stream()
-                    .anyMatch(target -> !(target instanceof TrainingDummy || target instanceof EspadaCreature));
+                    .anyMatch(target -> !(target instanceof TrainingDummy || target instanceof EspadaCreature
+                            || target instanceof Tesla));
             // After the call, so a level-up line takes its place on the action bar.
             SoulLogic.addStatXp(player, data, Stat.KIDO, KidoLogic.xp(spell, form, struckOne));
             if (struck.stream().anyMatch(target -> target instanceof Hollow)) {

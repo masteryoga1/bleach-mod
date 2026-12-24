@@ -43,6 +43,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
@@ -550,7 +551,7 @@ public final class ClientSmokeTest {
      */
     private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 11, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
-            NamedEspada.SEALED, MAN.scale(Nnoitra.SIZE), body -> ((Nnoitra) body).setWinds(Nnoitra.SWEEP), 0,
+            NamedEspada.SEALED, MAN.scale(Nnoitra.SIZE), ClientSmokeTest::attend, 0,
             NamedEspada.SEALED, NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, -4.0, -8.0, -90.0F, NamedEspada.SEALED,
             MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
             NNOITRA_SEALED)));
@@ -3663,12 +3664,28 @@ public final class ClientSmokeTest {
                 || !ClientSouls.isHiddenFromViewer(image) && SonidoImageRenderer.lastDrawn() == image.getId());
     }
 
-    /** Nnoitra's blade: seen out on its chain and drawn there, and gone as he is killed. */
+    /** Winds the first Nnoitra up to his great sweep, and brings Tesla, no sitter of the row's, to his left, stilled. */
+    private static void attend(NamedEspada body) {
+        ((Nnoitra) body).setWinds(Nnoitra.SWEEP);
+        ((Nnoitra) body).bring((ServerLevel) body.level(), body.position().add(2.0, 0.0, 0.5)).setNoAi(true);
+    }
+
+    /** Nnoitra's blade: seen out on its chain and drawn there, and gone as he is killed. So with Tesla at his side. */
     private static void checkCrescent(Minecraft minecraft) {
         expectWithin(minecraft, NNOITRA_AT + 6, NNOITRA_AT + 39, () -> crescentOut(minecraft, true),
                 "the blade Nnoitra threw never reached the client unhidden, or was not drawn");
         expectWithin(minecraft, NNOITRA_AT + 65, NNOITRA_AT + 100, () -> !crescentOut(minecraft, false),
                 "Nnoitra was killed and left his blade");
+        expectWithin(minecraft, NNOITRA_AT + 7, NNOITRA_AT + 39, () -> teslaBeside(minecraft, true),
+                "Tesla never reached the client unhidden and still, or his look was not drawn");
+        expectWithin(minecraft, NNOITRA_AT + 66, NNOITRA_AT + 100, () -> !teslaBeside(minecraft, false),
+                "Nnoitra was killed and left Tesla");
+    }
+
+    /** Whether Tesla is near the soul: asked if he is seen, unhidden, stilled and drawn. */
+    private static boolean teslaBeside(Minecraft minecraft, boolean seen) {
+        return nearest(minecraft, Tesla.class, SUMMONED_RANGE, his -> !seen || his.isNoAi()
+                && !ClientSouls.isHiddenFromViewer(his) && TeslaRenderer.lastDrawn == his.getId()) != null;
     }
 
     /** Whether a thrown blade is near the soul: asked if it is seen, one unhidden and drawn. */
@@ -4147,6 +4164,10 @@ public final class ClientSmokeTest {
                 && !crescentOut(minecraft, true)
                 || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 65)
                 && crescentOut(minecraft, false)
+                || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 7)
+                && !teslaBeside(minecraft, true)
+                || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 66)
+                && teslaBeside(minecraft, false)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

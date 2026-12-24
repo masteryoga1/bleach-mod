@@ -2,14 +2,18 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -17,6 +21,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -27,6 +32,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Nnoitra Gilga, the Quinto Espada: very tall, thin and long-limbed, with long black hair, a wide grin, a white patch over
@@ -66,6 +72,9 @@ public class Nnoitra extends NamedEspada {
     private static final int WHOLE = 3;
     /** The step each soul he has met by hand in this fight has won of it, and when. Server side; never saved. */
     private final Map<UUID, Learnt> learnt = new HashMap<>();
+    /** The one this body brought, whatever became of him since, or null. */
+    @Nullable
+    private Tesla tesla;
 
     /** His size stands from the first: a body just made has its type's until its dimensions are asked for again. */
     public Nnoitra(EntityType<? extends Nnoitra> type, Level level) {
@@ -103,6 +112,32 @@ public class Nnoitra extends NamedEspada {
         super.registerGoals();
         goalSelector.addGoal(1, new GreatSweepGoal(this));
         goalSelector.addGoal(1, new CrescentGoal(this));
+    }
+
+    /** The kept body brings Tesla, behind his post and to its left, in its chunk: one a command makes has nobody. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        Vec3 at = EspadaGround.NNOITRA.post().add(1.5, 0.0, 1.0);
+        if (tickCount % 20 == 0 && level() instanceof ServerLevel server && standsOnGround(this)
+                && EspadaKeeper.keeping(this) != null && server.isPositionEntityTicking(BlockPos.containing(at))) {
+            bring(server, at);
+        }
+    }
+
+    /**
+     * Brings Tesla to stand here, once for each body of his, so that one felled stays away for the whole fight: only one
+     * who went with his chunk alone is brought again. Null for none: he has had his, or {@code nnoitra_tesla_health} is 0.
+     */
+    @Nullable
+    public Tesla bring(ServerLevel level, Vec3 at) {
+        if (tesla != null && tesla.getRemovalReason() != RemovalReason.UNLOADED_TO_CHUNK
+                || BleachConfig.get(BleachConfig.NNOITRA_TESLA_HEALTH) <= 0.0) {
+            return null;
+        }
+        tesla = new Tesla(ModEntities.TESLA.get(), level);
+        tesla.comeWith(this, at);
+        return level.addFreshEntity(tesla) ? tesla : null;
     }
 
     /** Public for the smoke test. */
