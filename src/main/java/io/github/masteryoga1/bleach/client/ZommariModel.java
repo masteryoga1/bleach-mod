@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.google.common.collect.Iterables;
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Zommari;
@@ -14,6 +15,9 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -42,6 +46,8 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
     private static final float[][] PIECES = {{7.0F, 10.0F, 4.0F, 0.52F, 0.0F}, {8.0F, 12.0F, 5.0F, -0.52F, 22.0F},
             {7.0F, 10.0F, 4.0F, -0.42F, 48.0F}, {5.0F, 9.0F, 4.0F, -0.56F, 70.0F}};
     private static final int RIBS = 10;
+    /** What the eye he opens ({@link Zommari#eye}) is darkened to, in its own light: all its white, to amber. */
+    private static final int OPEN = 0xFFD08A28;
     /** The size his fine parts are drawn at, so that a pixel of their texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** Where his mask's points stand from front to back, and where the beads hang, from the lowest up each side: fine. */
@@ -51,6 +57,7 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
     private final ModelPart bulb;
     /** What only his sealed look has, and what only his release gives him, his seven eyes among it. */
     private final List<ModelPart> before, after;
+    private boolean opened;
 
     ZommariModel(ModelPart root) {
         super(root);
@@ -158,6 +165,21 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
         after.forEach(part -> part.visible = npc.isReleased());
     }
 
+    /** The eye he opens, drawn again over itself, as it now is: a part he shows more. */
+    @Override
+    protected void glaze(NamedEspada npc, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
+        opened = npc instanceof Zommari his && his.isReleased() && his.eye() > 0;
+        if (opened) {
+            Zommari.Eye eye = Zommari.Eye.values()[((Zommari) npc).eye() - 1];
+            ModelPart bearer = onBulb(eye) ? bulb : body;
+            poseStack.pushPose();
+            bearer.translateAndRotate(poseStack);
+            bearer.getChild(eye.name()).render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(texture(npc))),
+                    LightTexture.FULL_BRIGHT, overlay, OPEN);
+            poseStack.popPose();
+        }
+    }
+
     @Override
     protected Iterable<ModelPart> bodyParts() {
         return Iterables.concat(super.bodyParts(), List.of(bulb));
@@ -181,9 +203,9 @@ final class ZommariModel extends NamedEspadaRenderer.LookModel {
         return npc.isReleased() ? LIFT : 0.0F;
     }
 
-    /** None sealed; released, his hood, his collar with its domes, his bulb and each of his seven eyes. */
+    /** None sealed; released, his hood, his collar with its domes, his bulb and his seven eyes, the open one twice. */
     @Override
     protected int shown() {
-        return (int) after.stream().filter(part -> part.visible).count();
+        return (int) after.stream().filter(part -> part.visible).count() + (opened ? 1 : 0);
     }
 }

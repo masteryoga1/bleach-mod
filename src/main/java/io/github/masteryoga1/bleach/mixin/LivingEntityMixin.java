@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.mixin;
 
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -22,6 +24,14 @@ public abstract class LivingEntityMixin {
     private void bleach$hollowsWearNoArmour(ItemStack stack, CallbackInfoReturnable<EquipmentSlot> cir) {
         if (HollowPlayerLogic.refusesArmour((LivingEntity) (Object) this, stack, cir.getReturnValue())) {
             cir.setReturnValue(EquipmentSlot.MAINHAND);
+        }
+    }
+
+    // A leg Zommari has taken: a client whose key is held sprints anew each tick, after the effect's own tick stopped it.
+    @Inject(method = "setSprinting", at = @At("HEAD"), cancellable = true)
+    private void bleach$takenLegsDoNotSprint(boolean sprinting, CallbackInfo ci) {
+        if (sprinting && ((LivingEntity) (Object) this).hasEffect(ModEffects.AMOR_LEG)) {
+            ci.cancel();
         }
     }
 }

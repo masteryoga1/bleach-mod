@@ -2,15 +2,21 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
+import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,6 +26,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,8 +34,12 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -41,7 +52,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>At half his health he lays his hands together, his head to one side, and releases Brujería ({@link #release}): a skull
  * of a hood, a white covering full of open eyes, and a great ribbed bulb where his legs were. From then on the swiftest of
- * them takes no step but a walk: he leaves no image and never stands in five places.
+ * them takes no step but a walk: he leaves no image and never stands in five places. His eyes are what is to be feared
+ * then: one of the seven opens on a soul and takes its leg ({@link AmorGoal}), for as long as it sees it ({@link #tick}).
  */
 public class Zommari extends NamedEspada {
     /** His width, height and eyes released, in blocks at his size of 1, and his pace then, as a share of his sealed. */
@@ -88,9 +100,13 @@ public class Zommari extends NamedEspada {
     /** The damage type of the blades of his five. */
     public static final ResourceKey<DamageType> GEMELOS_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("gemelos"));
-    /** Which art he winds up to, for the clients: none, or his five. Never saved. */
-    static final byte NOTHING = 0, GEMELOS = 1;
+    /** Which art he winds up to, for the clients: none, his five, or an eye. Never saved. */
+    static final byte NOTHING = 0, GEMELOS = 1, AMOR = 2;
     static final EntityDataAccessor<Byte> DATA_ART = SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> DATA_EYE =
+            SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
+    /** How far an eye reaches, in blocks. */
+    private static final double AMOR_REACH = 20.0;
     /** How long an image he leaves at a blow stands, in ticks. */
     private static final int IMAGE_TICKS = 20;
     /** The white motes that climb about him as he releases: in how many places, and how many turns they make. */
@@ -98,6 +114,10 @@ public class Zommari extends NamedEspada {
 
     /** The age at which his hands part again, on a client: past from the first for one who did not see him release. */
     private int partsAt;
+    /** Whose leg his open eye holds, if anyone's, and for how many ticks it has. On the server. */
+    @Nullable
+    private Player taken;
+    private int heldFor;
 
     public Zommari(EntityType<? extends Zommari> type, Level level) {
         super(type, level);
@@ -112,13 +132,15 @@ public class Zommari extends NamedEspada {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_ART, NOTHING);
+        builder.define(DATA_EYE, NOTHING);
     }
 
-    /** His five's goal after his Cero's, at its priority, so that one wins a tie. */
+    /** His own goals after his Cero's, at its priority, so that one wins a tie. */
     @Override
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new GemelosGoal(this));
+        goalSelector.addGoal(1, new AmorGoal(this));
     }
 
     @Override
@@ -129,14 +151,17 @@ public class Zommari extends NamedEspada {
     @Override
     protected void endWindUp() {
         entityData.set(DATA_ART, NOTHING);
+        if (taken == null) {
+            open(0);
+        }
     }
 
-    /** A blow that harms him while he winds up ends that, so the five of him at once, with nothing struck. */
+    /** A blow that harms him while the five of him stand ends them at once, with nothing struck; it shuts no eye. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
         boolean landed = super.hurt(source, amount);
-        if (getHealth() < before) {
+        if (getHealth() < before && entityData.get(DATA_ART) == GEMELOS) {
             endWindUp();
         }
         return landed;
@@ -181,6 +206,84 @@ public class Zommari extends NamedEspada {
                     getY() + up * RELEASED_HEIGHT, getZ() + Mth.cos(way) * RELEASED_WIDTH * 0.7, 1, 0.05, 0.05, 0.05, 0.0);
         }
         say(hearers(server), "still");
+    }
+
+    /** Which of his great eyes is open, as its place in {@link Eye} counted from 1, or 0 for none. Both sides. */
+    public int eye() {
+        return entityData.get(DATA_EYE);
+    }
+
+    /** Opens this eye of his, or shuts it with 0. Public for the smoke test, where one stands open and holds no one. */
+    public void open(int eye) {
+        entityData.set(DATA_EYE, (byte) eye);
+    }
+
+    /** Where the middle of this eye is, open or not, this far through the tick: on both sides, as his body is turned. */
+    public Vec3 eyeSpot(int eye, float partialTick) {
+        Eye his = Eye.values()[eye - 1];
+        return getPosition(partialTick).add(new Vec3(his.left, his.up, his.ahead).scale(getScale())
+                .yRot(-Mth.rotLerp(partialTick, yBodyRotO, yBodyRot) * Mth.DEG_TO_RAD));
+    }
+
+    /**
+     * Whether an eye that looks from here may take this soul's leg, or still hold it: he is released, neither beaten nor in a
+     * Bakudō; it is one he may harm, in reach on his ground and in no Negación; and between them is no block, no Dankū that
+     * would stop a Hadō and no other body but what it rides. His images are no creatures, so none counts.
+     */
+    boolean mayTake(@Nullable Player soul, Vec3 from) {
+        if (soul == null || !isReleased() || !isAlive() || isBeaten() || isImmobile() || BakudoEffect.bound(this)
+                || BakudoEffect.held(this) || soul.level() != level() || distanceTo(soul) > AMOR_REACH
+                || !onHisGround(soul) || !canAttack(soul) || !CeroBeam.mayStrike(this, soul) || isAlliedTo(soul)
+                || Negacion.held(soul)) {
+            return false;
+        }
+        Vec3 eyes = soul.getEyePosition();
+        ClipContext sight = new ClipContext(from, eyes, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this);
+        return SpiritClip.clip(level(), sight).block().getType() == HitResult.Type.MISS
+                && !DankuWall.shelters(level(), from, eyes, this, DankuWall.Art.HADO)
+                && level().getEntitiesOfClass(LivingEntity.class, new AABB(from, eyes), other -> other != this
+                && other != soul && other != soul.getVehicle() && other.isAlive() && !other.isSpectator()
+                // A line that begins in a box meets no side of it on its way in, so one over the eye is asked first.
+                && (other.getBoundingBox().contains(from) || other.getBoundingBox().clip(from, eyes).isPresent())).isEmpty();
+    }
+
+    /** This eye takes this soul's leg: {@link #tick} holds it, from this same tick on. */
+    void take(Player soul, int eye) {
+        taken = soul;
+        heldFor = 0;
+        open(eye);
+        soul.displayClientMessage(Component.translatable("message.bleach.amor.taken"), true);
+        SpiritSenses.play(soul, ModSounds.ZOMMARI_AMOR_TAKES.get(), getSoundSource(), 1.0F, 1.0F, false);
+    }
+
+    /**
+     * The hold, asked every tick as the wind-up was ({@link #mayTake}). Its time over, its sight broken or the leg freed, as
+     * by Ransōtengai's threads, the eye shuts, and what is left of the last ten ticks runs out.
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (taken == null || isRemoved()) {
+            return;
+        }
+        int left = BleachConfig.get(BleachConfig.ZOMMARI_AMOR_HOLD_TICKS) - heldFor;
+        if (left <= 0 || heldFor > 0 && !taken.hasEffect(ModEffects.AMOR_LEG) || !mayTake(taken, eyeSpot(eye(), 1.0F))) {
+            taken = null;
+            open(0);
+        } else if (heldFor++ % 5 == 0) {
+            taken.addEffect(new MobEffectInstance(ModEffects.AMOR_LEG, Math.min(10, left), 0, false, false, false), this);
+            thread(taken);
+        }
+    }
+
+    /** A thread of motes from his open eye to this soul's leg, a block apart, each further along than the last time. */
+    void thread(Player soul) {
+        Vec3 from = eyeSpot(eye(), 1.0F), line = soul.position().add(0.0, soul.getBbHeight() * 0.25, 0.0).subtract(from);
+        for (double far = line.length(), at = tickCount % 4 / 4.0; at < far; at++) {
+            Vec3 mote = from.add(line.scale(at / far));
+            SpiritSenses.particles((ServerLevel) level(), ResurreccionEvents.dust(look().bladeColour()), mote.x, mote.y,
+                    mote.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
     }
 
     /** Released he takes none, for any cause. */

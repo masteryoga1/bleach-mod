@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import net.minecraft.core.registries.Registries;
@@ -23,6 +24,8 @@ public final class ModEffects {
     /** The body held where it stands by a Bakudō such as Hainawa, the arms left free. See {@link BakudoEffect}. */
     public static final DeferredHolder<MobEffect, BakudoEffect> BAKUDO_HELD =
             EFFECTS.register("bakudo_held", () -> new BakudoEffect(true));
+    /** The leg one of Zommari's eyes has taken, hidden as the binds are. See {@link AmorEffect}. */
+    public static final DeferredHolder<MobEffect, AmorEffect> AMOR_LEG = EFFECTS.register("amor_leg", AmorEffect::new);
 
     private ModEffects() {
     }
