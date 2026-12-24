@@ -1139,6 +1139,25 @@
       }
     ]
   },
+  "entity.starrk.light": {
+    "subtitle": "subtitles.bleach.entity.starrk.light",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.starrk.metralleta": {
+    "subtitle": "subtitles.bleach.entity.starrk.metralleta",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.snare",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

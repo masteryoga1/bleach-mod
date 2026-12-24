@@ -11,8 +11,10 @@ import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -41,20 +43,22 @@ import net.minecraft.world.phys.Vec3;
  * blow takes something of him. {@link Lilynette} is with him, and greets for him.
  *
  * <p>Released, at half his health, his two pistols are she, and speak as she did. No soul that struck him is let be then till
- * it dies or goes, and none stays near him ({@link #stepsAway}). Left alone, he goes back to bed.
+ * it dies or goes, and none stays near him ({@link #stepsAway}). By turns with his Cero he sends a great many small ones over
+ * his ground and back ({@link MetralletaGoal}). Left alone, he goes back to bed.
  */
 public class Starrk extends NamedEspada {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye; both pistols level, his left or
-     * his right to fire; or, as his release holds him, his hands empty till she is his pistols. Any other reads as up. */
-    public static final byte UP = 0, ASLEEP = 1, PEEKS = 2, AIMS_LEFT = 3, AIMS_RIGHT = 4, JOINS = 5;
+     * his right to fire; as his release holds him, his hands empty till she is his pistols; or both along his Cero
+     * Metralleta, from its first light to its last line, and then lowered, still held by it. Any other reads as up. */
+    public static final byte UP = 0, ASLEEP = 1, PEEKS = 2, AIMS_LEFT = 3, AIMS_RIGHT = 4, JOINS = 5, SWEEPS = 6, LOWERS = 7;
     /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open; and how long Lilynette is
      * down before a Cero of his begins, and stays so past his last asking, which is every other tick. */
     private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30, DUCK_TICKS = 10, STAY_TICKS = 4;
     /** The last ticks of his release's hold, in which the motes she has turned to run to his hands. */
     private static final int RUN_TICKS = 24;
-    /** In blocks: how near him a foe is too near, how far off he steps from it, and at least how far; and how far aside of
-     * straight he tries that, in turn, in radians. */
-    private static final double NEAR = 3.5, AWAY = 9.0, LEAST = 5.0;
+    /** In blocks: how near him a foe is too near, how far off he steps from it, and at least how far, and from how near blows
+     * end his Cero Metralleta; and how far aside of straight he tries that step, in turn, in radians. */
+    private static final double NEAR = 3.5, AWAY = 9.0, LEAST = 5.0, HAND = 4.0;
     private static final List<Float> TURNS = List.of(0.0F, 0.8F, -0.8F, 1.5F, -1.5F);
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Starrk.class, EntityDataSerializers.BYTE);
@@ -77,8 +81,8 @@ public class Starrk extends NamedEspada {
     private Vec3 bed;
     @Nullable
     private Lilynette lilynette;
-    /** Whether she has said in this fight what her note means. */
-    private boolean warned;
+    /** Which of her calls she has said in this fight in words, as well as by her note. */
+    private final Set<String> warned = new HashSet<>();
     /** The game time his open eye shuts again. */
     private long peeksTill;
     /** How far over on his back he is drawn, 0 to 1, a tick ago and now. */
@@ -89,6 +93,8 @@ public class Starrk extends NamedEspada {
     /** Released: who of the fight is too near him, and since when; and for how many seconds he has been left alone. */
     private final Map<LivingEntity, Long> near = new HashMap<>();
     private int alone;
+    /** The blows landed from near him since his Cero Metralleta last began. */
+    private int fromNear;
 
     public Starrk(EntityType<? extends Starrk> type, Level level) {
         super(type, level);
@@ -105,11 +111,13 @@ public class Starrk extends NamedEspada {
         builder.define(DATA_ACT, UP);
     }
 
-    /** His feet released before the kind's blade, at its priority, so that he has neither its walk nor its blow then. */
+    /** His feet released before the kind's blade, at its priority, so that he has neither its walk nor its blow then; and his
+     * Cero Metralleta after the kind's Cero, at its own, so that where both may begin the Cero does. */
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new GunmanGoal(this));
         super.registerGoals();
+        goalSelector.addGoal(1, new MetralletaGoal(this));
         goalSelector.addGoal(4, new BedGoal(this));
     }
 
@@ -157,7 +165,8 @@ public class Starrk extends NamedEspada {
     }
 
     /** One he may not fight, as a soul in creative, wakes him too, and is no longer among them by his next tick. One that
-     * brings his release may leave him more health than it found. */
+     * brings his release may leave him more health than it found. The third landed from near him since his Cero Metralleta
+     * began, by any he may fight, stops it while its lights or its lines run, and he steps off whoever dealt that. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
@@ -172,6 +181,10 @@ public class Starrk extends NamedEspada {
                     lilynette.kick();
                 }
                 say(isBeaten() ? List.of() : hearers(server), "woken");
+            }
+            if (act() == SWEEPS && distanceTo(striker) <= HAND && canAttack(striker) && ++fromNear == 3) {
+                setAct(UP); // First: he steps nowhere while he winds up an art.
+                stepsFrom(striker);
             }
         }
         return landed;
@@ -191,11 +204,16 @@ public class Starrk extends NamedEspada {
     void stepsAway() {
         long wait = BleachConfig.get(BleachConfig.STARRK_NEAR_SECONDS) * 20L;
         var first = near.entrySet().stream().min(Map.Entry.comparingByValue()).orElse(null);
-        if (first != null && wait > 0L && level().getGameTime() - first.getValue() >= wait && !BakudoEffect.bound(this)) {
-            Vec3 from = position().subtract(first.getKey().position());
-            if (TURNS.stream().anyMatch(turn -> super.sonido(from.yRot(turn), AWAY, LEAST))) {
-                near.clear();
-            }
+        if (first != null && wait > 0L && level().getGameTime() - first.getValue() >= wait) {
+            stepsFrom(first.getKey());
+        }
+    }
+
+    /** That step, off this one. */
+    private void stepsFrom(LivingEntity foe) {
+        Vec3 from = position().subtract(foe.position());
+        if (!BakudoEffect.bound(this) && TURNS.stream().anyMatch(turn -> super.sonido(from.yRot(turn), AWAY, LEAST))) {
+            near.clear();
         }
     }
 
@@ -260,7 +278,7 @@ public class Starrk extends NamedEspada {
     }
 
     /** So many motes of his blue about here, as far out as this. */
-    private void motes(ServerLevel server, Vec3 at, int count, double out) {
+    void motes(ServerLevel server, Vec3 at, int count, double out) {
         SpiritSenses.particles(server, ResurreccionEvents.dust(look().bladeColour()), at.x, at.y, at.z, count, out, out, out,
                 0.0);
     }
@@ -309,7 +327,7 @@ public class Starrk extends NamedEspada {
         long now = level().getGameTime(), quiet = BleachConfig.get(BleachConfig.STARRK_LET_BE_SECONDS) * 20L;
         struck.entrySet().removeIf(one -> !canAttack(one.getKey())
                 || quiet > 0L && !isReleased() && now - one.getValue() >= quiet);
-        warned &= !struck.isEmpty();
+        warned.removeIf(line -> struck.isEmpty());
         near.keySet().retainAll(struck.keySet());
         struck.keySet().forEach(foe -> near.compute(foe, (who, since) -> !isReleased() || distanceTo(foe) > NEAR ? null
                 : since == null ? now : since));
@@ -403,8 +421,34 @@ public class Starrk extends NamedEspada {
         if (level) {
             leftNext = !leftNext;
             SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 2.0F, 1.0F, false);
-            warns();
+            warns("ducks");
         }
+    }
+
+    /** Levels both along his Cero Metralleta as it begins, with her note, no blow counted towards its end yet. */
+    void sweeps() {
+        fromNear = 0;
+        setAct(SWEEPS);
+        SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 2.0F, 1.0F, false);
+        warns("volley");
+    }
+
+    @Override
+    public boolean windingUp() {
+        return act() == SWEEPS || act() == LOWERS;
+    }
+
+    @Override
+    protected void endWindUp() {
+        if (windingUp()) {
+            setAct(UP);
+        }
+    }
+
+    /** Neither: his model levels them. */
+    @Override
+    public boolean raisesArm(boolean main) {
+        return false;
     }
 
     public boolean aiming() {
@@ -430,15 +474,14 @@ public class Starrk extends NamedEspada {
             return false;
         }
         int down = lilynette.duck(STAY_TICKS);
-        warns();
+        warns("ducks");
         return down >= DUCK_TICKS && lilynette.duck(BleachConfig.get(BleachConfig.STARRK_CERO_GATHER_TICKS)) > 0;
     }
 
-    /** Has her say, once in a fight, what her note means. */
-    private void warns() {
-        if (!warned && level() instanceof ServerLevel server) {
-            warned = true;
-            Lilynette.say(hearers(server), "ducks");
+    /** Has her say, once in a fight, what her note means then. */
+    private void warns(String line) {
+        if (level() instanceof ServerLevel server && warned.add(line)) {
+            Lilynette.say(hearers(server), line);
         }
     }
 

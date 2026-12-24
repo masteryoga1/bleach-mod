@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -231,18 +232,19 @@ public class CeroBeam extends Entity {
      * What one Cero did: where it started and where it stopped, whether it burst on a block (not when a
      * shield, or the last creature its {@link Kind} may strike, took it first; see {@link #burstAt} to burst
      * there) and whether it stopped at a shield or a Dankū, the creatures the beam struck, nearest first (not those
-     * only the blast caught), how many blocks the blast broke, and whether it came undone at a block that undoes
-     * reiryoku or at the Shakonmaku ({@link SpiritClip}), bursting nothing (then {@code hitBlock} is false).
+     * only the blast caught), how many blocks the blast broke, whether it came undone at a block that undoes
+     * reiryoku or at the Shakonmaku ({@link SpiritClip}), bursting nothing (then {@code hitBlock} is false), and whose
+     * shield stopped it, if one did.
      */
     public record Shot(Vec3 from, Vec3 to, boolean hitBlock, boolean blocked, List<LivingEntity> struck,
-                       int blocksBroken, boolean negated) {
+                       int blocksBroken, boolean negated, @Nullable LivingEntity shielded) {
         public Shot {
             struck = List.copyOf(struck);
         }
 
         /** A shot that met no block that undoes reiryoku. */
         public Shot(Vec3 from, Vec3 to, boolean hitBlock, boolean blocked, List<LivingEntity> struck, int blocksBroken) {
-            this(from, to, hitBlock, blocked, struck, blocksBroken, false);
+            this(from, to, hitBlock, blocked, struck, blocksBroken, false, null);
         }
     }
 
@@ -508,6 +510,12 @@ public class CeroBeam extends Entity {
      */
     public static Shot fire(ServerLevel level, @Nullable LivingEntity shooter, @Nullable Entity direct, Vec3 from,
                             Vec3 dir, Spec spec, Kind kind) {
+        return fire(level, shooter, direct, from, dir, spec, kind, target -> false);
+    }
+
+    /** The same, but it goes by whom {@code spares} names, shield and all, as if they were not there. */
+    public static Shot fire(ServerLevel level, @Nullable LivingEntity shooter, @Nullable Entity direct, Vec3 from,
+                            Vec3 dir, Spec spec, Kind kind, Predicate<LivingEntity> spares) {
         Vec3 heading = dir.normalize();
         // A direction of zero (or not a number) goes nowhere and strikes nothing.
         if (!(heading.lengthSqr() >= 0.5)) {
@@ -522,7 +530,7 @@ public class CeroBeam extends Entity {
 
         List<Entry> entries = new ArrayList<>();
         for (LivingEntity target : SpiritProjectiles.creaturesIn(level, new AABB(from, end).inflate(radius),
-                target -> mayStrike(shooter, target))) {
+                target -> mayStrike(shooter, target) && !spares.test(target))) {
             Entry entry = entryOf(target, from, end, radius);
             // A wide beam reaches past the edge of a wall or pillar only where its middle could see.
             if (entry != null && inTheOpen(level, entry.at(), entry.box())) {
@@ -534,6 +542,7 @@ public class CeroBeam extends Entity {
         DamageSource source = sourceOf(level, shooter, direct, kind);
         Vec3 push = pushAlong(heading, shooter);
         List<LivingEntity> struck = new ArrayList<>();
+        LivingEntity shield = null;
         boolean blocked = false;
         // Whether it ran out of creatures it may strike before the wall: a Cero never does.
         boolean stopped = false;
@@ -582,6 +591,7 @@ public class CeroBeam extends Entity {
                 }
             } else if (shielded) {
                 blocked = true;
+                shield = target;
                 to = entry.at();
                 break;
             }
@@ -620,7 +630,7 @@ public class CeroBeam extends Entity {
             SpiritSenses.play(level, from.x, from.y, from.z, ModSounds.CERO_FIRE.get(), category, FIRE_VOLUME, 1.0F,
                     false);
         }
-        return new Shot(from, to, hitBlock, blocked, struck, broken, negated);
+        return new Shot(from, to, hitBlock, blocked, struck, broken, negated, shield);
     }
 
     /**

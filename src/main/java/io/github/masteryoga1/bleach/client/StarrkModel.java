@@ -26,7 +26,7 @@ import net.minecraft.world.entity.EquipmentSlot;
  * a hand on his belly and an arm up by his head, his blade put away, his eyes shut but for the left as he greets a soul.
  *
  * <p>Released, collar and jaw give way to a furred coat and an eyepiece, and in each bare hand is a pistol, once the hold of
- * his release is over: low at his sides, or both level as he fires one.
+ * his release is over: low at his sides, or both level as he fires one, or both along his row of lights.
  */
 final class StarrkModel extends NamedEspadaRenderer.LookModel {
     static final String HAIR = "hair", COLLAR = "collar", JAW = "jaw", LID = "lid", EYEPIECE = "eyepiece",
@@ -112,8 +112,8 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         his.leftArm.zRot = Mth.lerp(laid, his.leftArm.zRot, -2.4F);
         for (int side = npc.isReleased() ? -1 : 3; side <= 1; side += 2) {
             ModelPart arm = side > 0 ? his.leftArm : his.rightArm;
-            if (npc instanceof Starrk he && he.aiming()) {
-                boolean fires = side > 0 == (he.act() == Starrk.AIMS_LEFT);
+            if (npc instanceof Starrk he && (he.aiming() || he.act() == Starrk.SWEEPS)) {
+                boolean fires = he.aiming() && side > 0 == (he.act() == Starrk.AIMS_LEFT);
                 arm.setRotation(his.head.xRot - Mth.HALF_PI + (fires ? 0.0F : 0.16F), his.head.yRot, 0.0F);
             } else {
                 arm.setRotation(0.3F * arm.xRot - 0.2F, 0.0F, -0.16F * side);
