@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
@@ -23,8 +24,9 @@ import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -71,8 +73,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * {@code [arrancar.npc.privaron]}) but his health, and if his row says, once hurt he spills his own blood into a Gran
  * Rey Cero ({@link #mayGranReyCero}).
  *
- * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}) and never a player's
- * ({@link #holdsSeat}), and his rank, no Número's and no Privaron's, never kneels, leads or is recalled. He never lives
+ * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}) and a player's only won
+ * ({@link #offerSeat}), and his rank, no Número's and no Privaron's, never kneels, leads or is recalled. He never lives
  * in the halls and takes no arrival's room. His death counts as no Número's and drops nothing, and neither a Caja
  * Negación nor a player's Negación holds him. Never saved, he goes with his chunk, and no portal takes him. A rule
  * elsewhere that leaves him out by his class asks {@code instanceof NamedEspada}, so one search finds them all.
@@ -92,8 +94,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * Elsewhere, where an operator may set him down, he hunts and fights as any Arrancar NPC.
  *
  * <p>The body kept at his post ({@link EspadaKeeper}) is the one with the id the ledger keeps for him: its fall marks
- * him away his days, beaten by the souls it credits, and out of Hueco Mundo it is gone within a second, as his post is
- * there. A body made by {@code /summon} has an id of its own, and its fall marks nothing.
+ * him away his days, beaten by the souls it credits, and offers his seat, and out of Hueco Mundo it is gone within a
+ * second, as his post is there. A body made by {@code /summon} has an id of its own, and its fall marks nothing.
  *
  * <p>His look is his row's ({@link Look}): his hole, his number's spot, the cut of his uniform, worn whole, sealed and
  * released, and his own sealed blade, in his right hand, the same whatever his UUID, so every client draws them from
@@ -198,7 +200,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * Every named Espada's row, one for each of their types: each seat in them is his alone, never a player's, whether
+     * Every named Espada's row, one for each of their types: each seat in them is his, a player's only won from him, whether
      * or not he stands anywhere now ({@code ArrancarRoster}). A method, not a field, so that no row is read before its
      * class has set it; each Espada to come adds his row here.
      */
@@ -206,7 +208,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return List.of(Grimmjow.ROW);
     }
 
-    /** Whether a named Espada holds this seat, so that no player is ever dealt it, pinned to it or seated in it. */
+    /** Whether a named Espada holds this seat, so that no player is dealt it, pinned to it or seated in it unless won. */
     public static boolean holdsSeat(int seat) {
         return rows().stream().anyMatch(row -> row.seat() == seat);
     }
@@ -214,10 +216,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** His bar, as full as his health above his floor. */
     private final BossBar bar;
     /**
-     * The souls whose blows have landed on him since he was last whole while sealed, by id, so a respawned one is still
-     * known: his release's heal forgets none of them.
+     * The health each soul's blows have taken from him since he was last whole while sealed, by id, so a respawned one is
+     * still known, in the order they first landed: his release's heal forgets none of it.
      */
-    private final Set<UUID> strikers = new LinkedHashSet<>();
+    private final Map<UUID, Float> harm = new LinkedHashMap<>();
     /** Fallen: at his floor, fighting no more, to be lifted away. Server side; never saved, as he is not. */
     private boolean beaten;
     /** Whether a light has held him since his fall: once it lets him go, he is gone. */
@@ -425,7 +427,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (beaten || !(level() instanceof ServerLevel server)) {
             return;
         }
-        struckBy(source);
+        struckBy(source, getHealth() - floor());
         if (form() >= row().lastForm()) {
             fall(server);
         } else {
@@ -463,14 +465,18 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
         float before = getHealth();
         boolean landed = super.hurt(source, amount);
-        if (releaseDue) {
+        // A release heals him in the blow that brought it, its harm noted at his floor, so this blow notes none.
+        boolean released = releaseDue;
+        if (released) {
             release(RELEASE_TICKS);
         }
         if (!landed) {
             return false;
         }
         if (getHealth() < before) {
-            struckBy(source);
+            if (!released) {
+                struckBy(source, before - getHealth());
+            }
             if (!taunted && isAlive() && getHealth() <= getMaxHealth() * TAUNT_SHARE
                     && level() instanceof ServerLevel server) {
                 List<ServerPlayer> heard = audience(server);
@@ -559,7 +565,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             return;
         }
         if (!isReleased() && getHealth() >= getMaxHealth()) {
-            strikers.clear();
+            harm.clear();
             taunted = false;
         }
         if (atHome()) {
@@ -574,11 +580,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         bar.forget(player);
     }
 
-    /** Notes this blow's soul, if it may be credited: a player with a soul, by survival's rules, never a machine's. */
-    private void struckBy(DamageSource source) {
+    /** Adds what this blow took to its soul's harm, if credited: a player with a soul, by survival's rules, no machine's. */
+    private void struckBy(DamageSource source, float taken) {
         if (!beaten && source.getEntity() instanceof Player player && !(player instanceof FakePlayer)
                 && HollowPlayerLogic.survivalRules(player) && SoulLogic.hasSoul(player)) {
-            strikers.add(player.getUUID());
+            harm.merge(player.getUUID(), Math.max(0.0F, taken), Float::sum);
         }
     }
 
@@ -587,12 +593,14 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * rules, grows as for slaying an Arrancar of his reiatsu, gains his numbers' experience and earns his
      * advancement, named by his type's id, once however many blows it struck. Then his last word, heard by the souls
      * that struck him, and he fights no more and his bar goes. The body kept at his post marks him away in the ledger,
-     * beaten by the souls credited, as a lift is no death for the ledger to see.
+     * beaten by the souls credited, as a lift is no death for the ledger to see, a seat won from him that came due
+     * lapsing first so the mark never revives it; and last, if he was not away as it fell, it offers his seat
+     * ({@link #offerSeat}), so a body set at his post while he is away moves no seat.
      */
     private void fall(ServerLevel server) {
         beaten = true;
         List<UUID> credited = new ArrayList<>();
-        for (UUID id : strikers) {
+        for (UUID id : harm.keySet()) {
             ServerPlayer player = server.getServer().getPlayerList().getPlayer(id);
             if (player != null && player.isAlive() && HollowPlayerLogic.survivalRules(player) && SoulLogic.hasSoul(player)) {
                 SoulData data = SoulLogic.get(player);
@@ -603,15 +611,47 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             }
         }
         EspadaKeeper keeper = EspadaKeeper.keeping(this);
+        MinecraftServer host = server.getServer();
+        long now = BossLedger.now(host);
+        boolean fresh = false;
         if (keeper != null) {
-            MinecraftServer host = server.getServer();
-            BossLedger.get(host).markAway(keeper.id(), BossLedger.now(host), keeper.returnDays(), credited);
+            fresh = BossLedger.get(host).mayCome(keeper.id(), now);
+            ArrancarRoster.get(host).reseat(now);
+            BossLedger.get(host).markAway(keeper.id(), now, keeper.returnDays(), credited);
         }
         say(audience(server), "fall");
-        strikers.clear();
         setTarget(null);
         getNavigation().stop();
         bar.setHidden(true);
+        if (fresh) {
+            offerSeat(host, credited, now);
+        }
+        harm.clear();
+    }
+
+    /**
+     * His seat to the credited soul whose blows took the most of his health, the first to land between equals, if it is
+     * an Arrancar of the line as his fall leaves it ({@link ArrancarRank#ofTheLine}) seated no higher: it holds it while he
+     * is away ({@link ArrancarRoster#win}), noted first so the one keep after tells it once. Any other's harm moves none.
+     */
+    private void offerSeat(MinecraftServer server, List<UUID> credited, long now) {
+        UUID top = null;
+        for (UUID id : credited) {
+            if (top == null || harm.get(id) > harm.get(top)) {
+                top = id;
+            }
+        }
+        ServerPlayer winner = top == null ? null : server.getPlayerList().getPlayer(top);
+        if (winner == null || !ArrancarRank.ofTheLine(SoulLogic.get(winner))) {
+            return;
+        }
+        SoulData data = SoulLogic.get(winner);
+        ArrancarRoster roster = ArrancarRoster.get(server);
+        roster.note(top, winner.getGameProfile().getName(), data.hollow().arrancar().rank().numero(), data.maxReiryoku(),
+                now);
+        if (roster.win(top, row().seat(), now)) {
+            ArrancarRoster.keep(winner, data, roster, now);
+        }
     }
 
     // ---- His release ----
@@ -620,7 +660,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * His next Resurrección, as the blow that brought him to its floor ends, or at once for the tests. A Cero or
      * Gran Rey Cero gathering fizzles, the blood for the second spilt and his minute kept, and each goal of his that runs
      * stops, to begin afresh once the hold is over; his target he keeps. He moves on a form, healed in full, his taunt
-     * may come again, and for these ticks no blow lands on him and he stands still; his strikers stay, so his fall
+     * may come again, and for these ticks no blow lands on him and he stands still; the harm done him stays, so his fall
      * credits the souls of every phase. His soul is released, so the player arts' rules give his Hierro, Sonído and Bala
      * their released numbers, and his pace and blow rise as an Arrancar player's of his origin do, by modifiers never
      * saved; his bar takes its released name and colour; he calls his release to the souls in the fight; and its burst,
@@ -783,7 +823,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      */
     protected List<ServerPlayer> audience(ServerLevel server) {
         List<ServerPlayer> heard = new ArrayList<>();
-        for (UUID id : strikers) {
+        for (UUID id : harm.keySet()) {
             ServerPlayer soul = server.getServer().getPlayerList().getPlayer(id);
             if (soul != null) {
                 heard.add(soul);
