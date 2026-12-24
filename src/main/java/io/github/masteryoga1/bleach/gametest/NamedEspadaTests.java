@@ -683,7 +683,7 @@ public final class NamedEspadaTests {
         quiet.release(0);
         grimmjow.release(0);
         helper.assertTrue(quiet.isReleased() && grimmjow.isReleased() && quiet.tattooNumber() == 0
-                        && grimmjow.tattooNumber() == 6,
+                        && quiet.tattoo().isEmpty() && grimmjow.tattoo().equals("6"),
                 "released, a row bearing 0 bears " + quiet.tattooNumber() + " and Grimmjow " + grimmjow.tattooNumber());
         NamedEspada.Row sexta = Grimmjow.ROW;
         helper.assertTrue(sexta.numbers() == privaron && sexta.granReyCero() && sexta.look().releasedNumber() == sexta.seat()

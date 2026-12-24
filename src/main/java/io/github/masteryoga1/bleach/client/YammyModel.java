@@ -4,6 +4,7 @@ import com.google.common.collect.Iterables;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Yammy;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -26,12 +27,13 @@ import net.minecraft.world.phys.Vec3;
  * Built in head and body space as {@link GrimmjowModel}'s parts are. His chest and his limbs are drawn thicker than an NPC's
  * ({@link #dress}); his size is his own creature's.
  *
- * <p>As Ira ({@link Yammy#great}) all of the man from the hips up rises from the front of one long low body on two thick legs
- * a side, plates of bone over his head and down his arms, his own legs and his sheath gone.
+ * <p>As Ira ({@link Yammy#great}) the man from the hips up rises from the front of a long low body on eight legs a side, a
+ * tail behind it: his jaw shut, the marks under his eyes two flames, plates over his skull, tubes on his back and at his
+ * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone.
  */
 final class YammyModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", RIDGE = "ridge", TAIL = "tail", BLADE = "blade",
-            PLATE = "plate", HULL = "hull", LEG = "leg_";
+            IRA_FACE = "ira_face", GROWN = "grown", HULL = "hull", LEG = "leg_", PIECE = "piece";
     /** The size his face and his jaw are drawn at: a pixel of their texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** How thick his chest, his arms and his legs are beside an NPC's, across and through, no longer. */
@@ -42,13 +44,25 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
     /** Bent over his fist: how far his legs are braced and his back is bent; and so how low his hips come. */
     private static final float BRACE = 0.95F, BEND = 1.45F, HIP = 16.5F;
     /**
-     * As Ira: how far his trunk leans over his fist, and how far once his legs give, those then bowed out and he sunk so far,
-     * in blocks at a size of 1, that his low body lies on the floor; and how far his arms hang clear of it.
+     * As Ira: how far his trunk leans over his fist, and how far once his legs give, those then bowed out flat and he sunk so
+     * far, in blocks at a size of 1, that his low body lies on the floor; and how far his arms hang clear of it.
      */
-    private static final float LEAN = 0.5F, SLUMP = 0.95F, BOW = 1.5F, SINK = 0.44F, CLEAR = 0.3F;
-    /** His sheath; the low body, a part of no part of his; and all that he shows as Ira, that among it. */
-    private final ModelPart blade, hull;
-    private final List<ModelPart> ira;
+    private static final float LEAN = 0.5F, SLUMP = 0.95F, BOW = 1.39F, SINK = 0.44F, CLEAR = 0.4F;
+    /**
+     * Ira's legs; the height they hang from, how far to each side, and how far in they draw as they give, or the hind ones
+     * would lie clear of his body's thin end. And one's whole stride, 3.25 blocks walked: at his size it swings so far each
+     * way that a foot on the floor goes back as fast as he goes on, and it comes forward lifted 0.3 of a block.
+     */
+    private static final int LEGS = 16;
+    private static final float TOP = 13.0F, SIDE = 6.5F, TUCK = 2.5F, STRIDE = 13.0F, SWING = 0.27F, LIFT = 1.1F;
+    /** Where the five tubes stand on his back, in twos and one: how far to a side, and how far down. */
+    private static final float[][] TUBES = {{-3.0F, 2.5F}, {3.0F, 2.5F}, {-2.2F, 6.0F}, {2.2F, 6.0F}, {0.0F, 9.5F}};
+    /** How each piece of his tail is bent from the one before. */
+    private static final float[] DROOP = {-0.12F, 0.1F, 0.12F};
+    /** The man's own face and jaw, his sheath, his hair's tail; and the low body, a part of no part of his. */
+    private final ModelPart face, blade, tail, hull;
+    /** All that he shows as Ira: that body, its legs, his other face and what he has grown. */
+    private final List<ModelPart> ira = new ArrayList<>();
     /** Whether the body posed last was bent over his fist, and how far down it was, on his back or as Ira. */
     private boolean bent;
     private float down;
@@ -56,19 +70,27 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
     YammyModel(ModelPart root) {
         super(root);
         blade = body.getChild(BLADE);
+        tail = head.getChild(TAIL);
         hull = root.getChild(HULL);
-        ira = List.of(hull, head.getChild(PLATE), rightArm.getChild(PLATE), leftArm.getChild(PLATE));
-        ModelPart face = head.getChild(FACE);
-        face.xScale = face.yScale = face.zScale = FINE_SCALE;
+        face = head.getChild(FACE);
+        ira.addAll(List.of(hull, head.getChild(IRA_FACE)));
+        List.of(head, body, rightArm, leftArm).forEach(part -> ira.add(part.getChild(GROWN)));
+        for (int i = 0; i < LEGS; i++) {
+            ira.add(hull.getChild(LEG + i));
+        }
+        for (ModelPart fine : List.of(face, head.getChild(IRA_FACE))) {
+            fine.xScale = fine.yScale = fine.zScale = FINE_SCALE;
+        }
     }
 
     /**
      * His face is a fine plane, clear but for what is drawn on it, and the jaw stands off it, its teeth before his mouth.
      * The tufts of his hair stand out from his ears, ragged below, and its tail hangs clear of his jacket's back.
      *
-     * <p>Of Ira: a cap of bone over his skull's ridges, down to his brows, with a crest; a plate about each forearm; and the
-     * low body, 14 wide, 7 high and 18 long, its top over his hips, where his trunk ends in it, its belly 2 blocks up at his
-     * size, each leg from within it down to the floor.
+     * <p>Of Ira: three plates over his skull's ridges. The low body, eight rings 12 wide and 7 high, every other one wider
+     * and the last thinner, its top over his hips, where his trunk ends in it, its belly 2 blocks up at his size. Each leg,
+     * from within it down to the floor, half of it out past its side, three toes along its outer edge. And his tail, three
+     * pieces, each in the end of the one before, and a club.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -94,22 +116,57 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
                 .texOffs(24, 42).addBox(-1.5F, -1.5F, -1.0F, 3.0F, 3.0F, 1.0F)
                 .texOffs(32, 42).addBox(-0.5F, -0.5F, -6.0F, 1.0F, 1.0F, 5.0F),
                 PartPose.offsetAndRotation(5.7F, 9.0F, -2.4F, -0.35F, 0.0F, 0.0F));
-        head.addOrReplaceChild(PLATE, CubeListBuilder.create()
-                .texOffs(84, 26).addBox(-5.0F, -9.4F, -5.0F, 10.0F, 3.0F, 10.0F)
-                .texOffs(64, 40).addBox(-2.0F, -10.9F, -5.6F, 4.0F, 2.0F, 11.0F), PartPose.ZERO);
-        PartDefinition hull = root.addOrReplaceChild(HULL, CubeListBuilder.create()
-                .texOffs(64, 0).addBox(-7.0F, 10.0F, -6.0F, 14.0F, 7.0F, 18.0F), PartPose.ZERO);
-        for (int i = 0; i < 4; i++) {
-            boolean left = i % 2 == 1;
-            hull.addOrReplaceChild(LEG + i, CubeListBuilder.create().mirror(left)
-                    .texOffs(64, 26).addBox(-2.5F, 0.0F, -2.5F, 5.0F, 9.0F, 5.0F),
-                    PartPose.offset(left ? 5.0F : -5.0F, 15.0F, i < 2 ? -3.0F : 9.0F));
-            if (i < 2) {
-                root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(PLATE, CubeListBuilder.create()
-                        .mirror(left).texOffs(94, 40).addBox(left ? -1.0F : -3.0F, 4.0F, -2.0F, 4.0F, 6.0F, 4.0F,
-                        new CubeDeformation(0.3F)), PartPose.ZERO);
-            }
+        head.addOrReplaceChild(IRA_FACE, CubeListBuilder.create()
+                .texOffs(64, 20).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH))
+                .texOffs(64, 49).addBox(-9.0F, -5.2F, -9.4F, 18.0F, 5.0F, 8.0F), PartPose.ZERO);
+        head.addOrReplaceChild(GROWN, CubeListBuilder.create().texOffs(84, 26)
+                .addBox(-1.5F, -10.6F, -5.2F, 3.0F, 3.0F, 10.0F, new CubeDeformation(-0.15F, 0.0F, 0.0F))
+                .addBox(-4.5F, -9.6F, -5.2F, 3.0F, 3.0F, 10.0F, new CubeDeformation(-0.15F, 0.0F, -0.4F))
+                .addBox(1.5F, -9.6F, -5.2F, 3.0F, 3.0F, 10.0F, new CubeDeformation(-0.15F, 0.0F, -0.4F)), PartPose.ZERO);
+        PartDefinition back = root.getChild("body").addOrReplaceChild(GROWN, CubeListBuilder.create(), PartPose.ZERO);
+        for (float[] at : TUBES) {
+            back.addOrReplaceChild(GROWN + at[0] + at[1], CubeListBuilder.create().texOffs(110, 3)
+                    .addBox(-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F),
+                    PartPose.offsetAndRotation(at[0], at[1], 1.0F, -1.0F, 0.0F, 0.0F));
         }
+        for (boolean left : new boolean[] {false, true}) {
+            CubeListBuilder arm = CubeListBuilder.create().texOffs(118, 5)
+                    .addBox(left ? 0.0F : -2.0F, 2.6F, 1.8F, 2.0F, 2.0F, 3.0F)
+                    .addBox(left ? 0.0F : -2.0F, 5.2F, 1.8F, 2.0F, 2.0F, 3.0F).texOffs(118, 3);
+            for (int i = 0; i < 6; i++) {
+                arm.addBox(left ? 2.6F : -3.6F, 4.4F + 1.9F * (i / 2), 2.0F * (i % 2) - 1.5F, 1.0F, 1.0F, 1.0F);
+            }
+            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(GROWN, arm, PartPose.ZERO);
+        }
+        CubeListBuilder rings = CubeListBuilder.create().texOffs(64, 0);
+        for (int i = 0; i < 8; i++) {
+            float wide = i % 2 == 0 ? 0.4F : 0.0F, thin = 0.5F * Math.max(0, i - 4);
+            rings.addBox(-6.0F, 10.0F, 4.0F * i - 7.0F, 12.0F, 7.0F, 4.0F,
+                    new CubeDeformation(wide - thin, wide - 0.6F * thin, wide));
+        }
+        PartDefinition hull = root.addOrReplaceChild(HULL, rings, PartPose.ZERO), last = hull;
+        for (int i = 0; i < LEGS; i++) {
+            boolean left = i % 2 == 1;
+            CubeListBuilder leg = CubeListBuilder.create().mirror(left).texOffs(96, 0).addBox(-2.0F, 0.0F, -1.5F, 4.0F, 11.0F,
+                    3.0F, new CubeDeformation(0.0F, 0.0F, -0.25F)).texOffs(110, 0);
+            for (int toe = 0; toe < 3; toe++) {
+                float out = 1.3F + 0.5F * (toe % 2);
+                leg.addBox(left ? out : -2.0F - out, 9.0F, 0.9F * toe - 1.4F, 2.0F, 2.0F, 1.0F,
+                        new CubeDeformation(0.0F, 0.0F, -0.12F));
+            }
+            hull.addOrReplaceChild(LEG + i, leg, PartPose.offset(left ? SIDE : -SIDE, TOP, 4.0F * (i / 2) - 5.0F));
+        }
+        // With its club his tail is a little over 14 long, so that it ends inside the box a client culls him by.
+        for (int i = 0; i < DROOP.length; i++) {
+            last = last.addOrReplaceChild(PIECE, CubeListBuilder.create().texOffs(64, 11).addBox(-3.0F, -2.5F, 0.0F, 6.0F,
+                    5.0F, 4.0F, new CubeDeformation(-0.35F * i, -0.3F * i, 0.0F)), i == 0 ? PartPose.offsetAndRotation(0.0F,
+                    TOP, 16.0F * Yammy.TAIL_END - 16.4F, DROOP[0], 0.0F, 0.0F)
+                    : PartPose.offsetAndRotation(0.0F, 0.0F, 3.1F, DROOP[i], 0.0F, 0.0F));
+        }
+        last.addOrReplaceChild(PIECE, CubeListBuilder.create().texOffs(84, 14)
+                .addBox(-4.0F, -3.0F, 0.0F, 8.0F, 6.0F, 5.0F)
+                .addBox(-4.0F, -3.0F, 0.0F, 8.0F, 6.0F, 5.0F, new CubeDeformation(1.2F, -1.0F, -1.2F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 3.1F, 0.05F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, 128, 64);
     }
 
@@ -157,11 +214,25 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         float out = great ? CLEAR : 1.4F * down;
         his.rightArm.zRot += out;
         his.leftArm.zRot -= out;
-        // The low body's legs step with the man's hidden ones, slower and in turn, corner with corner.
-        for (int i = 0; i < 4; i++) {
+        if (!great) {
+            return;
+        }
+        // By the ground he has covered and not the clock, so that he stands still: each pair a twelfth of a stride behind the
+        // one before it, its two half a stride apart. His legs give fast at first, or their feet would go through the floor.
+        float partial = age - npc.tickCount, going = Math.min(1.0F, 2.5F * npc.walkAnimation.speed(partial));
+        float gone = Mth.sqrt(down);
+        for (int i = 0; i < LEGS; i++) {
             ModelPart leg = hull.getChild(LEG + i);
-            leg.xRot = 0.25F * (i % 3 == 0 ? his.rightLeg : his.leftLeg).xRot;
-            leg.zRot = (i % 2 == 0 ? BOW : -BOW) * down;
+            float at = npc.walkAnimation.position(partial) + STRIDE * (2.0F - (i / 2) / 12.0F + 0.5F * (i % 2));
+            leg.xRot = SWING * going * Mth.triangleWave(at, STRIDE);
+            leg.y = TOP - LIFT * going * Math.max(0.0F, -Mth.triangleWave(at + STRIDE / 4.0F, STRIDE));
+            leg.x = (i % 2 == 0 ? -1.0F : 1.0F) * (SIDE - TUCK * gone);
+            leg.zRot = (i % 2 == 0 ? BOW : -BOW) * gone;
+        }
+        ModelPart piece = hull;
+        for (int i = 0; i < DROOP.length; i++) {
+            piece = piece.getChild(PIECE);
+            piece.yRot = 0.07F * Mth.sin(0.05F * age - 0.7F * i);
         }
     }
 
@@ -194,7 +265,10 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
     protected void wear(NamedEspada npc, float ageInTicks) {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         blade.visible = !npc.isReleased();
-        ira.forEach(part -> part.visible = great(npc));
+        boolean great = great(npc);
+        ira.forEach(part -> part.visible = great);
+        face.visible = !great;
+        tail.yScale = great ? 1.35F : 1.0F;
     }
 
     /** Ira's parts; and for the smoke test bent over his fist counts as one more, down as two. */

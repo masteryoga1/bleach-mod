@@ -203,7 +203,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * How he looks: his hole's place (as {@link ArrancarNpc#holePlace} counts it) and his number's spot, below 0 and null
      * where his clothes hide them, his uniform's own armour textures, his sealed blade's name
      * ({@code arrancar_blade.bleach.<blade>}), colour and item model, and the number he bears once released, 0 to 99: his
-     * seat's, but for one whose number changes, as Yammy's 0.
+     * seat's, but for one whose number changes, as Yammy's does to 0, which he alone has drawn ({@link Yammy#tattoo}).
      */
     public record Look(int hole, @Nullable ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform,
                        ArmorMaterial.Layer releasedUniform, String blade, int bladeColour, int bladeModel,
@@ -410,8 +410,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * The number he bears in his form now: his seat's sealed, his look's once released, where 0 is the numeral (the
-     * renderers draw 1 to 99 today). Both sides, as his form is synced and his look his class's.
+     * The number he bears in his form now: his seat's sealed, his look's once released. Both sides, as his form is synced and
+     * his look his class's.
      */
     @Override
     public int tattooNumber() {
