@@ -219,6 +219,14 @@ public final class HuecoMundoPlan {
     /** Baraggan's post: on the dais before his throne's footstool, facing as the throne does, west. */
     public static final Vec3 BARAGGAN_POST = new Vec3(48.5, LEVEL_Y + 1, -80.0);
     public static final float BARAGGAN_YAW = 90.0F;
+    /**
+     * Starrk's ground at the foot of the north-west great tower, outside the dome, on the open sand: 28 columns square from
+     * the sand's top course up. The tower fills 37 of its columns, and is no part of it.
+     */
+    public static final BoundingBox STARRK_GROUND = new BoundingBox(-64, FLOOR_Y, -94, -37, LEVEL_Y + 2, -67);
+    /** Starrk's post: on the bed in the middle of his mound, its bolster behind him, facing the north gate's road, east. */
+    public static final Vec3 STARRK_POST = new Vec3(-50.0, LEVEL_Y + 1, -80.0);
+    public static final float STARRK_YAW = -90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -281,12 +289,15 @@ public final class HuecoMundoPlan {
         /** Baraggan's, on the open sand by the north-east great tower. */
         public static final Palace BARAGGAN = new Palace("baraggan_hall", "Baraggan's hall", BARAGGAN_HALL,
                 Region.ON_GROUNDS, HuecoMundoPlan::baragganHallAt);
+        /** Starrk's, on the open sand by the north-west great tower. */
+        public static final Palace STARRK = new Palace("starrk_ground", "Starrk's ground", STARRK_GROUND,
+                Region.ON_GROUNDS, HuecoMundoPlan::starrkGroundAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN);
+                HARRIBEL, BARAGGAN, STARRK);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -367,10 +378,11 @@ public final class HuecoMundoPlan {
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
      * faces this way, or a slab on the cell's floor; and, in a palace alone, air cut from the crust, stone soft enough for
-     * every art to break, glass, a lamp, as bright as the sky, or bone, its grain upright.
+     * every art to break, glass, a lamp, as bright as the sky, bone, its grain upright, or a cushion, of wool, which burns.
      */
     public enum Hall {
-        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP, BONE
+        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP, BONE,
+        CUSHION
     }
 
     private HuecoMundoPlan() {
@@ -685,6 +697,34 @@ public final class HuecoMundoPlan {
             return up > 1 ? null : in == 13 ? Hall.SLAB : Hall.TRIM;
         }
         return in == 13 ? null : up <= 2 ? Hall.BONE : up == 3 && in == 14 ? Hall.LAMP : null;
+    }
+
+    /**
+     * What Starrk's ground lays in this cell, of the halls' kinds, or null for what stands there: a round mound of soft
+     * stone, a block high in a ring of slabs, so that each step from the sand to its top is half a block; let into it a
+     * bed of wool and four lamps, with a bolster behind the bed; and out on the sand about it seven bent ribs of bone, one
+     * on each side and one at each corner but the great tower's, 3 high and 2 at their ends, so that a soul may hide
+     * behind each. It lays no cell the shell or the halls lay.
+     */
+    @Nullable
+    public static Hall starrkGroundAt(int x, int y, int z) {
+        // How far the column's middle lies from his post: east and south of it, then either way. Courses over the sand.
+        double east = x + 0.5 - STARRK_POST.x, south = z + 0.5 - STARRK_POST.z, r = Math.hypot(east, south);
+        double along = Math.abs(east), across = Math.abs(south), most = Math.max(along, across), sum = along + across;
+        int up = y - LEVEL_Y;
+        if (!STARRK_GROUND.isInside(x, y, z) || up < 0) {
+            return null;
+        }
+        if (r < 6.0) {
+            if (up > 0) {
+                return up == 1 && east == -2.5 && across < 2.0 ? Hall.CUSHION : null;
+            }
+            return most < 2.0 ? Hall.CUSHION : along == 3.5 && across == 2.5 ? Hall.LAMP : r < 5.0 ? Hall.SOFT : Hall.SLAB;
+        }
+        // Six columns to a rib: on a side four in a row, its ends one nearer; at a corner in steps, its ends the outer two.
+        boolean corner = across > 6.0 && across < 9.0 && (sum == 15.0 || sum == 16.0) && (east > 0.0 || south < 0.0);
+        boolean end = corner ? along < 7.0 || along > 9.0 : most == 9.5 && sum == 12.0;
+        return (corner || end || most == 10.5 && sum <= 12.0) && up < (end ? 2 : 3) ? Hall.BONE : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

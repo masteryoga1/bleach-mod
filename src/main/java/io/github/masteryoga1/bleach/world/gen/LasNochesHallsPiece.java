@@ -89,6 +89,7 @@ public final class LasNochesHallsPiece extends StructurePiece {
             case GLASS -> Blocks.GLASS.defaultBlockState();
             case LAMP -> Blocks.SEA_LANTERN.defaultBlockState();
             case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
+            case CUSHION -> Blocks.GRAY_WOOL.defaultBlockState();
         };
     }
 

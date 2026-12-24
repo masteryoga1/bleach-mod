@@ -71,7 +71,9 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -89,6 +91,7 @@ import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.DangaiPlan;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.GateState;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
@@ -230,9 +233,9 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * each drawn as its form.
  *
  * <p>Then the bare-handed Vasto Lorde becomes an Arrancar by command, seen from in front: a person's
- * size again, with the fragment of its mask, its hole and its own blade in hand. Seated as the Primera
- * Espada by command, its rank and its tattooed number must reach the client. The soul screen is
- * opened on it, and the real Release key calls out its Resurrección, which must draw the released
+ * size again, with the fragment of its mask, its hole and its own blade in hand. It wins the Sexta
+ * Espada's seat, as Grimmjow's fall gives it, and its rank and its tattooed number must reach the client.
+ * The soul screen is opened on it, and the real Release key calls out its Resurrección, which must draw the released
  * Vasto Lorde and raise its health; the Seal key seals it again, and the wait before the next release
  * must reach the client. Then, seen from behind, where its tattoo may be, the sealed Arrancar's Sonído,
  * through the real flash step request, must carry it further than a first Shunpo, and holding the real
@@ -1445,14 +1448,15 @@ public final class ClientSmokeTest {
             case 3725 -> HollowKeys.CERO.setDown(false);
             case 3745 -> command(minecraft, "bleach tier @s hollow 3");
             case 3775 -> command(minecraft, "bleach tier @s hollow 4");
-            // The Vasto Lorde tears free by command, and is seen from in front: fragment, hole and blade. It is
-            // seated as the Primera Espada, no named Espada's seat, by command in the same tick, so its number is tattooed.
+            // The Vasto Lorde tears free by command, and is seen from in front: fragment, hole and blade.
             case 3800 -> {
                 command(minecraft, "item replace entity @s weapon.mainhand with minecraft:air");
                 command(minecraft, "bleach soul @s arrancar");
-                command(minecraft, "bleach rank @s espada 1");
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
+            // It wins the Sexta's seat, so its number is tattooed. The server's own task can overtake the command, which
+            // goes as a packet, and then finds no Arrancar, so it is asked more than once: a seat already won stays so.
+            case 3801, 3806, 3812, 3818 -> winSextaOnServer(minecraft);
             case 3832 -> minecraft.setScreen(new SoulStatsScreen());
             case 3836 -> shot(minecraft, "stats_arrancar");
             case 3838 -> minecraft.setScreen(null);
@@ -1480,7 +1484,7 @@ public final class ClientSmokeTest {
             case 3925 -> HollowKeys.DEVOUR.setDown(true);
             case 3950 -> HollowKeys.DEVOUR.setDown(false);
             case 3975 -> command(minecraft, "kill @e[type=bleach:plus]");
-            // The Gran Rey Cero through the real keys: seated by command at 3800, strong enough to pay by command,
+            // The Gran Rey Cero through the real keys: seated since 3801, strong enough to pay by command,
             // sneaking, the Cero key held until it fires itself.
             case 3990 -> {
                 command(minecraft, "bleach reiryoku @s 2000 2000");
@@ -2516,9 +2520,9 @@ public final class ClientSmokeTest {
                         && ArrancarLogic.isOwnBlade(player.getMainHandItem(), player)
                         && !hasLook(player, HollowPlayerLogic.LOOK_RESURRECCION)
                         && Math.abs(player.getScale() - 1.0F) < 0.01F
-                        && soul.hollow().arrancar().rank().seat() == 1
-                        && ArrancarRank.lookNumber(ClientSouls.appearance(player).hollowLook()) == 1,
-                "the Vasto Lorde never became an Arrancar with its own blade in hand, seated as the Primera Espada")) {
+                        && soul.hollow().arrancar().rank().seat() == 6
+                        && ArrancarRank.lookNumber(ClientSouls.appearance(player).hollowLook()) == 6,
+                "the Vasto Lorde never became an Arrancar with its own blade in hand, seated as the Sexta Espada")) {
             shot(minecraft, "arrancar");
         }
         if (expectWithin(minecraft, 3842, 3870,
@@ -3909,6 +3913,35 @@ public final class ClientSmokeTest {
                 Entity body = player == null ? null : player.serverLevel().getEntity(id);
                 if (type.isInstance(body)) {
                     act.accept(type.cast(body));
+                }
+            });
+        }
+    }
+
+    /**
+     * Has the soul, once it is an Arrancar, win the Sexta's seat on the server thread by what Grimmjow's fall does for the
+     * soul that did him most harm, its strength unasked: he is marked away, beaten by it, and it is noted, seated and kept.
+     * No command gives a named Espada's seat. It stays won while he is away, for days of the server's running, so past the
+     * run's end whatever its later beats do: none moves the game's time or resets him.
+     */
+    private static void winSextaOnServer(Minecraft minecraft) {
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        LocalPlayer local = minecraft.player;
+        if (server != null) {
+            server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(local.getUUID());
+                if (player == null || !ArrancarLogic.isArrancar(SoulLogic.get(player))) {
+                    return;
+                }
+                SoulData data = SoulLogic.get(player);
+                EspadaKeeper sexta = EspadaKeeper.GRIMMJOW;
+                ArrancarRoster roster = ArrancarRoster.get(server);
+                long now = BossLedger.now(server);
+                BossLedger.get(server).markAway(sexta.id(), now, sexta.returnDays(), List.of(player.getUUID()));
+                roster.note(player.getUUID(), player.getGameProfile().getName(),
+                        data.hollow().arrancar().rank().numero(), data.maxReiryoku(), now);
+                if (roster.win(player.getUUID(), sexta.seat(), now)) {
+                    ArrancarRoster.keep(player, data, roster, now);
                 }
             });
         }
