@@ -513,6 +513,11 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return fraccionNear(BleachConfig.get(BleachConfig.ARRANCAR_NPC_GUARD_RANGE)).isEmpty();
     }
 
+    /** Whether it strikes prey in its reach by hand, untold: every one, but a kind whose every blow is told. */
+    protected boolean strikesByHand() {
+        return true;
+    }
+
     /** Whether a creature hurt this one within the last {@link #GUARD_MEMORY_TICKS}, by its own clock. */
     private static boolean hurtRecently(LivingEntity entity) {
         return entity.getLastHurtByMob() != null
@@ -950,7 +955,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     }
 
     /**
-     * Fires a Bala at the middle of this creature, now, from where its Cero would gather: its soul's Bala, times the
+     * Fires a Bala at the middle of this creature, now, from {@link #balaMuzzle}: its soul's Bala, times the
      * damage multiplier, striking only what its Cero would ({@link CeroBeam#mayStrike}). The cooldown starts from
      * here; this does not wait for it. Refused while dead, held, leaving, or with its arms bound by a Bakudō. Returns
      * whether it fired.
@@ -960,7 +965,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
                 || hasEffect(ModEffects.BAKUDO_BOUND) || target == null || !target.isAlive()) {
             return false;
         }
-        Vec3 from = ceroMuzzle(1.0F);
+        Vec3 from = balaMuzzle();
         Vec3 aim = target.getBoundingBox().getCenter().subtract(from);
         if (aim.lengthSqr() < 1.0E-6) {
             return false;
@@ -975,6 +980,11 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         SpiritSenses.play(server, from.x, from.y, from.z, ModSounds.BALA.get(), getSoundSource(), 1.0F, 1.0F, false);
         balaReadyAt = server.getGameTime() + BleachConfig.get(numbers().balaCooldownTicks());
         return true;
+    }
+
+    /** Where its Bala leaves: where its Cero would gather, unless a kind of its own fires it from elsewhere. */
+    protected Vec3 balaMuzzle() {
+        return ceroMuzzle(1.0F);
     }
 
     /** The hand its Bala leaves, swung as it fires: its blade's, unless a kind of its own fires from the other. */
@@ -1738,6 +1748,16 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         @Override
         public boolean canContinueToUse() {
             return npc.mayFight() && super.canContinueToUse();
+        }
+
+        /** Its blow; or, for one that has none, a halt 2.5 blocks from prey it sees, this still the goal that holds it. */
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target) {
+            if (npc.strikesByHand()) {
+                super.checkAndPerformAttack(target);
+            } else if (npc.distanceTo(target) <= 2.5 && npc.getSensing().hasLineOfSight(target)) {
+                npc.getNavigation().stop();
+            }
         }
     }
 

@@ -889,6 +889,16 @@
       }
     ]
   },
+  "entity.yammy.fist": {
+    "subtitle": "subtitles.bleach.entity.yammy.fist",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

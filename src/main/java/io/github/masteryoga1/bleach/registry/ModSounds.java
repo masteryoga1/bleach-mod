@@ -160,6 +160,8 @@ public final class ModSounds {
             TESLA_SHIELD_CRACKS = variable("entity.tesla.shield_cracks");
     /** Ulquiorra's bare hand turning a blow aside, fainter and higher for a light one. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ULQUIORRA_HAND = variable("entity.ulquiorra.hand");
+    /** Yammy's fist going up. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> YAMMY_FIST = variable("entity.yammy.fist");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

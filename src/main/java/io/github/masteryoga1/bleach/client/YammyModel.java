@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Yammy;
 import java.util.EnumSet;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -11,7 +12,9 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Yammy's own look over an NPC's: his face, the lower jaw of teeth along his chin, his skull's ridges, the bushy hair at its
@@ -28,6 +31,10 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
     /** The three tufts of hair at each side, front to back: how high and how far back each hangs, its lean and its flare. */
     private static final float[][] TUFTS =
             {{-5.0F, -1.2F, -0.15F, 0.2F}, {-5.7F, 0.9F, 0.1F, 0.35F}, {-4.9F, 2.8F, 0.35F, 0.25F}};
+    /** Bent over his fist: how far his legs are braced and his back is bent; and so how low his hips and neck come. */
+    private static final float BRACE = 0.95F, BEND = 1.45F, HIP = 16.5F, NECK = HIP - 12.0F * Mth.cos(BEND);
+    /** Whether the body posed last was bent so. */
+    private boolean bent;
 
     YammyModel(ModelPart root) {
         super(root);
@@ -74,6 +81,27 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         his.rightArm.xScale = his.leftArm.xScale = his.rightArm.zScale = his.leftArm.zScale = ARM;
     }
 
+    /** With his fist in the floor, bent over it, that arm turned to its ring. His skin has no outer layer to turn too. */
+    @Override
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        Vec3 ring = npc instanceof Yammy yammy && yammy.act() == Yammy.DRIVEN ? yammy.ring() : null;
+        bent = ring != null;
+        // Vanilla poses neither of these, and every body of his type shares them.
+        his.head.z = his.body.z = bent ? -12.0F * Mth.sin(BEND) : 0.0F;
+        if (bent) {
+            his.rightLeg.y = his.leftLeg.y = HIP;
+            his.rightLeg.xRot = BRACE;
+            his.leftLeg.xRot = -BRACE;
+            his.head.y = his.body.y = his.rightArm.y = his.leftArm.y = NECK;
+            his.body.xRot = BEND;
+            his.rightArm.z = his.leftArm.z = his.body.z + 2.0F;
+            his.leftArm.xRot = 1.0F;
+            // How far to his left and before him the ring is, in the model's sixteenths of a block, his size taken out.
+            Vec3 off = ring.subtract(npc.position()).yRot(npc.yBodyRot * Mth.DEG_TO_RAD).scale(16.0 / npc.getScale());
+            his.rightArm.setRotation(-0.35F, (float) Mth.atan2(his.rightArm.x - off.x, his.rightArm.z + off.z), 0.0F);
+        }
+    }
+
     /** Never: his fists are what he uses, and his blade is at his hip. */
     @Override
     protected boolean holds(NamedEspada npc) {
@@ -86,9 +114,9 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
     }
 
-    /** No part of a release: he has none to show. */
+    /** No part of a release: he has none to show. Bent over his fist counts as one, for the smoke test. */
     @Override
     protected int shown() {
-        return 0;
+        return bent ? 1 : 0;
     }
 }

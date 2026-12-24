@@ -666,6 +666,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue YAMMY_FIST_SECONDS;
+    public static final ModConfigSpec.IntValue YAMMY_FIST_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue YAMMY_FIST_DAMAGE;
+    public static final ModConfigSpec.IntValue YAMMY_DRIVEN_TICKS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -3106,6 +3110,18 @@ public final class BleachConfig {
         YAMMY_RETURN_DAYS = builder
                 .comment("Game days before Yammy is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("yammy_return_days", 3, 0, 365);
+        YAMMY_FIST_SECONDS = builder
+                .comment("Seconds from one blow of Yammy's fist being told to the next, at the soonest, at a foe within 3.5.")
+                .defineInRange("yammy_fist_seconds", 4, 1, 600);
+        YAMMY_FIST_WIND_UP_TICKS = builder
+                .comment("Ticks Yammy stands rooted, his fist up and its ring on the floor, before it falls; 20 is 1 second.")
+                .defineInRange("yammy_fist_wind_up_ticks", 20, 1, 100);
+        YAMMY_FIST_DAMAGE = builder
+                .comment("Damage Yammy's fist deals each creature in its ring, once: 2 is a heart.")
+                .defineInRange("yammy_fist_damage", 10.0, 0.0, 200.0);
+        YAMMY_DRIVEN_TICKS = builder
+                .comment("Ticks Yammy's fist then sticks in the floor, struck or not, while he does nothing else; 0 is none.")
+                .defineInRange("yammy_driven_ticks", 50, 0, 200);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health (2 is a heart), whatever the difficulty; no blow takes her below a tenth of it,"
                         + " where she falls. The rest of her body is a Privaron Espada's (arrancar.npc.privaron).")
