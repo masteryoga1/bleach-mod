@@ -670,6 +670,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_CERO_OSCURAS_DAMAGE;
     public static final ModConfigSpec.IntValue ULQUIORRA_CERO_OSCURAS_SECONDS;
     public static final ModConfigSpec.IntValue ULQUIORRA_CERO_OSCURAS_CHARGE_TICKS;
+    public static final ModConfigSpec.IntValue ULQUIORRA_DIVE_SECONDS;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_DIVE_DAMAGE;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_DIVE_RADIUS;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
     public static final ModConfigSpec.IntValue YAMMY_FIST_SECONDS;
@@ -3134,6 +3137,15 @@ public final class BleachConfig {
         ULQUIORRA_CERO_OSCURAS_CHARGE_TICKS = builder
                 .comment("Ticks Ulquiorra takes to gather a Cero Oscuras, its aim locked for the last 12; 40 is 2 seconds.")
                 .defineInRange("ulquiorra_cero_oscuras_charge_ticks", 40, 5, 200);
+        ULQUIORRA_DIVE_SECONDS = builder
+                .comment("Seconds from one dive of Ulquiorra's, released, to the soonest next. 0: he never leaves his feet.")
+                .defineInRange("ulquiorra_dive_seconds", 10, 0, 600);
+        ULQUIORRA_DIVE_DAMAGE = builder
+                .comment("Damage Ulquiorra's dive deals each creature in the ring he comes down on: 2 is a heart.")
+                .defineInRange("ulquiorra_dive_damage", 12.0, 0.0, 200.0);
+        ULQUIORRA_DIVE_RADIUS = builder
+                .comment("How far that ring reaches from its middle, in blocks.")
+                .defineInRange("ulquiorra_dive_radius", 2.5, 0.5, 8.0);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")

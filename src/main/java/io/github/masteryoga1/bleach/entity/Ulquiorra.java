@@ -49,7 +49,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>At 0.6 of his health he releases Murciélago: a whole helmet of two horns, long hair, a white robe, two black wings and
  * a lance of light at his right arm, which reaches a block further than his hand. His free hand turns nothing then, and his
- * Cero is Cero Oscuras, black, wide, long and slow to gather ({@link #ceroSpec}). He is no taller, and he does not fly.
+ * Cero is Cero Oscuras, black, wide, long and slow to gather ({@link #ceroSpec}). He is no taller, and he does not fly but
+ * for one art, his dive ({@link DiveGoal}).
  *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
@@ -73,6 +74,11 @@ public class Ulquiorra extends NamedEspada {
     private static final float OSCURAS_VOLUME = 3.0F;
     /** What he holds up to be seen: nothing, his free hand open to turn a blow, or its finger as his Cero gathers there. */
     public static final byte NOTHING = 0, HAND = 1, FINGER = 2;
+    /**
+     * As he rises for his dive, hangs, and falls from it and kneels. In the same byte, as he shows one thing at a time: so
+     * each puts his free hand down as it begins, and what he weighs and how he is drawn cannot differ.
+     */
+    public static final byte RISE = 3, HANG = 4, SPENT = 5;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Ulquiorra.class, EntityDataSerializers.BYTE);
     /** His hand is up this long at most, and once it falls he strikes nothing for this long, in ticks. */
@@ -124,6 +130,12 @@ public class Ulquiorra extends NamedEspada {
     }
 
     @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(1, new DiveGoal(this));
+    }
+
+    @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_WINDS, NOTHING);
@@ -157,7 +169,11 @@ public class Ulquiorra extends NamedEspada {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean byHand = !hasDrawn();
+        float before = getHealth();
         boolean landed = super.hurt(source, amount);
+        if (winds() == HANG && getHealth() < before) {
+            setWinds(SPENT); // Harmed over his ring he comes down where he is, on nobody.
+        }
         if (byHand && !toldDraw && hasDrawn() && isAlive() && !isReleased() && level() instanceof ServerLevel server) {
             toldDraw = true;
             say(audience(server), "draw");
@@ -179,6 +195,32 @@ public class Ulquiorra extends NamedEspada {
     /** Server side; public for the tests and the smoke test. */
     public void setWinds(byte shown) {
         entityData.set(DATA_WINDS, shown);
+    }
+
+    /** His dive, to the last tick he kneels: so no Bala leaves him in it, and he takes no step. */
+    @Override
+    public boolean windingUp() {
+        return winds() >= RISE;
+    }
+
+    @Override
+    protected void endWindUp() {
+        if (windingUp()) {
+            setWinds(NOTHING);
+        }
+    }
+
+    /**
+     * He has no weight exactly while he rises or hangs, neither held, bound nor beaten. Asked on every tick, and not by his
+     * dive as it ends, so that nothing that ends it leaves him hanging, nor a body read back from the tag it had there.
+     */
+    @Override
+    public void tick() {
+        if (!level().isClientSide()) {
+            setNoGravity((winds() == RISE || winds() == HANG) && !isImmobile() && !isBeaten() && !BakudoEffect.bound(this)
+                    && !BakudoEffect.held(this));
+        }
+        super.tick();
     }
 
     /** His free arm alone, while its hand is up. */

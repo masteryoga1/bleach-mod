@@ -582,8 +582,8 @@ public final class ClientSmokeTest {
     private static final Window ULQUIORRA = new Window("ulquiorra", ULQUIORRA_AT, new BoundingBox(-7, 0, -9, 7, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ULQUIORRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN, body -> ((Ulquiorra) body).setWinds(Ulquiorra.HAND), 0, (byte) -1, ULQUIORRA_SEALED,
-            (byte) -1), new Sitter(ModEntities.ULQUIORRA, 4.0, -6.5, 0.0F, NamedEspada.RELEASED, MAN, body -> { }, 8,
-            (byte) -1, ULQUIORRA_SEALED, (byte) -1)));
+            (byte) -1), new Sitter(ModEntities.ULQUIORRA, 4.0, -6.5, 0.0F, NamedEspada.RELEASED, MAN,
+            body -> ((Ulquiorra) body).setWinds(Ulquiorra.HANG), 8, (byte) -1, ULQUIORRA_SEALED, (byte) -1)));
     /** Yammy's look sealed, as theirs: his hole in his chest, his 10 on his shoulder, and Ira his blade, never drawn held. */
     private static final Predicate<NamedEspada> YAMMY_SEALED = body -> body.tattooNumber() == 10 && body.holePlace() == 1
             && body.tattooSpot() == ArrancarRank.Spot.SHOULDER_LEFT && dressed(body, 0);
