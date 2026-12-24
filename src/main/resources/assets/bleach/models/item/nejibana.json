@@ -1,0 +1,6 @@
+{
+  "parent": "bleach:item/zabimaru_shikai",
+  "textures": {
+    "layer0": "bleach:item/nejibana"
+  }
+}

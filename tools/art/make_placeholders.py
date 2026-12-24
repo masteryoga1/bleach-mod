@@ -168,6 +168,10 @@ PANTERA_GUARD = rgb(160, 166, 176)
 # Glotonería's purple wrap and dark guard.
 GLOTONERIA_WRAP = rgb(96, 66, 118)
 GLOTONERIA_GUARD = rgb(84, 80, 92)
+# Nejibana's dark blue shaft, its shade, and the water-blue tassel under its head.
+NEJIBANA_SHAFT = rgb(66, 84, 126)
+NEJIBANA_SHAFT_SHADE = rgb(44, 56, 88)
+NEJIBANA_TASSEL = rgb(111, 199, 207)
 # The eyes and lips of the dead lieutenant's face Aaroniero takes, and the glass and small heads under it.
 AARONIERO_EYE = rgb(64, 150, 138)
 AARONIERO_LIP = rgb(188, 160, 148)
@@ -452,6 +456,21 @@ def zabimaru_shikai():
         c.put(px, 32 - px, ZABI_WRAP_DARK if px % 2 else ZABI_WRAP)
     for x, y in [(4, 23), (5, 24), (7, 26), (8, 27)]:
         c.put(x, y, BRONZE)
+    return c
+
+
+def nejibana():
+    """Nejibana released: a long dark blue shaft to a trident's head, the middle prong the longest, and a tassel below."""
+    c = Canvas(32, 32)
+    line(c, 1, 31, 20, 12, NEJIBANA_SHAFT_SHADE)
+    line(c, 1, 30, 20, 11, NEJIBANA_SHAFT)
+    line(c, 16, 8, 23, 15, SHADE)                  # the bar the three prongs stand on
+    line(c, 16, 7, 24, 15, STEEL)
+    for x, y, long in [(16, 7, 7), (20, 11, 11), (24, 15, 7)]:
+        line(c, x, y + 1, x + long - 1, y - long + 2, STEEL)
+        line(c, x, y, x + long - 1, y - long + 1, EDGE)
+    for x, y in [(16, 14), (15, 14), (15, 13), (14, 12), (14, 11), (13, 10), (17, 16), (18, 17)]:
+        c.put(x, y, NEJIBANA_TASSEL)
     return c
 
 
@@ -2859,6 +2878,7 @@ TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
     "item/glotoneria.png": recoloured(asauchi, {WRAP: GLOTONERIA_WRAP, GUARD: GLOTONERIA_GUARD}, "glotoneria"),
+    "item/nejibana.png": nejibana,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,

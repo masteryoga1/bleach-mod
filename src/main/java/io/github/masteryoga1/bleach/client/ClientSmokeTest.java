@@ -470,9 +470,13 @@ public final class ClientSmokeTest {
     /**
      * Aaroniero at each end of the row, turned to the soul and masked until one shows the dead lieutenant's face, its hair
      * the one part more, and the other his capsule and his bared hand: only a head that reached the client is drawn so.
+     * The first is given Nejibana to hold for the shot, which nothing here checks.
      */
     private static final Sitter AARONIERO_FACE = new Sitter(ModEntities.AARONIERO, -3.0, -4.0, -35.0F, NamedEspada.SEALED,
-            body -> ((Aaroniero) body).setHead(Aaroniero.FACE), 1, NamedEspada.SEALED, AARONIERO_MASKED),
+            body -> {
+                ((Aaroniero) body).setHead(Aaroniero.FACE);
+                ((Aaroniero) body).wield(true);
+            }, 1, NamedEspada.SEALED, AARONIERO_MASKED),
             AARONIERO_CAPSULE = new Sitter(ModEntities.AARONIERO, 3.0, -4.0, 35.0F, NamedEspada.SEALED,
             body -> ((Aaroniero) body).setHead(Aaroniero.CAPSULE), 2, NamedEspada.SEALED, AARONIERO_MASKED);
     /**

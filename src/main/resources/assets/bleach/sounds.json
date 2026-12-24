@@ -781,6 +781,16 @@
       }
     ]
   },
+  "entity.aaroniero.nejibana": {
+    "subtitle": "subtitles.bleach.entity.aaroniero.nejibana",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
   "entity.runuganga.pit": {
     "subtitle": "subtitles.bleach.entity.runuganga.pit",
     "sounds": [

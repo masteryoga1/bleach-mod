@@ -33,7 +33,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -44,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for what makes Aaroniero himself: his row, look, one phase and three heads, on the frame Grimmjow's tests pin. */
+/** Tests for what makes Aaroniero himself: his row, look, one phase, heads and Nejibana, on the frame Grimmjow's pin. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class AaronieroTests extends NamedEspadaSupport {
@@ -56,7 +58,7 @@ public final class AaronieroTests extends NamedEspadaSupport {
     /**
      * Test N1. His kept body holds the ninth seat, risen from a Gillian with 1,600 reiryoku, at 370 health or what his own
      * key sets, with no Gran Rey Cero. No hole, 9 or remnant is drawn on him, he wears his own cut and holds Glotonería,
-     * his own, in the Arrancar blade's model 2, and his art's files and his lines are there. A blow past half his health,
+     * his own, in the Arrancar blade's model 2, and his art's files, his lines and Nejibana are there. A blow past half,
      * and a release asked of him, leave him sealed as he was, his floor a tenth; there he falls, crediting both souls who
      * struck him, and is away the days his own key sets, 3 by default, his seat with the Arrancar who did him most harm,
      * as his status says. All in one tick, on the server's ledger and roster, both put back as it ends. Kills: a row of no
@@ -103,13 +105,20 @@ public final class AaronieroTests extends NamedEspadaSupport {
                         && BleachMod.id(hakama).equals(body.uniform().texture(true)),
                 "he wears " + body.uniform().texture(false) + " and " + body.uniform().texture(true));
         for (String path : List.of(jacket, hakama, "textures/entity/aaroniero.png", "textures/entity/aaroniero_look.png",
-                "textures/item/glotoneria.png", "models/item/glotoneria.json")) {
+                "textures/item/glotoneria.png", "models/item/glotoneria.json", "textures/item/nejibana.png",
+                "models/item/nejibana.json")) {
             BankaiFormTests.asset(helper, path);
         }
         String blades = new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 2}, \"model\": \"bleach:item/glotoneria\""),
                 "the Arrancar blade's model 2 is not Glotonería: " + blades);
+        helper.assertTrue(blades.contains("{\"custom_model_data\": 3}, \"model\": \"bleach:item/nejibana\"")
+                        && lang.contains("\"arrancar_blade.bleach.nejibana\": \"Nejibana\"")
+                        && lang.contains("\"arrancar_blade.bleach.nejibana.command\": \"Suiten sakamake\"")
+                        && lang.contains("\"death.attack.bleach.nejibana\": ")
+                        && lang.contains("\"death.attack.bleach.nejibana.item\": "),
+                "the Arrancar blade's model 3 is not Nejibana, or its name, its call or a death line is missing");
         for (String key : List.of("challenge", "unmask", "bared", "taunt", "fall")) {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
@@ -384,5 +393,178 @@ public final class AaronieroTests extends NamedEspadaSupport {
                 .thenExecuteAfter(29, () -> helper.assertFalse(second.canUse(), "he may begin an art 39 ticks after another"))
                 .thenExecuteAfter(1, () -> helper.assertTrue(second.canUse(), "he may begin none 40 ticks after another"))
                 .thenSucceed();
+    }
+
+    // ---- Nejibana ----
+
+    /**
+     * Test N5. Thrown south with a damage of 6, his wave strikes his foe and what last hurt him, both in its arc, once
+     * each, by its own type from a stand-in, he the cause, and throws each straight away from him and up; a second on its
+     * heels, which hurts neither, throws neither. Then his foe alone, moved about him: struck 67 degrees aside, 5.9 blocks
+     * off or in the open, and not 72 degrees aside, 6.2 off, behind him or behind a wall, but behind him if thrown north.
+     * Kills: an arc of Desgarrón's 150 degrees or half a turn, a reach half a block out, the way ignored for his facing, no
+     * wall; the lift or the throw missing, or along his way; what it did not hurt thrown; he himself the direct cause.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void nejibanasWaveFlingsWhatItMeets(GameTestHelper helper) {
+        Aaroniero his = espada(helper, ModEntities.AARONIERO.get(), 8, 2, 6);
+        Husk foe = MenosTests.husk(helper, 8, 10), hurter = MenosTests.husk(helper, 11, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe, hurter));
+        Vec3 south = new Vec3(0.0, 0.0, 1.0);
+        his.setTarget(foe);
+        his.setLastHurtByMob(hurter);
+        KidoTests.withConfig(BleachConfig.AARONIERO_NEJIBANA_DAMAGE, 6.0, () -> {
+            List<LivingEntity> struck = his.wave(south);
+            helper.assertTrue(struck.size() == 2 && struck.containsAll(List.of(foe, hurter)),
+                    "his wave struck " + struck + ", not the two husks before him");
+            for (Husk husk : List.of(foe, hurter)) {
+                DamageSource source = husk.getLastDamageSource();
+                float lost = husk.getMaxHealth() - husk.getHealth();
+                helper.assertTrue(source != null && source.is(Aaroniero.NEJIBANA_DAMAGE) && source.getEntity() == his
+                                && source.getDirectEntity() instanceof Marker && lost > 5.0F && lost <= 6.0F,
+                        "a husk was struck by " + source + " and lost " + lost + ", not one blow of 6 less armour");
+                Vec3 thrown = husk.getDeltaMovement(), away = husk.position().subtract(his.position());
+                helper.assertTrue(thrown.y > 0.45 && thrown.horizontalDistance() > 0.7 && husk.hurtMarked
+                                && new Vec3(thrown.x, 0.0, thrown.z).normalize().dot(away.normalize()) > 0.99,
+                        "a husk " + away + " from him was thrown " + thrown + ", not away from him and up");
+                husk.setDeltaMovement(Vec3.ZERO);
+            }
+            helper.assertTrue(his.wave(south).isEmpty() && foe.getDeltaMovement().equals(Vec3.ZERO)
+                    && hurter.getDeltaMovement().equals(Vec3.ZERO), "a second wave at once struck or threw a husk again");
+        });
+        helper.assertTrue(BleachConfig.AARONIERO_NEJIBANA_DAMAGE.getDefault() == 8.0, "his wave's default damage is not 8");
+        his.setLastHurtByMob(null);
+        meets(helper, his, foe, south, 5.0, 2.0, true);
+        meets(helper, his, foe, south, 5.0, 1.5, false);
+        meets(helper, his, foe, south, 0.0, 5.9, true);
+        meets(helper, his, foe, south, 0.0, 6.5, false);
+        meets(helper, his, foe, south, 0.0, -4.0, false);
+        meets(helper, his, foe, south.reverse(), 0.0, -4.0, true);
+        meets(helper, his, foe, south, -3.0, 4.0, true);
+        SekkisekiTests.Restore.on(helper).fill(5, 2, 8, 7, 3, 8, Blocks.STONE);
+        meets(helper, his, foe, south, -3.0, 4.0, false);
+        helper.succeed();
+    }
+
+    /** Asserts whether a wave thrown this way meets this husk, his foe, whole and stood this far east and south of him. */
+    private static void meets(GameTestHelper helper, Aaroniero his, Husk foe, Vec3 way, double x, double z, boolean met) {
+        Vec3 at = his.position().add(x, 0.0, z);
+        foe.moveTo(at.x, at.y, at.z);
+        foe.setHealth(foe.getMaxHealth());
+        foe.invulnerableTime = 0;
+        List<LivingEntity> struck = his.wave(way);
+        helper.assertTrue(struck.equals(met ? List.of(foe) : List.of()),
+                "thrown " + way + ", his wave struck " + struck + " with his foe " + x + " east and " + z + " south of him");
+    }
+
+    /**
+     * Test N6. His wave's goal, on a body never added, may begin at a foe 4 blocks off with the face on, and not in the
+     * mask, the capsule, 5.5 blocks off or, face and all, released. As it begins his hands rise, the blade in them is
+     * Nejibana by name and model, and the soul that struck him and the one he challenged hear it called, not a third. The
+     * day baring him 10 ticks in lowers his hands and puts Glotonería back, and nothing is loosed; the face back, he holds
+     * it still. Begun again 2 seconds on, Nejibana is back uncalled, and the wave strikes on the 16th tick alone. A rest
+     * puts Glotonería back, and his next fight's first wave is called again. Kills: a gate dropped; the model or the name
+     * left behind; the trident back with the face; a wind-up the day does not end; the call to all, to the strikers alone,
+     * each time or once for good; another wait, wind-up or key.
+     */
+    @GameTest(template = "field", timeoutTicks = 120)
+    public static void nejibanaNeedsTheFace(GameTestHelper helper) {
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 1.5, 12.5);
+        ServerPlayer challenged = joined(helper, GameType.SURVIVAL, 3.5, 12.5);
+        ServerPlayer third = joined(helper, GameType.SURVIVAL, 5.5, 12.5);
+        Husk foe = MenosTests.husk(helper, 4, 8);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, foe));
+        Stepped his = new Stepped(helper), released = new Stepped(helper);
+        helper.assertTrue(strike(his, striker, 40.0F), "the first blow never landed");
+        his.challenge(List.of(challenged));
+        released.release(0);
+        for (Stepped body : List.of(his, released)) {
+            body.setTarget(foe);
+            body.setLastHurtByMob(foe);
+        }
+        Goal wave = wave(his);
+        for (byte head : new byte[] {Aaroniero.MASK, Aaroniero.CAPSULE}) {
+            his.setHead(head);
+            helper.assertTrue(his.mayArt(foe) && !wave.canUse(), "showing head " + head + " he would begin a wave");
+        }
+        released.setHead(Aaroniero.FACE);
+        helper.assertTrue(released.mayArt(foe) && !wave(released).canUse(), "released he would begin a sealed wave");
+        his.setHead(Aaroniero.FACE);
+        Vec3 near = foe.position();
+        foe.setPos(near.add(0.0, 0.0, 1.5));
+        helper.assertTrue(his.mayArt(foe) && !wave.canUse(), "he would begin a wave at a foe 5.5 blocks off");
+        foe.setPos(near);
+        helper.assertTrue(wave.canUse(), "with the face on he would begin no wave");
+        holds(helper, his, 2, "glotoneria", "before his first wave");
+
+        KidoTests.withConfig(BleachConfig.AARONIERO_NEJIBANA_SECONDS, 1, wave::start);
+        helper.assertTrue(his.raisesArms(), "winding up, his hands are not raised");
+        holds(helper, his, 3, "nejibana", "winding up his first wave");
+        calls(helper, striker, challenged, third, 1);
+        for (int n = 0; n < 10; n++) {
+            wave.tick();
+        }
+        helper.assertTrue(wave.canContinueToUse(), "his wave ended before the day came");
+        his.shows(ModBlocks.LAS_NOCHES_SKY.get(), 10, Aaroniero.CAPSULE, "as the day falls on him winding up");
+        holds(helper, his, 2, "glotoneria", "bared");
+        helper.assertTrue(!his.windingUp() && !wave.canContinueToUse(), "bared, he winds up still");
+        for (int n = 0; n < 20; n++) {
+            wave.tick();
+        }
+        wave.stop();
+        helper.assertTrue(foe.getHealth() == foe.getMaxHealth(), "bared, he loosed the wave he wound up to");
+        his.setHead(Aaroniero.FACE);
+        holds(helper, his, 2, "glotoneria", "the face back, no wave begun");
+
+        int windUp = BleachConfig.get(BleachConfig.AARONIERO_NEJIBANA_WIND_UP_TICKS);
+        helper.assertTrue(windUp == 16 && BleachConfig.AARONIERO_NEJIBANA_SECONDS.getDefault() == 10,
+                "his wave is wound up to for " + windUp + " ticks, or its default wait is not 10 seconds");
+        helper.startSequence().thenExecuteAfter(41, () -> {
+            helper.assertTrue(wave.canUse(), "2 seconds on, with aaroniero_nejibana_seconds at 1, he would begin no wave");
+            KidoTests.withConfig(BleachConfig.AARONIERO_NEJIBANA_SECONDS, 1, wave::start);
+            holds(helper, his, 3, "nejibana", "winding up his next wave");
+            for (int n = 1; n < windUp; n++) {
+                wave.tick();
+            }
+            helper.assertTrue(foe.getHealth() == foe.getMaxHealth() && his.windingUp(), "he loosed his wave early");
+            wave.tick();
+            helper.assertTrue(foe.getHealth() < foe.getMaxHealth() && !his.windingUp() && !wave.canContinueToUse(),
+                    "on its last tick he loosed no wave, or winds up still");
+            wave.stop();
+            calls(helper, striker, challenged, third, 1);
+            his.setTarget(null);
+            his.setHealth(his.getMaxHealth());
+            his.shows(Blocks.STONE, 10, Aaroniero.MASK, "whole, with no foe");
+            holds(helper, his, 2, "glotoneria", "at rest");
+            his.setTarget(foe);
+            his.setHead(Aaroniero.FACE);
+        }).thenExecuteAfter(41, () -> {
+            helper.assertTrue(wave.canUse(), "in his next fight he would begin no wave");
+            wave.start();
+            calls(helper, striker, challenged, third, 2);
+        }).thenSucceed();
+    }
+
+    /** His wave's goal. */
+    private static Goal wave(Aaroniero his) {
+        return his.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal)
+                .filter(Aaroniero.NejibanaGoal.class::isInstance).findFirst().orElseThrow();
+    }
+
+    /** Asserts which blade he holds, by the Arrancar blade's model and by its name. */
+    private static void holds(GameTestHelper helper, Aaroniero his, int model, String name, String when) {
+        ItemStack blade = his.getMainHandItem();
+        helper.assertTrue(ZanpakutoTests.model(blade) == model
+                        && GateTests.says(blade.getHoverName(), "arrancar_blade.bleach." + name, -1),
+                when + " he holds " + blade.getHoverName().getString() + " in model " + ZanpakutoTests.model(blade));
+    }
+
+    /** Asserts that the first two of these souls have heard Nejibana called this often, and the third never. */
+    private static void calls(GameTestHelper helper, ServerPlayer one, ServerPlayer two, ServerPlayer third, int times) {
+        String blade = "arrancar_blade.bleach.nejibana";
+        long first = GrimmjowReleaseTests.called(one, blade), second = GrimmjowReleaseTests.called(two, blade);
+        helper.assertTrue(first == times && second == times && GrimmjowReleaseTests.called(third, blade) == 0,
+                "Nejibana was called " + first + " times to the soul that struck him and " + second
+                        + " to the one he challenged, not " + times + ", or to a third");
     }
 }

@@ -71,7 +71,7 @@ public final class GrimmjowReleaseTests {
     }
 
     /** How many times this joined soul has heard his release called in chat: this blade's command, then its name. */
-    private static long called(ServerPlayer soul, String blade) {
+    static long called(ServerPlayer soul, String blade) {
         return TestPlayers.chat(soul).stream().filter(line -> line.getContents() instanceof TranslatableContents chat
                 && chat.getKey().equals("chat.type.text") && chat.getArgs().length == 2
                 && chat.getArgs()[1] instanceof Component words && key(words).equals("speech.bleach.release")
