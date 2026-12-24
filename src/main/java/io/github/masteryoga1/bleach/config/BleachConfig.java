@@ -602,6 +602,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GRIMMJOW_DESGARRON_DAMAGE;
     public static final ModConfigSpec.DoubleValue AARONIERO_HEALTH;
     public static final ModConfigSpec.IntValue AARONIERO_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue AARONIERO_BARE_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2814,6 +2815,11 @@ public final class BleachConfig {
                 .comment("Game days before Aaroniero stands at his post again once he is beaten and lifted away, or killed"
                         + " by a command, counted as Grimmjow's. 0 sets him there again at once.")
                 .defineInRange("aaroniero_return_days", 3, 0, 365);
+        AARONIERO_BARE_MULTIPLIER = builder
+                .comment("How many times its harm a blow does Aaroniero from when the day bares the glass capsule and the"
+                        + " two small heads in it until his face is back, whoever deals it. 1 makes the light cost him"
+                        + " nothing.")
+                .defineInRange("aaroniero_bare_multiplier", 1.5, 1.0, 4.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
