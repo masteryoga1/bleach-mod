@@ -53,13 +53,14 @@ public final class OlaAzulGoal extends WindUpGoal {
         return her.act() == Harribel.SPENT && ticks < SPENT_TICKS - 1;
     }
 
+    /** Spent before it strikes: if she spares whom the cut meets, all she is at ends there. */
     @Override
     protected void loose(Vec3 way) {
+        her.setAct(Harribel.SPENT);
         if (aim == null) {
             HarribelArts.cut(her, way);
         } else {
             HarribelArts.bolt(her, aim);
         }
-        her.setAct(Harribel.SPENT);
     }
 }

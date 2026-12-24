@@ -5,26 +5,38 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /**
  * Tier Harribel, the Tercera Espada: tanned, with green eyes, short, untidy fair hair and three thin braids, a piece of bone
@@ -38,6 +50,8 @@ import net.minecraft.world.phys.Vec3;
  * blade over her right hand and forearm in the sword's place, with no hollow to fill: she stays by whom she strikes, and at
  * a foe further off fires a broad Cero from the blade's point, or throws water that lies where it ends ({@link LaGotaGoal});
  * and once enough lies about a soul she boils it ({@link HirviendoGoal}), or brings down a wall of it ({@link CascadaGoal}).
+ *
+ * <p>The first blow of hers that would fell a soul leaves it one heart, and she lets it go ({@link #spare}).
  */
 public class Harribel extends NamedEspada {
     /** What her blade does, synced to pose her: nothing, lit, drawn, raised, spent, La Gota, Hirviendo, Cascada, a Cero. */
@@ -55,6 +69,8 @@ public class Harribel extends NamedEspada {
      * and how far it and her shell of water are drawn past her box.
      */
     private static final double BLADE_REACH = 1.25, POINT = 0.9, DRAWN_PAST = 1.25;
+    /** The health she leaves whom she spares: one heart. */
+    private static final float LEFT = 2.0F;
     /** The cut of her uniform, and of her armour released. Declared before her row, which reads them. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("harribel_uniform")),
             ARMOUR = new ArmorMaterial.Layer(BleachMod.id("harribel_uniform"), "_released", false);
@@ -74,6 +90,8 @@ public class Harribel extends NamedEspada {
     int releasedAt;
     /** Her {@link #tickCount} as her shell of water bursts, or -1 till she releases. Each side keeps its own. */
     private int burstsAt = -1;
+    /** By id, the souls she lets be now, and all this body of hers has ever spared, which it does once. Server side. */
+    private final Set<UUID> spared = new HashSet<>(), mercies = new HashSet<>();
 
     public Harribel(EntityType<? extends Harribel> type, Level level) {
         super(type, level);
@@ -156,9 +174,99 @@ public class Harribel extends NamedEspada {
         return main && act() == RAISED;
     }
 
+    /** A last ring of water spreads from her feet and dries. It is only seen. */
     @Override
     protected void falls(ServerLevel server) {
         setAct(EMPTY);
+        for (int turn = 0; turn < 360; turn += 8) {
+            Vec3 out = Vec3.directionFromRotation(0.0F, turn);
+            // None at once, so each goes the way it is given; and level, or a splash takes a way of its own.
+            SpiritSenses.particles(server, ParticleTypes.SPLASH, getX() + out.x, getY() + 0.2, getZ() + out.z, 0,
+                    out.x, 0.0, out.z, 0.4);
+        }
+    }
+
+    // ---- Her mercy ----
+
+    /** Puts her listener on the game's event bus, last of all: a blow a soul's own Hollow has cut short needs no mercy. */
+    public static void register(IEventBus bus) {
+        bus.addListener(EventPriority.LOWEST, Harribel::onDamagePre);
+    }
+
+    /**
+     * Cuts a blow that names her, whatever dealt it, to leave a soul in survival its last heart where it would fell it, if
+     * she has not spared that soul before. Its absorption goes first, and one with less than a heart keeps what it has.
+     */
+    private static void onDamagePre(LivingDamageEvent.Pre event) {
+        if (!(event.getSource().getEntity() instanceof Harribel her) || !(event.getEntity() instanceof Player soul)
+                || soul.level().isClientSide() || !HollowPlayerLogic.survivalRules(soul)
+                || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || !BleachConfig.get(BleachConfig.HARRIBEL_MERCY)) {
+            return;
+        }
+        float health = soul.getHealth(), absorption = soul.getAbsorptionAmount(), blow = event.getNewDamage();
+        if (health - Math.max(0.0F, blow - absorption) <= 0.0F && her.mercies.add(soul.getUUID())) {
+            event.setNewDamage(VisoredLogic.clampedBlow(blow, health, absorption, LEFT));
+            her.spare(soul);
+        }
+    }
+
+    /**
+     * Whatever she is at ends, at whomever it was; she turns her back on this soul, says so, and lets it be. No art of hers
+     * then meets it, not one begun: what is in the air or lies there passes it by ({@link CeroBeam#mayStrike}).
+     */
+    private void spare(Player soul) {
+        spared.add(soul.getUUID());
+        stopAll();
+        if (getTarget() == soul) {
+            setTarget(null);
+        }
+        if (getLastHurtByMob() == soul) {
+            setLastHurtByMob(null);
+        }
+        Vec3 away = position().subtract(soul.getX(), getY(), soul.getZ());
+        turnTo(away);
+        getLookControl().setLookAt(getEyePosition().add(away)); // Else her last look at it swings her head back.
+        say(List.of(soul), "mercy");
+    }
+
+    /** A blow that a spared soul lands on her ends that for good; its armour's thorns, for the blow just cut, do nothing. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        Player soul = source.getEntity() instanceof Player player && spares(player) ? player : null;
+        if (soul != null && source.is(DamageTypes.THORNS)) {
+            return false;
+        }
+        boolean landed = super.hurt(source, amount);
+        if (landed && soul != null && !isBeaten()) {
+            spared.remove(soul.getUUID());
+            say(List.of(soul), "again");
+        }
+        return landed;
+    }
+
+    @Override
+    protected boolean spares(Player soul) {
+        return spared.contains(soul.getUUID());
+    }
+
+    @Override
+    public boolean hunts(LivingEntity target) {
+        return !spared.contains(target.getUUID()) && super.hunts(target);
+    }
+
+    /** Her target goals ask this and not {@link #hunts}, and would go back to whom they had. */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !spared.contains(target.getUUID()) && super.canAttack(target);
+    }
+
+    /** At home, one she spared that has left her ground, or her world, she hunts as anyone once it is back. */
+    @Override
+    public void challenge(List<? extends Player> souls) {
+        spared.removeIf(id -> souls.stream().noneMatch(soul -> soul.getUUID().equals(id)
+                && barReaches(soul.level(), soul.blockPosition())));
+        super.challenge(souls);
     }
 
     /** Sealed, a plain blow that lands takes her a Sonído, if one is ready, 5 blocks off whom it struck, or at least 3. */

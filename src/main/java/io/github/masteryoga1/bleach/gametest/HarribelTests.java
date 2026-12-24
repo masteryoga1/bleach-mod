@@ -98,7 +98,8 @@ public final class HarribelTests extends NamedEspadaSupport {
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8)
                 + new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
-        for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), "bossbar.bleach.harribel",
+        for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), body.line("mercy"),
+                body.line("again"), "bossbar.bleach.harribel",
                 "arrancar_blade.bleach.tiburon.command\": \"Ute", "model_data\": 8}, \"model\": \"bleach:item/tiburon")) {
             helper.assertTrue(lang.contains(key + "\""), "the lang or the blade's models have not " + key);
         }

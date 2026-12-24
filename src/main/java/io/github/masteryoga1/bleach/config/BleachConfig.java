@@ -711,6 +711,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue HARRIBEL_CASCADA_SECONDS, HARRIBEL_CASCADA_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_GOTA_DAMAGE, HARRIBEL_HIRVIENDO_DAMAGE;
     public static final ModConfigSpec.DoubleValue HARRIBEL_CASCADA_DAMAGE;
+    public static final ModConfigSpec.BooleanValue HARRIBEL_MERCY;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
     public static final ModConfigSpec.DoubleValue BARAGGAN_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue BARAGGAN_RETURN_DAYS;
@@ -3318,6 +3319,10 @@ public final class BleachConfig {
                 .defineInRange("harribel_cascada_wind_up_ticks", 45, 1, 100);
         HARRIBEL_CASCADA_DAMAGE = builder.comment("Damage Cascada's wall deals each creature it passes, once: 2 is a heart.")
                 .defineInRange("harribel_cascada_damage", 12.0, 0.0, 200.0);
+        HARRIBEL_MERCY = builder
+                .comment("Whether Harribel spares each soul once: her first blow that would fell it leaves it one heart, and"
+                        + " she lets it go till it strikes her or leaves her ground. False: no blow of hers spares anyone.")
+                .define("harribel_mercy", true);
         BARAGGAN_HEALTH = builder
                 .comment("Baraggan's health sealed (2 is a heart), whatever the difficulty; he releases at half of it, and"
                         + " no blow takes him below a tenth of his health released (baraggan_released_health_share), where"

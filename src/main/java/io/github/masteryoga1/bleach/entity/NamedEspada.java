@@ -930,14 +930,14 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * His challenge: each of these souls he greets is told it, alone, once on his ground, and not again until it has
-     * stepped off and back. Server side; public for the tests.
+     * stepped off and back; one he spares meanwhile counts as told. Server side; public for the tests.
      */
     public void challenge(List<? extends Player> souls) {
         Set<UUID> hunted = new HashSet<>();
         for (Player soul : souls) {
-            if (greets(soul)) {
+            if (greets(soul) || spares(soul)) {
                 hunted.add(soul.getUUID());
-                if (met.add(soul.getUUID())) {
+                if (met.add(soul.getUUID()) && !spares(soul)) {
                     say(List.of(soul), "challenge");
                 }
             }
@@ -948,6 +948,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** Whether he challenges this soul: whoever he hunts, unless his class hunts fewer than come. */
     protected boolean greets(Player soul) {
         return hunts(soul);
+    }
+
+    /** Whether he has spared this soul and lets it be, for now: never, unless his class says. */
+    protected boolean spares(Player soul) {
+        return false;
     }
 
     /** Says this line of his to these souls in chat, under his name, as a player's own words are shown. */

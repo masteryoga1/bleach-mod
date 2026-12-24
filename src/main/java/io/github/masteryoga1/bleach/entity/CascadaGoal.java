@@ -65,7 +65,7 @@ public final class CascadaGoal extends WindUpGoal {
     @Override
     protected void follows(int ticks, Vec3 way) {
         HarribelArts.wash(her, water, ticks);
-        if (TiburonWater.front(ticks) < pools) {
+        if (her.act() != Harribel.FALLING || TiburonWater.front(ticks) < pools) { // Up, if she has just spared one it met.
             return;
         }
         for (int side = -1; side <= 1; side++) {
