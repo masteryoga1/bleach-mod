@@ -112,7 +112,6 @@ public final class YammyTests extends NamedEspadaSupport {
                 "arrancar_blade.bleach.ira.command\": \"Buchikirero")) {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);
         }
-        seatAbove(server, row, souls);
         float enough = ArrancarRank.espadaMinMaxReiryoku() + 100.0F;
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         ServerPlayer felling = joined(helper, GameType.SURVIVAL, 3.5, 8.5);

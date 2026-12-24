@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for winning Grimmjow's seat at the fall of his kept body, each in a batch of its own, as it marks the server's
- * ledger and roster: souls of no player hold every seat over the Sexta that no named Espada holds, so none of its own sits
+ * ledger and roster, on which every seat is an Espada's until it is won from him, so that no other of its souls sits any
  * higher, and as it ends his row is reset and its souls taken off. All in one tick, so no keep of its souls runs between.
  * And one, in no batch, for the words every seat shares.
  */
@@ -51,11 +51,10 @@ public final class GrimmjowSeatTests extends NamedEspadaSupport {
 
     // ---- Helpers ----
 
-    /** His row reset and souls of no player seated above the test's; all undone, its bodies swept, as it ends. */
+    /** His row reset; that done again, the test's souls off the roster and its bodies swept, as it ends. */
     private static void seated(GameTestHelper helper, List<UUID> souls, List<Entity> made) {
         MinecraftServer server = helper.getLevel().getServer();
         BossLedger.get(server).reset(ID);
-        seatAbove(server, Grimmjow.ROW, souls);
         GrimmjowFallTests.Ends.atEnd(helper, () -> {
             BossLedger.get(server).reset(ID);
             souls.forEach(ArrancarRoster.get(server)::remove);

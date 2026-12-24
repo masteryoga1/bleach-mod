@@ -139,7 +139,6 @@ public final class NnoitraTests extends NamedEspadaSupport {
                         && lang.contains("\"death.attack.bleach.santa_teresa.item\": "),
                 "Santa Teresa's command is not its own, or a death line of its sweep's is missing");
 
-        seatAbove(server, row, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));

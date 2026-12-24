@@ -4,7 +4,6 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.Starrk;
-import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
 import java.util.ArrayList;
@@ -40,8 +39,8 @@ public final class LilynetteTests extends NamedEspadaSupport {
      * Test S7. He asleep, she stands by his bed's foot. A Cero, a burst on her, a soul's hand and an arrow strike the husk
      * behind her; her own hurt is refused, a hand's blow at her trains nothing where one at the husk does, and he sleeps on
      * whole, at nobody. Struck himself, she kicks his bed's frame, and waits by it while he is up on it; elsewhere she is
-     * behind his left shoulder, or right behind him with stone there; and he felled she is gone. Kills: a pick that finds
-     * her; a blow at her that wakes him or trains; the wrong shoulder; one in stone or on his bed; two; one who stays.
+     * behind his left shoulder, or right behind him with stone there; and he felled she stays. Kills: a pick that finds
+     * her; a blow at her that wakes him or trains; the wrong shoulder; one in stone or on his bed; two; one who goes.
      */
     @GameTest(template = "field", batch = "lilynette", timeoutTicks = 160)
     public static void nothingTouchesLilynette(GameTestHelper helper) {
@@ -89,7 +88,7 @@ public final class LilynetteTests extends NamedEspadaSupport {
         }).thenExecuteAfter(2, () -> {
             at(helper, his.position(), -1.1, 0.0, Lilynette.STANDS, "with stone there she is not right behind him");
             helper.assertTrue(fell(his, ZommariImageTests.blow(soul)) && his.isBeaten(), "he does not fall");
-        }).thenExecuteAfter(2, () -> helper.assertEntityNotPresent(ModEntities.LILYNETTE.get())).thenSucceed();
+        }).thenExecuteAfter(2, () -> at(helper, his.position(), -1.1, 0.0, Lilynette.SCOLDS, "she has gone")).thenSucceed();
     }
 
     /** Heals this body, and lets the next blow land. */

@@ -136,7 +136,6 @@ public final class UlquiorraTests extends NamedEspadaSupport {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);
         }
 
-        seatAbove(server, row, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5), felling = striker(helper, 3.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));
@@ -280,7 +279,6 @@ public final class UlquiorraTests extends NamedEspadaSupport {
             souls.forEach(ArrancarRoster.get(server)::remove);
             sweep(helper, made.toArray(new Entity[0]));
         });
-        seatAbove(server, Ulquiorra.ROW, souls);
         Ulquiorra his = keptBody(helper, made, ModEntities.ULQUIORRA.get(), ID, 4, 4);
         ServerPlayer first = striker(helper, 1.5), last = striker(helper, 6.5);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 8.5, 8.5);
@@ -533,7 +531,6 @@ public final class UlquiorraTests extends NamedEspadaSupport {
             souls.forEach(ArrancarRoster.get(server)::remove);
             sweep(helper, made.toArray(new Entity[0]));
         });
-        seatAbove(server, Ulquiorra.ROW, souls);
         Ulquiorra his = keptBody(helper, made, ModEntities.ULQUIORRA.get(), ID, 3, 3);
         ServerPlayer most = striker(helper, 3.5), last = striker(helper, 14.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,

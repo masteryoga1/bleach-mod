@@ -134,7 +134,6 @@ public final class AaronieroTests extends NamedEspadaSupport {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
 
-        seatAbove(server, Aaroniero.ROW, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));

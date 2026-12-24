@@ -104,7 +104,6 @@ public final class HarribelTests extends NamedEspadaSupport {
             helper.assertTrue(lang.contains(key + "\""), "the lang or the blade's models have not " + key);
         }
 
-        seatAbove(server, row, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         ServerPlayer felling = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR, ArrancarRank.espadaMinMaxReiryoku() + 1));

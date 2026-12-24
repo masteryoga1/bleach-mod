@@ -37,7 +37,7 @@ public final class LosLobosTests extends NamedEspadaSupport {
     /**
      * Test S9. A blow of 1,000 in his sleep, from 8 off, only releases him: 363 health, a blue bar in his new name, his floor
      * a tenth of that, awake with no word of it, and she laughs. The hold over she is gone. His next two Ceros come from his
-     * right pistol, then his left, which say once in her name what is coming; till then he does not move, and nobody makes
+     * right pistol, then his left, which say once in her name who they are and what comes; till then he stays; nobody makes
      * her again. Kills: another share; a release asleep; her kept, or made anew; one pistol for both; the kind's walk at him.
      */
     @GameTest(template = "field", batch = "los_lobos", timeoutTicks = 500)
@@ -68,7 +68,8 @@ public final class LosLobosTests extends NamedEspadaSupport {
         }).thenExecuteAfter(3, () -> helper.assertTrue(hers(helper).equals(List.of(Lilynette.LAUGHS)), "she does "
                 + hers(helper))).thenExecuteAfter(40, () -> stands[0] = his.position()).thenWaitUntil(() ->
                 helper.assertTrue(aside.size() == 2, "not two Ceros: " + aside)).thenExecute(() -> {
-            long told = said(TestPlayers.chat(foe), "message.bleach.lilynette.ducks");
+            long told = said(TestPlayers.chat(foe), "message.bleach.lilynette.ducks")
+                    * said(TestPlayers.chat(foe), "message.bleach.lilynette.guns");
             helper.assertTrue(aside.get(0) > 0.3 && aside.get(1) < -0.3 && told == 1
                     && his.position().distanceTo(stands[0]) < 0.1, "his Ceros came from " + aside + " south of him, he now "
                     + his.position().subtract(stands[0]) + " from where he stood; heard " + told);
