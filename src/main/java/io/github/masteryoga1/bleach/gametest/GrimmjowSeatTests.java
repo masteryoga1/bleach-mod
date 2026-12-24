@@ -1,5 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -9,10 +11,12 @@ import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -28,6 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Tests for winning Grimmjow's seat at the fall of his kept body, each in a batch of its own, as it marks the server's
  * ledger and roster: souls of no player hold every seat over the Sexta that no named Espada holds, so none of its own sits
  * higher, and as it ends his row is reset and its souls taken off. All in one tick, so no keep of its souls runs between.
+ * And one, in no batch, for the words every seat shares.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -37,6 +42,9 @@ public final class GrimmjowSeatTests extends NamedEspadaSupport {
     private static final String NAMED = "message.bleach.arrancar.rank.named_seat";
     private static final String SEAT = "commands.bleach.boss.status.seat";
     private static final String HIS = "commands.bleach.boss.status.seat.his";
+    /** The keys of the lines every Espada shares: a number's rank, /bleach boss, /bleach rank and the frame's own. */
+    private static final Pattern SHARED = Pattern.compile(
+            "(message\\.bleach\\.(arrancar\\.rank|named_espada)|commands\\.bleach\\.(boss|rank))\\..+");
 
     private GrimmjowSeatTests() {
     }
@@ -207,6 +215,28 @@ public final class GrimmjowSeatTests extends NamedEspadaSupport {
                         && !ArrancarRank.ofTheLine(ShinigamiTests.soul(SoulState.SHINIGAMI, line))
                         && !ArrancarRank.ofTheLine(SoulLogic.get(shinigami)),
                 "the line is not an Arrancar's at its reiryoku, whole");
+        helper.succeed();
+    }
+
+    // ---- The words every seat shares ----
+
+    /**
+     * A line told of any Espada names the seat or its Espada, never "he" or "she", so that it fits every one of them: each
+     * line of a number's rank, of /bleach boss and /bleach rank and of the frame the Espada share, the five that tell of a
+     * seat won among them. Kills: one of the five left as it was, or a later shared line that says "his".
+     */
+    @GameTest(template = "empty")
+    public static void noSharedLineSaysHe(GameTestHelper helper) {
+        JsonObject lang = JsonParser.parseString(new String(BankaiFormTests.asset(helper, "lang/en_us.json"),
+                StandardCharsets.UTF_8)).getAsJsonObject();
+        List<String> shared = lang.keySet().stream().filter(key -> SHARED.matcher(key).matches()).toList();
+        helper.assertTrue(shared.containsAll(List.of(WON, NAMED, SEAT, HIS, "commands.bleach.rank.named_seat")),
+                "a line of a seat won is not among the shared lines " + shared);
+        Pattern one = Pattern.compile("\\b(he|him|his|she|her|hers)\\b", Pattern.CASE_INSENSITIVE);
+        for (String key : shared) {
+            String line = lang.get(key).getAsString();
+            helper.assertFalse(one.matcher(line).find(), key + " does not fit every Espada: " + line);
+        }
         helper.succeed();
     }
 }
