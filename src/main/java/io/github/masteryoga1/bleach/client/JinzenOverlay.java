@@ -52,13 +52,17 @@ public final class JinzenOverlay {
         }
         float settled = Math.min(1.0F, (player.getTicksUsingItem() + deltaTracker.getGameTimeDeltaPartialTick(false))
                 / JinzenLogic.SETTLE_TICKS);
-        float alpha = settled * MAX_ALPHA;
+        frames(graphics, DEPTH, settled * MAX_ALPHA, COLOUR);
+    }
+
+    /** Draws the frames this strong at the edges, in to this share of the screen's shorter side, or none for no strength. */
+    static void frames(GuiGraphics graphics, float share, float alpha, int rgb) {
         if (alpha <= 0.0F) {
             return;
         }
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        float depth = Math.min(width, height) * DEPTH;
+        float depth = Math.min(width, height) * share;
         for (int frame = 0; frame < FRAMES; frame++) {
             int outer = Math.round(depth * frame / FRAMES);
             int inner = Math.round(depth * (frame + 1) / FRAMES);
@@ -66,7 +70,7 @@ public final class JinzenOverlay {
                 continue;
             }
             float fade = 1.0F - (float) frame / FRAMES;
-            int colour = JinzenBackdrops.argb(Math.round(255 * alpha * fade * fade), COLOUR);
+            int colour = JinzenBackdrops.argb(Math.round(255 * alpha * fade * fade), rgb);
             graphics.fill(outer, outer, width - outer, inner, colour);
             graphics.fill(outer, height - inner, width - outer, height - outer, colour);
             graphics.fill(outer, inner, inner, height - inner, colour);

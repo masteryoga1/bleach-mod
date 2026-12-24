@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import io.github.masteryoga1.bleach.soul.HushEffect;
+import io.github.masteryoga1.bleach.soul.YearsEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -33,6 +34,8 @@ public final class ModEffects {
             EFFECTS.register("amor_arm", () -> new AmorEffect(true));
     /** Baraggan's ring on one who stands in it, hidden too. See {@link HushEffect}. */
     public static final DeferredHolder<MobEffect, HushEffect> HUSH = EFFECTS.register("hush", HushEffect::new);
+    /** Baraggan's years, one a level, shown to who carries them. See {@link YearsEffect}. */
+    public static final DeferredHolder<MobEffect, YearsEffect> YEARS = EFFECTS.register("senescencia", YearsEffect::new);
 
     private ModEffects() {
     }
