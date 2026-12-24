@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
@@ -15,7 +16,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -47,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Released, at half his health, his two pistols are she, and speak as she did. No soul that struck him is let be then till
  * it dies or goes, and none stays near him ({@link #stepsAway}). By turns with his Cero he sends a great many small ones over
  * his ground and back ({@link MetralletaGoal}), or calls his pack ({@link PackGoal}), which leaves his hands empty
- * ({@link #handsEmpty}); and late in the fight he does both at once. Left alone, he goes back to bed.
+ * ({@link #handsEmpty}); and late in the fight he does both at once. Left alone, he goes back to bed. Beaten, {@link #falls}.
  */
 public class Starrk extends NamedEspada {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye; both pistols level, his left or
@@ -56,7 +59,7 @@ public class Starrk extends NamedEspada {
     public static final byte UP = 0, ASLEEP = 1, PEEKS = 2, AIMS_LEFT = 3, AIMS_RIGHT = 4, JOINS = 5, SWEEPS = 6, LOWERS = 7;
     /** His pistols at his hips, his hands thrown up as he calls his pack, then low and open while it runs, and then on his
      * pistols and up with them; and a Cero Metralleta of his right one, his left hand thrown up for wolves meanwhile. */
-    public static final byte CALLS = 8, SPREADS = 9, DRAWS = 10, ONE_GUN = 11;
+    public static final byte CALLS = 8, SPREADS = 9, DRAWS = 10, ONE_GUN = 11, SITS = 12; // Beaten, where he fell.
     /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open; and how long Lilynette is
      * down before a Cero of his begins, and stays so past his last asking, which is every other tick. */
     private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30, DUCK_TICKS = 10, STAY_TICKS = 4;
@@ -64,6 +67,8 @@ public class Starrk extends NamedEspada {
     private static final int DRAW_TICKS = 40;
     /** The last ticks of his release's hold, in which the motes she has turned to run to his hands. */
     private static final int RUN_TICKS = 24;
+    /** How long she stands beside him, in ticks, he beaten: his light, by its own config, holds him for 110. */
+    private static final int LAST_TICKS = 64;
     /** In blocks: how near him a foe is too near, how far off he steps from it, and at least how far, and from how near blows
      * end his Cero Metralleta; and how far aside of straight he tries that step, in turn, in radians. */
     private static final double NEAR = 3.5, AWAY = 9.0, LEAST = 5.0, HAND = 4.0;
@@ -98,6 +103,8 @@ public class Starrk extends NamedEspada {
     /** The game time his release's hold is over, and she his pistols; and whether the left one is the next to fire. */
     private long joined;
     private boolean leftNext;
+    /** Released: till when, in game time, she is with him. */
+    private long hersTill;
     /** Released: who of the fight is too near him, and since when; and for how many seconds he has been left alone. */
     private final Map<LivingEntity, Long> near = new HashMap<>();
     private int alone;
@@ -203,6 +210,7 @@ public class Starrk extends NamedEspada {
                     lilynette.kick();
                 }
                 say(isBeaten() ? List.of() : hearers(server), "woken");
+                fellows(server);
             }
             if (sweeping() && distanceTo(striker) <= HAND && canAttack(striker) && ++fromNear == 3) {
                 setAct(UP); // First: he steps nowhere while he winds up an art.
@@ -210,6 +218,15 @@ public class Starrk extends NamedEspada {
             }
         }
         return landed;
+    }
+
+    /** Tells them too how many of the other nine are away beaten, by the ledger, if any is. It is only words. */
+    private void fellows(ServerLevel server) {
+        int beds = (int) IntStream.rangeClosed(row().seat() + 1, ArrancarRank.SEATS).filter(seat ->
+                EspadaKeeper.away(server.getServer(), seat, BossLedger.now(server.getServer()))).count();
+        if (beds > 0) {
+            say(hearers(server), Component.translatable(line(beds == 1 ? "fellow" : "fellows"), beds));
+        }
     }
 
     /** Asleep he steps aside from no blow: one that takes nothing would have him off his bed by it, and so up. Released he
@@ -258,9 +275,10 @@ public class Starrk extends NamedEspada {
         return lilynette != null && !lilynette.isRemoved();
     }
 
-    /** Whether she may be with him: unbeaten, in his body, and sealed or not yet run to his hands. */
-    boolean mayHaveHer() {
-        return isAlive() && !isBeaten() && !bodiless() && (!isReleased() || level().getGameTime() < joined - RUN_TICKS);
+    /** Whether she may be with him in this many ticks yet: he in his body, and sealed, or, released, her time not over: she
+     * has not yet run to his hands, or is out of them again since he fell. */
+    boolean mayHaveHer(int on) {
+        return isAlive() && !bodiless() && (!isReleased() || level().getGameTime() + on < hersTill);
     }
 
     /** Lilynette, made if she is not there: once a second while he has a bed. Public for the smoke. */
@@ -277,12 +295,13 @@ public class Starrk extends NamedEspada {
     @Override
     public void release(int untouchableTicks) {
         byte form = form();
-        if (untouchableTicks > 0 && mayHaveHer()) {
+        if (untouchableTicks > 0 && mayHaveHer(0)) {
             bring();
         }
         super.release(untouchableTicks);
         if (form() != form) {
             joined = level().getGameTime() + untouchableTicks;
+            hersTill = joined - RUN_TICKS;
             setAct(untouchableTicks > 0 ? JOINS : UP);
         }
     }
@@ -292,10 +311,32 @@ public class Starrk extends NamedEspada {
         double left = joined - server.getGameTime();
         if (left <= 0.0) {
             setAct(UP);
+            Lilynette.say(hearers(server), "guns");
         } else if (left <= RUN_TICKS) {
             for (HumanoidArm arm : HumanoidArm.values()) {
                 motes(server, hand(arm, 1.0F).lerp(lilynette.getBoundingBox().getCenter(), left / RUN_TICKS), 6, 0.1);
             }
+        }
+    }
+
+    /** He sits down, the light runs out of his hands, and she stands by him again, whole, and tells him to get up; then in
+     * the one light that lifts him, as it does all of them, they go together. */
+    @Override
+    protected void falls(ServerLevel server) {
+        setAct(SITS);
+        hersTill = server.getGameTime() + LAST_TICKS;
+        Vec3 her = bring().getBoundingBox().getCenter();
+        for (HumanoidArm arm : HumanoidArm.values()) {
+            runs(server, hand(arm, 1.0F), her);
+        }
+        SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 1.0F, 1.0F, false);
+        Lilynette.say(audience(server), "home");
+    }
+
+    /** A line of motes, from here to there. */
+    void runs(ServerLevel server, Vec3 from, Vec3 to) {
+        for (int on = 0; on <= 8; on++) {
+            motes(server, from.lerp(to, on / 8.0), 4, 0.1);
         }
     }
 
@@ -356,7 +397,7 @@ public class Starrk extends NamedEspada {
         super.customServerAiStep();
         if (bed != null && !isBeaten() && tickCount % 20 == 0) {
             challenge(level().players());
-            if (mayHaveHer()) {
+            if (mayHaveHer(0)) {
                 bring();
             }
         }
@@ -393,6 +434,10 @@ public class Starrk extends NamedEspada {
         }
         if (act() == JOINS && isAlive() && level() instanceof ServerLevel server) {
             joins(server);
+        } else if (isBeaten()) {
+            if (level() instanceof ServerLevel server && !hasHer() && tickCount % 2 == 0) {
+                motes(server, getBoundingBox().getCenter(), 2, 0.4); // She goes up with him.
+            }
         } else if (isReleased() && !level().isClientSide() && !isNoAi() && aiming() != (chargingBeam() != null)) {
             aims(!aiming()); // As a Cero begins to gather, and as it is over, fired or not.
         }

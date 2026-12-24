@@ -116,7 +116,6 @@ public final class ZommariTests extends NamedEspadaSupport {
         helper.assertTrue(lang.contains("\"arrancar_blade.bleach.brujeria.command\": \"Shizumare\""),
                 "Brujería's command is not its own");
 
-        seatAbove(server, row, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));

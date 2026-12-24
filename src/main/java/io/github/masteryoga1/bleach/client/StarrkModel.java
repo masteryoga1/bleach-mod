@@ -150,7 +150,7 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         body.getChild(COLLAR).visible = body.getChild(JAW).visible = !npc.isReleased();
         coat.forEach(part -> part.visible = npc.isReleased());
         guns.forEach(gun -> gun.visible = npc.isReleased() && npc instanceof Starrk his && his.act() != Starrk.JOINS
-                && his.atHip(guns.indexOf(gun) % 2 > 0) == guns.indexOf(gun) > 1);
+                && !sits(npc) && his.atHip(guns.indexOf(gun) % 2 > 0) == guns.indexOf(gun) > 1);
     }
 
     @Override
@@ -164,10 +164,16 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         return laid;
     }
 
-    /** As much as his hair is deeper than his head, which lies on what he lies on. */
+    /** Beaten, both his pistols gone. */
+    @Override
+    protected boolean sits(NamedEspada npc) {
+        return npc instanceof Starrk his && his.act() == Starrk.SITS;
+    }
+
+    /** As much as his hair is deeper than his head, which lies on what he lies on; or down on the floor, on his coat. */
     @Override
     protected float lift(NamedEspada npc) {
-        return npc instanceof Starrk his ? 0.06F * his.laid(1.0F) : 0.0F;
+        return sits(npc) ? -0.55F : npc instanceof Starrk his ? 0.06F * his.laid(1.0F) : 0.0F;
     }
 
     @Override

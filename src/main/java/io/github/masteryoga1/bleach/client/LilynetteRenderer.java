@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Lilynette: a humanoid's parts posed by hand, as a humanoid's model takes only the living. No name is drawn over her. */
@@ -28,13 +28,15 @@ public final class LilynetteRenderer extends EntityRenderer<Lilynette> {
     /**
      * Each state's pose, taken at once as vanilla's sneak is: how far her hips sink, in pixels; how far she leans forward
      * from them, and nods; how her left arm turns about each axis, her right as in a mirror; how far her shoulders drop, in
-     * pixels; and her right and left leg's swing. She stands with folded arms, kicks, ducks with her hands on her ears, and
-     * laughs with her head back.
+     * pixels; and her right and left leg's swing. She stands with folded arms, kicks, ducks with her hands on her ears,
+     * laughs with her head back, and scolds, or waves one of them, with her hands on her hips.
      */
     private static final float[][] POSES = {{0.0F, 0.0F, 0.0F, -1.15F, 1.0F, 0.25F, 1.0F, 0.0F, 0.0F},
             {0.0F, -0.22F, 0.15F, 0.5F, 0.0F, -0.5F, 0.0F, -1.25F, 0.22F},
             {5.5F, 0.65F, 0.1F, -2.55F, 0.0F, 0.12F, 4.0F, -1.05F, -1.05F},
-            {0.0F, -0.12F, -0.3F, 0.35F, 0.0F, -0.75F, 0.0F, 0.0F, 0.0F}};
+            {0.0F, -0.12F, -0.3F, 0.35F, 0.0F, -0.75F, 0.0F, 0.0F, 0.0F},
+            {0.0F, 0.2F, 0.0F, 0.35F, 0.0F, -0.75F, 0.0F, 0.1F, -0.1F},
+            {0.0F, 0.0F, 0.0F, 0.35F, 0.0F, -0.75F, 0.0F, 0.0F, 0.0F}};
     /** How many times she has been drawn ducking since the game started, for the smoke test. */
     static int ducksDrawn;
 
@@ -79,12 +81,12 @@ public final class LilynetteRenderer extends EntityRenderer<Lilynette> {
         ducksDrawn += her.state() == Lilynette.DUCKS ? 1 : 0;
     }
 
-    /** Standing, she looks at whoever is within 10 blocks, turning to it from 12 off, and her legs go as she does. */
+    /** Standing, her legs go as she does, and she looks at whoever is within 10 blocks, from 12 off; he beaten, at him. */
     private void pose(Lilynette her, float bodyYaw, float partialTick) {
         float[] now = POSES[her.state()];
         float turn = 0.0F, nod = now[2], stride = 0.0F;
-        if (her.state() == Lilynette.STANDS) {
-            Player near = her.level().getNearestPlayer(her, 12.0);
+        if (her.state() == Lilynette.STANDS || her.state() >= Lilynette.SCOLDS) {
+            LivingEntity near = her.state() == Lilynette.STANDS ? her.level().getNearestPlayer(her, 12.0) : her.by();
             if (near != null) {
                 Vec3 way = near.getEyePosition(partialTick).subtract(her.getEyePosition(partialTick));
                 float heeds = Math.min(1.0F, 6.0F - near.distanceTo(her) / 2.0F);
@@ -98,7 +100,8 @@ public final class LilynetteRenderer extends EntityRenderer<Lilynette> {
         put("head", 0.0F, 0.0F, now, nod, turn, 0.0F);
         put("body", 0.0F, 0.0F, now, now[1], 0.0F, 0.0F);
         put("right_arm", -5.0F, 2.0F + now[6], now, now[3], -now[4], -now[5]);
-        put("left_arm", 5.0F, 2.0F + now[6], now, now[3], now[4], now[5]);
+        put("left_arm", 5.0F, 2.0F + now[6], now, now[3], now[4], her.state() != Lilynette.WAVES ? now[5]
+                : 0.3F * Mth.sin((her.tickCount + partialTick) * 0.6F) - 2.6F);
         put("right_leg", -1.9F, 12.0F, now, now[7] + stride, 0.0F, 0.0F);
         put("left_leg", 1.9F, 12.0F, now, now[8] - stride, 0.0F, 0.0F);
     }

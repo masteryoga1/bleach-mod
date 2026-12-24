@@ -115,7 +115,8 @@ public final class StarrkTests extends NamedEspadaSupport {
                 + new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
         for (String key : List.of("message.bleach.lilynette.greet", "message.bleach.lilynette.ducks", body.line("taunt"),
                 "message.bleach.lilynette.volley", "death.attack.bleach.cero_metralleta", body.line("fall"),
-                body.line("to_bed"), "bossbar.bleach.starrk.released", "bossbar.bleach.starrk",
+                body.line("to_bed"), body.line("fellow"), body.line("fellows"), "message.bleach.lilynette.guns",
+                "message.bleach.lilynette.home", "bossbar.bleach.starrk.released", "bossbar.bleach.starrk",
                 "death.attack.bleach.wolf_burst", "death.attack.bleach.wolf_burst.item", body.line("pack"),
                 "arrancar_blade.bleach.los_lobos.command\": \"Kechirase", body.line("empty"), body.line("both"),
                 "model_data\": 11}, \"model\": \"bleach:item/los_lobos")) {

@@ -115,7 +115,6 @@ public final class GabrielTests extends NamedEspadaSupport {
             souls.forEach(ArrancarRoster.get(server)::remove);
             sweep(helper, made.toArray(new Entity[0]));
         });
-        seatAbove(server, Szayelaporro.ROW, souls);
         List<ServerPlayer> three = new ArrayList<>();
         for (double x = 3.5; x < 10.0; x += 3.0) {
             ServerPlayer soul = joined(helper, GameType.SURVIVAL, x, 3.5);
