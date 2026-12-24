@@ -23,6 +23,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -51,8 +52,9 @@ import net.minecraft.world.phys.Vec3;
  * until it is home.
  *
  * <p>At half his health he releases Santa Teresa ({@link #release}): half as tall again as a man, horned, his chest bare,
- * with four arms ({@link Arm}), a scythe in each. He keeps his sweep. His skin, his boot and his throw are gone, his plain
- * blow is whole, and he sends off the one who guarded him.
+ * with four arms ({@link Arm}), a scythe in each. He keeps his sweep, one arm raised, and with all four raised brings them
+ * down one after another ({@link ScythesGoal}). His skin, his boot and his throw are gone, his plain blow is whole, and he
+ * sends off the one who guarded him.
  */
 public class Nnoitra extends NamedEspada {
     /**
@@ -79,8 +81,11 @@ public class Nnoitra extends NamedEspada {
     private static final ResourceLocation RELEASED_SIZE_ID = BleachMod.id("nnoitra_released_size");
     /** His blade's name and his Cero, which every other Arrancar NPC fires red. */
     static final int GOLD = 0xE8C84A;
-    /** What he winds up to, synced so a client may pose him for it, his sweep or his throw; or his blade away, thrown. */
-    public static final byte NOTHING = 0, SWEEP = 1, THROW = 2, AWAY = 3;
+    /**
+     * What he winds up to, synced so a client may pose him for it, his sweep or his throw; or his blade away, thrown; or
+     * his four scythes, all raised, and from there one more for each that has fallen.
+     */
+    public static final byte NOTHING = 0, SWEEP = 1, THROW = 2, AWAY = 3, SCYTHES = 4;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Nnoitra.class, EntityDataSerializers.BYTE);
     public static final ResourceKey<DamageType> SWEEP_DAMAGE =
@@ -111,6 +116,9 @@ public class Nnoitra extends NamedEspada {
     private Tesla tesla;
     /** When his boot may shove again. Server side; never saved. */
     private long shoveReadyAt;
+    /** What he wound up to as a client last drew his arms, what before that, and his age as it changed ({@link #raise}). */
+    private byte winds, wound;
+    private float windsAt;
 
     /** His size stands from the first: a body just made has its type's until its dimensions are asked for again. */
     public Nnoitra(EntityType<? extends Nnoitra> type, Level level) {
@@ -142,12 +150,13 @@ public class Nnoitra extends NamedEspada {
         builder.define(DATA_WINDS, NOTHING);
     }
 
-    /** His sweep's goal and his throw's after his Cero's, at its priority, so that one wins a tie. */
+    /** His arts' goals after his Cero's, at its priority, so that one wins a tie, then his sweep: two never start at once. */
     @Override
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new GreatSweepGoal(this));
         goalSelector.addGoal(1, new CrescentGoal(this));
+        goalSelector.addGoal(1, new ScythesGoal(this));
     }
 
     /** The kept body brings Tesla, behind his post and to its left, in its chunk: one a command makes has nobody. */
@@ -218,6 +227,25 @@ public class Nnoitra extends NamedEspada {
     @Override
     protected void endWindUp() {
         setWinds(NOTHING);
+    }
+
+    /** Whether this arm of his is up for his four scythes and has yet to fall. */
+    public boolean raises(Arm arm) {
+        return raises(entityData.get(DATA_WINDS), arm);
+    }
+
+    private static boolean raises(byte winds, Arm arm) {
+        return winds >= SCYTHES && arm.ordinal() >= winds - SCYTHES;
+    }
+
+    /** How far up a client draws it at this age of his, 0 to 1: it rises, and falls, over 5 ticks. */
+    public float raise(Arm arm, float age) {
+        if (winds != entityData.get(DATA_WINDS)) {
+            wound = winds;
+            winds = entityData.get(DATA_WINDS);
+            windsAt = age;
+        }
+        return Mth.clampedLerp(raises(wound, arm) ? 1.0F : 0.0F, raises(winds, arm) ? 1.0F : 0.0F, (age - windsAt) / 5.0F);
     }
 
     /** One arm for his sweep, which a foe steps in under; both for his throw, which it steps aside from. */

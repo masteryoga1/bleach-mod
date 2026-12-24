@@ -131,7 +131,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     public static final double RELEASE_REACH = 4.0, RELEASE_PUSH = 0.8;
     /** The share of his health a blow must leave him at, or under, for his taunt: well before his fall. */
     public static final float TAUNT_SHARE = 0.75F;
-    /** The ticks from the start of one art of his before any other may begin: 2 seconds, so never two at once. */
+    /** The ticks from the start of one art of his, or its end if it says so, before any other may begin: 2 seconds. */
     public static final int ARTS_GAP_TICKS = 40;
     /** Where a hand of his is from his eyes, in blocks at his size of 1: ahead, aside and down. */
     public static final double HAND_AHEAD = 0.5, HAND_SIDE = 0.35, HAND_DROP = 0.45;
@@ -781,7 +781,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * Whether an art of his own may begin now at this foe: alive, neither held nor beaten, his arms free, no Cero gathering
-     * and 2 seconds since his last art began, at a living foe he may fight ({@link #canAttack}, {@link #mayFight}) whom his
+     * and 2 seconds since his last art, at a living foe he may fight ({@link #canAttack}, {@link #mayFight}) whom his
      * Cero would strike, in sight. An art kept to one form asks that itself. Server side; public for the tests.
      */
     public boolean mayArt(@Nullable LivingEntity target) {

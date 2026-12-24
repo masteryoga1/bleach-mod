@@ -23,21 +23,27 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * Nnoitra's great sweep, and the boot that sends a foe back under it: lengths in blocks, the same whatever his size, so that
- * a player learns them once.
+ * Nnoitra's great sweep, the boot that sends a foe back under it, and each stroke of his four scythes: lengths in blocks,
+ * the same whatever his size, so that a player learns them once.
  */
 public final class NnoitraArts {
     /** The clear ring about his middle, how far his sweep reaches, and how far off a foe may stand as he begins it. */
     public static final double CLEAR = 2.5, REACH = 5.5, WITHIN = 6.0;
+    /** How far a stroke of his scythes reaches, with no ring clear, and how far off a foe may stand as he raises them. */
+    public static final double STROKE_REACH = 5.0;
     /** The sweep's arc, in degrees: all about him but the hundred at his back. */
     private static final float ARC = 260.0F;
+    /** A stroke's, and how far to its own side its middle is: from straight out there to ten past his front. */
+    private static final float STROKE_ARC = 100.0F, ASIDE = 40.0F;
     /** What his blade strikes with, thrown too. */
     static final CeroBeam.Kind SWEEP = new CeroBeam.Kind(Nnoitra.SWEEP_DAMAGE, true, Integer.MAX_VALUE);
-    /** The sweep's tell, and how many gaps are between the lines it is traced in. */
+    /** The tell of both, and how many degrees are between the lines it is traced in. */
     static final ParticleOptions MOTE = new DustParticleOptions(Vec3.fromRGB24(Nnoitra.GOLD).toVector3f(), 1.0F);
-    private static final int GAPS = 10;
+    private static final float GAP = 26.0F;
     /** How hard his boot throws, and the way that must be open for it: his blow's own 2 blocks and the 2 it adds. */
     private static final double SHOVE = 0.6, SHOVE_WAY = 4.0;
+    /** How hard a stroke pushes: about a third of a block, so that one who stands still before him is under all four. */
+    private static final double PUSH = 0.1;
 
     private NnoitraArts() {
     }
@@ -68,6 +74,35 @@ public final class NnoitraArts {
     }
 
     /**
+     * One stroke of his four scythes, now, about this level way: this arm cuts the quarter circle on its own side of his
+     * front, no ring left clear. It strikes whom his sweep would there, once each, and pushes those it hurts a little: the
+     * knockback a blow brings by itself, which would throw them out from under the next, is undone first.
+     */
+    static void stroke(Nnoitra his, Nnoitra.Arm arm, Vec3 way) {
+        if (!(his.level() instanceof ServerLevel server)) {
+            return;
+        }
+        Vec3 chest = AaronieroArts.chest(his);
+        DamageSource source = CeroBeam.sourceOf(server, his, AaronieroArts.standIn(server, chest), SWEEP);
+        float damage = (float) BleachConfig.get(BleachConfig.NNOITRA_SCYTHES_DAMAGE);
+        for (LivingEntity target : CeroBeam.inCone(server, his, chest, aside(arm.left, way), STROKE_REACH, STROKE_ARC)) {
+            Vec3 moved = target.getDeltaMovement();
+            if (target.hurt(source, damage)) {
+                target.setDeltaMovement(moved);
+                target.knockback(PUSH, his.getX() - target.getX(), his.getZ() - target.getZ());
+                target.hurtMarked = true;
+            }
+        }
+        traceStroke(server, his, arm.left, way, chest.y - his.getY(), ParticleTypes.SWEEP_ATTACK);
+        SpiritSenses.play(his, SoundEvents.PLAYER_ATTACK_SWEEP, his.getSoundSource(), 1.0F, 0.8F - 0.2F * arm.pair, false);
+    }
+
+    /** The middle of the quarter circle on this side of him, his own left or right, as he faces this level way. */
+    private static Vec3 aside(boolean left, Vec3 way) {
+        return way.yRot((left ? ASIDE : -ASIDE) * Mth.DEG_TO_RAD);
+    }
+
+    /**
      * Boots this foe, whom his blow has just hurt, straight away from him, to land back under his blade. Not one past the
      * clear ring, held by a Bakudō (a Negación lets no blow land), mounted or never knocked back; nor unless all the way is
      * open, over floor and ends on his ground. Whether he did.
@@ -89,14 +124,26 @@ public final class NnoitraArts {
         return true;
     }
 
-    /** Shows this over the arc about this level way, this high, from the clear ring's edge out, each line short of a wall. */
+    /** Shows this over his sweep's arc about this level way, this high, from the clear ring's edge out. */
     static void trace(ServerLevel server, Nnoitra his, Vec3 way, double up, ParticleOptions mote) {
+        trace(server, his, way, ARC, CLEAR, REACH, up, mote);
+    }
+
+    /** Shows this over the quarter circle a stroke on this side of him cuts, likewise, from beside him out. */
+    static void traceStroke(ServerLevel server, Nnoitra his, boolean left, Vec3 way, double up, ParticleOptions mote) {
+        trace(server, his, aside(left, way), STROKE_ARC, 1.0, STROKE_REACH, up, mote);
+    }
+
+    /** Shows this over so wide an arc about this level way, this high, from this near him out, each line short of a wall. */
+    private static void trace(ServerLevel server, Nnoitra his, Vec3 way, float arc, double near, double reach, double up,
+                              ParticleOptions mote) {
         Vec3 from = his.position().add(0.0, up, 0.0);
-        for (int i = 0; i <= GAPS; i++) {
-            Vec3 line = way.normalize().yRot(ARC * ((float) i / GAPS - 0.5F) * Mth.DEG_TO_RAD);
-            Vec3 end = SpiritClip.clip(server, new ClipContext(from, from.add(line.scale(REACH)), ClipContext.Block.COLLIDER,
+        int gaps = Math.round(arc / GAP);
+        for (int i = 0; i <= gaps; i++) {
+            Vec3 line = way.normalize().yRot(arc * ((float) i / gaps - 0.5F) * Mth.DEG_TO_RAD);
+            Vec3 end = SpiritClip.clip(server, new ClipContext(from, from.add(line.scale(reach)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, CollisionContext.empty())).block().getLocation();
-            for (double out = CLEAR; out < end.distanceTo(from) + 1.0E-3; out++) {
+            for (double out = near; out < end.distanceTo(from) + 1.0E-3; out++) {
                 Vec3 at = from.add(line.scale(out));
                 SpiritSenses.particles(server, mote, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
             }

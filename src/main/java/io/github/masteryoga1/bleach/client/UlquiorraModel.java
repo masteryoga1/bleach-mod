@@ -160,7 +160,7 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
 
     /** Until he draws, his right hand is in his pocket but as it strikes; and his left points where he looks for his Cero. */
     @Override
-    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
         if (!(npc instanceof Ulquiorra espada)) {
             return;
         }

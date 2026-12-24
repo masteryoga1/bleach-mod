@@ -61,7 +61,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             public void setupAnim(ArrancarNpc npc, float walked, float stride, float age, float yaw, float pitch) {
                 super.setupAnim(npc, walked, stride, age, yaw, pitch);
                 if (npc instanceof NamedEspada espada) {
-                    look.pose(espada, this);
+                    look.pose(espada, this, age);
                     rightSleeve.copyFrom(rightArm);
                     leftSleeve.copyFrom(leftArm);
                 }
@@ -129,14 +129,13 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
     /** Whether that drawing had both his arms raised over his head ({@link #armPose}): for the smoke test too. */
     public static boolean raisedIn(int id) {
-        Drawn drawn = DRAWN.get(id);
-        return drawn != null && drawn.raised() == 2;
+        return armsRaisedIn(id) == 2;
     }
 
-    /** Whether it had one alone raised so: Nnoitra's sweep or Ulquiorra's free hand, for the smoke test. */
-    static boolean oneRaisedIn(int id) {
+    /** How many it had raised so, those of his look's own too ({@link LookModel#raised}), or -1: for the smoke test. */
+    static int armsRaisedIn(int id) {
         Drawn drawn = DRAWN.get(id);
-        return drawn != null && drawn.raised() == 1;
+        return drawn == null ? -1 : drawn.raised();
     }
 
     /** The form the body was in as what it holds was drawn, or -1 if its hand was last drawn empty: for the smoke test. */
@@ -199,7 +198,12 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
          * Turns his own body's arms as no vanilla pose does, and moves the look's own parts that hang from none of his, once
          * his body is posed and before any of him is drawn.
          */
-        protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
+        }
+
+        /** How many arms of the look's own the last {@link #pose} turned up past this: none, for a look with none. */
+        protected int raised(float past) {
+            return 0;
         }
 
         /** Whether what he holds shows: by default never released, his arms hanging free with their claws. */
@@ -259,7 +263,8 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             look.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(look.texture(espada))),
                     packedLight, overlay);
             look.glaze(espada, poseStack, buffer, packedLight, overlay);
-            int raised = (getParentModel().rightArm.xRot < RAISED ? 1 : 0) + (getParentModel().leftArm.xRot < RAISED ? 1 : 0);
+            int raised = (getParentModel().rightArm.xRot < RAISED ? 1 : 0) + (getParentModel().leftArm.xRot < RAISED ? 1 : 0)
+                    + look.raised(RAISED);
             keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown(), raised));
         }
     }

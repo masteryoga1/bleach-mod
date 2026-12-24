@@ -54,6 +54,17 @@ public abstract class WindUpGoal extends Goal {
         return false;
     }
 
+    /** What an art that goes on does on each tick, this many after the one that loosed it: nothing, unless it says. */
+    protected void follows(int ticks, Vec3 way) {
+    }
+
+    /** Counts its wait, and the pause before any other art of his, from now: as it starts, and later if the art asks. */
+    protected final void rests() {
+        long now = espada.level().getGameTime();
+        readyAt = now + BleachConfig.get(seconds) * 20L;
+        espada.artsFreeAt = now + NamedEspada.ARTS_GAP_TICKS;
+    }
+
     @Override
     public boolean canUse() {
         LivingEntity target = espada.getTarget();
@@ -70,9 +81,7 @@ public abstract class WindUpGoal extends Goal {
     @Override
     public void start() {
         LivingEntity target = espada.getTarget();
-        long now = espada.level().getGameTime();
-        readyAt = now + BleachConfig.get(seconds) * 20L;
-        espada.artsFreeAt = now + NamedEspada.ARTS_GAP_TICKS;
+        rests();
         windUp = BleachConfig.get(windUpTicks);
         ticks = 0;
         Vec3 toward = target != null ? target.position().subtract(espada.position()) : espada.getViewVector(1.0F);
@@ -99,6 +108,8 @@ public abstract class WindUpGoal extends Goal {
         if (++ticks == windUp) {
             espada.endWindUp();
             loose(way);
+        } else if (ticks > windUp) {
+            follows(ticks - windUp, way);
         }
     }
 

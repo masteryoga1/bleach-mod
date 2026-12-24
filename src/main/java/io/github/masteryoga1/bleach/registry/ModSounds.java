@@ -153,6 +153,8 @@ public final class ModSounds {
             variable("entity.zommari.embrion_shuts"), ZOMMARI_EMBRION_OPENS = variable("entity.zommari.embrion_opens");
     /** Nnoitra's Santa Teresa raised for his great sweep. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_SWEEP = variable("entity.nnoitra.sweep");
+    /** Every arm of his raised for his four scythes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_SCYTHES = variable("entity.nnoitra.scythes");
     /** The chain of Nnoitra's Santa Teresa, let out as he draws it back and as he throws it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_CHAIN = variable("entity.nnoitra.chain");
     /** A blow ringing on Tesla's ring shield, or on Nnoitra's blade out on its chain; and that shield cracking. */
