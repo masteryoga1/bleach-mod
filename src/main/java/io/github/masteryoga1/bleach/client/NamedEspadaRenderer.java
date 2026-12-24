@@ -28,8 +28,9 @@ import net.minecraft.world.entity.EntityType;
  * {@code textures/entity/<his type>.png}. What his class fixes ({@link NamedEspada.Look}: his hole, his number's spot,
  * his uniform's cut) the NPC's layers and the armour layer already draw, as they ask the creature itself; what no NPC
  * shares, such as Grimmjow's jaw of bone, a model of his own draws over it all ({@link LookModel}), posed as his body
- * is. Released, he holds nothing that shows ({@link #showsHeld}). His class is known on every client, as his type is,
- * and his form is synced, so nothing more is sent for any of it.
+ * is. Released, he holds nothing that shows unless that model says so ({@link LookModel#holds}), and it may stand his body
+ * raised ({@link LookModel#lift}). His class is known on every client, as his type is, and his form is synced, so nothing
+ * more is sent for any of it.
  */
 public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     /** How many bodies drawn in a look of their own are kept by entity id for the smoke test, the latest ones. */
@@ -68,6 +69,21 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
+    /** Raised over the ground as far as his look says, with all drawn on him but his name. Up is -y in model space. */
+    @Override
+    protected void scale(ArrancarNpc npc, PoseStack poseStack, float partialTick) {
+        super.scale(npc, poseStack, partialTick);
+        if (npc instanceof NamedEspada espada) {
+            poseStack.translate(0.0F, -look.lift(espada), 0.0F);
+        }
+    }
+
+    /** An NPC's, or as wide as his box where that is wider: the great body of a release. */
+    @Override
+    protected float getShadowRadius(ArrancarNpc npc) {
+        return Math.max(super.getShadowRadius(npc), npc.getBbWidth() * 0.5F);
+    }
+
     /**
      * The form the body with this entity id was last drawn in, in a look of its own, or -1 if it is not among the
      * latest drawn so: the smoke test reads it to see each body drawn, and in which form.
@@ -101,10 +117,10 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         }
     }
 
-    /** Released, he holds nothing that shows, and his arms hang free with their claws. */
+    /** As his look says ({@link LookModel#holds}). */
     @Override
     protected boolean showsHeld(ArrancarNpc npc) {
-        return !(npc instanceof NamedEspada espada && espada.isReleased());
+        return !(npc instanceof NamedEspada espada) || look.holds(espada);
     }
 
     /** Both his arms raised over his head while an art of his holds them so ({@link NamedEspada#raisesArms}). */
@@ -137,6 +153,16 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
         /** Shows or hides parts of his own body, whose model every body of his type shares, before each is drawn. */
         protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        }
+
+        /** Whether what he holds shows: by default never released, his arms hanging free with their claws. */
+        protected boolean holds(NamedEspada npc) {
+            return !npc.isReleased();
+        }
+
+        /** How far over the ground he is drawn, in blocks at his size of 1: none, unless what he stands on is drawn too. */
+        protected float lift(NamedEspada npc) {
+            return 0.0F;
         }
 
         /** Draws what of his look is seen through, over all the rest of it: nothing, unless he has such a part. */

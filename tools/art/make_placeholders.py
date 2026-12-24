@@ -1718,6 +1718,16 @@ def aaroniero_uniform_layer_1():
     return c
 
 
+def legless(base):
+    """A drawing function for a uniform's layer with nothing on its legs, for a body that has none."""
+    def draw():
+        c = base()
+        c.rect(0, 16, 16, 32, CLEAR)
+        return c
+    draw.__name__ = base.__name__ + "_legless"
+    return draw
+
+
 def aaroniero():
     """Aaroniero's skin, an Arrancar NPC's with a dead lieutenant's face on its head: black hair falling in spikes over the
     brow, longest at the sides, blue-green eyes with a lash under the outside of each, and a straight mouth."""
@@ -1737,9 +1747,10 @@ def aaroniero_look():
     """Aaroniero's mask, capsule and collar, on AaronieroModel's boxes: the mask white bone, shaded round its foot and its
     crown's, with eight dark holes in two columns down its face; the capsule clear glass, its edges and a glint down each
     side drawn, the liquid in it a red seen through, and the two heads in that pale, with dark eyes and mouths; the collar
-    white cloth in pleats, its lower edge notched; his hair black, streaked lighter; and his bared hand's tentacles purple
-    flesh, paler suckers down them."""
-    c = Canvas(64, 64)
+    white cloth in pleats, its lower edge notched; his hair black, streaked lighter; his bared hand's tentacles purple
+    flesh, paler suckers down them; and in the right half his release's mass, three steps of that flesh flecked darker, and
+    its tentacles' three pieces."""
+    c = Canvas(128, 64)
     box(c, 0, 0, 9, 14, 9, BONE)
     c.rect(0, 22, 36, 23, BONE_SHADE)
     for y in (13, 15, 17, 19):
@@ -1766,10 +1777,18 @@ def aaroniero_look():
     for u, v, w, h, d, skin, mark in ((48, 24, 2, 2, 2, HOLLOW_BLACK, HOLLOW_SHADE), (56, 24, 1, 2, 1, HOLLOW_BLACK, None),
                                       (36, 9, 6, 4, 6, AARONIERO_FLESH, GLOTONERIA_WRAP),
                                       (48, 30, 2, 4, 2, AARONIERO_FLESH, AARONIERO_SUCKER),
-                                      (56, 30, 1, 3, 1, AARONIERO_FLESH, None)):
+                                      (56, 30, 1, 3, 1, AARONIERO_FLESH, None),
+                                      (64, 0, 16, 7, 16, AARONIERO_FLESH, None),
+                                      (64, 23, 10, 10, 10, AARONIERO_FLESH, None),
+                                      (104, 23, 6, 5, 5, AARONIERO_FLESH, None),
+                                      (104, 33, 3, 5, 3, AARONIERO_FLESH, AARONIERO_SUCKER),
+                                      (116, 33, 2, 4, 2, AARONIERO_FLESH, AARONIERO_SUCKER),
+                                      (124, 33, 1, 4, 1, AARONIERO_FLESH, None)):
         box(c, u, v, w, h, d, skin)
         if mark:
             paint_where(c, faces(u, v, w, h, d)[2:], mark, lambda x, y: x % 2 == 0 and (x // 2 + y) % 2 == 0)
+    mottle(c, 64, 0, 128, 33, GLOTONERIA_WRAP, 5)
+    mottle(c, 64, 33, 104, 43, GLOTONERIA_WRAP, 5)
     return c
 
 
@@ -3029,6 +3048,8 @@ TEXTURES = {
                                                                        "grimmjow_uniform_layer_2_released"),
     "models/armor/aaroniero_uniform_layer_1.png": aaroniero_uniform_layer_1,
     "models/armor/aaroniero_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/aaroniero_uniform_layer_1_released.png": legless(aaroniero_uniform_layer_1),
+    "models/armor/aaroniero_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/szayelaporro_uniform_layer_1.png": szayelaporro_uniform_layer_1,
     "models/armor/szayelaporro_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,

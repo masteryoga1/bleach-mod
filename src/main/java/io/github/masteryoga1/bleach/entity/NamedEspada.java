@@ -50,6 +50,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -115,7 +116,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below in his last form: the blow that leaves him there is his fall. */
     public static final float FALL_SHARE = 0.1F;
-    /** The share of his health Grimmjow's one release comes at, as his row gives it: a half ({@link Row#releases}). */
+    /** The share of his health Grimmjow's one release comes at, and Aaroniero's, as their rows give it: a half. */
     public static final float RELEASE_SHARE = 0.5F;
     /** How long his release holds him, untouchable and still, in ticks: 2 seconds. */
     public static final int RELEASE_TICKS = 40;
@@ -132,6 +133,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     public static final float TAUNT_SHARE = 0.75F;
     /** The ticks from the start of one art of his before any other may begin: 2 seconds, so never two at once. */
     public static final int ARTS_GAP_TICKS = 40;
+    /** Where a hand of his is from his eyes, in blocks at his size of 1: ahead, aside and down. */
+    public static final double HAND_AHEAD = 0.5, HAND_SIDE = 0.35, HAND_DROP = 0.45;
     /** The puffs of ink where he goes, should no light hold him or one let him go. */
     private static final int INK = 24;
     /** What a soul is told whose blow, struck from beyond his ground, lands nothing. */
@@ -270,6 +273,21 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** Whether he is released, in his Resurrección, once or twice: from his first release on. Both sides. */
     public boolean isReleased() {
         return form() >= RELEASED;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_FORM.equals(key)) {
+            formChanged();
+        }
+    }
+
+    /**
+     * His form has just changed: in the midst of his release on the server, before its heal and its burst, and on a client
+     * as it learns of it. Nothing, unless his class gives a form a body of its own.
+     */
+    protected void formChanged() {
     }
 
     /** Whether his arms are drawn raised over his head now: while he winds up an art, unless his class says otherwise. */
@@ -752,6 +770,18 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     @Override
     public boolean fireBala(LivingEntity target) {
         return !windingUp() && super.fireBala(target);
+    }
+
+    /**
+     * Where this hand of his is, as near as an art needs: a little ahead of his chest along his gaze, to that side of the
+     * way his head turns, and down from his eyes, all as far as his size makes it. Both sides, so a client draws a Cero
+     * gathering where the server fires it.
+     */
+    public Vec3 hand(HumanoidArm arm, float partialTick) {
+        Vec3 side = Vec3.directionFromRotation(0.0F, getViewYRot(partialTick) + (arm == HumanoidArm.RIGHT ? 90.0F : -90.0F));
+        double size = getScale();
+        return getEyePosition(partialTick).add(getViewVector(partialTick).scale(HAND_AHEAD * size))
+                .add(side.scale(HAND_SIDE * size)).subtract(0.0, HAND_DROP * size, 0.0);
     }
 
     /** Turns him, head and body, the way of this line across the ground, at once. */

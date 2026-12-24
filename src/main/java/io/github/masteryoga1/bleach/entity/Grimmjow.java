@@ -87,8 +87,6 @@ public class Grimmjow extends NamedEspada {
     public static final float CATCH_FULL_SWING = 0.9F;
     /** Told to a soul whose blade he caught. */
     public static final String CAUGHT = "message.bleach.grimmjow.caught";
-    /** Where a hand of his is from his eyes, in blocks at his size of 1: ahead, aside and down. */
-    public static final double HAND_AHEAD = 0.5, HAND_SIDE = 0.35, HAND_DROP = 0.45;
     /** Where the blade on his forearm is, his arm hanging, in blocks at his size of 1: aside and up from his feet. */
     public static final double FOREARM_SIDE = 0.63, FOREARM_UP = 0.97;
     /**
@@ -202,18 +200,6 @@ public class Grimmjow extends NamedEspada {
         SpiritSenses.play(this, ModSounds.HIERRO.get(), getSoundSource(), 0.7F, 0.8F, false);
         striker.displayClientMessage(Component.translatable(CAUGHT, getDisplayName()).withStyle(ChatFormatting.GRAY), true);
         return true;
-    }
-
-    /**
-     * Where this hand of his is, as near as an art needs: a little ahead of his chest along his gaze, to that side of the
-     * way his head turns, and down from his eyes, all as far as his size makes it. Both sides, so a client draws a Cero
-     * gathering where the server fires it.
-     */
-    public Vec3 hand(HumanoidArm arm, float partialTick) {
-        Vec3 side = Vec3.directionFromRotation(0.0F, getViewYRot(partialTick) + (arm == HumanoidArm.RIGHT ? 90.0F : -90.0F));
-        double size = getScale();
-        return getEyePosition(partialTick).add(getViewVector(partialTick).scale(HAND_AHEAD * size))
-                .add(side.scale(HAND_SIDE * size)).subtract(0.0, HAND_DROP * size, 0.0);
     }
 
     /** His Cero gathers in his free hand, short of a wall between it and his eyes. Both sides. */
