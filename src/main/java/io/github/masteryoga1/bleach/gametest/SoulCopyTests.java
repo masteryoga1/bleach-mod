@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import net.minecraft.core.component.DataComponents;
@@ -48,10 +49,11 @@ public final class SoulCopyTests extends NamedEspadaSupport {
 
     /**
      * Test C1. Netherite things, each enchanted, named, filled and with a model, are copied with that model and a modifier
-     * of nothing alone; the soul's stay as they were. A copy's numbers are the config's, its reiatsu his. Cut down, a totem
-     * in its hand, it leaves no thing, training or growth, and a close call teaches nothing. One goes as its time is up, one
-     * with him. Kills: an empty list of modifiers; a component too many; the soul's own stack in its hand; a gain; a totem
-     * that saves it; one that outlives either.
+     * of nothing alone; the soul's stay as they were. A client, by what it is sent of a copy, knows whose it is. A copy's
+     * numbers are the config's, its reiatsu his. Cut down, a totem in its hand, it leaves no thing, training or growth, and a
+     * close call teaches nothing. One goes as its time is up, one with him. Kills: an empty list of modifiers; a component
+     * too many; the soul's own stack in its hand; an id not sent, or not the soul's; a gain; a totem that saves it; one that
+     * outlives either.
      */
     @GameTest(template = "field", batch = "soul_copy", timeoutTicks = 200)
     public static void aCopyIsALikenessAndGivesNothing(GameTestHelper helper) {
@@ -73,6 +75,9 @@ public final class SoulCopyTests extends NamedEspadaSupport {
                     && ZanpakutoTests.model(look) == 7 && look.getComponentsPatch().size() == 2, "it has " + look);
         }
         SoulCopy last = made.get(0), old = made.get(1), copy = made.get(2);
+        SoulCopy seen = ModEntities.SOUL_COPY.get().create(helper.getLevel());
+        seen.getEntityData().assignValues(copy.getEntityData().getNonDefaultValues());
+        helper.assertTrue(seen.soulId().equals(Optional.of(soul.getUUID())), "a client has it as a copy of " + seen.soulId());
         old.tickCount = BleachConfig.SZAYELAPORRO_COPY_SECONDS.getDefault() * 20 - 80;
         SoulData data = SoulLogic.get(soul);
         helper.startSequence().thenIdle(2).thenExecute(() -> {
@@ -100,13 +105,15 @@ public final class SoulCopyTests extends NamedEspadaSupport {
     /**
      * Test C2. Of two copies each strikes its own soul, the first past the other's nearer one, for the whole 5. It would
      * fight neither him, his engine, his two nor the other copy, and its own soul out of the fight, it takes the other's.
-     * Kills: the nearest first; his own as foes; a blow weighed by its own 40 health.
+     * A soul that sees spirits sees dark drops where they walk. Kills: the nearest first; his own as foes; a blow weighed by
+     * its own 40 health; no drops.
      */
     @GameTest(template = "field", batch = "soul_copy", timeoutTicks = 400)
     public static void aCopyHuntsItsOwnSoulFirst(GameTestHelper helper) {
         Szayelaporro body = espada(helper, ModEntities.SZAYELAPORRO.get(), 8, 2, 8);
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body));
         ServerPlayer own = joined(helper, GameType.SURVIVAL, 11.5, 4.5), near = joined(helper, GameType.SURVIVAL, 5.5, 7.5);
+        TestPlayers.watchEffects(own);
         Vec3 at = body.position(), heel = at.add(1.0, 0.0, 0.0);
         body.furnish(helper.getLevel(), heel, 6.0, heel, heel);
         SoulCopy first = SoulCopy.of(body, own, at.add(-3.0, 0.0, -3.0)),
@@ -118,6 +125,9 @@ public final class SoulCopyTests extends NamedEspadaSupport {
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(own.getLastHurtByMob() == first
                 && near.getLastHurtByMob() == second, "they are after " + first.getTarget() + " and " + second.getTarget()))
                 .thenExecute(() -> {
+            // In this field alone: the rain of the test beside it is dust too.
+            helper.assertTrue(GranReyCeroTests.dust(TestPlayers.takeEffects(own)).stream()
+                    .anyMatch(helper.getBounds()::contains), "they left no drops as they walked");
             float before = own.getHealth();
             own.invulnerableTime = 0;
             helper.assertTrue(first.doHurtTarget(own) && Math.abs(before - own.getHealth() - 5.0F) < 1.0E-3,

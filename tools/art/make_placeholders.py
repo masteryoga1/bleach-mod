@@ -1886,6 +1886,17 @@ def servant(name, hair):
     return draw
 
 
+def soul_copy_eyes():
+    """What tells a copy of a soul from the soul, in the player skin layout: on the face, over whatever eyes the skin has,
+    two blank white ones, each with a black mark at its four corners. The rest stays clear."""
+    c = Canvas(64, 64)
+    for x in (9, 13):
+        for corner in ((x - 1, 11), (x + 2, 11), (x - 1, 14), (x + 2, 14)):
+            c.put(*corner, VOID)
+        c.rect(x, 12, x + 2, 14, WHITE)
+    return c
+
+
 def fornicaras():
     """Fornicarás sealed: an Asauchi's blade over a grey-blue wrap, its steel guard rounded out into an atom's orbits."""
     c = recoloured(asauchi, {WRAP: FORNICARAS_WRAP, GUARD: FORNICARAS_GUARD})()
@@ -3337,6 +3348,7 @@ TEXTURES = {
     "entity/szayelaporro_look.png": szayelaporro_look,
     "entity/lumina.png": servant("lumina", LUMINA_HAIR),
     "entity/verona.png": servant("verona", VERONA_HAIR),
+    "entity/soul_copy_eyes.png": soul_copy_eyes,
     "entity/zommari.png": zommari,
     "entity/zommari_look.png": zommari_look,
     "entity/nnoitra.png": recoloured(arrancar_npc, {VOID: ARRANCAR_SKIN}, "nnoitra"),  # his one eye is his look's
