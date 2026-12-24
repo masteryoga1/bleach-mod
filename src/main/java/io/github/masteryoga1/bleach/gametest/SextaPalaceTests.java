@@ -643,7 +643,7 @@ public final class SextaPalaceTests {
      * less the bare ones, in order, and the table's are its rows' so; no bare row has a key or a stamp, as none of a
      * palace the table lacks. A bare palace stands in a chunk wherever the halls do, and only there; the Sexta's by its
      * own reference alone, never the halls'. Kills: a bare palace asked by its reference, a laid one by the halls',
-     * stands with no reference, bare() wrong either way, a filter that keeps a bare palace; from 9e1a, with a bare row in
+     * stands with no reference, bare() wrong either way, a filter that keeps a bare palace; and with Nnoitra's bare row in
      * the table, the table's laid palaces taking it, or a key or a stamp made for it.
      */
     @GameTest(template = "empty")

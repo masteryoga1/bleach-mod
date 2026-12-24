@@ -1,0 +1,10 @@
+{
+  "parent": "bleach:item/zangetsu",
+  "textures": {
+    "layer0": "bleach:item/santa_teresa"
+  },
+  "display": {
+    "thirdperson_righthand": {"rotation": [-114, -48, -114], "translation": [1, 1.5, 4], "scale": [1.9, 1.9, 1.9]},
+    "thirdperson_lefthand": {"rotation": [-114, 48, 114], "translation": [-1, 1.5, 4], "scale": [1.9, 1.9, 1.9]}
+  }
+}

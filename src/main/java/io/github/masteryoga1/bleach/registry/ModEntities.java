@@ -32,6 +32,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
+import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -396,6 +397,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("zommari").toString()));
 
+    /** Nnoitra Gilga, the Quinto Espada, a named Espada as Grimmjow is; {@link Nnoitra#SIZE} makes him taller than this. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Nnoitra>> NNOITRA =
+            ENTITY_TYPES.register("nnoitra", () -> EntityType.Builder
+                    .<Nnoitra>of(Nnoitra::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("nnoitra").toString()));
+
     /** An image he leaves where he stood, a man's size as he is. A command can make none, as with the engine. */
     public static final DeferredHolder<EntityType<?>, EntityType<SonidoImage>> SONIDO_IMAGE =
             ENTITY_TYPES.register("sonido_image", () -> EntityType.Builder
@@ -757,6 +769,7 @@ public final class ModEntities {
         event.put(SEAL_ENGINE.get(), Mob.createMobAttributes().build());
         event.put(ESPADA_SERVANT.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
         event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
+        event.put(NNOITRA.get(), Nnoitra.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());

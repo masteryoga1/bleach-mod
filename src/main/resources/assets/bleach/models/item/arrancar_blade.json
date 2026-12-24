@@ -8,6 +8,7 @@
     {"predicate": {"custom_model_data": 2}, "model": "bleach:item/glotoneria"},
     {"predicate": {"custom_model_data": 3}, "model": "bleach:item/nejibana"},
     {"predicate": {"custom_model_data": 4}, "model": "bleach:item/fornicaras"},
-    {"predicate": {"custom_model_data": 5}, "model": "bleach:item/brujeria"}
+    {"predicate": {"custom_model_data": 5}, "model": "bleach:item/brujeria"},
+    {"predicate": {"custom_model_data": 6}, "model": "bleach:item/santa_teresa"}
   ]
 }

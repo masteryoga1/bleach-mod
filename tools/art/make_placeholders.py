@@ -1956,6 +1956,69 @@ def brujeria():
     return c
 
 
+def nnoitra_uniform_layer_1():
+    """Nnoitra's jacket: the uniform's, open from the neck to the belly between black edges, his bare chest within. Its zori
+    are black boots here, to the shin, over the white soles."""
+    c = arrancar_uniform_layer_1()
+    for y in range(20, 26):
+        half = 3 if y < 23 else 2 if y < 25 else 1
+        c.rect(23 - half, y, 25 + half, y + 1, ARRANCAR_BLACK)
+        c.rect(24 - half, y, 24 + half, y + 1, CLEAR)
+    c.rect(0, 27, 16, 31, ARRANCAR_BLACK)
+    return c
+
+
+def nnoitra_look():
+    """The parts of Nnoitra's look no NPC shares, on NnoitraModel's boxes: before his face, at twice the skin's fineness, his
+    right eye, narrow under a dark lid, and a grin from cheek to cheek, long teeth in a dark line; the patch, white; the
+    hood's round middle, a leaf of its rim, ribbed, edged in black, and its stem; his hair; and a leg of his hakama,
+    pleated, hemmed in black, a boot's toe and the tip it curls up in."""
+    c = Canvas(64, 64)
+    c.rect(1, 8, 7, 9, HOLLOW_BLACK)
+    c.rect(3, 9, 6, 10, WHITE)
+    c.rect(4, 9, 5, 10, VOID)
+    c.rect(2, 10, 14, 12, HOLLOW_BLACK)
+    c.rect(3, 10, 13, 11, CLEAR)
+    c.rect(3, 12, 13, 14, TOOTH)
+    c.rect(3, 14, 13, 15, HOLLOW_BLACK)
+    for x in (5, 8, 10):
+        c.rect(x, 12, x + 1, 14, BONE_SHADE)
+    box(c, 46, 0, 7, 6, 1, ARRANCAR_WHITE)
+    c.rect(47, 6, 54, 7, ARRANCAR_FOLD)
+    paint_where(c, [(16, 0, 32, 16)], ARRANCAR_WHITE, lambda x, y: abs(x - 23.5) + abs(y - 7.5) <= 12)
+    for y in range(10):
+        half = math.ceil(3.3 + (9 - y) * 0.29)
+        c.rect(39 - half, y, 39 + half, y + 1, ARRANCAR_WHITE if y else ARRANCAR_BLACK)
+    c.rect(38, 1, 40, 10, ARRANCAR_FOLD)
+    for u, v, w, h, d in ((0, 16, 9, 8, 1), (20, 16, 1, 7, 8), (38, 16, 2, 13, 1)):
+        box(c, u, v, w, h, d, HOLLOW_BLACK)
+        paint_where(c, faces(u, v, w, h, d)[2:], HOLLOW_SHADE, lambda x, y: x % 4 == 1)
+    box(c, 0, 50, 8, 4, 5, ARRANCAR_WHITE)
+    box(c, 0, 34, 7, 8, 7, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 34, 7, 8, 7)[2:], ARRANCAR_FOLD, lambda x, y: x % 2 == 0 and y > 41)
+    c.rect(0, 48, 28, 49, ARRANCAR_BLACK)
+    box(c, 28, 34, 2, 2, 1, ARRANCAR_BLACK)
+    box(c, 28, 40, 3, 1, 4, ARRANCAR_BLACK)
+    return c
+
+
+def santa_teresa():
+    """Santa Teresa sealed: a long, dark pole, two great crescents back to back at its head, three large rings at its butt."""
+    c = Canvas(32, 32)
+    for x, y in ((3, 28), (5, 25), (7, 22)):
+        for dx, dy in ((-2, -1), (-2, 0), (-1, 1), (0, 1), (1, 0), (1, -1), (0, -2), (-1, -2)):
+            c.put(x + dx, y + dy, STEEL if dy < 0 else SHADE)
+    line(c, 8, 22, 24, 6, HOLLOW_BLACK)
+    line(c, 8, 21, 24, 5, HOLLOW_SHADE)
+    for y in range(32):
+        for x in range(32):
+            along, across = (x - y - 12) / math.sqrt(2), abs(x + y - 30.5) / math.sqrt(2)
+            hollow = math.hypot(along, across - 6.8)
+            if math.hypot(along, across - 5.4) <= 5.6 and hollow > 4.2:
+                c.put(x, y, EDGE if hollow <= 5.2 else STEEL if hollow <= 6.1 else SHADE)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -3070,6 +3133,7 @@ TEXTURES = {
     "item/nejibana.png": nejibana,
     "item/fornicaras.png": fornicaras,
     "item/brujeria.png": brujeria,
+    "item/santa_teresa.png": santa_teresa,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -3169,6 +3233,8 @@ TEXTURES = {
     "models/armor/szayelaporro_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/zommari_uniform_layer_1.png": zommari_uniform_layer_1,
     "models/armor/zommari_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/nnoitra_uniform_layer_1.png": nnoitra_uniform_layer_1,
+    "models/armor/nnoitra_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3211,6 +3277,8 @@ TEXTURES = {
     "entity/verona.png": servant("verona", VERONA_HAIR),
     "entity/zommari.png": zommari,
     "entity/zommari_look.png": zommari_look,
+    "entity/nnoitra.png": recoloured(arrancar_npc, {VOID: ARRANCAR_SKIN}, "nnoitra"),  # his one eye is his look's
+    "entity/nnoitra_look.png": nnoitra_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
