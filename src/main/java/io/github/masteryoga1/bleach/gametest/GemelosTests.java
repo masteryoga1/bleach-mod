@@ -109,7 +109,7 @@ public final class GemelosTests extends NamedEspadaSupport {
             struck(helper, ring, near, middle.add(out.scale(4.0 / 3.0)), false);
         }
         Vec3 out = images.get(0).position().subtract(middle), half = middle.add(out.scale(0.5));
-        BlockPos between = helper.relativePos(BlockPos.containing(middle.add(out.scale(0.75))));
+        BlockPos between = BlockPos.containing(helper.relativeVec(middle.add(out.scale(0.75))));
         ZommariImageTests.stone(helper, between.getX(), between.getZ(), Blocks.STONE);
         struck(helper, ring, near, half, false);
         ZommariImageTests.stone(helper, between.getX(), between.getZ(), Blocks.AIR);
