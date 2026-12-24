@@ -22,6 +22,9 @@ import net.minecraft.world.phys.Vec3;
  * or a Dankū that would hold a Bala of his, and right by him, inside the row, whence a third landed blow stops it all
  * ({@link Starrk#hurt}). What ends every wind-up does so too, and nothing else: with that foe dead, gone or behind stone he
  * fires on. However it ends, its wait counts from its beginning. No block breaks. Public for the tests.
+ *
+ * <p>Under {@code starrk_both_share} of his bar it is of one pistol: it crosses once, and with its first line half a pack
+ * comes from his other hand ({@link PackGoal#sends}), which three blows do not send home. The pack's own wait is as it was.
  */
 public final class MetralletaGoal extends WindUpGoal {
     /** In no tag, as a Cero's is in none. */
@@ -45,8 +48,9 @@ public final class MetralletaGoal extends WindUpGoal {
     /** The way to the arc's middle, with its slope; and how far it turns a tick, in radians, to the one side or the other. */
     private Vec3 middle = Vec3.ZERO;
     private float turn;
-    /** The ticks its lights are told in, and how many of them are lit. */
+    /** The ticks its lights are told in, and how many of them are lit; and whether it is of one pistol. */
     private int told, lit;
+    private boolean one;
 
     MetralletaGoal(Starrk his) {
         super(his, BleachConfig.STARRK_VOLLEY_SECONDS, BleachConfig.STARRK_VOLLEY_WIND_UP_TICKS);
@@ -69,10 +73,12 @@ public final class MetralletaGoal extends WindUpGoal {
                 * (his.getRandom().nextBoolean() ? 1.0F : -1.0F);
         told = BleachConfig.get(BleachConfig.STARRK_VOLLEY_WIND_UP_TICKS);
         lit = 0;
+        one = BleachConfig.get(BleachConfig.STARRK_PACK_SECONDS) > 0
+                && his.gauge() < BleachConfig.get(BleachConfig.STARRK_BOTH_SHARE);
         met.clear();
         relock(way(0));
         his.getLookControl().setLookAt(light(0)); // Or his head would go back for two ticks to whom he was looking at.
-        his.sweeps();
+        his.sweeps(one);
     }
 
     /** The way to this step of the arc, 0 to {@link #CROSSES}, from the end it starts from. */
@@ -90,7 +96,7 @@ public final class MetralletaGoal extends WindUpGoal {
     @Override
     protected void winds(int ticks) {
         int before = lit;
-        lit = his.act() == Starrk.SWEEPS ? Math.min(CROSSES + 1, (CROSSES + 1) * (ticks + 1) / told) : 0;
+        lit = his.sweeping() ? Math.min(CROSSES + 1, (CROSSES + 1) * (ticks + 1) / told) : 0;
         for (int step = 0; step < lit; step++) {
             if (step >= before || (step + ticks) % RELIT == 0) {
                 his.motes((ServerLevel) his.level(), light(step), 1, 0.0);
@@ -98,6 +104,9 @@ public final class MetralletaGoal extends WindUpGoal {
         }
         if (ticks < told && ticks % 3 == 0) {
             sounds(ModSounds.STARRK_LIGHT.get(), light(lit), 0.8F + 0.8F * ticks / told);
+        }
+        if (one) {
+            PackGoal.light(his, (double) ticks / told);
         }
     }
 
@@ -107,19 +116,28 @@ public final class MetralletaGoal extends WindUpGoal {
 
     @Override
     protected void loose(Vec3 way) {
-        his.setAct(Starrk.SWEEPS);
+        his.setAct(one ? Starrk.ONE_GUN : Starrk.SWEEPS);
+        if (one) {
+            his.packTill = his.level().getGameTime() + PackGoal.LASTS;
+            PackGoal.sends(his, (BleachConfig.get(BleachConfig.STARRK_WOLVES) + 1) / 2);
+        }
         fires(0);
+    }
+
+    /** The tick of its last line. */
+    private int last() {
+        return one ? CROSSES : 2 * CROSSES;
     }
 
     @Override
     protected boolean goesOn(int ticks) {
-        return ticks < 2 * CROSSES + RESTS;
+        return ticks < last() + RESTS;
     }
 
-    /** Over, and back; and whom it struck on its way over it may strike once more. */
+    /** Over, and with two pistols back; and whom it struck on its way over it may strike once more. */
     @Override
     protected void follows(int ticks, Vec3 way) {
-        if (ticks > 2 * CROSSES) {
+        if (ticks > last()) {
             his.setAct(Starrk.LOWERS);
         } else {
             fires(CROSSES - Math.abs(ticks - CROSSES));

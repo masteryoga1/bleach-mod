@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.MetralletaGoal;
+import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -135,5 +137,64 @@ public final class MetralletaTests extends NamedEspadaSupport {
             rain.stop();
         }).thenExecuteAfter(275, () -> helper.assertTrue(!rain.canUse(), "his next begins before 14 seconds"))
         .thenExecuteAfter(6, () -> helper.assertTrue(rain.canUse(), "his next does not begin after them")).thenSucceed();
+    }
+
+    private static List<PackWolf> wolves(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(PackWolf.class, helper.getBounds().inflate(2.0));
+    }
+
+    /** Begins his rain with so much of his bar left: what he then does. */
+    private static byte begins(Starrk his, Goal rain, float share) {
+        rain.stop();
+        his.setHealth(his.floor() + share * (his.getMaxHealth() - his.floor()));
+        rain.start();
+        return his.act();
+    }
+
+    /**
+     * Test S17. With half his bar left he levels both, and with 0.35 of it where the key is 0. Else with 0.35 he levels one:
+     * for 29 ticks nothing comes, on the 30th three wolves, and a blow takes no more than ever. A soul 6 off loses 6 in the
+     * next 40 and one 2.5 off nothing; after 30 more with his arms down he is done. Begun again, he is stopped by three blows
+     * from near, and three wolves run on till he is gone; and he said it once. Kills: another share; no tell; six wolves; a
+     * line back; his hands empty in it; wolves that go with the rain, or outlive him.
+     */
+    @GameTest(template = "field", batch = "starrk_rain", timeoutTicks = 200)
+    public static void bothAtOnceOnlyLate(GameTestHelper helper) {
+        Starrk his = StarrkSealedTests.his(helper);
+        ServerPlayer open = strong(helper, 9.5, 8.5), close = strong(helper, 6.0, 8.5);
+        Goal rain = YammyFistTests.goal(his, MetralletaGoal.class);
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, close.tickCount > 61, "no blow lands yet"))
+        .thenExecute(() -> {
+            his.release(0);
+            StarrkSealedTests.struckBy(his, close);
+            float plain = YammyDownTests.taken(his, open.damageSources().playerAttack(open), 40.0F);
+            his.setTarget(open);
+            KidoTests.withConfig(BleachConfig.STARRK_BOTH_SHARE, 0.0, () -> helper.assertTrue(
+                    begins(his, rain, 0.35F) == Starrk.SWEEPS, "0 is not never"));
+            helper.assertTrue(plain > 1.0F && begins(his, rain, 0.5F) == Starrk.SWEEPS
+                    && begins(his, rain, 0.35F) == Starrk.ONE_GUN, "with half his bar, or 0.35, he does " + his.act());
+            for (int tick = 1; tick <= 100; tick++) {
+                open.invulnerableTime = close.invulnerableTime = 0;
+                helper.assertTrue(rain.canContinueToUse(), "he is done after " + tick);
+                rain.tick();
+                int lost = Math.round(open.getMaxHealth() - open.getHealth());
+                helper.assertTrue((lost == 6 || tick < 70 && lost == 0) && (tick >= 30 || lost == 0) && close.getHealth()
+                        == close.getMaxHealth() && wolves(helper).size() == (tick < 30 ? 0 : 3) && his.act() == (tick > 70
+                        ? Starrk.LOWERS : Starrk.ONE_GUN), "after " + tick + " he does " + his.act() + ", with "
+                        + wolves(helper).size() + " wolves, and they lost " + lost);
+                helper.assertTrue(tick != 40 || Math.abs(YammyDownTests.taken(his, open.damageSources().playerAttack(open),
+                        40.0F) - plain) < 0.05F, "his hands are empty in it");
+            }
+            helper.assertTrue(!rain.canContinueToUse() && begins(his, rain, 0.35F) == Starrk.ONE_GUN, "he goes on");
+            IntStream.range(0, 34).forEach(tick -> rain.tick());
+            IntStream.range(0, 3).forEach(blow -> StarrkSealedTests.struckBy(his, close));
+            wolves(helper).forEach(PackWolf::tick);
+            helper.assertTrue(his.act() == Starrk.UP && !rain.canContinueToUse() && wolves(helper).size() == 3
+                    && said(TestPlayers.chat(open), his.line("both")) == 1, "struck thrice he does " + his.act() + ", with "
+                    + wolves(helper).size() + " wolves, or says it twice");
+            his.discard();
+            wolves(helper).forEach(PackWolf::tick);
+            helper.assertTrue(wolves(helper).isEmpty(), "they outlive him");
+        }).thenSucceed();
     }
 }

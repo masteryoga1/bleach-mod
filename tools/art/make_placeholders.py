@@ -2800,8 +2800,9 @@ def fur(c, x0, y0, x1, y1):
 
 def starrk_look():
     """Starrk's own parts, on StarrkModel's boxes: hair, a lock, a shut lid; the jaw, toothed; the collar, clear in front;
-    and released, his eyepiece, his coat's fur and half its skirts, and a pistol's barrel, lock, grip and muzzle."""
-    c = Canvas(64, 96)
+    and released, his eyepiece, his coat's fur and half its skirts, and a pistol's barrel, lock, grip and muzzle, these
+    once more, 26 lower and half as bright, for the pair at his hips."""
+    c = Canvas(64, 128)
     for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 4), (36, 0, 3, 6, 1)):
         box(c, u, v, w, h, d, STARRK_HAIR)
         paint_where(c, faces(u, v, w, h, d), STARRK_HAIR_SHADE, lambda x, y: x % 4 == 1)
@@ -2831,6 +2832,10 @@ def starrk_look():
         box(c, u, v, w, h, d, colour)
     paint_where(c, [(28, 73, 40, 95)], LOS_LOBOS_GUARD, lambda x, y: y in (78, 85) or x == 32 and y > 85)
     c.rect(55, 37, 57, 39, VOID)
+    for x0, y0, x1, y1 in ((46, 36, 62, 42), (28, 70, 64, 95), (0, 80, 28, 95)):
+        for x, y in ((x, y) for x in range(x0, x1) for y in range(y0, y1)):
+            r, g, b, a = c.get(x, y)
+            c.put(x, y + 26, (r // 2, g // 2, b // 2, a))
     return c
 
 

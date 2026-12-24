@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.YammyFistGoal;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -32,7 +33,7 @@ public final class YammyDownTests extends NamedEspadaSupport {
     }
 
     /** The health this blow takes from him, made whole for it and past the last one's pause. */
-    static float taken(Yammy his, DamageSource blow, float amount) {
+    static float taken(NamedEspada his, DamageSource blow, float amount) {
         his.setHealth(his.getMaxHealth());
         strike(his, blow, amount);
         return his.getMaxHealth() - his.getHealth();

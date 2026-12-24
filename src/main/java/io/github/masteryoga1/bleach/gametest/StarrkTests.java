@@ -117,7 +117,7 @@ public final class StarrkTests extends NamedEspadaSupport {
                 "message.bleach.lilynette.volley", "death.attack.bleach.cero_metralleta", body.line("fall"),
                 body.line("to_bed"), "bossbar.bleach.starrk.released", "bossbar.bleach.starrk",
                 "death.attack.bleach.wolf_burst", "death.attack.bleach.wolf_burst.item", body.line("pack"),
-                "arrancar_blade.bleach.los_lobos.command\": \"Kechirase",
+                "arrancar_blade.bleach.los_lobos.command\": \"Kechirase", body.line("empty"), body.line("both"),
                 "model_data\": 11}, \"model\": \"bleach:item/los_lobos")) {
             helper.assertTrue(lang.contains(key + "\""), "the lang or the blade's models have not " + key);
         }
