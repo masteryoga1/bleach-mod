@@ -603,6 +603,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue AARONIERO_HEALTH;
     public static final ModConfigSpec.IntValue AARONIERO_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue AARONIERO_BARE_MULTIPLIER;
+    public static final ModConfigSpec.IntValue AARONIERO_NEJIBANA_SECONDS;
+    public static final ModConfigSpec.IntValue AARONIERO_NEJIBANA_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue AARONIERO_NEJIBANA_DAMAGE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2820,6 +2823,18 @@ public final class BleachConfig {
                         + " two small heads in it until his face is back, whoever deals it. 1 makes the light cost him"
                         + " nothing.")
                 .defineInRange("aaroniero_bare_multiplier", 1.5, 1.0, 4.0);
+        AARONIERO_NEJIBANA_SECONDS = builder
+                .comment("Seconds from one wave of Aaroniero's Nejibana to the soonest next, while he is sealed and wears"
+                        + " the dead lieutenant's face: at a foe within 5 blocks, water thrown over the 140 degrees before"
+                        + " him, 6 blocks out.")
+                .defineInRange("aaroniero_nejibana_seconds", 10, 1, 600);
+        AARONIERO_NEJIBANA_WIND_UP_TICKS = builder
+                .comment("Ticks Aaroniero stands rooted, Nejibana raised, before the wave is thrown; 16 is 0.8 seconds.")
+                .defineInRange("aaroniero_nejibana_wind_up_ticks", 16, 1, 100);
+        AARONIERO_NEJIBANA_DAMAGE = builder
+                .comment("Damage a wave of Aaroniero's Nejibana deals each creature in its arc, once: 2 is a heart. What it"
+                        + " hurts it flings back and up.")
+                .defineInRange("aaroniero_nejibana_damage", 8.0, 0.0, 200.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
