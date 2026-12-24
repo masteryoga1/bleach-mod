@@ -148,6 +148,9 @@ public final class ModSounds {
     /** One of Zommari's great eyes opening on a soul, and its leg taken. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ZOMMARI_AMOR_OPENS = variable("entity.zommari.amor_opens"),
             ZOMMARI_AMOR_TAKES = variable("entity.zommari.amor_takes");
+    /** The ribs of Zommari's bulb closing over him, and falling open. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMMARI_EMBRION_SHUTS =
+            variable("entity.zommari.embrion_shuts"), ZOMMARI_EMBRION_OPENS = variable("entity.zommari.embrion_opens");
     /** Nnoitra's Santa Teresa raised for his great sweep. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_SWEEP = variable("entity.nnoitra.sweep");
     /** The chain of Nnoitra's Santa Teresa, let out as he draws it back and as he throws it. */

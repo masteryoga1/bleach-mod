@@ -642,6 +642,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ZOMMARI_AMOR_SECONDS;
     public static final ModConfigSpec.IntValue ZOMMARI_AMOR_WIND_UP_TICKS;
     public static final ModConfigSpec.IntValue ZOMMARI_AMOR_HOLD_TICKS;
+    public static final ModConfigSpec.IntValue ZOMMARI_EMBRION_TICKS;
+    public static final ModConfigSpec.DoubleValue ZOMMARI_EMBRION_HEALTH;
+    public static final ModConfigSpec.DoubleValue ZOMMARI_EMBRION_HARM;
     public static final ModConfigSpec.DoubleValue NNOITRA_HEALTH;
     public static final ModConfigSpec.IntValue NNOITRA_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue NNOITRA_SKIN_FIRST_SHARE;
@@ -3010,6 +3013,15 @@ public final class BleachConfig {
         ZOMMARI_AMOR_HOLD_TICKS = builder
                 .comment("Ticks an eye of Zommari's holds a limb at most, while it sees the soul. 0 turns Amor off.")
                 .defineInRange("zommari_amor_hold_ticks", 80, 0, 200);
+        ZOMMARI_EMBRION_TICKS = builder
+                .comment("Ticks El Embrión stays shut over Zommari. 0 turns it off, and his brow's eyes open at once.")
+                .defineInRange("zommari_embrion_ticks", 100, 0, 600);
+        ZOMMARI_EMBRION_HEALTH = builder
+                .comment("Damage, as struck, that breaks El Embrión open sooner; he then begins no art for 5 seconds.")
+                .defineInRange("zommari_embrion_health", 60.0, 1.0, 1024.0);
+        ZOMMARI_EMBRION_HARM = builder
+                .comment("The share of a blow's damage that reaches Zommari in El Embrión.")
+                .defineInRange("zommari_embrion_harm", 0.25, 0.05, 1.0);
         NNOITRA_HEALTH = builder
                 .comment("Nnoitra's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
                         + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"

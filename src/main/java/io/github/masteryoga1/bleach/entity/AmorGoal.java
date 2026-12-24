@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.Util;
 import net.minecraft.core.Holder;
@@ -26,7 +27,7 @@ public final class AmorGoal extends WindUpGoal {
     private final Zommari zommari;
     /** Whose limb and which, whoever he turns on and however far it goes meanwhile; and by which {@link Zommari#eye}. */
     private Player soul;
-    private Holder<MobEffect> limb;
+    private List<Holder<MobEffect>> limbs;
     private int eye;
 
     AmorGoal(Zommari zommari) {
@@ -45,10 +46,14 @@ public final class AmorGoal extends WindUpGoal {
     @Override
     protected void begins() {
         soul = zommari.getTarget() instanceof Player foe ? foe : null;
+        // After El Embrión his brow alone, for both limbs, near or far.
+        boolean brow = zommari.embrion() == Zommari.SPENT;
         eye = Util.toShuffledList(IntStream.rangeClosed(1, Zommari.Eye.values().length).boxed(), zommari.getRandom()).stream()
+                .filter(each -> each > Zommari.Eye.BROW.ordinal() == brow)
                 .filter(each -> zommari.mayTake(soul, zommari.eyeSpot(each, 1.0F))).findFirst().orElse(0);
         if (eye > 0) {
-            limb = zommari.distanceTo(soul) > NEAR ? ModEffects.AMOR_LEG : ModEffects.AMOR_ARM;
+            limbs = brow ? List.of(ModEffects.AMOR_LEG, ModEffects.AMOR_ARM)
+                    : List.of(zommari.distanceTo(soul) > NEAR ? ModEffects.AMOR_LEG : ModEffects.AMOR_ARM);
             zommari.getEntityData().set(Zommari.DATA_ART, Zommari.AMOR);
             zommari.open(eye);
             zommari.say(zommari.hearers((ServerLevel) zommari.level()), "amor");
@@ -65,12 +70,12 @@ public final class AmorGoal extends WindUpGoal {
     protected void winds(int ticks) {
         relock(soul.position().subtract(zommari.position()));
         if (ticks % 2 == 0) {
-            zommari.thread(soul, limb);
+            limbs.forEach(limb -> zommari.thread(soul, limb));
         }
     }
 
     @Override
     protected void loose(Vec3 way) {
-        zommari.take(soul, eye, limb);
+        zommari.take(soul, eye, limbs);
     }
 }

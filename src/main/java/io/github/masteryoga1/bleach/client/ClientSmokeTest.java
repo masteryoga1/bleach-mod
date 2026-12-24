@@ -534,14 +534,16 @@ public final class ClientSmokeTest {
     /**
      * Zommari's row, where Szayelaporro's stood: him sealed and, once he is seen, an image of him at his left, no sitter,
      * its time longer than he has yet to live, so that only his death ends it; and him released, past his release's push,
-     * his hood, his collar, his bulb and his seven great eyes shown, one open on no one, his hands maybe folded still.
+     * his hood, collar, bulb, seven great eyes and his brow's shown, those open on no one, his hands maybe folded still.
      */
     private static final Window ZOMMARI = new Window("zommari", ZOMMARI_AT, new BoundingBox(-5, 0, -9, 5, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ZOMMARI, -2.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN, body -> SonidoImage.leave(body, body.position().add(1.5, 0.0, 0.0), 0.0F, WINDOW_TICKS),
             0, NamedEspada.SEALED, ZOMMARI_SEALED), new Sitter(ModEntities.ZOMMARI, 3.0, -6.5, 0.0F, NamedEspada.RELEASED,
-            EntityDimensions.scalable(1.8F, 3.5F), body -> ((Zommari) body).open(7), 11,
-            (byte) -1, ZOMMARI_SEALED)));
+            EntityDimensions.scalable(1.8F, 3.5F), body -> {
+                ((Zommari) body).embrion(Zommari.SPENT);
+                ((Zommari) body).open(8);
+            }, 12, (byte) -1, ZOMMARI_SEALED)));
     /** Nnoitra's look sealed, as theirs: no mark drawn on him, and Santa Teresa his blade. */
     private static final Predicate<NamedEspada> NNOITRA_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 6);

@@ -1965,6 +1965,7 @@ def zommari_look():
     Of his release: the skull of his hood, clear before his face but for a brow and a jaw's edge with teeth, a hollow at
     each temple, and in its crown two dark eyes and a nose; his collar and his shoulders' domes in the covering's white,
     lined; a great eye, open, amber between dark lids; a pale plain face, shaven and unsmiling, one eye open and one shut;
+    a great eye's back, the same eye shut; eight small eyes, to open over the lines on his brow;
     and a rib's four pieces, shaded towards its edges, so that the grooves between them show."""
     c = Canvas(128, 96)
     for y in (2, 5):
@@ -2007,11 +2008,18 @@ def zommari_look():
             if half - grow > 0 and grow - 1 < y - 34 < 6 - grow:
                 c.rect(78 - half + grow, y, 78 + half - grow, y + 1, colour)
     c.rect(77, 36, 79, 38, HOLLOW_BLACK)
+    c.rect(84, 36, 92, 37, HOLLOW_BLACK)
+    c.rect(86, 37, 90, 38, HOLLOW_BLACK)
     box(c, 72, 40, 12, 14, 2, BONE)
     for x0, x1 in ((74, 76), (84, 86)):
         c.rect(x0, 42, x1, 43, CLEAR)
         c.rect(x0, 54, x1, 56, CLEAR)
     open_eye(c, 75, 46)
+    for y in (45, 48):
+        for x in (104, 108, 113, 117):
+            c.rect(x, y, x + 3, y + 1, HOLLOW_BLACK)
+            c.rect(x, y + 1, x + 3, y + 2, WHITE)
+            c.put(x + 1, y + 1, ZOMMARI_EYE)
     c.rect(81, 47, 85, 48, BONE_SHADE)
     c.rect(79, 50, 81, 51, BONE_SHADE)
     c.rect(78, 53, 82, 54, BONE_SHADE)

@@ -831,6 +831,26 @@
       }
     ]
   },
+  "entity.zommari.embrion_shuts": {
+    "subtitle": "subtitles.bleach.entity.zommari.embrion_shuts",
+    "sounds": [
+      {
+        "name": "minecraft:entity.shulker.close",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.zommari.embrion_opens": {
+    "subtitle": "subtitles.bleach.entity.zommari.embrion_opens",
+    "sounds": [
+      {
+        "name": "minecraft:entity.shulker.open",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.nnoitra.sweep": {
     "subtitle": "subtitles.bleach.entity.nnoitra.sweep",
     "sounds": [

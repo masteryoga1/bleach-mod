@@ -23,6 +23,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -39,6 +40,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ArmorMaterial;
@@ -61,6 +63,9 @@ import net.minecraft.world.phys.Vec3;
  * them takes no step but a walk: he leaves no image and never stands in five places. His eyes are what is to be feared
  * then: one of the seven opens on a soul and takes its leg, or near him its blade hand ({@link AmorGoal}), for as long as
  * it sees it ({@link #tick}) and no blow shuts it ({@link #hurt}).
+ *
+ * <p>At two fifths, once, the ribs of the bulb shut over him: El Embrión ({@link #shell}). It costs him the eyes of his
+ * body; his brow's open in their place, and take the leg and the hand together, for less long.
  */
 public class Zommari extends NamedEspada {
     /** His width, height and eyes released, in blocks at his size of 1, and his pace then, as a share of his sealed. */
@@ -70,13 +75,15 @@ public class Zommari extends NamedEspada {
     /**
      * The great eyes of his release. The middle of each is this far to his left, up from his feet and ahead of him, in
      * blocks at his size of 1, before what bears it and still as his body stands; it looks this far round from ahead to his
-     * right, in radians, and is this wide, in blocks. His look draws each from here, a part by itself.
+     * right, in radians, and is this wide, in blocks. His look draws each from here, a part by itself. The last is the eight
+     * of his brow, taken as one: his head bears and turns it, and it opens once the seven have shut for good.
      */
     public enum Eye {
         THROAT(0.0F, 2.76F, 0.35F, 0.0F, 0.25F),
         RIGHT_SHOULDER(-0.42F, 2.94F, 0.26F, 0.2F, 0.25F), LEFT_SHOULDER(0.42F, 2.94F, 0.26F, -0.2F, 0.25F),
         RIGHT_CHEST(-0.16F, 2.5F, 0.23F, 0.0F, 0.25F), LEFT_CHEST(0.16F, 2.5F, 0.23F, 0.0F, 0.25F),
-        RIGHT_BULB(-0.54F, 1.1F, 0.74F, Mth.TWO_PI / 10.0F, 0.48F), LEFT_BULB(0.54F, 1.1F, 0.74F, -Mth.TWO_PI / 10.0F, 0.48F);
+        RIGHT_BULB(-0.54F, 1.1F, 0.74F, Mth.TWO_PI / 10.0F, 0.48F), LEFT_BULB(0.54F, 1.1F, 0.74F, -Mth.TWO_PI / 10.0F, 0.48F),
+        BROW(0.0F, 3.24F, 0.28F, 0.0F, 0.5F);
 
         public final float left, up, ahead, turn, width;
 
@@ -112,6 +119,14 @@ public class Zommari extends NamedEspada {
     static final EntityDataAccessor<Byte> DATA_ART = SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_EYE =
             SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
+    /** El Embrión, for his look too, never saved: still to come, shut over him, or spent, with his brow's eyes open. */
+    public static final byte WHOLE = 0, SHUT = 1, SPENT = 2;
+    private static final EntityDataAccessor<Byte> DATA_EMBRION =
+            SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
+    /** The share of his health at which it shuts, and how long its ribs take to close, in ticks. */
+    private static final float EMBRION_SHARE = 0.4F, RIBS_CLOSE = 10.0F;
+    /** For how many ticks he begins no art once it is broken, and for how many his brow holds a soul at most. */
+    private static final int BROKEN_TICKS = 100, BROW_TICKS = 40;
     /** How far an eye reaches, in blocks. */
     private static final double AMOR_REACH = 20.0;
     /** How wide an open eye is to a blow, in blocks at his size of 1. */
@@ -125,10 +140,13 @@ public class Zommari extends NamedEspada {
 
     /** The age at which his hands part again, on a client: past from the first for one who did not see him release. */
     private int partsAt;
-    /** Whose limb his open eye holds, if anyone's, by which effect and for how many ticks it has. On the server. */
+    /** The age at which El Embrión last changed, on either side, and the harm of the blows that have landed on it. */
+    private int shutAt;
+    private float borne;
+    /** Whose limb his open eye holds, if anyone's, by which effects and for how many ticks it has. On the server. */
     @Nullable
     private Player taken;
-    private Holder<MobEffect> limb = ModEffects.AMOR_LEG;
+    private List<Holder<MobEffect>> limbs = List.of();
     private int heldFor;
     /** The game time from which he may begin a Cero or a Bala again. */
     private long restsUntil;
@@ -147,6 +165,15 @@ public class Zommari extends NamedEspada {
         super.defineSynchedData(builder);
         builder.define(DATA_ART, NOTHING);
         builder.define(DATA_EYE, NOTHING);
+        builder.define(DATA_EMBRION, WHOLE);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_EMBRION.equals(key)) {
+            shutAt = tickCount;
+        }
     }
 
     /** His own goals after his Cero's, at its priority, so that one wins a tie. */
@@ -173,14 +200,22 @@ public class Zommari extends NamedEspada {
     /**
      * A blow that harms him while the five of him stand ends them at once, with nothing struck. One aimed at his open eye
      * ({@link #atEye}), whoever's it is, shuts it, so it takes nothing, or lets go what it holds; one anywhere else does not.
+     * El Embrión lets a share of a blow by, before his floor is asked, and breaks at so much harm as struck; what passes
+     * invulnerability passes it whole.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
-        boolean aimed = atEye(source), landed = super.hurt(source, amount);
+        boolean shell = embrion() == SHUT && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY), aimed = atEye(source);
+        boolean landed = super.hurt(source,
+                shell ? (float) (amount * BleachConfig.get(BleachConfig.ZOMMARI_EMBRION_HARM)) : amount);
         if (getHealth() < before && (aimed || entityData.get(DATA_ART) == GEMELOS)) {
             taken = null;
             endWindUp();
+        }
+        if (shell && landed && (borne += amount) >= BleachConfig.get(BleachConfig.ZOMMARI_EMBRION_HEALTH)) {
+            artsFreeAt = level().getGameTime() + BROKEN_TICKS;
+            unshut();
         }
         return landed;
     }
@@ -200,7 +235,8 @@ public class Zommari extends NamedEspada {
         Vec3 from = flies ? by.position() : by.getEyePosition();
         Vec3 way = flies ? by.getDeltaMovement() : by.getViewVector(1.0F);
         Vec3 at = eyeSpot(eye(), 1.0F);
-        Vec3 looks = Vec3.directionFromRotation(0.0F, yBodyRot + Eye.values()[eye() - 1].turn * Mth.RAD_TO_DEG);
+        Eye his = Eye.values()[eye() - 1];
+        Vec3 looks = Vec3.directionFromRotation(0.0F, (his == Eye.BROW ? yHeadRot : yBodyRot) + his.turn * Mth.RAD_TO_DEG);
         double wide = EYE_BOX * getScale();
         return way.dot(looks) < 0.0 && HollowMask.meets(AABB.ofSize(at, wide, wide, wide), from,
                 from.add(way.normalize().scale(from.distanceTo(at) + wide)));
@@ -209,13 +245,19 @@ public class Zommari extends NamedEspada {
     /** No Cero of his begins in the rest after an eye has taken a limb, so none is a sure one; none gathers as it takes. */
     @Override
     public boolean keepsCharging() {
-        return level().getGameTime() >= restsUntil && super.keepsCharging();
+        return embrion() != SHUT && level().getGameTime() >= restsUntil && super.keepsCharging();
     }
 
     /** Nor does a Bala leave him in that rest. */
     @Override
     public boolean fireBala(LivingEntity target) {
-        return level().getGameTime() >= restsUntil && super.fireBala(target);
+        return embrion() != SHUT && level().getGameTime() >= restsUntil && super.fireBala(target);
+    }
+
+    /** Shut in El Embrión he stands as in his release's hold: no goal of his runs, so no step, no blow and no art. */
+    @Override
+    public boolean isImmobile() {
+        return super.isImmobile() || embrion() == SHUT;
     }
 
     @Override
@@ -269,11 +311,62 @@ public class Zommari extends NamedEspada {
         entityData.set(DATA_EYE, (byte) eye);
     }
 
-    /** Where the middle of this eye is, open or not, this far through the tick: on both sides, as his body is turned. */
+    /** Where the middle of this eye is, open or not, this far through the tick: on both sides, as its bearer is turned. */
     public Vec3 eyeSpot(int eye, float partialTick) {
         Eye his = Eye.values()[eye - 1];
-        return getPosition(partialTick).add(new Vec3(his.left, his.up, his.ahead).scale(getScale())
-                .yRot(-Mth.rotLerp(partialTick, yBodyRotO, yBodyRot) * Mth.DEG_TO_RAD));
+        Vec3 at = new Vec3(his.left, his.up, his.ahead);
+        float way = Mth.rotLerp(partialTick, yBodyRotO, yBodyRot);
+        if (his == Eye.BROW) {
+            // Nodding about his neck, 2.85 up.
+            at = at.subtract(0.0, 2.85, 0.0).xRot(-getViewXRot(partialTick) * Mth.DEG_TO_RAD).add(0.0, 2.85, 0.0);
+            way = getViewYRot(partialTick);
+        }
+        return getPosition(partialTick).add(at.scale(getScale()).yRot(-way * Mth.DEG_TO_RAD));
+    }
+
+    /** How El Embrión stands: {@link #WHOLE}, {@link #SHUT} or {@link #SPENT}. Both sides. */
+    public byte embrion() {
+        return entityData.get(DATA_EMBRION);
+    }
+
+    /** Sets that and no more. Public for the smoke test, where one stands with his brow's eyes open. */
+    public void embrion(byte state) {
+        entityData.set(DATA_EMBRION, state);
+    }
+
+    /** How far the ribs have closed over him, from 0 to 1, at this age in ticks; they fall open at once. Client side. */
+    public float shuts(float age) {
+        return embrion() == SHUT ? Mth.clamp((age - shutAt) / RIBS_CLOSE, 0.0F, 1.0F) : 0.0F;
+    }
+
+    /**
+     * El Embrión, asked every tick: the first at which he is released, at or under {@link #EMBRION_SHARE} of his health,
+     * neither held nor at an art or a Cero, with a foe or none. What an eye held is let go, his goals stop as at his release,
+     * and he is shut in for {@code zommari_embrion_ticks}, whatever holds him meanwhile. With 0 it is over as it comes.
+     */
+    private void shell(ServerLevel server) {
+        int ticks = BleachConfig.get(BleachConfig.ZOMMARI_EMBRION_TICKS);
+        if (embrion() == WHOLE && isReleased() && getHealth() <= getMaxHealth() * EMBRION_SHARE && !isBeaten()
+                && !isImmobile() && !BakudoEffect.held(this) && !windingUp() && charging == null) {
+            goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).toList().forEach(WrappedGoal::stop);
+            getNavigation().stop();
+            taken = null;
+            open(0);
+            embrion(ticks > 0 ? SHUT : SPENT);
+            if (ticks > 0) {
+                say(hearers(server), "embrion");
+                SpiritSenses.play(this, ModSounds.ZOMMARI_EMBRION_SHUTS.get(), getSoundSource(), 1.0F, 1.0F, false);
+            }
+        }
+        if (embrion() == SHUT && (isBeaten() || tickCount - shutAt >= ticks)) {
+            unshut();
+        }
+    }
+
+    /** Its end, whichever it is: it never shuts again, and from now on his brow's eyes open and no others. */
+    private void unshut() {
+        embrion(SPENT);
+        SpiritSenses.play(this, ModSounds.ZOMMARI_EMBRION_OPENS.get(), getSoundSource(), 1.0F, 1.0F, false);
     }
 
     /**
@@ -298,35 +391,41 @@ public class Zommari extends NamedEspada {
                 && (other.getBoundingBox().contains(from) || other.getBoundingBox().clip(from, eyes).isPresent())).isEmpty();
     }
 
-    /** This eye takes this limb of this soul's, the leg or the hand: {@link #tick} holds it, from this same tick on. */
-    void take(Player soul, int eye, Holder<MobEffect> limb) {
+    /** This eye takes these limbs of this soul's, the leg, the hand or both: {@link #tick} holds them, from this tick on. */
+    void take(Player soul, int eye, List<Holder<MobEffect>> limbs) {
         taken = soul;
-        this.limb = limb;
+        this.limbs = limbs;
         heldFor = 0;
         restsUntil = level().getGameTime() + REST_TICKS;
         open(eye);
-        soul.displayClientMessage(Component.translatable(limb == ModEffects.AMOR_ARM ? "message.bleach.amor.taken.arm"
-                : "message.bleach.amor.taken"), true);
+        soul.displayClientMessage(Component.translatable("message.bleach.amor.taken" + (limbs.size() > 1 ? ".both"
+                : limbs.contains(ModEffects.AMOR_ARM) ? ".arm" : "")), true);
         SpiritSenses.play(soul, ModSounds.ZOMMARI_AMOR_TAKES.get(), getSoundSource(), 1.0F, 1.0F, false);
     }
 
     /**
-     * The hold, asked every tick as the wind-up was ({@link #mayTake}). Its time over, its sight broken or the limb freed, as
+     * The hold, asked every tick as the wind-up was ({@link #mayTake}). Its time over, its sight broken or a limb freed, as
      * by Ransōtengai's threads, the eye shuts, and what is left of the last ten ticks runs out.
      */
     @Override
     public void tick() {
         super.tick();
+        if (level() instanceof ServerLevel server && !isRemoved()) {
+            shell(server);
+        }
         if (taken == null || isRemoved()) {
             return;
         }
-        int left = BleachConfig.get(BleachConfig.ZOMMARI_AMOR_HOLD_TICKS) - heldFor;
-        if (left <= 0 || heldFor > 0 && !taken.hasEffect(limb) || !mayTake(taken, eyeSpot(eye(), 1.0F))) {
+        int most = BleachConfig.get(BleachConfig.ZOMMARI_AMOR_HOLD_TICKS);
+        int left = (limbs.size() > 1 ? Math.min(BROW_TICKS, most) : most) - heldFor;
+        if (left <= 0 || heldFor > 0 && !limbs.stream().allMatch(taken::hasEffect) || !mayTake(taken, eyeSpot(eye(), 1.0F))) {
             taken = null;
             open(0);
         } else if (heldFor++ % 5 == 0) {
-            taken.addEffect(new MobEffectInstance(limb, Math.min(10, left), 0, false, false, false), this);
-            thread(taken, limb);
+            for (Holder<MobEffect> limb : limbs) {
+                taken.addEffect(new MobEffectInstance(limb, Math.min(10, left), 0, false, false, false), this);
+                thread(taken, limb);
+            }
         }
     }
 

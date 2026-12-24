@@ -293,7 +293,7 @@ public final class AmorTests extends NamedEspadaSupport {
     }
 
     /** This blow, given as an eye of his opens on the soul and again in the hold, harms him and shuts it, or does not. */
-    private static void lands(GameTestHelper helper, GameTestSequence run, Zommari his, ServerPlayer soul, boolean shuts,
+    static void lands(GameTestHelper helper, GameTestSequence run, Zommari his, ServerPlayer soul, boolean shuts,
                               String what, Runnable blow) {
         run.thenExecute(() -> {
             AmorGoal amor = opens(his, soul, 28);
@@ -315,7 +315,7 @@ public final class AmorTests extends NamedEspadaSupport {
     }
 
     /** A blow by hand of this soul's, who looks at this spot. */
-    private static void blow(Zommari his, ServerPlayer soul, Vec3 at) {
+    static void blow(Zommari his, ServerPlayer soul, Vec3 at) {
         soul.lookAt(EntityAnchorArgument.Anchor.EYES, at);
         strike(his, soul, 10.0F);
     }
@@ -329,7 +329,7 @@ public final class AmorTests extends NamedEspadaSupport {
     }
 
     /** The middle of his open eye, or else a spot low on the front of his bulb, between its two eyes and under them. */
-    private static Vec3 spot(Zommari his, boolean eye) {
+    static Vec3 spot(Zommari his, boolean eye) {
         return eye ? his.eyeSpot(his.eye(), 1.0F)
                 : his.position().add(Vec3.directionFromRotation(0.0F, his.yBodyRot).scale(0.9)).add(0.0, 0.1, 0.0);
     }
@@ -344,13 +344,13 @@ public final class AmorTests extends NamedEspadaSupport {
                 : null).filter(InteractionResult.PASS::equals).count();
     }
 
-    private static AmorGoal amor(Zommari his) {
+    static AmorGoal amor(Zommari his) {
         return (AmorGoal) his.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal)
                 .filter(AmorGoal.class::isInstance).findFirst().orElseThrow();
     }
 
     /** An eye of his opens on this soul for so many ticks, all in this one: at 30 its limb is his from his next on. */
-    private static AmorGoal opens(Zommari his, ServerPlayer soul, int ticks) {
+    static AmorGoal opens(Zommari his, ServerPlayer soul, int ticks) {
         AmorGoal amor = amor(his);
         his.setTarget(soul);
         amor.start();
