@@ -137,11 +137,15 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return !(npc instanceof NamedEspada espada) || look.holds(espada);
     }
 
-    /** An arm raised over his head while an art of his holds it so ({@link NamedEspada#raisesArm}). */
+    /**
+     * An arm raised over his head while an art of his holds it so ({@link NamedEspada#raisesArm}), or before his chest while
+     * his look folds his hands: vanilla's arm behind a shield, whose hands meet when both are posed so.
+     */
     @Override
     protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
-        return npc instanceof NamedEspada espada && espada.raisesArm(main) ? HumanoidModel.ArmPose.THROW_SPEAR
-                : super.armPose(npc, main);
+        return !(npc instanceof NamedEspada espada) ? super.armPose(npc, main)
+                : espada.raisesArm(main) ? HumanoidModel.ArmPose.THROW_SPEAR
+                : look.folds(espada) ? HumanoidModel.ArmPose.BLOCK : super.armPose(npc, main);
     }
 
     /**
@@ -172,6 +176,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         /** Whether what he holds shows: by default never released, his arms hanging free with their claws. */
         protected boolean holds(NamedEspada npc) {
             return !npc.isReleased();
+        }
+
+        /** Whether his hands are laid together before his chest now. */
+        protected boolean folds(NamedEspada npc) {
+            return false;
         }
 
         /** How far over the ground he is drawn, in blocks at his size of 1: none, unless what he stands on is drawn too. */

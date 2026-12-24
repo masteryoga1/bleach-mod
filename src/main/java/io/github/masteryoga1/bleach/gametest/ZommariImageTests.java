@@ -123,7 +123,7 @@ public final class ZommariImageTests extends NamedEspadaSupport {
      * it and find him, and an unaware hand passes it. A soul's hand bursts it, for no training, growth or drop, and so does
      * an arrow in flight. One goes with its 20 ticks, and long ones with their owner's fall, release and discard, while
      * another stands on. Kills: one made a creature, or left out of the spirits; an unaware hand's; a hand or an arrow that
-     * finds nothing; and each of its ends left out.
+     * finds nothing; and each of its ends left out, but for his fall, which his release now comes before.
      */
     @GameTest(template = "field", batch = "zommari", timeoutTicks = 100)
     public static void anImageIsNobody(GameTestHelper helper) {
@@ -180,7 +180,7 @@ public final class ZommariImageTests extends NamedEspadaSupport {
     }
 
     /** Whether a blow of this source lands on him, his AI on for it alone, and no dodge rolled after it. */
-    private static boolean lands(Zommari his, DamageSource source) {
+    static boolean lands(Zommari his, DamageSource source) {
         boolean[] landed = new boolean[1];
         float before = his.getHealth();
         his.setNoAi(false);
@@ -191,7 +191,7 @@ public final class ZommariImageTests extends NamedEspadaSupport {
     }
 
     /** This soul's own blow, with its bare hand. */
-    private static DamageSource blow(Player soul) {
+    static DamageSource blow(Player soul) {
         return soul.damageSources().playerAttack(soul);
     }
 

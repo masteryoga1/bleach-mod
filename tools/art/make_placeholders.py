@@ -1908,6 +1908,26 @@ def zommari_uniform_layer_1():
     return c
 
 
+def open_eye(c, x, y):
+    """A small open eye, 5 pixels wide and 3 high: amber in white between dark lids."""
+    c.rect(x + 1, y, x + 4, y + 3, HOLLOW_BLACK)
+    c.rect(x, y + 1, x + 5, y + 2, HOLLOW_BLACK)
+    c.rect(x + 1, y + 1, x + 4, y + 2, WHITE)
+    c.put(x + 2, y + 1, ZOMMARI_EYE)
+
+
+def zommari_uniform_layer_1_released():
+    """Zommari released, at twice a uniform's fineness: a close white covering from his neck to his waist and his wrists,
+    small open eyes over all of it but where his great ones are, and nothing on his hands or on the legs he then has not."""
+    c = Canvas(128, 64)
+    for x0, y0, x1, y1 in ((40, 32, 72, 40), (88, 32, 96, 40), (32, 40, 80, 64), (80, 40, 112, 60)):
+        c.rect(x0, y0, x1, y1, ARRANCAR_WHITE)
+    for x, y in ((46, 54), (34, 46), (58, 50), (69, 42), (72, 48), (67, 53), (82, 45), (81, 52), (88, 45), (88, 54),
+                 (107, 43), (107, 53)):
+        open_eye(c, x, y)
+    return c
+
+
 def zommari():
     """Zommari's skin, an Arrancar NPC's in dark brown, his head shaved: amber eyes, an ear at each side and a straight, shut
     mouth in the skin's shade, as is the edge of his jaw but at the chin. What marks his brow and his jaw is his look's."""
@@ -1927,8 +1947,13 @@ def zommari_look():
     """The parts of Zommari's look no NPC shares, on ZommariModel's boxes: before his face, at twice the skin's fineness,
     eight short dark lines on his brow, in two rows, and a dark point up from each side of his jaw, all else clear; the
     collar, white, open before the throat between black edges; a wide sleeve, folded, hemmed in black; and in bone the
-    foot and the tip of a point of his mask's, the tip an earring's too, and a bead, shaded beneath."""
-    c = Canvas(64, 32)
+    foot and the tip of a point of his mask's, the tip an earring's too, and a bead, shaded beneath.
+
+    Of his release: the skull of his hood, clear before his face but for a brow and a jaw's edge with teeth, a hollow at
+    each temple, and in its crown two dark eyes and a nose; his collar and his shoulders' domes in the covering's white,
+    lined; a great eye, open, amber between dark lids; a pale plain face, shaven and unsmiling, one eye open and one shut;
+    and a rib's four pieces, shaded towards its edges, so that the grooves between them show."""
+    c = Canvas(128, 96)
     for y in (2, 5):
         for x in (1, 5, 9, 13):
             c.rect(x, y, x + 2, y + 1, HOLLOW_BLACK)
@@ -1945,6 +1970,41 @@ def zommari_look():
     box(c, 40, 16, 1, 2, 1, BONE)
     box(c, 32, 20, 2, 2, 2, BONE)
     c.rect(32, 23, 40, 24, BONE_SHADE)
+    box(c, 0, 32, 18, 18, 18, WHITE)
+    c.rect(36, 32, 54, 50, CLEAR)
+    c.rect(20, 53, 34, 68, CLEAR)
+    paint_where(c, [(18, 58, 20, 68), (34, 58, 36, 68)], ARRANCAR_BLACK, lambda x, y: y % 3 == 0)
+    for front, back in ((14, 7), (39, 46)):
+        left, right = min(front, back), max(front, back)
+        c.rect(left, 54, right, 59, BONE_SHADE)
+        c.rect(left + 1, 55, right - 1, 58, HOLLOW_BLACK)
+        c.rect(min(left, 18 if front < 18 else 36), 63, max(right, 18 if front < 18 else 36), 64, BONE_SHADE)
+    box(c, 64, 0, 14, 4, 14, WHITE)
+    for x in (79, 87):
+        c.rect(x, 14, x + 4, 17, HOLLOW_BLACK)
+    c.rect(84, 16, 86, 18, HOLLOW_BLACK)
+    box(c, 64, 18, 11, 3, 10, ARRANCAR_WHITE)
+    c.rect(64, 30, 106, 31, ARRANCAR_FOLD)
+    box(c, 102, 18, 6, 4, 7, ARRANCAR_WHITE)
+    c.rect(102, 28, 128, 29, ARRANCAR_FOLD)
+    box(c, 106, 29, 4, 1, 5, ARRANCAR_WHITE)
+    box(c, 72, 32, 8, 6, 2, ARRANCAR_WHITE)
+    for grow, colour in ((0, HOLLOW_BLACK), (1, WHITE), (2, ZOMMARI_EYE)):
+        for y, half in ((34, 2), (35, 3), (36, 4), (37, 4), (38, 3), (39, 2)):
+            if half - grow > 0 and grow - 1 < y - 34 < 6 - grow:
+                c.rect(78 - half + grow, y, 78 + half - grow, y + 1, colour)
+    c.rect(77, 36, 79, 38, HOLLOW_BLACK)
+    box(c, 72, 40, 12, 14, 2, BONE)
+    for x0, x1 in ((74, 76), (84, 86)):
+        c.rect(x0, 42, x1, 43, CLEAR)
+        c.rect(x0, 54, x1, 56, CLEAR)
+    open_eye(c, 75, 46)
+    c.rect(81, 47, 85, 48, BONE_SHADE)
+    c.rect(79, 50, 81, 51, BONE_SHADE)
+    c.rect(78, 53, 82, 54, BONE_SHADE)
+    for u, w, h, d in ((0, 7, 10, 4), (22, 8, 12, 5), (48, 7, 10, 4), (70, 5, 9, 4)):
+        box(c, u, 68, w, h, d, ARRANCAR_FOLD)
+        c.rect(u + d + 1, 68 + d, u + d + w - 1, 68 + d + h, ARRANCAR_WHITE)
     return c
 
 
@@ -3233,6 +3293,8 @@ TEXTURES = {
     "models/armor/szayelaporro_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/zommari_uniform_layer_1.png": zommari_uniform_layer_1,
     "models/armor/zommari_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/zommari_uniform_layer_1_released.png": zommari_uniform_layer_1_released,
+    "models/armor/zommari_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/nnoitra_uniform_layer_1.png": nnoitra_uniform_layer_1,
     "models/armor/nnoitra_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
