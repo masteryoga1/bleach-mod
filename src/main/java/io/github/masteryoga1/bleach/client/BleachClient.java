@@ -237,6 +237,8 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.TESLA.get(), TeslaRenderer::new);
         event.registerEntityRenderer(ModEntities.ULQUIORRA.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.ULQUIORRA.get(), new UlquiorraModel(context.bakeLayer(BleachModelLayers.ULQUIORRA))));
+        event.registerEntityRenderer(ModEntities.YAMMY.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.YAMMY.get(), new YammyModel(context.bakeLayer(BleachModelLayers.YAMMY))));
         event.registerEntityRenderer(ModEntities.SONIDO_IMAGE.get(), SonidoImageRenderer::new);
         event.registerEntityRenderer(ModEntities.SANTA_TERESA_CRESCENT.get(), ThrownCrescentRenderer::new);
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);

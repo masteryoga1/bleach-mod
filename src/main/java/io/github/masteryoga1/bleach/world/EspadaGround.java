@@ -34,6 +34,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Ulquiorra's: the terrace on the dome and its two stairs, not the door, his post before that, facing it, south. */
     public static final EspadaGround ULQUIORRA = new EspadaGround(HuecoMundoPlan.Palace.CROWN,
             HuecoMundoPlan.ULQUIORRA_POST, HuecoMundoPlan.ULQUIORRA_YAW);
+    /** Yammy's: the halls' bare floor, open on every side, his post where the dome is higher, facing south. */
+    public static final EspadaGround YAMMY = new EspadaGround(HuecoMundoPlan.Palace.YAMMY,
+            HuecoMundoPlan.YAMMY_POST, HuecoMundoPlan.YAMMY_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

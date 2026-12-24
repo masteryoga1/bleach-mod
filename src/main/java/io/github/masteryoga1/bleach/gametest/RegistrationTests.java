@@ -137,7 +137,7 @@ public final class RegistrationTests {
         for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus",
                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
                 "vasto_lorde", "grimmjow", "aaroniero", "szayelaporro", "zommari", "nnoitra", "tesla", "ulquiorra",
-                "dart")) {
+                "yammy", "dart")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
         }
         for (String name : List.of("spider_hollow_spawn_egg", "hexapodus_spawn_egg", "hound_hollow_spawn_egg",
