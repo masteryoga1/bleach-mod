@@ -702,6 +702,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue HARRIBEL_HIRVIENDO_SECONDS, HARRIBEL_HIRVIENDO_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_GOTA_DAMAGE, HARRIBEL_HIRVIENDO_DAMAGE;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
+    public static final ModConfigSpec.DoubleValue BARAGGAN_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue BARAGGAN_RETURN_DAYS;
     public static final ModConfigSpec.IntValue BARAGGAN_AXE_SECONDS;
     public static final ModConfigSpec.IntValue BARAGGAN_AXE_WIND_UP_TICKS;
@@ -3276,9 +3277,13 @@ public final class BleachConfig {
         HARRIBEL_HIRVIENDO_DAMAGE = builder.comment("Damage Hirviendo deals whoever stands in her pools, once: 2 is a heart.")
                 .defineInRange("harribel_hirviendo_damage", 9.0, 0.0, 200.0);
         BARAGGAN_HEALTH = builder
-                .comment("Baraggan's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
-                        + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .comment("Baraggan's health sealed (2 is a heart), whatever the difficulty; he releases at half of it, and"
+                        + " no blow takes him below a tenth of his health released (baraggan_released_health_share), where"
+                        + " he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("baraggan_health", 600.0, 1.0, 1024.0);
+        BARAGGAN_RELEASED_HEALTH_SHARE = builder
+                .comment("Baraggan's whole health released, as a share of his health sealed: his release heals him to it.")
+                .defineInRange("baraggan_released_health_share", 0.6, 0.05, 1.0);
         BARAGGAN_RETURN_DAYS = builder
                 .comment("Game days before Baraggan is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("baraggan_return_days", 3, 0, 365);
@@ -3286,17 +3291,18 @@ public final class BleachConfig {
                 .comment("Seconds from one turn of Baraggan's axe being told to the next, at the soonest, at a foe within 4.")
                 .defineInRange("baraggan_axe_seconds", 7, 1, 600);
         BARAGGAN_AXE_WIND_UP_TICKS = builder
-                .comment("Ticks Baraggan stands with his back to his foe, his axe held out, before it turns; 20 is 1 second.")
+                .comment("Ticks Baraggan stands with his back to his foe, his axe held out, before it turns; 20 is 1 second."
+                        + " Released, 2 fewer.")
                 .defineInRange("baraggan_axe_wind_up_ticks", 16, 1, 100);
         BARAGGAN_AXE_DAMAGE = builder
                 .comment("Damage Baraggan's axe deals each creature it passes within 4 blocks, once a turn: 2 is a heart.")
                 .defineInRange("baraggan_axe_damage", 12.0, 0.0, 200.0);
         BARAGGAN_SONIDO_SECONDS = builder
-                .comment("Seconds with no foe within 4 before one Sonído takes Baraggan to his foe if in reach; 0 is never.")
+                .comment("Seconds with no foe within 4 before a Sonído takes Baraggan, sealed, to one in reach; 0 is never.")
                 .defineInRange("baraggan_sonido_seconds", 8, 0, 600);
         BARAGGAN_RING_PACE = builder
-                .comment("The share of its pace a foe keeps within 6 blocks of Baraggan, where it begins no flash step. Under"
-                        + " some 0.47 it cannot outwalk him; at 1 it keeps it all, and its flash step too.")
+                .comment("The share of its pace a foe keeps within 6 blocks of Baraggan, 7 once released, where it begins no"
+                        + " flash step. Under some 0.47 it cannot outwalk him; at 1 it keeps it all, and its flash step too.")
                 .defineInRange("baraggan_ring_pace", 0.5, 0.25, 1.0);
         BARAGGAN_TOUCH_SECONDS = builder
                 .comment("Seconds from one touch of Baraggan's hand being told to the next, at the soonest, one within 2.5.")

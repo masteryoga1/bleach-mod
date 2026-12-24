@@ -628,11 +628,19 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> ((Harribel) body).setAct(Harribel.LIT), 0, NamedEspada.SEALED,
             HARRIBEL_SEALED), new Sitter(ModEntities.HARRIBEL, 4.0, -5.0, 40.0F, NamedEspada.RELEASED, MAN,
             body -> TiburonWater.lie((Harribel) body, body.position().add(-1.3, 0.5, 1.5)), 9, (byte) -1, HARRIBEL_SEALED)));
-    /** Baraggan's row: him sealed, unmarked, Arrogante in his hand, then held out and going round: near east at the shot. */
+    /** Baraggan's look sealed, as theirs: no mark drawn on him, and Arrogante in his hand. */
+    private static final Predicate<NamedEspada> BARAGGAN_SEALED = body -> body.holePlace() < 0
+            && body.tattooSpot() == null && dressed(body, 10);
+    /**
+     * Baraggan's row: him sealed at the west, his axe then held out and going round, near east at the shot; and released at
+     * the east, his robe, his necklace, his chain and Gran Caída shown, near the soul's way at the shot. He stands 7.2 off:
+     * the soul is hunted here, and within 7 his ring would halve its pace and narrow its view.
+     */
     private static final Window BARAGGAN = new Window("baraggan", BARAGGAN_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.BARAGGAN, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Baraggan) body).setAct(Baraggan.TURNS, 90.0F), 1, (byte) -1,
-            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 10))));
+            BARAGGAN_SEALED), new Sitter(ModEntities.BARAGGAN, 4.0, -6.0, 35.0F, NamedEspada.RELEASED, MAN,
+            body -> ((Baraggan) body).setAct(Baraggan.TURNS, 132.0F), 4, (byte) -1, BARAGGAN_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;

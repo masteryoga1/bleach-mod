@@ -49,11 +49,11 @@ public final class BaragganTests extends NamedEspadaSupport {
     /**
      * Test B3. His kept body holds the second seat, over Ulquiorra in reiryoku and health, before the throne of his hall, his
      * bar white, no larger than an Arrancar. Neither hole nor number is drawn on him, and his cut, his axe, his art's files
-     * and his lines are his own. Past half his health he is still sealed; at a tenth he falls, crediting both souls who
+     * and his lines are his own. He releases once, at half, to his key's 0.6; a tenth fells him, crediting both souls who
      * struck him, his seat with the Arrancar who did him most harm. All in one tick, on the server's ledger and roster, both
-     * put back as it ends. Kills: his health, days, bar or ground read from another's; a row given a release or the Gran Rey
-     * Cero, or left out of its list, as his keeper; a hole or a number drawn; the axe's name, model or command wrong; and a
-     * file, a line or his advancement missing.
+     * put back as it ends. Kills: his health, days, bar or ground read from another's; a row given two releases or the Gran
+     * Rey Cero, or left out of its list, as his keeper; a hole or a number drawn; the axe's name, model or command wrong; and
+     * a file, a line or his advancement missing.
      */
     @GameTest(template = "field", batch = "baraggan")
     public static void baragganHasHisOwnRowBodyAndGround(GameTestHelper helper) {
@@ -90,13 +90,16 @@ public final class BaragganTests extends NamedEspadaSupport {
                 "he holds " + axe.getHoverName().getString() + " in model " + ZanpakutoTests.model(axe));
         String coat = "textures/models/armor/baraggan_uniform_layer_1.png";
         helper.assertTrue(BleachMod.id(coat).equals(body.uniform().texture(false)), "he wears another's uniform");
-        for (String path : List.of(coat, coat.replace("_1", "_2"), "textures/entity/baraggan.png",
-                "textures/entity/baraggan_look.png", "textures/item/arrogante.png", "models/item/arrogante.json")) {
+        for (String path : List.of(coat, coat.replace("_1", "_2"), coat.replace("_1", "_1_released"),
+                coat.replace("_1", "_2_released"), "textures/entity/baraggan.png", "textures/entity/baraggan_look.png",
+                "textures/entity/baraggan_released.png", "textures/entity/baraggan_released_look.png",
+                "textures/item/arrogante.png", "models/item/arrogante.json")) {
             BankaiFormTests.asset(helper, path);
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8)
                 + new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
         for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), "bossbar.bleach.baraggan",
+                body.line("taunt_released"), "bossbar.bleach.baraggan.released",
                 "arrancar_blade.bleach.arrogante.command\": \"Kuchiro",
                 "model_data\": 10}, \"model\": \"bleach:item/arrogante")) {
             helper.assertTrue(lang.contains(key + "\""), "the lang or the blade's models have not " + key);
@@ -109,10 +112,13 @@ public final class BaragganTests extends NamedEspadaSupport {
         // A third of his reiryoku is over STRIKER, which would cut a blow of it: this soul is his equal.
         felling.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, row.maxReiryoku()));
         souls.add(most.getUUID());
-        body.setHealth(whole * 0.5F + 1.0F);
-        helper.assertTrue(strike(body, most, 60.0F) && body.getHealth() < whole * 0.5F && !body.isReleased()
-                && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3, "past half his health he is in form " + body.form()
-                + " at " + body.getHealth() + ", his floor " + body.floor());
+        body.release(0);
+        helper.assertTrue(row.releases().equals(List.of(0.5F)) && body.isReleased() && strike(body, most, 60.0F)
+                        && row.releasedHealth() == BleachConfig.BARAGGAN_RELEASED_HEALTH_SHARE.getDefault().floatValue()
+                        && Math.abs(body.floor() - whole * 0.06F) < 1.0E-3
+                        && body.uniform().texture(false).getPath().endsWith("_layer_1_released.png"),
+                "released, from " + row.releases() + " to " + row.releasedHealth() + ", he is in form " + body.form()
+                        + " in " + body.uniform().texture(false) + ", his floor " + body.floor() + ", or no blow lands");
         KidoTests.withConfig(BleachConfig.BARAGGAN_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
                         && DangaiTests.earned(most, Milestones.BARAGGAN) && DangaiTests.earned(felling, Milestones.BARAGGAN)
