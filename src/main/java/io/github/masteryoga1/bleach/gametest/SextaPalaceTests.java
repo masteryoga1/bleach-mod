@@ -97,7 +97,12 @@ public final class SextaPalaceTests {
                     Map.of(HuecoMundoPlan.Hall.CUT, 390, HuecoMundoPlan.Hall.STONE, 483, HuecoMundoPlan.Hall.TILES, 279,
                             HuecoMundoPlan.Hall.TRIM, 121, HuecoMundoPlan.Hall.STAIR_NORTH, 33,
                             HuecoMundoPlan.Hall.GLASS, 54, HuecoMundoPlan.Hall.LAMP, 19),
-                    new BlockPos(-8, 92, 24)));
+                    new BlockPos(-8, 92, 24)),
+            // x 32 to 47 and z 0 to 15: the half of Zommari's hall by the corridor, one of its lamps broken. Its other half
+            // held at radius 1 with the laboratory's chunk, the shell would be laid in the chunks between the two as well.
+            new Stamped(HuecoMundoPlan.Palace.ZOMMARI, new ChunkPos(2, 0),
+                    Map.of(HuecoMundoPlan.Hall.STONE, 136, HuecoMundoPlan.Hall.TRIM, 88, HuecoMundoPlan.Hall.LAMP, 16),
+                    new BlockPos(37, HuecoMundoPlan.ZOMMARI_LAMP_Y, 9)));
     private static final double SAME = 1.0E-6;
 
     private SextaPalaceTests() {

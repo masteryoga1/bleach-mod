@@ -89,9 +89,9 @@ public final class LasNochesResidents {
 
     /**
      * A Número set down standing on this floor cell, if one may come ({@link #mayCome}) and may come here, else null.
-     * Here is within {@link #SPOT_RADIUS} of the centre column, under the dome, in a chunk loaded now whose halls stand
-     * and whose creatures tick, on a sturdy floor with room to stand and no fluid, with no eye within {@link #NEAREST}
-     * and none within {@link #SIGHT} that could see it come.
+     * Here is within {@link #SPOT_RADIUS} of the centre column, under the dome, on no Espada's ground, in a chunk loaded
+     * now whose halls stand and whose creatures tick, on a sturdy floor with room to stand and no fluid, with no eye
+     * within {@link #NEAREST} and none within {@link #SIGHT} that could see it come.
      */
     @Nullable
     public static ArrancarNpc spawnAt(ServerLevel level, BlockPos spot, List<Vec3> eyes) {
@@ -115,8 +115,7 @@ public final class LasNochesResidents {
     }
 
     private static boolean fits(ServerLevel level, BlockPos spot, List<Vec3> eyes) {
-        if (spot.getY() != HuecoMundoPlan.LEVEL_Y || HuecoMundoPlan.radius(spot.getX(), spot.getZ()) >= SPOT_RADIUS
-                || !HuecoMundoPlan.enclosed(spot.getX(), spot.getY(), spot.getZ())) {
+        if (!HuecoMundoPlan.residentSpot(spot.getX(), spot.getY(), spot.getZ(), SPOT_RADIUS)) {
             return false;
         }
         ChunkAccess chunk = level.getChunkSource().getChunkNow(spot.getX() >> 4, spot.getZ() >> 4);

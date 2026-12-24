@@ -98,8 +98,12 @@ public final class LasNochesTests {
     private static final TagKey<Biome> STARTS_IN = TagKey.create(Registries.BIOME, BleachMod.id("has_structure/las_noches"));
     /** Test B's chunk, x and z -32 to -17: the shoulder tower about (-28, -28), the dome under it and the air it shuts in. */
     private static final ChunkPos SHOULDER = new ChunkPos(-2, -2);
-    /** Test C's chunks: the east gateway's southern half and the wall south of it, and the dome's foot west of them. */
-    private static final ChunkPos EAST = new ChunkPos(7, 0), DOME_FOOT = new ChunkPos(3, 0);
+    /**
+     * Test C's chunks: the east gateway's southern half and the wall south of it, and the dome's foot on the west. P4's
+     * hold of Zommari's hall lays the foot on the east, and no test's hold of a palace lays this one, so test C finds it
+     * unlaid whichever batch runs first.
+     */
+    private static final ChunkPos EAST = new ChunkPos(7, 0), DOME_FOOT = new ChunkPos(-4, -1);
     /** Test E's chunk: the north gateway's eastern half and the wall east of it, x 0 to 15 and z -128 to -113. */
     private static final ChunkPos NORTH = new ChunkPos(0, -8);
     /** The three blocks, with the colour each shows on a map. */
@@ -433,11 +437,13 @@ public final class LasNochesTests {
         int site = site(helper, EAST);
         site(helper, DOME_FOOT);
         Held east = Held.hold(helper, hueco, EAST), foot = Held.hold(helper, hueco, DOME_FOOT);
+        // The sand where the pig under the dome is set down: let go, its chunk would save the pig there.
+        Held.hold(helper, hueco, new ChunkPos(-9, -1));
         // Where the wall goes, r 121.95 and 10.5 off the gateway's middle, on the sand: as it joins, nothing buries it yet.
         Pig walled = east.add(pig(helper, hueco, 121.5, HuecoMundoPlan.LEVEL_Y, 10.5));
         // Under the dome, 53.4 from its centre: it joins over the shell's box and is moved in, so only the lay frees it.
-        Pig shut = foot.add(pig(helper, hueco, 50.5, HuecoMundoPlan.SHELL_BOX.maxY() + 2.0, 5.5));
-        shut.moveTo(50.5, HuecoMundoPlan.LEVEL_Y, 5.5, 0.0F, 0.0F);
+        Pig shut = foot.add(pig(helper, hueco, -50.5, HuecoMundoPlan.SHELL_BOX.maxY() + 2.0, -5.5));
+        shut.moveTo(-50.5, HuecoMundoPlan.LEVEL_Y, -5.5, 0.0F, 0.0F);
         Pig joining = pig(helper, hueco, 121.5, HuecoMundoPlan.LEVEL_Y, 8.5);
         helper.startSequence()
                 // Patiently, as the stamp waits on chunks asked for by future, which load off the server's thread.
@@ -458,7 +464,7 @@ public final class LasNochesTests {
                     // Each out on its bearing to r 136 and grounded, as a Garganta from its spot sets a soul down.
                     onSandOutside(helper, hueco, walled, walled.position(), new Vec3(135.5, HuecoMundoPlan.LEVEL_Y, 11.5),
                             "the pig the wall was laid over");
-                    onSandOutside(helper, hueco, shut, shut.position(), new Vec3(135.5, HuecoMundoPlan.LEVEL_Y, 14.5),
+                    onSandOutside(helper, hueco, shut, shut.position(), new Vec3(-135.5, HuecoMundoPlan.LEVEL_Y, -14.5),
                             "the pig the dome shut in");
                     BlockPos wall = new BlockPos(121, 100, 8);
                     helper.assertTrue(hueco.getBlockState(wall).is(ModBlocks.LAS_NOCHES_STONE.get()),

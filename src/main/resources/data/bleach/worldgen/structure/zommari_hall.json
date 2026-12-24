@@ -1,0 +1,8 @@
+{
+  "type": "bleach:sexta_palace",
+  "palace": "zommari_hall",
+  "biomes": "#bleach:has_structure/zommari_hall",
+  "spawn_overrides": {},
+  "step": "underground_ores",
+  "terrain_adaptation": "none"
+}
