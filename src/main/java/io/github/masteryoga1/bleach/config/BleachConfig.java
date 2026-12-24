@@ -2875,8 +2875,9 @@ public final class BleachConfig {
                 .comment("Damage a thrust of Aaroniero's Nejibana deals the first creature on its line: 2 is a heart.")
                 .defineInRange("aaroniero_thrust_damage", 14.0, 0.0, 200.0);
         SZAYELAPORRO_HEALTH = builder
-                .comment("Szayelaporro's health (2 is a heart); no blow takes him below a tenth of it, where he falls."
-                        + " Difficulty does not change it, and the rest of his body is a Privaron Espada's"
+                .comment("Szayelaporro's health sealed (2 is a heart), 0.85 of it once released: no blow takes him below half"
+                        + " of it sealed, where he releases Fornicarás and is healed whole, nor below a tenth released,"
+                        + " where he falls. Difficulty does not change it, and the rest of his body is a Privaron Espada's"
                         + " (arrancar.npc.privaron), as Grimmjow's.")
                 .defineInRange("szayelaporro_health", 380.0, 1.0, 1024.0);
         SZAYELAPORRO_RETURN_DAYS = builder
@@ -2885,13 +2886,15 @@ public final class BleachConfig {
                 .defineInRange("szayelaporro_return_days", 3, 0, 365);
         SZAYELAPORRO_SEAL = builder
                 .comment("Whether a Sealing Engine is set behind Szayelaporro at his post. While one stands whole, no soul in"
-                        + " his laboratory can begin a Bankai, a Resurrección, a Hollow mask, Letzt Stil or Vollständig.")
+                        + " his laboratory can begin a Bankai, a Resurrección, a Hollow mask, Letzt Stil or Vollständig."
+                        + " He puts it out at his own release.")
                 .define("szayelaporro_seal", true);
         SZAYELAPORRO_ENGINE_HEALTH = builder
                 .comment("The Sealing Engine's health (2 is a heart). Nothing mends it; one broken stays so for that fight.")
                 .defineInRange("szayelaporro_engine_health", 60.0, 1.0, 1024.0);
         SZAYELAPORRO_SERVANT_HEALTH = builder
-                .comment("Lumina's health, and Verona's (2 is a heart). One cut down does not come back for that fight.")
+                .comment("Lumina's health, and Verona's (2 is a heart). One cut down does not come back for that fight,"
+                        + " and both go at his release.")
                 .defineInRange("szayelaporro_servant_health", 30.0, 1.0, 1024.0);
         SZAYELAPORRO_MEND_HEALTH = builder
                 .comment("Health Szayelaporro gains (2 is a heart) as a servant he has made a light reaches his hand: each of"

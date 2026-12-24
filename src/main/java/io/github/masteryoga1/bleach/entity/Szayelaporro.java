@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
+import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
@@ -13,11 +15,15 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -25,20 +31,34 @@ import net.minecraft.world.phys.Vec3;
  * three stripes over a long coat of the Arrancar's white, white gloves, and his sealed blade, Fornicarás, in his hand. He
  * is kept at his post in his laboratory under the halls' floor ({@code EspadaKeeper.SZAYELAPORRO}), and an operator's
  * summons may make another. He fights with what every Arrancar NPC has, and mends himself ({@link MendGoal}).
+ *
+ * <p>At half his health he puts out his own engine, to have his power back, and releases Fornicarás ({@link #release}): a
+ * pale robe, a skirt of strands where his legs were and four bare wings, which wrap him while his release holds him. His
+ * two servants go, and nothing sets the engine or either of them again for that body of his ({@link #furnish}).
  */
 public class Szayelaporro extends NamedEspada {
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform"));
+    /** His width, height and eyes released, in blocks at his size of 1. */
+    public static final float RELEASED_WIDTH = 0.8F, RELEASED_HEIGHT = 2.2F, RELEASED_EYES = 2.0F;
+    private static final EntityDimensions RELEASED_SIZE =
+            EntityDimensions.scalable(RELEASED_WIDTH, RELEASED_HEIGHT).withEyeHeight(RELEASED_EYES);
+    /** Told to the clients that see him as his release takes hold of him; no id of vanilla's. */
+    private static final byte WRAPPED = 100;
+    /** The ticks his wings take to open, once that hold is over. */
+    private static final int OPENING = 10;
+    /** The cut of his uniform, and his robe, with nothing on the legs he then has not. Declared before his row. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform")),
+            ROBE = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform"), "_released", false);
     /**
      * The eighth seat, an Adjuchas's origin, and 1,700 maximum reiryoku, between Aaroniero's and Grimmjow's, as his health
      * is ({@code [bosses.espada] szayelaporro_health}). His bar is pink, and his ground is his laboratory. His number's
      * place was never shown, so no mark is drawn on him. Fornicarás's name is in the pink of his hair, drawn in the
-     * Arrancar blade's model 4, for 3 is Aaroniero's Nejibana. He names no release, so he is one phase, whole to his fall.
-     * His numbers are a Privaron Espada's, and he never fires the Gran Rey Cero.
+     * Arrancar blade's model 4, for 3 is Aaroniero's Nejibana. His one release comes at half his health and leaves him
+     * less than he had, 0.85 of it, for his power is in his arts; his bar is purple from then on. His numbers are a
+     * Privaron Espada's in both forms, and he never fires the Gran Rey Cero.
      */
     public static final Row ROW = new Row(8, HollowTier.ADJUCHAS, 1_700.0F, BleachConfig.SZAYELAPORRO_HEALTH,
             BossEvent.BossBarColor.PINK, BossEvent.BossBarColor.PURPLE, EspadaGround.SZAYELAPORRO,
-            new Look(-1, null, UNIFORM, UNIFORM, "fornicaras", 0xE58FB4, 4, 8), List.of(), 1.0F,
+            new Look(-1, null, UNIFORM, ROBE, "fornicaras", 0xE58FB4, 4, 8), List.of(RELEASE_SHARE), 0.85F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** His engine, once he has had one, still known when it is broken; null before. Server side only. */
@@ -51,6 +71,8 @@ public class Szayelaporro extends NamedEspada {
     /** The last he drew in, on its way or not. Server side only. */
     @Nullable
     private EspadaServant light;
+    /** The age at which his wings begin to open, on a client: from the first for one who was not there to see him release. */
+    private int opensAt = -OPENING;
 
     public Szayelaporro(EntityType<? extends Szayelaporro> type, Level level) {
         super(type, level);
@@ -65,6 +87,64 @@ public class Szayelaporro extends NamedEspada {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new MendGoal(this));
+    }
+
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        return isReleased() ? RELEASED_SIZE : super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    protected void formChanged() {
+        refreshDimensions();
+    }
+
+    /** With his wings, which reach well past his box, so that they never go from view before him. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return isReleased() ? getBoundingBox().inflate(1.6) : super.getBoundingBoxForCulling();
+    }
+
+    /**
+     * As he calls it his blade goes in a flash of its pink, his engine goes dark if it stands, and Lumina and Verona go,
+     * one that is a light too: all in the one step, so that a soul on his ground may release from the next moment.
+     */
+    @Override
+    public void release(int untouchableTicks) {
+        boolean sealed = !isReleased();
+        super.release(untouchableTicks);
+        if (!sealed || !isReleased() || !(level() instanceof ServerLevel server)) {
+            return;
+        }
+        if (untouchableTicks > 0) {
+            server.broadcastEntityEvent(this, WRAPPED);
+        }
+        Vec3 hand = hand(getMainArm(), 1.0F);
+        SpiritSenses.particles(server, ResurreccionEvents.dust(ROW.look().bladeColour()), hand.x, hand.y, hand.z, 30, 0.15,
+                0.5, 0.15, 0.0);
+        for (EspadaServant servant : servants) {
+            if (servant != null) {
+                servant.vanish();
+            }
+        }
+        if (engine != null && engine.isAlive()) {
+            engine.goDark();
+            say(hearers(server), "switch");
+        }
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == WRAPPED) {
+            opensAt = tickCount + RELEASE_TICKS;
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    /** How far his wings are open at this age, from 0, wrapped about him, to 1. Client side. */
+    public float unfolded(float age) {
+        return Mth.clamp((age - opensAt) / OPENING, 0.0F, 1.0F);
     }
 
     /** While a light is on its way to him, and no Bakudō holds him. On the server alone: he strikes no pose for it. */
@@ -96,10 +176,13 @@ public class Szayelaporro extends NamedEspada {
      * Sets his Sealing Engine here, with this reach in blocks or {@link SealEngine#GROUND}: once for each body of his, so
      * that one broken stays broken for the whole fight. Only one that went with its chunk, while he did not, is set again.
      * The engine set, or null for none: he has had his, or {@code szayelaporro_seal} is off.
-     * Lumina and then Verona are set at these places, if any, by the same rule but for that key.
+     * Lumina and then Verona are set at these places, if any, by the same rule but for that key. Released, he sets nothing.
      */
     @Nullable
     public SealEngine furnish(ServerLevel level, Vec3 at, double reach, Vec3... places) {
+        if (isReleased()) {
+            return null;
+        }
         for (int i = 0; i < places.length; i++) {
             if (due(servants[i])) {
                 servants[i] = new EspadaServant(ModEntities.ESPADA_SERVANT.get(), level);

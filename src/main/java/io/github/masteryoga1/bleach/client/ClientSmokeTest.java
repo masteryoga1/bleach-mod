@@ -473,7 +473,7 @@ public final class ClientSmokeTest {
     /** Aaroniero's likewise: his mask on, his hole and his 9 hidden, and Glotonería his blade. */
     private static final Predicate<NamedEspada> AARONIERO_MASKED = body -> body instanceof Aaroniero his
             && his.head() == Aaroniero.MASK && body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 2);
-    /** A man's size, every named Espada's but the great form's. */
+    /** A man's size, every named Espada's but released Aaroniero's and Szayelaporro's. */
     private static final EntityDimensions MAN = EntityDimensions.scalable(0.6F, 1.8F);
     /** Grimmjow facing the soul, released, his 11 parts shown and Pantera not; and one turned away, left sealed. */
     private static final Sitter GRIMMJOW_FACING = new Sitter(ModEntities.GRIMMJOW, -1.0, -4.0, 0.0F, NamedEspada.RELEASED,
@@ -509,11 +509,18 @@ public final class ClientSmokeTest {
      */
     private static final Window GLOTONERIA = new Window("glotoneria", GLOTONERIA_AT, new BoundingBox(-5, 0, -11, 5, 7, -1),
             2.0, List.of(Vec3.ZERO), new Vec3(0.0, 2.0, -7.0), List.of(AARONIERO_GREAT));
-    /** Szayelaporro's row, where Glotonería's stood: him sealed, and his engine and his two, no sitters, once he is seen. */
+    /** Szayelaporro's look sealed, as theirs: no mark drawn on him, and Fornicarás his blade. */
+    private static final Predicate<NamedEspada> SZAYELAPORRO_SEALED = body -> body.holePlace() < 0
+            && body.tattooSpot() == null && dressed(body, 4);
+    /**
+     * Szayelaporro's row, where Glotonería's stood: him sealed, his engine and his two, no sitters, set about him once he
+     * is seen; and him released, past his release's push, his skirt, his two hands' fingers and his four wings shown.
+     */
     private static final Window LABORATORY = new Window("szayelaporro", LABORATORY_AT, new BoundingBox(-5, 0, -9, 5, 6, -1),
-            2.0, List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.SZAYELAPORRO, 0.0, -5.0, 0.0F,
-            NamedEspada.SEALED, MAN, ClientSmokeTest::furnish, 0, NamedEspada.SEALED,
-            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 4))));
+            2.0, List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.SZAYELAPORRO, -1.5, -5.0,
+            0.0F, NamedEspada.SEALED, MAN, ClientSmokeTest::furnish, 0, NamedEspada.SEALED, SZAYELAPORRO_SEALED),
+            new Sitter(ModEntities.SZAYELAPORRO, 3.0, -6.0, 0.0F, NamedEspada.RELEASED, EntityDimensions.scalable(0.8F, 2.2F),
+            body -> { }, 7, NamedEspada.SEALED, SZAYELAPORRO_SEALED)));
     /**
      * Zommari's row, where Szayelaporro's stood: him sealed and, once he is seen, an image of him at his left, no sitter. Its
      * time is longer than he has yet to live, so that only his death ends it.

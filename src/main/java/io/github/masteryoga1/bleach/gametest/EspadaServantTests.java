@@ -2,13 +2,11 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
-import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
-import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
@@ -91,15 +89,16 @@ public final class EspadaServantTests extends NamedEspadaSupport {
     /**
      * Test E4. Sealed, at 7 tenths of his health and with a foe, he calls Lumina, and the soul that struck him hears it. She
      * is a light half way to his hand at 20 ticks; at 40, and not before, she is gone and he has 40 more. His wait over from
-     * that call, he draws in Verona, who leaves him a point short of whole. He calls none over 7 tenths, with no foe, held by
-     * a Bakudō or released, and his release frees one on its way. Kills: a heal as he calls, to whole or of another size; a
-     * light that jumps or falls short; Verona first or at once; any of those gates.
+     * that call, he draws in Verona, who leaves him a point short of whole. He calls none over 7 tenths, with no foe or held
+     * by a Bakudō. His release takes both, one on its way too, so released he has none to call. Kills: a heal as he calls,
+     * to whole or of another size; a light that jumps or falls short; Verona first or at once; any of those three gates.
      */
     @GameTest(template = "field", batch = "seal_engine", timeoutTicks = 200)
     public static void heDrawsAServantInToMend(GameTestHelper helper) {
         ServerPlayer soul = joined(helper, GameType.SURVIVAL, 13.5, 3.5);
         Husk foe = MenosTests.husk(helper, 13, 8);
-        Szayelaporro body = espadaWithGoals(helper, ModEntities.SZAYELAPORRO.get(), 3, 2, 8), released = releasable(helper);
+        Szayelaporro body = espadaWithGoals(helper, ModEntities.SZAYELAPORRO.get(), 3, 2, 8),
+                released = espadaWithGoals(helper, ModEntities.SZAYELAPORRO.get(), 3, 2, 13);
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, foe, body, released));
         WrappedGoal mend = mend(body, foe, soul), other = mend(released, foe, soul);
         EspadaServant lumina = his(body).get(0), verona = his(body).get(1), hers = his(released).get(0);
@@ -123,7 +122,7 @@ public final class EspadaServantTests extends NamedEspadaSupport {
                 && said(TestPlayers.chat(soul), body.line("mend_lumina")) == 2, "the two did not each call Lumina aloud");
         released.release(0);
         released.setHealth(low);
-        helper.assertTrue(!hers.isLight() && hers.isAlive(), "his release left a light on its way");
+        helper.assertTrue(hers.isRemoved(), "his release left a light on its way");
         IntStream.range(0, 20).forEach(n -> mend.tick());
         Vec3 half = from.lerp(body.hand(body.getMainArm().getOpposite(), 1.0F), 0.5);
         helper.assertTrue(lumina.getBoundingBox().getCenter().distanceTo(half) < 0.01, "half way she is not at " + half);
@@ -182,21 +181,6 @@ public final class EspadaServantTests extends NamedEspadaSupport {
                 && !mend.canUse(), "he would call one a second time")).thenSucceed();
     }
 
-    /** A still Szayelaporro with his goals, in the field's far corner, whose row alone has a release, at half his health. */
-    private static Szayelaporro releasable(GameTestHelper helper) {
-        Szayelaporro body = QuincyTests.still(new Szayelaporro(ModEntities.SZAYELAPORRO.get(), helper.getLevel()) {
-            @Override
-            protected Row row() {
-                return new Row(ROW.seat(), ROW.origin(), ROW.maxReiryoku(), ROW.health(), ROW.colour(), ROW.releasedColour(),
-                        ROW.ground(), ROW.look(), List.of(0.5F), ROW.releasedHealth(), ROW.numbers(), ROW.granReyCero());
-            }
-        });
-        body.moveTo(helper.absoluteVec(new Vec3(3.5, 2.0, 13.5)));
-        body.setUp(ArrancarRank.NONE, helper.getLevel().getRandom(), ArrancarNpc.NEVER);
-        helper.getLevel().addFreshEntity(body);
-        return body;
-    }
-
     /** This one's mending, at 7 tenths of his health, his two beside him, this soul's blow on him and then this foe's. */
     private static WrappedGoal mend(Szayelaporro body, Husk foe, ServerPlayer soul) {
         Vec3 at = body.position(), heel = at.add(1.0, 0.0, 0.0);
@@ -210,7 +194,7 @@ public final class EspadaServantTests extends NamedEspadaSupport {
     }
 
     /** This one's servants, Lumina before Verona. */
-    private static List<EspadaServant> his(Szayelaporro body) {
+    static List<EspadaServant> his(Szayelaporro body) {
         return body.level().getEntitiesOfClass(EspadaServant.class, body.getBoundingBox().inflate(16.0),
                 each -> each.owner() == body).stream().sorted(Comparator.comparing(EspadaServant::isVerona)).toList();
     }
