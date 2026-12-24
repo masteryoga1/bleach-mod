@@ -27,7 +27,7 @@ public final class StarrkSealedTests extends NamedEspadaSupport {
     }
 
     /** Him with his goals, his bed where he stands, facing east, and a wall there to end a Cero; all put back after. */
-    private static Starrk his(GameTestHelper helper) {
+    static Starrk his(GameTestHelper helper) {
         Starrk his = espadaWithGoals(helper, ModEntities.STARRK.get(), 3, 2, 8);
         SekkisekiTests.Restore.on(helper).fill(15, 2, 4, 15, 5, 12, Blocks.BEDROCK);
         GrimmjowKitTests.face(his, -90.0F);
@@ -36,14 +36,14 @@ public final class StarrkSealedTests extends NamedEspadaSupport {
     }
 
     /** A soul of his own reiryoku standing here, so that neither's reiatsu turns the other's blow. */
-    private static ServerPlayer strong(GameTestHelper helper, GameType mode, double x, double z) {
+    static ServerPlayer strong(GameTestHelper helper, GameType mode, double x, double z) {
         ServerPlayer soul = joined(helper, mode, x, z);
         soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 3_000.0F));
         return soul;
     }
 
     /** A blow of 40 on him, which he does not step aside from after. */
-    private static void struckBy(Starrk his, ServerPlayer soul) {
+    static void struckBy(Starrk his, ServerPlayer soul) {
         KidoTests.withConfig(BleachConfig.ARRANCAR_NPC_SONIDO_DODGE_CHANCE, 0.0, () -> strike(his, soul, 40.0F));
     }
 
@@ -59,7 +59,7 @@ public final class StarrkSealedTests extends NamedEspadaSupport {
     }
 
     /**
-     * Test S5. A soul stands 3 off for 200 ticks: he challenges it once, opens an eye as another comes, slides back when
+     * Test S5. A soul stands 3 off for 200 ticks: she greets it once, he opens an eye as another comes, slides back when
      * shoved off his bed's middle, and sleeps on, even through a blow that takes nothing. A blow of the first's wakes him,
      * and he hunts it; his Cero passes the other, in its line, till that one strikes him too, 60 ticks later. Each has its
      * own 20 seconds: 395 ticks from the first's blow he fights both, at 405 only the other. He does not mend till he sleeps
@@ -82,7 +82,7 @@ public final class StarrkSealedTests extends NamedEspadaSupport {
             his.setPos(his.bed().add(0.5, 0.0, 0.0));
             two.setGameMode(GameType.SURVIVAL);
         }).thenExecuteAfter(25, () -> is(helper, his, his.act() == Starrk.PEEKS && List.of(one, two).stream().allMatch(
-                soul -> said(TestPlayers.chat(soul), his.line("challenge")) == 1), "no eye opens, or one is not greeted"))
+                soul -> said(TestPlayers.chat(soul), "message.bleach.lilynette.greet") == 1), "no eye opens, or no greeting"))
         .thenExecuteFor(75, () -> is(helper, his, his.asleep() && his.getTarget() == null && his.chargingBeam() == null
                 && his.position().distanceTo(his.bed()) < 0.1, "he stirs at a soul who does nothing")).thenExecute(() -> {
             KidoTests.withConfig(BleachConfig.ARRANCAR_NPC_SONIDO_DODGE_CHANCE, 1.0, () -> helper.assertTrue(

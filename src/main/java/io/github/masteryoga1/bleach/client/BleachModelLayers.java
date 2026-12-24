@@ -53,6 +53,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     /** Starrk's, his hair, his collar and the jaw of bone round his throat (see {@link StarrkModel}). */
     public static final ModelLayerLocation STARRK = layer("starrk");
+    /** Lilynette's, her hair and her mask's cap (see {@link LilynetteRenderer}). */
+    public static final ModelLayerLocation LILYNETTE = layer("lilynette");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
     public static final ModelLayerLocation VOLLSTANDIG = layer("vollstandig");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
@@ -100,6 +102,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(HARRIBEL, HarribelModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);
+        event.registerLayerDefinition(LILYNETTE, LilynetteRenderer::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);
         event.registerLayerDefinition(VEIN_SHELL,

@@ -137,7 +137,7 @@ public final class RegistrationTests {
         for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus",
                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
                 "vasto_lorde", "grimmjow", "aaroniero", "szayelaporro", "zommari", "nnoitra", "tesla", "ulquiorra",
-                "yammy", "harribel", "baraggan", "starrk", "dart")) {
+                "yammy", "harribel", "baraggan", "starrk", "lilynette", "dart")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
         }
         for (String name : List.of("spider_hollow_spawn_egg", "hexapodus_spawn_egg", "hound_hollow_spawn_egg",
@@ -188,6 +188,9 @@ public final class RegistrationTests {
         helper.assertTrue(water.is(SoulLogic.SPIRITS) && !water.canSerialize() && !water.canSummon()
                 && water.clientTrackingRange() == dart.clientTrackingRange(),
                 "bleach:tiburon_water is no spirit, is saved or summoned, or is not tracked as far as a dart");
+        EntityType<?> her = ModEntities.LILYNETTE.get();
+        helper.assertTrue(her.is(SoulLogic.SPIRITS) && !her.canSerialize() && !her.canSummon() && her.fireImmune(),
+                "bleach:lilynette is no spirit, is saved or summoned, or burns");
         EntityType<?> lure = ModEntities.GRAND_FISHER_LURE.get();
         helper.assertTrue(lure.is(SoulLogic.SPIRITS) && !lure.is(BleachTags.HOLLOWS) && !lure.canSerialize()
                 && !lure.canSummon(), "bleach:grand_fisher_lure is no spirit, is a Hollow, or is saved or summoned");

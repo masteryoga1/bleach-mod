@@ -28,6 +28,7 @@ import io.github.masteryoga1.bleach.entity.HollowMask;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
+import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
@@ -43,6 +44,7 @@ import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
@@ -463,7 +465,8 @@ public final class ClientSmokeTest {
             LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, ZOMMARI_AT = LABORATORY_AT + WINDOW_TICKS,
             NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
             YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
-            BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, RUN_ENDS_AT = BARAGGAN_AT + WINDOW_TICKS;
+            BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
+            RUN_ENDS_AT = STARRK_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -647,13 +650,18 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> ((Baraggan) body).setAct(Baraggan.TURNS, 90.0F), 1, (byte) -1,
             BARAGGAN_SEALED), new Sitter(ModEntities.BARAGGAN, 4.0, -6.0, 35.0F, NamedEspada.RELEASED, MAN,
             body -> ((Baraggan) body).setAct(Baraggan.TURNS, 132.0F), 4, (byte) -1, BARAGGAN_SEALED)));
+    /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him. */
+    private static final Window STARRK = new Window("starrk", STARRK_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
+            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.STARRK, -4.0, -5.0, -40.0F,
+            NamedEspada.SEALED, MAN, body -> ((Starrk) body).bring(), 0, NamedEspada.SEALED,
+            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 11))));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
     private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI, NNOITRA, ULQUIORRA,
-            YAMMY, HARRIBEL, BARAGGAN);
+            YAMMY, HARRIBEL, BARAGGAN, STARRK);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;
@@ -1009,6 +1017,8 @@ public final class ClientSmokeTest {
                 "Harribel's water never reached the client unhidden, or was not drawn");
         expectWithin(minecraft, HARRIBEL_AT + 7, HARRIBEL_AT + 39, () -> TiburonWaterRenderer.wallDrawn,
                 "no strip of Cascada's wall was drawn as it fell");
+        expectWithin(minecraft, STARRK_AT + 5, STARRK_AT + 38, () -> lilynetteStands(minecraft),
+                "Lilynette never reached the client unhidden, or was not drawn");
         if (finished) {
             return;
         }
@@ -3761,6 +3771,12 @@ public final class ClientSmokeTest {
                 && doll.gemsLeft() == TitereDoll.GEMS.size() && TitereDollRenderer.lastDrawn == doll.getId());
     }
 
+    /** Whether Lilynette is on the client, unhidden, and has been drawn: she is nowhere else in the run. */
+    private static boolean lilynetteStands(Minecraft minecraft) {
+        return LilynetteRenderer.drawn > 0 && nearest(minecraft, Lilynette.class, SUMMONED_RANGE,
+                her -> !ClientSouls.isHiddenFromViewer(her)) != null;
+    }
+
     /** Whether the beat's one Harribel is lit on the client, and her blade in the model that is drawn so. */
     private static boolean hollowLit(Minecraft minecraft) {
         return minecraft.level.getEntity(seenAs[0]) instanceof Harribel her && her.act() == Harribel.LIT
@@ -4349,6 +4365,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 6) && !waterLies(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 7)
                 && !TiburonWaterRenderer.wallDrawn
+                || ticksInWorld == STARRK_AT + 37 && !windowsPassed.contains(STARRK_AT + 5) && !lilynetteStands(minecraft)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
