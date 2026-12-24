@@ -811,6 +811,26 @@
       }
     ]
   },
+  "entity.zommari.amor_opens": {
+    "subtitle": "subtitles.bleach.entity.zommari.amor_opens",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.prepare_blindness",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.zommari.amor_takes": {
+    "subtitle": "subtitles.bleach.entity.zommari.amor_takes",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.attack.target",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.nnoitra.sweep": {
     "subtitle": "subtitles.bleach.entity.nnoitra.sweep",
     "sounds": [

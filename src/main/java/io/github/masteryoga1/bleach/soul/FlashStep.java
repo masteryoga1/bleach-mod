@@ -74,6 +74,10 @@ public final class FlashStep {
             refuse(player, "message.bleach.bakudo.held");
             return;
         }
+        if (player.hasEffect(ModEffects.AMOR_LEG)) {
+            refuse(player, "message.bleach.amor.leg");
+            return;
+        }
         if (ArrancarLogic.isArrancar(data)) {
             Sonido.perform(player, data, forward, left, now);
             return;

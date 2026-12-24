@@ -145,6 +145,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AARONIERO_LASH = variable("entity.aaroniero.lash");
     /** Zommari stepping into five places at once. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ZOMMARI_GEMELOS = variable("entity.zommari.gemelos");
+    /** One of Zommari's great eyes opening on a soul, and its leg taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMMARI_AMOR_OPENS = variable("entity.zommari.amor_opens"),
+            ZOMMARI_AMOR_TAKES = variable("entity.zommari.amor_takes");
     /** Nnoitra's Santa Teresa raised for his great sweep. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_SWEEP = variable("entity.nnoitra.sweep");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */

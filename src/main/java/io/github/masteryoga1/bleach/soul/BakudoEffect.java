@@ -519,6 +519,8 @@ public final class BakudoEffect extends MobEffect {
         LivingEntity entity = event.getEntity();
         if (held(entity)) {
             root(entity);
+        } else if (entity.hasEffect(ModEffects.AMOR_LEG)) {
+            entity.setDeltaMovement(entity.getDeltaMovement().multiply(1.0, 0.0, 1.0));
         }
     }
 
@@ -529,7 +531,8 @@ public final class BakudoEffect extends MobEffect {
      */
     private static void onMount(EntityMountEvent event) {
         if (event.isMounting() && !event.getLevel().isClientSide()
-                && event.getEntityMounting() instanceof LivingEntity entity && held(entity)
+                && event.getEntityMounting() instanceof LivingEntity entity
+                && (held(entity) || entity.hasEffect(ModEffects.AMOR_LEG))
                 && !(event.getEntityBeingMounted() instanceof Negacion.HoldingVehicle)) {
             event.setCanceled(true);
         }

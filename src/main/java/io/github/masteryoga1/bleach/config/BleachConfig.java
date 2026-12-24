@@ -632,6 +632,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ZOMMARI_GEMELOS_SECONDS;
     public static final ModConfigSpec.IntValue ZOMMARI_GEMELOS_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue ZOMMARI_GEMELOS_DAMAGE;
+    public static final ModConfigSpec.IntValue ZOMMARI_AMOR_SECONDS;
+    public static final ModConfigSpec.IntValue ZOMMARI_AMOR_WIND_UP_TICKS;
+    public static final ModConfigSpec.IntValue ZOMMARI_AMOR_HOLD_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_HEALTH;
     public static final ModConfigSpec.IntValue NNOITRA_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue NNOITRA_SKIN_FIRST_SHARE;
@@ -2965,6 +2968,15 @@ public final class BleachConfig {
         ZOMMARI_GEMELOS_DAMAGE = builder
                 .comment("Damage the five of him deal each creature in their ring, once for them all: 2 is a heart.")
                 .defineInRange("zommari_gemelos_damage", 10.0, 0.0, 200.0);
+        ZOMMARI_AMOR_SECONDS = builder
+                .comment("Seconds from one opening of an eye of Zommari's, released, to the soonest next.")
+                .defineInRange("zommari_amor_seconds", 10, 1, 600);
+        ZOMMARI_AMOR_WIND_UP_TICKS = builder
+                .comment("Ticks the eye is open on a soul before it takes its leg: never fewer than 20, a second.")
+                .defineInRange("zommari_amor_wind_up_ticks", 30, 20, 100);
+        ZOMMARI_AMOR_HOLD_TICKS = builder
+                .comment("Ticks an eye of Zommari's holds a leg at most, while it sees the soul. 0 turns Amor off.")
+                .defineInRange("zommari_amor_hold_ticks", 80, 0, 200);
         NNOITRA_HEALTH = builder
                 .comment("Nnoitra's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
                         + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"
