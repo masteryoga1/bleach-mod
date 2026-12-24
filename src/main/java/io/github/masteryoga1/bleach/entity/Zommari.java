@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,15 +27,20 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -53,7 +59,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>At half his health he lays his hands together, his head to one side, and releases Brujería ({@link #release}): a skull
  * of a hood, a white covering full of open eyes, and a great ribbed bulb where his legs were. From then on the swiftest of
  * them takes no step but a walk: he leaves no image and never stands in five places. His eyes are what is to be feared
- * then: one of the seven opens on a soul and takes its leg ({@link AmorGoal}), for as long as it sees it ({@link #tick}).
+ * then: one of the seven opens on a soul and takes its leg, or near him its blade hand ({@link AmorGoal}), for as long as
+ * it sees it ({@link #tick}) and no blow shuts it ({@link #hurt}).
  */
 public class Zommari extends NamedEspada {
     /** His width, height and eyes released, in blocks at his size of 1, and his pace then, as a share of his sealed. */
@@ -107,6 +114,10 @@ public class Zommari extends NamedEspada {
             SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
     /** How far an eye reaches, in blocks. */
     private static final double AMOR_REACH = 20.0;
+    /** How wide an open eye is to a blow, in blocks at his size of 1. */
+    private static final double EYE_BOX = 0.7;
+    /** For how many ticks after an eye takes a limb he begins no Cero and no Bala. */
+    private static final int REST_TICKS = 40;
     /** How long an image he leaves at a blow stands, in ticks. */
     private static final int IMAGE_TICKS = 20;
     /** The white motes that climb about him as he releases: in how many places, and how many turns they make. */
@@ -114,10 +125,13 @@ public class Zommari extends NamedEspada {
 
     /** The age at which his hands part again, on a client: past from the first for one who did not see him release. */
     private int partsAt;
-    /** Whose leg his open eye holds, if anyone's, and for how many ticks it has. On the server. */
+    /** Whose limb his open eye holds, if anyone's, by which effect and for how many ticks it has. On the server. */
     @Nullable
     private Player taken;
+    private Holder<MobEffect> limb = ModEffects.AMOR_LEG;
     private int heldFor;
+    /** The game time from which he may begin a Cero or a Bala again. */
+    private long restsUntil;
 
     public Zommari(EntityType<? extends Zommari> type, Level level) {
         super(type, level);
@@ -156,15 +170,52 @@ public class Zommari extends NamedEspada {
         }
     }
 
-    /** A blow that harms him while the five of him stand ends them at once, with nothing struck; it shuts no eye. */
+    /**
+     * A blow that harms him while the five of him stand ends them at once, with nothing struck. One aimed at his open eye
+     * ({@link #atEye}), whoever's it is, shuts it, so it takes nothing, or lets go what it holds; one anywhere else does not.
+     */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
-        boolean landed = super.hurt(source, amount);
-        if (getHealth() < before && entityData.get(DATA_ART) == GEMELOS) {
+        boolean aimed = atEye(source), landed = super.hurt(source, amount);
+        if (getHealth() < before && (aimed || entityData.get(DATA_ART) == GEMELOS)) {
+            taken = null;
             endWindUp();
         }
         return landed;
+    }
+
+    /**
+     * Whether this harm comes at his open eye: a projectile's flight, or the look of the player whose blow or art it is,
+     * from before the eye through a box {@link #EYE_BOX} wide about it. The line is followed on into him, as an arrow's
+     * tick may end between his skin and the eye; one from behind the eye meets the rest of him first, and is no blow at it.
+     * Nor is what thorned armour gives him back for a blow of his own.
+     */
+    private boolean atEye(DamageSource source) {
+        boolean flies = source.getDirectEntity() instanceof Projectile;
+        Entity by = flies ? source.getDirectEntity() : source.getEntity();
+        if (eye() == 0 || !flies && !(by instanceof Player) || source.is(DamageTypes.THORNS)) {
+            return false;
+        }
+        Vec3 from = flies ? by.position() : by.getEyePosition();
+        Vec3 way = flies ? by.getDeltaMovement() : by.getViewVector(1.0F);
+        Vec3 at = eyeSpot(eye(), 1.0F);
+        Vec3 looks = Vec3.directionFromRotation(0.0F, yBodyRot + Eye.values()[eye() - 1].turn * Mth.RAD_TO_DEG);
+        double wide = EYE_BOX * getScale();
+        return way.dot(looks) < 0.0 && HollowMask.meets(AABB.ofSize(at, wide, wide, wide), from,
+                from.add(way.normalize().scale(from.distanceTo(at) + wide)));
+    }
+
+    /** No Cero of his begins in the rest after an eye has taken a limb, so none is a sure one; none gathers as it takes. */
+    @Override
+    public boolean keepsCharging() {
+        return level().getGameTime() >= restsUntil && super.keepsCharging();
+    }
+
+    /** Nor does a Bala leave him in that rest. */
+    @Override
+    public boolean fireBala(LivingEntity target) {
+        return level().getGameTime() >= restsUntil && super.fireBala(target);
     }
 
     @Override
@@ -226,7 +277,7 @@ public class Zommari extends NamedEspada {
     }
 
     /**
-     * Whether an eye that looks from here may take this soul's leg, or still hold it: he is released, neither beaten nor in a
+     * Whether an eye looking from here may take this soul's limb, or still hold it: he is released, neither beaten nor in a
      * Bakudō; it is one he may harm, in reach on his ground and in no Negación; and between them is no block, no Dankū that
      * would stop a Hadō and no other body but what it rides. His images are no creatures, so none counts.
      */
@@ -247,17 +298,20 @@ public class Zommari extends NamedEspada {
                 && (other.getBoundingBox().contains(from) || other.getBoundingBox().clip(from, eyes).isPresent())).isEmpty();
     }
 
-    /** This eye takes this soul's leg: {@link #tick} holds it, from this same tick on. */
-    void take(Player soul, int eye) {
+    /** This eye takes this limb of this soul's, the leg or the hand: {@link #tick} holds it, from this same tick on. */
+    void take(Player soul, int eye, Holder<MobEffect> limb) {
         taken = soul;
+        this.limb = limb;
         heldFor = 0;
+        restsUntil = level().getGameTime() + REST_TICKS;
         open(eye);
-        soul.displayClientMessage(Component.translatable("message.bleach.amor.taken"), true);
+        soul.displayClientMessage(Component.translatable(limb == ModEffects.AMOR_ARM ? "message.bleach.amor.taken.arm"
+                : "message.bleach.amor.taken"), true);
         SpiritSenses.play(soul, ModSounds.ZOMMARI_AMOR_TAKES.get(), getSoundSource(), 1.0F, 1.0F, false);
     }
 
     /**
-     * The hold, asked every tick as the wind-up was ({@link #mayTake}). Its time over, its sight broken or the leg freed, as
+     * The hold, asked every tick as the wind-up was ({@link #mayTake}). Its time over, its sight broken or the limb freed, as
      * by Ransōtengai's threads, the eye shuts, and what is left of the last ten ticks runs out.
      */
     @Override
@@ -267,18 +321,22 @@ public class Zommari extends NamedEspada {
             return;
         }
         int left = BleachConfig.get(BleachConfig.ZOMMARI_AMOR_HOLD_TICKS) - heldFor;
-        if (left <= 0 || heldFor > 0 && !taken.hasEffect(ModEffects.AMOR_LEG) || !mayTake(taken, eyeSpot(eye(), 1.0F))) {
+        if (left <= 0 || heldFor > 0 && !taken.hasEffect(limb) || !mayTake(taken, eyeSpot(eye(), 1.0F))) {
             taken = null;
             open(0);
         } else if (heldFor++ % 5 == 0) {
-            taken.addEffect(new MobEffectInstance(ModEffects.AMOR_LEG, Math.min(10, left), 0, false, false, false), this);
-            thread(taken);
+            taken.addEffect(new MobEffectInstance(limb, Math.min(10, left), 0, false, false, false), this);
+            thread(taken, limb);
         }
     }
 
-    /** A thread of motes from his open eye to this soul's leg, a block apart, each further along than the last time. */
-    void thread(Player soul) {
-        Vec3 from = eyeSpot(eye(), 1.0F), line = soul.position().add(0.0, soul.getBbHeight() * 0.25, 0.0).subtract(from);
+    /** A thread of motes from his open eye to this limb of the soul's, a block apart, each further on than the last time. */
+    void thread(Player soul, Holder<MobEffect> limb) {
+        boolean arm = limb == ModEffects.AMOR_ARM;
+        // The hand of a hanging arm: at the main arm's side, and lower than half its height.
+        Vec3 side = Vec3.directionFromRotation(0.0F, soul.yBodyRot + (soul.getMainArm() == HumanoidArm.RIGHT ? 90 : -90));
+        Vec3 from = eyeSpot(eye(), 1.0F), line = soul.position().add(0.0, soul.getBbHeight() * (arm ? 0.4 : 0.25), 0.0)
+                .add(side.scale(arm ? soul.getBbWidth() * 0.6 : 0.0)).subtract(from);
         for (double far = line.length(), at = tickCount % 4 / 4.0; at < far; at++) {
             Vec3 mote = from.add(line.scale(at / far));
             SpiritSenses.particles((ServerLevel) level(), ResurreccionEvents.dust(look().bladeColour()), mote.x, mote.y,

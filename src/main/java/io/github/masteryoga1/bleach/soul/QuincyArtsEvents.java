@@ -399,8 +399,8 @@ public final class QuincyArtsEvents {
 
     /**
      * A restored Quincy's near-full draw with a Seele Schneider in the other hand fires the blade
-     * instead of an arrow, for 2 reishi more than the shot already paid. Without the 2 reishi it is
-     * a plain shot.
+     * instead of an arrow, for 2 reishi more than the shot already paid. Without the 2 reishi, or if
+     * an eye of Zommari's has taken that other hand ({@link AmorEffect}), it is a plain shot.
      *
      * @return true when the blade was fired instead
      */
@@ -410,11 +410,12 @@ public final class QuincyArtsEvents {
                 || power < QuincyLogic.PIERCE_POWER || !QuincyArtsLogic.holdsSeeleOpposite(p)) {
             return false;
         }
-        if (!QuincyLogic.trySpendReishi(d, (float) BleachConfig.get(BleachConfig.SEELE_FIRED_COST))) {
-            return false;
-        }
         InteractionHand other = p.getUsedItemHand() == InteractionHand.MAIN_HAND
                 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (AmorEffect.refused(p, other)
+                || !QuincyLogic.trySpendReishi(d, (float) BleachConfig.get(BleachConfig.SEELE_FIRED_COST))) {
+            return false;
+        }
         ItemStack blade = p.getItemInHand(other);
         float damage = (float) (QuincyLogic.arrowDamage(d, power) * BleachConfig.get(BleachConfig.SEELE_FIRED_DAMAGE_MULTIPLIER));
         float speed = QuincyLogic.shotSpeed(power) * QuincyArtsLogic.shotSpeedMultiplier(d)

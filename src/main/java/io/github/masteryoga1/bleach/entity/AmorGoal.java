@@ -1,24 +1,32 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.stream.IntStream;
 import net.minecraft.Util;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Zommari's Amor: released, no eye of his open, at a soul he may take ({@link Zommari#mayTake}), one of his great eyes that
- * see it opens, each as likely. He turns with the soul for {@code zommari_amor_wind_up_ticks}, motes running from that eye to
- * its leg, and if his sight has stood to the last tick the leg is his ({@link Zommari#take}). Public for the tests.
+ * see it opens, each as likely, for its blade hand if it stands near him then, or else for a leg. He turns with the soul for
+ * {@code zommari_amor_wind_up_ticks}, motes running from that eye to the limb, and if his sight has stood to the last tick,
+ * and no blow has shut the eye ({@link Zommari#hurt}), the limb is his ({@link Zommari#take}). Public for the tests.
  */
 public final class AmorGoal extends WindUpGoal {
+    /** How near him, in blocks, a soul's blade hand is taken and not its leg. */
+    private static final double NEAR = 6.0;
+
     private final Zommari zommari;
-    /** Whose leg, whoever he turns on meanwhile, and by which eye, as {@link Zommari#eye} counts them. */
+    /** Whose limb and which, whoever he turns on and however far it goes meanwhile; and by which {@link Zommari#eye}. */
     private Player soul;
+    private Holder<MobEffect> limb;
     private int eye;
 
     AmorGoal(Zommari zommari) {
@@ -40,6 +48,7 @@ public final class AmorGoal extends WindUpGoal {
         eye = Util.toShuffledList(IntStream.rangeClosed(1, Zommari.Eye.values().length).boxed(), zommari.getRandom()).stream()
                 .filter(each -> zommari.mayTake(soul, zommari.eyeSpot(each, 1.0F))).findFirst().orElse(0);
         if (eye > 0) {
+            limb = zommari.distanceTo(soul) > NEAR ? ModEffects.AMOR_LEG : ModEffects.AMOR_ARM;
             zommari.getEntityData().set(Zommari.DATA_ART, Zommari.AMOR);
             zommari.open(eye);
             zommari.say(zommari.hearers((ServerLevel) zommari.level()), "amor");
@@ -56,12 +65,12 @@ public final class AmorGoal extends WindUpGoal {
     protected void winds(int ticks) {
         relock(soul.position().subtract(zommari.position()));
         if (ticks % 2 == 0) {
-            zommari.thread(soul);
+            zommari.thread(soul, limb);
         }
     }
 
     @Override
     protected void loose(Vec3 way) {
-        zommari.take(soul, eye);
+        zommari.take(soul, eye, limb);
     }
 }
