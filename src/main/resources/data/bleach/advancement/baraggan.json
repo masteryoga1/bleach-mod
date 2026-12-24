@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_helmet"
+    },
+    "title": {
+      "translate": "advancements.bleach.baraggan.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.baraggan.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "baraggan": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "baraggan"
+      }
+    }
+  }
+}

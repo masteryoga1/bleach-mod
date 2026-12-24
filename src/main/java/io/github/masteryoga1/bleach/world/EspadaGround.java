@@ -40,6 +40,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Harribel's: her court by the great tower, outside the dome, her post at its middle, facing west. */
     public static final EspadaGround HARRIBEL = new EspadaGround(HuecoMundoPlan.Palace.HARRIBEL,
             HuecoMundoPlan.HARRIBEL_POST, HuecoMundoPlan.HARRIBEL_YAW);
+    /** Baraggan's: his open hall by the great tower, outside the dome, his post before his throne, facing west. */
+    public static final EspadaGround BARAGGAN = new EspadaGround(HuecoMundoPlan.Palace.BARAGGAN,
+            HuecoMundoPlan.BARAGGAN_POST, HuecoMundoPlan.BARAGGAN_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

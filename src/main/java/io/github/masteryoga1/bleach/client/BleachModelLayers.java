@@ -47,6 +47,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation YAMMY = layer("yammy");
     /** Harribel's, her hair and braids, her collar and the bone along her jaw (see {@link HarribelModel}). */
     public static final ModelLayerLocation HARRIBEL = layer("harribel");
+    /** Baraggan's, his crown, face and hair, his collar of fur and his coat's skirts (see {@link BaragganModel}). */
+    public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
     public static final ModelLayerLocation VOLLSTANDIG = layer("vollstandig");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
@@ -91,6 +93,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(ULQUIORRA, UlquiorraModel::createLayer);
         event.registerLayerDefinition(YAMMY, YammyModel::createLayer);
         event.registerLayerDefinition(HARRIBEL, HarribelModel::createLayer);
+        event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);
         event.registerLayerDefinition(VEIN_SHELL,

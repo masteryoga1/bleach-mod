@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
@@ -479,6 +480,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("harribel").toString()));
 
+    /** Baraggan Louisenbairn, the Segunda Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Baraggan>> BARAGGAN =
+            ENTITY_TYPES.register("baraggan", () -> EntityType.Builder
+                    .<Baraggan>of(Baraggan::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("baraggan").toString()));
+
     /** An image he leaves where he stood, a man's size as he is. A command can make none, as with the engine. */
     public static final DeferredHolder<EntityType<?>, EntityType<SonidoImage>> SONIDO_IMAGE =
             ENTITY_TYPES.register("sonido_image", () -> EntityType.Builder
@@ -860,6 +872,7 @@ public final class ModEntities {
         event.put(ULQUIORRA.get(), ArrancarNpc.createAttributes().build());
         event.put(YAMMY.get(), Yammy.createAttributes().build());
         event.put(HARRIBEL.get(), ArrancarNpc.createAttributes().build());
+        event.put(BARAGGAN.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
