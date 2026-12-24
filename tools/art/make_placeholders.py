@@ -2290,11 +2290,19 @@ def yammy_uniform_layer_2():
     return c
 
 
+def yammy_uniform_released():
+    """Either of his uniform's layers once he is Ira: nothing."""
+    return Canvas(64, 32)
+
+
 def yammy_look():
     """The parts of Yammy's look no NPC shares, on YammyModel's boxes: his face at twice the skin's fineness, cross, orange
     brows down to its middle, a red mark under each eye and a tight mouth; the jaw of bone, its eight teeth apart up to
-    that mouth; a tuft of his hair, ragged below, its tail and a ridge of his skull; his blade's sheath, guard and hilt."""
-    c = Canvas(64, 64)
+    that mouth; a tuft of his hair, ragged below, its tail and a ridge of his skull; his blade's sheath, guard and hilt.
+
+    Of Ira, on the right half: his low body, tan, ribbed along its sides, its spine plated in bone; one of its legs, a row of
+    bone at its foot; the cap and the crest over his skull; and the plate about a forearm."""
+    c = Canvas(128, 64)
     for side in (0, 1):
         def put(x0, y0, x1, y1, colour):
             c.rect(16 - x1 if side else x0, y0, 16 - x0 if side else x1, y1, colour)
@@ -2317,6 +2325,16 @@ def yammy_look():
     box(c, 0, 42, 1, 2, 11, ARRANCAR_WHITE)
     box(c, 24, 42, 3, 3, 1, GUARD)
     box(c, 32, 42, 1, 1, 5, YAMMY_MARK)
+    box(c, 64, 0, 14, 7, 18, YAMMY_SKIN)
+    paint_where(c, faces(64, 0, 14, 7, 18)[2:], YAMMY_SKIN_SHADE, lambda x, y: x % 4 == 0 or y == 24)
+    c.rect(86, 0, 92, 18, BONE)
+    paint_where(c, [(86, 0, 92, 18)], BONE_SHADE, lambda x, y: y % 3 == 2)
+    box(c, 64, 26, 5, 9, 5, YAMMY_SKIN)
+    paint_where(c, faces(64, 26, 5, 9, 5)[2:], YAMMY_SKIN_SHADE, lambda x, y: y in (31, 35))
+    c.rect(64, 38, 84, 40, BONE)
+    for u, v, w, h, d in ((84, 26, 10, 3, 10), (64, 40, 4, 2, 11), (94, 40, 4, 6, 4)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d), BONE_SHADE, lambda x, y: y == v + d + h - 1 or y < v + d and x % 4 == 0)
     return c
 
 
@@ -3720,6 +3738,8 @@ TEXTURES = {
                                                                      {ARRANCAR_BLACK: ARRANCAR_WHITE}, "ulquiorra_robe_2"),
     "models/armor/yammy_uniform_layer_1.png": yammy_uniform_layer_1,
     "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
+    "models/armor/yammy_uniform_layer_1_released.png": yammy_uniform_released,
+    "models/armor/yammy_uniform_layer_2_released.png": yammy_uniform_released,
     "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
     "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/harribel_uniform_layer_1_released.png": harribel_uniform_layer_1_released,

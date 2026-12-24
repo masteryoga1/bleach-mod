@@ -52,7 +52,7 @@ public final class YammyFistTests extends NamedEspadaSupport {
     private static void does(GameTestHelper helper, Yammy his, byte act, Vec3 ring, String when) {
         Vec3 is = his.ring();
         helper.assertTrue(his.act() == act && (ring == null ? is == null : is != null && is.distanceTo(ring) < 0.05)
-                && goal(his, YammyFistGoal.class).canContinueToUse() == (act != Yammy.NOTHING),
+                && goal(his, YammyFistGoal.class).canContinueToUse() == (act == Yammy.FIST || act == Yammy.DRIVEN),
                 when + " he does " + his.act() + " with his ring at " + is + ", not " + ring);
     }
 
@@ -170,6 +170,6 @@ public final class YammyFistTests extends NamedEspadaSupport {
                     falls(helper, his, foe);
                     ServerPlayer striker = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
                     helper.assertTrue(fell(his, striker.damageSources().playerAttack(striker)), "he was not felled");
-                }).thenExecuteAfter(2, () -> does(helper, his, Yammy.NOTHING, null, "felled")).thenSucceed();
+                }).thenExecuteAfter(2, () -> does(helper, his, Yammy.FELLED, null, "felled")).thenSucceed();
     }
 }
