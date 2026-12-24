@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
+import io.github.masteryoga1.bleach.world.gen.LasNochesHallsPiece;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -25,6 +26,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -63,10 +65,10 @@ public final class PalaceTableTests {
 
     /**
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
-     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, laid; then the places kept free for
-     * Baraggan and Starrk by the two northern great towers, which their parts are to add to the table and may move. The
-     * tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda Etapa
-     * 2.2, Ira 10 and Tiburón 1.8; 2 is left for the two not yet drawn.
+     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court and Baraggan's hall, laid; then the place
+     * kept free for Starrk by the north-west great tower, which his part is to add to the table and may move. The tallest
+     * forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda Etapa 2.2,
+     * Ira 10 and Tiburón 1.8; 2 is left for the two not yet drawn.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -86,8 +88,8 @@ public final class PalaceTableTests {
                     HuecoMundoPlan.YAMMY_POST, 21, 0, 10.0, HuecoMundoPlan.HEIGHT),
             new Ground("harribel_court", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.HARRIBEL_COURT,
                     HuecoMundoPlan.HARRIBEL_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
-            new Ground("baraggan_ground", HuecoMundoPlan.Region.ON_GROUNDS, new BoundingBox(36, 96, -94, 63, 127, -67),
-                    new Vec3(50.0, 96.0, -80.0), 20, 0, 2.0, HuecoMundoPlan.HEIGHT),
+            new Ground("baraggan_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.BARAGGAN_HALL,
+                    HuecoMundoPlan.BARAGGAN_POST, 20, 0, 2.0, HuecoMundoPlan.HEIGHT),
             new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, new BoundingBox(-64, 96, -94, -37, 127, -67),
                     new Vec3(-50.0, 96.0, -80.0), 20, 0, 2.0, HuecoMundoPlan.HEIGHT));
 
@@ -167,6 +169,18 @@ public final class PalaceTableTests {
             y++;
         }
         return y - cell.getY();
+    }
+
+    /** How many cells of its ground this palace lays of each kind. */
+    private static Map<HuecoMundoPlan.Hall, Integer> kinds(HuecoMundoPlan.Palace palace) {
+        Map<HuecoMundoPlan.Hall, Integer> kinds = new EnumMap<>(HuecoMundoPlan.Hall.class);
+        BlockPos.betweenClosedStream(palace.ground()).forEach(cell -> {
+            HuecoMundoPlan.Hall kind = palace.at(cell.getX(), cell.getY(), cell.getZ());
+            if (kind != null) {
+                kinds.merge(kind, 1, Integer::sum);
+            }
+        });
+        return kinds;
     }
 
     // ---- G1. Where each lies ----
@@ -372,13 +386,7 @@ public final class PalaceTableTests {
         helper.assertTrue(yammyPost == 37 && yammyFar == 22, "Yammy's rooms leave " + yammyPost + " open over his post and "
                 + yammyFar + " over his farthest cell, not 37 and 22");
         HuecoMundoPlan.Palace court = HuecoMundoPlan.Palace.HARRIBEL;
-        Map<HuecoMundoPlan.Hall, Integer> kinds = new EnumMap<>(HuecoMundoPlan.Hall.class);
-        BlockPos.betweenClosedStream(court.ground()).forEach(cell -> {
-            HuecoMundoPlan.Hall kind = court.at(cell.getX(), cell.getY(), cell.getZ());
-            if (kind != null) {
-                kinds.merge(kind, 1, Integer::sum);
-            }
-        });
+        Map<HuecoMundoPlan.Hall, Integer> kinds = kinds(court);
         Vec3 middle = HuecoMundoPlan.HARRIBEL_POST;
         List<BlockPos> shut = arena(line(court.id())).stream()
                 .filter(cell -> !open(cell.getX(), cell.getY(), cell.getZ())).toList();
@@ -387,6 +395,36 @@ public final class PalaceTableTests {
                         && shut.size() == 49 && shut.stream().allMatch(cell -> Math.hypot(cell.getX() + 0.5 - middle.x,
                         cell.getZ() + 0.5 - middle.z) >= 10.0), "Harribel's court lays " + kinds + " about " + middle
                         + ", and " + shut + " are shut, not 49 columns 10 or more from her post");
+        helper.succeed();
+    }
+
+    /**
+     * Test G2b. Baraggan's hall lays its 684 cells, counted by kind, its bone vanilla's, and is alike on either side of its
+     * middle line. On that line he stands on the dais, facing down the hall, the footstool, the seat and the back behind
+     * him; and at his feet's height 709 of the box's 784 columns are open. Kills: his post moved or turned, or on the seat
+     * itself, where there is no room; a pillar, an arm or a lamp gone; the throne's bone or its footstool left out, as an
+     * old world is laid but once; the hall a row or a column off.
+     */
+    @GameTest(template = "empty")
+    public static void theTableHoldsHisHall(GameTestHelper helper) {
+        HuecoMundoPlan.Palace hall = HuecoMundoPlan.Palace.BARAGGAN;
+        Map<HuecoMundoPlan.Hall, Integer> kinds = kinds(hall);
+        helper.assertTrue(kinds.equals(Map.of(HuecoMundoPlan.Hall.TILES, 366, HuecoMundoPlan.Hall.TRIM, 130,
+                        HuecoMundoPlan.Hall.STONE, 116, HuecoMundoPlan.Hall.SLAB, 36, HuecoMundoPlan.Hall.LAMP, 26,
+                        HuecoMundoPlan.Hall.BONE, 10))
+                        && LasNochesHallsPiece.state(HuecoMundoPlan.Hall.BONE).is(Blocks.BONE_BLOCK),
+                "Baraggan's hall lays " + kinds + ", or its bone is another block");
+        helper.assertTrue(BlockPos.betweenClosedStream(hall.ground()).allMatch(cell -> hall.at(cell.getX(), cell.getY(),
+                cell.getZ()) == hall.at(cell.getX(), cell.getY(), -161 - cell.getZ())), "the hall's two sides differ");
+        Vec3 post = HuecoMundoPlan.BARAGGAN_POST;
+        List<HuecoMundoPlan.Hall> behind = Stream.of(new BlockPos(48, 96, -80), new BlockPos(49, 97, -80),
+                        new BlockPos(50, 97, -80), new BlockPos(51, 97, -80), new BlockPos(52, 98, -80))
+                .map(cell -> hall.at(cell.getX(), cell.getY(), cell.getZ())).toList();
+        long shut = arena(line(hall.id())).stream().filter(cell -> !open(cell.getX(), cell.getY(), cell.getZ())).count();
+        helper.assertTrue(post.equals(new Vec3(48.5, 97.0, -80.0)) && HuecoMundoPlan.BARAGGAN_YAW == 90.0F
+                        && behind.equals(List.of(HuecoMundoPlan.Hall.TILES, HuecoMundoPlan.Hall.SLAB,
+                        HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.STONE)) && shut == 75,
+                "Baraggan stands at " + post + ", on and before " + behind + ", with " + shut + " columns shut, not 75");
         helper.succeed();
     }
 
