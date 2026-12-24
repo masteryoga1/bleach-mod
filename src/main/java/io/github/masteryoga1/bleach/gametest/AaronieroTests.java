@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.WindUpGoal;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -32,6 +33,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -339,5 +342,47 @@ public final class AaronieroTests extends NamedEspadaSupport {
         long told(ServerPlayer soul, String line) {
             return said(TestPlayers.chat(soul), line(line));
         }
+    }
+
+    /** An art of no Espada's, wound up to as Grimmjow's rake is but at any foe, that shows and looses nothing. */
+    private static final class Feint extends WindUpGoal {
+        Feint(NamedEspada espada) {
+            super(espada, BleachConfig.GRIMMJOW_DESGARRON_SECONDS, BleachConfig.GRIMMJOW_DESGARRON_WIND_UP_TICKS);
+        }
+
+        @Override
+        protected boolean mayBegin(LivingEntity target) {
+            return true;
+        }
+
+        @Override
+        protected void begins() {
+        }
+
+        @Override
+        protected void loose(Vec3 way) {
+        }
+    }
+
+    /**
+     * Test N4. The 2 seconds between arts are the body's, whatever his row or form. Sealed, he may begin either of two arts
+     * at his foe; one begun, and stopped 10 ticks in, the other is refused 39 ticks after that start and allowed at 40.
+     * Kills: the gap kept by each art, counted from its end, dropped or changed, and a form test left in {@code mayArt}.
+     */
+    @GameTest(template = "field", timeoutTicks = 60)
+    public static void artsKeepTheirGapOnAnyRow(GameTestHelper helper) {
+        Aaroniero body = espada(helper, ModEntities.AARONIERO.get(), 4, 2, 4);
+        Husk foe = MenosTests.husk(helper, 4, 8);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        body.setTarget(foe);
+        body.setLastHurtByMob(foe);
+        Goal first = new Feint(body), second = new Feint(body);
+        helper.assertTrue(!body.isReleased() && body.mayArt(foe) && first.canUse() && second.canUse(),
+                "sealed and free, he may not begin each of his arts at his foe");
+        first.start();
+        helper.startSequence().thenExecuteAfter(10, first::stop)
+                .thenExecuteAfter(29, () -> helper.assertFalse(second.canUse(), "he may begin an art 39 ticks after another"))
+                .thenExecuteAfter(1, () -> helper.assertTrue(second.canUse(), "he may begin none 40 ticks after another"))
+                .thenSucceed();
     }
 }

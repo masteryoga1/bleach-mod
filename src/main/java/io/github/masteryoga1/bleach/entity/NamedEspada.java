@@ -44,6 +44,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
@@ -107,6 +108,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * his blade's command and name as a soul's own release is called, and his fall his last word; each is heard only by
  * the souls on the server whose blows have landed on him since he was last whole while sealed ({@link #audience}), so
  * no bystander hears a fight it is not in; a line of one Espada's own may reach those challenged too ({@link #hearers}).
+ *
+ * <p>An art of his own is a goal at his Cero's priority, added after it, that asks {@link #mayArt} and sets
+ * {@link #artsFreeAt}; for one he winds up to ({@link WindUpGoal}) his class owes {@link #windingUp} and {@link #endWindUp}.
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below in his last form: the blow that leaves him there is his fall. */
@@ -126,6 +130,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     public static final double RELEASE_REACH = 4.0, RELEASE_PUSH = 0.8;
     /** The share of his health a blow must leave him at, or under, for his taunt: well before his fall. */
     public static final float TAUNT_SHARE = 0.75F;
+    /** The ticks from the start of one art of his before any other may begin: 2 seconds, so never two at once. */
+    public static final int ARTS_GAP_TICKS = 40;
     /** The puffs of ink where he goes, should no light hold him or one let him go. */
     private static final int INK = 24;
     /** What a soul is told whose blow, struck from beyond his ground, lands nothing. */
@@ -235,6 +241,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private long untouchableUntil;
     /** The game time his next Gran Rey Cero may begin: 0 until his first, so he is ready. Server side; never saved. */
     private long granReyCeroReadyAt;
+    /** The game time any art of his own may begin, at the soonest: each sets it as it starts. Server side; never saved. */
+    long artsFreeAt;
 
     protected NamedEspada(EntityType<? extends NamedEspada> type, Level level) {
         super(type, level);
@@ -264,9 +272,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return form() >= RELEASED;
     }
 
-    /** Whether his arms are drawn raised over his head now, as an art may hold them: never, unless his class says. */
+    /** Whether his arms are drawn raised over his head now: while he winds up an art, unless his class says otherwise. */
     public boolean raisesArms() {
-        return false;
+        return windingUp();
     }
 
     /** His own seat, whatever rank he is given or loads. */
@@ -504,10 +512,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
                 && (beaten || releasing() || !(source.getEntity() instanceof LivingEntity));
     }
 
-    /** Beaten, or while his release holds him, he steps nowhere, not even aside from the blow that brought it. */
+    /** Beaten, while his release holds him or while he winds up an art, he steps nowhere, not even aside from a blow. */
     @Override
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
-        return !beaten && !releasing() && super.sonido(direction, distance, minDistance);
+        return !beaten && !releasing() && !windingUp() && super.sonido(direction, distance, minDistance);
     }
 
     /** While his release holds him he stands still, and none of his goals runs. Public for the tests. */
@@ -554,6 +562,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (level() instanceof ServerLevel server && !isRemoved()) {
             everySecond(server.players());
             bar.tick();
+            // Held (his release's hold, a Negación) or beaten, he runs no goal: his wind-up ends here.
+            if (windingUp() && (isImmobile() || beaten)) {
+                endWindUp();
+            }
         }
     }
 
@@ -712,6 +724,45 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             near.knockback(RELEASE_PUSH, getX() - near.getX(), getZ() - near.getZ());
             near.hurtMarked = true;
         }
+    }
+
+    // ---- His arts ----
+
+    /**
+     * Whether an art of his own may begin now at this foe: alive, neither held nor beaten, his arms free, no Cero gathering
+     * and 2 seconds since his last art began, at a living foe he may fight ({@link #canAttack}, {@link #mayFight}) whom his
+     * Cero would strike, in sight. An art kept to one form asks that itself. Server side; public for the tests.
+     */
+    public boolean mayArt(@Nullable LivingEntity target) {
+        return isAlive() && !isImmobile() && !beaten && charging == null && !BakudoEffect.bound(this)
+                && level().getGameTime() >= artsFreeAt && target != null && target.isAlive() && canAttack(target)
+                && mayFight() && CeroBeam.mayStrike(this, target) && hasLineOfSight(target);
+    }
+
+    /** Whether he winds up an art now: never, unless his class says, by the pose it syncs for it. Both sides. */
+    public boolean windingUp() {
+        return false;
+    }
+
+    /** Drops that pose, shown or not: his wind-up is over, whatever ended it. Server side. */
+    protected void endWindUp() {
+    }
+
+    /** No Bala while he winds up an art. */
+    @Override
+    public boolean fireBala(LivingEntity target) {
+        return !windingUp() && super.fireBala(target);
+    }
+
+    /** Turns him, head and body, the way of this line across the ground, at once. */
+    void turnTo(Vec3 way) {
+        if (way.x * way.x + way.z * way.z < 1.0E-6) {
+            return;
+        }
+        float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setYHeadRot(yaw);
     }
 
     // ---- His Gran Rey Cero ----
