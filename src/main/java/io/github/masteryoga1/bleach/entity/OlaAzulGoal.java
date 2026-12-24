@@ -31,11 +31,12 @@ public final class OlaAzulGoal extends WindUpGoal {
         return Math.abs(off.y) > 3.0 * off.horizontalDistance();
     }
 
-    /** With the hollow lit. Not at one too near for the bolt and past the cut's reach: she walks in on it first. */
+    /** Sealed, her hollow lit. Not at one too near for the bolt and past the cut's reach: she walks in on it first. */
     @Override
     protected boolean mayBegin(LivingEntity target) {
         double off = her.distanceTo(target);
-        return her.act() == Harribel.LIT && (off < HarribelArts.REACH || off <= FAR && (off >= NEAR || steep(target)));
+        return !her.isReleased() && her.act() == Harribel.LIT
+                && (off < HarribelArts.REACH || off <= FAR && (off >= NEAR || steep(target)));
     }
 
     @Override

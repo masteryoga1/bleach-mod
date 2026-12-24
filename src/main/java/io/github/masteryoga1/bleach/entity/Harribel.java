@@ -9,10 +9,13 @@ import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.List;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +23,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,28 +33,43 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>She strikes one blow and steps back out ({@link #doHurtTarget}). The hollow of her blade fills with yellow light by a
  * clock ({@link #keepHollow}) and stays lit, foe or none, until she looses it ({@link OlaAzulGoal}) or bound arms spill it.
+ *
+ * <p>Tiburón, at half her health, shuts her in water while the frame's hold lasts. Then she stands in white armour, the great
+ * blade over her right hand and forearm in the sword's place, with no hollow to fill: she stays by whom she strikes, and at
+ * a foe further off fires a broad Cero from the blade's point.
  */
 public class Harribel extends NamedEspada {
-    /** Her blade's light, synced to pose her by: none, lit, drawn back to throw, raised to cut, or spent, as she stands. */
-    public static final byte EMPTY = 0, LIT = 1, DRAWN = 2, RAISED = 3, SPENT = 4;
+    /** What her blade does, synced to pose her by: nothing, lit, drawn back, raised, spent; or held out as a Cero gathers. */
+    public static final byte EMPTY = 0, LIT = 1, DRAWN = 2, RAISED = 3, SPENT = 4, AIMED = 5;
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Harribel.class, EntityDataSerializers.BYTE);
     /** The model of her blade lit, and the yellow of its light. */
     static final int LIT_MODEL = 9, LIGHT = 0xFFE36B;
-    /** The cut of her uniform, whatever her form. Declared before her row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("harribel_uniform"));
+    /** The event that shuts her in water on a client, and how many ticks it takes to close. */
+    private static final byte SHUT = 100;
+    private static final int CLOSING = 8;
+    /**
+     * In blocks: how much further her great blade reaches than her hand; from her hand on to its point, as she holds it out;
+     * and how far it and her shell of water are drawn past her box.
+     */
+    private static final double BLADE_REACH = 1.25, POINT = 0.9, DRAWN_PAST = 1.25;
+    /** The cut of her uniform, and of her armour released. Declared before her row, which reads them. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("harribel_uniform")),
+            ARMOUR = new ArmorMaterial.Layer(BleachMod.id("harribel_uniform"), "_released", false);
     /**
      * The third seat, 2,600 maximum reiryoku and 540 health, over Ulquiorra's. An Adjuchas's origin only because a row needs
-     * one: what Hollow she was is told nowhere. Neither hole nor number is drawn on her. She names no release, so she
-     * is one phase, with a Privaron Espada's numbers and no Gran Rey Cero.
+     * one: what Hollow she was is told nowhere. Neither hole nor number is drawn on her. She releases once, at half, with a
+     * Privaron Espada's numbers and no Gran Rey Cero; her share of health released is the config's ({@link #healthShare}).
      */
     public static final Row ROW = new Row(3, HollowTier.ADJUCHAS, 2_600.0F, BleachConfig.HARRIBEL_HEALTH,
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarColor.BLUE, EspadaGround.HARRIBEL,
-            new Look(-1, null, UNIFORM, UNIFORM, "tiburon", 0x3F9FD8, 8, 3), List.of(), 1.0F,
+            new Look(-1, null, UNIFORM, ARMOUR, "tiburon", 0x3F9FD8, 8, 3), List.of(RELEASE_SHARE), 0.7F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** The ticks her hollow has filled for since its light last went. Server side; never saved. */
     private int filled;
+    /** Her {@link #tickCount} as her shell of water bursts, or -1 till she releases. Each side keeps its own. */
+    private int burstsAt = -1;
 
     public Harribel(EntityType<? extends Harribel> type, Level level) {
         super(type, level);
@@ -73,10 +92,10 @@ public class Harribel extends NamedEspada {
         goalSelector.addGoal(1, new OlaAzulGoal(this));
     }
 
-    /** One of the five, any other value read as {@link #EMPTY}. Both sides. */
+    /** One of the six, any other value read as {@link #EMPTY}. Both sides. */
     public byte act() {
         byte act = entityData.get(DATA_ACT);
-        return act > EMPTY && act <= SPENT ? act : EMPTY;
+        return act > EMPTY && act <= AIMED ? act : EMPTY;
     }
 
     /** Sets her to this, her blade swapped as its light comes or goes. Server side; public for the tests and the smoke. */
@@ -90,8 +109,14 @@ public class Harribel extends NamedEspada {
         entityData.set(DATA_ACT, act);
     }
 
-    /** Sealed, her arms free, fills her hollow a tick more, and lights it once full; else spills it. Public for the tests. */
+    /**
+     * Sealed, her arms free, fills her hollow a tick more, and lights it once full; else spills it. Released, points her
+     * blade while a Cero gathers. Public for the tests.
+     */
     public void keepHollow() {
+        if (charging != null || act() == AIMED) {
+            setAct(charging != null ? AIMED : EMPTY);
+        }
         if (isReleased() || BakudoEffect.bound(this)) {
             filled = 0;
             if (act() == LIT) {
@@ -138,6 +163,87 @@ public class Harribel extends NamedEspada {
             // Shorter, where the whole of it has no footing or ends off her ground.
         }
         return landed;
+    }
+
+    /** Whatever her blade was at ends with her goals, its light too, which none of them holds. */
+    @Override
+    protected void stopAll() {
+        setAct(EMPTY);
+        super.stopAll();
+    }
+
+    /** Held as she releases, she is shut in water, which bursts as the hold ends. It is only seen: the hold turns blows. */
+    @Override
+    public void release(int untouchableTicks) {
+        boolean sealed = !isReleased();
+        super.release(untouchableTicks);
+        if (sealed && isReleased() && untouchableTicks > 0 && level() instanceof ServerLevel server) {
+            burstsAt = tickCount + untouchableTicks;
+            server.broadcastEntityEvent(this, SHUT);
+            splash(server);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (tickCount == burstsAt && level() instanceof ServerLevel server) {
+            splash(server);
+        }
+    }
+
+    private void splash(ServerLevel server) {
+        SpiritSenses.particles(server, ParticleTypes.SPLASH, getX(), getY(0.5), getZ(), 120, 0.5, 0.7, 0.5, 0.1);
+        SpiritSenses.play(this, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, getSoundSource(), 1.0F, 0.7F, false);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == SHUT) {
+            burstsAt = tickCount + RELEASE_TICKS;
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    /** How far up her the water has closed at this age, 0 to 1; 0 once it has burst. Client side. */
+    public float shell(float age) {
+        return age < burstsAt ? Mth.clamp((age - burstsAt + RELEASE_TICKS) / CLOSING, 0.0F, 1.0F) : 0.0F;
+    }
+
+    /** Her released share is the config's, {@code harribel_released_health_share}, read as she releases. */
+    @Override
+    protected float healthShare(byte form) {
+        return form == SEALED ? super.healthShare(form)
+                : (float) BleachConfig.get(BleachConfig.HARRIBEL_RELEASED_HEALTH_SHARE);
+    }
+
+    /** Released, her great blade reaches further than her hand, all round her. */
+    @Override
+    protected AABB getAttackBoundingBox() {
+        AABB hand = super.getAttackBoundingBox();
+        return isReleased() ? hand.inflate(BLADE_REACH, 0.0, BLADE_REACH) : hand;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        AABB box = super.getBoundingBoxForCulling();
+        return isReleased() ? box.inflate(DRAWN_PAST) : box;
+    }
+
+    /** The great blade's point, held out along her gaze, short of a wall: a Cero is her release's alone. Both sides. */
+    @Override
+    public Vec3 ceroMuzzle(float partialTick) {
+        return shortOfWall(hand(getMainArm(), partialTick).add(getViewVector(partialTick).scale(POINT * getScale())),
+                partialTick);
+    }
+
+    /** The frame's, at home or away, but half as wide again, and in the yellow of her light. */
+    @Override
+    public CeroBeam.Spec ceroSpec() {
+        CeroBeam.Spec spec = super.ceroSpec();
+        return new CeroBeam.Spec(spec.damage(), spec.range(), spec.radius() * 1.5F, spec.blastRadius(), spec.blastShare(),
+                spec.maxBlocks(), spec.knockback(), LIGHT, spec.chargeTicks(), spec.aimLockTicks(), spec.breaksBlocks());
     }
 
     /** No Cero sealed: every Cero's goal asks this before it begins one. */

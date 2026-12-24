@@ -50,9 +50,9 @@ public final class HarribelTests extends NamedEspadaSupport {
     /**
      * Test H1. Her kept body holds the third seat, over Ulquiorra in reiryoku and health, on the court outside the dome, her
      * bar yellow, no larger than an Arrancar. Neither hole nor number is drawn on her, and her cut, her blade, her art's
-     * files and her lines are her own. Past half her health she is still sealed; at a tenth she falls, crediting both souls
+     * files and her lines are her own. She releases once, at half, to her key's 0.7; a tenth fells her, crediting both souls
      * who struck her, her seat with the Arrancar who did her most harm. All in one tick, on the server's ledger and roster,
-     * both put back as it ends. Kills: her health, days, bar or ground read from another's; a row given a release or the
+     * both put back as it ends. Kills: her health, days, bar or ground read from another's; a row given two releases or the
      * Gran Rey Cero, or left out of its list, as her keeper; a hole or a number drawn; the blade's name, model or command
      * wrong; and a file, a line or her advancement missing.
      */
@@ -91,7 +91,8 @@ public final class HarribelTests extends NamedEspadaSupport {
                 "she holds " + blade.getHoverName().getString() + " in model " + ZanpakutoTests.model(blade));
         String jacket = "textures/models/armor/harribel_uniform_layer_1.png";
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false)), "she wears another's uniform");
-        for (String path : List.of(jacket, jacket.replace("_1", "_2"), "textures/entity/harribel.png",
+        for (String path : List.of(jacket, jacket.replace("_1", "_2"), jacket.replace("_1", "_1_released"),
+                jacket.replace("_1", "_2_released"), "textures/entity/harribel.png",
                 "textures/entity/harribel_look.png", "textures/item/tiburon.png", "models/item/tiburon.json")) {
             BankaiFormTests.asset(helper, path);
         }
@@ -109,10 +110,13 @@ public final class HarribelTests extends NamedEspadaSupport {
         // A third of her reiryoku is over STRIKER, which would cut a blow of it.
         felling.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 900.0F));
         souls.add(most.getUUID());
-        body.setHealth(whole * 0.5F + 1.0F);
-        helper.assertTrue(strike(body, most, 60.0F) && body.getHealth() < whole * 0.5F && !body.isReleased()
-                && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3, "past half her health she is in form " + body.form()
-                + " at " + body.getHealth() + ", her floor " + body.floor());
+        body.release(0);
+        helper.assertTrue(row.releases().equals(List.of(0.5F)) && body.isReleased() && strike(body, most, 60.0F)
+                        && row.releasedHealth() == BleachConfig.HARRIBEL_RELEASED_HEALTH_SHARE.getDefault().floatValue()
+                        && Math.abs(body.floor() - whole * 0.07F) < 1.0E-3
+                        && body.uniform().texture(false).getPath().endsWith("_layer_1_released.png"),
+                "released, from " + row.releases() + " to " + row.releasedHealth() + ", she is in form " + body.form()
+                        + " in " + body.uniform().texture(false) + ", her floor " + body.floor() + ", or no blow lands");
         KidoTests.withConfig(BleachConfig.HARRIBEL_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
                         && DangaiTests.earned(most, Milestones.HARRIBEL) && DangaiTests.earned(felling, Milestones.HARRIBEL)
@@ -164,5 +168,42 @@ public final class HarribelTests extends NamedEspadaSupport {
                             "sealed she began a Cero: " + began[0] + ", or harmed her foe, now at " + hers.getHealth());
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Test H3. Struck to just over half her health she is sealed. A blow that would take her past it releases her: her
+     * hollow dark, whole at 378, her bar blue and renamed, no larger, her call heard once; and while the hold lasts the next
+     * does nothing. The config's share is hers, read as she releases. Kills: a release at another share, to all her health or
+     * by a key unread; a bar that stays yellow; a light that outlasts it; a larger body; a hold that lets a blow by.
+     */
+    @GameTest(template = "field", batch = "harribel")
+    public static void tiburonIsAWholeOtherForm(GameTestHelper helper) {
+        Harribel her = espada(helper, ModEntities.HARRIBEL.get(), 4, 2, 4);
+        Harribel other = espada(helper, ModEntities.HARRIBEL.get(), 12, 2, 12);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, her, other));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 8.5, 8.5);
+        striker.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 900.0F));
+        float whole = her.getMaxHealth();
+        her.setHealth(whole * 0.7F);
+        helper.assertTrue(strike(her, striker, 60.0F) && her.getHealth() < whole * 0.7F && !her.isReleased()
+                && Math.abs(her.floor() - whole * 0.5F) < 1.0E-3, "over half her health she is in form " + her.form()
+                + " at " + her.getHealth() + ", her floor " + her.floor());
+        her.setAct(Harribel.LIT);
+        boolean struck = strike(her, striker, FELLING);
+        BossEvent bar = her.bossBar().event();
+        helper.assertTrue(struck && her.form() == NamedEspada.RELEASED && Math.abs(her.getMaxHealth() - 378.0F) < 1.0E-3
+                        && her.getHealth() == her.getMaxHealth() && her.act() == Harribel.EMPTY
+                        && ZanpakutoTests.model(her.getMainHandItem()) == 8 && bar.getColor() == BossEvent.BossBarColor.BLUE
+                        && bar.getName().equals(Component.translatable("bossbar.bleach.harribel.released"))
+                        && her.getBbWidth() == 0.6F && her.getBbHeight() == 1.8F
+                        && GrimmjowReleaseTests.called(striker, "arrancar_blade.bleach.tiburon") == 1,
+                "struck past half she is in form " + her.form() + " at " + her.getHealth() + " of " + her.getMaxHealth()
+                        + ", doing " + her.act() + ", her bar " + bar.getName() + ", or her call was not heard once");
+        helper.assertTrue(her.isImmobile() && !strike(her, striker, 60.0F) && her.getHealth() == her.getMaxHealth(),
+                "held by her release she may act, or a blow took her to " + her.getHealth());
+        KidoTests.withConfig(BleachConfig.HARRIBEL_RELEASED_HEALTH_SHARE, 0.6, () -> other.release(0));
+        helper.assertTrue(Math.abs(other.getMaxHealth() - whole * 0.6F) < 1.0E-3 && strike(other, striker, 60.0F),
+                "released to 0.6 of her health she has " + other.getMaxHealth() + ", or no blow lands on her unheld");
+        helper.succeed();
     }
 }

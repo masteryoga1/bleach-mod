@@ -65,7 +65,7 @@ public class Dart extends Projectile {
                 BleachMod.id("garra_de_la_pantera")), BleachMod.id("textures/entity/grimmjow_look.png"), 64, 53, 13, 2, 7);
         /** Harribel's bolt, one at a time, so it keeps to the hurt cooldown: a patch of light on her look's sheet. */
         public static final Kind OLA_AZUL = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ola_azul")),
-                BleachMod.id("textures/entity/harribel_look.png"), 64, 50, 0, 8, 20);
+                BleachMod.id("textures/entity/harribel_look.png"), 128, 50, 0, 8, 20);
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
         public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL);
 

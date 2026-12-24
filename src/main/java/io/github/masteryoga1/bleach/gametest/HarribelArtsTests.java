@@ -1,24 +1,32 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.OlaAzulGoal;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
+import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for how Harribel fights sealed: the light in her blade, what spills it, and Ola Azul, thrown or cut. */
+/** Tests for how Harribel fights: the light in her blade, her one blow and her step, and released her reach and her Cero. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HarribelArtsTests extends NamedEspadaSupport {
@@ -141,8 +149,9 @@ public final class HarribelArtsTests extends NamedEspadaSupport {
 
     /**
      * Test HA2. Field, 110 ticks. Her hollow is lit on its 100th tick; bound arms spill it, held or drawn back, and it fills
-     * from nothing. With her AI on and no foe it is dark at 90 ticks, lit at 110; her fall puts it out. Kills: another time;
-     * a light that outlasts bound arms or her fall; time kept over a spill; a blade not swapped; no clock in her tick.
+     * from nothing. With her AI on and no foe it is dark at 90 ticks, lit at 110; her release, as she draws it back, puts it
+     * out for good, and her fall ends her aim. Kills: another time; a light that outlasts bound arms or her release, or comes
+     * again after it; an act that outlasts her fall; time kept over a spill; a blade not swapped; no clock in her tick.
      */
     @GameTest(template = "field", timeoutTicks = 160)
     public static void boundArmsSpillTheHollow(GameTestHelper helper) {
@@ -163,11 +172,126 @@ public final class HarribelArtsTests extends NamedEspadaSupport {
                 .thenExecuteAfter(90, () -> does(helper, her, Harribel.EMPTY, 8, "90 ticks on"))
                 .thenExecuteAfter(20, () -> {
                     does(helper, her, Harribel.LIT, 9, "110 ticks on");
+                    // Wherever she has strolled.
+                    stand(foe, her.position(), 0.0, 0.0, 8.0);
+                    her.setTarget(foe);
+                    ola(her).start();
+                    does(helper, her, Harribel.DRAWN, 9, "begun");
+                    her.release(0);
+                    IntStream.range(0, 101).forEach(i -> her.keepHollow());
+                    does(helper, her, Harribel.EMPTY, 8, "released, 101 ticks on");
+                    her.setAct(Harribel.AIMED);
                     // A husk sees no spirit, so no blow of its lands on her; a Número's does.
                     helper.assertTrue(fell(her, her.damageSources().mobAttack(ModEntities.ARRANCAR.get()
-                            .create(helper.getLevel()))), "she was not felled");
-                    does(helper, her, Harribel.EMPTY, 8, "felled");
+                            .create(helper.getLevel()))) && her.act() == Harribel.EMPTY, "felled, she does " + her.act());
                 })
                 .thenSucceed();
+    }
+
+    /** Stands her here, strikes a foe just south of her a plain blow, and says how far that took her, straight off it. */
+    private static double strikes(GameTestHelper helper, Harribel her, LivingEntity foe, Vec3 from) {
+        her.setPos(from);
+        stand(foe, from, 0.0, 0.0, 1.5);
+        her.setNoAi(false);
+        helper.assertTrue(her.doHurtTarget(foe) == !foe.isInvulnerable(), "her blow landed: " + foe.isInvulnerable());
+        her.setNoAi(true);
+        Vec3 way = her.position().subtract(from);
+        helper.assertTrue(Math.abs(way.x) < 1.0E-6 && way.z <= 0.0, "she stepped " + way + ", not away from whom she struck");
+        return way.length();
+    }
+
+    /**
+     * Test HA3. Field, 81 ticks. A blow that does not land leaves her where she stands; one that does takes her 5 blocks off
+     * it. 39 ticks on another takes her nowhere, 40 on it does; but not with a wall 2 behind her, and 4 with one 4 behind.
+     * Released, 40 ticks on, she stays, though she may step. Kills: no step, or one at a miss, towards her foe, of another
+     * length, or before her wait; one shorter than 3; and one after a blow of the great blade.
+     */
+    @GameTest(template = "field", timeoutTicks = 120)
+    public static void sheStrikesOnceAndIsGone(GameTestHelper helper) {
+        Harribel her = espadaWithGoals(helper, ModEntities.HARRIBEL.get(), 8, 2, 8);
+        LivingEntity foe = MenosTests.husk(helper, 8, 10);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, her, foe));
+        SekkisekiTests.Restore walls = SekkisekiTests.Restore.on(helper);
+        // More health than any blow of hers takes.
+        foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1_000.0);
+        Vec3 stood = her.position();
+        helper.startSequence().thenExecuteAfter(1, () -> {
+            foe.setInvulnerable(true);
+            helper.assertTrue(strikes(helper, her, foe, stood) == 0.0, "a blow that did not land moved her");
+            foe.setInvulnerable(false);
+            double off = strikes(helper, her, foe, stood);
+            helper.assertTrue(Math.abs(off - 5.0) < 0.01, "her blow took her " + off + " off");
+        }).thenExecuteAfter(39, () -> helper.assertTrue(strikes(helper, her, foe, stood) == 0.0,
+                "she stepped again in 39 ticks")).thenExecuteAfter(1, () -> {
+                    walls.fill(6, 2, 5, 10, 5, 5, Blocks.STONE);
+                    helper.assertTrue(strikes(helper, her, foe, stood) == 0.0, "she stepped with 2 blocks of room");
+                    walls.fill(6, 2, 5, 10, 5, 5, Blocks.AIR);
+                    walls.fill(6, 2, 3, 10, 5, 3, Blocks.STONE);
+                    double off = strikes(helper, her, foe, stood);
+                    helper.assertTrue(off >= 3.0 && off < 4.5, "with 4 blocks of room she stepped " + off);
+                }).thenExecuteAfter(40, () -> {
+                    her.release(0);
+                    helper.assertTrue(strikes(helper, her, foe, stood) == 0.0, "released she stepped off whom she struck");
+                    her.setNoAi(false);
+                    helper.assertTrue(her.sonido(new Vec3(0.0, 0.0, -1.0), 4.0, 3.0), "released she may not step at all");
+                }).thenSucceed();
+    }
+
+    /**
+     * Test HA4. Field, 41 ticks. A foe 1.55 to 2.6 blocks from her middle is in her reach released and not sealed; 1.3 in
+     * both, 2.75 in neither. At one 12 off she may loose her lit blade sealed, and begin no Cero; released, the other way
+     * round. The Cero gathers at the blade's point, held out to it, 1.4 ahead and to her right, or short of a wall half a
+     * block off; half as wide again as an Espada's, in her yellow. Kills: no Cero in either form, or one in both; Ola Azul
+     * kept; the reach in both forms, or another; a Cero from her eyes, or through a wall.
+     */
+    @GameTest(template = "field", timeoutTicks = 80)
+    public static void herBladeReachesFurtherAndHerCeroIsWide(GameTestHelper helper) {
+        Harribel her = espadaWithGoals(helper, ModEntities.HARRIBEL.get(), 8, 2, 2);
+        LivingEntity foe = MenosTests.husk(helper, 8, 14);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, her, foe));
+        SekkisekiTests.Restore walls = SekkisekiTests.Restore.on(helper);
+        KidoTests.withConfig(BleachConfig.ARRANCAR_NPC_FIRST_CERO_SECONDS, 0, () -> her.setUp(ArrancarRank.NONE,
+                helper.getLevel().getRandom(), ArrancarNpc.NEVER));
+        Vec3 stood = her.position();
+        // After the Gran Rey Cero's goal, which only a row that grants it may begin.
+        WrappedGoal cero = her.goalSelector.getAvailableGoals().stream().filter(goal -> goal.getPriority() == 1).toList()
+                .get(1);
+        // Past the jitter of her first Cero's wait.
+        helper.startSequence().thenExecuteAfter(ArrancarNpc.CERO_JITTER_TICKS + 1, () -> {
+            for (boolean released : new boolean[] {false, true}) {
+                if (released) {
+                    her.release(0);
+                }
+                GrimmjowKitTests.face(her, 0.0F);
+                her.setOnGround(true);
+                her.setTarget(foe);
+                her.setLastHurtByMob(foe);
+                List<Boolean> reached = new ArrayList<>();
+                for (double off : new double[] {1.3, 1.55, 2.6, 2.75}) {
+                    stand(foe, stood, 0.0, 0.0, off);
+                    reached.add(her.isWithinMeleeAttackRange(foe));
+                }
+                stand(foe, stood, 0.0, 0.0, 12.0);
+                her.setAct(Harribel.LIT);
+                helper.assertTrue(reached.equals(List.of(true, released, released, false)) && ola(her).canUse() != released
+                        && cero.canUse() == released, "released: " + released + ", she reaches " + reached
+                        + ", may begin a Cero: " + cero.canUse() + ", and loose her light: " + ola(her).canUse());
+            }
+            her.setAct(Harribel.EMPTY);
+            cero.start();
+            her.keepHollow();
+            CeroBeam beam = her.chargingBeam();
+            Vec3 from = beam.position().subtract(her.getEyePosition());
+            float width = ArrancarNpcLogic.ceroSpec(her.soul(), BleachConfig.ARRANCAR_NPC_PRIVARON, false).radius();
+            helper.assertTrue(from.distanceTo(new Vec3(-0.35, -0.45, 1.4)) < 1.0E-3 && her.act() == Harribel.AIMED
+                    && beam.spec().radius() == width * 1.5F && beam.colour() == 0xFFE36B, "her Cero gathers " + from
+                    + " from her eyes, " + beam.spec().radius() + " wide, and she does " + her.act());
+            walls.fill(6, 2, 3, 10, 5, 3, Blocks.STONE);
+            double ahead = her.ceroMuzzle(1.0F).z - stood.z;
+            helper.assertTrue(ahead > 0.2 && ahead < 0.5, "a wall half a block off, her Cero leaves " + ahead + " ahead");
+            cero.stop();
+            her.keepHollow();
+            helper.assertTrue(her.act() == Harribel.EMPTY && her.chargingBeam() == null, "her Cero over, she holds it out");
+        }).thenSucceed();
     }
 }

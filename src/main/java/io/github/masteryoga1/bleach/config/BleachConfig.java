@@ -686,6 +686,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue YAMMY_DOWN_MULTIPLIER;
     public static final ModConfigSpec.IntValue YAMMY_ANGRY_SECONDS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
+    public static final ModConfigSpec.DoubleValue HARRIBEL_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
     public static final ModConfigSpec.IntValue HARRIBEL_OLA_AZUL_SECONDS;
     public static final ModConfigSpec.IntValue HARRIBEL_OLA_AZUL_WIND_UP_TICKS;
@@ -3189,9 +3190,13 @@ public final class BleachConfig {
                 .comment("Seconds Yammy is angry once up: quicker in pace and fist, and not to be put down. 0: he is not.")
                 .defineInRange("yammy_angry_seconds", 8, 0, 60);
         HARRIBEL_HEALTH = builder
-                .comment("Harribel's health (2 is a heart), whatever the difficulty; no blow takes her below a tenth of it,"
-                        + " where she falls. The rest of her body is a Privaron Espada's (arrancar.npc.privaron).")
+                .comment("Harribel's health sealed (2 is a heart), whatever the difficulty; she releases at half of it, and"
+                        + " no blow takes her below a tenth of her health released (harribel_released_health_share), where"
+                        + " she falls. The rest of her body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("harribel_health", 540.0, 1.0, 1024.0);
+        HARRIBEL_RELEASED_HEALTH_SHARE = builder
+                .comment("Harribel's whole health released, as a share of her health sealed: her release heals her to it.")
+                .defineInRange("harribel_released_health_share", 0.7, 0.05, 1.0);
         HARRIBEL_RETURN_DAYS = builder
                 .comment("Game days before Harribel is at her post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("harribel_return_days", 3, 0, 365);
