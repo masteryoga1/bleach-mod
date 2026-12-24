@@ -725,6 +725,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BARAGGAN_TOUCH_DAMAGE;
     public static final ModConfigSpec.IntValue BARAGGAN_YEARS_SECONDS;
     public static final ModConfigSpec.DoubleValue BARAGGAN_YEARS_RETURNED;
+    public static final ModConfigSpec.IntValue BARAGGAN_RESPIRA_SECONDS, BARAGGAN_RESPIRA_WIND_UP_TICKS;
+    public static final ModConfigSpec.IntValue BARAGGAN_RESPIRA_LIES_SECONDS;
     public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
     public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
@@ -3366,6 +3368,15 @@ public final class BleachConfig {
         BARAGGAN_YEARS_RETURNED = builder
                 .comment("Damage each of his years does Baraggan as a soul with three or more gives them back: 2 is a heart.")
                 .defineInRange("baraggan_years_returned", 5.0, 0.0, 200.0);
+        BARAGGAN_RESPIRA_SECONDS = builder
+                .comment("Seconds from Baraggan, released, drawing breath to the next, at the soonest, at a foe within 20.")
+                .defineInRange("baraggan_respira_seconds", 10, 1, 600);
+        BARAGGAN_RESPIRA_WIND_UP_TICKS = builder
+                .comment("Ticks Baraggan draws breath before it creeps out over the floor; 20 is 1 second.")
+                .defineInRange("baraggan_respira_wind_up_ticks", 30, 1, 100);
+        BARAGGAN_RESPIRA_LIES_SECONDS = builder
+                .comment("Seconds Baraggan's breath lies where it was laid, a year for each half second a soul stands in it.")
+                .defineInRange("baraggan_respira_lies_seconds", 14, 1, 60);
         STARRK_HEALTH = builder
                 .comment("Starrk's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")

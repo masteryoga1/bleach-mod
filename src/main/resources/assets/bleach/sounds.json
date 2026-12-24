@@ -1082,6 +1082,16 @@
       }
     ]
   },
+  "entity.baraggan.rattle": {
+    "subtitle": "subtitles.bleach.entity.baraggan.rattle",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.ambient",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.lilynette.duck": {
     "subtitle": "subtitles.bleach.entity.lilynette.duck",
     "sounds": [
