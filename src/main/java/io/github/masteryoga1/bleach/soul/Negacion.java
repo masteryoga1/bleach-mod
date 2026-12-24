@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
+import io.github.masteryoga1.bleach.entity.SonidoImage;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -279,7 +280,7 @@ public final class Negacion {
 
     /**
      * The creature the caster looks at: the first along its look line, out to the reach and short of the first
-     * block in the way, a little to either side counting. Spectators, lights and Cajas and the caster itself are
+     * block in the way, a little to either side counting. Spectators, lights, Cajas, images and the caster itself are
      * passed by, and a part of a great creature stands for the whole.
      */
     @Nullable
@@ -290,7 +291,7 @@ public final class Negacion {
                 caster)).block().getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(caster.level(), caster, eye, end,
                 new AABB(eye, end).inflate(1.0), entity -> !entity.isSpectator() && entity.isPickable()
-                        && !(entity instanceof HoldingVehicle), AIM_MARGIN);
+                        && !(entity instanceof HoldingVehicle) && !(entity instanceof SonidoImage), AIM_MARGIN);
         Entity entity = hit == null ? null
                 : hit.getEntity() instanceof PartEntity<?> part ? part.getParent() : hit.getEntity();
         return entity instanceof LivingEntity living ? living : null;

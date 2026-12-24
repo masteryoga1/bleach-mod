@@ -42,6 +42,9 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     /** An arm turned up past this, in radians from hanging (half a turn is straight up), is drawn raised. */
     private static final float RAISED = -2.5F;
 
+    /** Whether what is drawn now is an image he left ({@link SonidoImageRenderer}), which bears no name. */
+    static boolean drawingImage;
+
     private final ResourceLocation skin;
     private final LookModel look;
 
@@ -67,6 +70,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             look.dress(espada, model);
         }
         super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
+    }
+
+    @Override
+    protected boolean shouldShowName(ArrancarNpc npc) {
+        return !drawingImage && super.shouldShowName(npc);
     }
 
     /** Raised over the ground as far as his look says, with all drawn on him but his name. Up is -y in model space. */

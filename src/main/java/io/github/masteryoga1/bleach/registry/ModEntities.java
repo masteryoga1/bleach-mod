@@ -44,6 +44,7 @@ import io.github.masteryoga1.bleach.entity.SerpentHollow;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
+import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
@@ -394,6 +395,18 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("zommari").toString()));
+
+    /** An image he leaves where he stood, a man's size as he is. A command can make none, as with the engine. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SonidoImage>> SONIDO_IMAGE =
+            ENTITY_TYPES.register("sonido_image", () -> EntityType.Builder
+                    .<SonidoImage>of(SonidoImage::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("sonido_image").toString()));
 
     // ---- Seireitei ----
 

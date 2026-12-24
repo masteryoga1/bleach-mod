@@ -111,7 +111,7 @@ public class Grimmjow extends NamedEspada {
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("desgarron"));
     private static final CeroBeam.Kind DESGARRON = new CeroBeam.Kind(DESGARRON_DAMAGE, true, Integer.MAX_VALUE);
     /** Above this many ticks of his immunity after a blow, the game refuses the next or lets through only its excess. */
-    private static final int IMMUNE_ABOVE = 10;
+    static final int IMMUNE_ABOVE = 10;
     private static final int CATCH_SPARKS = 8;
     private static final double CATCH_SPARK_SPREAD = 0.1;
     /** The bits of his synced arts: his forearm blades gone, loosed as darts. */

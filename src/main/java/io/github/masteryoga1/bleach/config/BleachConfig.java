@@ -622,6 +622,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue SZAYELAPORRO_MEND_TICKS;
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue ZOMMARI_SONIDO_TICKS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2910,6 +2911,11 @@ public final class BleachConfig {
                 .comment("Game days before Zommari stands at his post again once he is beaten and lifted away, or killed by"
                         + " a command, counted as Grimmjow's. 0 sets him there again at once.")
                 .defineInRange("zommari_return_days", 3, 0, 365);
+        ZOMMARI_SONIDO_TICKS = builder
+                .comment("Ticks from one Sonído of Zommari's to the next, whatever it was for. Sealed, he meets the first"
+                        + " blow struck at him by hand once they are over with a step that leaves only his image to"
+                        + " strike, and until they are over again the next blow lands.")
+                .defineInRange("zommari_sonido_ticks", 30, 10, 1200);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

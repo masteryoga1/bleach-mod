@@ -899,7 +899,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
         if (!(level() instanceof ServerLevel server) || isNoAi() || !isAlive() || departing || isPassenger()
                 || Negacion.held(this) || hasEffect(ModEffects.GRITZ) || hasEffect(ModEffects.BAKUDO_HELD)
-                || server.getGameTime() < sonidoReadyAt) {
+                || !sonidoReady()) {
             return false;
         }
         Vec3 flat = new Vec3(direction.x, 0.0, direction.z);
@@ -924,8 +924,18 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         // Dust where it was and where it lands, as a player's Sonído leaves.
         Sonido.effects(server, start);
         Sonido.effects(server, end);
-        sonidoReadyAt = server.getGameTime() + BleachConfig.get(numbers().sonidoCooldownTicks());
+        sonidoReadyAt = server.getGameTime() + sonidoWait();
         return true;
+    }
+
+    /** Ticks from one Sonído to the next, whatever each was for: its kind's, unless a class of its own keeps another. */
+    protected int sonidoWait() {
+        return BleachConfig.get(numbers().sonidoCooldownTicks());
+    }
+
+    /** Whether that wait is over, server side. */
+    protected boolean sonidoReady() {
+        return level().getGameTime() >= sonidoReadyAt;
     }
 
     /**
