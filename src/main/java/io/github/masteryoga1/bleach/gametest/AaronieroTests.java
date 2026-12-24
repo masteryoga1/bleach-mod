@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -32,6 +33,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -41,12 +43,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for what makes Aaroniero himself: his row, look, one phase, heads and Nejibana, on the frame Grimmjow's pin. */
+/** Tests for what makes Aaroniero himself: his row, look, heads, Nejibana and release, on the frame Grimmjow's pin. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class AaronieroTests extends NamedEspadaSupport {
@@ -58,13 +61,12 @@ public final class AaronieroTests extends NamedEspadaSupport {
     /**
      * Test N1. His kept body holds the ninth seat, risen from a Gillian with 1,600 reiryoku, at 370 health or what his own
      * key sets, with no Gran Rey Cero. No hole, 9 or remnant is drawn on him, he wears his own cut and holds Glotonería,
-     * his own, in the Arrancar blade's model 2, and his art's files, his lines and Nejibana are there. A blow past half,
-     * and a release asked of him, leave him sealed as he was, his floor a tenth; there he falls, crediting both souls who
-     * struck him, and is away the days his own key sets, 3 by default, his seat with the Arrancar who did him most harm,
-     * as his status says. All in one tick, on the server's ledger and roster, both put back as it ends. Kills: a row of no
-     * release floored at a half, or given one; his health, days or ground read from Grimmjow's; his row or his keeper left
-     * out of its list; a look his id picks; the blade's model or name wrong or its override missing; and a file, a line or
-     * his advancement missing.
+     * his own, in the Arrancar blade's model 2, and his art's files, his lines and Nejibana are there. Released, once, at a
+     * half, he falls at a tenth, crediting both souls who struck him, and is away the days his own key sets, 3 by default,
+     * his seat with the Arrancar who did him most harm, as his status says. All in one tick, on the server's ledger and
+     * roster, both put back as it ends. Kills: a row of no release, or of two; his health, days or ground read from
+     * Grimmjow's; his row or his keeper left out of its list; a look his id picks, or his sealed uniform released; the
+     * blade's model or name wrong or its override missing; and a file, a line or his advancement missing.
      */
     @GameTest(template = "field", batch = "aaroniero")
     public static void aaronieroHasHisOwnRowAndBody(GameTestHelper helper) {
@@ -104,15 +106,17 @@ public final class AaronieroTests extends NamedEspadaSupport {
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false))
                         && BleachMod.id(hakama).equals(body.uniform().texture(true)),
                 "he wears " + body.uniform().texture(false) + " and " + body.uniform().texture(true));
-        for (String path : List.of(jacket, hakama, "textures/entity/aaroniero.png", "textures/entity/aaroniero_look.png",
-                "textures/item/glotoneria.png", "models/item/glotoneria.json", "textures/item/nejibana.png",
-                "models/item/nejibana.json")) {
+        for (String path : List.of(jacket, hakama, body.look().releasedUniform().texture(false).getPath(),
+                body.look().releasedUniform().texture(true).getPath(), "textures/entity/aaroniero.png",
+                "textures/entity/aaroniero_look.png", "textures/item/glotoneria.png", "models/item/glotoneria.json",
+                "textures/item/nejibana.png", "models/item/nejibana.json")) {
             BankaiFormTests.asset(helper, path);
         }
         String blades = new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
-        helper.assertTrue(blades.contains("{\"custom_model_data\": 2}, \"model\": \"bleach:item/glotoneria\""),
-                "the Arrancar blade's model 2 is not Glotonería: " + blades);
+        helper.assertTrue(blades.contains("{\"custom_model_data\": 2}, \"model\": \"bleach:item/glotoneria\"")
+                        && lang.contains("\"arrancar_blade.bleach.glotoneria.command\": \"Kuitsukuse\""),
+                "the Arrancar blade's model 2 is not Glotonería, or its call is another: " + blades);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 3}, \"model\": \"bleach:item/nejibana\"")
                         && lang.contains("\"arrancar_blade.bleach.nejibana\": \"Nejibana\"")
                         && lang.contains("\"arrancar_blade.bleach.nejibana.command\": \"Suiten sakamake\"")
@@ -129,15 +133,12 @@ public final class AaronieroTests extends NamedEspadaSupport {
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));
         ServerPlayer felling = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
         souls.add(most.getUUID());
-        body.setHealth(whole * 0.5F + 1.0F);
-        helper.assertTrue(strike(body, most, 60.0F) && body.getHealth() < whole * 0.5F, "the blow left him at "
-                + body.getHealth() + ", not under half his health");
-        float left = body.getHealth();
         body.release(0);
-        helper.assertTrue(body.form() == NamedEspada.SEALED && !body.isImmobile() && !body.isBeaten()
-                        && body.getHealth() == left && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3,
-                "under half his health he is in form " + body.form() + " at " + body.getHealth() + ", his floor "
-                        + body.floor());
+        helper.assertTrue(Aaroniero.ROW.releases().equals(List.of(0.5F)) && body.form() == NamedEspada.RELEASED
+                        && body.uniform().texture(false).getPath().endsWith("_layer_1_released.png")
+                        && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3 && strike(body, most, 60.0F),
+                "released, from " + Aaroniero.ROW.releases() + ", he is in form " + body.form() + " in "
+                        + body.uniform().texture(false) + ", his floor " + body.floor() + ", or no blow lands");
         helper.assertTrue(BleachConfig.AARONIERO_RETURN_DAYS.getDefault() == 3, "his return days' default is not 3");
         KidoTests.withConfig(BleachConfig.AARONIERO_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
@@ -205,9 +206,10 @@ public final class AaronieroTests extends NamedEspadaSupport {
      * no foe. Each line is said once before that rest, to the soul that struck him and one he challenged that has struck
      * nothing, never to a third. The day neither releases nor harms him; 60 ticks into it, and each 20 after, he tries a
      * step the way of his post, but off his ground or with the day on that post none. A blow on the capsule takes what one
-     * of 1.5, or his key's, times it takes on the face, sealed and released, but /kill's no more. With no AI, in the world,
-     * he keeps the head he is given. Kills: a turn or a step dropped, or at another time or place, or in his plain tick; a
-     * line to the strikers alone, to all or each time; the multiplier missing, on the face, asked twice or on /kill.
+     * of 1.5, or his key's, times it takes on the face, sealed and released, but /kill's no more. Released with the mask on
+     * he turns at once, before his AI steps. With no AI, in the world, he keeps the head he is given. Kills: a turn or a
+     * step dropped, or at another time or place, or in his plain tick; a line to the strikers alone, to all or each time;
+     * the multiplier missing, on the face, asked twice or on /kill.
      */
     @GameTest(template = "field")
     public static void heShowsHisFaceOnlyInTheDark(GameTestHelper helper) {
@@ -255,12 +257,13 @@ public final class AaronieroTests extends NamedEspadaSupport {
         his.setTarget(foe);
         his.shows(sky, 100, Aaroniero.MASK, "masked in the day");
         his.release(0);
-        his.shows(sky, 10, Aaroniero.CAPSULE, "released with the mask on in the day");
+        his.shows(sky, 0, Aaroniero.CAPSULE, "released with the mask on in the day");
         helper.assertTrue(his.told(foe, "bared") == 2, "the day of his next fight was not told");
         costs(helper, his, striker);
         Stepped masked = new Stepped(helper);
+        masked.shows(Blocks.STONE, 0, Aaroniero.MASK, "as he is made");
         masked.release(0);
-        masked.shows(Blocks.STONE, 10, Aaroniero.FACE, "released with the mask on in the dark");
+        masked.shows(Blocks.STONE, 0, Aaroniero.FACE, "released with the mask on in the dark");
         masked.shows(Blocks.STONE, 50, Aaroniero.FACE, "released and whole, with no foe");
         helper.runAfterDelay(25, () -> {
             helper.assertTrue(still.head() == Aaroniero.FACE, "with no AI his head turned to " + still.head());
@@ -291,8 +294,8 @@ public final class AaronieroTests extends NamedEspadaSupport {
     }
 
     /**
-     * Him, never added, in the column at 4, 4, his post at 8, 4, on his ground when told, with one release at a half in his
-     * row. His Sonído is only counted, as 1 the whole way to his post and as 100 any other.
+     * Him, never added, in the column at 4, 4, his post at 8, 4, on his ground when told. His Sonído is only counted, as 1
+     * the whole way to his post and as 100 any other.
      */
     private static final class Stepped extends Aaroniero {
         private final GameTestHelper helper;
@@ -312,7 +315,7 @@ public final class AaronieroTests extends NamedEspadaSupport {
             EspadaGround ground = helper == null ? ROW.ground() : new EspadaGround(ROW.ground().palace(),
                     helper.absoluteVec(new Vec3(8.5, 2.0, 4.5)), ROW.ground().yaw());
             return new Row(ROW.seat(), ROW.origin(), ROW.maxReiryoku(), ROW.health(), ROW.colour(), ROW.releasedColour(),
-                    ground, ROW.look(), List.of(0.5F), 1.0F, ROW.numbers(), false);
+                    ground, ROW.look(), ROW.releases(), ROW.releasedHealth(), ROW.numbers(), ROW.granReyCero());
         }
 
         @Override
@@ -333,9 +336,11 @@ public final class AaronieroTests extends NamedEspadaSupport {
             helper.assertTrue(steps == tried, when + " he has tried " + steps + " steps, not " + tried);
         }
 
-        /** Asserts the head he shows this many ticks after this roof is laid over him. */
+        /** Asserts the head he shows this many ticks after this roof is laid over him, and over all his great body covers. */
         void shows(Block roof, int ticks, byte head, String when) {
-            roof(helper, 4, 4, roof, Blocks.AIR);
+            for (BlockPos column : BlockPos.betweenClosed(3, 0, 3, 5, 0, 5)) {
+                roof(helper, column.getX(), column.getZ(), roof, Blocks.AIR);
+            }
             for (int n = 0; n < ticks; n++) {
                 tickCount++;
                 customServerAiStep();
@@ -562,5 +567,106 @@ public final class AaronieroTests extends NamedEspadaSupport {
         helper.assertTrue(first == times && second == times && GrimmjowReleaseTests.called(third, blade) == 0,
                 "Nejibana was called " + first + " times to the soul that struck him and " + second
                         + " to the one he challenged, not " + times + ", or to a third");
+    }
+
+    // ---- Glotonería ----
+
+    /**
+     * Test N7. A long day on his capsule at a hair over half his health leaves him sealed, in his type's box. The blow that
+     * then brings him to half is his release, called once to the soul that struck him: whole again at the same health, his
+     * box 2.4 by 4.0, his eyes 3.4 up. The face on, he has the trident at once, which he never called; the day takes it, and
+     * the dark gives it back. Released winding up a wave, he looses nothing. Kills: a release at another share or to another
+     * health, the day releasing him, a great box before it or his type's after, the trident only from a wave's call or kept
+     * in the day, the wave under way kept, his Cero left at his face.
+     */
+    @GameTest(template = "field")
+    public static void glotoneriaIsCalledAtHalf(GameTestHelper helper) {
+        Block sky = ModBlocks.LAS_NOCHES_SKY.get();
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 4.5, 11.5);
+        Husk foe = MenosTests.husk(helper, 4, 7);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, foe));
+        Stepped his = new Stepped(helper), winding = new Stepped(helper);
+        float whole = his.getMaxHealth();
+        for (Stepped body : List.of(his, winding)) {
+            body.setTarget(foe);
+            body.setLastHurtByMob(foe);
+            body.setHead(Aaroniero.FACE);
+        }
+        his.setHealth(whole * 0.5F + 1.0F);
+        his.shows(sky, 100, Aaroniero.CAPSULE, "just over half his health in a long day");
+        helper.assertTrue(!his.isReleased() && Math.abs(his.floor() - whole * 0.5F) < 1.0E-3,
+                "the day released him, or his sealed floor is " + his.floor() + " of " + whole);
+        stands(helper, his, 0.6, 1.8, 1.62, "sealed");
+        his.shows(Blocks.STONE, 50, Aaroniero.FACE, "back in the dark");
+        holds(helper, his, 2, "glotoneria", "sealed, with no wave begun");
+        helper.assertTrue(strike(his, striker, 60.0F) && his.form() == NamedEspada.RELEASED && his.getMaxHealth() == whole
+                        && his.getHealth() == whole
+                        && GrimmjowReleaseTests.called(striker, "arrancar_blade.bleach.glotoneria") == 1,
+                "brought to half he is in form " + his.form() + " at " + his.getHealth() + " of " + whole
+                        + ", or his release was not called once");
+        stands(helper, his, 2.4, 4.0, 3.4, "released");
+        helper.assertTrue(his.ceroMuzzle(1.0F).equals(his.hand(HumanoidArm.LEFT, 1.0F)), "released, his Cero gathers at "
+                + his.ceroMuzzle(1.0F) + ", not in his free hand");
+        holds(helper, his, 3, "nejibana", "released with the face on");
+        his.shows(sky, 10, Aaroniero.CAPSULE, "released, as the day falls on him");
+        holds(helper, his, 2, "glotoneria", "released and bared");
+        his.shows(Blocks.STONE, 50, Aaroniero.FACE, "released, back in the dark");
+        holds(helper, his, 3, "nejibana", "released, the face back");
+
+        WrappedGoal wave = winding.goalSelector.getAvailableGoals().stream()
+                .filter(goal -> goal.getGoal() instanceof Aaroniero.NejibanaGoal).findFirst().orElseThrow();
+        wave.start();
+        helper.assertTrue(winding.windingUp(), "he winds up no wave");
+        winding.release(0);
+        for (int n = 0; n < 20; n++) {
+            wave.tick();
+        }
+        helper.assertTrue(!winding.windingUp() && foe.getHealth() == foe.getMaxHealth(),
+                "released, he winds up a wave still, or loosed it");
+        helper.succeed();
+    }
+
+    /** Asserts the box he stands in, this wide and high, and how far up his eyes are. */
+    private static void stands(GameTestHelper helper, Aaroniero his, double width, double height, double eyes, String when) {
+        AABB box = his.getBoundingBox();
+        helper.assertTrue(Math.abs(box.getXsize() - width) < 1.0E-5 && Math.abs(box.getZsize() - width) < 1.0E-5
+                        && Math.abs(box.getYsize() - height) < 1.0E-5 && Math.abs(his.getEyeHeight() - eyes) < 1.0E-5,
+                when + " he stands in " + box + ", his eyes " + his.getEyeHeight() + " up");
+    }
+
+    /**
+     * Test N8. Released in a corner, and flush to a wall, under a roof 10 over the floor, he stands clear of every block, may
+     * be lifted by the light his fall calls, and finds a way to a foe on the open floor. Kills: a height over 4, for which
+     * the game looks for no room beside him and no light has any, and his box left his type's.
+     */
+    @GameTest(template = "field")
+    public static void glotoneriaStandsFree(GameTestHelper helper) {
+        SekkisekiTests.Restore blocks = SekkisekiTests.Restore.on(helper);
+        blocks.fill(0, 2, 0, 0, 11, 13, Blocks.STONE);
+        blocks.fill(1, 2, 0, 5, 11, 0, Blocks.STONE);
+        blocks.fill(0, 12, 0, 5, 12, 13, Blocks.STONE);
+        Aaroniero corner = espada(helper, ModEntities.AARONIERO.get(), 1, 2, 1);
+        Aaroniero wall = espada(helper, ModEntities.AARONIERO.get(), 1, 2, 9);
+        Husk foe = MenosTests.husk(helper, 11, 6);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, corner, wall, foe));
+        // Sealed he is 0.6 wide: 0.3 from a block's face, he touches it.
+        corner.setPos(helper.absoluteVec(new Vec3(1.3, 2.0, 1.3)));
+        wall.setPos(helper.absoluteVec(new Vec3(1.3, 2.0, 9.5)));
+        // The game moves no body clear in its first tick.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(corner.tickCount > 1 && wall.tickCount > 1,
+                "the two have not ticked")).thenExecute(() -> {
+            for (Aaroniero his : List.of(corner, wall)) {
+                String where = his == corner ? "released in a corner" : "released by a wall";
+                his.release(0);
+                stands(helper, his, 2.4, 4.0, 3.4, where);
+                helper.assertTrue(helper.getLevel().noCollision(his, his.getBoundingBox().deflate(1.0E-5))
+                        && Negacion.mayHold(his), where + " he stands in a block at " + helper.relativeVec(his.position())
+                        + ", or no light may lift him");
+                // No AI moves him, so nothing has told him that he stands on the floor.
+                his.setOnGround(true);
+                Path way = his.getNavigation().createPath(foe, 1);
+                helper.assertTrue(way != null && way.canReach(), where + " he finds no way to his foe: " + way);
+            }
+        }).thenSucceed();
     }
 }

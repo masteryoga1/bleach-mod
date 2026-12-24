@@ -2812,8 +2812,9 @@ public final class BleachConfig {
                 .comment("Damage Grimmjow's Desgarrón deals each creature in its arc, once for all ten claws: 2 is a heart.")
                 .defineInRange("grimmjow_desgarron_damage", 14.0, 0.0, 200.0);
         AARONIERO_HEALTH = builder
-                .comment("Aaroniero's health (2 is a heart); no blow takes him below a tenth of it, where he falls."
-                        + " Difficulty does not change it, and the rest of his body is a Privaron Espada's"
+                .comment("Aaroniero's health (2 is a heart), sealed and again released: no blow takes him below half of it"
+                        + " sealed, where he releases Glotonería and is healed whole, nor below a tenth released, where he"
+                        + " falls. Difficulty does not change it, and the rest of his body is a Privaron Espada's"
                         + " (arrancar.npc.privaron), as Grimmjow's.")
                 .defineInRange("aaroniero_health", 370.0, 1.0, 1024.0);
         AARONIERO_RETURN_DAYS = builder

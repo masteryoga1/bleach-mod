@@ -1,9 +1,11 @@
 package io.github.masteryoga1.bleach.client;
 
+import com.google.common.collect.Iterables;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import java.util.List;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,6 +16,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
@@ -23,10 +26,23 @@ import net.minecraft.world.entity.EquipmentSlot;
  * small round heads in it, one over the other, and then his left hand, its glove off, is a bundle of tentacles. Built in
  * head, body and arm space as {@link GrimmjowModel}'s parts are, each box clear of the head, the hat and the jacket's
  * shell, or turned so that it shares no plane with them, so no face flickers.
+ *
+ * <p>Released he has no legs: his top stands {@link #LIFT} blocks up, sunk to the waist in a mass of purple flesh on the
+ * ground with eight tentacles about it, still here. It is hung from no part of his, so his swings do not turn it.
  */
 final class AaronieroModel extends NamedEspadaRenderer.LookModel {
     static final String MASK = "mask", HAIR = "hair", CAPSULE = "capsule", LIQUID = "liquid", COLLAR = "collar",
-            HAND = "hand";
+            HAND = "hand", MASS = "mass", TENTACLE = "tentacle_", JOINT = "joint";
+    /** How far up his top stands released, in blocks: his drawn eyes, 1.75 up on his feet, come to where his box's are. */
+    static final float LIFT = Aaroniero.GREAT_EYES - 1.75F;
+    /** How many tentacles the mass has, and how many times the size of its boxes it is drawn, to keep its texture small. */
+    static final int TENTACLES_ROUND = 8;
+    private static final float MASS_SCALE = 2.0F;
+    /**
+     * The tentacles' two poses, low over the ground and raised, by turns: how far out and up each one's foot is, then how
+     * far it leans out from straight up, then each of its two joints from the piece before, in radians.
+     */
+    private static final float[][] COILS = {{6.0F, 3.1F, 0.8F, 1.4F, 0.7F}, {4.0F, 9.0F, 0.6F, 1.1F, 0.9F}};
     /**
      * His hair's spikes, from over his brow back to his nape, then two locks down his brow: each one's foot in head space,
      * then its lean forward, then to his left, in radians.
@@ -43,7 +59,7 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
             {-0.6F, 10.8F, -1.6F, 2.8F, 0.25F}, {2.6F, 10.8F, -1.6F, 2.9F, -0.35F}, {1.0F, 11.2F, 0.0F, 3.1F, 0.05F},
             {-0.6F, 10.8F, 1.6F, 3.5F, 0.2F}, {2.6F, 10.8F, 1.6F, 3.4F, -0.3F}};
 
-    private final ModelPart mask, hair, capsule, liquid, hand;
+    private final ModelPart mask, hair, capsule, liquid, hand, mass;
 
     AaronieroModel(ModelPart root) {
         super(root);
@@ -52,6 +68,8 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
         capsule = head.getChild(CAPSULE);
         liquid = root.getChild(LIQUID);
         hand = leftArm.getChild(HAND);
+        mass = root.getChild(MASS);
+        mass.xScale = mass.yScale = mass.zScale = MASS_SCALE;
     }
 
     /**
@@ -60,7 +78,8 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
      * stands in the collar from just over his neck, 4 over where his head was, a head in each half of it, each a cube with
      * a flat on every side but its face and the back. The liquid, a part by itself since it is drawn by itself
      * ({@link #glaze}), is within the glass: 0.3 at its sides, 0.5 at its top, 0.1 at its foot. The hand's wrist is 0.2 out
-     * from the glove's, which it hides.
+     * from the glove's, which it hides. The mass stands on the ground under his lifted feet, in steps each sunk in the one
+     * below, the last about his waist.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -84,7 +103,25 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
         spikes(root.getChild("left_arm").addOrReplaceChild(HAND, CubeListBuilder.create().texOffs(36, 9)
                 .addBox(-2.0F, 7.4F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.2F)), PartPose.ZERO),
                 TENTACLES, 30, 4.0F, 3.0F);
-        return LayerDefinition.create(mesh, 64, 64);
+        PartDefinition mass = root.addOrReplaceChild(MASS, CubeListBuilder.create()
+                .texOffs(64, 0).addBox(-8.0F, -7.0F, -8.0F, 16.0F, 7.0F, 16.0F)
+                .texOffs(64, 23).addBox(-5.0F, -16.0F, -5.0F, 10.0F, 10.0F, 10.0F)
+                .texOffs(104, 23).addBox(-3.0F, -20.5F, -2.5F, 6.0F, 5.0F, 5.0F),
+                PartPose.offset(0.0F, 24.0F + LIFT * 16.0F, 0.0F));
+        for (int i = 0; i < TENTACLES_ROUND; i++) {
+            float[] coil = COILS[i % 2];
+            float way = (i + 0.5F) * Mth.TWO_PI / TENTACLES_ROUND;
+            mass.addOrReplaceChild(TENTACLE + i, CubeListBuilder.create().texOffs(104, 33)
+                            .addBox(-1.5F, -5.0F, -1.5F, 3.0F, 5.0F, 3.0F), PartPose.offsetAndRotation(
+                            -Mth.sin(way) * coil[0], -coil[1], -Mth.cos(way) * coil[0], coil[2], way, 0.0F))
+                    .addOrReplaceChild(JOINT, CubeListBuilder.create().texOffs(116, 33)
+                            .addBox(-1.0F, -4.0F, -1.0F, 2.0F, 4.0F, 2.0F),
+                            PartPose.offsetAndRotation(0.0F, -4.5F, 0.0F, coil[3], 0.0F, 0.0F))
+                    .addOrReplaceChild(JOINT, CubeListBuilder.create().texOffs(124, 33)
+                            .addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F),
+                            PartPose.offsetAndRotation(0.0F, -3.7F, 0.0F, coil[4], 0.0F, 0.0F));
+        }
+        return LayerDefinition.create(mesh, 128, 64);
     }
 
     /** Stands a tapering spike on this part for each row, of two boxes this long, its texture from (48, {@code v}). */
@@ -113,12 +150,31 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
         mask.visible = shows == Aaroniero.MASK;
         hair.visible = shows == Aaroniero.FACE;
         capsule.visible = hand.visible = shows == Aaroniero.CAPSULE;
+        mass.visible = npc.isReleased();
     }
 
-    /** The capsule stands in his head's place, so the head and its hat layer are not drawn. */
+    @Override
+    protected Iterable<ModelPart> bodyParts() {
+        return Iterables.concat(super.bodyParts(), List.of(mass));
+    }
+
+    /** The capsule stands in his head's place, so the head and its hat layer are not drawn; released, nor are his legs. */
     @Override
     protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         his.head.visible = his.hat.visible = headOf(npc) != Aaroniero.CAPSULE;
+        his.rightLeg.visible = his.leftLeg.visible = !npc.isReleased();
+        his.rightPants.visible = his.leftPants.visible = !npc.isReleased();
+    }
+
+    /** His sealed katana or the trident, in either form. */
+    @Override
+    protected boolean holds(NamedEspada npc) {
+        return true;
+    }
+
+    @Override
+    protected float lift(NamedEspada npc) {
+        return npc.isReleased() ? LIFT : 0.0F;
     }
 
     /** The capsule's liquid, once the heads in it are drawn, posed as his head is. */
@@ -130,9 +186,9 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
         }
     }
 
-    /** None with the mask on; his hair with his face bare; the capsule and the hand once the day has bared him. */
+    /** None with the mask on; his hair with his face bare; the capsule and the hand in the day; released, the mass too. */
     @Override
     protected int shown() {
-        return (hair.visible ? 1 : 0) + (capsule.visible ? 1 : 0) + (hand.visible ? 1 : 0);
+        return (hair.visible ? 1 : 0) + (capsule.visible ? 1 : 0) + (hand.visible ? 1 : 0) + (mass.visible ? 1 : 0);
     }
 }

@@ -31,10 +31,12 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.BlockGetter;
@@ -50,23 +52,34 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * is kept at his post in the dark of his hall ({@code EspadaKeeper.AARONIERO}), and an operator's summons may make
  * another.
  *
- * <p>He shows one of three heads ({@link #head}), synced, never saved and turned only in {@link #customServerAiStep},
+ * <p>He shows one of three heads ({@link #head}), synced, never saved and turned in {@link #customServerAiStep},
  * which asks every {@link #ASK_EVERY} ticks whether the day falls on him ({@link #dayFalls}). {@link #MASK}, as he is made
  * and whenever he is whole and sealed with no foe: in the day it stays on, and the day does nothing to him.
  * {@link #FACE}, a dead lieutenant's, which he can hold only in the dark: once he has had a foe for {@link #DARK_TICKS}
  * ticks with no day on him. {@link #CAPSULE}, his own two small heads in glass: once the day falls on that face, until he
  * has had as many ticks with none. Released with the mask on, he shows the face, or the capsule in the day, and never the
- * mask again. In the capsule every blow does {@code aaroniero_bare_multiplier} times its harm, sealed or released
- * ({@link #hurt}), and after {@link #BACK_AFTER} ticks of the day he steps back towards his post ({@link #stepBack}). The
- * day never burns him and never releases him.
+ * mask again: his release turns it at once ({@link #release}). In the capsule every blow does
+ * {@code aaroniero_bare_multiplier} times its harm, sealed or released ({@link #hurt}), and after {@link #BACK_AFTER}
+ * ticks of the day he steps back towards his post ({@link #stepBack}). The day never burns him and never releases him.
  *
  * <p>With that face comes the dead man's blade. Sealed and wearing it, he throws the waves of Nejibana
  * ({@link NejibanaGoal}): at the first, Glotonería becomes a trident in his hand ({@link #wield}), and any other head
  * makes it Glotonería again and ends the wave he winds up to, unloosed ({@link #setHead}).
+ *
+ * <p>At half his health he releases Glotonería: he stands raised on a mass of tentacles, one box of {@link #GREAT_WIDTH}
+ * by {@link #GREAT_HEIGHT}, and holds the trident whenever he shows that face. The waves are the sealed half's: released
+ * he throws none.
  */
 public class Aaroniero extends NamedEspada {
     /** His heads: the tall mask, the face under it, and the glass capsule the day leaves of that face. */
     public static final byte MASK = 0, FACE = 1, CAPSULE = 2;
+    /**
+     * His width, height and eyes released, in blocks at his size of 1. No higher: past 4 blocks the game finds a body that
+     * grows by a wall no room beside it, and no Negación could lift him away.
+     */
+    public static final float GREAT_WIDTH = 2.4F, GREAT_HEIGHT = 4.0F, GREAT_EYES = 3.4F;
+    private static final EntityDimensions GREAT =
+            EntityDimensions.scalable(GREAT_WIDTH, GREAT_HEIGHT).withEyeHeight(GREAT_EYES);
     /** The ticks from one asking for the day to the next: each walks up every column he stands in. */
     private static final int ASK_EVERY = 10;
     /** The ticks with no day on him before he shows the face; of day before he steps back; and between his tries at that. */
@@ -96,18 +109,19 @@ public class Aaroniero extends NamedEspada {
     /** Whether he winds up a wave, his hands raised over his head: synced as his head is. */
     private static final EntityDataAccessor<Boolean> DATA_WINDS =
             SynchedEntityData.defineId(Aaroniero.class, EntityDataSerializers.BOOLEAN);
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("aaroniero_uniform"));
+    /** The cut of his uniform, and the same released, with nothing on the legs he then has not. Declared before his row. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("aaroniero_uniform")),
+            LEGLESS = new ArmorMaterial.Layer(BleachMod.id("aaroniero_uniform"), "_released", false);
     /**
      * The ninth seat, a Gillian's origin, and 1,600 maximum reiryoku: over the Espada's line of 1,500 and under
      * Grimmjow's. His health is {@code [bosses.espada] aaroniero_health}, his bar is purple, and his ground is his hall in
      * Las Noches. His clothes and mask hide his hole and his 9, so neither is drawn on him, and Glotonería's name is in a
-     * pale purple, drawn in the Arrancar blade's model 2. He names no release, so he is one phase, whole to his fall. His
-     * numbers are a Privaron Espada's, and he never fires the Gran Rey Cero.
+     * pale purple, drawn in the Arrancar blade's model 2. His one release comes at half his health and heals him to as
+     * much, and his bar is red from then on. His numbers are a Privaron Espada's, and he never fires the Gran Rey Cero.
      */
     public static final Row ROW = new Row(9, HollowTier.GILLIAN, 1_600.0F, BleachConfig.AARONIERO_HEALTH,
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarColor.RED, EspadaGround.AARONIERO,
-            new Look(-1, null, UNIFORM, UNIFORM, "glotoneria", 0xA57BC4, 2, 9), List.of(), 1.0F,
+            new Look(-1, null, UNIFORM, LEGLESS, "glotoneria", 0xA57BC4, 2, 9), List.of(RELEASE_SHARE), 1.0F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** The ticks since he first asked and found what he finds now, the day or the dark ({@link #lit}). Server side. */
@@ -141,20 +155,62 @@ public class Aaroniero extends NamedEspada {
         goalSelector.addGoal(1, new NejibanaGoal(this));
     }
 
+    /** His great body's once released, his type's sealed. Both sides. */
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        return isReleased() ? GREAT : super.getDefaultDimensions(pose);
+    }
+
+    /** Takes his form's box, on the server moved clear of a wall he stands by, if there is room about him. */
+    @Override
+    protected void formChanged() {
+        refreshDimensions();
+    }
+
+    /**
+     * Released, he never wears the mask: masked, as in the day, he turns his head now, before the hold his AI does not step
+     * in. With the face on, the trident is in his hand from here, whether or not he has called it.
+     */
+    @Override
+    public void release(int untouchableTicks) {
+        super.release(untouchableTicks);
+        if (isReleased() && level() instanceof ServerLevel server) {
+            if (head() == MASK) {
+                turnHead(server);
+            } else {
+                setHead(head());
+            }
+        }
+    }
+
+    /** Released, his Cero gathers in his raised top's free hand, and his Bala leaves it, as Grimmjow's do his. Both sides. */
+    @Override
+    public Vec3 ceroMuzzle(float partialTick) {
+        return isReleased() ? shortOfWall(hand(getMainArm().getOpposite(), partialTick), partialTick)
+                : super.ceroMuzzle(partialTick);
+    }
+
+    @Override
+    protected InteractionHand firingHand() {
+        return isReleased() ? InteractionHand.OFF_HAND : super.firingHand();
+    }
+
     /** The head he shows now: {@link #MASK}, {@link #FACE} or {@link #CAPSULE}. Both sides. */
     public byte head() {
         return entityData.get(DATA_HEAD);
     }
 
     /**
-     * Shows this head. Any but the face takes Nejibana from him, and the wave he winds up to. Server side; public for the
-     * tests and the smoke test.
+     * Shows this head. Any but the face takes Nejibana from him, and the wave he winds up to; the face, once he is
+     * released, gives it back. Server side; public for the tests and the smoke test.
      */
     public void setHead(byte head) {
         entityData.set(DATA_HEAD, head);
         if (head != FACE) {
             endWindUp();
             wield(false);
+        } else if (isReleased()) {
+            wield(true);
         }
     }
 
@@ -231,7 +287,11 @@ public class Aaroniero extends NamedEspada {
         }
     }
 
-    /** A Sonído towards his post, by that art's rules, if no day falls there: on his own ground, with no Cero gathering. */
+    /**
+     * A Sonído towards his post, by that art's rules, if no day falls there: on his own ground, with no Cero gathering. The
+     * box he then has must fit all the way: released, he stops short of a gap too narrow, and with under
+     * {@link #SONIDO_MIN_STEP} blocks to go he stays in the day until a later try.
+     */
     private void stepBack(ServerLevel server) {
         Vec3 way = row().ground().post().subtract(position());
         if (charging == null && standsOnGround(this)
