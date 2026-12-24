@@ -632,8 +632,11 @@ public final class LasNochesTests {
         List<String> only = Stream.concat(Stream.of(LasNoches.STRUCTURE, LasNoches.HALLS),
                 HuecoMundoPlan.Palace.LAID.stream().map(LasNoches::key)).map(key -> key.location().toString())
                 .sorted().toList();
+        // After the halls in a new world, by its step: the laboratory's hole is cut in the floor they lay.
+        int halls = structures.getOrThrow(LasNoches.HALLS).step().ordinal();
         HuecoMundoPlan.Palace.LAID.forEach(palace -> helper.assertTrue(structures.get(LasNoches.key(palace))
-                instanceof PalaceStructure laid && laid.palace() == palace, palace.id() + "'s structure does not name it"));
+                instanceof PalaceStructure laid && laid.palace() == palace && laid.step().ordinal() > halls,
+                palace.id() + "'s structure does not name it, or is not laid after the halls"));
         helper.assertTrue(standing.equals(only) && sets.equals(only),
                 "the structures that may stand in Hueco Mundo are " + standing + ", placed by " + sets);
         helper.succeed();

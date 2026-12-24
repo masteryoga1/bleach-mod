@@ -34,7 +34,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * Las Noches at Hueco Mundo's centre, the structures {@code bleach:las_noches}, {@code bleach:las_noches_halls} and
  * one of each palace's id: worldgen lays its wall, dome and towers, then the halls under the dome, then the Espada's
- * palaces on their floor, from {@link HuecoMundoPlan}'s tables, in chunks made since each was added with structures on,
+ * palaces, from {@link HuecoMundoPlan}'s tables, in chunks made since each was added with structures on,
  * and a stamp each lays them a chunk at a time into chunks made before, or with structures off, the halls once the shell
  * stands about the chunk and a palace once the halls stand in it. A soul or creature any of them is laid over, or that
  * the shell shuts in where the halls do not yet stand, is set down outside the wall, as a Garganta sets one down, but a
@@ -72,11 +72,11 @@ public final class LasNoches {
     /** Where an Arrancar wakes inside, in this order: the court's floor in the centre's chunk, about the tower's foot. */
     public static final List<Vec3> WAKE_SPOTS = List.of(new Vec3(12.5, HuecoMundoPlan.LEVEL_Y, 12.5),
             new Vec3(0.5, HuecoMundoPlan.LEVEL_Y, 12.5), new Vec3(12.5, HuecoMundoPlan.LEVEL_Y, 0.5));
-    /** How many ticks a soul that joined in the shell's box waits for the chunks under it to load before it is let be. */
+    /** How many ticks a soul in {@link #JOINED} waits for the chunks under it to load before it is let be. */
     private static final int JOIN_WAIT = 600;
     /**
-     * Souls that joined in the shell's box, each with the ticks it may still wait: over a chunk not loaded nothing reads as
-     * solid, so one is judged only once every chunk under it is. Server thread only.
+     * Souls that joined in the shell's box or under it, each with the ticks it may wait: over an unloaded chunk nothing reads
+     * as solid, so one is judged only once every chunk under it is. Server thread only.
      */
     private static final Map<LivingEntity, Integer> JOINED = new HashMap<>();
 
@@ -93,7 +93,7 @@ public final class LasNoches {
         PALACE_STAMPS.forEach(stamp -> stamp.onChunkLoad(event));
     }
 
-    /** The further tries the stamps' checks asked for, and the souls that joined in the shell whose chunks have loaded. */
+    /** The further tries the stamps' checks asked for, and the souls that joined whose chunks have loaded. */
     public static void onServerTick(ServerTickEvent.Post event) {
         STAMP.onServerTick(event);
         HALLS_STAMP.onServerTick(event);
@@ -117,14 +117,15 @@ public final class LasNoches {
     }
 
     /**
-     * A soul or creature joining Hueco Mundo in the shell's box, as one saved there before the shell stood, is judged at
+     * A soul or creature joining in the shell's box or in the crust under it, as one saved there before a lay, is judged at
      * the end of a tick once the chunks under it have loaded, and freed if buried or still shut in. Elsewhere it costs a few
      * comparisons.
      */
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof LivingEntity living && event.getLevel() instanceof ServerLevel level
                 && level.dimension() == BleachWorlds.HUECO_MUNDO
-                && AABB.of(HuecoMundoPlan.SHELL_BOX).intersects(living.getBoundingBox())) {
+                && AABB.of(HuecoMundoPlan.SHELL_BOX).expandTowards(0.0, HuecoMundoPlan.CAVERN_CEILING_Y
+                - HuecoMundoPlan.LEVEL_Y, 0.0).intersects(living.getBoundingBox())) {
             JOINED.put(living, JOIN_WAIT);
         }
     }
@@ -144,12 +145,12 @@ public final class LasNoches {
      */
     private static void hallsPlaced(ServerLevel level, BoundingBox part) {
         level.getEntitiesOfClass(LivingEntity.class, AABB.of(part)).forEach(living -> free(level, living, false));
-        // H3's halls stand only in (-1, 3), so this nudge finds no halls in (-2, 2) and the palace waits.
+        // H3's halls stand only in (-1, 3), so this nudge lays the laboratory's south wall there and nothing in (-2, 2).
         PALACE_STAMPS.forEach(stamp -> stamp.recheck(level, new ChunkPos(part.minX() >> 4, part.minZ() >> 4)));
     }
 
     /**
-     * A chunk's part of a palace its stamp has just laid on the halls' floor: each soul or creature it buries is moved,
+     * A chunk's part of a palace its stamp has just laid, on the floor or under it: each soul or creature it buries is moved,
      * but a resident is discarded, as one set down outside the wall would stand there for good, still counted against the
      * residents' cap; never saved, it comes again as residents do.
      */

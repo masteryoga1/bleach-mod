@@ -157,15 +157,24 @@ public final class LasNochesHallsTests {
     /**
      * Holds chunks of the real Hueco Mundo under tickets of its own, made now, and as its test ends, passed or failed,
      * lets them go, discards what the test set down, sets the shell's, the halls' and every palace's cells of the
-     * chunks it clears back to the level ground, air over white sand, and takes their references away.
+     * chunks it clears back to the level ground, air over white sand, and those a palace lays under it to what stood
+     * there as the hold began, and takes their references away.
      */
     record Hold(ServerLevel hueco, List<ChunkPos> centres, List<Integer> radii, List<ChunkPos> cleared,
-                List<Entity> placed) implements GameTestListener {
+                List<Entity> placed, Map<BlockPos, BlockState> under) implements GameTestListener {
         static Hold hold(GameTestHelper helper, ServerLevel hueco, List<ChunkPos> centres, int radius,
                          List<ChunkPos> cleared) {
-            Hold hold = new Hold(hueco, new ArrayList<>(), new ArrayList<>(), cleared, new ArrayList<>());
+            Hold hold = new Hold(hueco, new ArrayList<>(), new ArrayList<>(), cleared, new ArrayList<>(), new HashMap<>());
             helper.testInfo.addListener(hold);
             centres.forEach(centre -> hold.widen(centre, radius));
+            // Before any stamp's check runs: the crust is no one block, so what a palace is to cut there is kept as found.
+            cleared.forEach(chunk -> BlockPos.betweenClosed(chunk.getMinBlockX(), HuecoMundoPlan.CAVERN_CEILING_Y,
+                    chunk.getMinBlockZ(), chunk.getMaxBlockX(), HuecoMundoPlan.FLOOR_Y - 1, chunk.getMaxBlockZ())
+                    .forEach(at -> {
+                        if (HuecoMundoPlan.Palace.laidAt(at.getX(), at.getY(), at.getZ()) != null) {
+                            hold.under.put(at.immutable(), hueco.getBlockState(at));
+                        }
+                    }));
             return hold;
         }
 
@@ -210,6 +219,8 @@ public final class LasNochesHallsTests {
                 hueco.getChunkSource().removeRegionTicket(TicketType.FORCED, centres.get(i), radii.get(i), centres.get(i));
             }
             TravelTests.discard(placed.toArray(new Entity[0]));
+            // All in this tick, so no sand put back finds air under it when it is next asked to fall.
+            under.forEach((cell, stood) -> hueco.setBlock(cell, stood, Block.UPDATE_CLIENTS));
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
             for (ChunkPos chunk : cleared) {
                 for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {

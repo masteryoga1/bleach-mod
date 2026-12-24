@@ -1,0 +1,8 @@
+{
+  "type": "bleach:sexta_palace",
+  "palace": "szayelaporro_laboratory",
+  "biomes": "#bleach:has_structure/szayelaporro_laboratory",
+  "spawn_overrides": {},
+  "step": "underground_ores",
+  "terrain_adaptation": "none"
+}
