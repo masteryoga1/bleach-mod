@@ -213,6 +213,8 @@ YAMMY_BROW, YAMMY_MARK, YAMMY_EYE = rgb(214, 112, 34), rgb(184, 42, 34), rgb(92,
 HARRIBEL_SKIN, HARRIBEL_EYE = rgb(176, 124, 88), rgb(52, 160, 112)
 HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
 TIBURON_WRAP = rgb(58, 104, 148)
+# The yellow light in her blade's hollow, and its edge.
+OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
 # Baraggan: his skin, its shade and the pale line of an old scar; his one olive eye, white hair, his collar's fur, his gold.
 BARAGGAN_SKIN, BARAGGAN_SHADE, BARAGGAN_SCAR = rgb(206, 160, 124), rgb(146, 104, 78), rgb(244, 218, 196)
 BARAGGAN_EYE = rgb(112, 120, 56)
@@ -2349,10 +2351,12 @@ def harribel_look():
     c.rect(0, 47, 46, 48, ARRANCAR_BLACK)
     c.rect(12, 47, 22, 52, ARRANCAR_BLACK)
     c.rect(13, 47, 21, 52, CLEAR)
+    c.rect(50, 0, 58, 20, OLA_EDGE)     # her bolt, on no box of hers
+    c.rect(52, 2, 56, 18, OLA_LIGHT)
     return c
 
 
-def tiburon():
+def tiburon(slot=CLEAR):
     """Tiburón sealed: a short, very broad blade, a slot cut down its middle, over a narrow guard and a blue grip."""
     c = Canvas(32, 32)
     for y in range(32):
@@ -2364,6 +2368,8 @@ def tiburon():
                 c.put(x, y, SILVER_SHADE if along == 16 else SILVER)
             elif 19 <= along and abs(across) <= half and not (24 <= along <= 44 and abs(across) <= 2):
                 c.put(x, y, EDGE if abs(across) >= half - 1 else SHADE if across < 0 else STEEL)
+            elif 24 <= along <= 44 and abs(across) <= 2:
+                c.put(x, y, slot)
     return c
 
 
@@ -3548,6 +3554,7 @@ TEXTURES = {
     "item/santa_teresa.png": santa_teresa,
     "item/murcielago.png": murcielago,
     "item/tiburon.png": tiburon,
+    "item/tiburon_lit.png": lambda: tiburon(OLA_LIGHT),
     "item/arrogante.png": arrogante,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.OlaAzulGoal;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -130,6 +131,8 @@ public final class HarribelTests extends NamedEspadaSupport {
     public static void sheFiresNothingSealed(GameTestHelper helper) {
         Harribel her = espadaWithGoals(helper, ModEntities.HARRIBEL.get(), 4, 2, 1);
         Ulquiorra his = espadaWithGoals(helper, ModEntities.ULQUIORRA.get(), 11, 2, 1);
+        // The one thing she looses sealed is HarribelArtsTests' own.
+        her.goalSelector.removeAllGoals(goal -> goal instanceof OlaAzulGoal);
         Husk hers = MenosTests.husk(helper, 4, 13), foe = MenosTests.husk(helper, 11, 13);
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, her, his, hers, foe));
         // More health than all his Balas take meanwhile.

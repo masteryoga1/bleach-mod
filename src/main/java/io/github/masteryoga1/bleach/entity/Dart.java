@@ -34,7 +34,7 @@ import net.neoforged.neoforge.entity.PartEntity;
  * its owner's Cero would strike ({@link CeroBeam#mayStrike}), once, passing every other, and ends there. It stops at
  * the first solid block, breaking none, comes undone at one that undoes reiryoku ({@link SpiritClip}), and a Dankū
  * weighs it as a Bala. The dart is the blow's direct cause, so a shield takes it as it takes an arrow; its damage type
- * passes the hurt cooldown, so every dart of a volley lands. The server decides all it does; a client slides it along.
+ * passes the hurt cooldown where a volley is loosed, so each lands. The server decides all it does; a client slides it along.
  * It goes when its owner does, and is never saved; a client is sent its kind, which it is drawn and named by.
  */
 public class Dart extends Projectile {
@@ -63,8 +63,11 @@ public class Dart extends Projectile {
         /** Grimmjow's forearm blade: the face of his look's blade box ({@code GrimmjowModel}'s patch at 52, 12). */
         public static final Kind GARRA = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE,
                 BleachMod.id("garra_de_la_pantera")), BleachMod.id("textures/entity/grimmjow_look.png"), 64, 53, 13, 2, 7);
+        /** Harribel's bolt, one at a time, so it keeps to the hurt cooldown: a patch of light on her look's sheet. */
+        public static final Kind OLA_AZUL = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ola_azul")),
+                BleachMod.id("textures/entity/harribel_look.png"), 64, 50, 0, 8, 20);
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL);
 
         public Kind {
             if (across < 1 || along < 1 || u < 0 || v < 0 || u + across > sheet || v + along > sheet) {
