@@ -290,8 +290,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     protected void formChanged() {
     }
 
-    /** Whether his arms are drawn raised over his head now: while he winds up an art, unless his class says otherwise. */
+    /** Whether both his arms are drawn raised over his head now. */
     public boolean raisesArms() {
+        return raisesArm(true) && raisesArm(false);
+    }
+
+    /** Whether this arm, his main or his other, is: while he winds up an art, unless his class says otherwise. */
+    public boolean raisesArm(boolean main) {
         return windingUp();
     }
 
@@ -652,6 +657,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             BossLedger.get(host).markAway(keeper.id(), now, keeper.returnDays(), credited);
         }
         say(audience(server), "fall");
+        falls(server);
         setTarget(null);
         getNavigation().stop();
         bar.setHidden(true);
@@ -659,6 +665,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             offerSeat(host, credited, now);
         }
         harm.clear();
+    }
+
+    /** What is seen and heard of his body as he falls, with his last word: nothing, unless his class says. Server side. */
+    protected void falls(ServerLevel server) {
     }
 
     /**

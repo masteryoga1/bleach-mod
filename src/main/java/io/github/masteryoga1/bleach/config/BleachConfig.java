@@ -606,6 +606,12 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue AARONIERO_NEJIBANA_SECONDS;
     public static final ModConfigSpec.IntValue AARONIERO_NEJIBANA_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue AARONIERO_NEJIBANA_DAMAGE;
+    public static final ModConfigSpec.IntValue AARONIERO_LASH_SECONDS;
+    public static final ModConfigSpec.IntValue AARONIERO_LASH_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue AARONIERO_LASH_DAMAGE;
+    public static final ModConfigSpec.IntValue AARONIERO_THRUST_SECONDS;
+    public static final ModConfigSpec.IntValue AARONIERO_THRUST_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue AARONIERO_THRUST_DAMAGE;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_HEALTH;
     public static final ModConfigSpec.IntValue SZAYELAPORRO_RETURN_DAYS;
     public static final ModConfigSpec.BooleanValue SZAYELAPORRO_SEAL;
@@ -2840,6 +2846,24 @@ public final class BleachConfig {
                 .comment("Damage a wave of Aaroniero's Nejibana deals each creature in its arc, once: 2 is a heart. What it"
                         + " hurts it flings back and up.")
                 .defineInRange("aaroniero_nejibana_damage", 8.0, 0.0, 200.0);
+        AARONIERO_LASH_SECONDS = builder
+                .comment("Seconds between lashes of Aaroniero's tentacles, once released: each at a foe within 5 blocks.")
+                .defineInRange("aaroniero_lash_seconds", 8, 1, 600);
+        AARONIERO_LASH_WIND_UP_TICKS = builder
+                .comment("Ticks Aaroniero stands rooted, his tentacles raised, before they lash; 20 is a second.")
+                .defineInRange("aaroniero_lash_wind_up_ticks", 20, 1, 100);
+        AARONIERO_LASH_DAMAGE = builder
+                .comment("Damage a lash of Aaroniero's tentacles deals each creature it reaches: 2 is a heart.")
+                .defineInRange("aaroniero_lash_damage", 8.0, 0.0, 200.0);
+        AARONIERO_THRUST_SECONDS = builder
+                .comment("Seconds between Aaroniero's thrusts of Nejibana, once released with the dead lieutenant's face on.")
+                .defineInRange("aaroniero_thrust_seconds", 15, 1, 600);
+        AARONIERO_THRUST_WIND_UP_TICKS = builder
+                .comment("Ticks Aaroniero stands rooted, Nejibana drawn back, before the thrust; 30 is 1.5 seconds.")
+                .defineInRange("aaroniero_thrust_wind_up_ticks", 30, 1, 100);
+        AARONIERO_THRUST_DAMAGE = builder
+                .comment("Damage a thrust of Aaroniero's Nejibana deals the first creature on its line: 2 is a heart.")
+                .defineInRange("aaroniero_thrust_damage", 14.0, 0.0, 200.0);
         SZAYELAPORRO_HEALTH = builder
                 .comment("Szayelaporro's health (2 is a heart); no blow takes him below a tenth of it, where he falls."
                         + " Difficulty does not change it, and the rest of his body is a Privaron Espada's"

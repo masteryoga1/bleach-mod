@@ -153,7 +153,7 @@ public final class RegistrationTests {
                 "entity.grand_fisher.death", "entity.grand_fisher_lure.sob", "entity.grand_fisher_lure.cry",
                 "entity.vasto_lorde.dash", "entity.runuganga.rise", "entity.runuganga.slump",
                 "entity.runuganga.soak", "entity.runuganga.pit", "entity.grimmjow.garra",
-                "entity.grimmjow.desgarron", "entity.aaroniero.nejibana")) {
+                "entity.grimmjow.desgarron", "entity.aaroniero.nejibana", "entity.aaroniero.lash")) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(BleachMod.id(name)), "bleach:" + name + " is not a sound event");
         }
         helper.assertTrue(helper.getLevel().getRecipeManager().byKey(BleachMod.id("denreishinki")).isPresent(),
@@ -226,6 +226,11 @@ public final class RegistrationTests {
         helper.assertTrue(wave.isPresent() && !wave.get().is(DamageTypeTags.BYPASSES_COOLDOWN)
                         && !wave.get().is(DamageTypeTags.IS_PROJECTILE),
                 "Nejibana's damage type did not load, passes the hurt cooldown, or is a projectile");
+        Optional<Holder.Reference<DamageType>> lash = helper.getLevel().registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(Aaroniero.GLOTONERIA_DAMAGE);
+        helper.assertTrue(lash.isPresent() && !lash.get().is(DamageTypeTags.BYPASSES_COOLDOWN)
+                        && !lash.get().is(DamageTypeTags.IS_PROJECTILE),
+                "Glotonería's damage type did not load, passes the hurt cooldown, or is a projectile");
         helper.succeed();
     }
 

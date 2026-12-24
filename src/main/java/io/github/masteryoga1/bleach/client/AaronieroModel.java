@@ -52,9 +52,12 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
      * comes behind the one it hangs from and each tentacle behind the last, in radians.
      */
     private static final float PACE = 0.08F, SWAY = 0.3F, CURL = 0.3F, TIP_CURL = 0.45F, LAG = 1.0F, NEXT = 2.0F;
+    /** The tentacles raised for a lash: how far each piece leans out from the one before, how fast and far it trembles. */
+    private static final float RAISED = 0.3F, TREMBLE_PACE = 1.5F, TREMBLE = 0.12F;
     /**
      * The eaten faces' two places, on the mass's lowest step and the next by turns, two to a side: how far along it, up and
-     * out from the mass's middle each one's middle is as it breaks the flesh; clear of the tentacles, however they sway.
+     * out from the mass's middle each one's middle is as it breaks the flesh; clear of the tentacles however they sway,
+     * though the low ones brush them while raised.
      */
     private static final float[][] SIDES = {{3.5F, 3.5F, 8.0F}, {-2.5F, 11.0F, 5.0F}};
     private static final int EATEN_ROUND = 8;
@@ -187,20 +190,23 @@ final class AaronieroModel extends NamedEspadaRenderer.LookModel {
         capsule.visible = hand.visible = shows == Aaroniero.CAPSULE;
         mass.visible = npc.isReleased();
         // Dead, he is held as he was at his last living tick, for a body lies dying for a second and still ages.
-        move(npc.deathTime > 0 ? npc.tickCount - npc.deathTime + 1 : ageInTicks);
+        move(npc.deathTime > 0 ? npc.tickCount - npc.deathTime + 1 : ageInTicks,
+                npc instanceof Aaroniero his && his.winds() == Aaroniero.LASH);
     }
 
     /**
      * Poses all of him that moves by itself, afresh for each body, since they share these parts. His age stands still while
      * the game is paused, and so does he.
      */
-    private void move(float age) {
+    private void move(float age, boolean raised) {
         for (int i = 0; i < TENTACLES_ROUND; i++) {
             ModelPart tentacle = mass.getChild(TENTACLE + i), joint = tentacle.getChild(JOINT), tip = joint.getChild(JOINT);
             float beat = age * PACE - i * NEXT;
+            float lean = RAISED + Mth.sin(age * TREMBLE_PACE - i * NEXT) * TREMBLE;
+            tentacle.xRot = raised ? lean : tentacle.getInitialPose().xRot;
             tentacle.yRot = tentacle.getInitialPose().yRot + Mth.sin(beat) * SWAY;
-            joint.xRot = joint.getInitialPose().xRot + Mth.sin(beat - LAG) * CURL;
-            tip.xRot = tip.getInitialPose().xRot + Mth.sin(beat - 2.0F * LAG) * TIP_CURL;
+            joint.xRot = raised ? lean : joint.getInitialPose().xRot + Mth.sin(beat - LAG) * CURL;
+            tip.xRot = raised ? lean : tip.getInitialPose().xRot + Mth.sin(beat - 2.0F * LAG) * TIP_CURL;
         }
         for (int i = 0; i < EATEN_ROUND; i++) {
             ModelPart eaten = mass.getChild(EATEN + i);
