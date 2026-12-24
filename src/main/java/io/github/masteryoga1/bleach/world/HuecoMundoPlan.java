@@ -189,6 +189,11 @@ public final class HuecoMundoPlan {
     /** Ulquiorra's post: on the crown's floor, midway from the tower to the rail, facing the door, south. */
     public static final Vec3 ULQUIORRA_POST = new Vec3(0.5, DOME_TOP_Y, -20.5);
     public static final float ULQUIORRA_YAW = 0.0F;
+    /** Yammy's ground on the halls' floor, between the north and east corridors, 21 square and bare. */
+    public static final BoundingBox YAMMY_ROOMS = new BoundingBox(17, LEVEL_Y, -30, 37, 127, -10);
+    /** Yammy's post: west of his ground's middle, where the dome is higher, facing the east corridor, south. */
+    public static final Vec3 YAMMY_POST = new Vec3(22.5, LEVEL_Y, -19.5);
+    public static final float YAMMY_YAW = 0.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -240,11 +245,13 @@ public final class HuecoMundoPlan {
         /** Ulquiorra's, on the dome about the fifth tower, its way in from the throne room. */
         public static final Palace CROWN = new Palace("ulquiorra_crown", "Ulquiorra's crown", ULQUIORRA_CROWN,
                 ULQUIORRA_DOOR, Region.ON_DOME, HuecoMundoPlan::ulquiorraCrownAt);
+        /** Yammy's, bare, on the floor between the north and east corridors. */
+        public static final Palace YAMMY = new Palace("yammy_rooms", "Yammy's floor", YAMMY_ROOMS, Region.UNDER_DOME, null);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 

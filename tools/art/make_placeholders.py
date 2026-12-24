@@ -204,6 +204,9 @@ ULQUIORRA_SKIN = rgb(226, 231, 227)
 ULQUIORRA_GREEN = rgb(30, 142, 86)
 # Murciélago's dark green wrap and bronze guard.
 MURCIELAGO_WRAP, MURCIELAGO_GUARD = rgb(42, 104, 74), rgb(132, 108, 60)
+# Yammy's tan skin, its shade on his skull's ridges, his orange brows, and the red mark under each of his brown eyes.
+YAMMY_SKIN, YAMMY_SKIN_SHADE = rgb(220, 176, 134), rgb(190, 144, 104)
+YAMMY_BROW, YAMMY_MARK, YAMMY_EYE = rgb(214, 112, 34), rgb(184, 42, 34), rgb(92, 56, 34)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2209,6 +2212,52 @@ def ulquiorra_look():
     return c
 
 
+def yammy_uniform_layer_1():
+    """Yammy's jacket: the uniform's with its black sash, hanging open down to that on the hole in his chest, and with no
+    sleeves, as both arms share one texture and the number on his left shoulder shows."""
+    c = arrancar_uniform_layer_1()
+    c.rect(21, 20, 27, 28, CLEAR)
+    c.rect(40, 16, 56, 32, CLEAR)
+    return c
+
+
+def yammy_uniform_layer_2():
+    """Yammy's hakama: the uniform's, but no higher on the body than his jacket's sash, so the hole over it shows whole."""
+    c = arrancar_uniform_layer_2()
+    c.rect(16, 26, 40, 28, CLEAR)
+    return c
+
+
+def yammy_look():
+    """The parts of Yammy's look no NPC shares, on YammyModel's boxes: his face at twice the skin's fineness, cross, orange
+    brows down to its middle, a red mark under each eye and a tight mouth; the jaw of bone, its eight teeth apart up to
+    that mouth; a tuft of his hair, ragged below, its tail and a ridge of his skull; his blade's sheath, guard and hilt."""
+    c = Canvas(64, 64)
+    for side in (0, 1):
+        def put(x0, y0, x1, y1, colour):
+            c.rect(16 - x1 if side else x0, y0, 16 - x0 if side else x1, y1, colour)
+        put(1, 4, 4, 6, YAMMY_BROW)
+        put(3, 5, 7, 7, YAMMY_BROW)
+        put(2, 7, 6, 9, WHITE)
+        put(4, 7, 6, 9, YAMMY_EYE)
+        put(2, 9, 6, 10, YAMMY_MARK)
+    c.rect(4, 11, 12, 12, HOLLOW_BLACK)
+    box(c, 0, 16, 18, 5, 8, BONE)
+    c.rect(8, 16, 26, 24, CLEAR)
+    c.rect(34, 24, 52, 29, CLEAR)
+    c.rect(0, 28, 34, 29, BONE_SHADE)
+    paint_where(c, [(0, 24, 34, 26)], CLEAR, lambda x, y: not 5 <= x <= 28 or x % 3 == 1)
+    for u, w, h, d in ((0, 3, 5, 3), (26, 1, 10, 1)):
+        box(c, u, 30, w, h, d, HOLLOW_BLACK)
+        paint_where(c, faces(u, 30, w, h, d)[2:], HOLLOW_SHADE, lambda x, y: x % 3 == 1)
+        paint_where(c, faces(u, 30, w, h, d)[2:], CLEAR, lambda x, y: y == 29 + d + h and x % 2 == 0)
+    box(c, 36, 30, 1, 1, 7, YAMMY_SKIN_SHADE)
+    box(c, 0, 42, 1, 2, 11, ARRANCAR_WHITE)
+    box(c, 24, 42, 3, 3, 1, GUARD)
+    box(c, 32, 42, 1, 1, 5, YAMMY_MARK)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -3432,6 +3481,8 @@ TEXTURES = {
     "models/armor/nnoitra_uniform_layer_2_released.png": arrancar_uniform_layer_2,
     "models/armor/ulquiorra_uniform_layer_1.png": ulquiorra_uniform_layer_1,
     "models/armor/ulquiorra_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/yammy_uniform_layer_1.png": yammy_uniform_layer_1,
+    "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3480,6 +3531,9 @@ TEXTURES = {
     "entity/tesla.png": tesla,
     "entity/ulquiorra.png": recoloured(arrancar_npc, {ARRANCAR_SKIN: ULQUIORRA_SKIN, VOID: ULQUIORRA_SKIN}, "ulquiorra"),
     "entity/ulquiorra_look.png": ulquiorra_look,
+    "entity/yammy.png": recoloured(
+        arrancar_npc, dict.fromkeys((ARRANCAR_SKIN, HOLLOW_BLACK, VOID), YAMMY_SKIN), "yammy"),
+    "entity/yammy_look.png": yammy_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

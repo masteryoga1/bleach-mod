@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
+import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BossLedger;
@@ -28,8 +29,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Espada's grounds in Las Noches, by HuecoMundoPlan's own formulas: each palace of the table, and each ground of the
- * round not yet built, a line here until its part lays it, lies in its region, clear of the court, the corridors, the
+ * The Espada's grounds in Las Noches, by HuecoMundoPlan's own formulas: each palace of the table, with a line of its own
+ * here for its box, its post and its room, lies in its region, clear of the court, the corridors, the
  * meeting hall, the wake spots, the residents' chunk and every other ground; each has an arena 20 or more across, with
  * room over its post and its farthest open column for its Espada's tallest form and 4 more; and each kept Espada's
  * ground is his palace's.
@@ -60,9 +61,8 @@ public final class PalaceTableTests {
 
     /**
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
-     * bare, and Ulquiorra's crown, laid, then the one the round's ground parts are still to lay, adding its palace to the
-     * table: Yammy's rooms. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5,
-     * Santa Teresa 3, Segunda Etapa 2.2 and Ira 10.
+     * bare, Ulquiorra's crown, laid, and Yammy's rooms, bare. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4,
+     * Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda Etapa 2.2 and Ira 10.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -78,8 +78,8 @@ public final class PalaceTableTests {
                     HuecoMundoPlan.NNOITRA_POST, 21, 0, 3.0, HuecoMundoPlan.HEIGHT),
             new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, HuecoMundoPlan.ULQUIORRA_CROWN,
                     HuecoMundoPlan.ULQUIORRA_POST, 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 2.2, HuecoMundoPlan.HEIGHT),
-            new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(17, 96, -30, 37, 127, -10),
-                    new Vec3(22.5, 96.0, -19.5), 21, 0, 10.0, HuecoMundoPlan.HEIGHT));
+            new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.YAMMY_ROOMS,
+                    HuecoMundoPlan.YAMMY_POST, 21, 0, 10.0, HuecoMundoPlan.HEIGHT));
 
     private PalaceTableTests() {
     }
@@ -285,9 +285,9 @@ public final class PalaceTableTests {
      * its post stands on its arena; over its post and over its arena's open cell farthest from the dome's axis, where the
      * lining hangs lowest, stand its Espada's tallest form and 4 more, under the shell, the halls, each palace of the table
      * and the line's own roof; the Sexta's line gives Grimmjow's own height, Aaroniero's gives Glotonería's, over his sealed
-     * one, and Szayelaporro's and Zommari's their released ones'; sealed, all are Grimmjow's. Nnoitra's is no less than
-     * that at his released size, which his type's height leaves out. The farthest cell's rule is pinned on Yammy's rooms, the
-     * tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
+     * one, and Szayelaporro's and Zommari's their released ones'; sealed, all are Grimmjow's. Nnoitra's at his released
+     * size and Yammy's at his own, over their types' heights, are no less. The farthest cell's rule is pinned on Yammy's
+     * rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
      */
     @GameTest(template = "empty")
     public static void everyGroundHasRoomForItsEspada(GameTestHelper helper) {
@@ -338,6 +338,9 @@ public final class PalaceTableTests {
                             + ", where its Espada needs " + needs);
         }
         Ground yammy = line("yammy_rooms");
+        float tall = ModEntities.YAMMY.get().getHeight() * Yammy.SIZE;
+        helper.assertTrue(yammy != null && tall > grimmjow * Nnoitra.SIZE && yammy.tallest() >= tall, "Yammy is " + tall
+                + " tall, no more than Nnoitra sealed, or his line gives less");
         int yammyPost = yammy == null ? -1 : room(yammy, BlockPos.containing(yammy.post()));
         int yammyFar = yammy == null ? -1 : room(yammy, farthest(yammy));
         helper.assertTrue(yammyPost == 37 && yammyFar == 22, "Yammy's rooms leave " + yammyPost + " open over his post and "

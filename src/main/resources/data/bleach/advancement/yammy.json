@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:orange_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.yammy.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.yammy.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "yammy": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "yammy"
+      }
+    }
+  }
+}
