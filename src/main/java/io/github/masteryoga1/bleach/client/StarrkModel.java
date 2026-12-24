@@ -26,7 +26,8 @@ import net.minecraft.world.entity.EquipmentSlot;
  * a hand on his belly and an arm up by his head, his blade put away, his eyes shut but for the left as he greets a soul.
  *
  * <p>Released, collar and jaw give way to a furred coat and an eyepiece, and in each bare hand is a pistol, once the hold of
- * his release is over: low at his sides, level as he fires one or along his row of lights, or at his hips for his pack.
+ * his release is over: low at his sides, level as he fires one or along his row of lights, or, for wolves, dim at his hip,
+ * that hand thrown up and then low and open, till it is on the grip again.
  */
 final class StarrkModel extends NamedEspadaRenderer.LookModel {
     static final String HAIR = "hair", COLLAR = "collar", JAW = "jaw", LID = "lid", EYEPIECE = "eyepiece",
@@ -87,16 +88,20 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
             root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(SKIRT, CubeListBuilder.create().mirror(left)
                     .texOffs(0, 62).addBox(left ? -2.2F : -4.8F, -0.6F, -3.5F, 7.0F, 11.0F, 7.0F,
                     EnumSet.complementOf(EnumSet.of(Direction.UP))), PartPose.ZERO);
-            CubeListBuilder gun = CubeListBuilder.create()
-                    .texOffs(28, 70).addBox(-1.5F, -4.0F, -8.4F, 3.0F, 22.0F, 3.0F)
-                    .texOffs(40, 70).addBox(-2.0F, -5.0F, -7.4F, 4.0F, 10.0F, 5.0F)
-                    .texOffs(0, 80).addBox(-1.5F, -3.5F, -3.5F, 3.0F, 4.0F, 8.0F)
-                    .texOffs(46, 36).addBox(-2.0F, 16.4F, -8.9F, 4.0F, 2.0F, 4.0F);
-            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(GUN, gun,
+            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(GUN, gun(0),
                     PartPose.offset(left ? 1.0F : -1.0F, 9.0F, 0.0F));
-            body.addOrReplaceChild(GUN + (left ? 1 : -1), gun, PartPose.offset(left ? 8.0F : -8.0F, 12.0F, 3.0F));
+            body.addOrReplaceChild(GUN + (left ? 1 : -1), gun(26), PartPose.offset(left ? 8.0F : -8.0F, 12.0F, 3.0F));
         }
-        return LayerDefinition.create(mesh, 64, 96);
+        return LayerDefinition.create(mesh, 64, 128);
+    }
+
+    /** A pistol, painted so far down the sheet: as it is in his hand, or the same and dim, 26 lower. */
+    private static CubeListBuilder gun(int down) {
+        return CubeListBuilder.create()
+                .texOffs(28, 70 + down).addBox(-1.5F, -4.0F, -8.4F, 3.0F, 22.0F, 3.0F)
+                .texOffs(40, 70 + down).addBox(-2.0F, -5.0F, -7.4F, 4.0F, 10.0F, 5.0F)
+                .texOffs(0, 80 + down).addBox(-1.5F, -3.5F, -3.5F, 3.0F, 4.0F, 8.0F)
+                .texOffs(46, 36 + down).addBox(-2.0F, 16.4F, -8.9F, 4.0F, 2.0F, 4.0F);
     }
 
     /** Lean, in all he wears: every layer takes its parts' scale from these, and no other type shares them. */
@@ -114,12 +119,13 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         his.leftArm.zRot = Mth.lerp(laid, his.leftArm.zRot, -2.4F);
         for (int side = npc.isReleased() ? -1 : 3; side <= 1; side += 2) {
             ModelPart arm = side > 0 ? his.leftArm : his.rightArm;
-            if (npc instanceof Starrk he && (he.aiming() || he.act() == Starrk.SWEEPS)) {
+            if (npc instanceof Starrk he && (he.act() == Starrk.CALLS || side > 0 && he.act() == Starrk.ONE_GUN)) {
+                arm.setRotation(-2.9F, 0.0F, 0.3F * side);
+            } else if (npc instanceof Starrk he && (he.aiming() || he.sweeping())) {
                 boolean fires = he.aiming() && side > 0 == (he.act() == Starrk.AIMS_LEFT);
                 arm.setRotation(his.head.xRot - Mth.HALF_PI + (fires ? 0.0F : 0.16F), his.head.yRot, 0.0F);
-            } else if (npc instanceof Starrk he && he.calling()) {
-                float up = he.act() == Starrk.CALLS ? 1.0F : 0.0F;
-                arm.setRotation(-2.9F * up, 0.0F, (1.7F * up - 1.4F) * side);
+            } else if (npc instanceof Starrk he && he.atHip(side > 0)) {
+                arm.setRotation(he.calling() ? -0.2F : 0.3F, 0.0F, (he.calling() ? -0.6F : -0.16F) * side);
             } else {
                 arm.setRotation(0.3F * arm.xRot - 0.2F, 0.0F, -0.16F * side);
             }
@@ -144,7 +150,7 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         body.getChild(COLLAR).visible = body.getChild(JAW).visible = !npc.isReleased();
         coat.forEach(part -> part.visible = npc.isReleased());
         guns.forEach(gun -> gun.visible = npc.isReleased() && npc instanceof Starrk his && his.act() != Starrk.JOINS
-                && his.calling() == guns.indexOf(gun) > 1);
+                && his.atHip(guns.indexOf(gun) % 2 > 0) == guns.indexOf(gun) > 1);
     }
 
     @Override

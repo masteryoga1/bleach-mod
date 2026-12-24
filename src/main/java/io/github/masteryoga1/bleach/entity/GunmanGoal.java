@@ -6,7 +6,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
  * Starrk released, on his feet, in place of the kind's blade, which would walk him to 2.5 blocks of his foe: he stands and
- * faces it, walks only to have it in sight again, and steps off from who is near. Ticked every other tick, as goals are.
+ * faces it, walks only to have it in sight again, and steps off from who is near; and as he draws, his foe there or gone, he
+ * neither walks nor steps. Ticked every other tick, as goals are.
  */
 final class GunmanGoal extends Goal {
     /** For how many of its ticks his foe is out of his sight before he walks after it: 3 seconds. */
@@ -22,7 +23,7 @@ final class GunmanGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity foe = his.getTarget();
-        return his.isReleased() && foe != null && foe.isAlive() && his.mayFight();
+        return his.isReleased() && (his.handsEmpty() || foe != null && foe.isAlive() && his.mayFight());
     }
 
     @Override
@@ -33,7 +34,7 @@ final class GunmanGoal extends Goal {
             lost = his.getSensing().hasLineOfSight(foe) ? 0 : lost + 1;
             if (lost == 0) {
                 his.getNavigation().stop();
-            } else if (lost > LOST && lost % 5 == 1) {
+            } else if (lost > LOST && lost % 5 == 1 && !his.handsEmpty()) {
                 his.getNavigation().moveTo(foe, 0.8);
             }
         }

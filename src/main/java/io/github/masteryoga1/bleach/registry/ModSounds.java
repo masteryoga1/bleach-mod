@@ -211,6 +211,9 @@ public final class ModSounds {
     /** The row of Starrk's Cero Metralleta clicking alight, higher as it goes; and a beat of the roll of its lines. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STARRK_LIGHT = variable("entity.starrk.light"),
             STARRK_METRALLETA = variable("entity.starrk.metralleta");
+    /** A blow on Starrk while his hands are empty; and his pistols up out of his belts, 1 second before he is ready again. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARRK_OPEN = variable("entity.starrk.open"),
+            STARRK_DRAW = variable("entity.starrk.draw");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

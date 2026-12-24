@@ -21,6 +21,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -45,18 +46,22 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Released, at half his health, his two pistols are she, and speak as she did. No soul that struck him is let be then till
  * it dies or goes, and none stays near him ({@link #stepsAway}). By turns with his Cero he sends a great many small ones over
- * his ground and back ({@link MetralletaGoal}), or calls his pack ({@link PackGoal}). Left alone, he goes back to bed.
+ * his ground and back ({@link MetralletaGoal}), or calls his pack ({@link PackGoal}), which leaves his hands empty
+ * ({@link #handsEmpty}); and late in the fight he does both at once. Left alone, he goes back to bed.
  */
 public class Starrk extends NamedEspada {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye; both pistols level, his left or
      * his right to fire; as his release holds him, his hands empty till she is his pistols; or both along his Cero
      * Metralleta, from its first light to its last line, and then lowered, still held by it. Any other reads as up. */
     public static final byte UP = 0, ASLEEP = 1, PEEKS = 2, AIMS_LEFT = 3, AIMS_RIGHT = 4, JOINS = 5, SWEEPS = 6, LOWERS = 7;
-    /** His pistols at his hips, his hands thrown up as he calls his pack, and then his arms wide while it runs. */
-    public static final byte CALLS = 8, SPREADS = 9;
+    /** His pistols at his hips, his hands thrown up as he calls his pack, then low and open while it runs, and then on his
+     * pistols and up with them; and a Cero Metralleta of his right one, his left hand thrown up for wolves meanwhile. */
+    public static final byte CALLS = 8, SPREADS = 9, DRAWS = 10, ONE_GUN = 11;
     /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open; and how long Lilynette is
      * down before a Cero of his begins, and stays so past his last asking, which is every other tick. */
     private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30, DUCK_TICKS = 10, STAY_TICKS = 4;
+    /** How long he draws, in ticks: his pistols are in his hands for the second half. */
+    private static final int DRAW_TICKS = 40;
     /** The last ticks of his release's hold, in which the motes she has turned to run to his hands. */
     private static final int RUN_TICKS = 24;
     /** In blocks: how near him a foe is too near, how far off he steps from it, and at least how far, and from how near blows
@@ -100,6 +105,11 @@ public class Starrk extends NamedEspada {
     private int fromNear;
     /** When a wolf of his pack may next crouch at each soul, in game time. */
     private final Map<LivingEntity, Long> crouches = new HashMap<>();
+    /** The wolves he sent last; and, from one hand, till when in game time they may run: a call's do while it holds. */
+    List<PackWolf> pack = List.of();
+    long packTill;
+    /** For how many ticks he has drawn, each side by its own count. */
+    private int drawing;
 
     public Starrk(EntityType<? extends Starrk> type, Level level) {
         super(type, level);
@@ -172,15 +182,21 @@ public class Starrk extends NamedEspada {
 
     /** One he may not fight, as a soul in creative, wakes him too, and is no longer among them by his next tick. One that
      * brings his release may leave him more health than it found. The third landed from near him since his Cero Metralleta
-     * began, by any he may fight, stops it while its lights or its lines run, and he steps off whoever dealt that. */
+     * began, by any he may fight, stops it while its lights or its lines run, and he steps off whoever dealt that. With his
+     * hands empty any blow is the harder by {@code starrk_empty_harm}, before the frame, his Hierro or his armour cut it. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        boolean open = handsEmpty() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         float before = getHealth();
         byte form = form();
-        boolean landed = super.hurt(source, amount);
+        double share = open ? BleachConfig.get(BleachConfig.STARRK_EMPTY_HARM) : 1.0;
+        boolean landed = super.hurt(source, (float) (amount * share));
         if (level() instanceof ServerLevel server && (getHealth() < before || form() != form)
                 && source.getEntity() instanceof LivingEntity striker) {
             struck.put(striker, server.getGameTime());
+            if (open) {
+                SpiritSenses.play(this, ModSounds.STARRK_OPEN.get(), getSoundSource(), 1.0F, 1.0F, false);
+            }
             if (asleep()) {
                 setAct(UP);
                 if (hasHer() && !isBeaten()) {
@@ -188,7 +204,7 @@ public class Starrk extends NamedEspada {
                 }
                 say(isBeaten() ? List.of() : hearers(server), "woken");
             }
-            if (act() == SWEEPS && distanceTo(striker) <= HAND && canAttack(striker) && ++fromNear == 3) {
+            if (sweeping() && distanceTo(striker) <= HAND && canAttack(striker) && ++fromNear == 3) {
                 setAct(UP); // First: he steps nowhere while he winds up an art.
                 stepsFrom(striker);
             }
@@ -380,6 +396,12 @@ public class Starrk extends NamedEspada {
         } else if (isReleased() && !level().isClientSide() && !isNoAi() && aiming() != (chargingBeam() != null)) {
             aims(!aiming()); // As a Cero begins to gather, and as it is over, fired or not.
         }
+        drawing = act() == DRAWS ? drawing + 1 : 0;
+        if (drawing == DRAW_TICKS / 2) {
+            SpiritSenses.play(this, ModSounds.STARRK_DRAW.get(), getSoundSource(), 1.0F, 1.0F, false);
+        } else if (drawing > DRAW_TICKS && !level().isClientSide()) {
+            setAct(UP);
+        }
     }
 
     /** No Bala, in any form: his arts go on to his Sonído as if its wait were not over. */
@@ -406,6 +428,11 @@ public class Starrk extends NamedEspada {
         return BleachConfig.get(BleachConfig.STARRK_CERO_SECONDS);
     }
 
+    @Override
+    public boolean mayArt(@Nullable LivingEntity target) {
+        return !handsEmpty() && super.mayArt(target);
+    }
+
     /**
      * The frame's, but Lilynette gives it away: once it would begin he halts and she ducks, her kick first over, and it does
      * when she has been down for half a second, she staying so while it gathers. If it no longer would, as with his foe gone,
@@ -416,7 +443,7 @@ public class Starrk extends NamedEspada {
         return new CeroGoal(this) {
             @Override
             public boolean canUse() {
-                return super.canUse() && (!hasHer() || ducked());
+                return !handsEmpty() && super.canUse() && (!hasHer() || ducked());
             }
         };
     }
@@ -431,27 +458,62 @@ public class Starrk extends NamedEspada {
         }
     }
 
-    /** Levels both along his Cero Metralleta as it begins, with her note, no blow counted towards its end yet. */
-    void sweeps() {
+    /** Levels both along his Cero Metralleta as it begins, with her note, or one, his other hand up for wolves, with a howl;
+     * no blow counted towards its end yet. */
+    void sweeps(boolean one) {
         fromNear = 0;
-        setAct(SWEEPS);
-        SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 2.0F, 1.0F, false);
-        warns("volley");
-    }
-
-    /** Throws up his hands for his pack and, once a fight, says himself what comes: she is silent till he holds her again. */
-    void calls() {
-        crouches.clear();
-        setAct(CALLS);
-        SpiritSenses.play(this, SoundEvents.WOLF_HOWL, getSoundSource(), 2.0F, 1.0F, false);
-        if (level() instanceof ServerLevel server && warned.add("pack")) {
-            say(hearers(server), "pack");
+        setAct(one ? ONE_GUN : SWEEPS);
+        if (one) {
+            howls("both");
+        } else {
+            SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 2.0F, 1.0F, false);
+            warns("volley");
         }
     }
 
-    /** Whether he calls his pack or has it out: no wolf of it lasts longer. */
+    /** From its first light to its last line, of both pistols or of one. */
+    public boolean sweeping() {
+        return act() == SWEEPS || act() == ONE_GUN;
+    }
+
+    /** Throws up his hands for his pack. */
+    void calls() {
+        crouches.clear();
+        packTill = 0L;
+        setAct(CALLS);
+        howls("pack");
+    }
+
+    private void howls(String line) {
+        SpiritSenses.play(this, SoundEvents.WOLF_HOWL, getSoundSource(), 2.0F, 1.0F, false);
+        once(line);
+    }
+
+    /** Whether he calls his pack or has it out. */
     public boolean calling() {
         return act() == CALLS || act() == SPREADS;
+    }
+
+    /** What that costs him: from the call till he has drawn again he begins nothing, takes no step and is struck harder. */
+    public boolean handsEmpty() {
+        return calling() || act() == DRAWS;
+    }
+
+    /** Whether a wolf of his may run on: while he calls, or, sent from one hand, for its time, if he is not bound or held. */
+    boolean hasPack() {
+        return calling() || level().getGameTime() < packTill && !isImmobile() && !BakudoEffect.bound(this);
+    }
+
+    /** Whether his pistol of this side hangs dim at his hip. */
+    public boolean atHip(boolean left) {
+        return calling() || act() == DRAWS && drawing < DRAW_TICKS / 2 || left && act() == ONE_GUN;
+    }
+
+    /** Has him say this himself, once in a fight: she is silent from a howl till both are in his hands. */
+    void once(String line) {
+        if (level() instanceof ServerLevel server && warned.add(line)) {
+            say(hearers(server), line);
+        }
     }
 
     /** Those who struck him and whom he may fight yet. */
@@ -471,12 +533,15 @@ public class Starrk extends NamedEspada {
 
     @Override
     public boolean windingUp() {
-        return act() == SWEEPS || act() == LOWERS || calling();
+        return sweeping() || act() == LOWERS || handsEmpty();
     }
 
+    /** However his call ends he draws, and that has its own clock, which only his fall cuts short. */
     @Override
     protected void endWindUp() {
-        if (windingUp()) {
+        if (calling() && !isBeaten()) {
+            setAct(DRAWS);
+        } else if (windingUp() && (act() != DRAWS || isBeaten())) {
             setAct(UP);
         }
     }

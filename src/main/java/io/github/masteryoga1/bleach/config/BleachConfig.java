@@ -747,7 +747,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue STARRK_VOLLEY_DAMAGE;
     public static final ModConfigSpec.IntValue STARRK_VOLLEY_DEGREES;
     public static final ModConfigSpec.IntValue STARRK_PACK_SECONDS, STARRK_WOLVES;
-    public static final ModConfigSpec.DoubleValue STARRK_WOLF_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STARRK_WOLF_DAMAGE, STARRK_EMPTY_HARM, STARRK_BOTH_SHARE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3458,6 +3458,14 @@ public final class BleachConfig {
                 .defineInRange("starrk_wolves", 6, 1, 9);
         STARRK_WOLF_DAMAGE = builder.comment("Damage of a wolf's burst, before arrancar.npc damage_multiplier: 2 is a heart.")
                 .defineInRange("starrk_wolf_damage", 4.0, 0.0, 200.0);
+        STARRK_EMPTY_HARM = builder
+                .comment("How many times as hard a blow on Starrk is from the call of his pack to 2 seconds after its last"
+                        + " wolf, while his hands are empty. 1 is no harder.")
+                .defineInRange("starrk_empty_harm", 1.5, 1.0, 3.0);
+        STARRK_BOTH_SHARE = builder
+                .comment("The share of his bar released under which his Cero Metralleta goes over once and not back, half of"
+                        + " starrk_wolves coming with it. 0 is never, as it is with starrk_pack_seconds 0.")
+                .defineInRange("starrk_both_share", 0.4, 0.0, 1.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

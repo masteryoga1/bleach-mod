@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.MetralletaGoal;
 import io.github.masteryoga1.bleach.entity.PackGoal;
 import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.Starrk;
@@ -121,7 +122,7 @@ public final class PackTests extends NamedEspadaSupport {
                 "a wolf sent home is a kill");
         two.setGameMode(GameType.CREATIVE);
         after(helper, 200, his, Starrk.SPREADS, one, 2, two, 0);
-        after(helper, 1, his, Starrk.UP, one, 0, two, 0);
+        after(helper, 1, his, Starrk.DRAWS, one, 0, two, 0);
         pack.start();
         after(helper, 30, his, Starrk.SPREADS, one, 6, two, 0);
         PackWolf still = PackWolf.send(his, -1, new Vec3(0.0, 0.0, 1.0));
@@ -185,5 +186,62 @@ public final class PackTests extends NamedEspadaSupport {
                 "out on his open side for " + seen[1] + " ticks, on two sides for " + seen[2] + ", or gone home at stone"))
         .thenWaitUntil(() -> helper.assertTrue(!pack.canContinueToUse() && seen[0] == 3 && seen[3] == 3, seen[0]
                 + " bites of " + seen[3] + " crouches, or a wolf is left")).thenSucceed();
+    }
+
+    /** What a blow of this much takes from him, who does not go with it. */
+    private static float blow(Starrk his, ServerPlayer soul, float amount) {
+        float took = YammyDownTests.taken(his, soul.damageSources().playerAttack(soul), amount);
+        his.setDeltaMovement(Vec3.ZERO);
+        return took;
+    }
+
+    /**
+     * Test S16. A soul is 2 off him, and his Cero is due at another. As he calls, with six wolves out, with one, as he draws
+     * and 36 ticks on a blow of 40 takes what one of 60 did, and 42 on what it did before. Till then he fires nothing and
+     * stays where he is, and then he does both; and he said it, once. Kills: harder blows for the wolves' time alone, or for
+     * good, or twice as much so; his pistols back while a wolf runs; a Cero or a step as he draws.
+     */
+    @GameTest(template = "field", batch = "starrk_pack", timeoutTicks = 400)
+    public static void hisHandsAreEmptyWhileTheyRun(GameTestHelper helper) {
+        Starrk his = StarrkSealedTests.his(helper);
+        his.goalSelector.removeAllGoals(MetralletaGoal.class::isInstance);
+        Vec3 stands = helper.absoluteVec(new Vec3(11.5, 2.5, 8.5)); // Over the floor: so high up only his pack may begin.
+        his.setPos(stands);
+        ServerPlayer near = strong(helper, 13.5, 8.5), far = strong(helper, 7.0, 14.5);
+        float[] takes = new float[2];
+        boolean[] fired = new boolean[1];
+        Runnable open = () -> {
+            float took = blow(his, far, 40.0F);
+            helper.assertTrue(his.handsEmpty() && Math.abs(took - takes[1]) < 0.05F, "at " + his.act() + " he loses " + took);
+        };
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, far.tickCount > 61 && helper.getLevel()
+                .getGameTime() >= his.ceroReadyAt(), "no blow lands yet, or no Cero is due")).thenExecute(() -> {
+            his.release(0);
+            takes[1] = blow(his, near, 60.0F);
+            takes[0] = blow(his, far, 40.0F);
+            helper.assertTrue(takes[0] > 1.0F && takes[1] > 1.4F * takes[0], "they take " + takes[0] + " and " + takes[1]);
+            his.setTarget(far);
+            his.setNoAi(false);
+            helper.onEachTick(() -> {
+                List.of(near, far).forEach(soul -> soul.setHealth(soul.getMaxHealth()));
+                fired[0] |= his.chargingBeam() != null;
+                helper.assertTrue(!his.handsEmpty() || !fired[0] && his.position().subtract(stands).horizontalDistance()
+                        < 0.1, "his hands empty he fires, or is at " + his.position() + " from " + stands);
+            });
+        }).thenWaitUntil(() -> helper.assertTrue(his.act() == Starrk.CALLS, "he calls none")).thenExecute(open)
+        .thenWaitUntil(() -> helper.assertTrue(his.act() == Starrk.SPREADS, "none is out")).thenExecute(() -> {
+            open.run();
+            Stream.of(near, far).flatMap(soul -> wolves(helper, soul).stream()).skip(1).forEach(PackWolf::discard);
+        }).thenExecuteAfter(4, () -> {
+            open.run();
+            List<PackWolf> last = wolves(helper, near);
+            helper.assertTrue(his.act() == Starrk.SPREADS && last.size() == 1, "he does " + his.act() + " at " + last);
+            last.getFirst().discard();
+        }).thenWaitUntil(() -> helper.assertTrue(his.act() == Starrk.DRAWS, "he does not draw")).thenExecute(open)
+        .thenExecuteAfter(36, open).thenExecuteAfter(6, () -> {
+            float took = blow(his, far, 40.0F);
+            helper.assertTrue(!his.handsEmpty() && Math.abs(took - takes[0]) < 0.05F, "then too he loses " + took);
+        }).thenWaitUntil(() -> helper.assertTrue(fired[0] && his.position().distanceTo(stands) > 4.0
+                && said(TestPlayers.chat(far), his.line("empty")) == 1, "no Cero, no step or not 1 line")).thenSucceed();
     }
 }

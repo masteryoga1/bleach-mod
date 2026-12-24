@@ -1158,6 +1158,25 @@
       }
     ]
   },
+  "entity.starrk.open": {
+    "subtitle": "subtitles.bleach.entity.starrk.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.starrk.draw": {
+    "subtitle": "subtitles.bleach.entity.starrk.draw",
+    "sounds": [
+      {
+        "name": "minecraft:item.crossbow.loading_end",
+        "type": "event"
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

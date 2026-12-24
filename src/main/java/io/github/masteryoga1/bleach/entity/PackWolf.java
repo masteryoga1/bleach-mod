@@ -32,8 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * It runs to a place of its own in a ring round its soul and from there at that soul, so the pack comes from every side; it
  * crouches near it, springs at where it then stood and bursts there, hit or miss. It finds no path: stone in its way, or the
  * edge of his ground, it feels its way along ({@link #runs}). A blow or a shot sends it home; so do 6 seconds along stone,
- * its soul no more one he fights, or his call's end. Its tick and its steps are its own: no water, wind, flame or portal
- * takes it.
+ * its soul no more one he fights, or the end of his call; those sent from one hand have 10 seconds, cut short as he is bound
+ * or held ({@link Starrk#hasPack}). Its tick and its steps are its own: no water, wind, flame or portal takes it.
  */
 public final class PackWolf extends Entity {
     /** What it does. One sent at nobody, the smoke's, stands still as long as he is there. */
@@ -104,7 +104,7 @@ public final class PackWolf extends Entity {
         if (!(level() instanceof ServerLevel server)) {
             glides();
         } else if (!(server.getEntity(entityData.get(DATA_HIS)) instanceof Starrk his) || state() != STANDS
-                && !(his.calling() && server.getEntity(soul()) instanceof LivingEntity soul && his.canAttack(soul)
+                && !(his.hasPack() && server.getEntity(soul()) instanceof LivingEntity soul && his.canAttack(soul)
                 && (state() != RUNS || his.mayLand(server, position()) && hunts(his, soul)))) {
             goesHome(server);
         } else if (state() == CROUCHES && ticks++ == CROUCH) {
