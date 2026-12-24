@@ -46,6 +46,7 @@ import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
+import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
@@ -385,6 +386,16 @@ public final class ModEntities {
                     .noSave()
                     .noSummon()
                     .build(BleachMod.id("espada_servant").toString()));
+
+    /** A copy of a soul Szayelaporro has made, a player's size. A command can make none, as the engine. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SoulCopy>> SOUL_COPY =
+            ENTITY_TYPES.register("soul_copy", () -> EntityType.Builder
+                    .<SoulCopy>of(SoulCopy::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(BleachMod.id("soul_copy").toString()));
 
     /** Zommari Rureaux, the Séptima Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
     public static final DeferredHolder<EntityType<?>, EntityType<Zommari>> ZOMMARI =
@@ -768,6 +779,8 @@ public final class ModEntities {
         event.put(SZAYELAPORRO.get(), ArrancarNpc.createAttributes().build());
         event.put(SEAL_ENGINE.get(), Mob.createMobAttributes().build());
         event.put(ESPADA_SERVANT.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
+        event.put(SOUL_COPY.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.ATTACK_DAMAGE).build());
         event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
         event.put(NNOITRA.get(), Nnoitra.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());

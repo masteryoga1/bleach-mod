@@ -311,8 +311,9 @@ public final class SoulEvents {
         }
     }
 
-    /** A Totem of Undying saving you in a fight is the closest call there is. */
+    /** A Totem of Undying saving you in a fight is the closest call there is; in the hand of a soul's copy it saves none. */
     private static void onTotemUsed(LivingUseTotemEvent event) {
+        event.setCanceled(event.getEntity() instanceof EspadaCreature);
         if (event.getEntity() instanceof ServerPlayer player) {
             closeCall(player, event.getSource());
         }
@@ -320,7 +321,8 @@ public final class SoulEvents {
 
     /** Surviving a close call against another creature grows reiryoku, and the Asauchi bond, at most once per cooldown. */
     private static void closeCall(ServerPlayer player, DamageSource source) {
-        if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == player) {
+        if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == player
+                || attacker instanceof EspadaCreature) {
             return;
         }
         SoulData data = SoulLogic.get(player);
