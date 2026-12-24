@@ -591,16 +591,21 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> ((Ulquiorra) body).setWinds(Ulquiorra.HAND), 0, (byte) -1, ULQUIORRA_SEALED,
             (byte) -1), new Sitter(ModEntities.ULQUIORRA, 4.0, -6.5, 0.0F, NamedEspada.RELEASED, MAN,
             body -> ((Ulquiorra) body).setWinds(Ulquiorra.HANG), 8, (byte) -1, ULQUIORRA_SEALED, (byte) -1)));
-    /** Yammy's look sealed, as theirs: his hole in his chest, his 10 on his shoulder, and Ira his blade, never drawn held. */
+    /** Yammy's look sealed, as theirs: his hole in his chest, his 10 on his shoulder, and Ira his blade, never seen held. */
     private static final Predicate<NamedEspada> YAMMY_SEALED = body -> body.tattooNumber() == 10 && body.holePlace() == 1
             && body.tattooSpot() == ArrancarRank.Spot.SHOULDER_LEFT && dressed(body, 0);
-    /** Yammy's row: him sealed, his hands empty, bent over his fist; one on his back; and air enough for him released too. */
+    /**
+     * Yammy's row: him sealed, his hands empty, bent over his fist; one on his back; and one released, far enough behind
+     * them that all 8 blocks of him are in view, his low body and his three plates of bone shown.
+     */
     private static final Window YAMMY = new Window("yammy", YAMMY_AT, new BoundingBox(-9, 0, -20, 9, 11, -1), 2.0,
-            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -4.0), List.of(new Sitter(ModEntities.YAMMY, 0.0, -4.0, 45.0F,
+            List.of(Vec3.ZERO), new Vec3(0.0, 2.0, -4.0), List.of(new Sitter(ModEntities.YAMMY, 0.0, -4.0, 45.0F,
             NamedEspada.SEALED, MAN.scale(Yammy.SIZE), body -> ((Yammy) body).setAct(Yammy.DRIVEN,
             body.position().add(-1.6, 0.0, 1.6)), 1, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(ModEntities.YAMMY,
             3.5, -5.0, 90.0F, NamedEspada.SEALED, Yammy.LYING.scale(Yammy.SIZE),
-            body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1)));
+            body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(
+            ModEntities.YAMMY, -4.5, -13.0, 0.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE), body -> { }, 4,
+            (byte) -1, YAMMY_SEALED, (byte) -1)));
     /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
     private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 8);

@@ -53,10 +53,10 @@ public final class YammyTests extends NamedEspadaSupport {
 
     /**
      * Test Y1. His kept body holds the tenth seat, under Aaroniero in reiryoku and health, on his bare floor; 0.77 by 2.3
-     * blocks before his first tick; his Cero the frame's own, red, from his mouth; his look, blade and lines his own. Past
-     * half his health he is still sealed; at a tenth he falls, crediting both souls who struck him, his seat with the
+     * blocks before his first tick; his Cero the frame's own, red, from his mouth; his look, blade and lines his own. Over
+     * half his health he is sealed; released, at a tenth, he falls, crediting both souls who struck him, his seat with the
      * Arrancar who did him most harm. All in one tick, on the server's ledger and roster, both put back as it ends. Kills:
-     * his health, days, bar or ground read from another's; a release or the Gran Rey Cero in his row; his size left out,
+     * his health, days, bar or ground read from another's; the Gran Rey Cero in his row, or no release; his size left out,
      * drawn alone or taken up only by a tick; his Cero from his eyes; and a file, a line or his advancement missing.
      */
     @GameTest(template = "field", batch = "yammy")
@@ -98,12 +98,14 @@ public final class YammyTests extends NamedEspadaSupport {
                 "he has " + blade.getHoverName().getString() + " in model " + ZanpakutoTests.model(blade));
         String jacket = "textures/models/armor/yammy_uniform_layer_1.png", hakama = jacket.replace("_1", "_2");
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false)), "he wears another's uniform");
-        for (String path : List.of(jacket, hakama, "textures/entity/yammy.png", "textures/entity/yammy_look.png")) {
+        for (String path : List.of(jacket, hakama, jacket.replace("_1", "_1_released"), hakama.replace("_2", "_2_released"),
+                "textures/entity/yammy.png", "textures/entity/yammy_look.png")) {
             BankaiFormTests.asset(helper, path);
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), "bossbar.bleach.yammy",
                 "death.attack.bleach.yammy_fist", "death.attack.bleach.yammy_fist.item", body.line("angry"),
+                body.line("taunt_released"), "bossbar.bleach.yammy.released",
                 "arrancar_blade.bleach.ira.command\": \"Buchikirero")) {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);
         }
@@ -113,12 +115,13 @@ public final class YammyTests extends NamedEspadaSupport {
         ServerPlayer felling = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR, enough));
         souls.add(most.getUUID());
-        body.setHealth(whole * 0.5F + 1.0F);
-        helper.assertTrue(strike(body, most, 60.0F) && body.getHealth() < whole * 0.5F && !body.isReleased()
-                && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3, "past half his health he is in form " + body.form()
+        body.setHealth(whole * 0.5F + 61.0F);
+        helper.assertTrue(strike(body, most, 60.0F) && body.getHealth() < whole * 0.5F + 59.0F && !body.isReleased()
+                && Math.abs(body.floor() - whole * 0.5F) < 1.0E-3, "over half his health he is in form " + body.form()
                 + " at " + body.getHealth() + ", his floor " + body.floor());
         KidoTests.withConfig(BleachConfig.YAMMY_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
+                        && Math.abs(body.getHealth() - whole * 0.15F) < 1.0E-3
                         && DangaiTests.earned(most, Milestones.YAMMY) && DangaiTests.earned(felling, Milestones.YAMMY)
                         && BossLedger.get(server).waitLeft(ID, BossLedger.now(server)) == 5L * BossLedger.TICKS_PER_DAY,
                 "felled he is not beaten, a soul has not his advancement, or he is not away his key's 5 days"));

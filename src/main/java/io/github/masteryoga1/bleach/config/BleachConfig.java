@@ -685,6 +685,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue YAMMY_DOWN_TICKS;
     public static final ModConfigSpec.DoubleValue YAMMY_DOWN_MULTIPLIER;
     public static final ModConfigSpec.IntValue YAMMY_ANGRY_SECONDS;
+    public static final ModConfigSpec.DoubleValue YAMMY_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.DoubleValue HARRIBEL_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
@@ -3159,8 +3160,9 @@ public final class BleachConfig {
                 .comment("How far that ring reaches from its middle, in blocks.")
                 .defineInRange("ulquiorra_dive_radius", 2.5, 0.5, 8.0);
         YAMMY_HEALTH = builder
-                .comment("Yammy's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
-                        + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .comment("Yammy's health sealed (2 is a heart), whatever the difficulty; no blow takes him below half of it,"
+                        + " where he releases Ira, nor below a tenth of what he has released, where he falls. The rest of his"
+                        + " body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("yammy_health", 360.0, 1.0, 1024.0);
         YAMMY_RETURN_DAYS = builder
                 .comment("Game days before Yammy is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
@@ -3189,6 +3191,10 @@ public final class BleachConfig {
         YAMMY_ANGRY_SECONDS = builder
                 .comment("Seconds Yammy is angry once up: quicker in pace and fist, and not to be put down. 0: he is not.")
                 .defineInRange("yammy_angry_seconds", 8, 0, 60);
+        YAMMY_RELEASED_HEALTH_SHARE = builder
+                .comment("Yammy's whole health released, as a share of his health sealed: his release heals him to it, and no"
+                        + " creature's health passes 1024.")
+                .defineInRange("yammy_released_health_share", 1.5, 0.05, 4.0);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health sealed (2 is a heart), whatever the difficulty; she releases at half of it, and"
                         + " no blow takes her below a tenth of her health released (harribel_released_health_share), where"

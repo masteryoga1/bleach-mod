@@ -5,10 +5,13 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -28,10 +31,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -41,19 +46,37 @@ import org.joml.Vector3f;
  * Yammy Llargo, the Diez Espada, the tallest of them sealed: tan, bald, bushy black hair at the sides of his head, the
  * lower jaw of his mask along his chin, the 10 on his left shoulder, and a white jacket open on the hole in his chest. He is
  * kept at his post on bare floor ({@code EspadaKeeper.YAMMY}), and an operator's summons may make another. He carries his
- * blade, Ira, but it is drawn sheathed at his hip, never in his hand ({@code YammyModel}). He strikes with his fist alone,
- * and never untold ({@link YammyFistGoal}), and takes no Sonído, which he is nowhere shown to use. A few blows while his
- * fist sticks put him on his back, and he gets up angry, for a time. The rest is his kind's.
+ * blade, Ira, but it is drawn sheathed at his hip ({@code YammyModel}). He strikes with his fist alone, and never untold
+ * ({@link YammyFistGoal}), and takes no Sonído, which he is nowhere shown to use. A few blows while his fist sticks put him
+ * on his back, and he gets up angry, for a time. The rest is his kind's.
+ *
+ * <p>At half his health he draws it, once, to release it ({@link #release}): the sword is in his hand while his release holds
+ * him, and as that ends it is gone and Ira's body comes ({@link #great}), 5 blocks by 8, with more health than he had
+ * sealed. All he does and all that is done to him goes on so, at that size. Felled, he is the man again.
  */
 public class Yammy extends NamedEspada {
     /** How large he is beside any Arrancar NPC: 0.77 by 2.3 blocks. His box, eyes, muzzle and drawing all follow it. */
     public static final float SIZE = 1.278F;
     /** How far his mouth is under his eyes, in blocks at a size of 1. */
     public static final double MOUTH_DROP = 0.1;
-    /** What he does, synced so a client may pose him for it: nothing, his fist going up, in the floor, or on his back. */
-    public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3;
+    /**
+     * What he does, synced so a client may pose him for it: nothing, his fist going up, in the floor, on his back; his sword
+     * drawn, while his release holds him, or felled, a man in both though he is released.
+     */
+    public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3, DRAWN = 4, FELLED = 5;
     /** His box on his back, 1.6 by 0.9 blocks once his size is on it, as on every box of his. Public for the smoke test. */
     public static final EntityDimensions LYING = EntityDimensions.scalable(1.6F / SIZE, 0.9F / SIZE);
+    /** Ira's size, over a box of its own: 5 blocks by 8, his eyes at 7.2; and 5 by 5 once his legs give. */
+    public static final float IRA_SIZE = 4.444F;
+    public static final EntityDimensions IRA = EntityDimensions.scalable(1.125F, 1.8F).withEyeHeight(1.62F),
+            IRA_DOWN = EntityDimensions.scalable(1.125F, 1.125F);
+    /** Ira's reiryoku, over the fourth seat's, where he had the least of the ten. */
+    public static final float IRA_REIRYOKU = 2_500.0F;
+    /** What Ira's body adds, by modifiers never saved: his size, no shove that moves him, and a step of 2 blocks. */
+    private static final Map<Holder<Attribute>, Double> IRA_BODY = Map.of(Attributes.SCALE, (double) IRA_SIZE - SIZE,
+            Attributes.KNOCKBACK_RESISTANCE, 1.0, Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0,
+            Attributes.STEP_HEIGHT, 1.4);
+    private static final ResourceLocation IRA_BODY_ID = BleachMod.id("yammy_ira_body");
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Yammy.class, EntityDataSerializers.BYTE);
     /** Where on the floor his blow falls, from his feet, or zero with none told; the arm drawn on every client reads it. */
@@ -64,19 +87,21 @@ public class Yammy extends NamedEspada {
     private static final ResourceLocation ANGRY_PACE_ID = BleachMod.id("yammy_angry_pace");
     public static final ResourceKey<DamageType> FIST_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("yammy_fist"));
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform"));
+    /** The cut of his uniform, and what Ira's body leaves of it: nothing. Declared before his row, which reads them. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform")),
+            BARE = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform"), "_released", false);
     /**
      * The tenth seat, 1,500 maximum reiryoku, as little as a seat asks by default, and 360 health, both under Aaroniero's.
-     * An Adjuchas's origin only because a row needs one: what Hollow he was is told nowhere. He names no release, so he is
-     * one phase, with a Privaron Espada's numbers and no Gran Rey Cero, and his Cero is the frame's own red.
+     * An Adjuchas's origin only because a row needs one: what Hollow he was is told nowhere. His one release comes at half
+     * his health and gives him half as much again as he had, as the config may set it ({@link #healthShare}), the only one
+     * of theirs to give more. A Privaron Espada's numbers, no Gran Rey Cero, and his Cero is the frame's own red.
      */
     public static final Row ROW = new Row(10, HollowTier.ADJUCHAS, 1_500.0F, BleachConfig.YAMMY_HEALTH,
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarColor.PURPLE, EspadaGround.YAMMY,
-            new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, UNIFORM, "ira", 0xC1442E, 0, 10), List.of(), 1.0F,
-            BleachConfig.ARRANCAR_NPC_PRIVARON, false);
+            new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, BARE, "ira", 0xC1442E, 0, 10), List.of(RELEASE_SHARE),
+            1.5F, BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
-    /** The game time his fist, by its goal, comes free of the floor, or he gets up; or 0. Server side; never saved. */
+    /** The game time his fist, by its goal, comes free of the floor, he gets up, or Ira comes; or 0. Never saved. */
     long freeAt;
     /** The game time his anger ends. Server side; never saved. */
     private long calmAt;
@@ -110,22 +135,50 @@ public class Yammy extends NamedEspada {
         builder.define(DATA_ANGRY, false);
     }
 
-    /** His act sets his box, on both sides. The server sets it about his middle, so as he lies down he is let down after. */
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_ACT.equals(key)) {
-            double floor = getY();
-            refreshDimensions();
-            if (getY() > floor) {
-                move(MoverType.SELF, new Vec3(0.0, floor - getY(), 0.0));
-            }
+            takeBody();
         }
+    }
+
+    /**
+     * Takes the body his form and his act give him, Ira's or a man's, and its box, on both sides, whichever of the two a
+     * client is told first. The server sets a small box about his middle, so as he lies down he is let down after; one over
+     * 4 blocks it leaves where he stands, his feet on the same floor, whatever he then grows into.
+     */
+    private void takeBody() {
+        IRA_BODY.forEach((attribute, more) -> {
+            AttributeInstance his = getAttribute(attribute);
+            if (his != null && great()) {
+                his.addOrUpdateTransientModifier(
+                        new AttributeModifier(IRA_BODY_ID, more, AttributeModifier.Operation.ADD_VALUE));
+            } else if (his != null) {
+                his.removeModifier(IRA_BODY_ID);
+            }
+        });
+        double floor = getY();
+        refreshDimensions();
+        if (getY() > floor) {
+            move(MoverType.SELF, new Vec3(0.0, floor - getY(), 0.0));
+        }
+    }
+
+    /** Whether his body is Ira's now: released, but for his release's hold and his fall. Both sides. */
+    public boolean great() {
+        return isReleased() && act() != DRAWN && act() != FELLED;
     }
 
     @Override
     public EntityDimensions getDefaultDimensions(Pose pose) {
-        return act() == DOWN ? LYING : super.getDefaultDimensions(pose);
+        return great() ? act() == DOWN ? IRA_DOWN : IRA : act() == DOWN ? LYING : super.getDefaultDimensions(pose);
+    }
+
+    /** By his body, not his form: in the hold, and felled, he is dressed. */
+    @Override
+    public ArmorMaterial.Layer uniform() {
+        return great() ? BARE : UNIFORM;
     }
 
     /** His fist's goal after his Cero's, at its priority, so that one wins a tie. */
@@ -135,7 +188,10 @@ public class Yammy extends NamedEspada {
         goalSelector.addGoal(1, new YammyFistGoal(this));
     }
 
-    /** Frees his fist, gets him up and calms him as each is due: here, for none of his goals runs while he lies there. */
+    /**
+     * Frees his fist, gets him up, brings Ira's body and calms him as each is due: here, for none of his goals runs while he
+     * lies there or his release holds him.
+     */
     @Override
     public void tick() {
         super.tick();
@@ -145,10 +201,12 @@ public class Yammy extends NamedEspada {
             return;
         }
         long now = server.getGameTime();
-        if (freeAt != 0L && now >= freeAt && act() == DOWN) {
-            getUp(server);
-        } else if (freeAt != 0L && now >= freeAt) {
-            endWindUp();
+        if (freeAt != 0L && now >= freeAt) {
+            switch (act()) {
+                case DOWN -> getUp(server);
+                case DRAWN -> grow(server);
+                default -> endWindUp();
+            }
         }
         if (angry() && now >= calmAt) {
             angryUntil(0L);
@@ -207,7 +265,7 @@ public class Yammy extends NamedEspada {
 
     /** Gets him up, angry, with a shout: where he lies, or where he stood if a blow has sent him under something low. */
     private void getUp(ServerLevel server) {
-        settle();
+        settle(NOTHING);
         if (!server.noCollision(this, getBoundingBox().deflate(1.0E-5))) {
             setPos(stood);
         }
@@ -233,24 +291,68 @@ public class Yammy extends NamedEspada {
         restyleBar();
     }
 
-    /** Ends whatever he does, his ring, the count and his anger: so a release and his defeat find him on his feet, calm. */
-    private void settle() {
-        setAct(NOTHING, null);
+    /** Ends whatever he does for this, his ring, the count and his anger: a release and his defeat find him up and calm. */
+    private void settle(byte act) {
+        setAct(act, null);
         freeAt = 0L;
         count = 0;
         angryUntil(0L);
     }
 
+    /** Released, he is a man yet, his sword drawn ({@link #release}). */
     @Override
     protected void formChanged() {
         if (!level().isClientSide) {
-            settle();
+            settle(DRAWN);
+        }
+        takeBody();
+    }
+
+    /**
+     * The frame's, but that he has Ira's reiryoku from then on, so a harder skin, a stronger Bala and more for who fells him;
+     * and Ira's body only as its hold ends, or at once with none.
+     */
+    @Override
+    public void release(int untouchableTicks) {
+        byte before = form();
+        super.release(untouchableTicks);
+        if (form() == before || !(level() instanceof ServerLevel server)) {
+            return;
+        }
+        soul().setMaxReiryoku(IRA_REIRYOKU);
+        freeAt = server.getGameTime() + untouchableTicks;
+        if (untouchableTicks <= 0) {
+            grow(server);
         }
     }
 
+    /** His sword goes in motes and he is Ira, where he stood, with a shout deeper than any of his before. */
+    private void grow(ServerLevel server) {
+        Vec3 sword = hand(getMainArm(), 1.0F);
+        SpiritSenses.particles(server, ResurreccionEvents.dust(ROW.look().bladeColour()), sword.x, sword.y, sword.z, 40,
+                0.3, 0.5, 0.3, 0.05);
+        freeAt = 0L;
+        setAct(NOTHING, null);
+        SpiritSenses.play(this, ModSounds.YAMMY_SHOUT.get(), getSoundSource(), 3.0F, 0.5F, false);
+    }
+
+    /** His released share is the config's, {@code yammy_released_health_share}, read as he releases. */
+    @Override
+    protected float healthShare(byte form) {
+        return form == SEALED ? super.healthShare(form)
+                : (float) BleachConfig.get(BleachConfig.YAMMY_RELEASED_HEALTH_SHARE);
+    }
+
+    /** Released, he taunts with a line of its own. */
+    @Override
+    protected void say(List<? extends Player> souls, String line) {
+        super.say(souls, isReleased() && line.equals("taunt") ? "taunt_released" : line);
+    }
+
+    /** He is the man again before a Negación comes for him, for it takes nobody over 4 blocks tall or 3 wide. */
     @Override
     protected void falls(ServerLevel server) {
-        settle();
+        settle(FELLED);
     }
 
     @Override
@@ -258,9 +360,10 @@ public class Yammy extends NamedEspada {
         return angry() ? BossEvent.BossBarColor.RED : super.barColour();
     }
 
+    /** Nor with his sword drawn, so that nothing of his begins in the tick his release's hold is over and he grows. */
     @Override
     public boolean isImmobile() {
-        return super.isImmobile() || act() == DOWN;
+        return super.isImmobile() || act() == DOWN || act() == DRAWN;
     }
 
     public float tipped(float partialTick) {

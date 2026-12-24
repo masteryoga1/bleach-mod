@@ -141,7 +141,9 @@ public final class YammyDownTests extends NamedEspadaSupport {
             struck(helper, his, blade, 3);
             struck(helper, felled, blade, 3);
             helper.assertTrue(felled.act() == Yammy.DOWN && fell(felled, blade) && felled.isBeaten(), "he was not felled");
-            is(helper, felled, Yammy.NOTHING, there, false, "felled on his back");
+            helper.assertTrue(felled.act() == Yammy.FELLED && !felled.angry() && felled.position().distanceTo(there) < 1.0E-3
+                    && Math.abs(felled.getBbWidth() - 0.767) < 1.0E-3 && Math.abs(felled.getBbHeight() - 2.3) < 1.0E-3,
+                    "felled on his back he does " + felled.act() + " in " + felled.getBoundingBox());
         }).thenExecuteAfter(79, () -> is(helper, his, Yammy.DOWN, stood, false, "79 ticks on")).thenExecuteAfter(1, () -> {
             is(helper, his, Yammy.NOTHING, stood, true, "80 ticks on");
             helper.assertTrue(said(TestPlayers.chat(striker), his.line("angry")) == 1 && !felled.angry(), "not said once");
