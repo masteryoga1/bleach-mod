@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:pink_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.szayelaporro.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.szayelaporro.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "szayelaporro": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "szayelaporro"
+      }
+    }
+  }
+}

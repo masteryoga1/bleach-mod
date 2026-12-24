@@ -271,9 +271,9 @@ public final class PalaceTableTests {
      * Test G2. Every ground's arena is 20 or more across, a ring of it starting past the fifth tower, and lies in its box;
      * its post stands on its arena; over its post and over its arena's open cell farthest from the dome's axis, where the
      * lining hangs lowest, stand its Espada's tallest form and 4 more, under the shell, the halls, each palace of the table
-     * and the line's own roof; the Sexta's line gives Grimmjow's own height, and Aaroniero's is no less than his, sealed,
-     * which is Grimmjow's too. The farthest cell's rule is pinned on Yammy's rooms, the tallest's: 37 open over his post
-     * and 22 over his farthest cell, as worked out from the tables.
+     * and the line's own roof; the Sexta's line gives Grimmjow's own height, and Aaroniero's and Szayelaporro's are no less
+     * than theirs, sealed, which are Grimmjow's too. The farthest cell's rule is pinned on Yammy's rooms, the tallest's: 37
+     * open over his post and 22 over his farthest cell, as worked out from the tables.
      */
     @GameTest(template = "empty")
     public static void everyGroundHasRoomForItsEspada(GameTestHelper helper) {
@@ -286,6 +286,10 @@ public final class PalaceTableTests {
         Ground noveno = line(HuecoMundoPlan.Palace.AARONIERO.id());
         helper.assertTrue(noveno != null && aaroniero == grimmjow && noveno.tallest() >= aaroniero,
                 "Aaroniero is " + aaroniero + " tall, and his line gives " + (noveno == null ? "nothing" : noveno.tallest()));
+        float szayelaporro = ModEntities.SZAYELAPORRO.get().getHeight();
+        Ground octava = line(HuecoMundoPlan.Palace.LABORATORY.id());
+        helper.assertTrue(octava != null && szayelaporro == grimmjow && octava.tallest() >= szayelaporro, "Szayelaporro is "
+                + szayelaporro + " tall, and his line gives " + (octava == null ? "nothing" : octava.tallest()));
         for (Ground line : LINES) {
             BoundingBox box = line.box();
             int out = line.from() + line.across();

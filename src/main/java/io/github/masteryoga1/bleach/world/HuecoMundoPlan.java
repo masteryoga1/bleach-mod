@@ -143,7 +143,7 @@ public final class HuecoMundoPlan {
      * each is lamps, whole and from the second over the floor, or the floor between them would be too dim.
      */
     public static final int SZAYELAPORRO_TANK_OFFSET = 6, SZAYELAPORRO_LAMP_SPACING = 4;
-    /** Where Szayelaporro is to stand: on the floor between the four tanks, in line with the door and facing it, east. */
+    /** Where Szayelaporro stands: on the floor between the four tanks, in line with the door and facing it, east. */
     public static final Vec3 SZAYELAPORRO_POST = new Vec3(-20.5, CAVERN_CEILING_Y + 2, 37.5);
     public static final float SZAYELAPORRO_YAW = -90.0F;
 

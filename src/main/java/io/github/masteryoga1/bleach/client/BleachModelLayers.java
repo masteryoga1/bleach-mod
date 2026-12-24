@@ -31,6 +31,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation GRIMMJOW = layer("grimmjow");
     /** Aaroniero's, his mask and his collar (see {@link AaronieroModel}). */
     public static final ModelLayerLocation AARONIERO = layer("aaroniero");
+    /** Szayelaporro's, his hair, his spectacle frame, his collar and his coat's tails (see {@link SzayelaporroModel}). */
+    public static final ModelLayerLocation SZAYELAPORRO = layer("szayelaporro");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
     public static final ModelLayerLocation VOLLSTANDIG = layer("vollstandig");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
@@ -67,6 +69,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(RUNUGANGA, RunugangaModel::createBodyLayer);
         event.registerLayerDefinition(GRIMMJOW, GrimmjowModel::createLayer);
         event.registerLayerDefinition(AARONIERO, AaronieroModel::createLayer);
+        event.registerLayerDefinition(SZAYELAPORRO, SzayelaporroModel::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);
         event.registerLayerDefinition(VEIN_SHELL,

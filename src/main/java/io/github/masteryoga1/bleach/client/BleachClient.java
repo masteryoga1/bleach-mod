@@ -222,6 +222,9 @@ public final class BleachClient {
                 ModEntities.GRIMMJOW.get(), new GrimmjowModel(context.bakeLayer(BleachModelLayers.GRIMMJOW))));
         event.registerEntityRenderer(ModEntities.AARONIERO.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.AARONIERO.get(), new AaronieroModel(context.bakeLayer(BleachModelLayers.AARONIERO))));
+        event.registerEntityRenderer(ModEntities.SZAYELAPORRO.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.SZAYELAPORRO.get(),
+                new SzayelaporroModel(context.bakeLayer(BleachModelLayers.SZAYELAPORRO))));
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,

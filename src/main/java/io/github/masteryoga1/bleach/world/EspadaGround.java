@@ -19,6 +19,12 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Aaroniero's: his hall and all on its dais, his post at its dark end, facing its door, south. */
     public static final EspadaGround AARONIERO = new EspadaGround(HuecoMundoPlan.Palace.AARONIERO,
             HuecoMundoPlan.AARONIERO_POST, HuecoMundoPlan.AARONIERO_YAW);
+    /**
+     * Szayelaporro's: his room under the halls' floor and its doorway, but not the stair down to it, his post among its
+     * tanks, facing the door, east.
+     */
+    public static final EspadaGround SZAYELAPORRO = new EspadaGround(HuecoMundoPlan.Palace.LABORATORY,
+            HuecoMundoPlan.SZAYELAPORRO_POST, HuecoMundoPlan.SZAYELAPORRO_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

@@ -123,11 +123,7 @@ public final class AaronieroTests extends NamedEspadaSupport {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
 
-        // Seven souls of no player over the striker, in the seats over his that no named Espada holds.
-        for (int n = 0; n < 7; n++) {
-            souls.add(UUID.randomUUID());
-            ArrancarRoster.get(server).note(souls.get(n), "above" + n, 0, 1.0E6F, now);
-        }
+        seatAbove(server, Aaroniero.ROW, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);
         most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,
                 ArrancarRank.espadaMinMaxReiryoku() + 100.0F));
