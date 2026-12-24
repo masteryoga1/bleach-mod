@@ -27,10 +27,10 @@ public final class TeslaGuardGoal extends Goal {
         setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
 
-    /** Whether his master's blade is away and his own arms are free. */
+    /** Whether his master's blade is away and he a man, his arms free. */
     private boolean may() {
         Nnoitra his = tesla.master();
-        return his != null && his.away() && !BakudoEffect.bound(tesla);
+        return his != null && his.away() && !tesla.released() && !BakudoEffect.bound(tesla);
     }
 
     /**

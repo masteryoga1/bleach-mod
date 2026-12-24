@@ -663,6 +663,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue NNOITRA_SIX_ARMS_SHARE;
     public static final ModConfigSpec.DoubleValue NNOITRA_TESLA_HEALTH;
     public static final ModConfigSpec.IntValue NNOITRA_GUARD_SECONDS;
+    public static final ModConfigSpec.BooleanValue NNOITRA_VERRUGA;
+    public static final ModConfigSpec.DoubleValue NNOITRA_VERRUGA_DAMAGE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HEALTH;
     public static final ModConfigSpec.IntValue ULQUIORRA_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ULQUIORRA_HAND_SECONDS;
@@ -3124,6 +3126,12 @@ public final class BleachConfig {
         NNOITRA_GUARD_SECONDS = builder
                 .comment("Seconds from one time Tesla steps between a foe and Nnoitra to the soonest next. 0: he never does.")
                 .defineInRange("nnoitra_guard_seconds", 20, 0, 600);
+        NNOITRA_VERRUGA = builder
+                .comment("Whether Tesla releases Verruga, once, as a blow leaves him at half his health.")
+                .define("nnoitra_verruga", true);
+        NNOITRA_VERRUGA_DAMAGE = builder
+                .comment("Damage released Tesla's charge deals the soul he fights, once each charge: 2 is a heart.")
+                .defineInRange("nnoitra_verruga_damage", 7.0, 0.0, 200.0);
         ULQUIORRA_HEALTH = builder
                 .comment("Ulquiorra's health sealed (2 is a heart), whatever the difficulty; no blow takes him below 0.6 of"
                         + " it, where he releases Murciélago, below 0.3 of what he has then, where his Segunda Etapa comes,"

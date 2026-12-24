@@ -567,12 +567,13 @@ public final class ClientSmokeTest {
      * another behind at the west, his hand empty, his blade thrown east past the first's back, out 44 ticks, past the shot;
      * and one released at the east, clear of its way and past his release's push, at his released size, his other face, his
      * two horns and five of his six arms shown, all raised for his scythes, 2 blocks about him: clear of Tesla, in view.
+     * Another Tesla stands released before the one behind: his arms reach 29 to 47 degrees off the middle of a view of 51.
      */
     private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 11, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN.scale(Nnoitra.SIZE), ClientSmokeTest::attend, 0,
             NamedEspada.SEALED, NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, -4.0, -8.0, -90.0F, NamedEspada.SEALED,
-            MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
+            MAN.scale(Nnoitra.SIZE), ClientSmokeTest::hurl, 0, (byte) -1,
             NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, 4.5, -6.0, 0.0F, NamedEspada.RELEASED,
             MAN.scale(Nnoitra.RELEASED_SIZE), body -> {
                 ((Nnoitra) body).setWinds(Nnoitra.SCYTHES);
@@ -3755,6 +3756,14 @@ public final class ClientSmokeTest {
         tesla.guard(true);
     }
 
+    /** Throws the second one's blade east, and brings his own Tesla, no sitter either, before him, stilled and released. */
+    private static void hurl(NamedEspada body) {
+        ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0));
+        Tesla tesla = ((Nnoitra) body).bring((ServerLevel) body.level(), body.position().add(0.2, 0.0, 3.3));
+        tesla.setNoAi(true);
+        tesla.release();
+    }
+
     /** Nnoitra's blade: seen out on its chain and drawn there, and gone as he is killed. So with Tesla at his side. */
     private static void checkCrescent(Minecraft minecraft) {
         expectWithin(minecraft, NNOITRA_AT + 6, NNOITRA_AT + 39, () -> crescentOut(minecraft, true),
@@ -3763,6 +3772,8 @@ public final class ClientSmokeTest {
                 "Nnoitra was killed and left his blade");
         expectWithin(minecraft, NNOITRA_AT + 7, NNOITRA_AT + 39, () -> teslaBeside(minecraft, true),
                 "Tesla never reached the client unhidden and still, or his look was not drawn");
+        expectWithin(minecraft, NNOITRA_AT + 9, NNOITRA_AT + 39, () -> bruteBeside(minecraft),
+                "Tesla released never reached the client unhidden and at his size, or his look was not drawn");
         expectWithin(minecraft, NNOITRA_AT + 66, NNOITRA_AT + 100, () -> !teslaBeside(minecraft, false),
                 "Nnoitra was killed and left Tesla");
     }
@@ -3772,6 +3783,12 @@ public final class ClientSmokeTest {
         return nearest(minecraft, Tesla.class, SUMMONED_RANGE, his -> !seen || his.isNoAi()
                 && !ClientSouls.isHiddenFromViewer(his) && TeslaRenderer.lastDrawn == his.getId()
                 && TeslaRenderer.shieldDrawn) != null;
+    }
+
+    /** Whether a Tesla released is, at the brute's height, unhidden, stilled and drawn. */
+    private static boolean bruteBeside(Minecraft minecraft) {
+        return nearest(minecraft, Tesla.class, SUMMONED_RANGE, his -> his.released() && his.getBbHeight() > 2.9F
+                && his.isNoAi() && !ClientSouls.isHiddenFromViewer(his) && TeslaRenderer.bruteDrawn == his.getId()) != null;
     }
 
     /** Whether a thrown blade is near the soul: asked if it is seen, one unhidden and drawn. */
@@ -4283,6 +4300,7 @@ public final class ClientSmokeTest {
                 && crescentOut(minecraft, false)
                 || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 7)
                 && !teslaBeside(minecraft, true)
+                || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 9) && !bruteBeside(minecraft)
                 || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 66)
                 && teslaBeside(minecraft, false)
                 || ticksInWorld == ULQUIORRA_AT + 38 && !windowsPassed.contains(ULQUIORRA_AT + 5)

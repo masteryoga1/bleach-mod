@@ -2175,6 +2175,34 @@ def tesla():
     return c
 
 
+def verruga():
+    """Tesla released: his hump, an arm and its fist, dark hide, a rag of sleeve at the shoulder; his belly, his coat open on
+    it; a leg of his hakama, hoofed; his skull, its left eye amber, its right a smooth plate; snout, mane, crest and tusk."""
+    c = Canvas(128, 64)
+    for u, v, w, h, d in ((0, 0, 13, 10, 11), (64, 21, 5, 10, 6), (86, 21, 6, 10, 7)):
+        box(c, u, v, w, h, d, HOLLOW_BLACK)
+        paint_where(c, faces(u, v, w, h, d), HOLLOW_SHADE, lambda x, y: (y + (x % 6 == 0)) % 3 == 0)
+    paint_where(c, [(64, 21, 86, 31)], ARRANCAR_WHITE, lambda x, y: y < 29 + x % 2)
+    paint_where(c, [(93, 35, 99, 38)], BONE, lambda x, y: x % 2)
+    for u, w, h, d in ((48, 12, 11, 9), (90, 6, 14, 6)):
+        box(c, u, 0, w, h, d, ARRANCAR_WHITE)
+        paint_where(c, faces(u, 0, w, h, d)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 1)
+        paint_where(c, [faces(u, 0, w, h, d)[1], (u, h + d - 3, u + 2 * (w + d), h + d)], HOLLOW_BLACK, lambda x, y: True)
+    paint_where(c, [(57, 9, 69, 18)], HOLLOW_BLACK, lambda x, y: abs(x - 62.5) < 4 - (y % 3 == 0) - y // 13)
+    box(c, 0, 21, 8, 8, 8, BONE)
+    mottle(c, 0, 21, 32, 37, BONE_SHADE, 6)
+    c.rect(9, 30, 11, 33, BONE_SHADE)
+    c.rect(12, 30, 16, 33, VOID)
+    c.rect(13, 31, 15, 33, HOLLOW_IRIS)
+    for u, v, w, h, d in ((32, 21, 9, 9, 7), (0, 37, 3, 2, 8)):
+        box(c, u, v, w, h, d, TESLA_HAIR)
+        paint_where(c, faces(u, v, w, h, d), TESLA_HAIR_SHADE, lambda x, y: (x + y // 4) % 3 == 1)
+    for u, w, h, d, colour in ((22, 6, 3, 3, BONE_SHADE), (40, 2, 2, 6, BONE_SHADE), (56, 2, 5, 2, TOOTH)):
+        box(c, u, 37, w, h, d, colour)
+    paint_where(c, [(26, 41, 30, 42)], VOID, lambda x, y: x in (26, 29))
+    return c
+
+
 def santa_teresa():
     """Santa Teresa sealed: a long, dark pole, two great crescents back to back at its head, three large rings at its butt."""
     c = Canvas(32, 32)
@@ -3825,6 +3853,7 @@ TEXTURES = {
     "entity/nnoitra.png": recoloured(arrancar_npc, {VOID: ARRANCAR_SKIN}, "nnoitra"),  # his one eye is his look's
     "entity/nnoitra_look.png": nnoitra_look,
     "entity/tesla.png": tesla,
+    "entity/verruga.png": verruga,
     "entity/ulquiorra.png": recoloured(arrancar_npc, {ARRANCAR_SKIN: ULQUIORRA_SKIN, VOID: ULQUIORRA_SKIN}, "ulquiorra"),
     "entity/ulquiorra_look.png": ulquiorra_look,
     "entity/yammy.png": recoloured(

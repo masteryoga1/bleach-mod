@@ -41,6 +41,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation NNOITRA = layer("nnoitra");
     /** Tesla's, his hair, his band, his coat's tails and his sword (see {@link TeslaRenderer}). */
     public static final ModelLayerLocation TESLA = layer("tesla");
+    /** His once released, the brute (see {@link TeslaRenderer}). */
+    public static final ModelLayerLocation VERRUGA = layer("verruga");
     /** Ulquiorra's, his face, hair, helmet, collar, tails, hakama and his release's parts (see {@link UlquiorraModel}). */
     public static final ModelLayerLocation ULQUIORRA = layer("ulquiorra");
     /** Yammy's, his face, his jaw of teeth, his skull's ridges, his hair and his blade (see {@link YammyModel}). */
@@ -90,6 +92,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(ZOMMARI, ZommariModel::createLayer);
         event.registerLayerDefinition(NNOITRA, NnoitraModel::createLayer);
         event.registerLayerDefinition(TESLA, TeslaRenderer::createLayer);
+        event.registerLayerDefinition(VERRUGA, TeslaRenderer::createVerruga);
         event.registerLayerDefinition(ULQUIORRA, UlquiorraModel::createLayer);
         event.registerLayerDefinition(YAMMY, YammyModel::createLayer);
         event.registerLayerDefinition(HARRIBEL, HarribelModel::createLayer);

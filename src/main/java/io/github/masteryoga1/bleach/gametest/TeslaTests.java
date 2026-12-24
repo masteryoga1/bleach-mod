@@ -4,9 +4,13 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
+import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TeslaGuardGoal;
+import io.github.masteryoga1.bleach.entity.VerrugaGoal;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcEvents;
 import io.github.masteryoga1.bleach.soul.Negacion;
@@ -17,18 +21,22 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -161,8 +169,7 @@ public final class TeslaTests extends NamedEspadaSupport {
         Vec3 post = his.position(), spot = post.add(0.0, 0.0, 1.2);
         Player striker = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER, post, new ArrayList<>());
         Tesla tesla = his.bring(helper.getLevel(), post.add(-3.0, 0.0, -3.0));
-        WrappedGoal guard = tesla.goalSelector.getAvailableGoals().stream()
-                .filter(goal -> goal.getGoal() instanceof TeslaGuardGoal).findFirst().orElseThrow();
+        WrappedGoal guard = NnoitraTests.goal(tesla, TeslaGuardGoal.class);
         helper.assertFalse(guard.canUse(), "he stepped with the blade in hand");
         his.setWinds(Nnoitra.AWAY);
         KidoTests.withConfig(BleachConfig.NNOITRA_GUARD_SECONDS, 0, () -> helper.assertFalse(guard.canUse(), "he did at 0"));
@@ -196,5 +203,109 @@ public final class TeslaTests extends NamedEspadaSupport {
                     his.setWinds(Nnoitra.NOTHING);
                     helper.assertFalse(guard.canContinueToUse(), "the blade is home and he still guards");
                 }).thenSucceed();
+    }
+
+    /**
+     * Test T4. A blow that leaves him over half his health, or under it with Verruga off, leaves him a man, who would guard.
+     * One to half releases him: 0.99 blocks by 2.97, not healed, his shield down and his guard over, his call heard once
+     * whatever comes after. Felled, he is 1.8 tall again. Kills: a higher share; a heal; a second release; a brute's guard.
+     */
+    @GameTest(template = "field", batch = "tesla", timeoutTicks = 40)
+    public static void teslaReleasesOnceAtHalf(GameTestHelper helper) {
+        Nnoitra his = espada(helper, ModEntities.NNOITRA.get(), 8, 2, 8);
+        Husk foe = MenosTests.husk(helper, 8, 12);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 2.5, 2.5);
+        his.setLastHurtByMob(foe);
+        his.setWinds(Nnoitra.AWAY);
+        Tesla tesla = his.bring(helper.getLevel(), his.position().add(0.0, 0.0, 1.2));
+        WrappedGoal guard = NnoitraTests.goal(tesla, TeslaGuardGoal.class);
+        KidoTests.withConfig(BleachConfig.NNOITRA_VERRUGA, false, () -> helper.assertTrue(
+                NamedEspadaTests.beat(tesla, striker) && !tesla.released(), "with Verruga off he released"));
+        tesla.setHealth(46.0F);
+        boolean landed = lands(tesla, striker, 180.0F);
+        // Out of Nnoitra's 6 blocks before the guard is asked: the striker, near him and in the spot, would be its foe.
+        Vec3 away = helper.absoluteVec(new Vec3(2.5, 2.0, 2.5));
+        striker.setPos(away);
+        helper.assertTrue(landed && !tesla.released() && guard.canUse(),
+                "over half, at " + tesla.getHealth() + ", he released or guards nobody");
+        tesla.setHealth(40.5F);
+        tesla.guard(true);
+        landed = lands(tesla, striker, 180.0F) && lands(tesla, striker, 180.0F);
+        striker.setPos(away);
+        helper.assertTrue(landed && tesla.released() && tesla.getHealth() < 40.0F && !tesla.guarding() && !guard.canUse()
+                        && GrimmjowReleaseTests.called(striker, "arrancar_blade.bleach.verruga") == 1,
+                "under half, at " + tesla.getHealth() + ", he is a man, was healed, guards or was not heard once");
+        HollowPlayerTests.assertClose(helper, tesla.getBoundingBox().getXsize(), 0.99, "his width released");
+        HollowPlayerTests.assertClose(helper, tesla.getBoundingBox().getYsize(), 2.97, "his height released");
+        tesla.hurt(tesla.damageSources().playerAttack(striker), FELLING);
+        HollowPlayerTests.assertClose(helper, tesla.isAlive() ? 0.0 : tesla.getBoundingBox().getYsize(), 1.8, "felled, he");
+        helper.succeed();
+    }
+
+    /**
+     * Runs his charge out in one tick of the world, this before each tick of it, and sets him back: the ticks that hurt this
+     * foe, its pause cleared, then how far south he came, in quarters of a block, and his last tick.
+     */
+    private static List<Integer> charged(Tesla tesla, Husk foe, IntConsumer before) {
+        Goal charge = NnoitraTests.goal(tesla, VerrugaGoal.class).getGoal();
+        Vec3 from = tesla.position();
+        List<Integer> told = new ArrayList<>();
+        int tick = 0;
+        charge.start();
+        while (charge.canContinueToUse()) {
+            before.accept(++tick);
+            foe.invulnerableTime = 0;
+            float health = foe.getHealth();
+            charge.tick();
+            told.addAll(foe.getHealth() < health ? List.of(tick) : List.of());
+        }
+        charge.stop();
+        told.addAll(List.of((int) Math.round((tesla.getZ() - from.z) * 4.0), tick));
+        tesla.setPos(from);
+        return told;
+    }
+
+    /**
+     * Test T5. A man never charges; the brute does, and not again at once. After 20 ticks he runs 8 blocks in 11, on the
+     * 5th strikes the foe 4 blocks down his line, once, and stands 40 more. One who steps aside on the 20th he runs by, a
+     * husk on his line he never strikes. A Dankū, stone and a ledge stop him short, and he stands as long; bound arms end
+     * it. Kills: a charge untold, that follows, strikes each tick or a bystander, passes one of the three or is not paid for.
+     */
+    @GameTest(template = "field", batch = "tesla", timeoutTicks = 40)
+    public static void hisChargeIsToldAndSpent(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SekkisekiTests.Restore blocks = SekkisekiTests.Restore.on(helper);
+        Nnoitra his = espada(helper, ModEntities.NNOITRA.get(), 2, 2, 13);
+        Husk foe = MenosTests.husk(helper, 8, 6), by = MenosTests.husk(helper, 8, 8);
+        Vec3 stand = foe.position();
+        Tesla tesla = QuincyTests.still(his.bring(level, stand.add(0.0, 0.0, -4.0)));
+        his.setLastHurtByMob(foe);
+        tesla.setLastHurtByMob(foe);
+        tesla.setTarget(foe);
+        tesla.setOnGround(true);
+        WrappedGoal charge = NnoitraTests.goal(tesla, VerrugaGoal.class);
+        helper.assertFalse(charge.canUse(), "a man, he would charge");
+        tesla.release();
+        helper.assertTrue(charge.canUse(), "released, he would not charge");
+        List<List<Integer>> ways = new ArrayList<>(List.of(charged(tesla, foe, tick -> { })));
+        helper.assertFalse(charge.canUse(), "he would charge again at once");
+        ways.add(charged(tesla, foe, tick -> foe.setPos(stand.add(tick < 20 ? 0.0 : 2.0, 0.0, 0.0))));
+        foe.setPos(stand);
+        GrimmjowKitTests.face(foe, 180.0F);
+        DankuWall wall = DankuWall.raise(level, foe, KidoTests.spells(helper).getOrThrow(KidoSpell.DANKU), 1.0F,
+                level.getGameTime());
+        ways.add(charged(tesla, foe, tick -> { }));
+        wall.discard();
+        blocks.fill(7, 2, 5, 9, 3, 5, Blocks.STONE);
+        ways.add(charged(tesla, foe, tick -> { }));
+        blocks.fill(7, 2, 1, 9, 3, 4, Blocks.STONE); // Now a ledge he stands on, two blocks up.
+        tesla.setPos(tesla.position().add(0.0, 2.0, 0.0));
+        ways.add(charged(tesla, foe, tick -> { }));
+        ways.add(charged(tesla, foe, tick -> tesla.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 9))));
+        helper.assertTrue(ways.equals(List.of(List.of(25, 32, 71), List.of(32, 71), List.of(3, 62), List.of(8, 63),
+                List.of(15, 66), List.of(0, 1))) && tesla.act() == Tesla.VERRUGA && by.getHealth() == by.getMaxHealth(),
+                "he charged " + ways + ", ends at " + tesla.act() + ", or struck one on his line");
+        helper.succeed();
     }
 }
