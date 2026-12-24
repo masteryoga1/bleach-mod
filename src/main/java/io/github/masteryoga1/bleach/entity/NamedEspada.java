@@ -86,7 +86,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * his form, synced, moves on. In his last, the blow that leaves him at a tenth is his fall ({@link #fall}), crediting
  * each soul whose own blow took his health, in any phase, since he was last whole while sealed; a Hollow's or a
  * zanpakutō spirit's lands but credits no one, and no mundane creature's touches him, as none touches a spirit. Then
- * no blow lands, he fights no more, and his next tick a Negación lifts him away. Only what passes every floor (a
+ * no blow lands, he fights no more, and a Negación lifts him away ({@link #goes}). Only what passes every floor (a
  * command's kill, the void) kills him, in his release's hold too, crediting no one.
  *
  * <p>In Hueco Mundo he keeps to his ground ({@link EspadaGround}): he hunts any soul on it who sees spirits and plays
@@ -232,7 +232,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * still known, in the order they first landed: his release's heal forgets none of it.
      */
     private final Map<UUID, Float> harm = new LinkedHashMap<>();
-    /** Fallen: at his floor, fighting no more, to be lifted away. Server side; never saved, as he is not. */
+    /** Fallen: at his floor, fighting no more, soon to be gone. Server side; never saved, as he is not. */
     private boolean beaten;
     /** Whether a light has held him since his fall: once it lets him go, he is gone. */
     private boolean lifted;
@@ -448,7 +448,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     // ---- His fall ----
 
-    /** Beaten, to be lifted away: from his fall on, no blow lands on him and he steps nowhere. Server side. */
+    /** Beaten, soon to be gone: from his fall on, no blow lands on him and he steps nowhere. Server side. */
     public boolean isBeaten() {
         return beaten;
     }
@@ -590,8 +590,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * Server side, with no AI too. Beaten, a Negación holds him from his next tick, and once it lets him go, or if none
-     * could, he goes in a puff of ink, no death. Once a second, what {@link #everySecond} does, with the souls in his
+     * Server side, with no AI too. Beaten, he goes, no death, how and when {@link #goes} says, asked from his next tick
+     * on, before he does anything else in it. Once a second, what {@link #everySecond} does, with the souls in his
      * world. The body kept at his post is gone within a second anywhere but Hueco Mundo.
      */
     @Override
@@ -600,14 +600,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             discard();
             return;
         }
-        if (beaten && level() instanceof ServerLevel server && !isRemoved() && !Negacion.held(this)) {
-            if (lifted || Negacion.lift(server, this) == null) {
-                SpiritSenses.particles(server, ParticleTypes.SQUID_INK, getX(), getY() + getBbHeight() * 0.5, getZ(), INK,
-                        getBbWidth() * 0.5, getBbHeight() * 0.5, getBbWidth() * 0.5, 0.02);
-                discard();
-                return;
-            }
-            lifted = true;
+        if (beaten && level() instanceof ServerLevel server && !isRemoved() && goes(server)) {
+            discard();
+            return;
         }
         super.tick();
         if (level() instanceof ServerLevel server && !isRemoved()) {
@@ -618,6 +613,23 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
                 endWindUp();
             }
         }
+    }
+
+    /**
+     * Whether, beaten, he is gone from the world on this tick of his. By default a Negación holds him from the first, and
+     * once it lets him go, or if none could, he is, in a puff of ink.
+     */
+    protected boolean goes(ServerLevel server) {
+        if (Negacion.held(this)) {
+            return false;
+        }
+        if (!lifted && Negacion.lift(server, this) != null) {
+            lifted = true;
+            return false;
+        }
+        SpiritSenses.particles(server, ParticleTypes.SQUID_INK, getX(), getY() + getBbHeight() * 0.5, getZ(), INK,
+                getBbWidth() * 0.5, getBbHeight() * 0.5, getBbWidth() * 0.5, 0.02);
+        return true;
     }
 
     /**
@@ -693,6 +705,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             offerSeat(host, credited, now);
         }
         harm.clear();
+    }
+
+    /** The health this soul's blows have taken of him since he was last whole while sealed; none once his fall is over. */
+    protected float harmBy(ServerPlayer soul) {
+        return harm.getOrDefault(soul.getUUID(), 0.0F);
     }
 
     /** What is seen and heard of his body as he falls, with his last word: nothing, unless his class says. Server side. */

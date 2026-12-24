@@ -175,6 +175,9 @@ public final class ModSounds {
     /** Ulquiorra's spear of light gathering, a note higher each time; and let go, its foe too near. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ULQUIORRA_LANZA = variable("entity.ulquiorra.lanza"),
             ULQUIORRA_LANZA_LET_GO = variable("entity.ulquiorra.lanza_let_go");
+    /** Ulquiorra beginning to mend; and the first of him going to dust, once he is beaten. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ULQUIORRA_MEND = variable("entity.ulquiorra.mend"),
+            ULQUIORRA_DUST = variable("entity.ulquiorra.dust");
     /** Yammy's fist going up; his grunt at a blow that counts, higher for each; and his shout as he gets up angry. */
     public static final DeferredHolder<SoundEvent, SoundEvent> YAMMY_FIST = variable("entity.yammy.fist"),
             YAMMY_GRUNT = variable("entity.yammy.grunt"), YAMMY_SHOUT = variable("entity.yammy.shout");

@@ -82,9 +82,11 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     private static final float SWAY = 0.05F, LAG = 0.7F, STRIDE = 0.68F;
     /** How far his arms turn up, and out, to hold his spear; and the least of its length it is drawn at as it begins. */
     private static final float ALOFT = 2.7F, APART = 0.2F, SPARK = 0.05F;
+    /** How far his head bows as he mends; and the ticks his hand takes to go out, once he is beaten. */
+    private static final float BOWED = 0.35F, REACHING = 8.0F;
 
     private final ModelPart lance, spear, tail;
-    /** What he shows only sealed; and in Murciélago and in his Segunda Etapa, which share some. */
+    /** What he shows only sealed; and in Murciélago and in his Segunda Etapa, which share some. The last go in this order. */
     private final List<ModelPart> sealed, released, segunda;
 
     UlquiorraModel(ModelPart root) {
@@ -97,9 +99,9 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         sealed = List.of(face, head.getChild(TUFT), collar, rightLeg.getChild(LEG), leftLeg.getChild(LEG));
         released = List.of(black, head.getChild(HALF), body.getChild(FALL), rightLeg.getChild(ROBE), leftLeg.getChild(ROBE),
                 body.getChild(WING + -1), body.getChild(WING + 1), lance);
-        segunda = List.of(black, head.getChild(HORNED), body.getChild(FALL), body.getChild(WING + -1),
-                body.getChild(WING + 1), body.getChild(RUFF), rightArm.getChild(FUR), leftArm.getChild(FUR),
-                rightLeg.getChild(FUR), leftLeg.getChild(FUR), tail, spear);
+        segunda = List.of(body.getChild(WING + -1), body.getChild(WING + 1), tail, body.getChild(FALL),
+                rightLeg.getChild(FUR), leftLeg.getChild(FUR), rightArm.getChild(FUR), leftArm.getChild(FUR),
+                body.getChild(RUFF), head.getChild(HORNED), black, spear);
         // They hang from his body, drawn thin: so much wider, his collar stands clear of his head, and his tail is whole.
         collar.xScale = collar.zScale = tail.xScale = tail.zScale = 1.0F / THIN;
     }
@@ -252,6 +254,14 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         } else if (espada.winds() == Ulquiorra.LANCE) {
             his.rightArm.setRotation(-ALOFT, 0.0F, -APART);
             his.leftArm.setRotation(-ALOFT, 0.0F, APART);
+        } else if (espada.winds() == Ulquiorra.MEND) {
+            his.head.xRot = his.hat.xRot = BOWED;
+            his.rightArm.setRotation(0.0F, 0.0F, APART);
+            his.leftArm.setRotation(0.0F, 0.0F, -APART);
+        } else if (espada.winds() == Ulquiorra.END) {
+            // Along his gaze, its palm turned up as it goes: a quarter round the arm, so that his gaze's pitch is its yaw.
+            float out = Mth.clamp(espada.ended(Mth.frac(age)) / REACHING, 0.0F, 1.0F);
+            his.leftArm.setRotation(-Mth.HALF_PI * out, -his.head.xRot * out, Mth.HALF_PI * out * out);
         } else if (lift(npc) < 0.0F) {
             his.rightLeg.setRotation(-KNEE, 0.0F, 0.0F);
             his.leftLeg.setRotation(KNEE, 0.0F, 0.0F);
@@ -314,6 +324,7 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         if (last && npc instanceof Ulquiorra his) {
             trail(his, ageInTicks);
             spear.visible = winds == Ulquiorra.LANCE;
+            segunda.subList(0, his.faded()).forEach(part -> part.visible = false);
             spear.yScale = Mth.clamp(his.gathered(Mth.frac(ageInTicks))
                     / BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_WIND_UP_TICKS), SPARK, 1.0F);
         }

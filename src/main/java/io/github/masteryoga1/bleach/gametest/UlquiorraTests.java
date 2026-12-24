@@ -5,7 +5,12 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.GargantaRift;
+import io.github.masteryoga1.bleach.entity.Grimmjow;
+import io.github.masteryoga1.bleach.entity.LanzaGoal;
+import io.github.masteryoga1.bleach.entity.MendGoal;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -13,6 +18,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -22,6 +28,7 @@ import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -35,6 +42,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +51,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for what makes Ulquiorra himself, his row, look, terrace and release, and his way back, on the frame of the rest. */
+/** Tests for what makes Ulquiorra himself on the frame of the rest: his row, look, terrace, releases, mending and end. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class UlquiorraTests extends NamedEspadaSupport {
@@ -412,6 +420,164 @@ public final class UlquiorraTests extends NamedEspadaSupport {
         away.release(0);
         helper.assertTrue(his.position().equals(edge) && away.isReleased() && away.position().equals(stood),
                 "with no release to come he stepped to " + his.position() + ", or away from home to " + away.position());
+        helper.succeed();
+    }
+
+    // ---- He mends ----
+
+    private static Goal mend(Ulquiorra his) {
+        return YammyFistTests.goal(his, MendGoal.class);
+    }
+
+    /** What the 50th tick of his mending gives him, begun now, this done before it; none before gives him any. */
+    private static float mends(GameTestHelper helper, Ulquiorra his, Runnable before) {
+        Goal mend = mend(his);
+        helper.assertTrue(mend.canUse(), "in form " + his.form() + " he may not mend at " + his.getHealth());
+        float had = his.getHealth();
+        mend.start();
+        for (int tick = 1; tick < 50; tick++) {
+            mend.tick();
+            helper.assertTrue(his.winds() == Ulquiorra.MEND && his.windingUp() && his.getHealth() == had,
+                    "after " + tick + " ticks he shows " + his.winds() + ", at " + his.getHealth());
+        }
+        before.run();
+        had = his.getHealth();
+        mend.tick();
+        return his.windingUp() ? -1.0F : his.getHealth() - had;
+    }
+
+    /**
+     * Test E1. Sealed, at 1 health, he may not mend; in Murciélago not a point over half, but at half. He steps 5 back from
+     * a foe 3 off, and has 40 more on the 50th tick. Another goes on through a blow that takes nothing; at one that takes
+     * something he stops, and has no more. 41 ticks on, either may begin an art, and neither this one again. In the first's
+     * Segunda Etapa he may, and brought meanwhile to 10 short of the whole he gets 9; and his fall then credits a soul who
+     * struck him before both. Kills: a second mending in a form, or one in all; one a blow only delays; one any blow ends;
+     * a heal early, or to the whole; one sealed; no step; the harm done him forgotten.
+     */
+    @GameTest(template = "field", batch = "ulquiorra_end", timeoutTicks = 80)
+    public static void heMendsOnceInEachForm(GameTestHelper helper) {
+        SekkisekiTests.Restore.on(helper); // It takes his bodies away.
+        Husk near = MenosTests.husk(helper, 14, 14);
+        Player foe = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 900.0F,
+                helper.absoluteVec(new Vec3(3.5, 2.0, 8.5)), new ArrayList<>());
+        ServerPlayer first = striker(helper, 1.5);
+        Ulquiorra his = DiveTests.his(helper, 6, 8, foe, near), struck = DiveTests.his(helper, 12, 3, foe, near);
+        helper.assertTrue(strike(his, first, 60.0F) && his.getHealth() < his.getMaxHealth(), "the first blow took nothing");
+        his.setHealth(1.0F);
+        helper.assertTrue(his.mayArt(foe) && !mend(his).canUse(), "sealed he may mend, or begin no art");
+        his.release(0);
+        struck.release(0);
+        float half = his.getMaxHealth() / 2.0F;
+        his.setHealth(half + 1.0F);
+        helper.assertFalse(mend(his).canUse(), "he may mend a point over half");
+        his.setHealth(half);
+        float mended = mends(helper, his, () -> { });
+        helper.assertTrue(mended == 40.0F && Math.abs(his.position().distanceTo(foe.position()) - 8.0) < 0.1,
+                "he mended " + mended + ", " + his.position().distanceTo(foe.position()) + " from his foe");
+        struck.setHealth(half);
+        Goal mending = mend(struck);
+        helper.assertTrue(mending.canUse(), "the other may not mend");
+        mending.start();
+        strike(struck, foe, 0.0F);
+        helper.assertTrue(struck.winds() == Ulquiorra.MEND, "a blow that took nothing ended it");
+        strike(struck, foe, 30.0F);
+        float left = struck.getHealth();
+        for (int tick = 0; tick < 50; tick++) {
+            mending.tick();
+        }
+        helper.assertTrue(left < half && struck.getHealth() == left && struck.winds() == Ulquiorra.NOTHING
+                && !mending.canContinueToUse(), "struck to " + left + " he mends on, to " + struck.getHealth());
+        his.setNoAi(true);
+        struck.setNoAi(true);
+        helper.runAfterDelay(41, () -> {
+            for (Ulquiorra spent : List.of(his, struck)) {
+                spent.setHealth(half);
+                helper.assertTrue(spent.mayArt(foe) && !mend(spent).canUse(), "he may mend twice in it, or begin no art");
+            }
+            his.release(0);
+            his.setHealth(his.getMaxHealth() / 2.0F);
+            float last = mends(helper, his, () -> his.setHealth(his.getMaxHealth() - 10.0F));
+            helper.assertTrue(last == 9.0F, "10 short of the whole he mended " + last);
+            helper.assertTrue(fell(his, foe.damageSources().playerAttack(foe)) && DangaiTests.earned(first,
+                    Milestones.ULQUIORRA), "his mendings forgot who struck him");
+            helper.succeed();
+        });
+    }
+
+    // ---- He goes ----
+
+    /** Whether a light of a Negación or a Garganta's tear is about this test. */
+    private static boolean lit(GameTestHelper helper) {
+        return !helper.getLevel().getEntitiesOfClass(Entity.class, helper.getBounds().inflate(2.0, 24.0, 2.0),
+                body -> body instanceof NegacionLight || body instanceof GargantaRift).isEmpty();
+    }
+
+    /**
+     * Test E2. His kept body, felled 3 over the floor as he gathers his spear, shows his end and no wind-up, turned to the
+     * soul who did him the most harm, not to who felled him, whatever his spear's goal does. Through 49 ticks he shows it,
+     * takes no blow, comes straight down and has no light nor tear about him; on the 50th he is gone, discarded. His last
+     * word, his souls' experience, his days away and his seat all come as he falls, and once. A Grimmjow felled there after
+     * is in a light on his next tick. All in one of the world's ticks, as a kept body does not last out of Hueco Mundo.
+     * Kills: the lift kept, or taken from the rest; his end put away by a goal or the frame; a hand held out to the last
+     * striker; one a blow throws, or who hangs; a fall told twice, or marked only as he goes.
+     */
+    @GameTest(template = "field", batch = "ulquiorra_end")
+    public static void heGoesToDust(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        BossLedger ledger = BossLedger.get(server);
+        ledger.reset(ID);
+        List<UUID> souls = new ArrayList<>();
+        List<Entity> made = new ArrayList<>();
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            ledger.reset(ID);
+            souls.forEach(ArrancarRoster.get(server)::remove);
+            sweep(helper, made.toArray(new Entity[0]));
+        });
+        seatAbove(server, Ulquiorra.ROW, souls);
+        Ulquiorra his = keptBody(helper, made, ModEntities.ULQUIORRA.get(), ID, 3, 3);
+        ServerPlayer most = striker(helper, 3.5), last = striker(helper, 14.5);
+        most.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.ARRANCAR,
+                ArrancarRank.espadaMinMaxReiryoku() + 100.0F));
+        souls.add(most.getUUID());
+        his.release(0);
+        his.release(0);
+        helper.assertTrue(strike(his, most, 60.0F) && his.getHealth() < his.getMaxHealth(), "the first blow took nothing");
+        Vec3 stood = his.position();
+        his.setPos(stood.add(0.0, 3.0, 0.0));
+        his.setTarget(last);
+        his.setNoAi(false);
+        his.tickCount = 1; // At a new body's 0, a kept one goes at once out of Hueco Mundo.
+        Goal lanza = YammyFistTests.goal(his, LanzaGoal.class);
+        lanza.start();
+        lanza.tick();
+        helper.assertTrue(his.winds() == Ulquiorra.LANCE && fell(his, last.damageSources().playerAttack(last)),
+                "he gathers no spear, or is not felled");
+        lanza.tick();
+        Vec3 gaze = most.getEyePosition().subtract(his.getEyePosition()).normalize();
+        int paid = most.totalExperience;
+        helper.assertTrue(his.isBeaten() && his.winds() == Ulquiorra.END && !his.windingUp()
+                        && his.getViewVector(1.0F).dot(gaze) > 0.99 && paid > 0 && !ledger.mayCome(ID, BossLedger.now(server))
+                        && ArrancarRank.of(SoulLogic.get(most)).seat() == 4,
+                "felled he shows " + his.winds() + " and looks " + his.getViewVector(1.0F) + ", where " + gaze
+                        + " is, or is not marked away, his seat won and his soul paid " + paid);
+        float left = his.getHealth();
+        for (int tick = 1; tick < 50; tick++) {
+            his.tick();
+            helper.assertTrue(!his.isRemoved() && his.winds() == Ulquiorra.END && !strike(his, most, 60.0F)
+                    && his.getHealth() == left && !lit(helper), "on tick " + tick + " he is gone or lifted, or shows "
+                    + his.winds() + ", at " + his.getHealth());
+        }
+        helper.assertTrue(his.position().distanceTo(stood) < 0.01, "felled over " + stood + " he is at " + his.position());
+        his.tick();
+        helper.assertTrue(his.getRemovalReason() == Entity.RemovalReason.DISCARDED && !lit(helper)
+                        && most.totalExperience == paid && said(TestPlayers.chat(most), his.line("fall")) == 1
+                        && ledger.beatenBy(ID).equals(Set.of(most.getUUID(), last.getUUID())),
+                "on the 50th tick he is there, or lifted, or his fall is told or paid again");
+        Grimmjow other = GrimmjowFallTests.grimmjow(helper, 8, 2, 8);
+        made.add(other);
+        helper.assertTrue(fell(other, last.damageSources().playerAttack(last)), "Grimmjow is not felled");
+        other.tick();
+        helper.assertTrue(Negacion.held(other) && lit(helper), "a Grimmjow felled after him is not lifted");
         helper.succeed();
     }
 }
