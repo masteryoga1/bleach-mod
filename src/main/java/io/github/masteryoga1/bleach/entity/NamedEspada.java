@@ -216,7 +216,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      */
     public static List<Row> rows() {
         return List.of(Grimmjow.ROW, Aaroniero.ROW, Szayelaporro.ROW, Zommari.ROW, Nnoitra.ROW, Ulquiorra.ROW,
-                Yammy.ROW);
+                Yammy.ROW, Harribel.ROW);
     }
 
     /** Whether a named Espada holds this seat, so that no player is dealt it, pinned to it or seated in it unless won. */

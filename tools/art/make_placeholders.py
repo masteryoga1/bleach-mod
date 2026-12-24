@@ -209,6 +209,10 @@ MURCIELAGO_WRAP, MURCIELAGO_GUARD = rgb(42, 104, 74), rgb(132, 108, 60)
 # Yammy's tan skin, its shade on his skull's ridges, his orange brows, and the red mark under each of his brown eyes.
 YAMMY_SKIN, YAMMY_SKIN_SHADE = rgb(220, 176, 134), rgb(190, 144, 104)
 YAMMY_BROW, YAMMY_MARK, YAMMY_EYE = rgb(214, 112, 34), rgb(184, 42, 34), rgb(92, 56, 34)
+# Harribel: her tan skin, her green eyes, her fair hair and its shade, and the blue her blade's grip is wrapped in.
+HARRIBEL_SKIN, HARRIBEL_EYE = rgb(176, 124, 88), rgb(52, 160, 112)
+HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
+TIBURON_WRAP = rgb(58, 104, 148)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2303,6 +2307,59 @@ def yammy_look():
     return c
 
 
+def harribel_uniform_layer_1():
+    """Harribel's jacket: the uniform's, shut from its collar to its black sash, a fold down the front where it closes."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(24, 20, 25, 28, ARRANCAR_FOLD)
+    return c
+
+
+def harribel():
+    """Harribel's skin, an Arrancar NPC's, tanned, in fair hair, ragged over her brow, with green eyes."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: HARRIBEL_SKIN, HOLLOW_BLACK: HARRIBEL_HAIR})()
+    for x, y, colour in ((8, 11, HARRIBEL_HAIR), (11, 11, HARRIBEL_HAIR_SHADE), (14, 11, HARRIBEL_HAIR), (9, 12, WHITE),
+                         (15, 11, HARRIBEL_HAIR), (10, 12, HARRIBEL_EYE), (13, 12, HARRIBEL_EYE), (14, 12, WHITE)):
+        c.put(x, y, colour)
+    return c
+
+
+def harribel_look():
+    """The parts of Harribel's look no NPC shares, on HarribelModel's boxes: her hair, streaked, ragged at its edge; a braid,
+    banded, tied near its end; the bone, fine, a row of teeth in it; and the collar, clear before it between black edges."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 4, 4), (36, 0, 2, 3, 1)):
+        box(c, u, v, w, h, d, HARRIBEL_HAIR)
+        paint_where(c, faces(u, v, w, h, d), HARRIBEL_HAIR_SHADE, lambda x, y: x % 4 == 1)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == v + d + h - 1 and x % 3 == 0)
+    box(c, 42, 0, 1, 8, 1, HARRIBEL_HAIR)
+    paint_where(c, [(42, 1, 46, 9)], HARRIBEL_HAIR_SHADE, lambda x, y: (x + y) % 2 == 0)
+    c.rect(42, 7, 46, 8, HOLLOW_BLACK)
+    box(c, 0, 20, 18, 6, 10, BONE)
+    c.rect(0, 35, 56, 36, BONE_SHADE)
+    paint_where(c, [(0, 32, 38, 34)], BONE_SHADE, lambda x, y: x % 3 == 0)
+    box(c, 0, 36, 12, 5, 11, ARRANCAR_WHITE)
+    c.rect(0, 47, 46, 48, ARRANCAR_BLACK)
+    c.rect(12, 47, 22, 52, ARRANCAR_BLACK)
+    c.rect(13, 47, 21, 52, CLEAR)
+    return c
+
+
+def tiburon():
+    """Tiburón sealed: a short, very broad blade, a slot cut down its middle, over a narrow guard and a blue grip."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            along, across, half = x - y + 31, x + y - 31, min(8, (26 - x + y) * 2 // 3)
+            if 2 <= along <= 15 and abs(across) <= 1:
+                c.put(x, y, SILVER if along <= 3 else TIBURON_WRAP if along % 4 < 2 else WRAP)
+            elif 16 <= along <= 18 and abs(across) <= 6:
+                c.put(x, y, SILVER_SHADE if along == 16 else SILVER)
+            elif 19 <= along and abs(across) <= half and not (24 <= along <= 44 and abs(across) <= 2):
+                c.put(x, y, EDGE if abs(across) >= half - 1 else SHADE if across < 0 else STEEL)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -3419,6 +3476,7 @@ TEXTURES = {
     "item/brujeria.png": brujeria,
     "item/santa_teresa.png": santa_teresa,
     "item/murcielago.png": murcielago,
+    "item/tiburon.png": tiburon,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -3531,6 +3589,8 @@ TEXTURES = {
                                                                      {ARRANCAR_BLACK: ARRANCAR_WHITE}, "ulquiorra_robe_2"),
     "models/armor/yammy_uniform_layer_1.png": yammy_uniform_layer_1,
     "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
+    "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
+    "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3582,6 +3642,8 @@ TEXTURES = {
     "entity/yammy.png": recoloured(
         arrancar_npc, dict.fromkeys((ARRANCAR_SKIN, HOLLOW_BLACK, VOID), YAMMY_SKIN), "yammy"),
     "entity/yammy_look.png": yammy_look,
+    "entity/harribel.png": harribel,
+    "entity/harribel_look.png": harribel_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
