@@ -123,10 +123,10 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return !(npc instanceof NamedEspada espada) || look.holds(espada);
     }
 
-    /** Both his arms raised over his head while an art of his holds them so ({@link NamedEspada#raisesArms}). */
+    /** An arm raised over his head while an art of his holds it so ({@link NamedEspada#raisesArm}). */
     @Override
     protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
-        return npc instanceof NamedEspada espada && espada.raisesArms() ? HumanoidModel.ArmPose.THROW_SPEAR
+        return npc instanceof NamedEspada espada && espada.raisesArm(main) ? HumanoidModel.ArmPose.THROW_SPEAR
                 : super.armPose(npc, main);
     }
 

@@ -791,6 +791,16 @@
       }
     ]
   },
+  "entity.aaroniero.lash": {
+    "subtitle": "subtitles.bleach.entity.aaroniero.lash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

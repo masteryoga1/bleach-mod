@@ -141,6 +141,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRIMMJOW_DESGARRON = variable("entity.grimmjow.desgarron");
     /** The water welling up about Nejibana, raised in Aaroniero's hands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> AARONIERO_NEJIBANA = variable("entity.aaroniero.nejibana");
+    /** Aaroniero's tentacles rising to lash. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AARONIERO_LASH = variable("entity.aaroniero.lash");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

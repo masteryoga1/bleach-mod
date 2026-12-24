@@ -1535,14 +1535,18 @@ public final class ClientSmokeTest {
             // Sōkatsui in the mod's own English, its second incantation. Shakkahō's cooldown let the hands go about 4851.
             case 4880 -> chant(minecraft, KidoSpell.SOKATSUI, 1);
             // Tenran by the key, then Raikōhō gathered with the key held, seen from behind and facing south. The
-            // villagers about are killed first, so a hurt one can only be the fresh one Tenran struck. Kidō 18 teaches
-            // Tenran, and the reiryoku is filled again.
+            // villagers about are killed first, so a hurt one can only be the fresh one Tenran struck, and with them every
+            // creature near, as before each beat whose shot must meet its villager: an animal of the flat world strays
+            // into its way, and a Plus an earlier villager left bumps the player off its line. A villager leaves its Plus a
+            // tick after it dies, so the last one's goes 4 ticks on. Kidō 18 teaches Tenran, and the reiryoku is filled
+            // again.
             case 4960 -> {
-                command(minecraft, "kill @e[type=minecraft:villager,distance=..8]");
+                command(minecraft, "kill @e[type=!minecraft:player,distance=..64]");
                 command(minecraft, "bleach stat @s kido 18");
                 command(minecraft, "bleach reiryoku @s 800 800");
             }
             case 4962 -> command(minecraft, "summon minecraft:villager ~ ~ ~4 {NoAI:1b,Silent:1b}");
+            case 4964 -> command(minecraft, "kill @e[type=bleach:plus,distance=..64]");
             // Sneaking, the real key chooses twice: Sōkatsui after Shakkahō, still chosen as a chant chooses nothing, then
             // Tenran.
             case 4965 -> minecraft.options.keyShift.setDown(true);
@@ -1572,13 +1576,14 @@ public final class ClientSmokeTest {
             case 5060 -> KidoKeys.CAST.setDown(true);
             case 5106 -> KidoKeys.CAST.setDown(false);
             // Sai, then Hainawa, by the key at a villager: each trace must stop at it. Raikōhō's bolt may have killed the
-            // last villager, and any left are killed, so a fresh one stands alone four blocks south; the reiryoku is
-            // filled again.
+            // last villager, and any left are killed with every creature near, so a fresh one stands alone four blocks
+            // south; the reiryoku is filled again.
             case 5120 -> {
-                command(minecraft, "kill @e[type=minecraft:villager,distance=..8]");
+                command(minecraft, "kill @e[type=!minecraft:player,distance=..64]");
                 command(minecraft, "bleach reiryoku @s 800 800");
             }
             case 5122 -> command(minecraft, "summon minecraft:villager ~ ~ ~4 {NoAI:1b,Silent:1b}");
+            case 5124 -> command(minecraft, "kill @e[type=bleach:plus,distance=..64]");
             // Sneaking, the real key chooses Sai, the first Bakudō, after Raikōhō, the last Hadō: choosing waits for no
             // cooldown.
             case 5130 -> minecraft.options.keyShift.setDown(true);
@@ -1609,12 +1614,14 @@ public final class ClientSmokeTest {
             case 5240 -> shot(minecraft, "kido_hainawa_held");
             // Geki, then Rikujōkōrō, by incantation at a villager: each binds the arms and holds the body at once, and its
             // trace must stop at it. The held villager is killed, as Hainawa's longer hold would keep Geki's shorter one
-            // from landing, and a fresh one stands alone four blocks south; the reiryoku is filled again.
+            // from landing, with every creature near, and a fresh one stands alone four blocks south; the reiryoku is
+            // filled again.
             case 5262 -> {
-                command(minecraft, "kill @e[type=minecraft:villager,distance=..8]");
+                command(minecraft, "kill @e[type=!minecraft:player,distance=..64]");
                 command(minecraft, "bleach reiryoku @s 800 800");
             }
             case 5264 -> command(minecraft, "summon minecraft:villager ~ ~ ~4 {NoAI:1b,Silent:1b}");
+            case 5266 -> command(minecraft, "kill @e[type=bleach:plus,distance=..64]");
             // Sneaking, the key chooses Geki, the Bakudō after Hainawa, and the server prints its incantation in the chat.
             case 5270 -> minecraft.options.keyShift.setDown(true);
             case 5273 -> {
@@ -1699,9 +1706,9 @@ public final class ClientSmokeTest {
             // A fresh villager two blocks south, within Kaidō's reach of 3 from the eyes, hurt by half its health. Every
             // creature within 64 blocks but the player goes first, so the villager is the first one Kaidō meets: the
             // Pluses the earlier villagers left as they died, the flat world's animals (they come with its chunks even
-            // without mob spawning) and the wounded Shinigami from the start, which would leave about 6262 with a
-            // farewell that takes the action bar from Kaidō's line. A villager leaves its Plus a tick after it dies, so the
-            // last one's goes at 6104.
+            // without mob spawning) and, had 4960 left it, the wounded Shinigami from the start, which would leave about
+            // 6262 with a farewell that takes the action bar from Kaidō's line. A villager leaves its Plus a tick after it
+            // dies, so the last one's goes at 6104.
             case 6100 -> command(minecraft, "kill @e[type=!minecraft:player,distance=..64]");
             case 6102 -> command(minecraft, "summon minecraft:villager ~ ~ ~2 {NoAI:1b,Silent:1b}");
             case 6104 -> command(minecraft, "kill @e[type=bleach:plus,distance=..64]");
@@ -2654,14 +2661,16 @@ public final class ClientSmokeTest {
         // blocks for Sai and 11½ for Hainawa.
         if (expectWithin(minecraft, 5191, 5210, () -> bindSeen(minecraft, player, KidoSpell.SAI, 2.0, 5.0, 5191),
                 "the Kidō key never cast Sai at the villager, or its trace never reached the client or did not stop at"
-                        + " the villager (the action bar last read: " + lastActionBar() + ")")) {
+                        + " the villager (the action bar last read: " + lastActionBar() + "; "
+                        + lastTrace(minecraft, player) + ")")) {
             shot(minecraft, "kido_sai");
         }
         expectWithin(minecraft, 5210, 5222, () -> chosenIs(soul, KidoSpell.HAINAWA),
                 "Sneak and the Kidō key never chose Hainawa");
         if (expectWithin(minecraft, 5229, 5250, () -> bindSeen(minecraft, player, KidoSpell.HAINAWA, 2.0, 5.0, 5229),
                 "the Kidō key never cast Hainawa at the villager, or its trace never reached the client or did not stop"
-                        + " at the villager (the action bar last read: " + lastActionBar() + ")")) {
+                        + " at the villager (the action bar last read: " + lastActionBar() + "; "
+                        + lastTrace(minecraft, player) + ")")) {
             shot(minecraft, "kido_hainawa");
         }
         expectWithin(minecraft, 5278, 5289,
@@ -2679,7 +2688,8 @@ public final class ClientSmokeTest {
         // villager, about 3 blocks from the hand, where a miss runs on to about 9½ blocks for Geki and 15½ for Rikujōkōrō.
         if (expectWithin(minecraft, 5316, 5360, () -> bindSeen(minecraft, player, KidoSpell.GEKI, 2.0, 5.0, 5316),
                 "the chant of Geki never cast it, or its red trace never reached the client or did not stop at the"
-                        + " villager (the action bar last read: " + lastActionBar() + ")")) {
+                        + " villager (the action bar last read: " + lastActionBar() + "; "
+                        + lastTrace(minecraft, player) + ")")) {
             shot(minecraft, "kido_geki");
         }
         // Sekienton after Geki: so the order of the Bakudō holds on a real client too. With no incantation, nothing is
@@ -2698,7 +2708,8 @@ public final class ClientSmokeTest {
         // From the tick after the check above, so no tick goes unwatched; a trace whose call came sooner is not taken.
         if (expectWithin(minecraft, 5391, 5440, () -> bindSeen(minecraft, player, KidoSpell.RIKUJOKORO, 2.0, 5.0, 5391),
                 "the chant of Rikujōkōrō never cast it, or its pale yellow trace never reached the client or did not stop"
-                        + " at the villager (the action bar's last lines: " + recentActionBar() + ")")) {
+                        + " at the villager (the action bar's last lines: " + recentActionBar() + "; "
+                        + lastTrace(minecraft, player) + ")")) {
             shot(minecraft, "kido_rikujokoro");
         }
         // The smoke itself is seen only by those who see spirits, and what it does to a mob never reaches a client; the
@@ -4096,6 +4107,22 @@ public final class ClientSmokeTest {
         BleachMod.LOGGER.info("Smoke test: the {} trace came and went between two ticks; seen as its call came at {}",
                 key.location(), traceAtCallTick);
         return true;
+    }
+
+    /**
+     * How far the player's last trace seen as a call came ran, and what stands within 8 blocks of the player and where,
+     * for a failed bind to name: whether it missed its villager, or met something nearer.
+     */
+    private static String lastTrace(Minecraft minecraft, LocalPlayer player) {
+        String ran = traceAtCall == null ? "no trace was seen as a call came"
+                : String.format(Locale.ROOT, "the last trace seen as a call came, before %d, ran %.1f blocks",
+                        traceAtCallTick, traceAtCall.reach().length());
+        String near = minecraft.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(8.0),
+                        body -> body != player).stream()
+                .map(body -> String.format(Locale.ROOT, "%s %.1f east and %.1f south", body.getType().toShortString(),
+                        body.getX() - player.getX(), body.getZ() - player.getZ()))
+                .collect(Collectors.joining(", "));
+        return ran + "; near: " + (near.isEmpty() ? "nothing" : near);
     }
 
     /** The spell's incantation at this place in its list, as this client's copy of it has it, or null without one. */
