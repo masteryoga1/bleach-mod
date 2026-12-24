@@ -45,11 +45,14 @@ public final class EspadaKeeper implements Boss {
      */
     public static final EspadaKeeper GRIMMJOW = new EspadaKeeper("grimmjow", ModEntities.GRIMMJOW, EspadaGround.SEXTA,
             BleachConfig.GRIMMJOW_RETURN_DAYS);
+    /** Aaroniero, the Noveno, in his hall once it stands in its six chunks. */
+    public static final EspadaKeeper AARONIERO = new EspadaKeeper("aaroniero", ModEntities.AARONIERO,
+            EspadaGround.AARONIERO, BleachConfig.AARONIERO_RETURN_DAYS);
     /**
      * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
      * each keeper's constant above this list.
      */
-    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW);
+    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO);
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;

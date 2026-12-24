@@ -16,6 +16,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** The Sexta's: his palace's dais and all on it, his post before his hall's north door, facing north. */
     public static final EspadaGround SEXTA = new EspadaGround(HuecoMundoPlan.Palace.SEXTA, HuecoMundoPlan.SEXTA_POST,
             HuecoMundoPlan.SEXTA_YAW);
+    /** Aaroniero's: his hall and all on its dais, his post at its dark end, facing its door, south. */
+    public static final EspadaGround AARONIERO = new EspadaGround(HuecoMundoPlan.Palace.AARONIERO,
+            HuecoMundoPlan.AARONIERO_POST, HuecoMundoPlan.AARONIERO_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

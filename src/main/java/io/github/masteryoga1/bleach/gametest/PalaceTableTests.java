@@ -262,8 +262,9 @@ public final class PalaceTableTests {
      * Test G2. Every ground's arena is 20 or more across, a ring of it starting past the fifth tower, and lies in its box;
      * its post stands on its arena; over its post and over its arena's open cell farthest from the dome's axis, where the
      * lining hangs lowest, stand its Espada's tallest form and 4 more, under the shell, the halls, each palace of the table
-     * and the line's own roof; and the Sexta's line gives Grimmjow's own height. The farthest cell's rule is pinned on
-     * Yammy's rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
+     * and the line's own roof; the Sexta's line gives Grimmjow's own height, and Aaroniero's is no less than his, sealed,
+     * which is Grimmjow's too. The farthest cell's rule is pinned on Yammy's rooms, the tallest's: 37 open over his post
+     * and 22 over his farthest cell, as worked out from the tables.
      */
     @GameTest(template = "empty")
     public static void everyGroundHasRoomForItsEspada(GameTestHelper helper) {
@@ -272,6 +273,10 @@ public final class PalaceTableTests {
         helper.assertTrue(sexta != null && Math.abs(sexta.tallest() - grimmjow) < 1.0E-6,
                 "the Sexta's line gives " + (sexta == null ? "nothing" : sexta.tallest()) + ", not Grimmjow's height "
                         + grimmjow);
+        float aaroniero = ModEntities.AARONIERO.get().getHeight();
+        Ground noveno = line(HuecoMundoPlan.Palace.AARONIERO.id());
+        helper.assertTrue(noveno != null && aaroniero == grimmjow && noveno.tallest() >= aaroniero,
+                "Aaroniero is " + aaroniero + " tall, and his line gives " + (noveno == null ? "nothing" : noveno.tallest()));
         for (Ground line : LINES) {
             BoundingBox box = line.box();
             int out = line.from() + line.across();

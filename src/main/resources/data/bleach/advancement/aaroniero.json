@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:purple_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.aaroniero.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.aaroniero.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "aaroniero": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "aaroniero"
+      }
+    }
+  }
+}

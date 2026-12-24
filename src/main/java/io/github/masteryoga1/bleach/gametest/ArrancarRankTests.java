@@ -580,8 +580,8 @@ public final class ArrancarRankTests {
      * row holds, a roster made or read by the factory whose held seats differ from the rows' at some seat, the deal, a
      * pin, a pin's clearing or the tell asking the rows' seats in place of the roster's own, {@code pin} taking his seat
      * or refusing it only after it unpins another, a pin on it kept, a load that marks the roster to be saved, and the
-     * command's refusal missing or after the Arrancar check. While Grimmjow's is the one row, a factory holding the
-     * Sexta alone, written out as {@code seat == 6}, is an equivalent mutant: from 9b1 a second row's seat kills it.
+     * command's refusal missing or after the Arrancar check. Aaroniero's row, the second, kills a factory holding the
+     * Sexta alone, written out as {@code seat == 6}.
      */
     @GameTest(template = "empty")
     public static void theNamedEspadasSeatsAreNoPlayers(GameTestHelper helper) {

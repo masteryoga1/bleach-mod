@@ -220,6 +220,8 @@ public final class BleachClient {
         // Grimmjow in his own look: an NPC's in a skin with his blue hair, his class's hole, 6 and uniform, his jaw of bone.
         event.registerEntityRenderer(ModEntities.GRIMMJOW.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.GRIMMJOW.get(), new GrimmjowModel(context.bakeLayer(BleachModelLayers.GRIMMJOW))));
+        event.registerEntityRenderer(ModEntities.AARONIERO.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.AARONIERO.get(), new AaronieroModel(context.bakeLayer(BleachModelLayers.AARONIERO))));
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,

@@ -483,13 +483,13 @@ public final class NamedEspadaTests {
      * his base, in his released uniform and bearing his look's released number, his floor a tenth, a third changes
      * nothing, and at that floor he falls. Saved and loaded, he is sealed at his sealed health with no modifier.
      * Grimmjow's row gives one release at a half and his health released as sealed, with no modifier, his floor a tenth
-     * once released, and the forms are 0, 1 and 2. A row of no release or three, a share at or under a tenth or at the
-     * whole, or a released health of 0 or under, endless or NaN, throws, and a row keeps a copy of its list; every row's
-     * default health released is within 1,024. Kills: a floor on the fixed shares, a fall at a floor before the last
-     * form, a release past the last, the released health unread, a modifier at a share of 1, of another amount or
-     * operation, or saved, the form saved, the heal before it, the forms' values moved, his number in his second form
-     * his sealed one, a rule of the row's dropped or loosened, and the list kept as given. Neither body is ever in the
-     * world, so nothing is left to sweep.
+     * once released, and the forms are 0, 1 and 2. A row of no release falls sealed, at a tenth. A row of three releases, a
+     * share at or under a tenth or at the whole, or a released health of 0 or under, endless or NaN, throws, and a row
+     * keeps a copy of its list; every row's default health released is within 1,024. Kills: a floor on the fixed shares,
+     * a fall at a floor before the last form, a release past the last, the released health unread, a modifier at a share
+     * of 1, of another amount or operation, or saved, the form saved, the heal before it, the forms' values moved, his
+     * number in his second form his sealed one, a rule of the row's dropped or loosened, and the list kept as given.
+     * Neither body is ever in the world, so nothing is left to sweep.
      */
     @GameTest(template = "empty")
     public static void aRowsPhasesAreHis(GameTestHelper helper) {
@@ -551,14 +551,16 @@ public final class NamedEspadaTests {
                         && NamedEspada.SEALED == 0 && NamedEspada.RELEASED == 1 && NamedEspada.SECOND == 2,
                 "Grimmjow's row is released at " + his.releases() + ", his health released " + his.releasedHealth());
 
-        helper.assertTrue(throwsIae(() -> grimmjowBut(List.of(), 1.0F))
-                        && throwsIae(() -> grimmjowBut(List.of(0.5F, 0.25F, 0.2F), 1.0F))
+        NamedEspada.Row none = grimmjowBut(List.of(), 1.0F);
+        helper.assertTrue(none.lastForm() == NamedEspada.SEALED && none.floorShare(NamedEspada.SEALED) == 0.1F,
+                "a row of no release falls in form " + none.lastForm() + ", at " + none.floorShare(NamedEspada.SEALED));
+        helper.assertTrue(throwsIae(() -> grimmjowBut(List.of(0.5F, 0.25F, 0.2F), 1.0F))
                         && throwsIae(() -> grimmjowBut(List.of(0.0F), 1.0F))
                         && throwsIae(() -> grimmjowBut(List.of(0.05F), 1.0F))
                         && throwsIae(() -> grimmjowBut(List.of(0.1F), 1.0F))
                         && throwsIae(() -> grimmjowBut(List.of(1.0F), 1.0F))
                         && throwsIae(() -> grimmjowBut(List.of(Float.NaN), 1.0F)),
-                "a row of no release, three, or a share not strictly between a tenth and the whole was made");
+                "a row of three releases, or of a share not strictly between a tenth and the whole was made");
         helper.assertTrue(throwsIae(() -> grimmjowBut(List.of(0.5F), 0.0F))
                         && throwsIae(() -> grimmjowBut(List.of(0.5F), -1.0F))
                         && throwsIae(() -> grimmjowBut(List.of(0.5F), Float.NaN))

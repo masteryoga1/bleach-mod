@@ -165,6 +165,9 @@ GRIMMJOW_HAIR = rgb(84, 156, 214)
 GRIMMJOW_HAIR_SHADE = rgb(58, 120, 184)
 PANTERA_WRAP = rgb(46, 92, 150)
 PANTERA_GUARD = rgb(160, 166, 176)
+# Glotonería's purple wrap and dark guard.
+GLOTONERIA_WRAP = rgb(96, 66, 118)
+GLOTONERIA_GUARD = rgb(84, 80, 92)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -1670,6 +1673,36 @@ def grimmjow_look():
     return c
 
 
+def aaroniero_uniform_layer_1():
+    """Aaroniero's coat: the uniform's jacket shut to the neck with a black seam down the front and no sash, its black
+    cuffs at the wrist over white gloves. The uniform's zori and hakama go with it as they are."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 32, ARRANCAR_WHITE)
+    c.rect(16, 28, 40, 30, ARRANCAR_WHITE)
+    c.rect(23, 20, 24, 32, ARRANCAR_BLACK)
+    c.rect(40, 31, 56, 32, ARRANCAR_WHITE)
+    c.rect(40, 28, 56, 29, ARRANCAR_BLACK)
+    return c
+
+
+def aaroniero_look():
+    """Aaroniero's mask and collar, on AaronieroModel's boxes: the mask white bone, shaded round its foot and its crown's,
+    with eight dark holes in two columns down its face; the collar white cloth in pleats, its lower edge notched."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 9, 14, 9, BONE)
+    c.rect(0, 22, 36, 23, BONE_SHADE)
+    for y in (13, 15, 17, 19):
+        c.put(11, y, VOID)
+        c.put(15, y, VOID)
+    box(c, 36, 0, 7, 2, 7, BONE)
+    c.rect(36, 8, 64, 9, BONE_SHADE)
+    box(c, 0, 24, 12, 2, 12, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 24, 12, 2, 12), ARRANCAR_FOLD, lambda x, y: x % 2 == 0)
+    for x in range(0, 48, 4):
+        c.put(x, 37, CLEAR)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -2780,6 +2813,7 @@ def division_banner(name):
 TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
+    "item/glotoneria.png": recoloured(asauchi, {WRAP: GLOTONERIA_WRAP, GUARD: GLOTONERIA_GUARD}, "glotoneria"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -2869,6 +2903,8 @@ TEXTURES = {
     "models/armor/grimmjow_uniform_layer_2_released.png": recoloured(grimmjow_uniform_layer_2,
                                                                        {ARRANCAR_BLACK: ARRANCAR_WHITE},
                                                                        "grimmjow_uniform_layer_2_released"),
+    "models/armor/aaroniero_uniform_layer_1.png": aaroniero_uniform_layer_1,
+    "models/armor/aaroniero_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -2903,6 +2939,8 @@ TEXTURES = {
     "entity/arrancar.png": arrancar_npc,
     "entity/grimmjow.png": recoloured(arrancar_npc, {HOLLOW_BLACK: GRIMMJOW_HAIR}, "grimmjow"),
     "entity/grimmjow_look.png": grimmjow_look,
+    "entity/aaroniero.png": arrancar_npc,
+    "entity/aaroniero_look.png": aaroniero_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
