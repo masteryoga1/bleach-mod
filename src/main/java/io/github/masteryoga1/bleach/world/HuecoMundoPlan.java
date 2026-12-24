@@ -174,12 +174,28 @@ public final class HuecoMundoPlan {
     /** Nnoitra's post: the middle of his ground, on the halls' own floor, facing the south corridor, west. */
     public static final Vec3 NNOITRA_POST = new Vec3(16.5, LEVEL_Y, 28.5);
     public static final float NNOITRA_YAW = 90.0F;
+    /**
+     * Ulquiorra's crown, a terrace on the dome: a ring about the fifth tower, solid from the dome up to its floor at the
+     * throne room's height, this far out from the axis, with a rail one course high at its edge. The box holds the tower
+     * too, which is no part of it.
+     */
+    public static final BoundingBox ULQUIORRA_CROWN = new BoundingBox(-30, 137, -30, 29, DOME_TOP_Y, 29);
+    public static final int ULQUIORRA_CROWN_RADIUS = 30;
+    /** The door onto it, no part of his ground: 4 wide and 5 high, north through the throne room's lining and its wall. */
+    public static final BoundingBox ULQUIORRA_DOOR = new BoundingBox(-2, DOME_TOP_Y, -FIFTH_TOWER_RADIUS, 1, DOME_TOP_Y + 4,
+            -FIFTH_ROOM_RADIUS);
+    /** Its two stairs, east and west and as wide as the door: the lowest step's column, one in from the crown's edge. */
+    public static final int ULQUIORRA_STAIR_FOOT = 28;
+    /** Ulquiorra's post: on the crown's floor, midway from the tower to the rail, facing the door, south. */
+    public static final Vec3 ULQUIORRA_POST = new Vec3(0.5, DOME_TOP_Y, -20.5);
+    public static final float ULQUIORRA_YAW = 0.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
-     * crust between the cavern's ceiling and the floor's top course, leaving both whole; or on the dome, over its foot and
-     * outside its shell. ON_DOME has no floor of its own: the cavern deep under the dome's centre lies as far from it as
-     * the shell's outer face, so a ground there keeps to its box's floor and up ({@link EspadaGround#holds}).
+     * crust between the cavern's ceiling and the floor's top course, leaving both whole; or on the dome, over its foot,
+     * outside its shell and past the fifth tower's wall. ON_DOME has no floor of its own: the cavern deep under the dome
+     * lies as far from its centre as the shell's outer face, so a ground there keeps to its box's floor and up
+     * ({@link EspadaGround#holds}).
      */
     public enum Region {
         UNDER_DOME, UNDER_FLOOR, ON_DOME;
@@ -190,7 +206,8 @@ public final class HuecoMundoPlan {
                 case UNDER_DOME -> y >= LEVEL_Y && fromDomeCentre(x, y, z) < DOME_INNER_RADIUS;
                 case UNDER_FLOOR -> y > CAVERN_CEILING_Y && y < FLOOR_Y
                         && fromDomeCentre(x, FLOOR_Y, z) < DOME_INNER_RADIUS;
-                case ON_DOME -> radius(x, z) < DOME_INNER_RADIUS && fromDomeCentre(x, y, z) >= LAS_NOCHES_RADIUS;
+                case ON_DOME -> radius(x, z) >= FIFTH_TOWER_RADIUS && radius(x, z) < DOME_INNER_RADIUS
+                        && fromDomeCentre(x, y, z) >= LAS_NOCHES_RADIUS;
             };
         }
     }
@@ -202,7 +219,7 @@ public final class HuecoMundoPlan {
      * structure, piece or stamp, its ground as the halls leave it. A bare row passes null or {@link Lays#NOTHING}, never
      * a lambda that lays nothing, which would be laid. Its stamp, and whether it stands in a chunk, are
      * {@link LasNoches}'. Its way in, or null, is a second box of cells it lays, bound to no region, so it may cut the
-     * halls' floor, but in no chunk its ground is not in, for its stamp goes by the ground.
+     * halls' floor or the fifth tower's wall, but in no chunk its ground is not in, for its stamp goes by the ground.
      */
     public record Palace(String id, String name, BoundingBox ground, @Nullable BoundingBox way, Region region, Lays lays) {
         /** The Sexta's, on the floor between the south and west corridors. */
@@ -220,11 +237,14 @@ public final class HuecoMundoPlan {
         /** Nnoitra's, bare, on the floor between the south corridor and Zommari's hall. */
         public static final Palace NNOITRA = new Palace("nnoitra_floor", "Nnoitra's floor", NNOITRA_FLOOR,
                 Region.UNDER_DOME, null);
+        /** Ulquiorra's, on the dome about the fifth tower, its way in from the throne room. */
+        public static final Palace CROWN = new Palace("ulquiorra_crown", "Ulquiorra's crown", ULQUIORRA_CROWN,
+                ULQUIORRA_DOOR, Region.ON_DOME, HuecoMundoPlan::ulquiorraCrownAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -538,6 +558,30 @@ public final class HuecoMundoPlan {
             return null;
         }
         return y == ZOMMARI_LAMP_Y ? Hall.LAMP : y == LEVEL_Y || y == ZOMMARI_BEAM_Y - 1 ? Hall.TRIM : Hall.STONE;
+    }
+
+    /**
+     * What Ulquiorra's crown lays in this cell, of the halls' kinds, or null for what stands there: the door's cut; and
+     * the ring, solid down to the dome so that nothing under its floor is open, banded as a tower's under 145, its floor
+     * and its rail of tiles. A stair is let into it at the east and at the west, up from the dome's round, the rail open
+     * there and the end column left the dome's. But for the door it lays no cell the shell or the halls lay.
+     */
+    @Nullable
+    public static Hall ulquiorraCrownAt(int x, int y, int z) {
+        BoundingBox crown = ULQUIORRA_CROWN, door = ULQUIORRA_DOOR;
+        if (door.isInside(x, y, z)) {
+            return Hall.CUT;
+        }
+        double r = radius(x, z);
+        if (!crown.isInside(x, y, z) || r >= ULQUIORRA_CROWN_RADIUS || !Region.ON_DOME.holds(x, y, z)) {
+            return null;
+        }
+        // This column's step, one higher for each column in from the foot; where it would reach the floor there is none.
+        int step = crown.minY() + ULQUIORRA_STAIR_FOOT - (x < 0 ? -1 - x : x);
+        if (z >= door.minX() && z <= door.maxX() && step < crown.maxY() - 1 && y >= step) {
+            return y > step ? null : x < 0 ? Hall.STAIR_EAST : Hall.STAIR_WEST;
+        }
+        return y == crown.maxY() && r < ULQUIORRA_CROWN_RADIUS - 1 ? null : hallsCourse(y, crown.maxY() + 1);
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

@@ -60,10 +60,9 @@ public final class PalaceTableTests {
 
     /**
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
-     * bare, then those the round's ground parts are to lay, each adding its palace to the table when it does:
-     * Ulquiorra's crown, a terrace about the fifth tower from the dome's face up to y 144, and Yammy's
-     * rooms. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3,
-     * Segunda Etapa 2.2 and Ira 10.
+     * bare, and Ulquiorra's crown, laid, then the one the round's ground parts are still to lay, adding its palace to the
+     * table: Yammy's rooms. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5,
+     * Santa Teresa 3, Segunda Etapa 2.2 and Ira 10.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -77,8 +76,8 @@ public final class PalaceTableTests {
                     HuecoMundoPlan.ZOMMARI_POST, 20, 0, 3.5, HuecoMundoPlan.HEIGHT),
             new Ground("nnoitra_floor", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.NNOITRA_FLOOR,
                     HuecoMundoPlan.NNOITRA_POST, 21, 0, 3.0, HuecoMundoPlan.HEIGHT),
-            new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, new BoundingBox(-30, 137, -30, 29, 144, 29),
-                    new Vec3(0.5, 144.0, -20.5), 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 2.2, HuecoMundoPlan.HEIGHT),
+            new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, HuecoMundoPlan.ULQUIORRA_CROWN,
+                    HuecoMundoPlan.ULQUIORRA_POST, 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 2.2, HuecoMundoPlan.HEIGHT),
             new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(17, 96, -30, 37, 127, -10),
                     new Vec3(22.5, 96.0, -19.5), 21, 0, 10.0, HuecoMundoPlan.HEIGHT));
 
@@ -164,13 +163,15 @@ public final class PalaceTableTests {
 
     /**
      * Test G1. Each region holds the cells at its edges it should: under the floor, y 81 to 94 over a column inside the
-     * dome; under the dome, from y 96 to under 62 from its centre; on the dome, 64 or more from it inside its foot. A
-     * palace given no Lays lays nothing, and one that would lay stone everywhere lays it only on its ground and its way in.
+     * dome; under the dome, from y 96 to under 62 from its centre; on the dome, 64 or more from it inside its foot, but not
+     * in the fifth tower. A palace given no Lays lays nothing, and one that would lay stone everywhere lays it only on its
+     * ground and its way in.
      * Every palace of the table has its line, by the same box and region, and lays only cells of its region that neither
      * the shell nor the halls lay, those under the dome 2 or more inside the lining; but its way in may also cut the
      * halls' floor through its plain tiles, and lies in the ground's own chunks, by which the stamp goes, in no column of
-     * the court, wake spots and all, a corridor or the meeting hall, nor on another ground. Every ground's post and arena lie
-     * in its region, those under the dome on a box from y 96 and over a floor 2 inside the lining, the one under the floor
+     * the court, wake spots and all, a corridor or the meeting hall, nor on another ground. One onto the dome, over the
+     * court, may cut the fifth tower's wall and the throne room's lining instead, and no more. Every ground's post and arena
+     * lie in its region, those under the dome on a box from y 96 over a floor 2 inside the lining, the one under the floor
      * between the cavern's ceiling and the floor's top course, the one on the dome above every hall; a box's upper
      * corners may leave the dome, as three of the Sexta's do, its palace's at keeping its cells inside. Every ground
      * under the dome or the floor lies 1 or more columns clear of the court, a corridor's walls, the meeting hall and
@@ -188,10 +189,13 @@ public final class PalaceTableTests {
                 new Edge(dome, 0, 95, 0, false, "the floor's course"), new Edge(dome, 0, 96, 0, true, "the floor's top"),
                 new Edge(dome, 0, 141, 0, true, "a cell 61.5 from the dome's centre"),
                 new Edge(dome, 59, 97, 1, false, "a cell 62.04 from it, the dome's own"),
-                new Edge(onDome, 0, 143, 0, false, "a cell 63.5 from the dome's centre, in its shell"),
+                new Edge(onDome, 10, 142, 0, false, "a cell 63.4 from the dome's centre, in its shell"),
                 new Edge(onDome, 52, 116, 3, true, "a cell 64.04 from it, on its flank"),
                 new Edge(onDome, 61, 140, 0, true, "a column 61.5 from the dome's axis, over its foot"),
-                new Edge(onDome, 62, 140, 0, false, "a column 62.5 from its axis, past its foot"))) {
+                new Edge(onDome, 62, 140, 0, false, "a column 62.5 from its axis, past its foot"),
+                new Edge(onDome, 10, 144, 0, true, "a column 10.5 from its axis, past the fifth tower"),
+                new Edge(onDome, 9, 144, 0, false, "the fifth tower's wall"),
+                new Edge(onDome, 0, 144, 0, false, "the throne room's floor"))) {
             helper.assertTrue(edge.region().holds(edge.x(), edge.y(), edge.z()) == edge.holds(), edge.region() + " "
                     + (edge.holds() ? "leaves out " : "holds ") + edge.what() + " (" + edge.x() + ", " + edge.y() + ", "
                     + edge.z() + ")");
@@ -220,7 +224,12 @@ public final class PalaceTableTests {
                 int x = cell.getX(), y = cell.getY(), z = cell.getZ();
                 HuecoMundoPlan.Hall kind = palace.at(x, y, z), hall = HuecoMundoPlan.hallsAt(x, y, z);
                 boolean through = !ground.isInside(cell) && y == HuecoMundoPlan.FLOOR_Y && hall == HuecoMundoPlan.Hall.TILES;
-                helper.assertTrue(kind == null || (through || palace.region().holds(x, y, z) && hall == null)
+                // Into the fifth tower: its own wall over the dome, or the sky that lines the throne room, cut away.
+                boolean tower = palace.region() == onDome && way != null && way.isInside(cell)
+                        && kind == HuecoMundoPlan.Hall.CUT && y >= HuecoMundoPlan.DOME_TOP_Y
+                        && HuecoMundoPlan.radius(x, z) < HuecoMundoPlan.FIFTH_TOWER_RADIUS
+                        && (hall == HuecoMundoPlan.Hall.SKY || HuecoMundoPlan.shellAt(x, y, z) != null);
+                helper.assertTrue(kind == null || tower || (through || palace.region().holds(x, y, z) && hall == null)
                                 && HuecoMundoPlan.shellAt(x, y, z) == null
                                 && (palace.region() != HuecoMundoPlan.Region.UNDER_DOME
                                 || HuecoMundoPlan.fromDomeCentre(x, y, z) <= HuecoMundoPlan.LINING_RADIUS - 2),
@@ -228,8 +237,8 @@ public final class PalaceTableTests {
             }
             helper.assertTrue(way == null || box.minX() >> 4 == ground.minX() >> 4 && box.maxX() >> 4 == ground.maxX() >> 4
                             && box.minZ() >> 4 == ground.minZ() >> 4 && box.maxZ() >> 4 == ground.maxZ() >> 4
-                            && gap(way, (x, z) -> HuecoMundoPlan.inCourt(x, z) || HuecoMundoPlan.inCorridor(x, z)
-                            || HuecoMundoPlan.underMeetingHall(x, z)) >= 0
+                            && (palace.region() == onDome || gap(way, (x, z) -> HuecoMundoPlan.inCourt(x, z)
+                            || HuecoMundoPlan.inCorridor(x, z) || HuecoMundoPlan.underMeetingHall(x, z)) >= 0)
                             && LINES.stream().noneMatch(other -> other != line && other.box().intersects(way)),
                     palace.id() + "'s way in " + way + " leaves its ground's chunks, or meets the court, an arm or a ground");
         }

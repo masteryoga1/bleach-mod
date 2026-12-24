@@ -79,11 +79,14 @@ public final class SextaPalaceTests {
             ResourceKey.create(Registries.STRUCTURE_SET, BleachMod.id("sexta_palace"));
     /** Test P3's chunk, x -48 to -33 and z 32 to 47: the hall's south-west corner and the dais's far corner. */
     private static final ChunkPos FAR = new ChunkPos(-3, 2);
-    /** Test P4's chunk, x -32 to -17 and z 16 to 31: the tower, the post, most of the dais, the laboratory under it. */
+    /**
+     * Test P4's chunk, x -32 to -17 and z 16 to 31: the tower, the post, most of the dais, the laboratory under it, and on
+     * the dome over it an edge of the crown.
+     */
     private static final ChunkPos TOWER = new ChunkPos(-2, 1);
     /** Every palace's stamp test P4 checks, each later ground adding its own line. */
     private static final List<Stamped> STAMPED = List.of(new Stamped(HuecoMundoPlan.Palace.SEXTA, TOWER,
-            Map.of(HuecoMundoPlan.Hall.STONE, 1_154, HuecoMundoPlan.Hall.TILES, 591, HuecoMundoPlan.Hall.TRIM, 136,
+            Map.of(HuecoMundoPlan.Hall.STONE, 1_319, HuecoMundoPlan.Hall.TILES, 656, HuecoMundoPlan.Hall.TRIM, 238,
                     HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29, HuecoMundoPlan.Hall.CUT, 828,
                     HuecoMundoPlan.Hall.GLASS, 54, HuecoMundoPlan.Hall.LAMP, 18),
             new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20)),
@@ -92,17 +95,21 @@ public final class SextaPalaceTests {
                     Map.of(HuecoMundoPlan.Hall.STONE, 128, HuecoMundoPlan.Hall.TILES, 160, HuecoMundoPlan.Hall.TRIM, 32,
                             HuecoMundoPlan.Hall.SOFT, 112),
                     new BlockPos(-22, HuecoMundoPlan.AARONIERO_ROOF_Y, -35)),
-            // x -16 to -1 and z 16 to 31: the hole in the floor, the laboratory's stair, its fourth step broken, its room.
+            // x -16 to -1 and z 16 to 31: the hole in the floor, the laboratory's stair, its fourth step broken, its room;
+            // and on the dome over them the crown.
             new Stamped(HuecoMundoPlan.Palace.LABORATORY, new ChunkPos(-1, 1),
-                    Map.of(HuecoMundoPlan.Hall.CUT, 390, HuecoMundoPlan.Hall.STONE, 483, HuecoMundoPlan.Hall.TILES, 279,
-                            HuecoMundoPlan.Hall.TRIM, 121, HuecoMundoPlan.Hall.STAIR_NORTH, 33,
+                    Map.of(HuecoMundoPlan.Hall.CUT, 390, HuecoMundoPlan.Hall.STONE, 891, HuecoMundoPlan.Hall.TILES, 495,
+                            HuecoMundoPlan.Hall.TRIM, 467, HuecoMundoPlan.Hall.STAIR_NORTH, 33,
                             HuecoMundoPlan.Hall.GLASS, 54, HuecoMundoPlan.Hall.LAMP, 19),
                     new BlockPos(-8, 92, 24)),
-            // x 32 to 47 and z 0 to 15: the half of Zommari's hall by the corridor, one of its lamps broken. Its other half
-            // held at radius 1 with the laboratory's chunk, the shell would be laid in the chunks between the two as well.
+            // x 32 to 47 and z 0 to 15: the half of Zommari's hall by the corridor, one of its lamps broken.
             new Stamped(HuecoMundoPlan.Palace.ZOMMARI, new ChunkPos(2, 0),
                     Map.of(HuecoMundoPlan.Hall.STONE, 136, HuecoMundoPlan.Hall.TRIM, 88, HuecoMundoPlan.Hall.LAMP, 16),
-                    new BlockPos(37, HuecoMundoPlan.ZOMMARI_LAMP_Y, 9)));
+                    new BlockPos(37, HuecoMundoPlan.ZOMMARI_LAMP_Y, 9)),
+            // x 0 to 15 and z -32 to -17: the crown before its door, its rail and its floor, broken under the post.
+            new Stamped(HuecoMundoPlan.Palace.CROWN, new ChunkPos(0, -2),
+                    Map.of(HuecoMundoPlan.Hall.STONE, 408, HuecoMundoPlan.Hall.TRIM, 346, HuecoMundoPlan.Hall.TILES, 216),
+                    BlockPos.containing(HuecoMundoPlan.ULQUIORRA_POST).below()));
     private static final double SAME = 1.0E-6;
 
     private SextaPalaceTests() {
@@ -454,8 +461,8 @@ public final class SextaPalaceTests {
                     each.palace().id() + "'s site " + each.site() + " is not " + each.chunk());
         }
         List<ChunkPos> held = STAMPED.stream().map(Stamped::chunk).toList();
-        // Radius 1: the 8 beside are full and those past them not, so the shell's stamp lays each held chunk alone. Held at
-        // 2, as below, it lays every chunk whose 8 beside are held too, those between two of the held ones among them.
+        // Radius 1: the shell's stamp lays each held chunk, and (0, -1), (0, 0) and (1, 0) between them, whose 8 beside are
+        // full too; never all 8 about one, so no halls. Held at 2, as below, it lays every chunk whose 8 beside are held.
         List<ChunkPos> wide = held.stream().flatMap(chunk -> ChunkPos.rangeClosed(chunk, 2)).distinct().toList();
         LasNochesHallsTests.Hold hold = LasNochesHallsTests.Hold.hold(helper, hueco, held, 1, wide.stream()
                 .filter(chunk -> ChunkPos.rangeClosed(chunk, 1).allMatch(wide::contains)).toList());
