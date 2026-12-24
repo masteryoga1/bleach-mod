@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * and, he being sealed, once {@code starrk_let_be_seconds} pass with no blow of its own landed, whatever the rest of them do;
  * a creature, by the frame's rule, 5 seconds after its own, or once anybody else's lands. The harm it did stays the frame's
  * to count, so his fall credits one he let be. With a bed and nobody to fight he sleeps ({@link BedGoal}) and mends, till a
- * blow takes something of him.
+ * blow takes something of him. {@link Lilynette} is with him, and greets for him.
  */
 public class Starrk extends NamedEspada {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye. Any other reads as up. */
@@ -55,6 +55,8 @@ public class Starrk extends NamedEspada {
     private final Map<LivingEntity, Long> struck = new HashMap<>();
     @Nullable
     private Vec3 bed;
+    @Nullable
+    private Lilynette lilynette;
     /** The game time his open eye shuts again. */
     private long peeksTill;
     /** How far over on his back he is drawn, 0 to 1, a tick ago and now. */
@@ -134,6 +136,9 @@ public class Starrk extends NamedEspada {
             struck.put(striker, server.getGameTime());
             if (asleep()) {
                 setAct(UP);
+                if (hasHer() && !isBeaten()) {
+                    lilynette.kick();
+                }
                 say(isBeaten() ? List.of() : hearers(server), "woken");
             }
         }
@@ -161,6 +166,24 @@ public class Starrk extends NamedEspada {
         return bed != null && struck.isEmpty() && !isReleased() && !isBeaten();
     }
 
+    private boolean hasHer() {
+        return lilynette != null && !lilynette.isRemoved();
+    }
+
+    /** Whether she may be with him: sealed, unbeaten and in his body. */
+    boolean mayHaveHer() {
+        return isAlive() && !isReleased() && !isBeaten() && !bodiless();
+    }
+
+    /** Lilynette, made if she is not there: once a second while he has a bed. Public for the smoke. */
+    public Lilynette bring() {
+        if (!hasHer()) {
+            lilynette = new Lilynette(this);
+            level().addFreshEntity(lilynette);
+        }
+        return lilynette;
+    }
+
     /** With a bed he greets whoever comes, wherever that is, as every one of them does at home. */
     @Override
     protected void customServerAiStep() {
@@ -173,6 +196,9 @@ public class Starrk extends NamedEspada {
         super.customServerAiStep();
         if (bed != null && !isBeaten() && tickCount % 20 == 0) {
             challenge(level().players());
+            if (mayHaveHer()) {
+                bring();
+            }
         }
         if (asleep()) {
             heal(getMaxHealth() / MEND_TICKS);
@@ -182,11 +208,15 @@ public class Starrk extends NamedEspada {
         }
     }
 
-    /** Greeting a soul in his sleep, he opens one eye. */
+    /** The greeting is Lilynette's, and at it, in his sleep, he opens one eye. */
     @Override
     protected void say(List<? extends Player> souls, String line) {
-        super.say(souls, line);
-        if (asleep() && line.equals("challenge")) {
+        if (!line.equals("challenge")) {
+            super.say(souls, line);
+            return;
+        }
+        Lilynette.say(souls, "greet");
+        if (asleep()) {
             peeksTill = level().getGameTime() + PEEK_TICKS;
             setAct(PEEKS);
         }

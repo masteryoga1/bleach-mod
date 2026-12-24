@@ -236,6 +236,8 @@ ARROGANTE_ROBE, ARROGANTE_BLADE = rgb(40, 30, 54), rgb(56, 48, 68)
 STARRK_SKIN, STARRK_SHADE, STARRK_BEARD = rgb(222, 190, 162), rgb(198, 164, 138), rgb(174, 142, 118)
 STARRK_EYE, STARRK_HAIR, STARRK_HAIR_SHADE = rgb(84, 106, 128), rgb(58, 42, 36), rgb(82, 62, 52)
 LOS_LOBOS_WRAP, LOS_LOBOS_GUARD = rgb(40, 58, 88), rgb(62, 64, 72)
+# Lilynette's pale green hair and its strands, and her rose eye.
+LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2758,6 +2760,37 @@ def starrk_look():
     return c
 
 
+def lilynette():
+    """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
+    one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
+    c = recoloured(arrancar_npc, {HOLLOW_BLACK: LILYNETTE_HAIR, VOID: ARRANCAR_SKIN})()
+    c.rect(9, 12, 10, 13, WHITE)
+    c.rect(10, 12, 11, 14, LILYNETTE_EYE)
+    c.rect(9, 11, 11, 12, LILYNETTE_HAIR_SHADE)
+    c.rect(11, 14, 13, 15, ZOMMARI_SKIN_SHADE)
+    box(c, 16, 16, 8, 12, 4, ARRANCAR_WHITE)
+    box(c, 40, 16, 4, 12, 4, ARRANCAR_WHITE)
+    box(c, 0, 16, 4, 12, 4, ARRANCAR_WHITE)
+    for x0, y0, x1, y1, colour in (
+            (16, 20, 40, 21, ARRANCAR_BLACK), (24, 21, 25, 32, ARRANCAR_BLACK), (16, 27, 40, 29, ARRANCAR_BLACK),
+            (18, 21, 19, 27, ARRANCAR_FOLD), (34, 21, 35, 27, ARRANCAR_FOLD),
+            (40, 28, 56, 29, ARRANCAR_BLACK), (40, 29, 56, 32, ARRANCAR_SKIN), (48, 16, 52, 20, ARRANCAR_SKIN),
+            (42, 21, 43, 28, ARRANCAR_FOLD), (2, 20, 3, 26, ARRANCAR_FOLD), (13, 20, 14, 26, ARRANCAR_FOLD),
+            (0, 26, 16, 27, ARRANCAR_BLACK), (0, 31, 16, 32, ARRANCAR_BLACK), (8, 16, 12, 20, ARRANCAR_BLACK)):
+        c.rect(x0, y0, x1, y1, colour)
+    box(c, 32, 0, 8, 8, 8, LILYNETTE_HAIR)
+    c.rect(48, 0, 56, 8, CLEAR)
+    c.rect(40, 11, 48, 16, CLEAR)
+    paint_where(c, faces(32, 0, 8, 8, 8)[2:], LILYNETTE_HAIR_SHADE, lambda x, y: x % 4 == 1 and c.get(x, y)[3])
+    paint_where(c, [(32, 14, 64, 16)], CLEAR, lambda x, y: (x * 5 + y) % 7 < 2)
+    paint_where(c, [(40, 10, 48, 11)], CLEAR, lambda x, y: x % 3 == 0)
+    for u, v, w, h, d in ((0, 32, 10, 4, 10), (40, 32, 5, 5, 1), (0, 48, 3, 4, 3), (12, 48, 2, 4, 2), (20, 48, 3, 2, 3)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: y == v + d + h - 1)
+    paint_where(c, [(23, 48, 26, 51)], CRACK, lambda x, y: (x, y) != (24, 49))
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -4086,6 +4119,7 @@ TEXTURES = {
     "entity/baraggan_released_look.png": baraggan_released_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
+    "entity/lilynette.png": lilynette,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
