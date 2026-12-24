@@ -28,11 +28,13 @@ public final class LilynetteRenderer extends EntityRenderer<Lilynette> {
     /**
      * Each state's pose, taken at once as vanilla's sneak is: how far her hips sink, in pixels; how far she leans forward
      * from them, and nods; how her left arm turns about each axis, her right as in a mirror; how far her shoulders drop, in
-     * pixels; and her right and left leg's swing. She stands with folded arms, kicks, and ducks with her hands on her ears.
+     * pixels; and her right and left leg's swing. She stands with folded arms, kicks, ducks with her hands on her ears, and
+     * laughs with her head back.
      */
     private static final float[][] POSES = {{0.0F, 0.0F, 0.0F, -1.15F, 1.0F, 0.25F, 1.0F, 0.0F, 0.0F},
             {0.0F, -0.22F, 0.15F, 0.5F, 0.0F, -0.5F, 0.0F, -1.25F, 0.22F},
-            {5.5F, 0.65F, 0.1F, -2.55F, 0.0F, 0.12F, 4.0F, -1.05F, -1.05F}};
+            {5.5F, 0.65F, 0.1F, -2.55F, 0.0F, 0.12F, 4.0F, -1.05F, -1.05F},
+            {0.0F, -0.12F, -0.3F, 0.35F, 0.0F, -0.75F, 0.0F, 0.0F, 0.0F}};
     /** How many times she has been drawn ducking since the game started, for the smoke test. */
     static int ducksDrawn;
 

@@ -733,11 +733,13 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BARAGGAN_RESPIRA_SECONDS, BARAGGAN_RESPIRA_WIND_UP_TICKS;
     public static final ModConfigSpec.IntValue BARAGGAN_RESPIRA_LIES_SECONDS;
     public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
+    public static final ModConfigSpec.DoubleValue STARRK_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
     public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
     public static final ModConfigSpec.DoubleValue STARRK_CERO_DAMAGE;
     public static final ModConfigSpec.IntValue STARRK_CERO_GATHER_TICKS;
     public static final ModConfigSpec.IntValue STARRK_CERO_SECONDS;
+    public static final ModConfigSpec.IntValue STARRK_NEAR_SECONDS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3398,14 +3400,19 @@ public final class BleachConfig {
                 .comment("Seconds Baraggan's breath lies where it was laid, a year for each half second a soul stands in it.")
                 .defineInRange("baraggan_respira_lies_seconds", 14, 1, 60);
         STARRK_HEALTH = builder
-                .comment("Starrk's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
-                        + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .comment("Starrk's health sealed (2 is a heart), whatever the difficulty; he releases at half of it, and no"
+                        + " blow takes him below a tenth of his health released (starrk_released_health_share), where he"
+                        + " falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("starrk_health", 660.0, 1.0, 1024.0);
+        STARRK_RELEASED_HEALTH_SHARE = builder
+                .comment("Starrk's whole health released, as a share of his health sealed: his release heals him to it.")
+                .defineInRange("starrk_released_health_share", 0.55, 0.05, 1.0);
         STARRK_RETURN_DAYS = builder
                 .comment("Game days before Starrk is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("starrk_return_days", 3, 0, 365);
         STARRK_LET_BE_SECONDS = builder
-                .comment("Seconds with no blow of its own landed before Starrk, sealed, lets a foe be; 0 is never.")
+                .comment("Seconds with no blow of its own landed before Starrk, sealed, lets a foe be; and released, left"
+                        + " alone at his post for 3 times as many, he goes back to bed. 0 is never, for both.")
                 .defineInRange("starrk_let_be_seconds", 20, 0, 600);
         STARRK_CERO_DAMAGE = builder
                 .comment("Damage Starrk's Cero deals each foe it meets, before arrancar.npc damage_multiplier: 2 is a heart.")
@@ -3416,6 +3423,9 @@ public final class BleachConfig {
         STARRK_CERO_SECONDS = builder
                 .comment("Seconds from Starrk's Cero to his next, and up to 2 more at random.")
                 .defineInRange("starrk_cero_seconds", 5, 1, 600);
+        STARRK_NEAR_SECONDS = builder
+                .comment("Seconds a foe is within 3.5 blocks of Starrk released before he is gone some 9 off; 0 is never.")
+                .defineInRange("starrk_near_seconds", 3, 0, 600);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

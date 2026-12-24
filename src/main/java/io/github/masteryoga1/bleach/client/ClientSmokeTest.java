@@ -656,11 +656,15 @@ public final class ClientSmokeTest {
             body -> ((Baraggan) body).setAct(Baraggan.TURNS, 132.0F), 4, (byte) -1, BARAGGAN_SEALED), new Sitter(
             ModEntities.BARAGGAN, 0.0, -8.0, 0.0F, NamedEspada.SEALED, MAN,
             body -> ((Baraggan) body).setAct(Baraggan.SEATED, 0.0F), 1, (byte) -1, BARAGGAN_SEALED)));
-    /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him, ducking. */
+    private static final Predicate<NamedEspada> STARRK_SEALED = body -> body.holePlace() < 0
+            && body.tattooSpot() == null && dressed(body, 11);
+    /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him, ducking; and him
+     * released, both pistols level past the soul, his coat's fur and skirts and his eyepiece on him. */
     private static final Window STARRK = new Window("starrk", STARRK_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.STARRK, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Starrk) body).bring().duck(WINDOW_TICKS), 0, NamedEspada.SEALED,
-            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 11))));
+            STARRK_SEALED), new Sitter(ModEntities.STARRK, 3.0, -5.0, 65.0F, NamedEspada.RELEASED, MAN,
+            body -> ((Starrk) body).aims(true), 6, (byte) -1, STARRK_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;

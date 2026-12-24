@@ -73,9 +73,9 @@ public final class StarrkTests extends NamedEspadaSupport {
 
     /**
      * Test S3. His kept body holds the first seat, over Baraggan in reiryoku and health, his feet on his bed's wool, no hole
-     * or number drawn on him, his cut, blade, art and lines his own. Past half his health he is still sealed; at a tenth he
+     * or number drawn on him, his cut, blade, art and lines his own. At half his health he is due to release; at a tenth he
      * falls to an Arrancar his equal, who has his advancement and his seat. Kills: his health, days, bar or ground read from
-     * another's; a row given a release or the Gran Rey Cero, or left out of its list, as his keeper; a hole or a number
+     * another's; a row with no release or the Gran Rey Cero, or left out of its list, as his keeper; a hole or a number
      * drawn; the blade's name, model or command wrong; and a file, a line or his advancement missing.
      */
     @GameTest(template = "field", batch = "starrk")
@@ -107,21 +107,23 @@ public final class StarrkTests extends NamedEspadaSupport {
                         && BleachMod.id(jacket).equals(body.uniform().texture(false)), "he wears another's uniform, or holds "
                 + blade.getHoverName().getString() + " in model " + ZanpakutoTests.model(blade));
         for (String path : List.of(jacket, jacket.replace("_1", "_2"), "textures/entity/starrk.png",
+                "textures/entity/starrk_released.png", jacket.replace(".", "_released."), jacket.replace("1.", "2_released."),
                 "textures/entity/starrk_look.png", "textures/item/los_lobos.png", "models/item/los_lobos.json")) {
             BankaiFormTests.asset(helper, path);
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8)
                 + new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8);
         for (String key : List.of("message.bleach.lilynette.greet", "message.bleach.lilynette.ducks", body.line("taunt"),
-                body.line("fall"), "bossbar.bleach.starrk",
+                body.line("fall"), body.line("to_bed"), "bossbar.bleach.starrk.released", "bossbar.bleach.starrk",
                 "arrancar_blade.bleach.los_lobos.command\": \"Kechirase",
                 "model_data\": 11}, \"model\": \"bleach:item/los_lobos")) {
             helper.assertTrue(lang.contains(key + "\""), "the lang or the blade's models have not " + key);
         }
-        body.setHealth(whole * 0.5F + 1.0F);
-        helper.assertTrue(strike(body, soul, 60.0F) && body.getHealth() < whole * 0.5F && !body.isReleased()
-                && Math.abs(body.floor() - whole * 0.1F) < 1.0E-3, "past half his health he is in form " + body.form()
-                + " at " + body.getHealth() + ", his floor " + body.floor());
+        float half = body.floor();
+        body.release(0);
+        helper.assertTrue(half == whole * 0.5F && Math.abs(body.floor() - body.getMaxHealth() * 0.1F) < 1.0E-3
+                && body.tattooSpot() == ArrancarRank.Spot.HAND_LEFT, "he is to release at " + half + ", and then his floor"
+                + " is " + body.floor() + ", his number on his " + body.tattooSpot());
         KidoTests.withConfig(BleachConfig.STARRK_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, soul.damageSources().playerAttack(soul)) && body.isBeaten() && BossLedger.get(soul.server)
                         .waitLeft(ID, BossLedger.now(soul.server)) == 5L * BossLedger.TICKS_PER_DAY
