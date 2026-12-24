@@ -105,6 +105,7 @@ public final class YammyTests extends NamedEspadaSupport {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), "bossbar.bleach.yammy",
                 "death.attack.bleach.yammy_fist", "death.attack.bleach.yammy_fist.item", body.line("angry"),
+                "death.attack.bleach.yammy_stamp", "death.attack.bleach.yammy_stamp.item",
                 body.line("taunt_released"), "bossbar.bleach.yammy.released",
                 "arrancar_blade.bleach.ira.command\": \"Buchikirero")) {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);

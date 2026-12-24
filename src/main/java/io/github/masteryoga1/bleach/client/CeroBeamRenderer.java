@@ -25,7 +25,7 @@ import org.joml.Vector3f;
  * Once it fires, a tube of the beam's colour runs from the mouth to where it stopped, around a white-hot
  * core, with its texture streaming outwards and a flare at either end, and it narrows and fades over its
  * last ticks. It is the vanilla beacon beam tinted, glows as brightly in the dark as at noon, and is seen
- * from inside as well as out. A Cero Oscuras is black at heart ({@link CeroBeam#core}), and nearly all heart:
+ * from inside as well as out. A Cero Oscuras, or Ira's, is black at heart ({@link CeroBeam#core}), and nearly all heart:
  * its colour is only an edge about it. The entity gives the box it is culled by, which holds the whole beam, or
  * the orb with its motes, and is drawn from up to 128 blocks away; the unaware never see it, as with
  * every spirit (see {@code mixin.client}). A caster looking out through its own eyes does not see its own

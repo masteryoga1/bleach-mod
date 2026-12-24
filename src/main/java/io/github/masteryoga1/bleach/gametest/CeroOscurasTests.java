@@ -182,7 +182,7 @@ public final class CeroOscurasTests extends NamedEspadaSupport {
     }
 
     /** The Dankū of a Shinigami of this reiryoku, raised at once, 2 blocks before the spot he fires from and across it. */
-    private static DankuWall wall(GameTestHelper helper, float maxReiryoku) {
+    static DankuWall wall(GameTestHelper helper, float maxReiryoku) {
         Player caster = KidoTests.caster(helper, GameType.SURVIVAL, KidoTests.shinigami(maxReiryoku, 36));
         KidoSpell danku = KidoTests.spells(helper).getHolderOrThrow(KidoSpell.DANKU).value();
         DankuWall wall = DankuWall.raise(helper.getLevel(), caster, danku, 1.0F, helper.getLevel().getGameTime());

@@ -59,6 +59,11 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
     private static final float[][] TUBES = {{-3.0F, 2.5F}, {3.0F, 2.5F}, {-2.2F, 6.0F}, {2.2F, 6.0F}, {0.0F, 9.5F}};
     /** How each piece of his tail is bent from the one before. */
     private static final float[] DROOP = {-0.12F, 0.1F, 0.12F};
+    /**
+     * As Ira rearing: how far his low body tips back, about the floor under its last pair of legs but one, so that its front
+     * goes up 2 blocks; and how far, for each turn of that, he throws up his arms. And one drawn back to throw a Bala.
+     */
+    private static final float REAR = 0.35F, HAUNCH = 19.0F, FLING = 3.7F, COCKED = 4.0F;
     /** The man's own face and jaw, his sheath, his hair's tail; and the low body, a part of no part of his. */
     private final ModelPart face, blade, tail, hull;
     /** All that he shows as Ira: that body, its legs, his other face and what he has grown. */
@@ -192,11 +197,16 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         Vec3 ring = npc instanceof Yammy yammy && yammy.act() == Yammy.DRIVEN ? yammy.ring() : null;
         boolean great = great(npc);
         bent = ring != null;
-        float bend = great ? bent ? LEAN : SLUMP * down : bent ? BEND : 0.0F;
+        float up = great && npc instanceof Yammy yammy ? REAR * yammy.reared(age - npc.tickCount) : 0.0F;
+        hull.xRot = -up;
+        hull.y = 24.0F - 24.0F * Mth.cos(up) - HAUNCH * Mth.sin(up);
+        hull.z = HAUNCH - HAUNCH * Mth.cos(up) + 24.0F * Mth.sin(up);
+        // Rearing, his trunk goes back with that body, his hips borne up on it.
+        float bend = great ? bent ? LEAN : SLUMP * down - up : bent ? BEND : 0.0F;
         // Vanilla poses neither of these, and every body of his type shares them.
-        his.head.z = his.body.z = -12.0F * Mth.sin(bend);
-        if (bend > 0.0F) {
-            his.head.y = his.body.y = (great ? 12.0F : HIP) - 12.0F * Mth.cos(bend);
+        his.head.z = his.body.z = hull.z - 12.0F * (Mth.sin(up) + Mth.sin(bend));
+        if (great || bent) {
+            his.head.y = his.body.y = (great ? hull.y + 12.0F * Mth.cos(up) : HIP) - 12.0F * Mth.cos(bend);
             his.body.xRot = bend;
             his.rightArm.y = his.leftArm.y = his.body.y + 2.0F * Mth.cos(bend);
             his.rightArm.z = his.leftArm.z = his.body.z + 2.0F * Mth.sin(bend);
@@ -210,6 +220,8 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
             Vec3 off = ring.subtract(npc.position()).yRot(npc.yBodyRot * Mth.DEG_TO_RAD).scale(16.0 / npc.getScale());
             his.rightArm.setRotation(-0.35F, (float) Mth.atan2(his.rightArm.x - off.x, his.rightArm.z + off.z), 0.0F);
         }
+        his.leftArm.xRot -= FLING * up;
+        his.rightArm.xRot -= FLING * up + (npc instanceof Yammy yammy && yammy.act() == Yammy.THROWN ? COCKED : 0.0F);
         // On his back, his arms flung out.
         float out = great ? CLEAR : 1.4F * down;
         his.rightArm.zRot += out;
@@ -233,6 +245,13 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         for (int i = 0; i < DROOP.length; i++) {
             piece = piece.getChild(PIECE);
             piece.yRot = 0.07F * Mth.sin(0.05F * age - 0.7F * i);
+        }
+        // Rearing, his tail lies level yet and his legs hang plumb, the hindmost drawn up as far as he sinks on them.
+        hull.getChild(PIECE).xRot = DROOP[0] + up;
+        for (int i = 0; i < LEGS; i++) {
+            ModelPart leg = hull.getChild(LEG + i);
+            leg.xRot += up;
+            leg.y -= Math.max(0.0F, 11.0F - 11.0F * Mth.cos(up) + (leg.z - HAUNCH) * Mth.sin(up));
         }
     }
 

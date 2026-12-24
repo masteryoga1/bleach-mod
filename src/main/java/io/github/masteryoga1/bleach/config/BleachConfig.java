@@ -692,6 +692,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue YAMMY_ANGRY_SECONDS;
     public static final ModConfigSpec.DoubleValue YAMMY_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue YAMMY_IRA_FIST_DAMAGE;
+    public static final ModConfigSpec.DoubleValue YAMMY_THROWN_BALA_DAMAGE;
+    public static final ModConfigSpec.IntValue YAMMY_STAMP_SECONDS;
+    public static final ModConfigSpec.IntValue YAMMY_STAMP_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue YAMMY_STAMP_DAMAGE;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.DoubleValue HARRIBEL_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
@@ -3211,7 +3215,7 @@ public final class BleachConfig {
                 .defineInRange("yammy_return_days", 3, 0, 365);
         YAMMY_FIST_SECONDS = builder
                 .comment("Seconds from one blow of Yammy's fist being told to the next, at the soonest, at a foe within 3.5,"
-                        + " or within 7 as Ira.")
+                        + " or as Ira within 7, or 24 with the Bala he then throws from it.")
                 .defineInRange("yammy_fist_seconds", 4, 1, 600);
         YAMMY_FIST_WIND_UP_TICKS = builder
                 .comment("Ticks Yammy stands rooted, his fist up and its ring on the floor, before it falls; 20 is 1 second."
@@ -3224,7 +3228,7 @@ public final class BleachConfig {
                 .comment("Ticks Yammy's fist then sticks in the floor, struck or not, while he does nothing else; 0 is none.")
                 .defineInRange("yammy_driven_ticks", 50, 0, 200);
         YAMMY_TOPPLE_BLOWS = builder
-                .comment("How many blows while his fist sticks, whoever's, put Yammy on his back. 0: none ever does.")
+                .comment("How many blows, whoever's, put Yammy on his back while his fist sticks or he rears; 0: none.")
                 .defineInRange("yammy_topple_blows", 3, 0, 100);
         YAMMY_DOWN_TICKS = builder
                 .comment("Ticks Yammy lies on his back before he gets up; 20 is 1 second.")
@@ -3242,6 +3246,18 @@ public final class BleachConfig {
         YAMMY_IRA_FIST_DAMAGE = builder
                 .comment("Damage Yammy's fist deals each creature in its ring, once, while he is Ira: 2 is a heart.")
                 .defineInRange("yammy_ira_fist_damage", 13.0, 0.0, 200.0);
+        YAMMY_THROWN_BALA_DAMAGE = builder
+                .comment("Damage the Bala Yammy throws as Ira deals each creature in its ring, once: 2 is a heart.")
+                .defineInRange("yammy_thrown_bala_damage", 10.0, 0.0, 200.0);
+        YAMMY_STAMP_SECONDS = builder
+                .comment("Seconds from one stamp of Yammy's, as Ira, being told to the next, at the soonest, angry or not.")
+                .defineInRange("yammy_stamp_seconds", 8, 1, 600);
+        YAMMY_STAMP_WIND_UP_TICKS = builder
+                .comment("Ticks Yammy rears up, its ring on the floor, before he stamps, angry or not; 20 is 1 second.")
+                .defineInRange("yammy_stamp_wind_up_ticks", 40, 1, 200);
+        YAMMY_STAMP_DAMAGE = builder
+                .comment("Damage Yammy's stamp deals each creature in its ring, once: 2 is a heart.")
+                .defineInRange("yammy_stamp_damage", 12.0, 0.0, 200.0);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health sealed (2 is a heart), whatever the difficulty; she releases at half of it, and"
                         + " no blow takes her below a tenth of her health released (harribel_released_health_share), where"

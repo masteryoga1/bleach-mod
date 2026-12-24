@@ -175,6 +175,8 @@ public final class ModSounds {
     /** Yammy's fist going up; his grunt at a blow that counts, higher for each; and his shout as he gets up angry. */
     public static final DeferredHolder<SoundEvent, SoundEvent> YAMMY_FIST = variable("entity.yammy.fist"),
             YAMMY_GRUNT = variable("entity.yammy.grunt"), YAMMY_SHOUT = variable("entity.yammy.shout");
+    /** Yammy grunting as he rears up to stamp. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> YAMMY_STAMP = variable("entity.yammy.stamp");
     /** The hollow of Harribel's blade filled with light, and that light drawn back to be loosed. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HARRIBEL_HOLLOW = variable("entity.harribel.hollow"),
             HARRIBEL_OLA_AZUL = variable("entity.harribel.ola_azul");

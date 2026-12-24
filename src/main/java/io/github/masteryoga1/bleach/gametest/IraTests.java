@@ -118,7 +118,7 @@ public final class IraTests extends NamedEspadaSupport {
     /**
      * Test Y8. A soul at the man's middle and he shove each other; at Ira's, for 100 ticks, neither is shoved, nor it harmed,
      * though from the 60th after its joining it may be.
-     * The man fires his Bala at one 3 off, Ira does not. His fist begins at 6.8 off, not at 7.2. At a foe 0.8 from his middle
+     * The man fires his Bala at one 3 off, Ira does not. His fist begins at 6.8 off and 0.8. At a foe 0.8 from his middle
      * it falls 3.5 out on the 24th tick, on one 5.5 off, for 13 less its armour, and not on that foe. By his walk alone he
      * stops 7 to 7.5 from one 4 over his feet, and, it once on the floor, 1.5 to 2 from his edge. On his ground his middle
      * keeps 2.5 inside. Kills: a push left either way; the Bala; the man's reach, ring, harm or wind-up; a ring under him; no
@@ -148,7 +148,7 @@ public final class IraTests extends NamedEspadaSupport {
                     && soul.getHealth() >= whole[0], "100 ticks at Ira's middle the soul was shoved " + shoved(soul)
                     + ", he " + shoved(his) + ", or it is at " + soul.getHealth() + " of " + whole[0]);
             his.setLastHurtByMob(foe);
-            for (double off : new double[] {7.2, 6.8, 0.8}) {
+            for (double off : new double[] {6.8, 0.8}) {
                 YammyFistTests.stand(foe, stood, 0.0, off);
                 helper.assertTrue(fist.canUse() == (off < 7.0), "at a foe " + off + " off he may begin: " + fist.canUse());
             }

@@ -964,6 +964,16 @@
       }
     ]
   },
+  "entity.yammy.stamp": {
+    "subtitle": "subtitles.bleach.entity.yammy.stamp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.harribel.hollow": {
     "subtitle": "subtitles.bleach.entity.harribel.hollow",
     "sounds": [
