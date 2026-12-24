@@ -50,6 +50,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
@@ -396,6 +397,16 @@ public final class ModEntities {
                     .noSave()
                     .noSummon()
                     .build(BleachMod.id("soul_copy").toString()));
+
+    /** A soul's doll, hung beside Szayelaporro by his Teatro de Títere. A command can make none, as the engine. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TitereDoll>> TITERE_DOLL =
+            ENTITY_TYPES.register("titere_doll", () -> EntityType.Builder
+                    .<TitereDoll>of(TitereDoll::new, MobCategory.MISC)
+                    .sized(0.6F, 0.9F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(BleachMod.id("titere_doll").toString()));
 
     /** Zommari Rureaux, the Séptima Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
     public static final DeferredHolder<EntityType<?>, EntityType<Zommari>> ZOMMARI =
@@ -781,6 +792,7 @@ public final class ModEntities {
         event.put(ESPADA_SERVANT.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
         event.put(SOUL_COPY.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE).build());
+        event.put(TITERE_DOLL.get(), Mob.createMobAttributes().build());
         event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
         event.put(NNOITRA.get(), Nnoitra.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());

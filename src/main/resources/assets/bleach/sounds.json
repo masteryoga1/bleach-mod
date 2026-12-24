@@ -859,6 +859,24 @@
       }
     ]
   },
+  "entity.titere_doll.gem": {
+    "subtitle": "subtitles.bleach.entity.titere_doll.gem",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.titere_doll.freed": {
+    "subtitle": "subtitles.bleach.entity.titere_doll.freed",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
   "entity.runuganga.pit": {
     "subtitle": "subtitles.bleach.entity.runuganga.pit",
     "sounds": [

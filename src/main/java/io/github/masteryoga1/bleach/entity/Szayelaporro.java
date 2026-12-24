@@ -15,6 +15,9 @@ import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -34,7 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * Szayelaporro Granz, the Octava Espada: pink hair to his shoulders, a spectacle frame with no lenses, a high collar with
  * three stripes over a long coat of the Arrancar's white, white gloves, and his sealed blade, Fornicarás, in his hand. He
  * is kept at his post in his laboratory under the halls' floor ({@code EspadaKeeper.SZAYELAPORRO}), and an operator's
- * summons may make another. He mends himself sealed ({@link MendGoal}) and copies souls released ({@link BlackRainGoal}).
+ * summons may make another. He mends himself sealed ({@link MendGoal}), and released copies souls ({@link BlackRainGoal}) and
+ * hangs a doll of one beside him ({@link TeatroGoal}).
  *
  * <p>At half his health he puts out his own engine, to have his power back, and releases Fornicarás ({@link #release}): a
  * pale robe, a skirt of strands where his legs were and four bare wings, which wrap him while his release holds him. His
@@ -49,6 +53,10 @@ public class Szayelaporro extends NamedEspada {
     private static final byte WRAPPED = 100;
     /** The ticks his wings take to open, once that hold is over. */
     private static final int OPENING = 10;
+    /** What a client sees him wind up to ({@link #winds}): nothing, or his Teatro de Títere. */
+    public static final byte NOTHING = 0, TITERE = 1;
+    static final EntityDataAccessor<Byte> DATA_WINDS =
+            SynchedEntityData.defineId(Szayelaporro.class, EntityDataSerializers.BYTE);
     /** The cut of his uniform, and his robe, with nothing on the legs he then has not. Declared before his row. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform")),
             ROBE = new ArmorMaterial.Layer(BleachMod.id("szayelaporro_uniform"), "_released", false);
@@ -79,6 +87,8 @@ public class Szayelaporro extends NamedEspada {
     boolean raining;
     /** The age at which his wings begin to open, on a client: from the first for one who was not there to see him release. */
     private int opensAt = -OPENING;
+    /** The same for the one he draws back alone, from when it was drawn or let close. */
+    private int drawnAt = -OPENING;
 
     public Szayelaporro(EntityType<? extends Szayelaporro> type, Level level) {
         super(type, level);
@@ -94,6 +104,22 @@ public class Szayelaporro extends NamedEspada {
         super.registerGoals();
         goalSelector.addGoal(1, new MendGoal(this));
         goalSelector.addGoal(1, new BlackRainGoal(this));
+        goalSelector.addGoal(1, new TeatroGoal(this));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_WINDS, NOTHING);
+    }
+
+    /** His first wing draws back from now, or closes and opens again. */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_WINDS.equals(key)) {
+            drawnAt = tickCount;
+        }
     }
 
     @Override
@@ -149,19 +175,32 @@ public class Szayelaporro extends NamedEspada {
         }
     }
 
-    /** How far his wings are open at this age, from 0, wrapped about him, to 1. Client side. */
-    public float unfolded(float age) {
-        return Mth.clamp((age - opensAt) / OPENING, 0.0F, 1.0F);
+    /** How far this wing is open at this age, or drawn back, from 0, wrapped about him or open, to 1. Client side. */
+    public float unfolded(float age, int wing) {
+        return Mth.clamp((age - (wing == 0 ? Math.max(opensAt, drawnAt) : opensAt)) / OPENING, 0.0F, 1.0F);
     }
 
-    /** While a light comes to him or his rain gathers, and no Bakudō holds him. On the server alone: he strikes no pose. */
+    /** {@link #NOTHING} or {@link #TITERE}. Both sides. */
+    public byte winds() {
+        return entityData.get(DATA_WINDS);
+    }
+
+    /** While his wing is drawn back or, as the server alone knows, a light comes to him or his rain gathers; never held. */
     @Override
     public boolean windingUp() {
-        return (raining || light != null && light.isAlive() && light.isLight()) && !BakudoEffect.held(this);
+        return (winds() != NOTHING || raining || light != null && light.isAlive() && light.isLight())
+                && !BakudoEffect.held(this);
+    }
+
+    /** Neither: what he draws back is a wing. */
+    @Override
+    public boolean raisesArm(boolean main) {
+        return false;
     }
 
     @Override
     protected void endWindUp() {
+        entityData.set(DATA_WINDS, NOTHING);
         raining = false;
         if (light != null) {
             light.letGo();

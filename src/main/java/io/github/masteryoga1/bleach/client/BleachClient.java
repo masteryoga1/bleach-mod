@@ -228,6 +228,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.SEAL_ENGINE.get(), SealEngineRenderer::new);
         event.registerEntityRenderer(ModEntities.ESPADA_SERVANT.get(), EspadaServantRenderer::new);
         event.registerEntityRenderer(ModEntities.SOUL_COPY.get(), SoulCopyRenderer::new);
+        event.registerEntityRenderer(ModEntities.TITERE_DOLL.get(), TitereDollRenderer::new);
         event.registerEntityRenderer(ModEntities.ZOMMARI.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.ZOMMARI.get(), new ZommariModel(context.bakeLayer(BleachModelLayers.ZOMMARI))));
         event.registerEntityRenderer(ModEntities.NNOITRA.get(), context -> new NamedEspadaRenderer(context,
