@@ -202,6 +202,8 @@ TESLA_HAIR, TESLA_HAIR_SHADE = rgb(158, 126, 70), rgb(124, 96, 52)
 # Ulquiorra: his skin, paler than any other's, and the green of his eyes and of the line down from each.
 ULQUIORRA_SKIN = rgb(226, 231, 227)
 ULQUIORRA_GREEN = rgb(30, 142, 86)
+# Murciélago's dark green wrap and bronze guard.
+MURCIELAGO_WRAP, MURCIELAGO_GUARD = rgb(42, 104, 74), rgb(132, 108, 60)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2041,6 +2043,14 @@ def brujeria():
     return c
 
 
+def murcielago():
+    """Murciélago sealed: an Asauchi's blade over a green wrap, its bronze guard drawn out to a point at each side."""
+    c = recoloured(asauchi, {WRAP: MURCIELAGO_WRAP, GUARD: MURCIELAGO_GUARD})()
+    for x, y in ((3, 8), (2, 7), (7, 12), (8, 13)):
+        c.put(x, y, MURCIELAGO_GUARD)
+    return c
+
+
 def nnoitra_uniform_layer_1():
     """Nnoitra's jacket: the uniform's, open from the neck to the belly between black edges, his bare chest within. Its zori
     are black boots here, to the shin, over the white soles."""
@@ -3314,6 +3324,7 @@ TEXTURES = {
     "item/fornicaras.png": fornicaras,
     "item/brujeria.png": brujeria,
     "item/santa_teresa.png": santa_teresa,
+    "item/murcielago.png": murcielago,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,

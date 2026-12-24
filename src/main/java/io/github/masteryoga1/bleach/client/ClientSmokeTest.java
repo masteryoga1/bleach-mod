@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
+import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
@@ -450,10 +451,11 @@ public final class ClientSmokeTest {
      * their forms and looks on the server and seen so; Grimmjow's arts have their own.
      */
     private static final int LINE_UP_AT = RUNUGANGA_AT + 120;
-    /** How long a beat of the table has; when Glotonería's, Szayelaporro's, Zommari's and Nnoitra's begin, and the end. */
+    /** How long a beat of the table has; when each named Espada's begins after the line-up's, and the end. */
     private static final int WINDOW_TICKS = 120, GLOTONERIA_AT = LINE_UP_AT + WINDOW_TICKS,
             LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, ZOMMARI_AT = LABORATORY_AT + WINDOW_TICKS,
-            NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, RUN_ENDS_AT = NNOITRA_AT + WINDOW_TICKS;
+            NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
+            RUN_ENDS_AT = ULQUIORRA_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -566,12 +568,24 @@ public final class ClientSmokeTest {
             MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
             NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, 4.5, -6.0, 0.0F, NamedEspada.RELEASED,
             MAN.scale(Nnoitra.RELEASED_SIZE), body -> { }, 5, (byte) -1, NNOITRA_SEALED)));
+    /** Ulquiorra's look sealed, as theirs: his hole at his throat, his 4 hidden, and Murciélago his blade, drawn or not. */
+    private static final Predicate<NamedEspada> ULQUIORRA_SEALED = body -> body.holePlace() == 0
+            && body.tattooSpot() == null && dressed(body, 7);
+    /**
+     * Ulquiorra's row, where Nnoitra's stood: him sealed and unhurt, so that no blade is drawn in his hand first or last,
+     * his free hand up. Its air is as wide as the line-up's, for two bodies more, 4 to each side and 6.5 off, past a
+     * release's push, with wings of 2.2 to a side: their tips are 44 degrees off the middle of a view of 51.
+     */
+    private static final Window ULQUIORRA = new Window("ulquiorra", ULQUIORRA_AT, new BoundingBox(-7, 0, -9, 7, 6, -1), 2.0,
+            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ULQUIORRA, 0.0, -5.0, 0.0F,
+            NamedEspada.SEALED, MAN, body -> ((Ulquiorra) body).setWinds(Ulquiorra.HAND), 0, (byte) -1, ULQUIORRA_SEALED,
+            (byte) -1)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
-    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI, NNOITRA);
+    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI, NNOITRA, ULQUIORRA);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;
@@ -916,6 +930,8 @@ public final class ClientSmokeTest {
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.oneRaisedIn(seenAs[0]),
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         checkCrescent(minecraft);
+        expectWithin(minecraft, ULQUIORRA_AT + 5, ULQUIORRA_AT + 39, () -> NamedEspadaRenderer.oneRaisedIn(seenAs[0]),
+                "Ulquiorra, his free hand up, was not drawn with one arm raised");
         if (finished) {
             return;
         }
@@ -4181,6 +4197,8 @@ public final class ClientSmokeTest {
                 && !teslaBeside(minecraft, true)
                 || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 66)
                 && teslaBeside(minecraft, false)
+                || ticksInWorld == ULQUIORRA_AT + 38 && !windowsPassed.contains(ULQUIORRA_AT + 5)
+                && !NamedEspadaRenderer.oneRaisedIn(seenAs[0])
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

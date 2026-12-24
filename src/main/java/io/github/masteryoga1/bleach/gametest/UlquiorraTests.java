@@ -96,16 +96,19 @@ public final class UlquiorraTests extends NamedEspadaSupport {
         ItemStack blade = body.getMainHandItem();
         helper.assertTrue(body.holePlace() == 0 && body.tattooSpot() == null && body.remnantShape() < 0,
                 "his hole is at place " + body.holePlace() + ", or a number or an NPC's remnant is drawn on him");
-        helper.assertTrue(ZanpakutoTests.model(blade) == 0 && Component.translatable("arrancar_blade.bleach.murcielago")
+        helper.assertTrue(ZanpakutoTests.model(blade) == 7 && Component.translatable("arrancar_blade.bleach.murcielago")
                         .withColor(body.look().bladeColour()).equals(blade.get(DataComponents.ITEM_NAME)),
                 "he holds " + blade.getHoverName().getString() + " in model " + ZanpakutoTests.model(blade));
         String jacket = "textures/models/armor/ulquiorra_uniform_layer_1.png", hakama = jacket.replace("_1", "_2");
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false)), "he wears another's uniform");
-        for (String path : List.of(jacket, hakama, "textures/entity/ulquiorra.png", "textures/entity/ulquiorra_look.png")) {
+        for (String path : List.of(jacket, hakama, "textures/entity/ulquiorra.png", "textures/entity/ulquiorra_look.png",
+                "textures/item/murcielago.png", "models/item/murcielago.json")) {
             BankaiFormTests.asset(helper, path);
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
-        for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"),
+        helper.assertTrue(new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8)
+                .contains("{\"custom_model_data\": 7}, \"model\": \"bleach:item/murcielago\""), "model 7 is not Murciélago");
+        for (String key : List.of(body.line("challenge"), body.line("draw"), body.line("taunt"), body.line("fall"),
                 "bossbar.bleach.ulquiorra", "arrancar_blade.bleach.murcielago.command\": \"Tozase")) {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);
         }
