@@ -122,8 +122,8 @@ public final class SextaPalaceTests {
     }
 
     /** A palace's stamp as test P4 checks it: its chunk held, every palace's cells there once laid, and a cell to break. */
-    private record Stamped(HuecoMundoPlan.Palace palace, ChunkPos chunk, Map<HuecoMundoPlan.Hall, Integer> tally,
-                           BlockPos broken) {
+    record Stamped(HuecoMundoPlan.Palace palace, ChunkPos chunk, Map<HuecoMundoPlan.Hall, Integer> tally,
+                   BlockPos broken) {
         /** Its stamp's site for its chunk: its ground's chunks counted row by row. */
         int site() {
             BoundingBox ground = palace.ground();
@@ -334,8 +334,7 @@ public final class SextaPalaceTests {
      * else what the shell and then the halls lay, and every cell a palace lays under the floor that; counts each kind of
      * the palace's cells.
      */
-    private static Map<HuecoMundoPlan.Hall, Integer> assertPalaceLaid(GameTestHelper helper, ServerLevel hueco,
-                                                                     ChunkPos pos) {
+    static Map<HuecoMundoPlan.Hall, Integer> assertPalaceLaid(GameTestHelper helper, ServerLevel hueco, ChunkPos pos) {
         Map<HuecoMundoPlan.Hall, Integer> laid = new EnumMap<>(HuecoMundoPlan.Hall.class);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
@@ -455,6 +454,9 @@ public final class SextaPalaceTests {
         ServerLevel hueco = LasNochesTests.hueco(helper);
         helper.assertTrue(HuecoMundoPlan.Palace.LAID.stream().map(LasNoches::stamp).distinct().count()
                 == HuecoMundoPlan.Palace.LAID.size(), "the laid palaces' stamps are not one for each");
+        // One off the halls waits for the shell alone, so no wait of this test's lays it: HarribelCourtTests holds the first.
+        helper.assertTrue(HuecoMundoPlan.Palace.LAID.stream().allMatch(palace -> palace.offTheHalls()
+                || STAMPED.stream().anyMatch(each -> each.palace() == palace)), "a palace on the halls has no line here");
         for (Stamped each : STAMPED) {
             helper.assertTrue(LasNoches.stamp(each.palace()).covered(each.site()).equals(List.of(each.chunk()))
                             && LasNoches.stamp(each.palace()).startChunk(each.site()).equals(LasNoches.HOME),
@@ -541,7 +543,7 @@ public final class SextaPalaceTests {
      * P4's end for one line: never laid twice, a broken cell staying broken and the chunk keeping its reference; then with
      * its reference taken away, held back while stamp_in_old_worlds is off, the cell still broken, and laid again once on.
      */
-    private static void layAgain(GameTestHelper helper, ServerLevel hueco, Stamped each) {
+    static void layAgain(GameTestHelper helper, ServerLevel hueco, Stamped each) {
         var stamp = LasNoches.stamp(each.palace());
         BlockPos cell = each.broken();
         int site = each.site();
@@ -615,6 +617,7 @@ public final class SextaPalaceTests {
     /**
      * Test P6. A palace's stamp may lay a chunk only where the halls stand, and only while [bosses.espada]
      * stamp_in_old_worlds is on, as it is by default, asked afresh each time: off, it may lay none, though the halls stand.
+     * That of Harribel's court, off the halls, may not where they stand, and may where the shell does, by the same key.
      */
     @GameTest(template = "empty")
     public static void palacesAreLaidInOldWorldsByLeave(GameTestHelper helper) {
@@ -625,21 +628,31 @@ public final class SextaPalaceTests {
         helper.assertTrue(halls != null && !LasNoches.hallsStand(level, chunk) && key.getDefault()
                         && key.getPath().equals(List.of("bosses", "espada", "stamp_in_old_worlds")),
                 "the halls stand in the test's own chunk, or [bosses.espada] stamp_in_old_worlds is not on by default");
-        boolean[] laid = new boolean[3];
-        KidoTests.withConfig(key, true, () -> laid[0] = LasNoches.mayLay(level, List.of(chunk)));
-        // The halls' reference in the test's own chunk for this tick alone, then its references as they were, copied whole.
+        HuecoMundoPlan.Palace sexta = HuecoMundoPlan.Palace.SEXTA, court = HuecoMundoPlan.Palace.HARRIBEL;
+        boolean[] laid = new boolean[7];
+        KidoTests.withConfig(key, true, () -> laid[0] = LasNoches.mayLay(level, List.of(chunk), sexta));
+        // The halls' reference in the test's own chunk for this tick alone, then the shell's too, then its references as
+        // they were, copied whole.
         Map<Structure, LongSet> before = new HashMap<>();
         chunk.getAllReferences().forEach((structure, starts) -> before.put(structure, new LongOpenHashSet(starts)));
         chunk.addReferenceForStructure(halls, LasNoches.HOME.toLong());
         try {
-            KidoTests.withConfig(key, true, () -> laid[1] = LasNoches.mayLay(level, List.of(chunk)));
-            KidoTests.withConfig(key, false, () -> laid[2] = LasNoches.mayLay(level, List.of(chunk)));
+            KidoTests.withConfig(key, true, () -> laid[1] = LasNoches.mayLay(level, List.of(chunk), sexta));
+            KidoTests.withConfig(key, false, () -> laid[2] = LasNoches.mayLay(level, List.of(chunk), sexta));
+            KidoTests.withConfig(key, true, () -> laid[3] = LasNoches.mayLay(level, List.of(chunk), court));
+            KidoTests.withConfig(key, false, () -> laid[4] = LasNoches.mayLay(level, List.of(chunk), court));
+            chunk.addReferenceForStructure(LasNochesTests.lasNoches(helper, level), LasNoches.HOME.toLong());
+            KidoTests.withConfig(key, true, () -> laid[5] = LasNoches.mayLay(level, List.of(chunk), court));
+            KidoTests.withConfig(key, false, () -> laid[6] = LasNoches.mayLay(level, List.of(chunk), court));
         } finally {
             chunk.setAllReferences(before);
         }
         helper.assertTrue(!laid[0] && laid[1] && !laid[2] && !LasNoches.hallsStand(level, chunk),
                 "a palace's stamp may lay a chunk without the halls: " + laid[0] + "; with them, the key on: " + laid[1]
                         + "; the key off: " + laid[2]);
+        helper.assertTrue(!laid[3] && !laid[4] && laid[5] && !laid[6], "the court's stamp may lay a chunk with the halls"
+                + " alone, the key on: " + laid[3] + "; off: " + laid[4] + "; with the shell, on: " + laid[5] + "; off: "
+                + laid[6]);
         helper.succeed();
     }
 
@@ -651,7 +664,8 @@ public final class SextaPalaceTests {
      * palace the table lacks. A bare palace stands in a chunk wherever the halls do, and only there; the Sexta's by its
      * own reference alone, never the halls'. Kills: a bare palace asked by its reference, a laid one by the halls',
      * stands with no reference, bare() wrong either way, a filter that keeps a bare palace; and with Nnoitra's bare row in
-     * the table, the table's laid palaces taking it, or a key or a stamp made for it.
+     * the table, the table's laid palaces taking it, or a key or a stamp made for it. One outside the dome stands by the
+     * shell's reference and not the halls'.
      */
     @GameTest(template = "empty")
     public static void aBarePalaceStandsWhereTheHallsDo(GameTestHelper helper) {
@@ -659,6 +673,8 @@ public final class SextaPalaceTests {
         var chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
         HuecoMundoPlan.Palace sexta = HuecoMundoPlan.Palace.SEXTA;
         HuecoMundoPlan.Palace bare = new HuecoMundoPlan.Palace("bare", "a bare ground", sexta.ground(), sexta.region(), null);
+        HuecoMundoPlan.Palace out = new HuecoMundoPlan.Palace("out", "a bare ground outside the dome",
+                HuecoMundoPlan.HARRIBEL_COURT, HuecoMundoPlan.Region.ON_GROUNDS, null);
         helper.assertTrue(bare.bare() && !sexta.bare()
                         && HuecoMundoPlan.Palace.laid(List.of(bare, sexta)).equals(List.of(sexta))
                         && HuecoMundoPlan.Palace.LAID.equals(HuecoMundoPlan.Palace.laid(HuecoMundoPlan.Palace.ALL))
@@ -679,9 +695,9 @@ public final class SextaPalaceTests {
         Structure halls = structures.get(LasNoches.HALLS), laid = structures.get(LasNoches.SEXTA_PALACE);
         helper.assertTrue(halls != null && laid != null && !LasNoches.hallsStand(level, chunk),
                 "the halls or the Sexta's palace have no structure, or the halls stand in the test's own chunk");
-        // Their references in the test's own chunk for this tick alone, the halls' then the Sexta's palace's, then its
-        // references as they were, copied whole.
-        boolean[] stands = new boolean[6];
+        // Their references in the test's own chunk for this tick alone, the halls', the Sexta's palace's, then the shell's,
+        // then its references as they were, copied whole.
+        boolean[] stands = new boolean[8];
         Map<Structure, LongSet> before = new HashMap<>();
         chunk.getAllReferences().forEach((structure, starts) -> before.put(structure, new LongOpenHashSet(starts)));
         try {
@@ -693,6 +709,9 @@ public final class SextaPalaceTests {
             chunk.addReferenceForStructure(laid, LasNoches.HOME.toLong());
             stands[4] = LasNoches.stands(bare, level, chunk);
             stands[5] = LasNoches.stands(sexta, level, chunk);
+            stands[6] = LasNoches.stands(out, level, chunk);
+            chunk.addReferenceForStructure(LasNochesTests.lasNoches(helper, level), LasNoches.HOME.toLong());
+            stands[7] = LasNoches.stands(out, level, chunk);
         } finally {
             chunk.setAllReferences(before);
         }
@@ -700,6 +719,8 @@ public final class SextaPalaceTests {
                 "a bare palace and the Sexta's stand with no reference: " + stands[0] + ", " + stands[1]
                         + "; with the halls': " + stands[2] + ", " + stands[3] + "; with his palace's too: " + stands[4]
                         + ", " + stands[5]);
+        helper.assertTrue(!stands[6] && stands[7], "a bare palace outside the dome stands with the halls' reference: "
+                + stands[6] + "; with the shell's too: " + stands[7]);
         helper.succeed();
     }
 }

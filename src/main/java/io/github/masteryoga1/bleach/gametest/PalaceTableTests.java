@@ -15,7 +15,9 @@ import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -61,8 +63,10 @@ public final class PalaceTableTests {
 
     /**
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
-     * bare, Ulquiorra's crown, laid, and Yammy's rooms, bare. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4,
-     * Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda Etapa 2.2 and Ira 10.
+     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, laid; then the places kept free for
+     * Baraggan and Starrk by the two northern great towers, which their parts are to add to the table and may move. The
+     * tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda Etapa
+     * 2.2, Ira 10 and Tiburón 1.8; 2 is left for the two not yet drawn.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -79,7 +83,13 @@ public final class PalaceTableTests {
             new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, HuecoMundoPlan.ULQUIORRA_CROWN,
                     HuecoMundoPlan.ULQUIORRA_POST, 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 2.2, HuecoMundoPlan.HEIGHT),
             new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.YAMMY_ROOMS,
-                    HuecoMundoPlan.YAMMY_POST, 21, 0, 10.0, HuecoMundoPlan.HEIGHT));
+                    HuecoMundoPlan.YAMMY_POST, 21, 0, 10.0, HuecoMundoPlan.HEIGHT),
+            new Ground("harribel_court", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.HARRIBEL_COURT,
+                    HuecoMundoPlan.HARRIBEL_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
+            new Ground("baraggan_ground", HuecoMundoPlan.Region.ON_GROUNDS, new BoundingBox(36, 96, -94, 63, 127, -67),
+                    new Vec3(50.0, 96.0, -80.0), 20, 0, 2.0, HuecoMundoPlan.HEIGHT),
+            new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, new BoundingBox(-64, 96, -94, -37, 127, -67),
+                    new Vec3(-50.0, 96.0, -80.0), 20, 0, 2.0, HuecoMundoPlan.HEIGHT));
 
     private PalaceTableTests() {
     }
@@ -164,23 +174,24 @@ public final class PalaceTableTests {
     /**
      * Test G1. Each region holds the cells at its edges it should: under the floor, y 81 to 94 over a column inside the
      * dome; under the dome, from y 96 to under 62 from its centre; on the dome, 64 or more from it inside its foot, but not
-     * in the fifth tower. A palace given no Lays lays nothing, and one that would lay stone everywhere lays it only on its
-     * ground and its way in.
+     * in the fifth tower; on the grounds, from y 95 up, 64 or more from it and inside the wall, however high. A palace given
+     * no Lays lays nothing, and one that would lay stone everywhere lays it only on its ground and its way in.
      * Every palace of the table has its line, by the same box and region, and lays only cells of its region that neither
      * the shell nor the halls lay, those under the dome 2 or more inside the lining; but its way in may also cut the
      * halls' floor through its plain tiles, and lies in the ground's own chunks, by which the stamp goes, in no column of
      * the court, wake spots and all, a corridor or the meeting hall, nor on another ground. One onto the dome, over the
      * court, may cut the fifth tower's wall and the throne room's lining instead, and no more. Every ground's post and arena
      * lie in its region, those under the dome on a box from y 96 over a floor 2 inside the lining, the one under the floor
-     * between the cavern's ceiling and the floor's top course, the one on the dome above every hall; a box's upper
-     * corners may leave the dome, as three of the Sexta's do, its palace's at keeping its cells inside. Every ground
-     * under the dome or the floor lies 1 or more columns clear of the court, a corridor's walls, the meeting hall and
-     * the wake spots, and 2 of the residents' chunk; and every two grounds' boxes are 1 or more apart.
+     * between the cavern's ceiling and the floor's top course, the one on the dome above every hall, those on the grounds
+     * from the sand's top course up; a box's upper corners may leave the dome, as three of the Sexta's do, its palace's at
+     * keeping its cells inside. Every ground but one on the dome lies 1 or more columns clear of the court, a corridor's
+     * walls, the meeting hall and the wake spots, and 2 of the residents' chunk; and every two grounds' boxes are 1 or more
+     * apart.
      */
     @GameTest(template = "empty")
     public static void everyGroundLiesClearInItsRegion(GameTestHelper helper) {
         HuecoMundoPlan.Region floor = HuecoMundoPlan.Region.UNDER_FLOOR, dome = HuecoMundoPlan.Region.UNDER_DOME,
-                onDome = HuecoMundoPlan.Region.ON_DOME;
+                onDome = HuecoMundoPlan.Region.ON_DOME, grounds = HuecoMundoPlan.Region.ON_GROUNDS;
         for (Edge edge : List.of(
                 new Edge(floor, 0, 80, 0, false, "the cavern's ceiling"), new Edge(floor, 0, 81, 0, true, "the crust's foot"),
                 new Edge(floor, 0, 94, 0, true, "the crust's top"), new Edge(floor, 0, 95, 0, false, "the floor's course"),
@@ -195,7 +206,14 @@ public final class PalaceTableTests {
                 new Edge(onDome, 62, 140, 0, false, "a column 62.5 from its axis, past its foot"),
                 new Edge(onDome, 10, 144, 0, true, "a column 10.5 from its axis, past the fifth tower"),
                 new Edge(onDome, 9, 144, 0, false, "the fifth tower's wall"),
-                new Edge(onDome, 0, 144, 0, false, "the throne room's floor"))) {
+                new Edge(onDome, 0, 144, 0, false, "the throne room's floor"),
+                new Edge(grounds, 61, 96, 0, false, "a cell 63.7 from the dome's centre, in its foot"),
+                new Edge(grounds, 62, 96, 0, true, "a cell 64.6 from it, on the sand beside its foot"),
+                new Edge(grounds, 0, 96, 119, true, "a column 119.5 from the axis, inside the wall"),
+                new Edge(grounds, 0, 96, 120, false, "the wall's inmost column"),
+                new Edge(grounds, 50, 95, 80, true, "the sand's top course"),
+                new Edge(grounds, 50, 94, 80, false, "the course under it"),
+                new Edge(grounds, 63, 255, 93, true, "the highest cell over the far corner of Harribel's court"))) {
             helper.assertTrue(edge.region().holds(edge.x(), edge.y(), edge.z()) == edge.holds(), edge.region() + " "
                     + (edge.holds() ? "leaves out " : "holds ") + edge.what() + " (" + edge.x() + ", " + edge.y() + ", "
                     + edge.z() + ")");
@@ -255,6 +273,7 @@ public final class PalaceTableTests {
                         .fromDomeCentre(cell.getX(), box.minY(), cell.getZ()) <= HuecoMundoPlan.LINING_RADIUS - 2);
                 case UNDER_FLOOR -> box.minY() > HuecoMundoPlan.CAVERN_CEILING_Y && box.maxY() < HuecoMundoPlan.FLOOR_Y;
                 case ON_DOME -> box.minY() > HuecoMundoPlan.HALL_TOP_Y;
+                case ON_GROUNDS -> box.minY() >= HuecoMundoPlan.FLOOR_Y;
             };
             helper.assertTrue(layer, line.id() + "'s box " + box + " is not where " + region + " lays");
             if (region != HuecoMundoPlan.Region.ON_DOME) {
@@ -287,7 +306,11 @@ public final class PalaceTableTests {
      * and the line's own roof; the Sexta's line gives Grimmjow's own height, Aaroniero's gives Glotonería's, over his sealed
      * one, and Szayelaporro's and Zommari's their released ones'; sealed, all are Grimmjow's. Nnoitra's at his released
      * size and Yammy's at his own, over their types' heights, are no less. The farthest cell's rule is pinned on Yammy's
-     * rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
+     * rooms, the tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables. Harribel's
+     * court lays its 244 cells, counted by kind; every column within 10 of her post is open over the floor, so her arena
+     * is 20 across though the tower and her stones stand in its box; and 735 of the box's 784 are open. Kills: her post
+     * moved, a stone or the tower nearer it, a stone moved into the tower or gone, a round of another width, one with no
+     * ring or cut deeper.
      */
     @GameTest(template = "empty")
     public static void everyGroundHasRoomForItsEspada(GameTestHelper helper) {
@@ -345,6 +368,22 @@ public final class PalaceTableTests {
         int yammyFar = yammy == null ? -1 : room(yammy, farthest(yammy));
         helper.assertTrue(yammyPost == 37 && yammyFar == 22, "Yammy's rooms leave " + yammyPost + " open over his post and "
                 + yammyFar + " over his farthest cell, not 37 and 22");
+        HuecoMundoPlan.Palace court = HuecoMundoPlan.Palace.HARRIBEL;
+        Map<HuecoMundoPlan.Hall, Integer> kinds = new EnumMap<>(HuecoMundoPlan.Hall.class);
+        BlockPos.betweenClosedStream(court.ground()).forEach(cell -> {
+            HuecoMundoPlan.Hall kind = court.at(cell.getX(), cell.getY(), cell.getZ());
+            if (kind != null) {
+                kinds.merge(kind, 1, Integer::sum);
+            }
+        });
+        Vec3 middle = HuecoMundoPlan.HARRIBEL_POST;
+        List<BlockPos> shut = arena(line(court.id())).stream()
+                .filter(cell -> !open(cell.getX(), cell.getY(), cell.getZ())).toList();
+        helper.assertTrue(middle.equals(new Vec3(50.0, 96.0, 80.0)) && kinds.equals(Map.of(HuecoMundoPlan.Hall.TILES, 156,
+                        HuecoMundoPlan.Hall.TRIM, 52, HuecoMundoPlan.Hall.STONE, 24, HuecoMundoPlan.Hall.LAMP, 12))
+                        && shut.size() == 49 && shut.stream().allMatch(cell -> Math.hypot(cell.getX() + 0.5 - middle.x,
+                        cell.getZ() + 0.5 - middle.z) >= 10.0), "Harribel's court lays " + kinds + " about " + middle
+                        + ", and " + shut + " are shut, not 49 columns 10 or more from her post");
         helper.succeed();
     }
 

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.world;
 
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
@@ -194,16 +195,32 @@ public final class HuecoMundoPlan {
     /** Yammy's post: west of his ground's middle, where the dome is higher, facing the east corridor, south. */
     public static final Vec3 YAMMY_POST = new Vec3(22.5, LEVEL_Y, -19.5);
     public static final float YAMMY_YAW = 0.0F;
+    /**
+     * Harribel's court at the foot of the south-east great tower, outside the dome: her ground, 28 columns square from the
+     * sand's top course up. The tower fills 37 of its columns, and is no part of it.
+     */
+    public static final BoundingBox HARRIBEL_COURT = new BoundingBox(36, FLOOR_Y, 66, 63, LEVEL_Y + 2, 93);
+    /** The court's round of tiles about her post, level with the sand, its outermost 1 a ring of trim. */
+    public static final int HARRIBEL_COURT_RADIUS = 8;
+    /**
+     * The least corners of its three stones, each 2 square and as high as the box, 13 or so from her post, one in each
+     * quarter about it but the tower's: a soul may stand behind each, or behind the tower, which is off her ground.
+     */
+    public static final List<BlockPos> HARRIBEL_STONES = List.of(new BlockPos(40, LEVEL_Y, 70),
+            new BlockPos(40, LEVEL_Y, 88), new BlockPos(59, LEVEL_Y, 88));
+    /** Harribel's post: the middle of her court. */
+    public static final Vec3 HARRIBEL_POST = new Vec3(50.0, LEVEL_Y, 80.0);
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
      * crust between the cavern's ceiling and the floor's top course, leaving both whole; or on the dome, over its foot,
      * outside its shell and past the fifth tower's wall. ON_DOME has no floor of its own: the cavern deep under the dome
      * lies as far from its centre as the shell's outer face, so a ground there keeps to its box's floor and up
-     * ({@link EspadaGround#holds}).
+     * ({@link EspadaGround#holds}). ON_GROUNDS is the open sand outside the dome's shell and inside the wall, from its top
+     * course up, where no hall stands.
      */
     public enum Region {
-        UNDER_DOME, UNDER_FLOOR, ON_DOME;
+        UNDER_DOME, UNDER_FLOOR, ON_DOME, ON_GROUNDS;
 
         /** Whether this cell lies in the region. */
         public boolean holds(int x, int y, int z) {
@@ -213,6 +230,8 @@ public final class HuecoMundoPlan {
                         && fromDomeCentre(x, FLOOR_Y, z) < DOME_INNER_RADIUS;
                 case ON_DOME -> radius(x, z) >= FIFTH_TOWER_RADIUS && radius(x, z) < DOME_INNER_RADIUS
                         && fromDomeCentre(x, y, z) >= LAS_NOCHES_RADIUS;
+                case ON_GROUNDS -> y >= FLOOR_Y && fromDomeCentre(x, y, z) >= LAS_NOCHES_RADIUS
+                        && radius(x, z) < WALL_INNER_RADIUS;
             };
         }
     }
@@ -247,11 +266,15 @@ public final class HuecoMundoPlan {
                 ULQUIORRA_DOOR, Region.ON_DOME, HuecoMundoPlan::ulquiorraCrownAt);
         /** Yammy's, bare, on the floor between the north and east corridors. */
         public static final Palace YAMMY = new Palace("yammy_rooms", "Yammy's floor", YAMMY_ROOMS, Region.UNDER_DOME, null);
+        /** Harribel's, on the open sand by the south-east great tower. */
+        public static final Palace HARRIBEL = new Palace("harribel_court", "Harribel's court", HARRIBEL_COURT,
+                Region.ON_GROUNDS, HuecoMundoPlan::harribelCourtAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
+                HARRIBEL);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -273,6 +296,11 @@ public final class HuecoMundoPlan {
         /** Whether it is bare, given no Lays: it lays nothing, and no structure, piece or stamp is its. */
         public boolean bare() {
             return lays == Lays.NOTHING;
+        }
+
+        /** Whether it lies outside the dome, where no hall ever stands: it waits for the shell in their place. */
+        public boolean offTheHalls() {
+            return region == Region.ON_GROUNDS;
         }
 
         /** These palaces less the bare ones, in their order: {@link #LAID} is the table's. */
@@ -589,6 +617,26 @@ public final class HuecoMundoPlan {
             return y > step ? null : x < 0 ? Hall.STAIR_EAST : Hall.STAIR_WEST;
         }
         return y == crown.maxY() && r < ULQUIORRA_CROWN_RADIUS - 1 ? null : hallsCourse(y, crown.maxY() + 1);
+    }
+
+    /**
+     * What Harribel's court lays in this cell, of the halls' kinds, or null for what stands there: a round of tiles ringed
+     * with trim, in place of the sand's top course so that no edge stands up from it, and the three stones, each with a
+     * lamp for its top course, so that one an art breaks out leaves the rest high enough to hide a soul. It lays no cell
+     * the shell or the halls lay.
+     */
+    @Nullable
+    public static Hall harribelCourtAt(int x, int y, int z) {
+        if (!HARRIBEL_COURT.isInside(x, y, z)) {
+            return null;
+        }
+        if (y == FLOOR_Y) {
+            double r = Math.hypot(x + 0.5 - HARRIBEL_POST.x, z + 0.5 - HARRIBEL_POST.z);
+            return r < HARRIBEL_COURT_RADIUS - 1 ? Hall.TILES : r < HARRIBEL_COURT_RADIUS ? Hall.TRIM : null;
+        }
+        boolean open = HARRIBEL_STONES.stream().noneMatch(stone -> x >= stone.getX() && x <= stone.getX() + 1
+                && z >= stone.getZ() && z <= stone.getZ() + 1);
+        return open ? null : y == HARRIBEL_COURT.maxY() ? Hall.LAMP : Hall.STONE;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
