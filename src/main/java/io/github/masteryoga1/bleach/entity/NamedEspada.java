@@ -136,9 +136,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * What makes one named Espada himself: his seat, origin, reiryoku, health's setting, bar's colour sealed and
-     * released, ground and look; and his phases, the share of his health each release of his comes at, in order (one or
-     * two: Grimmjow's one, a half), and his maximum health once released, as a share of his sealed (1 but for one who
-     * swells). Each share is of his health in the form before, which each release heals whole, so two need no order. A
+     * released, ground and look; and his phases, the share of his health each release of his comes at, in order (none,
+     * one or two: Grimmjow's one, a half), and his maximum health once released, as a share of his sealed (1 but for one
+     * who swells). Each share is of his health in the form before, which each release heals whole, so two need no order. A
      * second release keeps the first's health and number: one with its own, as Ulquiorra's Segunda Etapa, is a change
      * to this frame to come. Then his numbers in the config, read live (Grimmjow's a Privaron Espada's section): he
      * reads their armour, blow, pace, knockback, waits, Cero and experience, never their health, reiryoku range or
@@ -159,8 +159,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             Objects.requireNonNull(look, "look");
             Objects.requireNonNull(numbers, "numbers");
             releases = List.copyOf(Objects.requireNonNull(releases, "releases"));
-            if (releases.isEmpty() || releases.size() > SECOND) {
-                throw new IllegalArgumentException("a named Espada has one release or two, not " + releases.size());
+            if (releases.size() > SECOND) {
+                throw new IllegalArgumentException("a named Espada has two releases at most, not " + releases.size());
             }
             for (float share : releases) {
                 // Strictly over his fall's share and under the whole, written so that NaN fails it too.
@@ -173,7 +173,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             }
         }
 
-        /** His last form, which his fall comes in: released, or released a second time for two releases. */
+        /** His last form, which his fall comes in: sealed for no release, or released, a second time for two. */
         public int lastForm() {
             return releases.size();
         }
@@ -190,11 +190,12 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * How he looks: his hole's place (as {@link ArrancarNpc#holePlace} counts it), his number's spot, his uniform's own
-     * armour textures, his sealed blade's name ({@code arrancar_blade.bleach.<blade>}), colour and item model, and the
-     * number he bears once released, 0 to 99: his seat's, but for one whose number changes, as Yammy's 0.
+     * How he looks: his hole's place (as {@link ArrancarNpc#holePlace} counts it) and his number's spot, below 0 and null
+     * where his clothes hide them, his uniform's own armour textures, his sealed blade's name
+     * ({@code arrancar_blade.bleach.<blade>}), colour and item model, and the number he bears once released, 0 to 99: his
+     * seat's, but for one whose number changes, as Yammy's 0.
      */
-    public record Look(int hole, ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform,
+    public record Look(int hole, @Nullable ArrancarRank.Spot tattoo, ArmorMaterial.Layer uniform,
                        ArmorMaterial.Layer releasedUniform, String blade, int bladeColour, int bladeModel,
                        int releasedNumber) {
     }
@@ -205,7 +206,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * class has set it; each Espada to come adds his row here.
      */
     public static List<Row> rows() {
-        return List.of(Grimmjow.ROW);
+        return List.of(Grimmjow.ROW, Aaroniero.ROW);
     }
 
     /** Whether a named Espada holds this seat, so that no player is dealt it, pinned to it or seated in it unless won. */
@@ -355,6 +356,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** His number's own spot, even one an NPC's hole there would forbid, as Grimmjow's 6 by his belly's hole. */
     @Override
+    @Nullable
     public ArrancarRank.Spot tattooSpot() {
         return look().tattoo();
     }

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
@@ -333,6 +334,17 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("grimmjow").toString()));
+
+    /** Aaroniero Arruruerie, the Noveno Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Aaroniero>> AARONIERO =
+            ENTITY_TYPES.register("aaroniero", () -> EntityType.Builder
+                    .<Aaroniero>of(Aaroniero::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("aaroniero").toString()));
 
     // ---- Seireitei ----
 
@@ -678,6 +690,7 @@ public final class ModEntities {
         event.put(RUNUGANGA.get(), Runuganga.createAttributes().build());
         event.put(ARRANCAR.get(), ArrancarNpc.createAttributes().build());
         event.put(GRIMMJOW.get(), ArrancarNpc.createAttributes().build());
+        event.put(AARONIERO.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());

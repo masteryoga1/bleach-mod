@@ -117,7 +117,7 @@ public final class HuecoMundoPlan {
     public static final int AARONIERO_ROOF_Y = 107, AARONIERO_FRONT_Z = -25;
     /** Its one light: a row of sky in the front's floor, every 4 columns, far enough from his post to leave it none. */
     public static final int AARONIERO_INLAY_Z = -20, AARONIERO_INLAY_SPACING = 4;
-    /** Where Aaroniero is to stand: on the dais in the dark under the roof, in line with the door and facing it, south. */
+    /** Where Aaroniero stands: on the dais in the dark under the roof, in line with the door and facing it, south. */
     public static final Vec3 AARONIERO_POST = new Vec3(-21.5, LEVEL_Y + 1, -34.5);
     public static final float AARONIERO_YAW = 0.0F;
 

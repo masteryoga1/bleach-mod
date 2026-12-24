@@ -4,6 +4,7 @@
     "layer0": "bleach:item/asauchi"
   },
   "overrides": [
-    {"predicate": {"custom_model_data": 1}, "model": "bleach:item/pantera"}
+    {"predicate": {"custom_model_data": 1}, "model": "bleach:item/pantera"},
+    {"predicate": {"custom_model_data": 2}, "model": "bleach:item/glotoneria"}
   ]
 }

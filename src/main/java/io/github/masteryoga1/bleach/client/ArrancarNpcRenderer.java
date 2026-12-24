@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -105,16 +106,19 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
             }
             PlayerModel<ArrancarNpc> model = getParentModel();
             int overlay = LivingEntityRenderer.getOverlayCoords(npc, 0.0F);
-            SoulLayer.renderHole(model, poseStack, buffer, packedLight, overlay, npc.holePlace());
+            int hole = npc.holePlace();
+            if (hole >= 0) {
+                SoulLayer.renderHole(model, poseStack, buffer, packedLight, overlay, hole);
+            }
             // Anything worn on the head (a helmet or a skull given by command) sits where the remnant is, as on a player.
             int shape = npc.remnantShape();
             if (shape >= 0 && npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
                 SoulLayer.renderFragment(mask, model.getHead(), poseStack, buffer, packedLight, overlay, shape, false);
             }
             int number = npc.tattooNumber();
-            if (number > 0) {
-                TattooLayer.draw(poseStack, buffer, packedLight, overlay, model, false, npc.tattooSpot(), number,
-                        TattooLayer.INK);
+            ArrancarRank.Spot spot = npc.tattooSpot();
+            if (number > 0 && spot != null) {
+                TattooLayer.draw(poseStack, buffer, packedLight, overlay, model, false, spot, number, TattooLayer.INK);
             }
         }
     }

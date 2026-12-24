@@ -418,13 +418,17 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /**
      * Where its hole goes through it, 0 the throat, 1 the chest, 2 the belly: where its UUID puts it, as a player's is
-     * put ({@link ArrancarLogic#holePlace}), so every viewer sees the same.
+     * put ({@link ArrancarLogic#holePlace}), so every viewer sees the same; below 0 for one its clothes hide, not drawn.
      */
     public int holePlace() {
         return ArrancarLogic.holePlace(getUUID());
     }
 
-    /** Where its number is tattooed, if it has one: where its UUID puts it, clear of its hole ({@link ArrancarRank}). */
+    /**
+     * Where its number is tattooed, if it has one: where its UUID puts it, clear of its hole ({@link ArrancarRank}); null
+     * for one its clothes hide, not drawn.
+     */
+    @Nullable
     public ArrancarRank.Spot tattooSpot() {
         return ArrancarRank.tattooSpot(getUUID());
     }

@@ -145,6 +145,8 @@ public final class Milestones {
     public static final String RUNUGANGA = "runuganga";
     /** Beat Grimmjow: a blow of one's own took his health since he was last whole, and he fell. Granted at his fall. */
     public static final String GRIMMJOW = "grimmjow";
+    /** Beat Aaroniero, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
+    public static final String AARONIERO = "aaroniero";
     /**
      * Became a Gillian by devouring. Granted when it happens and by {@link #check}, as are the two below,
      * which also count a form set by command or reached before a purification.
