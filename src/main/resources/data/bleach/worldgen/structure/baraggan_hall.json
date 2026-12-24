@@ -1,0 +1,8 @@
+{
+  "type": "bleach:sexta_palace",
+  "palace": "baraggan_hall",
+  "biomes": "#bleach:has_structure/baraggan_hall",
+  "spawn_overrides": {},
+  "step": "underground_ores",
+  "terrain_adaptation": "none"
+}

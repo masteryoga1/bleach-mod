@@ -24,7 +24,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Harribel's court, by the great tower outside the dome: the shelter its stones give, by its table, and its lay by its
- * stamp in an old world, which waits for the shell, as no hall ever stands there. PalaceTableTests counts its cells.
+ * stamp in an old world, which waits for the shell, as no hall ever stands there: every palace outside the dome is laid
+ * by that test's body. PalaceTableTests counts its cells.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -41,7 +42,7 @@ public final class HarribelCourtTests {
     // ---- T1. The shelter ----
 
     /** Whether something laid, the shell's, the halls' or a palace's, stands on the line between these two points. */
-    private static boolean cut(Vec3 from, Vec3 to) {
+    static boolean cut(Vec3 from, Vec3 to) {
         return IntStream.range(0, 400).mapToObj(step -> BlockPos.containing(from.lerp(to, step / 400.0)))
                 .anyMatch(at -> !SextaPalaceTests.open(at.getX(), at.getY(), at.getZ()));
     }
@@ -76,53 +77,62 @@ public final class HarribelCourtTests {
 
     // ---- T2. The lay ----
 
-    /** Waits patiently for the court to stand in the test's chunk, then asserts its cells there and that no hall stands. */
-    private static void awaitCourt(GameTestHelper helper, ServerLevel hueco, String after) {
-        ChunkPos pos = COURT.chunk();
-        GateTests.patiently(helper, LasNoches.stands(PALACE, hueco, hueco.getChunk(pos.x, pos.z)),
-                "the court is not laid in " + pos + " after " + after);
+    /** Waits patiently for this palace to stand in its chunk, then asserts its cells there and that no hall stands. */
+    private static void awaitLaid(GameTestHelper helper, ServerLevel hueco, SextaPalaceTests.Stamped each, String after) {
+        ChunkPos pos = each.chunk();
+        GateTests.patiently(helper, LasNoches.stands(each.palace(), hueco, hueco.getChunk(pos.x, pos.z)),
+                each.palace().id() + " is not laid in " + pos + " after " + after);
         Map<HuecoMundoPlan.Hall, Integer> tally = SextaPalaceTests.assertPalaceLaid(helper, hueco, pos);
-        helper.assertTrue(tally.equals(COURT.tally()) && LasNochesHallsTests.marked(hueco, LasNoches.STRUCTURE, pos)
-                && !LasNochesHallsTests.marked(hueco, LasNoches.HALLS, pos), pos + " holds " + tally
-                + " of the court after " + after + ", or no shell, or the halls");
+        helper.assertTrue(tally.equals(each.tally()) && LasNochesHallsTests.marked(hueco, LasNoches.STRUCTURE, pos)
+                && !LasNochesHallsTests.marked(hueco, LasNoches.HALLS, pos), pos + " holds " + tally + " of "
+                + each.palace().id() + " after " + after + ", or no shell, or the halls");
     }
 
     /**
-     * Test T2. In a new world the court is set out from the centre's chunk on its own biomes over its ground. In one made
-     * before it, its chunk held as an old world loads it, it is laid cell for cell once the shell stands there, though no
-     * hall does: once only, not while stamp_in_old_worlds is off, and again once it is on. Then with its cells and both its
-     * references taken away, as where the shell has not come, its stamp refuses the chunk; and the shell laid there alone
-     * has it laid again by its nudge, as nothing else asks the stamp once more. Kills: a guard that asks the halls, or
-     * nothing; a shell that nudges only the halls; a tag without the biome a palace's search reads.
+     * Test T2. The court is set out in a new world, and laid in an old one, as {@link #waitsForTheShellNotTheHalls} asks.
      */
     @GameTest(template = "empty", batch = "harribel_court", timeoutTicks = 1200)
     public static void herCourtWaitsForTheShellNotTheHalls(GameTestHelper helper) {
+        waitsForTheShellNotTheHalls(helper, COURT);
+    }
+
+    /**
+     * T2's body, for any palace outside the dome. In a new world it is set out from the centre's chunk on its own biomes
+     * over its ground. In one made before it, its chunk held as an old world loads it, it is laid cell for cell once the
+     * shell stands there, though no hall does: once only, not while stamp_in_old_worlds is off, and again once it is on.
+     * Then with its cells and both its references taken away, as where the shell has not come, its stamp refuses the
+     * chunk; and the shell laid there alone has it laid again by its nudge, as nothing else asks the stamp once more.
+     * Kills: a guard that asks the halls, or nothing; a shell that nudges only the halls; a tag without the biome a
+     * palace's search reads.
+     */
+    static void waitsForTheShellNotTheHalls(GameTestHelper helper, SextaPalaceTests.Stamped each) {
+        HuecoMundoPlan.Palace palace = each.palace();
         ServerLevel hueco = LasNochesTests.hueco(helper);
         var structures = hueco.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Structure court = structures.get(LasNoches.key(PALACE));
-        var start = LasNochesTests.generate(hueco, court, LasNoches.HOME, court.biomes()::contains);
-        helper.assertTrue(start.isValid() && start.getBoundingBox().equals(PALACE.ground()),
-                "a new world sets the court out over " + start.getBoundingBox());
-        ChunkPos pos = COURT.chunk();
+        Structure own = structures.get(LasNoches.key(palace));
+        var start = LasNochesTests.generate(hueco, own, LasNoches.HOME, own.biomes()::contains);
+        helper.assertTrue(start.isValid() && start.getBoundingBox().equals(palace.ground()),
+                "a new world sets " + palace.id() + " out over " + start.getBoundingBox());
+        ChunkPos pos = each.chunk();
         LasNochesHallsTests.Hold.hold(helper, hueco, List.of(pos), 1, List.of(pos));
         helper.startSequence()
-                .thenWaitUntil(() -> awaitCourt(helper, hueco, "its chunk loads"))
+                .thenWaitUntil(() -> awaitLaid(helper, hueco, each, "its chunk loads"))
                 .thenExecute(() -> {
-                    SextaPalaceTests.layAgain(helper, hueco, COURT);
-                    BlockPos.betweenClosedStream(PALACE.ground()).filter(at -> new ChunkPos(at).equals(pos)
-                            && PALACE.at(at.getX(), at.getY(), at.getZ()) != null).forEach(at -> hueco.setBlock(at,
+                    SextaPalaceTests.layAgain(helper, hueco, each);
+                    BlockPos.betweenClosedStream(palace.ground()).filter(at -> new ChunkPos(at).equals(pos)
+                            && palace.at(at.getX(), at.getY(), at.getZ()) != null).forEach(at -> hueco.setBlock(at,
                             at.getY() == HuecoMundoPlan.FLOOR_Y ? ModBlocks.WHITE_SAND.get().defaultBlockState()
                                     : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
                     var chunk = hueco.getChunk(pos.x, pos.z);
                     Map<Structure, LongSet> others = new HashMap<>(chunk.getAllReferences());
-                    others.remove(court);
+                    others.remove(own);
                     others.remove(structures.get(LasNoches.STRUCTURE));
                     chunk.setAllReferences(others);
-                    helper.assertTrue(!LasNoches.stamp(PALACE).ensureBuilt(hueco, COURT.site())
-                            && hueco.getBlockState(COURT.broken()).isAir(), "the court was laid before the shell");
+                    helper.assertTrue(!LasNoches.stamp(palace).ensureBuilt(hueco, each.site())
+                            && hueco.getBlockState(each.broken()).isAir(), palace.id() + " was laid before the shell");
                     helper.assertTrue(LasNoches.STAMP.layNow(hueco, pos), "the shell was not laid again in " + pos);
                 })
-                .thenWaitUntil(() -> awaitCourt(helper, hueco, "the shell alone was laid again"))
+                .thenWaitUntil(() -> awaitLaid(helper, hueco, each, "the shell alone was laid again"))
                 .thenSucceed();
     }
 }

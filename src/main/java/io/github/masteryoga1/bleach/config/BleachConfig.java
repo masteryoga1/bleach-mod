@@ -3156,7 +3156,7 @@ public final class BleachConfig {
                 .defineInRange("gran_rey_cero_aim_lock_ticks", 20, 0, 100);
         ESPADA_STAMP_IN_OLD_WORLDS = builder
                 .comment("Whether each Espada's palace is laid into a world explored before it, or made with structures off,"
-                        + " a chunk at a time once Las Noches' halls stand in it, or its shell for a court outside the"
+                        + " a chunk at a time once Las Noches' halls stand in it, or its shell for one outside the"
                         + " dome, over whatever souls built there. Off, such"
                         + " a world keeps what it has, and an Espada whose palace is not laid there never comes to his post,"
                         + " though /summon still makes one. On again, a chunk held back is laid when a chunk beside it next"

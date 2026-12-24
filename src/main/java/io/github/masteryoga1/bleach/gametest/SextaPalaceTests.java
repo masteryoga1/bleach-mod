@@ -454,7 +454,7 @@ public final class SextaPalaceTests {
         ServerLevel hueco = LasNochesTests.hueco(helper);
         helper.assertTrue(HuecoMundoPlan.Palace.LAID.stream().map(LasNoches::stamp).distinct().count()
                 == HuecoMundoPlan.Palace.LAID.size(), "the laid palaces' stamps are not one for each");
-        // One off the halls waits for the shell alone, so no wait of this test's lays it: HarribelCourtTests holds the first.
+        // One off the halls waits for the shell alone, so no wait of this test's lays it: HarribelCourtTests' body does.
         helper.assertTrue(HuecoMundoPlan.Palace.LAID.stream().allMatch(palace -> palace.offTheHalls()
                 || STAMPED.stream().anyMatch(each -> each.palace() == palace)), "a palace on the halls has no line here");
         for (Stamped each : STAMPED) {

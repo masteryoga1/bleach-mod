@@ -88,6 +88,7 @@ public final class LasNochesHallsPiece extends StructurePiece {
             case SOFT -> ModBlocks.WHITE_SANDSTONE.get().defaultBlockState();
             case GLASS -> Blocks.GLASS.defaultBlockState();
             case LAMP -> Blocks.SEA_LANTERN.defaultBlockState();
+            case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
         };
     }
 

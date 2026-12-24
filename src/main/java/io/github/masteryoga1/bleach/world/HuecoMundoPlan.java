@@ -211,6 +211,14 @@ public final class HuecoMundoPlan {
     /** Harribel's post: the middle of her court, facing the south gate's road, west. */
     public static final Vec3 HARRIBEL_POST = new Vec3(50.0, LEVEL_Y, 80.0);
     public static final float HARRIBEL_YAW = 90.0F;
+    /**
+     * Baraggan's hall at the foot of the north-east great tower, outside the dome and open to the sky: his ground, 28
+     * columns square from the sand's top course up. The tower fills 37 of its columns, and is no part of it.
+     */
+    public static final BoundingBox BARAGGAN_HALL = new BoundingBox(36, FLOOR_Y, -94, 63, LEVEL_Y + 9, -67);
+    /** Baraggan's post: on the dais before his throne's footstool, facing as the throne does, west. */
+    public static final Vec3 BARAGGAN_POST = new Vec3(48.5, LEVEL_Y + 1, -80.0);
+    public static final float BARAGGAN_YAW = 90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -270,12 +278,15 @@ public final class HuecoMundoPlan {
         /** Harribel's, on the open sand by the south-east great tower. */
         public static final Palace HARRIBEL = new Palace("harribel_court", "Harribel's court", HARRIBEL_COURT,
                 Region.ON_GROUNDS, HuecoMundoPlan::harribelCourtAt);
+        /** Baraggan's, on the open sand by the north-east great tower. */
+        public static final Palace BARAGGAN = new Palace("baraggan_hall", "Baraggan's hall", BARAGGAN_HALL,
+                Region.ON_GROUNDS, HuecoMundoPlan::baragganHallAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL);
+                HARRIBEL, BARAGGAN);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -356,10 +367,10 @@ public final class HuecoMundoPlan {
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
      * faces this way, or a slab on the cell's floor; and, in a palace alone, air cut from the crust, stone soft enough for
-     * every art to break, glass, or a lamp, as bright as the sky.
+     * every art to break, glass, a lamp, as bright as the sky, or bone, its grain upright.
      */
     public enum Hall {
-        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP
+        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP, BONE
     }
 
     private HuecoMundoPlan() {
@@ -638,6 +649,42 @@ public final class HuecoMundoPlan {
         boolean open = HARRIBEL_STONES.stream().noneMatch(stone -> x >= stone.getX() && x <= stone.getX() + 1
                 && z >= stone.getZ() && z <= stone.getZ() + 1);
         return open ? null : y == HARRIBEL_COURT.maxY() ? Hall.LAMP : Hall.STONE;
+    }
+
+    /**
+     * What Baraggan's hall lays in this cell, of the halls' kinds, or null for what stands there: a floor of tiles ringed
+     * with trim, in place of the sand's top course; three pillars down each side, dark at foot and head, each with a lamp;
+     * and at the east end a dais in a ring of slabs, on it a footstool, a seat between arms of bone, a lamp on the front of
+     * each, and a tall back crested with bone. Each step from the sand to the seat is half a block. It has no roof, and
+     * lays no cell the shell or the halls lay.
+     */
+    @Nullable
+    public static Hall baragganHallAt(int x, int y, int z) {
+        // Columns in from the box's west side; rows out from the middle line, on which two lie at 0; courses over the sand.
+        int in = x - BARAGGAN_HALL.minX(), out = (int) (Math.abs(z + 0.5 - BARAGGAN_POST.z) - 0.5), up = y - LEVEL_Y;
+        if (!BARAGGAN_HALL.isInside(x, y, z) || in < 1 || in > 19 || out > 9) {
+            return null;
+        }
+        if (y == FLOOR_Y) {
+            return in == 1 || in == 19 || out == 9 ? Hall.TRIM : Hall.TILES;
+        }
+        if (out == 7 || out == 8) {
+            return in % 6 != 3 && in % 6 != 4 || up > 6 ? null : up % 6 == 0 ? Hall.TRIM : up == 2 ? Hall.LAMP : Hall.STONE;
+        }
+        if (up == 0) {
+            return in < 11 || out > 4 ? null : in == 11 || in == 19 || out == 4 ? Hall.SLAB : Hall.TILES;
+        }
+        if (in < 13 || in > 16 || out > 1) {
+            return null;
+        }
+        if (in == 16) {
+            return up > 8 || up == 8 && out == 1 ? null : up == 8 ? Hall.BONE : up == 7 ? Hall.TILES
+                    : up == 5 ? Hall.TRIM : Hall.STONE;
+        }
+        if (out == 0) {
+            return up > 1 ? null : in == 13 ? Hall.SLAB : Hall.TRIM;
+        }
+        return in == 13 ? null : up <= 2 ? Hall.BONE : up == 3 && in == 14 ? Hall.LAMP : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
