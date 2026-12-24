@@ -485,7 +485,7 @@ public final class ClientSmokeTest {
     /** Aaroniero's likewise: his mask on, his hole and his 9 hidden, and Glotonería his blade. */
     private static final Predicate<NamedEspada> AARONIERO_MASKED = body -> body instanceof Aaroniero his
             && his.head() == Aaroniero.MASK && body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 2);
-    /** A man's size, every named Espada's but released Aaroniero's, Szayelaporro's and Zommari's. */
+    /** A man's size, every named Espada's but released Aaroniero's, Szayelaporro's and Zommari's, and Nnoitra's in scale. */
     private static final EntityDimensions MAN = EntityDimensions.scalable(0.6F, 1.8F);
     /** Grimmjow facing the soul, released, his 11 parts shown and Pantera not; and one turned away, left sealed. */
     private static final Sitter GRIMMJOW_FACING = new Sitter(ModEntities.GRIMMJOW, -1.0, -4.0, 0.0F, NamedEspada.RELEASED,
@@ -554,15 +554,18 @@ public final class ClientSmokeTest {
     private static final Predicate<NamedEspada> NNOITRA_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 6);
     /**
-     * Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up; and
-     * another behind at the west, his hand empty, his blade thrown east past the first's back, out 44 ticks, past the shot.
+     * Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up;
+     * another behind at the west, his hand empty, his blade thrown east past the first's back, out 44 ticks, past the shot;
+     * and one released at the east, clear of its way and past his release's push, at his released size, his other face, his
+     * two horns and his two scythes shown.
      */
     private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 11, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN.scale(Nnoitra.SIZE), ClientSmokeTest::attend, 0,
             NamedEspada.SEALED, NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, -4.0, -8.0, -90.0F, NamedEspada.SEALED,
             MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
-            NNOITRA_SEALED)));
+            NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, 4.5, -6.0, 0.0F, NamedEspada.RELEASED,
+            MAN.scale(Nnoitra.RELEASED_SIZE), body -> { }, 5, (byte) -1, NNOITRA_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;

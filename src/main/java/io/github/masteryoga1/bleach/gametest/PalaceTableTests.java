@@ -286,7 +286,7 @@ public final class PalaceTableTests {
      * lining hangs lowest, stand its Espada's tallest form and 4 more, under the shell, the halls, each palace of the table
      * and the line's own roof; the Sexta's line gives Grimmjow's own height, Aaroniero's gives Glotonería's, over his sealed
      * one, and Szayelaporro's and Zommari's their released ones'; sealed, all are Grimmjow's. Nnoitra's is no less than
-     * that at his own size, which his type's height leaves out. The farthest cell's rule is pinned on Yammy's rooms, the
+     * that at his released size, which his type's height leaves out. The farthest cell's rule is pinned on Yammy's rooms, the
      * tallest's: 37 open over his post and 22 over his farthest cell, as worked out from the tables.
      */
     @GameTest(template = "empty")
@@ -311,10 +311,11 @@ public final class PalaceTableTests {
         helper.assertTrue(septima != null && zommari == grimmjow
                         && Math.abs(septima.tallest() - Zommari.RELEASED_HEIGHT) < 1.0E-6, "Zommari is " + zommari
                 + " tall, and his line gives " + (septima == null ? "nothing" : septima.tallest()));
-        float nnoitra = ModEntities.NNOITRA.get().getHeight() * Nnoitra.SIZE;
+        float nnoitra = ModEntities.NNOITRA.get().getHeight() * Nnoitra.RELEASED_SIZE;
         Ground quinto = line(HuecoMundoPlan.Palace.NNOITRA.id());
-        helper.assertTrue(quinto != null && nnoitra > grimmjow && quinto.tallest() >= nnoitra, "Nnoitra is " + nnoitra
-                + " tall, and his line gives " + (quinto == null ? "nothing" : quinto.tallest()));
+        helper.assertTrue(quinto != null && nnoitra > grimmjow * Nnoitra.SIZE && quinto.tallest() >= nnoitra,
+                "Nnoitra is " + nnoitra + " tall released, and his line gives "
+                        + (quinto == null ? "nothing" : quinto.tallest()));
         Ground crown = line(HuecoMundoPlan.Palace.CROWN.id());
         helper.assertTrue(crown != null && ModEntities.ULQUIORRA.get().getHeight() == grimmjow && crown.tallest() >= grimmjow,
                 "Ulquiorra is not as tall as Grimmjow, or his line gives less");

@@ -51,12 +51,12 @@ public final class NnoitraArtTests extends NamedEspadaSupport {
     /** Asserts that this blow does him what this much of this other does with his skin off, which teaches it nothing. */
     private static void does(GameTestHelper helper, Nnoitra his, DamageSource source, float amount, DamageSource other,
                              float bare) {
-        his.setHealth(200.0F);
+        his.setHealth(300.0F);
         strike(his, source, amount);
         float left = his.getHealth();
-        his.setHealth(200.0F);
+        his.setHealth(300.0F);
         KidoTests.withConfig(BleachConfig.NNOITRA_SKIN_FIRST_SHARE, 1.0, () -> strike(his, other, bare));
-        helper.assertTrue(left < 200.0F && Math.abs(left - his.getHealth()) < 1.0E-3F, "a blow of " + amount + " by "
+        helper.assertTrue(left < 300.0F && Math.abs(left - his.getHealth()) < 1.0E-3F, "a blow of " + amount + " by "
                 + source + " left him at " + left + ", not the " + his.getHealth() + " of " + bare + " past his skin");
     }
 

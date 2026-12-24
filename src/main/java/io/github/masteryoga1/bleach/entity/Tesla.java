@@ -27,12 +27,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Tesla Lindocruz, the man at Nnoitra's shoulder ({@link Nnoitra#bring}). He follows him, fights nobody but the soul who
- * last struck himself, with his sword alone, and goes when he goes. All that counts, takes or pays for an Arrancar NPC
- * leaves him out by his class.
+ * last struck himself, with his sword alone, and goes when he goes. Once his master is released he follows him no more and
+ * keeps out of his way. All that counts, takes or pays for an Arrancar NPC leaves him out by his class.
  */
 public class Tesla extends ArrancarNpc {
     /** The degrees before him his ring shield covers, and the blows it turns to its cracking. */
     private static final int SHIELD_ARC = 120, SHIELD_BLOWS = 3;
+    /** How near he lets his master, released, come before he steps off, and the most he then goes, in blocks. */
+    private static final int ROOM = 7, OFF = 10;
     private static final EntityDataAccessor<Boolean> DATA_GUARDS =
             SynchedEntityData.defineId(Tesla.class, EntityDataSerializers.BOOLEAN);
     /**
@@ -154,6 +156,32 @@ public class Tesla extends ArrancarNpc {
     public boolean isWithinRestriction(BlockPos pos) {
         Nnoitra his = master();
         return his == null || his.isWithinRestriction(pos);
+    }
+
+    /** So for his steps. */
+    @Override
+    public boolean mayLand(ServerLevel server, Vec3 end) {
+        Nnoitra his = master();
+        return his == null || his.mayLand(server, end);
+    }
+
+    /**
+     * Once a second, his master released: he follows him no more, and with no foe of his own and his master near he steps
+     * straight off from him, as far as he can, at home to the ground's rim.
+     */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        Nnoitra his = master();
+        if (tickCount % 20 != 0 || his == null || !his.isReleased()) {
+            return;
+        }
+        setLeader(null);
+        Vec3 way = position().subtract(his.position());
+        boolean stepped = getTarget() != null || way.length() >= ROOM;
+        for (int off = OFF; off > 1 && !stepped; off--) {
+            stepped = super.sonido(way, off, 2.0);
+        }
     }
 
     @Override

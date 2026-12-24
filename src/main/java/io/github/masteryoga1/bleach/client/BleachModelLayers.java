@@ -37,7 +37,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation ESPADA_SERVANT = layer("espada_servant");
     /** Zommari's, his mask's points, marks, beads, collar and sleeves, and his release's parts (see {@link ZommariModel}). */
     public static final ModelLayerLocation ZOMMARI = layer("zommari");
-    /** Nnoitra's, his face, his patch, his hair, his hood, his hakama and his toes (see {@link NnoitraModel}). */
+    /** Nnoitra's, his face, patch, hair, hood, hakama and toes, and his release's parts (see {@link NnoitraModel}). */
     public static final ModelLayerLocation NNOITRA = layer("nnoitra");
     /** Tesla's, his hair, his band, his coat's tails and his sword (see {@link TeslaRenderer}). */
     public static final ModelLayerLocation TESLA = layer("tesla");

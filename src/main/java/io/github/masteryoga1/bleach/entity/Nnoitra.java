@@ -21,12 +21,15 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -43,10 +46,18 @@ import net.minecraft.world.phys.Vec3;
  * <p>Sealed, his skin turns most of a soul's first blow by hand, and less of each after it ({@link #skin}), and his own
  * plain blow is a weak one. He sweeps his blade ({@link GreatSweepGoal}) over whoever steps in under it, and throws it out
  * on its chain ({@link CrescentGoal}) at whoever stands off, his hands empty until it is home.
+ *
+ * <p>At half his health he releases Santa Teresa ({@link #release}): half as tall again as a man, horned, his chest bare, a
+ * scythe in each of his two hands. He keeps his sweep. His skin and his throw are gone, his plain blow is whole, and he
+ * sends off the one who guarded him.
  */
 public class Nnoitra extends NamedEspada {
-    /** How large he is beside any Arrancar NPC: 2.07 blocks tall. His box, eyes, muzzle and drawing all follow it. */
-    public static final float SIZE = 1.15F;
+    /**
+     * How large he is beside any Arrancar NPC, sealed and released: 2.07 blocks tall, then 2.7. His box, eyes, muzzle and
+     * drawing all follow it, so nothing asks his type's height for his.
+     */
+    public static final float SIZE = 1.15F, RELEASED_SIZE = 1.5F;
+    private static final ResourceLocation RELEASED_SIZE_ID = BleachMod.id("nnoitra_released_size");
     /** His blade's name and his Cero, which every other Arrancar NPC fires red. */
     static final int GOLD = 0xE8C84A;
     /** What he winds up to, synced so a client may pose him for it, his sweep or his throw; or his blade away, thrown. */
@@ -55,17 +66,19 @@ public class Nnoitra extends NamedEspada {
             SynchedEntityData.defineId(Nnoitra.class, EntityDataSerializers.BYTE);
     public static final ResourceKey<DamageType> SWEEP_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("santa_teresa"));
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("nnoitra_uniform"));
+    /** The cut of his uniform, and what his release leaves of it, no jacket. Declared before his row, which reads them. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("nnoitra_uniform")),
+            BARE = new ArmorMaterial.Layer(BleachMod.id("nnoitra_uniform"), "_released", false);
     /**
      * The fifth seat and 2,200 maximum reiryoku, over Grimmjow's, as his health is. An Adjuchas's origin only because a row
      * needs one: what Menos he was is stated nowhere, nor claimed anywhere here. No hole, number or mark is drawn on him.
-     * His bar is white, and Santa Teresa is the Arrancar blade's model 6. He names no release, so he is one phase, whole to
-     * his fall. His numbers are a Privaron Espada's, and he never fires the Gran Rey Cero.
+     * His bar is white, yellow from his release on, and Santa Teresa is the Arrancar blade's model 6. His one release comes
+     * at half his health and leaves him 0.85 of what he had. His numbers are a Privaron Espada's in both forms, and he never
+     * fires the Gran Rey Cero.
      */
     public static final Row ROW = new Row(5, HollowTier.ADJUCHAS, 2_200.0F, BleachConfig.NNOITRA_HEALTH,
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarColor.YELLOW, EspadaGround.NNOITRA,
-            new Look(-1, null, UNIFORM, UNIFORM, "santa_teresa", GOLD, 6, 5), List.of(), 1.0F,
+            new Look(-1, null, UNIFORM, BARE, "santa_teresa", GOLD, 6, 5), List.of(RELEASE_SHARE), 0.85F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** The step of his skin, up to this one, that lets all of a blow through. */
@@ -138,6 +151,30 @@ public class Nnoitra extends NamedEspada {
         tesla = new Tesla(ModEntities.TESLA.get(), level);
         tesla.comeWith(this, at);
         return level.addFreshEntity(tesla) ? tesla : null;
+    }
+
+    /**
+     * Takes his release's size by a modifier, never saved, as his form is not, and its box at once, moved clear of a wall he
+     * stands by. Set on a client too, where the server's own word of it comes after his form's.
+     */
+    @Override
+    protected void formChanged() {
+        AttributeInstance size = getAttribute(Attributes.SCALE);
+        if (size != null && isReleased()) {
+            size.addOrUpdateTransientModifier(new AttributeModifier(RELEASED_SIZE_ID, RELEASED_SIZE - SIZE,
+                    AttributeModifier.Operation.ADD_VALUE));
+        }
+        refreshDimensions();
+    }
+
+    /** Tells the one he brought, if he still stands, to keep out of it, as from then on he does ({@link Tesla}). */
+    @Override
+    public void release(int untouchableTicks) {
+        boolean sealed = !isReleased();
+        super.release(untouchableTicks);
+        if (sealed && isReleased() && tesla != null && tesla.isAlive() && level() instanceof ServerLevel server) {
+            say(hearers(server), "mine");
+        }
     }
 
     /** Public for the smoke test. */

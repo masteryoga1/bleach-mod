@@ -116,7 +116,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below in his last form: the blow that leaves him there is his fall. */
     public static final float FALL_SHARE = 0.1F;
-    /** The share of his health at which Grimmjow, Aaroniero, Szayelaporro and Zommari release, as their rows give it. */
+    /** The share of his health at which every one of them so far releases, as their rows give it. */
     public static final float RELEASE_SHARE = 0.5F;
     /** How long his release holds him, untouchable and still, in ticks: 2 seconds. */
     public static final int RELEASE_TICKS = 40;

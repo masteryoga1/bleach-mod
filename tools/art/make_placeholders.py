@@ -196,7 +196,8 @@ ZOMMARI_SKIN_SHADE = rgb(100, 64, 44)
 ZOMMARI_EYE = rgb(222, 168, 56)
 BRUJERIA_WRAP = rgb(186, 116, 130)
 BRUJERIA_GUARD = rgb(74, 70, 82)
-# Tesla's dark blond hair and its shade.
+# The gold of Nnoitra's mark; and Tesla's dark blond hair and its shade.
+NNOITRA_GOLD = rgb(232, 200, 74)
 TESLA_HAIR, TESLA_HAIR_SHADE = rgb(158, 126, 70), rgb(124, 96, 52)
 # Ulquiorra: his skin, paler than any other's, and the green of his eyes and of the line down from each.
 ULQUIORRA_SKIN = rgb(226, 231, 227)
@@ -2052,12 +2053,22 @@ def nnoitra_uniform_layer_1():
     return c
 
 
+def nnoitra_uniform_layer_1_released():
+    """Nnoitra released: his boots and nothing over them, his jacket gone."""
+    c = nnoitra_uniform_layer_1()
+    c.rect(16, 16, 64, 32, CLEAR)
+    return c
+
+
 def nnoitra_look():
     """The parts of Nnoitra's look no NPC shares, on NnoitraModel's boxes: before his face, at twice the skin's fineness, his
     right eye, narrow under a dark lid, and a grin from cheek to cheek, long teeth in a dark line; the patch, white; the
     hood's round middle, a leaf of its rim, ribbed, edged in black, and its stem; his hair; and a leg of his hakama,
-    pleated, hemmed in black, a boot's toe and the tip it curls up in."""
-    c = Canvas(64, 64)
+    pleated, hemmed in black, a boot's toe and the tip it curls up in.
+
+    Of his release: before his face again, a gold streak over his right eye and, where the patch was, a dark hollow under a
+    rim of bone with a row of teeth; a piece of a horn, ringed; a scythe's pole; and its blade's three pieces, edged below."""
+    c = Canvas(64, 96)
     c.rect(1, 8, 7, 9, HOLLOW_BLACK)
     c.rect(3, 9, 6, 10, WHITE)
     c.rect(4, 9, 5, 10, VOID)
@@ -2083,6 +2094,17 @@ def nnoitra_look():
     c.rect(0, 48, 28, 49, ARRANCAR_BLACK)
     box(c, 28, 34, 2, 2, 1, ARRANCAR_BLACK)
     box(c, 28, 40, 3, 1, 4, ARRANCAR_BLACK)
+    line(c, 45, 21, 50, 23, NNOITRA_GOLD)
+    c.rect(53, 20, 60, 22, BONE)
+    c.rect(53, 22, 60, 26, VOID)
+    paint_where(c, [(53, 22, 60, 24)], TOOTH, lambda x, y: x % 2 == 1)
+    for d in range(4, 0, -1):
+        box(c, 4, 64, 5, d, d, BONE)
+        paint_where(c, faces(4, 64, 5, d, d), BONE_SHADE, lambda x, y: x % 3 == 0)
+    box(c, 0, 64, 1, 26, 1, HOLLOW_SHADE)
+    for u, h, d in ((4, 4, 7), (20, 3, 7), (36, 2, 7)):
+        box(c, u, 72, 1, h, d, STEEL)
+        c.rect(u, 72 + d + h - 1, u + 2 * d + 2, 72 + d + h, EDGE)
     return c
 
 
@@ -3395,6 +3417,8 @@ TEXTURES = {
     "models/armor/zommari_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/nnoitra_uniform_layer_1.png": nnoitra_uniform_layer_1,
     "models/armor/nnoitra_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/nnoitra_uniform_layer_1_released.png": nnoitra_uniform_layer_1_released,
+    "models/armor/nnoitra_uniform_layer_2_released.png": arrancar_uniform_layer_2,
     "models/armor/ulquiorra_uniform_layer_1.png": ulquiorra_uniform_layer_1,
     "models/armor/ulquiorra_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
