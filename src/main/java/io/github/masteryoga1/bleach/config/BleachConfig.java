@@ -708,6 +708,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BARAGGAN_RING_PACE;
     public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STARRK_CERO_DAMAGE;
+    public static final ModConfigSpec.IntValue STARRK_CERO_GATHER_TICKS;
+    public static final ModConfigSpec.IntValue STARRK_CERO_SECONDS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3288,6 +3292,18 @@ public final class BleachConfig {
         STARRK_RETURN_DAYS = builder
                 .comment("Game days before Starrk is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("starrk_return_days", 3, 0, 365);
+        STARRK_LET_BE_SECONDS = builder
+                .comment("Seconds with no blow of its own landed before Starrk, sealed, lets a foe be; 0 is never.")
+                .defineInRange("starrk_let_be_seconds", 20, 0, 600);
+        STARRK_CERO_DAMAGE = builder
+                .comment("Damage Starrk's Cero deals each foe it meets, before arrancar.npc damage_multiplier: 2 is a heart.")
+                .defineInRange("starrk_cero_damage", 13.0, 0.0, 200.0);
+        STARRK_CERO_GATHER_TICKS = builder
+                .comment("Ticks Starrk's Cero gathers before it fires, its aim locked for the last 8; 20 is 1 second.")
+                .defineInRange("starrk_cero_gather_ticks", 16, 10, 60);
+        STARRK_CERO_SECONDS = builder
+                .comment("Seconds from Starrk's Cero to his next, and up to 2 more at random.")
+                .defineInRange("starrk_cero_seconds", 5, 1, 600);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
