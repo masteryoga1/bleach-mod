@@ -99,8 +99,6 @@ public class Grimmjow extends NamedEspada {
     public static final float DART_FAN = 2.0F;
     /** How near and how far his foe stands for a Garra de la Pantera: past arm's length, well in the darts' flight. */
     public static final double GARRA_MIN_RANGE = 3.0, GARRA_MAX_RANGE = 20.0;
-    /** The ticks from the start of one art of his release before any may begin: 2 seconds, so never two at once. */
-    public static final int ARTS_GAP_TICKS = 40;
     /** Where a fingertip of his is, his arms raised, in blocks at his size of 1: aside and up from his feet. */
     public static final double FINGERTIP_SIDE = 0.375, FINGERTIP_UP = 2.15;
     /** His Desgarrón: five claws a hand, seen this many ticks and this wide; his fingertips glow this often. */
@@ -129,8 +127,6 @@ public class Grimmjow extends NamedEspada {
     private long catchReadyAt;
     /** The game time his blades are back on his forearms after a volley. Server side; never saved. */
     private long bladesBackAt;
-    /** The game time either art of his release may begin, at the soonest. Server side; never saved. */
-    private long artsFreeAt;
 
     public Grimmjow(EntityType<? extends Grimmjow> type, Level level) {
         super(type, level);
@@ -162,10 +158,6 @@ public class Grimmjow extends NamedEspada {
         if (!isRemoved() && bladesGone() && level() instanceof ServerLevel server
                 && server.getGameTime() >= bladesBackAt) {
             setArt(BLADES_GONE, false);
-        }
-        // Held (his release's hold, a Negación) or beaten, he runs no goal: his raised hands lower here.
-        if (!isRemoved() && raisesArms() && level() instanceof ServerLevel && (isImmobile() || isBeaten())) {
-            raiseClaws(false);
         }
     }
 
@@ -262,21 +254,15 @@ public class Grimmjow extends NamedEspada {
         setArt(CLAWS_RAISED, raised);
     }
 
-    /** Whether his hands are raised over his head for a Desgarrón, and drawn so. Both sides, as it is synced. */
+    /** He winds up an art while his hands are raised over his head for a Desgarrón. Both sides, as it is synced. */
     @Override
-    public boolean raisesArms() {
+    public boolean windingUp() {
         return (entityData.get(DATA_ARTS) & CLAWS_RAISED) != 0;
     }
 
-    /** No Sonído or Bala while his hands are raised; a step so refused waits for his next try, as any refused one. */
     @Override
-    public boolean sonido(Vec3 direction, double distance, double minDistance) {
-        return !raisesArms() && super.sonido(direction, distance, minDistance);
-    }
-
-    @Override
-    public boolean fireBala(LivingEntity target) {
-        return !raisesArms() && super.fireBala(target);
+    protected void endWindUp() {
+        raiseClaws(false);
     }
 
     /**
@@ -323,17 +309,6 @@ public class Grimmjow extends NamedEspada {
         return struck;
     }
 
-    /** Turns him, head and body, the way of this line across the ground, at once. */
-    private void turnTo(Vec3 way) {
-        if (way.x * way.x + way.z * way.z < 1.0E-6) {
-            return;
-        }
-        float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
-        setYRot(yaw);
-        setYBodyRot(yaw);
-        setYHeadRot(yaw);
-    }
-
     /**
      * His Garra de la Pantera, now: the blade on each forearm loosed as {@link #DARTS_PER_ARM} darts, fanned
      * {@link #DART_FAN} degrees across about the line from that forearm to {@code at}, each dealing
@@ -365,16 +340,10 @@ public class Grimmjow extends NamedEspada {
         return loosed;
     }
 
-    /**
-     * Whether an art of his release may begin now at this foe: released, alive, not held (his release's hold, a
-     * Negación) and not beaten, his arms free and no Cero gathering in his hand, 2 seconds since his last art began, at
-     * a living foe he may fight ({@link #canAttack}, {@link #mayFight}) whom his Cero would strike, in sight. Server
-     * side.
-     */
-    boolean mayArt(@Nullable LivingEntity target) {
-        return isReleased() && isAlive() && !isImmobile() && !isBeaten() && charging == null && !BakudoEffect.bound(this)
-                && level().getGameTime() >= artsFreeAt && target != null && target.isAlive() && canAttack(target)
-                && mayFight() && CeroBeam.mayStrike(this, target) && hasLineOfSight(target);
+    /** Every art of his is his release's: none may begin sealed. */
+    @Override
+    public boolean mayArt(@Nullable LivingEntity target) {
+        return isReleased() && super.mayArt(target);
     }
 
     /**
@@ -431,69 +400,27 @@ public class Grimmjow extends NamedEspada {
      * {@code grimmjow_desgarron_wind_up_ticks}, then rakes the way he then faced; his bound arms, a Negación or his fall
      * end it unraked. Public for the tests.
      */
-    public static final class DesgarronGoal extends Goal {
+    public static final class DesgarronGoal extends WindUpGoal {
         private final Grimmjow grimmjow;
-        /** The game time its wait is over: from his release on, at first. */
-        private long readyAt;
-        /** The ticks since it began, how many its wind-up holds as the config said then, and the way it then locked. */
-        private int ticks, windUp;
-        private Vec3 way = Vec3.ZERO;
 
         DesgarronGoal(Grimmjow grimmjow) {
+            super(grimmjow, BleachConfig.GRIMMJOW_DESGARRON_SECONDS, BleachConfig.GRIMMJOW_DESGARRON_WIND_UP_TICKS);
             this.grimmjow = grimmjow;
-            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
         }
 
         @Override
-        public boolean canUse() {
-            LivingEntity target = grimmjow.getTarget();
-            return grimmjow.level().getGameTime() >= readyAt && grimmjow.mayArt(target)
-                    && grimmjow.distanceTo(target) <= DESGARRON_WITHIN * grimmjow.getScale();
-        }
-
-        /** Whether his wind-up holds: alive, neither held nor beaten, his arms free and his hands still raised. */
-        private boolean holds() {
-            return grimmjow.isAlive() && !grimmjow.isImmobile() && !grimmjow.isBeaten() && !BakudoEffect.bound(grimmjow)
-                    && grimmjow.raisesArms();
+        protected boolean mayBegin(LivingEntity target) {
+            return grimmjow.distanceTo(target) <= DESGARRON_WITHIN * grimmjow.getScale();
         }
 
         @Override
-        public boolean canContinueToUse() {
-            return ticks < windUp && holds();
-        }
-
-        @Override
-        public void start() {
-            LivingEntity target = grimmjow.getTarget();
-            long now = grimmjow.level().getGameTime();
-            readyAt = now + BleachConfig.get(BleachConfig.GRIMMJOW_DESGARRON_SECONDS) * 20L;
-            grimmjow.artsFreeAt = now + ARTS_GAP_TICKS;
-            windUp = BleachConfig.get(BleachConfig.GRIMMJOW_DESGARRON_WIND_UP_TICKS);
-            ticks = 0;
-            Vec3 toward = target != null ? target.position().subtract(grimmjow.position()) : grimmjow.getViewVector(1.0F);
-            way = new Vec3(toward.x, 0.0, toward.z);
-            // A foe straight over or under him: the way his body faces.
-            if (way.lengthSqr() < 1.0E-6) {
-                way = Vec3.directionFromRotation(0.0F, grimmjow.yBodyRot);
-            }
-            grimmjow.getNavigation().stop();
-            grimmjow.turnTo(way);
+        protected void begins() {
             grimmjow.raiseClaws(true);
             SpiritSenses.play(grimmjow, ModSounds.GRIMMJOW_DESGARRON.get(), grimmjow.getSoundSource(), 1.0F, 1.0F, false);
         }
 
-        /** Counts its wind-up, raking on its last tick if it still holds, else lowering his hands unraked. */
         @Override
-        public void tick() {
-            if (ticks >= windUp) {
-                return;
-            }
-            if (!holds()) {
-                grimmjow.raiseClaws(false);
-                return;
-            }
-            grimmjow.getNavigation().stop();
-            grimmjow.turnTo(way);
+        protected void winds(int ticks) {
             if (grimmjow.level() instanceof ServerLevel server && ticks % GLOW_EVERY == 0) {
                 for (HumanoidArm arm : HumanoidArm.values()) {
                     Vec3 tip = grimmjow.fingertip(arm, 1.0F);
@@ -501,24 +428,11 @@ public class Grimmjow extends NamedEspada {
                             0.0);
                 }
             }
-            if (++ticks == windUp) {
-                grimmjow.desgarron(way);
-            }
         }
 
         @Override
-        public void stop() {
-            grimmjow.raiseClaws(false);
-        }
-
-        @Override
-        public boolean requiresUpdateEveryTick() {
-            return true;
-        }
-
-        @Override
-        public boolean isInterruptable() {
-            return false;
+        protected void loose(Vec3 way) {
+            grimmjow.desgarron(way);
         }
     }
 }

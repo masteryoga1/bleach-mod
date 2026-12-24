@@ -1,0 +1,108 @@
+package io.github.masteryoga1.bleach.entity;
+
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import java.util.EnumSet;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * An art a named Espada winds up to. Its wait over, at a foe he may begin it at, he turns to it and stands rooted, the way
+ * he then faces locked, and on the last tick looses it that way, whoever has stepped aside. His bound arms, a Negación,
+ * his fall or his class ({@link NamedEspada#endWindUp}) end it unloosed; no other goal does. Public for the tests.
+ */
+public abstract class WindUpGoal extends Goal {
+    private final NamedEspada espada;
+    /** The seconds from its start to its next, and the ticks its wind-up holds: the config's, each read as it starts. */
+    private final ModConfigSpec.IntValue seconds, windUpTicks;
+    /** The game time its wait is over: 0 until its first, so it is ready. */
+    private long readyAt;
+    /** The ticks since it began, how many its wind-up holds as the config said then, and the way it then locked. */
+    private int ticks, windUp;
+    private Vec3 way = Vec3.ZERO;
+
+    protected WindUpGoal(NamedEspada espada, ModConfigSpec.IntValue seconds, ModConfigSpec.IntValue windUpTicks) {
+        this.espada = espada;
+        this.seconds = seconds;
+        this.windUpTicks = windUpTicks;
+        setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+    }
+
+    /** Whether this art would begin at this foe, whom an art of his may meet: its reach, and his form if kept to one. */
+    protected abstract boolean mayBegin(LivingEntity target);
+
+    /** Shows the pose that says he winds up ({@link NamedEspada#windingUp}): the wind-up holds only while it shows. */
+    protected abstract void begins();
+
+    /** What is seen on each tick of the wind-up, this many after its first: nothing, unless the art says. */
+    protected void winds(int ticks) {
+    }
+
+    /** Looses the art this way, which is level: his wind-up is over. */
+    protected abstract void loose(Vec3 way);
+
+    @Override
+    public boolean canUse() {
+        LivingEntity target = espada.getTarget();
+        return espada.level().getGameTime() >= readyAt && espada.mayArt(target) && mayBegin(target);
+    }
+
+    /** While his wind-up lasts and holds: alive, neither held nor beaten, his arms free and his pose still shown. */
+    @Override
+    public boolean canContinueToUse() {
+        return ticks < windUp && espada.isAlive() && !espada.isImmobile() && !espada.isBeaten()
+                && !BakudoEffect.bound(espada) && espada.windingUp();
+    }
+
+    @Override
+    public void start() {
+        LivingEntity target = espada.getTarget();
+        long now = espada.level().getGameTime();
+        readyAt = now + BleachConfig.get(seconds) * 20L;
+        espada.artsFreeAt = now + NamedEspada.ARTS_GAP_TICKS;
+        windUp = BleachConfig.get(windUpTicks);
+        ticks = 0;
+        Vec3 toward = target != null ? target.position().subtract(espada.position()) : espada.getViewVector(1.0F);
+        way = new Vec3(toward.x, 0.0, toward.z);
+        // A foe straight over or under him: the way his body faces.
+        if (way.lengthSqr() < 1.0E-6) {
+            way = Vec3.directionFromRotation(0.0F, espada.yBodyRot);
+        }
+        espada.getNavigation().stop();
+        espada.turnTo(way);
+        begins();
+    }
+
+    /** Counts its wind-up, loosing the art on its last tick if it still holds, else ending it with nothing loosed. */
+    @Override
+    public void tick() {
+        if (!canContinueToUse()) {
+            espada.endWindUp();
+            return;
+        }
+        espada.getNavigation().stop();
+        espada.turnTo(way);
+        winds(ticks);
+        if (++ticks == windUp) {
+            espada.endWindUp();
+            loose(way);
+        }
+    }
+
+    @Override
+    public void stop() {
+        espada.endWindUp();
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public boolean isInterruptable() {
+        return false;
+    }
+}
