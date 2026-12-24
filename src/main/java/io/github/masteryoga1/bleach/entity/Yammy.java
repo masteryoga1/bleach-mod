@@ -57,7 +57,8 @@ import org.joml.Vector3f;
  * <p>At half his health he draws it, once, to release it ({@link #release}): the sword is in his hand while his release holds
  * him, and as that ends it is gone and Ira's body comes ({@link #great}), 5 blocks by 8, with more health than he had
  * sealed. All he does and all that is done to him goes on so, at that size, but he walks his own way ({@link
- * YammyStrideGoal}), fires no Bala, and neither pushes nor is pushed: a soul may stand under him. The 1 is gone from his
+ * YammyStrideGoal}), and neither pushes nor is pushed: a soul may stand under him, until he stamps ({@link StampGoal}). He
+ * throws his Bala at a ring, as he tells his fist, and his Cero is wider and dark ({@link #ceroSpec}). The 1 is gone from his
  * number, though the seat is the tenth still ({@link #tattoo}). Felled, he is a man again.
  */
 public class Yammy extends NamedEspada {
@@ -67,9 +68,9 @@ public class Yammy extends NamedEspada {
     public static final double MOUTH_DROP = 0.1;
     /**
      * What he does, synced so a client may pose him for it: nothing, his fist going up, in the floor, on his back; his sword
-     * drawn, while his release holds him, or felled, a man in both though he is released.
+     * drawn, while his release holds him, or felled, a man in both though he is released; as Ira rearing, or throwing.
      */
-    public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3, DRAWN = 4, FELLED = 5;
+    public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3, DRAWN = 4, FELLED = 5, STAMP = 6, THROWN = 7;
     /** His box on his back, 1.6 by 0.9 blocks once his size is on it, as on every box of his. Public for the smoke test. */
     public static final EntityDimensions LYING = EntityDimensions.scalable(1.6F / SIZE, 0.9F / SIZE);
     /** Ira's size, over a box of its own: 5 blocks by 8, his eyes at 7.2; and 5 by 5 once his legs give. */
@@ -95,6 +96,8 @@ public class Yammy extends NamedEspada {
     private static final ResourceLocation ANGRY_PACE_ID = BleachMod.id("yammy_angry_pace");
     public static final ResourceKey<DamageType> FIST_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("yammy_fist"));
+    public static final ResourceKey<DamageType> STAMP_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("yammy_stamp"));
     /** The cut of his uniform, and what Ira's body leaves of it: nothing. Declared before his row, which reads them. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform")),
             BARE = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform"), "_released", false);
@@ -123,6 +126,9 @@ public class Yammy extends NamedEspada {
     private Vec3 stood = Vec3.ZERO;
     /** How far over on his back he is, 0 to 1, a tick ago and now: a client draws him between them. */
     private float wasTipped, tipped;
+    /** For how many ticks Ira has reared up, and how far, 0 to 1: down again on the tick he stamps. */
+    private int rearing;
+    private float wasReared, reared;
 
     /** His size stands from the first, as {@link Nnoitra}'s does; and his fist, for a world asks for parts but once. */
     public Yammy(EntityType<? extends Yammy> type, Level level) {
@@ -252,15 +258,16 @@ public class Yammy extends NamedEspada {
     @Override
     public AABB getBoundingBoxForCulling() {
         AABB box = super.getBoundingBoxForCulling();
-        double past = TAIL_END * IRA_SIZE - 0.5 * getBbWidth();
-        return great() ? box.inflate(past, 2.0, past) : box;
+        double past = TAIL_END * IRA_SIZE + 1.0 - 0.5 * getBbWidth();
+        return great() ? box.inflate(past, 4.0, past) : box;
     }
 
-    /** His fist's goal after his Cero's, at its priority, so that one wins a tie; Ira's walk before the blade's, to win. */
+    /** Of two at one priority the first wins a tie: his Cero, his stamp, his fist; and Ira's walk, over the blade's. */
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new YammyStrideGoal(this));
         super.registerGoals();
+        goalSelector.addGoal(1, new StampGoal(this));
         goalSelector.addGoal(1, new YammyFistGoal(this));
     }
 
@@ -288,6 +295,11 @@ public class Yammy extends NamedEspada {
         placeFist();
         wasTipped = tipped;
         tipped = Mth.approach(tipped, act() == DOWN ? 1.0F : 0.0F, 0.2F);
+        int stamps = BleachConfig.get(BleachConfig.YAMMY_STAMP_WIND_UP_TICKS);
+        rearing = act() == STAMP ? rearing + 1 : 0;
+        wasReared = reared;
+        reared = rearing == 0 ? Mth.approach(reared, 0.0F, 0.25F)
+                : Math.min(1.0F, Math.min(1.5F * rearing / stamps, 0.25F * Math.max(0, stamps - rearing)));
         if (!(level() instanceof ServerLevel server) || !isAlive() || isBeaten()) {
             return;
         }
@@ -316,7 +328,7 @@ public class Yammy extends NamedEspada {
     }
 
     private boolean offBalance() {
-        return act() == DRIVEN && !angry();
+        return (act() == DRIVEN || act() == STAMP) && !angry();
     }
 
     /**
@@ -465,6 +477,10 @@ public class Yammy extends NamedEspada {
         return Mth.lerp(partialTick, wasTipped, tipped);
     }
 
+    public float reared(float partialTick) {
+        return Mth.lerp(partialTick, wasReared, reared);
+    }
+
     public byte act() {
         return entityData.get(DATA_ACT);
     }
@@ -485,7 +501,7 @@ public class Yammy extends NamedEspada {
     /** Not on his back, which would end as an art does while he cannot move. */
     @Override
     public boolean windingUp() {
-        return act() == FIST || act() == DRIVEN;
+        return act() == FIST || act() == DRIVEN || act() == STAMP || act() == THROWN;
     }
 
     @Override
@@ -521,6 +537,15 @@ public class Yammy extends NamedEspada {
     @Override
     protected Vec3 balaMuzzle() {
         return shortOfWall(hand(getMainArm(), 1.0F), 1.0F);
+    }
+
+    /** As Ira half as wide again, and dark with a red edge; its harm, its burst, its gather and its wait stay his kind's. */
+    @Override
+    public CeroBeam.Spec ceroSpec() {
+        CeroBeam.Spec spec = super.ceroSpec();
+        return !great() ? spec : new CeroBeam.Spec(spec.damage(), spec.range(), 1.5F * spec.radius(), spec.blastRadius(),
+                spec.blastShare(), spec.maxBlocks(), spec.knockback(), CeroBeam.IRA_EDGE, spec.chargeTicks(),
+                spec.aimLockTicks(), spec.breaksBlocks());
     }
 
     /** Before his mouth, where another's gathers before its eyes, and short of a wall as theirs. Both sides. */
