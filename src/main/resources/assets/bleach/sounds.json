@@ -1082,6 +1082,15 @@
       }
     ]
   },
+  "entity.lilynette.duck": {
+    "subtitle": "subtitles.bleach.entity.lilynette.duck",
+    "sounds": [
+      {
+        "name": "minecraft:note/flute",
+        "pitch": 1.8
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

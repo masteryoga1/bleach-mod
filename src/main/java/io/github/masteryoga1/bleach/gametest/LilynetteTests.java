@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for Lilynette: where she is with Starrk, and that nothing touches her. */
+/** Tests for Lilynette: where she is with Starrk, that nothing touches her, and that she gives his Cero away. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class LilynetteTests extends NamedEspadaSupport {
@@ -95,5 +96,53 @@ public final class LilynetteTests extends NamedEspadaSupport {
     private static void healed(LivingEntity body) {
         body.setHealth(body.getMaxHealth());
         body.invulnerableTime = 0;
+    }
+
+    /**
+     * Test S8. A soul 8 off wakes him, his Cero ready, and strikes him every 200 ticks: she has been down 10 ticks before
+     * each orb of his, and says what it means once, and not before she is down. As the soul comes to 5 off with her down, she
+     * is up within 8 ticks and no orb comes; back at 8, she ducks anew. Three orbs come in the 600 ticks from the first blow;
+     * then, she gone and he with no bed, a fourth with no duck. Kills: a duck with the orb, for no Cero, or counted on from
+     * one given up; the line at every duck, or while she still kicks; a Cero that waits for her for ever.
+     */
+    @GameTest(template = "field", batch = "lilynette_ducks", timeoutTicks = 980)
+    public static void sheGivesHisCeroAway(GameTestHelper helper) {
+        Starrk his = StarrkSealedTests.his(helper);
+        ServerPlayer foe = StarrkSealedTests.strong(helper, GameType.SURVIVAL, 11.5, 8.5);
+        Vec3 stands = his.position(), far = foe.position();
+        // For how many ticks she had been down as each orb of his began; those she has been down now, and her ducks.
+        List<Integer> orbs = new ArrayList<>();
+        int[] down = new int[1], ducks = new int[1];
+        CeroBeam[] last = new CeroBeam[1];
+        his.setNoAi(false);
+        for (int tick = 140; tick < 940; tick += 200) {
+            helper.runAfterDelay(tick, () -> StarrkSealedTests.struckBy(his, foe));
+        }
+        helper.onEachTick(() -> {
+            his.setPos(stands); // He neither walks nor steps any nearer.
+            healed(foe);
+            if (his.chargingBeam() != null && his.chargingBeam() != last[0]) {
+                last[0] = his.chargingBeam();
+                orbs.add(down[0]);
+            }
+            down[0] = helper.getLevel().getEntitiesOfClass(Lilynette.class, helper.getBounds(),
+                    her -> her.state() == Lilynette.DUCKS).isEmpty() ? 0 : down[0] + 1;
+            ducks[0] += down[0] == 1 ? 1 : 0;
+            helper.assertTrue(ducks[0] > 0 || said(TestPlayers.chat(foe), "message.bleach.lilynette.ducks") == 0,
+                    "she says he is about to fire before she is down");
+        });
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ducks[0] == 2 && down[0] > 4, "not two ducks: " + orbs))
+        .thenExecute(() -> foe.setPos(stands.add(5.0, 0.0, 0.0))).thenExecuteAfter(8, () -> {
+            helper.assertTrue(down[0] == 0 && orbs.size() == 1, "his foe near, she is down " + down[0] + ", after " + orbs);
+            foe.setPos(far);
+        }).thenWaitUntil(() -> helper.assertTrue(orbs.size() == 3, "not three orbs: " + orbs)).thenExecute(() -> {
+            long told = said(TestPlayers.chat(foe), "message.bleach.lilynette.ducks");
+            helper.assertTrue(helper.getTick() <= 740 && orbs.stream().allMatch(ticks -> ticks >= 10) && ducks[0] == 4
+                    && told == 1, "by " + helper.getTick() + " his orbs came " + orbs + " ticks after " + ducks[0]
+                    + " ducks, told " + told + " times");
+            his.setBed(null);
+            his.bring().discard();
+        }).thenWaitUntil(() -> helper.assertTrue(orbs.size() == 4, "without her he begins none"))
+        .thenExecute(() -> helper.assertTrue(orbs.get(3) == 0, "she is back: " + orbs)).thenSucceed();
     }
 }

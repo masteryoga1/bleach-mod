@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Sonido;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.List;
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Lilynette, Starrk's other half and his sharp-tongued comrade: awake by his bed's foot while he sleeps, then a step behind
- * his left shoulder. He makes her, and she goes with him.
+ * his left shoulder, where she ducks before each Cero of his ({@link Starrk#ceroGoal}). He makes her, and she goes with him.
  *
  * <p>She is seen and heard as spirits are, but is no creature: nothing hunts, binds, trains on or counts her. A hand, an
  * arrow and a hook look for what may be picked, and a body, a boat and a cart for what may be pushed, which no entity is by
@@ -31,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Lilynette extends Entity {
     /** What she does, synced so a client may draw it. Any other reads as {@link #STANDS}. */
-    public static final byte STANDS = 0, KICKS = 1;
+    public static final byte STANDS = 0, KICKS = 1, DUCKS = 2;
     /** Where she stands by him, from him and facing as he does, the first that has her in no stone: a step behind his left
      * shoulder, right behind him, or where he stands. */
     private static final List<Vec3> BY_HIM = List.of(new Vec3(1.0, 0.0, -0.8), new Vec3(0.0, 0.0, -1.1), Vec3.ZERO);
@@ -41,9 +42,9 @@ public class Lilynette extends Entity {
     private static final EntityDataAccessor<Integer> DATA_BY =
             SynchedEntityData.defineId(Lilynette.class, EntityDataSerializers.INT);
 
-    /** Server side: whose she is; and the game time till which she kicks. */
+    /** Server side: whose she is; and till when she kicks, since when she has ducked, and till when, in game time. */
     private Starrk his;
-    private long kicksTill;
+    private long kicksTill, duckedAt, ducksTill;
 
     public Lilynette(EntityType<? extends Lilynette> type, Level level) {
         super(type, level);
@@ -70,7 +71,8 @@ public class Lilynette extends Entity {
     }
 
     public byte state() {
-        return entityData.get(DATA_STATE) == KICKS ? KICKS : STANDS;
+        byte state = entityData.get(DATA_STATE);
+        return state == KICKS || state == DUCKS ? state : STANDS;
     }
 
     /** Has her kick his bed's frame. Server side. */
@@ -81,6 +83,20 @@ public class Lilynette extends Entity {
 
     boolean kicking() {
         return level().getGameTime() < kicksTill;
+    }
+
+    /**
+     * Has her duck, with a high note heard 32 blocks off, or stay down, for this many ticks from now; never asked as she
+     * kicks. For how many she has been down. Server side; public for the smoke.
+     */
+    public int duck(int ticks) {
+        long now = level().getGameTime();
+        if (now >= ducksTill) {
+            duckedAt = now;
+            SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 2.0F, 1.0F, false);
+        }
+        ducksTill = now + ticks;
+        return (int) (now - duckedAt);
     }
 
     /** Nothing of an entity's own (see the class). */
@@ -109,7 +125,7 @@ public class Lilynette extends Entity {
 
     /** What she does now, and by whom; at his bed's foot as she kicks it, and while a place of hers by him is on its wool. */
     private void settle() {
-        entityData.set(DATA_STATE, kicking() ? KICKS : STANDS);
+        entityData.set(DATA_STATE, kicking() ? KICKS : level().getGameTime() < ducksTill ? DUCKS : STANDS);
         boolean abed = his.bed() != null && (kicking() || BY_HIM.stream().map(spot -> from(his, spot).subtract(his.bed()))
                 .anyMatch(off -> Math.max(Math.abs(off.x), Math.abs(off.z)) < 2.3));
         entityData.set(DATA_BY, abed ? -1 : his.getId());
