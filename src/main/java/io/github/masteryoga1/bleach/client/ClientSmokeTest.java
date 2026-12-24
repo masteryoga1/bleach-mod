@@ -622,12 +622,17 @@ public final class ClientSmokeTest {
      * Harribel's row, each of her turned to the soul: sealed at the west, her blade then lit; and released at the east, past
      * her release's push, her marks, her neck's plate, two fins, the great blade, the skirt's halves and two ribbons shown.
      * Her water lies 2 blocks before that one and 3 across, on open ground: no body stands in it.
+     * Cascada climbs over her and falls away from the soul: only seen, as it is her goal that has it strike.
      */
     private static final Window HARRIBEL = new Window("harribel", HARRIBEL_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.HARRIBEL, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Harribel) body).setAct(Harribel.LIT), 0, NamedEspada.SEALED,
             HARRIBEL_SEALED), new Sitter(ModEntities.HARRIBEL, 4.0, -5.0, 40.0F, NamedEspada.RELEASED, MAN,
-            body -> TiburonWater.lie((Harribel) body, body.position().add(-1.3, 0.5, 1.5)), 9, (byte) -1, HARRIBEL_SEALED)));
+            body -> {
+                TiburonWater.lie((Harribel) body, body.position().add(-1.3, 0.5, 1.5));
+                ((Harribel) body).setAct(Harribel.FALLING);
+                TiburonWater.pour((Harribel) body, body.position(), TiburonWater.FALLS, 180.0F, 20);
+            }, 9, (byte) -1, HARRIBEL_SEALED)));
     /** Baraggan's look sealed, as theirs: no mark drawn on him, and Arrogante in his hand. */
     private static final Predicate<NamedEspada> BARAGGAN_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 10);
@@ -1000,6 +1005,8 @@ public final class ClientSmokeTest {
                 "Harribel's blade never reached the client with its hollow lit, or in a model of its own");
         expectWithin(minecraft, HARRIBEL_AT + 6, HARRIBEL_AT + 39, () -> waterLies(minecraft),
                 "Harribel's water never reached the client unhidden, or was not drawn");
+        expectWithin(minecraft, HARRIBEL_AT + 7, HARRIBEL_AT + 39, () -> TiburonWaterRenderer.wallDrawn,
+                "no strip of Cascada's wall was drawn as it fell");
         if (finished) {
             return;
         }
@@ -4338,6 +4345,8 @@ public final class ClientSmokeTest {
                 && NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 5) && !hollowLit(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 6) && !waterLies(minecraft)
+                || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 7)
+                && !TiburonWaterRenderer.wallDrawn
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

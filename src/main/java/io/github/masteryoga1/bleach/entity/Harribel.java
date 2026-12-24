@@ -37,11 +37,12 @@ import net.minecraft.world.phys.Vec3;
  * <p>Tiburón, at half her health, shuts her in water while the frame's hold lasts. Then she stands in white armour, the great
  * blade over her right hand and forearm in the sword's place, with no hollow to fill: she stays by whom she strikes, and at
  * a foe further off fires a broad Cero from the blade's point, or throws water that lies where it ends ({@link LaGotaGoal});
- * and once enough of it lies about a soul she boils it ({@link HirviendoGoal}).
+ * and once enough lies about a soul she boils it ({@link HirviendoGoal}), or brings down a wall of it ({@link CascadaGoal}).
  */
 public class Harribel extends NamedEspada {
-    /** What her blade does, synced to pose her by: nothing, lit, drawn back, raised, spent, La Gota, Hirviendo, a Cero. */
-    public static final byte EMPTY = 0, LIT = 1, DRAWN = 2, RAISED = 3, SPENT = 4, GOTA = 5, POINT_DOWN = 6, AIMED = 7;
+    /** What her blade does, synced to pose her: nothing, lit, drawn, raised, spent, La Gota, Hirviendo, Cascada, a Cero. */
+    public static final byte EMPTY = 0, LIT = 1, DRAWN = 2, RAISED = 3, SPENT = 4, GOTA = 5, POINT_DOWN = 6, OVERHEAD = 7,
+            FALLING = 8, AIMED = 9;
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Harribel.class, EntityDataSerializers.BYTE);
     /** The model of her blade lit, and the yellow of its light. */
@@ -69,6 +70,8 @@ public class Harribel extends NamedEspada {
 
     /** The ticks her hollow has filled for since its light last went. Server side; never saved. */
     private int filled;
+    /** Her {@link #tickCount} as she released, for {@link CascadaGoal}. Server side. */
+    int releasedAt;
     /** Her {@link #tickCount} as her shell of water bursts, or -1 till she releases. Each side keeps its own. */
     private int burstsAt = -1;
 
@@ -93,6 +96,7 @@ public class Harribel extends NamedEspada {
         goalSelector.addGoal(1, new OlaAzulGoal(this));
         goalSelector.addGoal(1, new LaGotaGoal(this));
         goalSelector.addGoal(1, new HirviendoGoal(this));
+        goalSelector.addGoal(1, new CascadaGoal(this));
     }
 
     /** One of these, any other value read as {@link #EMPTY}. Both sides. */
@@ -180,6 +184,7 @@ public class Harribel extends NamedEspada {
     public void release(int untouchableTicks) {
         boolean sealed = !isReleased();
         super.release(untouchableTicks);
+        releasedAt = sealed ? tickCount : releasedAt;
         if (sealed && isReleased() && untouchableTicks > 0 && level() instanceof ServerLevel server) {
             burstsAt = tickCount + untouchableTicks;
             server.broadcastEntityEvent(this, SHUT);
