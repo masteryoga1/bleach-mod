@@ -178,6 +178,8 @@ public final class ModSounds {
             HARRIBEL_OLA_AZUL = variable("entity.harribel.ola_azul");
     /** A bell, as Baraggan turns his back. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BELL = variable("entity.baraggan.bell");
+    /** The air as Baraggan's ring opens, and lower as it shuts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_RING = variable("entity.baraggan.ring");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

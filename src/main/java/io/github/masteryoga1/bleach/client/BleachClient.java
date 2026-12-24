@@ -160,7 +160,7 @@ public final class BleachClient {
             public boolean isVisibleInGui(MobEffectInstance instance) {
                 return false;
             }
-        }, ModEffects.BAKUDO_BOUND, ModEffects.BAKUDO_HELD, ModEffects.AMOR_LEG, ModEffects.AMOR_ARM);
+        }, ModEffects.BAKUDO_BOUND, ModEffects.BAKUDO_HELD, ModEffects.AMOR_LEG, ModEffects.AMOR_ARM, ModEffects.HUSH);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

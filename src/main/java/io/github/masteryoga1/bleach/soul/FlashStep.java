@@ -78,6 +78,11 @@ public final class FlashStep {
             refuse(player, "message.bleach.amor.leg");
             return;
         }
+        // Only a step begun in Baraggan's ring: one begun outside may end in it.
+        if (player.hasEffect(ModEffects.HUSH)) {
+            refuse(player, "message.bleach.baraggan.hurry");
+            return;
+        }
         if (ArrancarLogic.isArrancar(data)) {
             Sonido.perform(player, data, forward, left, now);
             return;

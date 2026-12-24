@@ -361,7 +361,7 @@ public final class AmorTests extends NamedEspadaSupport {
     }
 
     /** Whether it flash steps as its key would have it. */
-    private static boolean steps(ServerPlayer soul) {
+    static boolean steps(ServerPlayer soul) {
         Vec3 stood = soul.position();
         soul.setOnGround(true);
         FlashStep.perform(soul, 0.0F, 0.0F);
