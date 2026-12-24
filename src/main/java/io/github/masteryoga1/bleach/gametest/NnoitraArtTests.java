@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for how Nnoitra fights sealed: the skin that learns each soul, the sweep with its clear ring, his plain blow. */
+/** Tests for how Nnoitra fights sealed: the skin that learns each soul, the sweep with its clear ring, his blow, his boot. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class NnoitraArtTests extends NamedEspadaSupport {
@@ -201,5 +201,69 @@ public final class NnoitraArtTests extends NamedEspadaSupport {
         foe.hurt(his.damageSources().mobAttack(his), (float) (his.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * 0.6));
         HollowPlayerTests.assertClose(helper, left, foe.getHealth(), "his foe's health after his plain blow");
         helper.succeed();
+    }
+
+    /** Asserts how fast this foe, stood still this far south of him, flies on as his plain blow lands: 0.8 with his boot. */
+    private static void flies(GameTestHelper helper, Nnoitra his, Husk foe, double south, double fast, String what) {
+        stand(his, foe, 0.0, south);
+        foe.setDeltaMovement(Vec3.ZERO);
+        helper.assertTrue(his.doHurtTarget(foe), "his blow did not land " + what);
+        HollowPlayerTests.assertClose(helper, foe.getDeltaMovement().z, fast, "his foe's pace " + what);
+    }
+
+    /**
+     * Test S4. On a floor 3 high his blow throws a foe 2 blocks off at 0.4, and no more where a wall or a drop is under 4
+     * blocks behind it, nor where a Bakudō holds it or it is mounted, nor from 2.6 off; and one never knocked back stands.
+     * None of those costs him his wait: his boot follows his next blow, at 0.8, at a slant past a stone beside its way, but
+     * not the one at once after, nor one 79 ticks on; one 80 on, yes; and none of his released. One whose ground ends 5.5
+     * blocks off boots a foe 1 block off, not 2. Kills: no boot, or a harder; the wait dropped, longer, shorter or begun by a
+     * boot withheld; the wall, the drop, his ground, the bind, the mount, the ring or his form not asked; only half the way
+     * asked, or all the square about it.
+     */
+    @GameTest(template = "field", timeoutTicks = 120)
+    public static void hisBootFollowsHisBlow(GameTestHelper helper) {
+        SekkisekiTests.Restore floor = SekkisekiTests.Restore.on(helper);
+        floor.fill(6, 2, 5, 12, 4, 13, Blocks.STONE);
+        Nnoitra his = espada(helper, ModEntities.NNOITRA.get(), 8, 5, 6);
+        Nnoitra freed = espada(helper, ModEntities.NNOITRA.get(), 6, 5, 6);
+        Nnoitra bounded = new Nnoitra(ModEntities.NNOITRA.get(), helper.getLevel()) {
+            @Override
+            public boolean mayLand(ServerLevel server, Vec3 end) {
+                return end.z < getZ() + 5.5;
+            }
+        };
+        bounded.moveTo(his.position());
+        Husk foe = MenosTests.husk(helper, 8, 14);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, freed, foe));
+        flies(helper, bounded, foe, 2.0, 0.4, "off his ground");
+        flies(helper, bounded, foe, 1.0, 0.8, "on his ground");
+        floor.fill(8, 5, 12, 8, 6, 12, Blocks.STONE);
+        flies(helper, his, foe, 2.0, 0.4, "towards a wall");
+        floor.fill(8, 5, 12, 8, 6, 12, Blocks.AIR);
+        floor.fill(6, 2, 12, 10, 4, 13, Blocks.AIR);
+        flies(helper, his, foe, 2.0, 0.4, "towards a drop");
+        floor.fill(6, 2, 12, 10, 4, 13, Blocks.STONE);
+        foe.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 100));
+        flies(helper, his, foe, 2.0, 0.4, "held");
+        foe.removeEffect(ModEffects.BAKUDO_HELD);
+        flies(helper, his, foe, 2.6, 0.4, "from past his ring");
+        foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+        flies(helper, his, foe, 2.0, 0.0, "never knocked back");
+        foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.0);
+        foe.startRiding(freed, true);
+        flies(helper, his, foe, 2.0, 0.4, "mounted");
+        foe.stopRiding();
+        floor.fill(12, 5, 8, 12, 5, 8, Blocks.STONE);
+        stand(his, foe, 1.0, 1.0);
+        foe.setDeltaMovement(Vec3.ZERO);
+        helper.assertTrue(his.doHurtTarget(foe), "his blow did not land at a slant");
+        HollowPlayerTests.assertClose(helper, foe.getDeltaMovement().horizontalDistance(), 0.8, "his foe's pace at a slant");
+        flies(helper, his, foe, 2.0, 0.4, "at once after");
+        helper.startSequence().thenExecuteAfter(79, () -> flies(helper, his, foe, 2.0, 0.4, "79 ticks after"))
+                .thenExecuteAfter(1, () -> {
+                    flies(helper, his, foe, 2.0, 0.8, "80 ticks after");
+                    freed.release(0);
+                    flies(helper, freed, foe, 2.0, 0.4, "from him released");
+                }).thenSucceed();
     }
 }

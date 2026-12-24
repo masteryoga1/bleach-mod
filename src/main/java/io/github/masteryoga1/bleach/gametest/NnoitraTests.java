@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -181,8 +182,10 @@ public final class NnoitraTests extends NamedEspadaSupport {
      * and his word to Tesla are heard once. His skin then turns nothing and his own blow is whole. Another's blade, out as he
      * releases, is gone, and he winds up no more. Tesla, who followed him, follows nobody and is soon 7 blocks off, the foe
      * of him who strikes him alone. His hold over, he would sweep at a foe but not throw, as he would have sealed. Loaded
-     * from his save he is sealed, and 2.07 tall. Kills: a higher share; his size or his box as it was, or his size a base
-     * value, which is saved; his skin, his weak hand or his throw kept; a blade left out; Tesla at his side, or in his fight.
+     * from his save he is sealed, and 2.07 tall. His arms are four, two to a side, the upper first, the right before the
+     * left. Kills: a higher share; his size or his box as it was, or his size a base value, which is saved; his skin, his
+     * weak hand or his throw kept; an arm short, or on another side or in another turn; a blade left out; Tesla at his side,
+     * or in his fight.
      */
     @GameTest(template = "field", batch = "nnoitra", timeoutTicks = 400)
     public static void halfHisHealthReleasesSantaTeresa(GameTestHelper helper) {
@@ -224,6 +227,8 @@ public final class NnoitraTests extends NamedEspadaSupport {
         helper.assertTrue(Negacion.mayHold(his) && his.skin(blow, FELLING) == 1.0F && his.getAttributeValue(
                         Attributes.ATTACK_DAMAGE) == his.getAttribute(Attributes.ATTACK_DAMAGE).getValue(),
                 "released, no light may lift him, his skin turns a blow or his own is weak");
+        List<String> arms = Stream.of(Nnoitra.Arm.values()).map(arm -> arm.pair + (arm.left ? " left" : " right")).toList();
+        helper.assertTrue(arms.equals(List.of("0 right", "0 left", "1 right", "1 left")), "his arms are, in order, " + arms);
         CompoundTag saved = new CompoundTag();
         his.addAdditionalSaveData(saved);
         loaded.readAdditionalSaveData(saved);
