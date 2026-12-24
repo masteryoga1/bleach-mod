@@ -15,16 +15,19 @@ import io.github.masteryoga1.bleach.world.gen.PalacePiece;
 import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -82,7 +85,12 @@ public final class SextaPalaceTests {
     private static final List<Stamped> STAMPED = List.of(new Stamped(HuecoMundoPlan.Palace.SEXTA, TOWER,
             Map.of(HuecoMundoPlan.Hall.STONE, 986, HuecoMundoPlan.Hall.TILES, 357, HuecoMundoPlan.Hall.TRIM, 94,
                     HuecoMundoPlan.Hall.SKY, 31, HuecoMundoPlan.Hall.SLAB, 29),
-            new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20)));
+            new BlockPos(-27, HuecoMundoPlan.LEVEL_Y, 20)),
+            // x -32 to -17 and z -48 to -33: Aaroniero's post under his hall's roof, broken over it, and the north wall.
+            new Stamped(HuecoMundoPlan.Palace.AARONIERO, new ChunkPos(-2, -3),
+                    Map.of(HuecoMundoPlan.Hall.STONE, 128, HuecoMundoPlan.Hall.TILES, 160, HuecoMundoPlan.Hall.TRIM, 32,
+                            HuecoMundoPlan.Hall.SOFT, 112),
+                    new BlockPos(-22, HuecoMundoPlan.AARONIERO_ROOF_Y, -35)));
     private static final double SAME = 1.0E-6;
 
     private SextaPalaceTests() {
@@ -105,11 +113,42 @@ public final class SextaPalaceTests {
         }
     }
 
-    /** Whether this cell over the floor is air once the shell, the halls and the palace are laid over the level ground. */
-    private static boolean open(int x, int y, int z) {
+    /** Whether this cell over the floor is air once the shell, the halls and the palaces are laid over the level ground. */
+    static boolean open(int x, int y, int z) {
         HuecoMundoPlan.Hall hall = HuecoMundoPlan.hallsAt(x, y, z);
-        return y > HuecoMundoPlan.FLOOR_Y && HuecoMundoPlan.sextaPalaceAt(x, y, z) == null
+        return y > HuecoMundoPlan.FLOOR_Y && HuecoMundoPlan.Palace.laidAt(x, y, z) == null
                 && (hall == HuecoMundoPlan.Hall.CUT || hall == null && HuecoMundoPlan.shellAt(x, y, z) == null);
+    }
+
+    /** Each cell of sky the halls and the palaces lay in this box. */
+    static List<BlockPos> skyIn(BoundingBox box) {
+        return BlockPos.betweenClosedStream(box).filter(at -> HuecoMundoPlan.Hall.SKY
+                == HuecoMundoPlan.hallsAt(at.getX(), at.getY(), at.getZ()) || HuecoMundoPlan.Hall.SKY
+                == HuecoMundoPlan.Palace.laidAt(at.getX(), at.getY(), at.getZ())).map(BlockPos::immutable).toList();
+    }
+
+    /**
+     * What each cell of this box gets of what spreads from these with this strength through its {@link #open} cells, 1 less
+     * a step, every block stopping it, slabs too: block light, from sky at 15, or air, too strong to run out. A cell it
+     * never reaches is not in the map.
+     */
+    static Map<BlockPos, Integer> spread(BoundingBox box, List<BlockPos> from, int strength) {
+        Map<BlockPos, Integer> reached = new HashMap<>();
+        from.forEach(source -> reached.put(source, strength));
+        Queue<BlockPos> queue = new ArrayDeque<>(from);
+        while (!queue.isEmpty()) {
+            BlockPos at = queue.remove();
+            // Every source has one strength, so the first to reach a cell gives it the most it can have.
+            int left = reached.get(at) - 1;
+            for (Direction side : Direction.values()) {
+                BlockPos next = at.relative(side);
+                if (left > 0 && box.isInside(next) && open(next.getX(), next.getY(), next.getZ())
+                        && reached.putIfAbsent(next, left) == null) {
+                    queue.add(next);
+                }
+            }
+        }
+        return reached;
     }
 
     // ---- P1. The table ----
@@ -220,74 +259,33 @@ public final class SextaPalaceTests {
     @GameTest(template = "empty")
     public static void sextaPalaceIsLitAndOpen(GameTestHelper helper) {
         // Light from more than 8 off reaches no cell at 7, so 12 about the ground holds all that can.
-        BoundingBox ground = HuecoMundoPlan.SEXTA_GROUND, box = ground.inflatedBy(12, 0, 12);
-        int minX = box.minX(), minY = HuecoMundoPlan.FLOOR_Y, minZ = box.minZ();
-        int sizeX = box.getXSpan(), sizeY = ground.maxY() + 2 - minY, sizeZ = box.getZSpan();
-        int[] light = new int[sizeX * sizeY * sizeZ], queue = new int[light.length];
-        boolean[] air = new boolean[light.length];
-        int head = 0, tail = 0;
-        for (int cell = 0; cell < light.length; cell++) {
-            int x = cell / (sizeY * sizeZ) + minX, z = cell / sizeY % sizeZ + minZ, y = cell % sizeY + minY;
-            air[cell] = open(x, y, z);
-            if (HuecoMundoPlan.sextaPalaceAt(x, y, z) == HuecoMundoPlan.Hall.SKY
-                    || HuecoMundoPlan.hallsAt(x, y, z) == HuecoMundoPlan.Hall.SKY) {
-                light[cell] = 15;
-                queue[tail++] = cell;
-            }
-        }
-        int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-        // Every source gives 15, so the first to reach a cell gives it its light.
-        while (head < tail) {
-            int cell = queue[head++], x = cell / (sizeY * sizeZ), z = cell / sizeY % sizeZ, y = cell % sizeY;
-            for (int[] side : sides) {
-                int nx = x + side[0], ny = y + side[1], nz = z + side[2], next = (nx * sizeZ + nz) * sizeY + ny;
-                if (nx >= 0 && nx < sizeX && ny >= 0 && ny < sizeY && nz >= 0 && nz < sizeZ && air[next]
-                        && light[next] == 0 && light[cell] > 1) {
-                    light[next] = light[cell] - 1;
-                    queue[tail++] = next;
-                }
-            }
-        }
+        BoundingBox ground = HuecoMundoPlan.SEXTA_GROUND, box = ground.inflatedBy(12, 1, 12);
+        Map<BlockPos, Integer> light = spread(box, skyIn(box), 15);
         int darkest = 15;
         BlockPos dimmest = null;
         BoundingBox near = ground.inflatedBy(2, 0, 2);
         for (BlockPos at : BlockPos.betweenClosed(near.minX(), HuecoMundoPlan.LEVEL_Y, near.minZ(), near.maxX(),
                 HuecoMundoPlan.LEVEL_Y + 1, near.maxZ())) {
-            int cell = ((at.getX() - minX) * sizeZ + at.getZ() - minZ) * sizeY + at.getY() - minY;
-            if (air[cell] && !air[cell - 1] && light[cell] < darkest) {
-                darkest = light[cell];
+            if (open(at.getX(), at.getY(), at.getZ()) && !open(at.getX(), at.getY() - 1, at.getZ())
+                    && light.getOrDefault(at, 0) < darkest) {
+                darkest = light.getOrDefault(at, 0);
                 dimmest = at.immutable();
             }
         }
         helper.assertTrue(darkest >= 7, "the floor about the palace is lit " + darkest + " at " + dimmest);
 
         // From the floor at the box's north-west corner, by the west corridor, well off the palace's ground.
-        boolean[] reached = new boolean[air.length];
-        head = 0;
-        tail = 0;
-        int start = HuecoMundoPlan.LEVEL_Y - minY;
-        helper.assertTrue(air[start], "the flood's first cell is not open");
-        reached[start] = true;
-        queue[tail++] = start;
-        while (head < tail) {
-            int cell = queue[head++], x = cell / (sizeY * sizeZ), z = cell / sizeY % sizeZ, y = cell % sizeY;
-            for (int[] side : sides) {
-                int nx = x + side[0], ny = y + side[1], nz = z + side[2], next = (nx * sizeZ + nz) * sizeY + ny;
-                if (nx >= 0 && nx < sizeX && ny >= 0 && ny < sizeY && nz >= 0 && nz < sizeZ && air[next]
-                        && !reached[next]) {
-                    reached[next] = true;
-                    queue[tail++] = next;
-                }
-            }
-        }
+        BlockPos start = new BlockPos(box.minX(), HuecoMundoPlan.LEVEL_Y, box.minZ());
+        helper.assertTrue(open(start.getX(), start.getY(), start.getZ()), "the flood's first cell is not open");
+        Map<BlockPos, Integer> air = spread(box, List.of(start), Integer.MAX_VALUE);
         BoundingBox hall = HuecoMundoPlan.SEXTA_HALL;
         int shut = 0, inside = 0;
         for (BlockPos at : BlockPos.betweenClosed(ground.minX(), ground.minY(), ground.minZ(), ground.maxX(), ground.maxY(),
                 ground.maxZ())) {
-            int cell = ((at.getX() - minX) * sizeZ + at.getZ() - minZ) * sizeY + at.getY() - minY;
             // Past the dome's tiles over the ground's far corners lies the open air outside, which no flood inside reaches.
-            shut += air[cell] && !reached[cell] && HuecoMundoPlan.enclosed(at.getX(), at.getY(), at.getZ()) ? 1 : 0;
-            inside += reached[cell] && at.getX() > hall.minX() && at.getX() < hall.maxX() && at.getZ() > hall.minZ()
+            shut += open(at.getX(), at.getY(), at.getZ()) && !air.containsKey(at)
+                    && HuecoMundoPlan.enclosed(at.getX(), at.getY(), at.getZ()) ? 1 : 0;
+            inside += air.containsKey(at) && at.getX() > hall.minX() && at.getX() < hall.maxX() && at.getZ() > hall.minZ()
                     && at.getZ() < hall.maxZ() && at.getY() < hall.maxY() - 1 ? 1 : 0;
         }
         helper.assertTrue(shut == 0 && inside == 972,
@@ -427,7 +425,7 @@ public final class SextaPalaceTests {
      * once it is on. In the Sexta's, a pig in the tower's stone is set down outside the wall and a resident on the floor
      * where the dais goes is discarded; pigs on the dais's slab and tiles stay.
      */
-    @GameTest(template = "empty", batch = "sexta_palace_stamp", timeoutTicks = 900)
+    @GameTest(template = "empty", batch = "sexta_palace_stamp", timeoutTicks = 1200)
     public static void thePalaceIsLaidOnceTheHallsStand(GameTestHelper helper) {
         ServerLevel hueco = LasNochesTests.hueco(helper);
         helper.assertTrue(HuecoMundoPlan.Palace.LAID.stream().map(LasNoches::stamp).distinct().count()
@@ -438,9 +436,11 @@ public final class SextaPalaceTests {
                     each.palace().id() + "'s site " + each.site() + " is not " + each.chunk());
         }
         List<ChunkPos> held = STAMPED.stream().map(Stamped::chunk).toList();
-        // Radius 1: the 8 beside are full and those past them not, so the shell's stamp lays each held chunk alone.
-        LasNochesHallsTests.Hold hold = LasNochesHallsTests.Hold.hold(helper, hueco, held, 1,
-                held.stream().flatMap(chunk -> ChunkPos.rangeClosed(chunk, 1)).distinct().toList());
+        // Radius 1: the 8 beside are full and those past them not, so the shell's stamp lays each held chunk alone. Held at
+        // 2, as below, it lays every chunk whose 8 beside are held too, those between two of the held ones among them.
+        List<ChunkPos> wide = held.stream().flatMap(chunk -> ChunkPos.rangeClosed(chunk, 2)).distinct().toList();
+        LasNochesHallsTests.Hold hold = LasNochesHallsTests.Hold.hold(helper, hueco, held, 1, wide.stream()
+                .filter(chunk -> ChunkPos.rangeClosed(chunk, 1).allMatch(wide::contains)).toList());
         Vec3 slab = new Vec3(-25.5, 96.5, 17.5), tiles = new Vec3(-28.5, 97.0, 20.5),
                 floor = new Vec3(-26.5, HuecoMundoPlan.LEVEL_Y, 19.5);
         double over = HuecoMundoPlan.SHELL_BOX.maxY() + 2.0;

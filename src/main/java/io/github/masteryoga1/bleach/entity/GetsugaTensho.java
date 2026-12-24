@@ -170,7 +170,8 @@ public class GetsugaTensho extends Projectile {
             return false;
         }
         float hardness = state.getDestroySpeed(level, pos);
-        return hardness >= 0.0F && hardness <= maxHardness;
+        // Both as floats: a block of 0.8 is a float a hair over the config's double, and would stand at the default.
+        return hardness >= 0.0F && hardness <= (float) maxHardness;
     }
 
     /**
