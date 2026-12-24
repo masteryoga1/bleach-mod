@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
  * beacon's core on top, lit. The unaware never see it, as with every spirit (see {@code EntityRenderDispatcherMixin}).
  */
 public final class SealEngineRenderer extends EntityRenderer<SealEngine> {
+    private static int lastDrawn = -1;
     private final BlockRenderDispatcher blocks;
 
     public SealEngineRenderer(EntityRendererProvider.Context context) {
@@ -34,6 +35,12 @@ public final class SealEngineRenderer extends EntityRenderer<SealEngine> {
         draw(Blocks.DEEPSLATE_TILES, 0.9F, 1.1F, 0.4F, poseStack, buffer, packedLight, overlay);
         draw(Blocks.BEACON, 0.9F, 0.9F, 1.5F, poseStack, buffer, LightTexture.FULL_BRIGHT, overlay);
         super.render(engine, entityYaw, partialTick, poseStack, buffer, packedLight);
+        lastDrawn = engine.getId();
+    }
+
+    /** The id of the engine last drawn, or -1: the smoke test reads it. */
+    static int lastDrawn() {
+        return lastDrawn;
     }
 
     /** One block of it, this wide and tall and with its foot this far up. */

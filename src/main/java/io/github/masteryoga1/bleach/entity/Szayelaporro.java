@@ -41,6 +41,8 @@ public class Szayelaporro extends NamedEspada {
     /** His engine, once he has had one, still known when it is broken; null before. Server side only. */
     @Nullable
     private SealEngine engine;
+    /** Lumina and Verona, likewise. */
+    private final EspadaServant[] servants = new EspadaServant[2];
 
     public Szayelaporro(EntityType<? extends Szayelaporro> type, Level level) {
         super(type, level);
@@ -58,7 +60,8 @@ public class Szayelaporro extends NamedEspada {
         Vec3 place = HuecoMundoPlan.SZAYELAPORRO_ENGINE;
         if (tickCount % 20 == 0 && level() instanceof ServerLevel server && standsOnGround(this)
                 && EspadaKeeper.keeping(this) != null && server.isPositionEntityTicking(BlockPos.containing(place))) {
-            furnish(server, place, SealEngine.GROUND);
+            furnish(server, place, SealEngine.GROUND, HuecoMundoPlan.SZAYELAPORRO_LUMINA,
+                    HuecoMundoPlan.SZAYELAPORRO_VERONA);
         }
     }
 
@@ -66,15 +69,27 @@ public class Szayelaporro extends NamedEspada {
      * Sets his Sealing Engine here, with this reach in blocks or {@link SealEngine#GROUND}: once for each body of his, so
      * that one broken stays broken for the whole fight. Only one that went with its chunk, while he did not, is set again.
      * The engine set, or null for none: he has had his, or {@code szayelaporro_seal} is off.
+     * Lumina and then Verona are set at these places, if any, by the same rule but for that key.
      */
     @Nullable
-    public SealEngine furnish(ServerLevel level, Vec3 at, double reach) {
-        if (engine != null && engine.getRemovalReason() != RemovalReason.UNLOADED_TO_CHUNK
-                || !BleachConfig.get(BleachConfig.SZAYELAPORRO_SEAL)) {
+    public SealEngine furnish(ServerLevel level, Vec3 at, double reach, Vec3... places) {
+        for (int i = 0; i < places.length; i++) {
+            if (due(servants[i])) {
+                servants[i] = new EspadaServant(ModEntities.ESPADA_SERVANT.get(), level);
+                servants[i].setUp(this, places[i], i == 1);
+                level.addFreshEntity(servants[i]);
+            }
+        }
+        if (!due(engine) || !BleachConfig.get(BleachConfig.SZAYELAPORRO_SEAL)) {
             return null;
         }
         engine = new SealEngine(ModEntities.SEAL_ENGINE.get(), level);
         engine.setUp(this, at, reach);
         return level.addFreshEntity(engine) ? engine : null;
+    }
+
+    /** Whether he has had none of this, or his last went with its chunk alone. */
+    private static boolean due(@Nullable EspadaCreature last) {
+        return last == null || last.getRemovalReason() == RemovalReason.UNLOADED_TO_CHUNK;
     }
 }

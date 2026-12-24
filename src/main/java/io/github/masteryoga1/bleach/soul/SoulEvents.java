@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.EspadaCreature;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
@@ -271,7 +272,7 @@ public final class SoulEvents {
         // Damage soaked by absorption hearts still counts as a hit that landed.
         boolean landed = event.getNewDamage() > 0.0F
                 || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F;
-        if (stat == null || !landed || event.getEntity() == attacker) {
+        if (stat == null || !landed || event.getEntity() == attacker || event.getEntity() instanceof EspadaCreature) {
             return;
         }
         // One grant per swing at most, so sweeping several mobs or spam-clicking does not train faster.

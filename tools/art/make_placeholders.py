@@ -186,6 +186,8 @@ SZAYELAPORRO_HAIR_SHADE = rgb(204, 116, 150)
 SZAYELAPORRO_EYE = rgb(216, 156, 48)
 FORNICARAS_WRAP = rgb(104, 124, 148)
 FORNICARAS_GUARD = rgb(176, 184, 196)
+# His two servants' plum hair, a shade apart.
+LUMINA_HAIR, VERONA_HAIR = rgb(134, 84, 120), rgb(100, 78, 128)
 # Zommari's dark brown skin, its shade, for his ears, mouth and jaw, and his amber eyes; Brujería's rose wrap and dark guard.
 ZOMMARI_SKIN = rgb(126, 84, 58)
 ZOMMARI_SKIN_SHADE = rgb(100, 64, 44)
@@ -1846,6 +1848,20 @@ def szayelaporro_look():
     return c
 
 
+def servant(name, hair):
+    """One of Szayelaporro's servants, on EspadaServantRenderer's boxes: this hair, a white smock hemmed in black, hose."""
+    def draw():
+        c = recoloured(arrancar_npc, {HOLLOW_BLACK: hair})()
+        for net in ((32, 0, 3, 7, 3, hair), (44, 0, 2, 3, 2, hair), (0, 32, 10, 12, 8, ARRANCAR_WHITE),
+                    (0, 16, 4, 12, 4, ARRANCAR_BLACK)):
+            box(c, *net)
+        c.rect(0, 50, 36, 52, ARRANCAR_BLACK)
+        c.rect(40, 16, 56, 29, ARRANCAR_WHITE)
+        return c
+    draw.__name__ = name
+    return draw
+
+
 def fornicaras():
     """Fornicarás sealed: an Asauchi's blade over a grey-blue wrap, its steel guard rounded out into an atom's orbits."""
     c = recoloured(asauchi, {WRAP: FORNICARAS_WRAP, GUARD: FORNICARAS_GUARD})()
@@ -3165,6 +3181,8 @@ TEXTURES = {
     "entity/aaroniero_look.png": aaroniero_look,
     "entity/szayelaporro.png": szayelaporro,
     "entity/szayelaporro_look.png": szayelaporro_look,
+    "entity/lumina.png": servant("lumina", LUMINA_HAIR),
+    "entity/verona.png": servant("verona", VERONA_HAIR),
     "entity/zommari.png": zommari,
     "entity/zommari_look.png": zommari_look,
     "entity/duty_shinigami.png": duty_shinigami,

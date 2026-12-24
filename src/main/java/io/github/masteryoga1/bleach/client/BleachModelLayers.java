@@ -33,6 +33,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation AARONIERO = layer("aaroniero");
     /** Szayelaporro's, his hair, his spectacle frame, his collar and his coat's tails (see {@link SzayelaporroModel}). */
     public static final ModelLayerLocation SZAYELAPORRO = layer("szayelaporro");
+    /** His two servants', small and round (see {@link EspadaServantRenderer}). */
+    public static final ModelLayerLocation ESPADA_SERVANT = layer("espada_servant");
     /** Zommari's, his mask's points, his marks, his beads, his collar and his sleeves (see {@link ZommariModel}). */
     public static final ModelLayerLocation ZOMMARI = layer("zommari");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
@@ -72,6 +74,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(GRIMMJOW, GrimmjowModel::createLayer);
         event.registerLayerDefinition(AARONIERO, AaronieroModel::createLayer);
         event.registerLayerDefinition(SZAYELAPORRO, SzayelaporroModel::createLayer);
+        event.registerLayerDefinition(ESPADA_SERVANT, EspadaServantRenderer::createLayer);
         event.registerLayerDefinition(ZOMMARI, ZommariModel::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);

@@ -148,6 +148,9 @@ public final class HuecoMundoPlan {
     public static final float SZAYELAPORRO_YAW = -90.0F;
     /** Where his Sealing Engine stands: behind him as he keeps his post, clear of the tanks and the west wall. */
     public static final Vec3 SZAYELAPORRO_ENGINE = new Vec3(-29.5, CAVERN_CEILING_Y + 2, 37.5);
+    /** Where his two servants are first set, at his heel, either side; the engine's chunk holds both. */
+    public static final Vec3 SZAYELAPORRO_LUMINA = new Vec3(-22.0, CAVERN_CEILING_Y + 2, 36.0),
+            SZAYELAPORRO_VERONA = new Vec3(-22.0, CAVERN_CEILING_Y + 2, 39.0);
     /**
      * Zommari's ground on the halls' floor, a column clear of the east corridor's south wall and 20 columns square, with
      * his hall in it: eight pillars under one square ring of beams, open to the dome, with no dais, wall or roof.

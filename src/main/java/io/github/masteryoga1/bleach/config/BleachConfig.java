@@ -616,6 +616,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue SZAYELAPORRO_RETURN_DAYS;
     public static final ModConfigSpec.BooleanValue SZAYELAPORRO_SEAL;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_ENGINE_HEALTH;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_SERVANT_HEALTH;
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -2882,6 +2883,9 @@ public final class BleachConfig {
         SZAYELAPORRO_ENGINE_HEALTH = builder
                 .comment("The Sealing Engine's health (2 is a heart). Nothing mends it; one broken stays so for that fight.")
                 .defineInRange("szayelaporro_engine_health", 60.0, 1.0, 1024.0);
+        SZAYELAPORRO_SERVANT_HEALTH = builder
+                .comment("Lumina's health, and Verona's (2 is a heart). One cut down does not come back for that fight.")
+                .defineInRange("szayelaporro_servant_health", 30.0, 1.0, 1024.0);
         ZOMMARI_HEALTH = builder
                 .comment("Zommari's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
                         + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"

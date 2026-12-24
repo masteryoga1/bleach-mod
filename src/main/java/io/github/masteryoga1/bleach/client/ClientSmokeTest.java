@@ -10,6 +10,8 @@ import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
+import io.github.masteryoga1.bleach.entity.EspadaCreature;
+import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.Gillian;
@@ -36,6 +38,7 @@ import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
@@ -440,9 +443,9 @@ public final class ClientSmokeTest {
      * their forms and looks on the server and seen so; Grimmjow's arts have their own.
      */
     private static final int LINE_UP_AT = RUNUGANGA_AT + 120;
-    /** How long a beat of the table has; Glotonería's, the great form alone, as the line-up's ends; and the run's end. */
+    /** How long a beat of the table has; Glotonería's, the great form alone, Szayelaporro's, and the run's end. */
     private static final int WINDOW_TICKS = 120, GLOTONERIA_AT = LINE_UP_AT + WINDOW_TICKS,
-            RUN_ENDS_AT = GLOTONERIA_AT + WINDOW_TICKS;
+            LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, RUN_ENDS_AT = LABORATORY_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -504,12 +507,17 @@ public final class ClientSmokeTest {
      */
     private static final Window GLOTONERIA = new Window("glotoneria", GLOTONERIA_AT, new BoundingBox(-5, 0, -11, 5, 7, -1),
             2.0, List.of(Vec3.ZERO), new Vec3(0.0, 2.0, -7.0), List.of(AARONIERO_GREAT));
+    /** Szayelaporro's row, where Glotonería's stood: him sealed, and his engine and his two, no sitters, once he is seen. */
+    private static final Window LABORATORY = new Window("szayelaporro", LABORATORY_AT, new BoundingBox(-5, 0, -9, 5, 6, -1),
+            2.0, List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.SZAYELAPORRO, 0.0, -5.0, 0.0F,
+            NamedEspada.SEALED, MAN, ClientSmokeTest::furnish, 0, NamedEspada.SEALED,
+            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 4))));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
-    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA);
+    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;
@@ -848,6 +856,7 @@ public final class ClientSmokeTest {
         checkRunuganga(minecraft);
         WINDOWS.forEach(window -> checkWindow(minecraft, window));
         checkGrimmjowArts(minecraft);
+        checkFurnishings(minecraft);
         if (finished) {
             return;
         }
@@ -3517,6 +3526,37 @@ public final class ClientSmokeTest {
         return DartRenderer.drawnFrames() > grimmjowDartsBefore && NamedEspadaRenderer.shownIn(grimmjowFacing) == 9;
     }
 
+    /** Sets Szayelaporro's engine, with a reach in blocks, and his two in his beat's air, and stills them once joined. */
+    private static void furnish(NamedEspada body) {
+        ServerLevel level = (ServerLevel) body.level();
+        Vec3 at = body.position();
+        ((Szayelaporro) body).furnish(level, at.add(-2.5, 0.0, -1.5), 6.0, at.add(-1.5, 0.0, 1.0), at.add(1.5, 0.0, 1.0));
+        level.getEntitiesOfClass(EspadaCreature.class, body.getBoundingBox().inflate(4.0), each -> each.owner() == body)
+                .forEach(each -> each.setNoAi(true));
+    }
+
+    /** Szayelaporro's engine, Lumina and Verona: each is seen near him and drawn, and each is gone as he is killed. */
+    private static void checkFurnishings(Minecraft minecraft) {
+        expectWithin(minecraft, LABORATORY_AT + 5, LABORATORY_AT + 39, () -> furnishings(minecraft, true).size() == 3,
+                "of Szayelaporro's engine, Lumina and Verona the client saw and drew only " + furnishings(minecraft, true));
+        expectWithin(minecraft, LABORATORY_AT + 65, LABORATORY_AT + 100, () -> furnishings(minecraft, false).isEmpty(),
+                "Szayelaporro was killed and left " + furnishings(minecraft, false));
+    }
+
+    /**
+     * The names of these near the soul, or only of those seen: unhidden, drawn, the two in skins the client has, and
+     * stilled, which comes as a form does, in its tick's changes, so after the fill's blocks.
+     */
+    private static Set<String> furnishings(Minecraft minecraft, boolean seen) {
+        return minecraft.level.getEntitiesOfClass(EspadaCreature.class, minecraft.player.getBoundingBox()
+                .inflate(SUMMONED_RANGE), each -> !seen || each.isNoAi() && !ClientSouls.isHiddenFromViewer(each)
+                && (each instanceof EspadaServant his ? EspadaServantRenderer.lastDrawn(his.isVerona()) == his.getId()
+                && minecraft.getResourceManager().getResource(minecraft.getEntityRenderDispatcher().getRenderer(his)
+                .getTextureLocation(his)).isPresent()
+                : SealEngineRenderer.lastDrawn() == each.getId()))
+                .stream().map(each -> each.getName().getString()).collect(Collectors.toSet());
+    }
+
     /** Holds the dark of Aaroniero's hall to its numbers as the steps begin, for no beat goes to look at it. */
     private static void checkDark(Minecraft minecraft) {
         expect(minecraft, HuecoMundoEffects.kept(0, 1.0F) == 0.25F && HuecoMundoEffects.kept(4, 1.0F) == 0.5F
@@ -3965,6 +4005,10 @@ public final class ClientSmokeTest {
                 || ticksInWorld == RUNUGANGA_AT + 69 && !windowsPassed.contains(RUNUGANGA_AT + 44)
                 && !runugangaSoaked(minecraft)
                 || WINDOWS.stream().anyMatch(window -> windowWaits(minecraft, window))
+                || ticksInWorld == LABORATORY_AT + 38 && !windowsPassed.contains(LABORATORY_AT + 5)
+                && furnishings(minecraft, true).size() < 3
+                || ticksInWorld == LABORATORY_AT + 99 && !windowsPassed.contains(LABORATORY_AT + 65)
+                && !furnishings(minecraft, false).isEmpty()
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

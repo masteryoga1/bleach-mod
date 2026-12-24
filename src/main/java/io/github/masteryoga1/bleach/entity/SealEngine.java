@@ -4,18 +4,14 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -40,13 +36,10 @@ public class SealEngine extends EspadaCreature {
         setNoGravity(true);
     }
 
-    /** Sets it here as this Espada's, whole, before it joins his world. */
+    /** Sets it here as this Espada's, whole and with this reach, before it joins his world. */
     void setUp(NamedEspada owner, Vec3 at, double reach) {
-        setOwner(owner);
+        setUp(owner, at, BleachConfig.SZAYELAPORRO_ENGINE_HEALTH);
         this.reach = reach;
-        moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(BleachConfig.get(BleachConfig.SZAYELAPORRO_ENGINE_HEALTH));
-        setHealth(getMaxHealth());
     }
 
     /**
@@ -72,23 +65,10 @@ public class SealEngine extends EspadaCreature {
                 : distanceToSqr(soul) <= reach * reach;
     }
 
-    /** In his laboratory a soul's blow from off his ground lands nothing, as none does on him, and the soul is told so. */
+    /** The one in his laboratory asks its own reach, his ground. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (level() instanceof ServerLevel && reach == GROUND && source.getEntity() instanceof Player soul
-                && !reaches(soul)) {
-            soul.displayClientMessage(Component.translatable(NamedEspada.FAR, getDisplayName())
-                    .withStyle(ChatFormatting.GRAY), true);
-            return false;
-        }
-        return super.hurt(source, amount);
-    }
-
-    /** Only a creature's blow harms it, never its own Espada's; {@code /kill} and the void do too. */
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && (!(source.getEntity() instanceof LivingEntity striker) || striker == owner());
+    protected boolean beyondReach(Player soul) {
+        return reach == GROUND && !reaches(soul);
     }
 
     @Override
