@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
+import io.github.masteryoga1.bleach.soul.HushEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -30,6 +31,8 @@ public final class ModEffects {
     /** The blade hand one of them has taken, hidden too. See {@link AmorEffect}. */
     public static final DeferredHolder<MobEffect, AmorEffect> AMOR_ARM =
             EFFECTS.register("amor_arm", () -> new AmorEffect(true));
+    /** Baraggan's ring on one who stands in it, hidden too. See {@link HushEffect}. */
+    public static final DeferredHolder<MobEffect, HushEffect> HUSH = EFFECTS.register("hush", HushEffect::new);
 
     private ModEffects() {
     }

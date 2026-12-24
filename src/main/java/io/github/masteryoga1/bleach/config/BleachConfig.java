@@ -702,6 +702,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BARAGGAN_AXE_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue BARAGGAN_AXE_DAMAGE;
     public static final ModConfigSpec.IntValue BARAGGAN_SONIDO_SECONDS;
+    public static final ModConfigSpec.DoubleValue BARAGGAN_RING_PACE;
     public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -3259,6 +3260,10 @@ public final class BleachConfig {
         BARAGGAN_SONIDO_SECONDS = builder
                 .comment("Seconds with no foe within 4 before one Sonído takes Baraggan to his foe if in reach; 0 is never.")
                 .defineInRange("baraggan_sonido_seconds", 8, 0, 600);
+        BARAGGAN_RING_PACE = builder
+                .comment("The share of its pace a foe keeps within 6 blocks of Baraggan, where it begins no flash step. Under"
+                        + " some 0.47 it cannot outwalk him; at 1 it keeps it all, and its flash step too.")
+                .defineInRange("baraggan_ring_pace", 0.5, 0.25, 1.0);
         STARRK_HEALTH = builder
                 .comment("Starrk's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
