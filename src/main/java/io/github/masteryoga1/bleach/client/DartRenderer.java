@@ -39,6 +39,8 @@ public final class DartRenderer extends EntityRenderer<Dart> {
         // Turned as vanilla turns a projectile by its motion, so local +z points along its flight.
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, dart.yRotO, dart.getYRot())));
         poseStack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, dart.xRotO, dart.getXRot())));
+        // A drop, as wide as it is long, has one face tipped, so that whom it comes straight at sees it.
+        poseStack.mulPose(Axis.XP.rotationDegrees(kind.across() == kind.along() ? 45.0F : 0.0F));
         PoseStack.Pose pose = poseStack.last();
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(kind.texture()));
         for (int face = 0; face < 2; face++) {

@@ -55,6 +55,7 @@ import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
+import io.github.masteryoga1.bleach.entity.TiburonWater;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
@@ -526,6 +527,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(1)
                     .build(BleachMod.id("santa_teresa_crescent").toString()));
+
+    /** Harribel's water, as wide as it is drawn, and told to clients as far off as a {@link #DART} is; never by a command. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TiburonWater>> TIBURON_WATER =
+            ENTITY_TYPES.register("tiburon_water", () -> EntityType.Builder
+                    .<TiburonWater>of(TiburonWater::new, MobCategory.MISC)
+                    .sized(3.0F, 0.1F)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(4)
+                    .build(BleachMod.id("tiburon_water").toString()));
 
     // ---- Seireitei ----
 

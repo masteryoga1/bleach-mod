@@ -2481,6 +2481,8 @@ def harribel_look():
     c.rect(13, 47, 21, 52, CLEAR)
     c.rect(50, 0, 58, 20, OLA_EDGE)     # her bolt, on no box of hers
     c.rect(52, 2, 56, 18, OLA_LIGHT)
+    c.rect(0, 53, 12, 65, TIBURON_BLUE)     # and a drop of La Gota
+    c.rect(1, 54, 11, 64, rgb(*TIBURON_WATER[:3]))
     for x in (66, 76):
         paint_where(c, [(x, 57, x + 2, 61)], TIBURON_BLUE, lambda u, v: u - x == (v > 58) * (x > 70) or v < 59)
     for u, v, w, h, d in ((64, 0, 11, 5, 7), (100, 0, 6, 2, 7), (64, 12, 1, 3, 6), (78, 12, 1, 2, 4), (92, 11, 7, 8, 7),
@@ -2503,6 +2505,14 @@ def harribel_look():
     for x0, y0, x1, y1 in ((64, 64, 75, 97), (75, 64, 86, 78)):
         c.rect(x0, y0, x1, y1, TIBURON_WATER)
         paint_where(c, [(x0, y0, x1, y1)], TIBURON_FOAM, lambda x, y: (x * 5 + y * 2) % 23 == 0 or x < 75 and y == 64)
+    return c
+
+
+def tiburon_water():
+    """A pool of Harribel's from above, 16 texels to a block: round, blue enough to show on white stone, paler at its edge."""
+    c = Canvas(48, 48)
+    for reach, colour in ((23.9, TIBURON_FOAM), (22.0, TIBURON_WATER), (20.5, (38, 124, 202, 170))):
+        paint_where(c, [(0, 0, 48, 48)], colour, lambda x, y: math.hypot(x - 23.5, y - 23.5) < reach)
     return c
 
 
@@ -3949,6 +3959,7 @@ TEXTURES = {
     "entity/yammy_look.png": yammy_look,
     "entity/harribel.png": harribel,
     "entity/harribel_look.png": harribel_look,
+    "entity/tiburon_water.png": tiburon_water,
     "entity/baraggan.png": baraggan,
     "entity/baraggan_look.png": baraggan_look,
     "entity/starrk.png": starrk,

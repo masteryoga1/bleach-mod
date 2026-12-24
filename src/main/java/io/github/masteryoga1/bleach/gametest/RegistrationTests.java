@@ -184,6 +184,10 @@ public final class RegistrationTests {
         EntityType<?> dart = ModEntities.DART.get();
         helper.assertTrue(dart.is(SoulLogic.SPIRITS) && !dart.canSerialize() && !dart.canSummon() && dart.fireImmune(),
                 "bleach:dart is no spirit, is saved or summoned, or burns");
+        EntityType<?> water = ModEntities.TIBURON_WATER.get();
+        helper.assertTrue(water.is(SoulLogic.SPIRITS) && !water.canSerialize() && !water.canSummon()
+                && water.clientTrackingRange() == dart.clientTrackingRange(),
+                "bleach:tiburon_water is no spirit, is saved or summoned, or is not tracked as far as a dart");
         EntityType<?> lure = ModEntities.GRAND_FISHER_LURE.get();
         helper.assertTrue(lure.is(SoulLogic.SPIRITS) && !lure.is(BleachTags.HOLLOWS) && !lure.canSerialize()
                 && !lure.canSummon(), "bleach:grand_fisher_lure is no spirit, is a Hollow, or is saved or summoned");

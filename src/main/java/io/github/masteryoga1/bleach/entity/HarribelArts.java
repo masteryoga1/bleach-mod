@@ -34,6 +34,29 @@ final class HarribelArts {
         SpiritSenses.play(her, SoundEvents.PLAYER_ATTACK_SWEEP, her.getSoundSource(), 1.0F, 1.4F, false);
     }
 
+    /** Shows water gathering at the great blade's point, drawn back behind her as {@code HarribelModel} poses it. */
+    static void gather(Harribel her) {
+        Vec3 at = new Vec3(-0.75, 0.75, -1.1).scale(her.getScale()).yRot(-her.getYRot() * Mth.DEG_TO_RAD).add(her.position());
+        SpiritSenses.particles((ServerLevel) her.level(), ResurreccionEvents.dust(her.look().bladeColour()), at.x, at.y, at.z,
+                3, 0.15, 0.15, 0.15, 0.0);
+    }
+
+    /**
+     * Throws a drop of La Gota from the great blade's point at this soul's feet: it meets the body over them first, or ends
+     * on the ground there if that has stepped aside. At its middle, if its feet are over the point, for the ground under them
+     * would stop it. Water lies where it ends.
+     */
+    static void drop(Harribel her, LivingEntity soul) {
+        Vec3 from = her.ceroMuzzle(1.0F);
+        Vec3 aim = soul.getY() > from.y ? soul.getBoundingBox().getCenter() : soul.position();
+        Dart drop = Dart.aimed(her.level(), Dart.Kind.LA_GOTA, her, from, aim.subtract(from),
+                (float) BleachConfig.get(BleachConfig.HARRIBEL_GOTA_DAMAGE));
+        drop.ended = at -> TiburonWater.lie(her, at);
+        her.level().addFreshEntity(drop);
+        her.swing(InteractionHand.MAIN_HAND);
+        SpiritSenses.play(her, SoundEvents.PLAYER_SPLASH, her.getSoundSource(), 1.0F, 1.3F, false);
+    }
+
     /** Cuts about this level way: once each, whom her Cero would strike, in the open from her chest, and pushes it off. */
     static void cut(Harribel her, Vec3 way) {
         ServerLevel server = (ServerLevel) her.level();

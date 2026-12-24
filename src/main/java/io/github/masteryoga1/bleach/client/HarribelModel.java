@@ -134,7 +134,7 @@ final class HarribelModel extends NamedEspadaRenderer.LookModel {
 
     /**
      * To throw, her blade is drawn back low behind her; spent, it hangs by her side once its stroke is over. The great blade
-     * is carried a little forward, and held out where she looks while a Cero gathers at its point.
+     * is carried a little forward, held out where she looks as a Cero gathers at its point, and drawn back for La Gota.
      */
     @Override
     protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
@@ -143,6 +143,8 @@ final class HarribelModel extends NamedEspadaRenderer.LookModel {
         }
         if (her.act() == Harribel.AIMED) {
             his.rightArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
+        } else if (her.act() == Harribel.GOTA && his.attackTime <= 0.0F) {
+            his.rightArm.setRotation(1.0F, 0.0F, 0.7F);
         } else if (her.isReleased()) {
             his.rightArm.xRot = Math.min(his.rightArm.xRot - CARRIED, -LEAST);
         } else if (her.act() == Harribel.DRAWN || her.act() == Harribel.SPENT && his.attackTime <= 0.0F) {
