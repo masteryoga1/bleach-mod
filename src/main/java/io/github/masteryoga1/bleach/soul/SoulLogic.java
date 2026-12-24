@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import net.minecraft.core.registries.Registries;
@@ -220,11 +221,11 @@ public final class SoulLogic {
     /**
      * A creature's spiritual pressure: maximum reiryoku for a soul (players and spirit mobs alike),
      * weighed by a Quincy's form (see {@link QuincyArtsLogic#reiatsuFactor}) and a Visored's mask (see
-     * {@link VisoredLogic#reiatsuFactor}), and max health as a stand-in for creatures without one.
+     * {@link VisoredLogic#reiatsuFactor}), and max health for creatures without one; a copy's is its Espada's.
      */
     public static float reiatsu(LivingEntity entity) {
         if (!hasSoul(entity)) {
-            return entity.getMaxHealth();
+            return entity instanceof SoulCopy copy && copy.owner() != null ? reiatsu(copy.owner()) : entity.getMaxHealth();
         }
         SoulData data = get(entity);
         return (float) (data.maxReiryoku() * QuincyArtsLogic.reiatsuFactor(data) * VisoredLogic.reiatsuFactor(data));

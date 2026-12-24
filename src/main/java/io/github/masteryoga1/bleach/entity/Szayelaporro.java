@@ -6,17 +6,21 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * Szayelaporro Granz, the Octava Espada: pink hair to his shoulders, a spectacle frame with no lenses, a high collar with
  * three stripes over a long coat of the Arrancar's white, white gloves, and his sealed blade, Fornicarás, in his hand. He
  * is kept at his post in his laboratory under the halls' floor ({@code EspadaKeeper.SZAYELAPORRO}), and an operator's
- * summons may make another. He fights with what every Arrancar NPC has, and mends himself ({@link MendGoal}).
+ * summons may make another. He mends himself sealed ({@link MendGoal}) and copies souls released ({@link BlackRainGoal}).
  *
  * <p>At half his health he puts out his own engine, to have his power back, and releases Fornicarás ({@link #release}): a
  * pale robe, a skirt of strands where his legs were and four bare wings, which wrap him while his release holds him. His
@@ -71,6 +75,8 @@ public class Szayelaporro extends NamedEspada {
     /** The last he drew in, on its way or not. Server side only. */
     @Nullable
     private EspadaServant light;
+    /** Whether his black rain gathers now. Server side only. */
+    boolean raining;
     /** The age at which his wings begin to open, on a client: from the first for one who was not there to see him release. */
     private int opensAt = -OPENING;
 
@@ -87,6 +93,7 @@ public class Szayelaporro extends NamedEspada {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new MendGoal(this));
+        goalSelector.addGoal(1, new BlackRainGoal(this));
     }
 
     @Override
@@ -147,17 +154,25 @@ public class Szayelaporro extends NamedEspada {
         return Mth.clamp((age - opensAt) / OPENING, 0.0F, 1.0F);
     }
 
-    /** While a light is on its way to him, and no Bakudō holds him. On the server alone: he strikes no pose for it. */
+    /** While a light comes to him or his rain gathers, and no Bakudō holds him. On the server alone: he strikes no pose. */
     @Override
     public boolean windingUp() {
-        return light != null && light.isAlive() && light.isLight() && !BakudoEffect.held(this);
+        return (raining || light != null && light.isAlive() && light.isLight()) && !BakudoEffect.held(this);
     }
 
     @Override
     protected void endWindUp() {
+        raining = false;
         if (light != null) {
             light.letGo();
         }
+    }
+
+    /** Whom he hunts that sees spirits, on his ground or, where he keeps none, within 16 blocks: this one's nearest first. */
+    List<ServerPlayer> souls(Entity near) {
+        return level() instanceof ServerLevel server ? server.players().stream().filter(soul -> hunts(soul)
+                        && SoulLogic.seesSpirits(soul) && (standsOnGround(soul) || distanceToSqr(soul) <= 256.0))
+                .sorted(Comparator.comparingDouble(soul -> soul.distanceToSqr(near))).toList() : List.of();
     }
 
     /** At his post, the kept body furnishes his laboratory: one a command makes has nothing of it, wherever it stands. */

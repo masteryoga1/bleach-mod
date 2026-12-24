@@ -620,6 +620,12 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_MEND_HEALTH;
     public static final ModConfigSpec.IntValue SZAYELAPORRO_MEND_SECONDS;
     public static final ModConfigSpec.IntValue SZAYELAPORRO_MEND_TICKS;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_COPIES;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_RAIN_SECONDS;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_RAIN_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_COPY_HEALTH;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_COPY_DAMAGE;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_COPY_SECONDS;
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ZOMMARI_SONIDO_TICKS;
@@ -2910,6 +2916,24 @@ public final class BleachConfig {
                 .comment("Ticks a servant drawn in takes to reach Szayelaporro's hand, in which any soul's blow on the light"
                         + " frees it and nothing mends him; 40 is 2 seconds.")
                 .defineInRange("szayelaporro_mend_ticks", 40, 1, 200);
+        SZAYELAPORRO_COPIES = builder
+                .comment("Copies of souls, one of each at most, that Szayelaporro's black rain may have standing; 0: none.")
+                .defineInRange("szayelaporro_copies", 4, 0, 16);
+        SZAYELAPORRO_RAIN_SECONDS = builder
+                .comment("Seconds from the start of one black rain of Szayelaporro's to the soonest he may begin another.")
+                .defineInRange("szayelaporro_rain_seconds", 25, 1, 600);
+        SZAYELAPORRO_RAIN_WIND_UP_TICKS = builder
+                .comment("Ticks the rings of his black rain lie on the ground before they close; 30 is 1.5 seconds.")
+                .defineInRange("szayelaporro_rain_wind_up_ticks", 30, 1, 100);
+        SZAYELAPORRO_COPY_HEALTH = builder
+                .comment("A copy's health (2 is a heart), whoever it is a copy of and whatever that soul wears.")
+                .defineInRange("szayelaporro_copy_health", 40.0, 1.0, 1024.0);
+        SZAYELAPORRO_COPY_DAMAGE = builder
+                .comment("Damage of a copy's blow, one a second: 2 is a heart.")
+                .defineInRange("szayelaporro_copy_damage", 5.0, 0.0, 200.0);
+        SZAYELAPORRO_COPY_SECONDS = builder
+                .comment("Seconds a copy stands, unless it is cut down or Szayelaporro falls first.")
+                .defineInRange("szayelaporro_copy_seconds", 30, 1, 600);
         ZOMMARI_HEALTH = builder
                 .comment("Zommari's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
                         + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"
