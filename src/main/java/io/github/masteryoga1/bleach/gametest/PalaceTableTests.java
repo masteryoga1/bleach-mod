@@ -84,7 +84,7 @@ public final class PalaceTableTests {
             new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, HuecoMundoPlan.ULQUIORRA_CROWN,
                     HuecoMundoPlan.ULQUIORRA_POST, 20, HuecoMundoPlan.FIFTH_TOWER_RADIUS, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("yammy_rooms", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.YAMMY_ROOMS,
-                    HuecoMundoPlan.YAMMY_POST, 21, 0, 10.0, HuecoMundoPlan.HEIGHT),
+                    HuecoMundoPlan.YAMMY_POST, 21, 0, Yammy.LAST.height() * Yammy.LAST_SIZE, HuecoMundoPlan.HEIGHT),
             new Ground("harribel_court", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.HARRIBEL_COURT,
                     HuecoMundoPlan.HARRIBEL_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("baraggan_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.BARAGGAN_HALL,

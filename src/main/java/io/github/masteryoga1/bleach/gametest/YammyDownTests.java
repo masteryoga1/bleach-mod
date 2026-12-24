@@ -32,7 +32,7 @@ public final class YammyDownTests extends NamedEspadaSupport {
     }
 
     /** The health this blow takes from him, made whole for it and past the last one's pause. */
-    private static float taken(Yammy his, DamageSource blow, float amount) {
+    static float taken(Yammy his, DamageSource blow, float amount) {
         his.setHealth(his.getMaxHealth());
         strike(his, blow, amount);
         return his.getMaxHealth() - his.getHealth();
