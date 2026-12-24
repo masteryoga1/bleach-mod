@@ -22,6 +22,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -55,7 +56,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>At 0.3 of what he has then, his bar as empty as at a fall, comes his Segunda Etapa, a second release with no command,
  * told to nobody before: helmet, robe, lance and dive gone, two long horns up from his brow, black fur on his shoulders,
  * his forearms and his legs, a larger hole in his bare chest, his eyes yellow, his hands bare and a tenth more pace. He
- * keeps the wings and the black Cero, and is still no taller. Only in it is he beaten.
+ * keeps the wings and the black Cero, and is still no taller; and he has a long tail, which goes low round him at a foe
+ * near him ({@link TailGoal}). Only in it is he beaten.
  *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
@@ -84,6 +86,8 @@ public class Ulquiorra extends NamedEspada {
      * each puts his free hand down as it begins, and what he weighs and how he is drawn cannot differ.
      */
     public static final byte RISE = 3, HANG = 4, SPENT = 5;
+    /** His tail drawn back, and then as it goes round him: one byte, as a client counts its ticks ({@link #lashed}). */
+    public static final byte TAIL = 6;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Ulquiorra.class, EntityDataSerializers.BYTE);
     /** His hand is up this long at most, and once it falls he strikes nothing for this long, in ticks. */
@@ -128,6 +132,8 @@ public class Ulquiorra extends NamedEspada {
     private long handUntil, handReadyAt, strikesAt;
     /** Whether he has said that he draws, since he was last whole. */
     private boolean toldDraw;
+    /** How many ticks of his tail's art he is drawn at. Client side. */
+    private int lashed;
 
     public Ulquiorra(EntityType<? extends Ulquiorra> type, Level level) {
         super(type, level);
@@ -142,6 +148,7 @@ public class Ulquiorra extends NamedEspada {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new DiveGoal(this));
+        goalSelector.addGoal(1, new TailGoal(this));
     }
 
     @Override
@@ -212,7 +219,7 @@ public class Ulquiorra extends NamedEspada {
         entityData.set(DATA_WINDS, shown);
     }
 
-    /** His dive, to the last tick he kneels: so no Bala leaves him in it, and he takes no step. */
+    /** His dive, to the last tick he kneels, and his tail's round: so no Bala leaves him in them, and he takes no step. */
     @Override
     public boolean windingUp() {
         return winds() >= RISE;
@@ -228,6 +235,10 @@ public class Ulquiorra extends NamedEspada {
     /**
      * He has no weight exactly while he rises or hangs, neither held, bound nor beaten. Asked on every tick, and not by his
      * dive as it ends, so that nothing that ends it leaves him hanging, nor a body read back from the tag it had there.
+     *
+     * <p>On a client, he faces the way the server has him while his tail is drawn back, which vanilla's own turning would
+     * trail, and then whirls once round with it, clockwise as seen from above, a quarter on each tick as it strikes. The
+     * ticks are counted from 2 on, as Baraggan's axe has them ({@link Baraggan#tick}).
      */
     @Override
     public void tick() {
@@ -236,6 +247,17 @@ public class Ulquiorra extends NamedEspada {
                     && !BakudoEffect.held(this));
         }
         super.tick();
+        lashed = level().isClientSide() && winds() == TAIL ? Math.max(lashed, 2) + 1 : 0;
+        if (lashed > 0) {
+            float round = Mth.clamp((lashed + 1 - TailGoal.BACK_TICKS) / (float) TailGoal.ROUND_TICKS, 0.0F, 1.0F);
+            setYBodyRot(getYRot() + 360.0F * round);
+            setYHeadRot(yBodyRot);
+        }
+    }
+
+    /** How many ticks into his tail's art a client draws him at this part of a tick; below 0, he is not in it. */
+    public float lashed(float partialTick) {
+        return lashed - 1 + partialTick;
     }
 
     /** His free arm alone, while its hand is up. */
@@ -450,11 +472,11 @@ public class Ulquiorra extends NamedEspada {
         return form() == RELEASED ? hand.inflate(LANCE_REACH, 0.0, LANCE_REACH) : hand;
     }
 
-    /** Released, his wings are drawn past his box, which is a man's in every form. */
+    /** Released, his wings are drawn past his box, which is a man's in every form, and then his tail as far as it goes. */
     @Override
     public AABB getBoundingBoxForCulling() {
         AABB man = super.getBoundingBoxForCulling();
-        return isReleased() ? man.inflate(WINGS) : man;
+        return form() == SECOND ? man.inflate(TailGoal.REACH) : isReleased() ? man.inflate(WINGS) : man;
     }
 
     /**

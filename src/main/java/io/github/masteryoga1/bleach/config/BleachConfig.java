@@ -678,6 +678,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ULQUIORRA_DIVE_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_DIVE_DAMAGE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_DIVE_RADIUS;
+    public static final ModConfigSpec.IntValue ULQUIORRA_TAIL_SECONDS;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_TAIL_DAMAGE;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
     public static final ModConfigSpec.IntValue YAMMY_FIST_SECONDS;
@@ -3192,6 +3194,12 @@ public final class BleachConfig {
         ULQUIORRA_DIVE_RADIUS = builder
                 .comment("How far that ring reaches from its middle, in blocks.")
                 .defineInRange("ulquiorra_dive_radius", 2.5, 0.5, 8.0);
+        ULQUIORRA_TAIL_SECONDS = builder
+                .comment("Seconds from one round of Ulquiorra's tail, in his Segunda Etapa, to the soonest next. 0: never.")
+                .defineInRange("ulquiorra_tail_seconds", 5, 0, 600);
+        ULQUIORRA_TAIL_DAMAGE = builder
+                .comment("Damage Ulquiorra's tail deals each creature it meets as it goes round him: 2 is a heart.")
+                .defineInRange("ulquiorra_tail_damage", 10.0, 0.0, 200.0);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health sealed (2 is a heart), whatever the difficulty; no blow takes him below half of it,"
                         + " where he releases Ira, nor below a tenth of what he has released, where he falls. The rest of his"
