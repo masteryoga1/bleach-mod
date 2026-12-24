@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import java.util.EnumSet;
+import java.util.function.IntSupplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -15,15 +16,16 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public abstract class WindUpGoal extends Goal {
     private final NamedEspada espada;
-    /** The seconds from its start to its next, and the ticks its wind-up holds: the config's, each read as it starts. */
-    private final ModConfigSpec.IntValue seconds, windUpTicks;
+    /** The seconds from its start to its next, the config's, and the ticks its wind-up holds: each read as it starts. */
+    private final ModConfigSpec.IntValue seconds;
+    private final IntSupplier windUpTicks;
     /** The game time its wait is over: 0 until its first, so it is ready. */
     private long readyAt;
     /** The ticks since it began, how many its wind-up holds as the config said then, and the way it then locked. */
     private int ticks, windUp;
     private Vec3 way = Vec3.ZERO;
 
-    protected WindUpGoal(NamedEspada espada, ModConfigSpec.IntValue seconds, ModConfigSpec.IntValue windUpTicks) {
+    protected WindUpGoal(NamedEspada espada, ModConfigSpec.IntValue seconds, IntSupplier windUpTicks) {
         this.espada = espada;
         this.seconds = seconds;
         this.windUpTicks = windUpTicks;
@@ -87,7 +89,7 @@ public abstract class WindUpGoal extends Goal {
     public void start() {
         LivingEntity target = espada.getTarget();
         rests();
-        windUp = holds(BleachConfig.get(windUpTicks));
+        windUp = holds(windUpTicks.getAsInt());
         ticks = 0;
         Vec3 toward = target != null ? target.position().subtract(espada.position()) : espada.getViewVector(1.0F);
         way = new Vec3(toward.x, 0.0, toward.z);

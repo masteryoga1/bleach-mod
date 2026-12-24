@@ -66,6 +66,8 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
                     look.pose(espada, this, age);
                     rightSleeve.copyFrom(rightArm);
                     leftSleeve.copyFrom(leftArm);
+                    rightPants.copyFrom(rightLeg);
+                    leftPants.copyFrom(leftLeg);
                 }
             }
         };

@@ -165,6 +165,8 @@ public final class ModSounds {
     /** Ulquiorra's Cero Oscuras as it begins to gather, low under the Cero's own charge. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ULQUIORRA_OSCURAS =
             variable("entity.ulquiorra.cero_oscuras");
+    /** Ulquiorra's wings beating as he rises for his dive. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ULQUIORRA_WINGS = variable("entity.ulquiorra.wings");
     /** Yammy's fist going up; his grunt at a blow that counts, higher for each; and his shout as he gets up angry. */
     public static final DeferredHolder<SoundEvent, SoundEvent> YAMMY_FIST = variable("entity.yammy.fist"),
             YAMMY_GRUNT = variable("entity.yammy.grunt"), YAMMY_SHOUT = variable("entity.yammy.shout");

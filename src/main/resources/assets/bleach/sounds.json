@@ -903,6 +903,15 @@
       }
     ]
   },
+  "entity.ulquiorra.wings": {
+    "subtitle": "subtitles.bleach.entity.ulquiorra.wings",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event"
+      }
+    ]
+  },
   "entity.yammy.fist": {
     "subtitle": "subtitles.bleach.entity.yammy.fist",
     "sounds": [

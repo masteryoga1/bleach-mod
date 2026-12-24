@@ -50,6 +50,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
             {2.6F, 0.2F, 3.3F, 0.2F, -0.16F}};
     /** His lance's turn from his arm; how far back a wing's two pieces are swept at rest; and how fast and far they stir. */
     private static final float LANCE_TURN = 1.3F, SWEEP = 1.0F, BEND = -0.6F, PACE = 0.07F, STIR = 0.06F;
+    /** How fast they beat as he rises; how far each leg turns as he kneels, one before him; and how much lower he then is. */
+    private static final float BEAT = 0.8F, KNEE = 1.0F, KNEEL = 0.32F;
 
     private final ModelPart lance;
     /** What he shows only sealed, and only released. */
@@ -171,7 +173,16 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
             his.leftArm.zRot = RAISED_OUT;
         } else if (espada.winds() == Ulquiorra.FINGER) {
             his.leftArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
+        } else if (lift(npc) < 0.0F) {
+            his.rightLeg.setRotation(-KNEE, 0.0F, 0.0F);
+            his.leftLeg.setRotation(KNEE, 0.0F, 0.0F);
         }
+    }
+
+    /** Spent, and down from his dive, he kneels: drawn as much lower as his legs, so turned, reach less far. */
+    @Override
+    protected float lift(NamedEspada npc) {
+        return npc instanceof Ulquiorra his && his.winds() == Ulquiorra.SPENT && his.onGround() ? -KNEEL : 0.0F;
     }
 
     /** Anything worn on his head (a helmet or a skull given by command) hides all he has on it, as with Grimmjow's jaw. */
@@ -181,8 +192,10 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         sealed.forEach(part -> part.visible = !npc.isReleased());
         released.forEach(part -> part.visible = npc.isReleased());
         lance.copyFrom(rightArm);
-        // Shut at rest and open at the height of a blow, whichever arm strikes it.
-        float shut = 1.0F - Mth.sin(attackTime * Mth.PI), stir = Mth.sin(ageInTicks * PACE) * STIR;
+        // Shut at rest and as he falls, beating as he rises, and open as he hangs and at the height of any blow.
+        byte winds = npc instanceof Ulquiorra his ? his.winds() : Ulquiorra.NOTHING;
+        float shut = winds == Ulquiorra.HANG ? 0.0F : winds == Ulquiorra.RISE ? 0.5F + 0.5F * Mth.cos(ageInTicks * BEAT)
+                : 1.0F - Mth.sin(attackTime * Mth.PI), stir = Mth.sin(ageInTicks * PACE) * STIR;
         for (int side = -1; side <= 1; side += 2) {
             ModelPart wing = body.getChild(WING + side);
             wing.yRot = -side * (SWEEP * shut + stir);
