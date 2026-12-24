@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
+import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
@@ -58,6 +59,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -371,6 +373,16 @@ public final class ModEntities {
                     .noSummon()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("seal_engine").toString()));
+
+    /** Szayelaporro's servants, Lumina and Verona. A command can make none, as the engine. */
+    public static final DeferredHolder<EntityType<?>, EntityType<EspadaServant>> ESPADA_SERVANT =
+            ENTITY_TYPES.register("espada_servant", () -> EntityType.Builder
+                    .<EspadaServant>of(EspadaServant::new, MobCategory.MISC)
+                    .sized(0.7F, 1.1F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(BleachMod.id("espada_servant").toString()));
 
     /** Zommari Rureaux, the Séptima Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
     public static final DeferredHolder<EntityType<?>, EntityType<Zommari>> ZOMMARI =
@@ -730,6 +742,7 @@ public final class ModEntities {
         event.put(AARONIERO.get(), ArrancarNpc.createAttributes().build());
         event.put(SZAYELAPORRO.get(), ArrancarNpc.createAttributes().build());
         event.put(SEAL_ENGINE.get(), Mob.createMobAttributes().build());
+        event.put(ESPADA_SERVANT.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
         event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
