@@ -32,8 +32,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * The server's Arrancar ranks, in the overworld's data like MenosEvolution.VastoLordes: each Arrancar's Número
  * (from 11, by birth order), its strength and when it was last seen, and the Espada seats dealt by strength, all
  * but those the named Espada of Las Noches hold ({@link NamedEspada#holdsSeat}), which no player is dealt but one that
- * won it from him, while he is away ({@link #win}). The souls' records only cache what this says; keep() puts them
- * right once a second.
+ * won it from him, while he is away ({@link #win}). Every one of the ten is held now, so the server's own roster deals and
+ * pins none: that rule asks {@link #seatHeld}, not the rows, and stands for a seat left open, as the tests' rosters leave
+ * them. The souls' records only cache what this says; keep() puts them right once a second.
  *
  * <p>Canon numbers the Números by birth and never gives a number twice, and seats the Espada by reiryoku, not by
  * killing ability. Here strength is whole maximum reiryoku, which only grows in play, so seats do not flicker. An

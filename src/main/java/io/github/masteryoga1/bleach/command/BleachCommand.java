@@ -147,8 +147,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach hollow &lt;players&gt; reset   (the Hollow record starts over; a Hollow's hunger starts again on its next tick)
  *                                    (an Arrancar's failed tears and release cooldown go too, but not its blade or its rank)
  * /bleach rank list   (every Arrancar on the server's roster, with its rank and maximum reiryoku)
- * /bleach rank &lt;players&gt; espada &lt;1..10&gt;   (one Arrancar, seated there whatever its strength until cleared)
- * /bleach rank &lt;players&gt; clear   (the roster ranks them by their strength again, and forgets a lost seat)
+ * /bleach rank &lt;players&gt; espada &lt;1..10&gt;   (one Arrancar, in an open seat; each is a named Espada's now)
+ * /bleach rank &lt;players&gt; clear   (each is a Número again: any seat it won, was given or lost is forgotten)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
  * /bleach bait list
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
@@ -961,9 +961,8 @@ public final class BleachCommand {
     }
 
     /**
-     * Lets the roster rank each Arrancar among these players by its strength again: unpinned, and with any seat
-     * it lost forgotten, so a Privaron Espada is a Número again unless it is strong enough for a seat. Anyone who
-     * is not an Arrancar is left alone, and if no one is, the command fails.
+     * Unpins each Arrancar among these players and forgets any seat it won, was given or lost, so that each is a
+     * Número again. Anyone who is not an Arrancar is left alone, and if no one is, the command fails.
      */
     private static int clearRank(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();

@@ -69,12 +69,15 @@ public final class EspadaKeeper implements Boss {
     /** Baraggan, the Segunda, outside the dome in his open hall once it stands in its four chunks. */
     public static final EspadaKeeper BARAGGAN = new EspadaKeeper("baraggan", ModEntities.BARAGGAN,
             EspadaGround.BARAGGAN, BleachConfig.BARAGGAN_RETURN_DAYS);
+    /** Starrk, the Primera, outside the dome on his bed once it and its ribs stand in its four chunks. */
+    public static final EspadaKeeper STARRK = new EspadaKeeper("starrk", ModEntities.STARRK, EspadaGround.STARRK,
+            BleachConfig.STARRK_RETURN_DAYS);
     /**
      * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
      * each keeper's constant above this list.
      */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA,
-            YAMMY, HARRIBEL, BARAGGAN);
+            YAMMY, HARRIBEL, BARAGGAN, STARRK);
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;

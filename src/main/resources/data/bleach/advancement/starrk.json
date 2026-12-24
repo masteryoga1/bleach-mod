@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:gray_bed"
+    },
+    "title": {
+      "translate": "advancements.bleach.starrk.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.starrk.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "starrk": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "starrk"
+      }
+    }
+  }
+}

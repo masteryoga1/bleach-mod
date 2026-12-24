@@ -161,6 +161,8 @@ public final class Milestones {
     public static final String HARRIBEL = "harribel";
     /** Beat Baraggan, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
     public static final String BARAGGAN = "baraggan";
+    /** Beat Starrk, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
+    public static final String STARRK = "starrk";
     /**
      * Became a Gillian by devouring. Granted when it happens and by {@link #check}, as are the two below,
      * which also count a form set by command or reached before a purification.

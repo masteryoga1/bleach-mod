@@ -282,7 +282,7 @@ public final class ArrancarEvents {
      * record counts a new forging of its blade, and the first time it gains a share of maximum reiryoku by that
      * form; its reiryoku and health fill. The blade goes into an empty main hand, or else the inventory, and
      * any older copy crumbles within a second. A real player is then numbered on the server's roster at once
-     * ({@link ArrancarRoster#keep}), and told its Número, or its seat if it is already strong enough for one.
+     * ({@link ArrancarRoster#keep}), and told its Número; a seat is only won from a named Espada.
      */
     public static void become(Player player, SoulData data, HollowTier origin, boolean perfected) {
         long now = player.level().getGameTime();

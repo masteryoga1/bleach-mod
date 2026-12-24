@@ -575,8 +575,8 @@ public final class ArrancarRankTests {
      * Grimmjow's, though the pin it had stands and a pin beside his seat holds. A roster saved before he held it, a weak
      * soul in his seat and another pinned to it, reads back as saved and refuses a pin to his seat without touching the
      * old one; dealt again, it unpins the second, leaves the first his seat's Privaron number and is to be saved. The
-     * rank command refuses each row's seat by name before it asks whether the soul is an Arrancar, and asks that of a
-     * seat no row holds, if there is one. Kills: a row's seat out of range or shared, {@code holdsSeat} true of a seat no
+     * rank command refuses each of the ten by name before it asks whether the soul is an Arrancar, though this one is
+     * none, as its {@code clear} says. Kills: a row's seat out of range or shared, {@code holdsSeat} true of a seat no
      * row holds, a roster made or read by the factory whose held seats differ from the rows' at some seat, the deal, a
      * pin, a pin's clearing or the tell asking the rows' seats in place of the roster's own, {@code pin} taking his seat
      * or refusing it only after it unpins another, a pin on it kept, a load that marks the roster to be saved, and the
@@ -594,10 +594,6 @@ public final class ArrancarRankTests {
                     "a named Espada's seat " + row.seat() + " is out of range or another's too");
         }
         helper.assertTrue(NamedEspada.rows().contains(Grimmjow.ROW) && sexta == 6, "Grimmjow has no row, or not the Sexta's");
-        int open = 1;
-        while (open <= ArrancarRank.SEATS && held.contains(open)) {
-            open++;
-        }
         // Every row's seat is held and no other, and a roster made as the server makes its own pins a soul to each seat
         // but theirs.
         ArrancarRoster live = ArrancarRoster.factory(helper.getLevel().getServer()).constructor().get();
@@ -659,10 +655,10 @@ public final class ArrancarRankTests {
         ArrancarRoster loaded = ArrancarRoster.load(tag, registries, SEXTA);
         helper.assertTrue(!loaded.pin(id(4), sexta) && !loaded.isDirty(),
                 "the roster just read pinned D to his seat, or is marked to be saved: " + loaded.isDirty());
-        // Read as the server reads its own: his seat refused there too, and a seat no row holds, if there is one, taken.
+        // Read as the server reads its own: his seat refused there too, and each of the ten held.
         ArrancarRoster served = ArrancarRoster.factory(helper.getLevel().getServer()).deserializer().apply(tag, registries);
-        helper.assertTrue(!served.pin(id(4), sexta) && (open > ArrancarRank.SEATS || served.pin(id(4), open)),
-                "read as the server reads its roster, D was pinned to his seat, or not to seat " + open);
+        helper.assertTrue(!served.pin(id(4), sexta) && held.size() == 10 && held.stream().allMatch(served::holds),
+                "read as the server reads its roster, D was pinned to his seat, or it holds not all ten of " + held);
         List<ArrancarRoster.Entry> entries = loaded.entries(now);
         ArrancarRoster.Entry sat = entry(entries, id(4));
         ArrancarRoster.Entry pinned = entry(entries, id(5));
@@ -670,8 +666,7 @@ public final class ArrancarRankTests {
                         && !pinned.pinned() && pinned.rank().equals(new ArrancarRank(12, 0)) && loaded.isDirty(),
                 "the old save in his seat reads as " + sat + " and " + pinned + ", to be saved " + loaded.isDirty());
 
-        // The command: each row's seat refused by name, whoever is named; the first seat no row holds, if there is one,
-        // asks for an Arrancar.
+        // The command: each seat refused by name, whoever is named, though this soul is no Arrancar, as clear finds.
         ServerPlayer human = TestPlayers.join(helper, GameType.SURVIVAL, ROOM);
         String command = "bleach rank " + BossLedgerTests.named(human, "bleach_rank_named_seat") + " espada ";
         for (int seat : held) {
@@ -679,11 +674,9 @@ public final class ArrancarRankTests {
             helper.assertTrue(said.size() == 1 && GateTests.says(said.get(0), "commands.bleach.rank.named_seat", -1),
                     "the rank command said " + said + " for seat " + seat + ", a named Espada's");
         }
-        if (open <= ArrancarRank.SEATS) {
-            List<Component> asked = GateTests.run(helper.getLevel(), command + open);
-            helper.assertTrue(asked.size() == 1 && GateTests.says(asked.get(0), "commands.bleach.rank.not_arrancar", -1),
-                    "the rank command said " + asked + " for seat " + open + ", which no row holds");
-        }
+        List<Component> asked = GateTests.run(helper.getLevel(), command.replace(" espada ", " clear"));
+        helper.assertTrue(asked.size() == 1 && GateTests.says(asked.get(0), "commands.bleach.rank.not_arrancar", -1),
+                "the rank command cleared a soul that is no Arrancar, and said " + asked);
         helper.succeed();
     }
 
