@@ -56,8 +56,8 @@ public final class PalaceTableTests {
     }
 
     /**
-     * The ground table: the Sexta's, Aaroniero's hall and Szayelaporro's laboratory, laid, then those the round's ground
-     * parts are to lay, each adding its palace to the table when it does: Zommari's hall, Nnoitra's floor, where nothing is
+     * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, then those the
+     * round's ground parts are to lay, each adding its palace to the table when it does: Nnoitra's floor, where nothing is
      * laid, Ulquiorra's crown, a terrace about the fifth tower from the dome's face up to y 144, and Yammy's
      * rooms. The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3,
      * Segunda Etapa 2.2 and Ira 10.
@@ -70,8 +70,8 @@ public final class PalaceTableTests {
             new Ground("szayelaporro_laboratory", HuecoMundoPlan.Region.UNDER_FLOOR,
                     HuecoMundoPlan.SZAYELAPORRO_LABORATORY, HuecoMundoPlan.SZAYELAPORRO_POST, 21, 0, 2.2,
                     HuecoMundoPlan.HEIGHT),
-            new Ground("zommari_hall", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(30, 96, 6, 49, 127, 25),
-                    new Vec3(40.5, 96.0, 13.5), 20, 0, 3.5, 112),
+            new Ground("zommari_hall", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.ZOMMARI_HALL,
+                    HuecoMundoPlan.ZOMMARI_POST, 20, 0, 3.5, HuecoMundoPlan.HEIGHT),
             new Ground("nnoitra_floor", HuecoMundoPlan.Region.UNDER_DOME, new BoundingBox(6, 96, 17, 26, 127, 39),
                     new Vec3(16.5, 96.0, 28.5), 21, 0, 3.0, HuecoMundoPlan.HEIGHT),
             new Ground("ulquiorra_crown", HuecoMundoPlan.Region.ON_DOME, new BoundingBox(-30, 137, -30, 29, 144, 29),

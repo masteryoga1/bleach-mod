@@ -51,10 +51,7 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
 
     /** Whether this cell is on it: in Hueco Mundo, in the box's columns, from its floor up, and in the region. */
     public boolean holds(Level level, BlockPos cell) {
-        BoundingBox box = box();
-        return level.dimension() == BleachWorlds.HUECO_MUNDO && cell.getX() >= box.minX() && cell.getX() <= box.maxX()
-                && cell.getZ() >= box.minZ() && cell.getZ() <= box.maxZ() && cell.getY() >= box.minY()
-                && region().holds(cell.getX(), cell.getY(), cell.getZ());
+        return level.dimension() == BleachWorlds.HUECO_MUNDO && palace.holds(cell.getX(), cell.getY(), cell.getZ());
     }
 
     /** Whether this cell is on any Espada's ground: each kept Espada's, as EspadaKeeper's list holds them. */

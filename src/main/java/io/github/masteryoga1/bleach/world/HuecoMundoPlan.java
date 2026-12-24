@@ -148,6 +148,24 @@ public final class HuecoMundoPlan {
     public static final float SZAYELAPORRO_YAW = -90.0F;
     /** Where his Sealing Engine stands: behind him as he keeps his post, clear of the tanks and the west wall. */
     public static final Vec3 SZAYELAPORRO_ENGINE = new Vec3(-29.5, CAVERN_CEILING_Y + 2, 37.5);
+    /**
+     * Zommari's ground on the halls' floor, a column clear of the east corridor's south wall and 20 columns square, with
+     * his hall in it: eight pillars under one square ring of beams, open to the dome, with no dais, wall or roof.
+     */
+    public static final BoundingBox ZOMMARI_HALL = new BoundingBox(30, LEVEL_Y, 6, 49, 127, 25);
+    /**
+     * Its pillars, each 2 square, their middles this far from the hall's along one axis and across the other, so both axes
+     * stand open 4 wide; and the third course of each, its lamps, for the halls' sky alone lights the floor a little less.
+     */
+    public static final int ZOMMARI_PILLAR_ALONG = 7, ZOMMARI_PILLAR_ACROSS = 3, ZOMMARI_LAMP_Y = 98;
+    /**
+     * The ring's two courses, from this y on the pillars' heads, and its outer edge from the hall's middle, 2 wide. It
+     * leaves 8 cells open under it, and a course higher its far corner would stand less than 2 inside the lining.
+     */
+    public static final int ZOMMARI_BEAM_Y = 104, ZOMMARI_RING = 8;
+    /** Zommari's post: on the halls' bare floor at the middle of the eight pillars, facing the corridor, north. */
+    public static final Vec3 ZOMMARI_POST = new Vec3(40.0, LEVEL_Y, 16.0);
+    public static final float ZOMMARI_YAW = 180.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -188,11 +206,14 @@ public final class HuecoMundoPlan {
         /** Szayelaporro's, under the floor between the south and west corridors, its stair by the court. */
         public static final Palace LABORATORY = new Palace("szayelaporro_laboratory", "Szayelaporro's laboratory",
                 SZAYELAPORRO_LABORATORY, SZAYELAPORRO_WAY, Region.UNDER_FLOOR, HuecoMundoPlan::laboratoryAt);
+        /** Zommari's, on the floor between the east and south corridors. */
+        public static final Palace ZOMMARI = new Palace("zommari_hall", "Zommari's hall", ZOMMARI_HALL,
+                Region.UNDER_DOME, HuecoMundoPlan::zommariHallAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -225,6 +246,12 @@ public final class HuecoMundoPlan {
         @Nullable
         public Hall at(int x, int y, int z) {
             return ground.isInside(x, y, z) || way != null && way.isInside(x, y, z) ? lays.at(x, y, z) : null;
+        }
+
+        /** Whether this cell is on its Espada's ground: in the ground's columns, from its floor up, and in the region. */
+        public boolean holds(int x, int y, int z) {
+            return x >= ground.minX() && x <= ground.maxX() && z >= ground.minZ() && z <= ground.maxZ()
+                    && y >= ground.minY() && region.holds(x, y, z);
         }
 
         /**
@@ -310,6 +337,15 @@ public final class HuecoMundoPlan {
      */
     public static boolean enclosed(int x, int y, int z) {
         return y >= LEVEL_Y && (fromDomeCentre(x, y, z) < DOME_INNER_RADIUS || inFifthRoom(x, y, z));
+    }
+
+    /**
+     * Whether a resident may be set down on this cell, by the plan alone: on the halls' floor, nearer the centre column
+     * than this, under the dome and on no Espada's ground, his keeper built yet or not.
+     */
+    public static boolean residentSpot(int x, int y, int z, double within) {
+        return y == LEVEL_Y && radius(x, z) < within && enclosed(x, y, z)
+                && Palace.ALL.stream().noneMatch(palace -> palace.holds(x, y, z));
     }
 
     /** Whether this cell lies in the fifth tower's room, from the crown up to under its roof of two courses of tiles. */
@@ -472,6 +508,25 @@ public final class HuecoMundoPlan {
         }
         return y == way.maxY() ? step <= SZAYELAPORRO_HEADROOM + 1 ? Hall.TRIM : null
                 : y == way.minY() ? Hall.TILES : hallsCourse(y, room.maxY());
+    }
+
+    /**
+     * What Zommari's hall lays in this cell, of the halls' kinds, or null for what stands there: its eight pillars, dark at
+     * foot and head, stone between but for their lamps, and the ring of stone on them, dark along its top. It lays no cell
+     * the shell or the halls lay, and none in the floor.
+     */
+    @Nullable
+    public static Hall zommariHallAt(int x, int y, int z) {
+        double dx = Math.abs(x + 0.5 - ZOMMARI_POST.x), dz = Math.abs(z + 0.5 - ZOMMARI_POST.z);
+        double far = Math.max(dx, dz);
+        if (y == ZOMMARI_BEAM_Y || y == ZOMMARI_BEAM_Y + 1) {
+            return far < ZOMMARI_RING - 2 || far > ZOMMARI_RING ? null : y == ZOMMARI_BEAM_Y ? Hall.STONE : Hall.TRIM;
+        }
+        if (y < LEVEL_Y || y > ZOMMARI_BEAM_Y || Math.abs(far - ZOMMARI_PILLAR_ALONG) > 1
+                || Math.abs(Math.min(dx, dz) - ZOMMARI_PILLAR_ACROSS) > 1) {
+            return null;
+        }
+        return y == ZOMMARI_LAMP_Y ? Hall.LAMP : y == LEVEL_Y || y == ZOMMARI_BEAM_Y - 1 ? Hall.TRIM : Hall.STONE;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
