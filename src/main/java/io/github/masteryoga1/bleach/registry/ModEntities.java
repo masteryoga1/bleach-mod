@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.Runuganga;
+import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.SerpentHollow;
@@ -54,6 +55,7 @@ import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -357,6 +359,17 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("szayelaporro").toString()));
+
+    /** The Sealing Engine in Szayelaporro's laboratory. A command can make none, as one that is no Espada's goes at once. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SealEngine>> SEAL_ENGINE =
+            ENTITY_TYPES.register("seal_engine", () -> EntityType.Builder
+                    .<SealEngine>of(SealEngine::new, MobCategory.MISC)
+                    .sized(1.3F, 2.4F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("seal_engine").toString()));
 
     // ---- Seireitei ----
 
@@ -704,6 +717,7 @@ public final class ModEntities {
         event.put(GRIMMJOW.get(), ArrancarNpc.createAttributes().build());
         event.put(AARONIERO.get(), ArrancarNpc.createAttributes().build());
         event.put(SZAYELAPORRO.get(), ArrancarNpc.createAttributes().build());
+        event.put(SEAL_ENGINE.get(), Mob.createMobAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());

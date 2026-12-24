@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
+import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
@@ -86,7 +87,7 @@ public final class ShikaiEvents {
      */
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
-        TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN;
+        TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -120,7 +121,7 @@ public final class ShikaiEvents {
      * A zanpakutō key pressed on the client. Refusals are shown above the hotbar. A Hollow's and an
      * Arrancar's keys go to {@link ArrancarEvents#onKey} instead, which has no Shikai for them: there,
      * release and seal tear at a Menos's mask, or call out and end an Arrancar's Resurrección. M, the
-     * Hollow mask, goes to {@link VisoredEvents#onMaskKey}, with no blade needed in hand. An Arrancar
+     * Hollow mask, goes to {@link VisoredEvents#onMaskKey}, no blade needed, unless {@link SealEngine#undoes}. An Arrancar
      * whose arms a Bakudō binds fires no Bala; a Hollow so bound still calls down Negación, which is
      * no art of the hands.
      */
@@ -160,7 +161,17 @@ public final class ShikaiEvents {
             }
             case TECHNIQUE_RELEASE -> fire(player);
             case TECHNIQUE_CANCEL -> cancelGather(player, data);
-            case MASK -> VisoredEvents.onMaskKey(player, data, player.level().getGameTime());
+            case MASK -> {
+                long now = player.level().getGameTime();
+                // Only a press that would call the mask, its wait and its cost aside: any other is VisoredEvents' to answer.
+                if (VisoredLogic.enabled() && VisoredLogic.isVisored(data) && !VisoredLogic.takenOver(data)
+                        && !VisoredLogic.isMasked(data) && !ShinigamiLogic.isPowerLent(data, now) && !Negacion.held(player)
+                        && SealEngine.undoes(player)) {
+                    tell(player, "message.bleach.visored.mask.undone");
+                } else {
+                    VisoredEvents.onMaskKey(player, data, now);
+                }
+            }
             default -> {
             }
         }
@@ -268,10 +279,13 @@ public final class ShikaiEvents {
      * release makes first, a soul that cannot pay is too weak. On success the soul pays the Bankai's cost, the blade
      * takes its form, its name is shown as a title, the Bankai advancement is earned, and it drains its own share while
      * it lasts (see {@link #upkeep}), and its form's art comes on ({@link BankaiForms#keep}). It trains nothing of its
-     * own.
+     * own. Where a Sealing Engine undoes it ({@link SealEngine#undoes}), all of that is as it was.
      */
     private static Result bankai(Player player, SoulData data, ItemStack stack, ZanpakutoBlade blade,
                                  ZanpakutoSpirit spirit, Component name) {
+        if (SealEngine.undoes(player)) {
+            return Result.UNDONE;
+        }
         float cost = ZanpakutoLogic.bankaiReleaseCost(data, spirit);
         if (data.reiryoku() - cost < ZanpakutoLogic.RESERVE) {
             return Result.TOO_WEAK;

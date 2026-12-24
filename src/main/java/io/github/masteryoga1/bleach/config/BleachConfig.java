@@ -608,6 +608,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue AARONIERO_NEJIBANA_DAMAGE;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_HEALTH;
     public static final ModConfigSpec.IntValue SZAYELAPORRO_RETURN_DAYS;
+    public static final ModConfigSpec.BooleanValue SZAYELAPORRO_SEAL;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_ENGINE_HEALTH;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2847,6 +2849,13 @@ public final class BleachConfig {
                 .comment("Game days before Szayelaporro stands at his post again once he is beaten and lifted away, or"
                         + " killed by a command, counted as Grimmjow's. 0 sets him there again at once.")
                 .defineInRange("szayelaporro_return_days", 3, 0, 365);
+        SZAYELAPORRO_SEAL = builder
+                .comment("Whether a Sealing Engine is set behind Szayelaporro at his post. While one stands whole, no soul in"
+                        + " his laboratory can begin a Bankai, a Resurrección or a Hollow mask.")
+                .define("szayelaporro_seal", true);
+        SZAYELAPORRO_ENGINE_HEALTH = builder
+                .comment("The Sealing Engine's health (2 is a heart). Nothing mends it; one broken stays so for that fight.")
+                .defineInRange("szayelaporro_engine_health", 60.0, 1.0, 1024.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
