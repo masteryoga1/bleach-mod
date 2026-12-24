@@ -27,19 +27,19 @@ public final class PackWolfRenderer extends EntityRenderer<PackWolf> {
         root = context.bakeLayer(ModelLayers.WOLF);
     }
 
-    /** Turned and stood on its feet as a mob's model is; its legs go as it does, or are flat out in a crouch or a spring. */
+    /** Turned and stood on its feet as a mob's model is; its legs go by how far it runs, or are out in a crouch or spring. */
     @Override
     public void render(PackWolf wolf, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int packedLight) {
         boolean flat = wolf.state() == PackWolf.CROUCHES, springs = wolf.state() == PackWolf.SPRINGS;
-        float out = flat ? 0.95F : springs ? 1.3F : 0.0F, stride = springs ? 0.0F : Mth.cos((wolf.tickCount + partialTick)
-                * 1.2F) * (float) wolf.position().subtract(wolf.xo, wolf.yo, wolf.zo).horizontalDistance() * 3.0F;
+        float out = flat ? 0.95F : springs ? 1.3F : 0.0F, stride = springs ? 0.0F : Mth.cos(Mth.lerp(partialTick,
+                wolf.walkDistO, wolf.walkDist) * 4.0F) * (wolf.walkDist - wolf.walkDistO) * 3.0F;
         root.getChild("right_front_leg").xRot = stride - out;
         root.getChild("left_front_leg").xRot = -stride - out;
         root.getChild("right_hind_leg").xRot = out - stride;
         root.getChild("left_hind_leg").xRot = out + stride;
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, wolf.yRotO, wolf.getYRot())));
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - wolf.turned(partialTick)));
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, flat ? -1.28F : -1.501F, 0.0F);
         root.render(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), packedLight,

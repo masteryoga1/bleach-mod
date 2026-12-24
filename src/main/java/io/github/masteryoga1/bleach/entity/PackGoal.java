@@ -48,9 +48,11 @@ public final class PackGoal extends WindUpGoal {
     protected void loose(Vec3 way) {
         his.setAct(Starrk.SPREADS);
         List<LivingEntity> foes = his.foes();
-        int all = foes.isEmpty() ? 0 : BleachConfig.get(BleachConfig.STARRK_WOLVES);
-        wolves = IntStream.range(0, all).mapToObj(wolf -> PackWolf.send(his, foes.get(wolf % foes.size()).getId(),
-                Vec3.directionFromRotation(0.0F, 360.0F * wolf / all).scale(ABOUT))).toList();
+        int souls = foes.size(), all = souls == 0 ? 0 : BleachConfig.get(BleachConfig.STARRK_WOLVES);
+        // Spread evenly round him as they start, and each soul's own round it, however many it has.
+        wolves = IntStream.range(0, all).mapToObj(wolf -> PackWolf.send(his, foes.get(wolf % souls).getId(),
+                Vec3.directionFromRotation(0.0F, 360.0F * wolf / all).scale(ABOUT)).from(360.0F * (wolf % souls) / all
+                + 360.0F * (wolf / souls) / ((all - 1 - wolf % souls) / souls + 1))).toList();
     }
 
     @Override

@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for Starrk's pack: how its wolves come at a soul, and what sends them home. His goal is called by hand. */
+/** Tests for Starrk's pack: how its wolves come at a soul and round stone, and what sends them home. His goal is by hand. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class PackTests extends NamedEspadaSupport {
@@ -36,6 +37,10 @@ public final class PackTests extends NamedEspadaSupport {
                 wolf -> wolf.soul() == soul.getId());
     }
 
+    private static List<PackWolf> crouched(GameTestHelper helper, ServerPlayer soul) {
+        return wolves(helper, soul).stream().filter(wolf -> wolf.state() == PackWolf.CROUCHES).toList();
+    }
+
     /** So many ticks of his goal and one of every wolf there: then he does this, and so many hunt this soul and that. */
     private static void after(GameTestHelper helper, int ticks, Starrk his, byte act, ServerPlayer one, int ones,
                               ServerPlayer two, int twos) {
@@ -46,47 +51,44 @@ public final class PackTests extends NamedEspadaSupport {
     }
 
     /**
-     * Test S13. Three who struck him have two wolves each, which crouch by turns, 27 ticks from one to the next. One soul
-     * stands, and is struck by both, for 4, no sooner than 13 ticks after; one steps 2 aside 10 ticks into each crouch and is
-     * not, nor is one by the first who never struck him. The third is behind stone, and his go home at it. Kills: a bite
-     * untold, or that follows; two at once; a wolf that waits at a wall; a burst wider, at a bystander, or no Bala's.
+     * Test S13. Two who struck him have three wolves each, which crouch by turns, 27 ticks from one to the next. One soul
+     * stands, and is struck by all, for 4, no sooner than 13 ticks after; one steps 2 off 10 ticks into each crouch and is
+     * not, nor is one by the first who never struck him. Kills: a bite untold, or that follows; two at once; a burst wider,
+     * at a bystander, or no Bala's.
      */
     @GameTest(template = "field", batch = "starrk_pack", timeoutTicks = 260)
     public static void aWolfCrouchesBeforeItSprings(GameTestHelper helper) {
         Starrk his = StarrkSealedTests.his(helper);
-        SekkisekiTests.Restore.on(helper).fill(7, 2, 6, 7, 4, 10, Blocks.STONE);
-        List<ServerPlayer> souls = List.of(strong(helper, 3.5, 2.5), strong(helper, 3.5, 14.5), strong(helper, 10.5, 8.5),
-                strong(helper, 4.5, 2.5));
+        List<ServerPlayer> souls = List.of(strong(helper, 3.5, 1.5), strong(helper, 8.5, 14.5), strong(helper, 4.5, 1.5));
         Goal pack = YammyFistTests.goal(his, PackGoal.class);
-        long[] began = {-99, -99, -99, -99};
+        long[] began = {-99, -99, -99};
         int[] seen = new int[2];
-        helper.onEachTick(() -> IntStream.range(0, 4).forEach(one -> {
+        helper.onEachTick(() -> IntStream.range(0, 3).forEach(one -> {
             ServerPlayer soul = souls.get(one);
             float harm = soul.getMaxHealth() - soul.getHealth();
-            long flat = wolves(helper, soul).stream().filter(wolf -> wolf.state() == PackWolf.CROUCHES).count();
+            List<PackWolf> flat = crouched(helper, soul);
             long since = helper.getTick() - began[one];
-            helper.assertTrue((harm == 0.0F || one == 0 && Math.abs(harm - 4.0F) < 0.01F && since > 12) && (flat == 0
-                    || one < 2 && flat == 1 && (since < 12 || since > 26)), since + " ticks after a crouch soul " + one
-                    + " loses " + harm + ", with " + flat + " more");
+            helper.assertTrue((harm == 0.0F || one == 0 && Math.abs(harm - 4.0F) < 0.01F && since > 12) && (flat.isEmpty()
+                    || one < 2 && flat.size() == 1 && (since < 12 || since > 26)), since + " ticks after a crouch soul " + one
+                    + " loses " + harm + ", with " + flat.size() + " more");
             soul.setHealth(soul.getMaxHealth());
             seen[0] += harm > 0.0F ? 1 : 0;
-            if (flat == 1 && since > 26) {
+            if (flat.size() == 1 && since > 26) {
                 began[one] = helper.getTick();
                 seen[1]++;
             } else if (one == 1 && since == 10) {
-                soul.setPos(soul.position().add(soul.getX() > his.getX() + 1.0 ? -2.0 : 2.0, 0.0, 0.0));
+                soul.setPos(soul.position().add(soul.getX() > flat.getFirst().getX() ? 2.0 : -2.0, 0.0, 0.0));
             }
         }));
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, souls.getLast().tickCount > 61, "no blow yet"))
         .thenExecute(() -> {
             his.release(0);
-            souls.subList(0, 3).forEach(soul -> StarrkSealedTests.struckBy(his, soul));
+            souls.subList(0, 2).forEach(soul -> StarrkSealedTests.struckBy(his, soul));
             his.setTarget(souls.getFirst());
             helper.assertTrue(pack.canUse(), "he may not call it");
             pack.start();
-            after(helper, 30, his, Starrk.SPREADS, souls.get(2), 2, souls.get(3), 0);
-        }).thenExecuteAfter(30, () -> after(helper, 0, his, Starrk.SPREADS, souls.get(2), 0, souls.get(3), 0))
-        .thenWaitUntil(() -> helper.assertTrue(!pack.canContinueToUse() && seen[0] == 2 && seen[1] == 4 && DankuWall.artOf(
+            after(helper, 30, his, Starrk.SPREADS, souls.get(1), 3, souls.get(2), 0);
+        }).thenWaitUntil(() -> helper.assertTrue(!pack.canContinueToUse() && seen[0] == 3 && seen[1] == 6 && DankuWall.artOf(
                 new CeroBeam.Kind(PackWolf.BURST, true, 1)) == DankuWall.Art.BALA, seen[0] + " bites of " + seen[1]
                 + " crouches, or his call goes on, or no Bala")).thenSucceed();
     }
@@ -131,5 +133,57 @@ public final class PackTests extends NamedEspadaSupport {
         still.tick();
         helper.assertTrue(still.isRemoved(), "a wolf outlives him");
         helper.succeed();
+    }
+
+    /**
+     * Test S15. Of two who struck him one is behind a wall 7 wide and 3 high and one shut in on every side; each has three
+     * wolves, none ever in stone. Within 80 ticks one is out on the first's open side, and two are in his sight a right angle
+     * or more apart; all three crouch in his sight, and strike him, never within 13 ticks of a crouch. The other is reached
+     * by none; his are about him yet at 80 ticks, and then go home by themselves, the call being held open. Kills: a wolf
+     * that goes home at stone, into it, or springs through it or at its edge; a pack that keeps to the wall's ends; one left.
+     */
+    @GameTest(template = "field", batch = "starrk_pack", timeoutTicks = 330)
+    public static void thePackComesRound(GameTestHelper helper) {
+        Starrk his = StarrkSealedTests.his(helper);
+        SekkisekiTests.Restore stone = SekkisekiTests.Restore.on(helper);
+        ServerPlayer behind = strong(helper, 8.5, 8.5), shut = strong(helper, 12.5, 2.5);
+        Goal pack = YammyFistTests.goal(his, PackGoal.class);
+        long[] began = {-99};
+        int[] seen = new int[4];
+        helper.onEachTick(() -> {
+            List<PackWolf> flat = crouched(helper, behind);
+            List<Vec3> open = wolves(helper, behind).stream().filter(behind::hasLineOfSight)
+                    .map(wolf -> wolf.position().subtract(behind.position())).toList();
+            long since = helper.getTick() - began[0];
+            boolean struck = behind.getHealth() < behind.getMaxHealth();
+            helper.assertTrue(flat.stream().allMatch(behind::hasLineOfSight) && (!struck || since > 12)
+                    && crouched(helper, shut).isEmpty() && shut.getHealth() == shut.getMaxHealth(), since + " ticks after a"
+                    + " crouch: struck " + struck + ", or a wolf springs through stone");
+            helper.assertTrue(Stream.of(behind, shut).flatMap(soul -> wolves(helper, soul).stream()).allMatch(wolf ->
+                    helper.getLevel().noCollision(wolf, wolf.getBoundingBox().deflate(0.01))), "a wolf is in stone");
+            behind.setHealth(behind.getMaxHealth());
+            seen[0] += struck ? 1 : 0;
+            seen[1] += open.stream().anyMatch(at -> at.x > 1.0) ? 1 : 0;
+            seen[2] += open.stream().anyMatch(at -> open.stream().anyMatch(other -> at.dot(other) <= 0.0)) ? 1 : 0;
+            if (!flat.isEmpty() && since > 26) {
+                began[0] = helper.getTick();
+                seen[3]++;
+            }
+        });
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, shut.tickCount > 61, "no blow yet"))
+        .thenExecute(() -> {
+            his.release(0);
+            List.of(behind, shut).forEach(soul -> StarrkSealedTests.struckBy(his, soul));
+            his.setTarget(behind);
+            helper.assertTrue(pack.canUse(), "he may not call it");
+            pack.start(); // Before the wall: he calls it only at a target in sight.
+            stone.fill(7, 2, 5, 7, 4, 11, Blocks.STONE);
+            stone.fill(11, 2, 1, 13, 4, 3, Blocks.STONE);
+            stone.fill(12, 2, 2, 12, 4, 2, Blocks.AIR);
+            after(helper, 30, his, Starrk.SPREADS, behind, 3, shut, 3);
+        }).thenExecuteAfter(80, () -> helper.assertTrue(seen[1] > 0 && seen[2] > 0 && wolves(helper, shut).size() == 3,
+                "out on his open side for " + seen[1] + " ticks, on two sides for " + seen[2] + ", or gone home at stone"))
+        .thenWaitUntil(() -> helper.assertTrue(!pack.canContinueToUse() && seen[0] == 3 && seen[3] == 3, seen[0]
+                + " bites of " + seen[3] + " crouches, or a wolf is left")).thenSucceed();
     }
 }
