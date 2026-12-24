@@ -680,6 +680,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_DIVE_RADIUS;
     public static final ModConfigSpec.IntValue ULQUIORRA_TAIL_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_TAIL_DAMAGE;
+    public static final ModConfigSpec.IntValue ULQUIORRA_LANZA_SECONDS;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_LANZA_DAMAGE;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_LANZA_RADIUS;
+    public static final ModConfigSpec.IntValue ULQUIORRA_LANZA_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
     public static final ModConfigSpec.IntValue YAMMY_FIST_SECONDS;
@@ -1859,7 +1863,7 @@ public final class BleachConfig {
                 .comment("The same for a Cero, a Menos's or anyone's.")
                 .defineInRange("danku_weight_cero", 1.0, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_GRAN_REY_CERO = builder
-                .comment("The same for a Gran Rey Cero, and for Ulquiorra's Cero Oscuras.")
+                .comment("The same for a Gran Rey Cero, and for Ulquiorra's Cero Oscuras and Lanza del Relámpago.")
                 .defineInRange("danku_weight_gran_rey_cero", 2.0, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_GETSUGA = builder
                 .comment("The same for a Getsuga Tenshō.")
@@ -3207,6 +3211,20 @@ public final class BleachConfig {
         ULQUIORRA_TAIL_DAMAGE = builder
                 .comment("Damage Ulquiorra's tail deals each creature it meets as it goes round him: 2 is a heart.")
                 .defineInRange("ulquiorra_tail_damage", 10.0, 0.0, 200.0);
+        ULQUIORRA_LANZA_SECONDS = builder
+                .comment("Seconds from one Lanza del Relámpago of Ulquiorra's to the soonest next. 0: he never throws it.")
+                .defineInRange("ulquiorra_lanza_seconds", 16, 0, 600);
+        ULQUIORRA_LANZA_DAMAGE = builder
+                .comment("Damage it deals each creature in the ring it falls on, through a raised shield: 2 is a heart.")
+                .defineInRange("ulquiorra_lanza_damage", 18.0, 0.0, 200.0);
+        ULQUIORRA_LANZA_RADIUS = builder
+                .comment("How far that ring reaches from its middle, in blocks. It goes with ulquiorra_lanza_wind_up_ticks: a"
+                        + " soul walks a block in 5 ticks and runs one in 4, and too wide a ring told too late is one nobody"
+                        + " can leave.")
+                .defineInRange("ulquiorra_lanza_radius", 5.0, 1.0, 12.0);
+        ULQUIORRA_LANZA_WIND_UP_TICKS = builder
+                .comment("Ticks the ring shows before it falls, as the spear grows in his hands; 50 is 2.5 seconds.")
+                .defineInRange("ulquiorra_lanza_wind_up_ticks", 50, 5, 200);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health sealed (2 is a heart), whatever the difficulty; no blow takes him below half of it,"
                         + " where he releases Ira, nor below a tenth of what he has released, where he falls. The rest of his"

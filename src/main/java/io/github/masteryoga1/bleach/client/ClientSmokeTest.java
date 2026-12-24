@@ -587,16 +587,17 @@ public final class ClientSmokeTest {
      * Ulquiorra's row, where Nnoitra's stood: him sealed and unhurt, so that no blade is drawn in his hand first or last,
      * his free hand up; and him released, past his release's push, his face's black lines, the helmet's other half, his
      * hair's fall, his robe's halves, his wings and his lance shown; and across from that one him released twice, those
-     * lines, that fall and his wings kept and his two horns, his collar of fur, his four limbs' and his tail shown. Its air
-     * is as wide as the line-up's: open, wings of 2.2 to a side have their tips 44 degrees off the middle of a view of 51.
+     * lines, that fall and his wings kept and his two horns, his collar of fur, his four limbs' and his tail shown, and his
+     * spear, growing between his raised arms: still, he has no goal that would lay its ring or throw it. Its air is as wide
+     * as the line-up's: open, wings of 2.2 to a side have their tips 44 degrees off the middle of a view of 51.
      */
     private static final Window ULQUIORRA = new Window("ulquiorra", ULQUIORRA_AT, new BoundingBox(-7, 0, -9, 7, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ULQUIORRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN, body -> ((Ulquiorra) body).setWinds(Ulquiorra.HAND), 0, (byte) -1, ULQUIORRA_SEALED,
             (byte) -1), new Sitter(ModEntities.ULQUIORRA, 4.0, -6.5, 0.0F, NamedEspada.RELEASED, MAN,
             body -> ((Ulquiorra) body).setWinds(Ulquiorra.HANG), 8, (byte) -1, ULQUIORRA_SEALED, (byte) -1),
-            new Sitter(ModEntities.ULQUIORRA, -4.0, -6.5, 0.0F, NamedEspada.SECOND, MAN, body -> { }, 11, (byte) -1,
-            ULQUIORRA_SEALED, (byte) -1)));
+            new Sitter(ModEntities.ULQUIORRA, -4.0, -6.5, 0.0F, NamedEspada.SECOND, MAN,
+            body -> ((Ulquiorra) body).setWinds(Ulquiorra.LANCE), 12, (byte) -1, ULQUIORRA_SEALED, (byte) -1)));
     /** Yammy's look sealed, as theirs: his hole in his chest, his 10 on his shoulder, and Ira his blade, never seen held. */
     private static final Predicate<NamedEspada> YAMMY_SEALED = body -> body.tattooNumber() == 10 && body.holePlace() == 1
             && body.tattooSpot() == ArrancarRank.Spot.SHOULDER_LEFT && dressed(body, 0);
@@ -999,8 +1000,9 @@ public final class ClientSmokeTest {
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
                 "the released Nnoitra, one of his six arms gone, was not drawn with the other five raised");
         checkCrescent(minecraft);
-        expectWithin(minecraft, ULQUIORRA_AT + 5, ULQUIORRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
-                "Ulquiorra, his free hand up, was not drawn with one arm raised");
+        expectWithin(minecraft, ULQUIORRA_AT + 5, ULQUIORRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1
+                        && NamedEspadaRenderer.raisedIn(seenAs[2]),
+                "Ulquiorra was not drawn with one arm raised, his free hand up, or with both, gathering his spear");
         expectWithin(minecraft, HARRIBEL_AT + 5, HARRIBEL_AT + 39, () -> hollowLit(minecraft),
                 "Harribel's blade never reached the client with its hollow lit, or in a model of its own");
         expectWithin(minecraft, HARRIBEL_AT + 6, HARRIBEL_AT + 39, () -> waterLies(minecraft),
@@ -4342,7 +4344,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == NNOITRA_AT + 99 && !windowsPassed.contains(NNOITRA_AT + 66)
                 && teslaBeside(minecraft, false)
                 || ticksInWorld == ULQUIORRA_AT + 38 && !windowsPassed.contains(ULQUIORRA_AT + 5)
-                && NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1
+                && (NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1 || !NamedEspadaRenderer.raisedIn(seenAs[2]))
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 5) && !hollowLit(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 6) && !waterLies(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 7)

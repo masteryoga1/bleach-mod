@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.TailGoal;
@@ -36,12 +37,13 @@ import net.minecraft.world.entity.EquipmentSlot;
  * his right hand. The wings stir by his age, and open wide with each blow. In his Segunda Etapa helmet, robe and lance are
  * gone and two long black horns stand up from his brow; the black lines and the long hair stay, and the wings, edged in
  * green. A second skin and look sheet bare his chest, with a larger hole, and turn his eyes yellow, and black fur is on
- * his shoulders, his forearms and his legs. A long black tail hangs from low on his back.
+ * his shoulders, his forearms and his legs. A long black tail hangs from low on his back, and a spear of light may grow
+ * across between his raised hands.
  */
 final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", HELMET = "helmet", HORN = "horn", COLLAR = "collar", LEG = "leg",
             TUFT = "tuft", BLACK_FACE = "black_face", HALF = "half", FALL = "fall", ROBE = "robe", WING = "wing",
-            JOINT = "joint", LANCE = "lance", HORNED = "horned", RUFF = "ruff", FUR = "fur", TAIL = "tail";
+            JOINT = "joint", LANCE = "lance", HORNED = "horned", RUFF = "ruff", FUR = "fur", TAIL = "tail", SPEAR = "spear";
     /** His skin and his look's sheet in his Segunda Etapa, laid out as his others are. */
     private static final ResourceLocation SEGUNDA_SKIN = BleachMod.id("textures/entity/ulquiorra_segunda.png"),
             SEGUNDA_LOOK = BleachMod.id("textures/entity/ulquiorra_segunda_look.png");
@@ -78,8 +80,10 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     private static final float TAPER = 0.88F, LONGER = 0.68F, ROUND_OVER = TailGoal.BACK_TICKS + TailGoal.ROUND_TICKS;
     /** How far it sways, more towards its end, how far each piece comes behind the last, and how far a stride moves it. */
     private static final float SWAY = 0.05F, LAG = 0.7F, STRIDE = 0.68F;
+    /** How far his arms turn up, and out, to hold his spear; and the least of its length it is drawn at as it begins. */
+    private static final float ALOFT = 2.7F, APART = 0.2F, SPARK = 0.05F;
 
-    private final ModelPart lance, tail;
+    private final ModelPart lance, spear, tail;
     /** What he shows only sealed; and in Murciélago and in his Segunda Etapa, which share some. */
     private final List<ModelPart> sealed, released, segunda;
 
@@ -88,13 +92,14 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         ModelPart face = head.getChild(FACE), black = head.getChild(BLACK_FACE), collar = body.getChild(COLLAR);
         face.xScale = face.yScale = face.zScale = black.xScale = black.yScale = black.zScale = FINE_SCALE;
         lance = root.getChild(LANCE);
+        spear = root.getChild(SPEAR);
         tail = body.getChild(TAIL);
         sealed = List.of(face, head.getChild(TUFT), collar, rightLeg.getChild(LEG), leftLeg.getChild(LEG));
         released = List.of(black, head.getChild(HALF), body.getChild(FALL), rightLeg.getChild(ROBE), leftLeg.getChild(ROBE),
                 body.getChild(WING + -1), body.getChild(WING + 1), lance);
         segunda = List.of(black, head.getChild(HORNED), body.getChild(FALL), body.getChild(WING + -1),
                 body.getChild(WING + 1), body.getChild(RUFF), rightArm.getChild(FUR), leftArm.getChild(FUR),
-                rightLeg.getChild(FUR), leftLeg.getChild(FUR), tail);
+                rightLeg.getChild(FUR), leftLeg.getChild(FUR), tail, spear);
         // They hang from his body, drawn thin: so much wider, his collar stands clear of his head, and his tail is whole.
         collar.xScale = collar.zScale = tail.xScale = tail.zScale = 1.0F / THIN;
     }
@@ -111,7 +116,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
      * <p>Of his second, his fur: a sleeve open at the elbow, ending in claws; two boxes a leg, the upper out past the lower,
      * their inner sides within the uniform's shell; and a piece over each shoulder, from beside his neck, clear of his hole.
      * Each is 5 wide, that it stand clear of the skin once drawn thin. And his tail, a chain on a part that only undoes his
-     * body's thinness.
+     * body's thinness. His spear, of the lance's texels, lies across over his brow, before his hair and his horns, alike at
+     * both ends; and it is as long as he gathers it, both ways from its middle.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -170,6 +176,12 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
                 CubeListBuilder.create().texOffs(108, 0).addBox(-0.5F, -14.0F, -0.5F, 1.0F, 20.0F, 1.0F)
                         .texOffs(112, 0).addBox(-1.0F, -23.5F, -1.0F, 2.0F, 10.0F, 2.0F),
                 PartPose.offsetAndRotation(-1.0F, 9.5F, 0.0F, LANCE_TURN, 0.0F, 0.0F));
+        CubeListBuilder spear = CubeListBuilder.create().texOffs(108, 0).addBox(-0.5F, -10.0F, -0.5F, 1.0F, 20.0F, 1.0F);
+        for (int end = -1; end <= 1; end += 2) {
+            spear.texOffs(112, 0).addBox(-1.0F, end * 14.0F - 5.0F, -1.0F, 2.0F, 10.0F, 2.0F)
+                    .texOffs(108, 0).addBox(-0.5F, end * 20.5F - 2.0F, -0.5F, 1.0F, 4.0F, 1.0F);
+        }
+        root.addOrReplaceChild(SPEAR, spear, PartPose.offsetAndRotation(0.0F, -9.2F, -5.6F, 0.0F, 0.0F, Mth.HALF_PI));
         return LayerDefinition.create(mesh, 128, 64);
     }
 
@@ -237,6 +249,9 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
             his.leftArm.zRot = RAISED_OUT;
         } else if (espada.winds() == Ulquiorra.FINGER) {
             his.leftArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
+        } else if (espada.winds() == Ulquiorra.LANCE) {
+            his.rightArm.setRotation(-ALOFT, 0.0F, -APART);
+            his.leftArm.setRotation(-ALOFT, 0.0F, APART);
         } else if (lift(npc) < 0.0F) {
             his.rightLeg.setRotation(-KNEE, 0.0F, 0.0F);
             his.leftLeg.setRotation(KNEE, 0.0F, 0.0F);
@@ -298,14 +313,19 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         }
         if (last && npc instanceof Ulquiorra his) {
             trail(his, ageInTicks);
+            spear.visible = winds == Ulquiorra.LANCE;
+            spear.yScale = Mth.clamp(his.gathered(Mth.frac(ageInTicks))
+                    / BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_WIND_UP_TICKS), SPARK, 1.0F);
         }
     }
 
-    /** His lance, light seen through, over all the rest. */
+    /** His lance or his spear, light seen through and as bright by night, over all the rest. */
     @Override
     protected void glaze(NamedEspada npc, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
-        lance.render(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(texture(npc))),
-                LightTexture.FULL_BRIGHT, overlay);
+        for (ModelPart part : List.of(lance, spear)) {
+            part.render(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(texture(npc))),
+                    LightTexture.FULL_BRIGHT, overlay);
+        }
     }
 
     /** None sealed; released, each part of his form, and any of his other release's that is shown with it. */

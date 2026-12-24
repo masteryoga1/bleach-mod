@@ -934,6 +934,25 @@
       }
     ]
   },
+  "entity.ulquiorra.lanza": {
+    "subtitle": "subtitles.bleach.entity.ulquiorra.lanza",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.ulquiorra.lanza_let_go": {
+    "subtitle": "subtitles.bleach.entity.ulquiorra.lanza_let_go",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 1.3
+      }
+    ]
+  },
   "entity.yammy.fist": {
     "subtitle": "subtitles.bleach.entity.yammy.fist",
     "sounds": [
