@@ -27,6 +27,7 @@ import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -757,7 +758,8 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /**
      * For a resident in Hueco Mundo, once a second: its bound about the dome's floor, never saved, is set again when
-     * lost, and out of it or under the floor with nothing to fight, it walks back to the court.
+     * lost, and out of it or of the halls with nothing to fight, it walks back to the court. From the dome, where it comes
+     * by the throne room's door after a foe, no one walk leads it home: there it leaves, and the halls fill again.
      */
     private void keepHome(ServerLevel server) {
         if (server.dimension() != BleachWorlds.HUECO_MUNDO) {
@@ -766,7 +768,14 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         if (!hasRestriction()) {
             restrictTo(LasNochesResidents.BOUND_CENTRE, LasNochesResidents.BOUND_RADIUS);
         }
-        if (getTarget() == null && (!isWithinRestriction() || underFloor(getY())) && getNavigation().isDone()) {
+        BlockPos at = blockPosition();
+        if (getTarget() != null || isWithinRestriction() && !outOfHalls(at)) {
+            return;
+        }
+        if (at.getY() >= HuecoMundoPlan.LEVEL_Y
+                && HuecoMundoPlan.Region.ON_DOME.holds(at.getX(), at.getY(), at.getZ())) {
+            depart();
+        } else if (getNavigation().isDone()) {
             getNavigation().moveTo(LasNochesResidents.COURT.x, LasNochesResidents.COURT.y, LasNochesResidents.COURT.z, 0.8);
         }
     }
@@ -781,7 +790,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /**
      * A resident's bound leaves out every Espada's ground, so its strolls never end there and, standing on one with
-     * nothing to fight, it walks back to the court ({@link #keepHome}).
+     * nothing to fight, it walks back to the court or, on the dome, leaves ({@link #keepHome}).
      */
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
@@ -789,17 +798,19 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     }
 
     /**
-     * A resident's stroll never ends under Las Noches' floor, though it follows a foe there. This is no part of its bound:
-     * a stroll asks that of a cell before lifting it out of the ground, and a fight asks it of the foe's cell.
+     * A resident's stroll never ends out of Las Noches' halls, under their floor or past the throne room's door, though it
+     * follows a foe there. This is no part of its bound: a stroll asks that of a cell before lifting it out of the ground or
+     * the dome, and a fight asks it of the foe's cell.
      */
     @Override
     public float getWalkTargetValue(BlockPos pos, LevelReader level) {
-        return resident && underFloor(pos.getY()) ? Float.NEGATIVE_INFINITY : super.getWalkTargetValue(pos, level);
+        return resident && outOfHalls(pos) ? Float.NEGATIVE_INFINITY : super.getWalkTargetValue(pos, level);
     }
 
-    /** Whether this height, in Hueco Mundo, is under the floor of Las Noches' halls. */
-    private boolean underFloor(double y) {
-        return level().dimension() == BleachWorlds.HUECO_MUNDO && y < LasNochesResidents.BOUND_CENTRE.getY();
+    /** Whether this cell, in Hueco Mundo, is out of Las Noches' halls: neither under the dome nor in the throne room. */
+    private boolean outOfHalls(BlockPos pos) {
+        return level().dimension() == BleachWorlds.HUECO_MUNDO
+                && !HuecoMundoPlan.underSky(pos.getX(), pos.getY(), pos.getZ());
     }
 
     // ---- Leaving ----

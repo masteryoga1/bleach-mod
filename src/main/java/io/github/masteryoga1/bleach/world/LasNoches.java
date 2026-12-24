@@ -150,9 +150,9 @@ public final class LasNoches {
     }
 
     /**
-     * A chunk's part of a palace its stamp has just laid, on the floor or under it: each soul or creature it buries is moved,
-     * but a resident is discarded, as one set down outside the wall would stand there for good, still counted against the
-     * residents' cap; never saved, it comes again as residents do.
+     * A chunk's part of a palace its stamp has just laid, on the floor, under it or on the dome: each soul or creature it
+     * buries is moved, but a resident is discarded, as one set down outside the wall would stand there for good, still
+     * counted against the residents' cap; never saved, it comes again as residents do.
      */
     private static void palacePlaced(ServerLevel level, BoundingBox part) {
         for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, AABB.of(part))) {

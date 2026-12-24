@@ -34,8 +34,28 @@ public final class LaboratoryTests {
     }
 
     /** Whether a body 2 high can stand in this cell: it and the one over it open, and what is under it not. */
-    private static boolean stands(BlockPos at) {
+    static boolean stands(BlockPos at) {
         return open(at) && open(at.above()) && !open(at.below());
+    }
+
+    /** Every cell in this box a body 2 high walks to from this one, up or down 1 at a time, itself among them. */
+    static Set<BlockPos> walk(BoundingBox within, BlockPos from) {
+        Set<BlockPos> walked = new HashSet<>(List.of(from));
+        Queue<BlockPos> queue = new ArrayDeque<>(walked);
+        while (!queue.isEmpty()) {
+            BlockPos at = queue.remove();
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                for (int up = -1; up <= 1; up++) {
+                    BlockPos next = at.relative(side).above(up);
+                    // A step up or down needs a third open cell in the lower of the two columns.
+                    if (within.isInside(next) && stands(next) && (up == 0 || open((up > 0 ? at : next).above(2)))
+                            && walked.add(next)) {
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        return walked;
     }
 
     // ---- L1. The table ----
@@ -103,21 +123,7 @@ public final class LaboratoryTests {
 
         BlockPos court = new BlockPos(-8, HuecoMundoPlan.LEVEL_Y, 15);
         helper.assertTrue(HuecoMundoPlan.inCourt(court.getX(), court.getZ()) && stands(court), "the walk starts off it");
-        Set<BlockPos> walked = new HashSet<>(List.of(court));
-        Queue<BlockPos> queue = new ArrayDeque<>(walked);
-        while (!queue.isEmpty()) {
-            BlockPos at = queue.remove();
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                for (int up = -1; up <= 1; up++) {
-                    BlockPos next = at.relative(side).above(up);
-                    // A step up or down needs a third open cell in the lower of the two columns.
-                    if (about.isInside(next) && stands(next) && (up == 0 || open((up > 0 ? at : next).above(2)))
-                            && walked.add(next)) {
-                        queue.add(next);
-                    }
-                }
-            }
-        }
+        Set<BlockPos> walked = walk(about, court);
         Map<BlockPos, Integer> light = SextaPalaceTests.spread(about, SextaPalaceTests.skyIn(about), 15);
         List<BlockPos> floor = walked.stream().filter(at -> at.getY() < HuecoMundoPlan.LEVEL_Y).toList();
         List<BlockPos> dim = floor.stream().filter(at -> light.getOrDefault(at, 0) < 4).toList();

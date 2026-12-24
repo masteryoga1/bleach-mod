@@ -198,7 +198,9 @@ public final class GrimmjowGroundTests extends NamedEspadaSupport {
 
     /**
      * Test G3. A resident's bound and Sonído leave out his ground, and it fights nothing on it, not even a soul that
-     * struck it, while on the halls' floor beside it, it walks, lands and fights as before; no stroll ends under the floor.
+     * struck it, while on the halls' floor beside it, it walks, lands and fights as before; no stroll ends under the floor,
+     * nor, out through the throne room's door, on the dome. One left on the dome leaves once it has no foe, none in that
+     * room or the halls. Kills: one left out there for good, or gone from a fight, or from the throne room.
      */
     @GameTest(template = "empty")
     public static void noResidentGoesOntoHisGround(GameTestHelper helper) {
@@ -214,11 +216,24 @@ public final class GrimmjowGroundTests extends NamedEspadaSupport {
         helper.assertTrue(resident.getWalkTargetValue(off.below(), hueco) == Float.NEGATIVE_INFINITY
                 && Float.isFinite(resident.getWalkTargetValue(off, hueco)) && resident.isWithinRestriction(off.below()),
                 "a resident's stroll may end under the halls' floor or not on it, or no foe under it can be fought");
+        BlockPos onDome = BlockPos.containing(HuecoMundoPlan.ULQUIORRA_POST), throneRoom = new BlockPos(0, 144, 0);
+        helper.assertTrue(resident.getWalkTargetValue(onDome, hueco) == Float.NEGATIVE_INFINITY
+                        && Float.isFinite(resident.getWalkTargetValue(throneRoom, hueco)),
+                "a resident's stroll may end on the dome, past the throne room's door, or not in the throne room");
         helper.assertFalse(resident.mayLand(hueco, ON), "a resident's Sonído may land on his ground");
         helper.assertTrue(resident.mayLand(hueco, OFF), "a resident's Sonído may not land on the halls' floor");
         resident.setLastHurtByMob(onGround);
         helper.assertFalse(resident.canAttack(onGround), "a resident fights a soul on his ground that struck it");
         helper.assertTrue(resident.canAttack(offGround), "a resident does not fight a soul it hunts off his ground");
+        ArrancarNpc out = made(helper, hueco, ModEntities.ARRANCAR.get(), HuecoMundoPlan.ULQUIORRA_POST);
+        ArrancarNpc in = made(helper, hueco, ModEntities.ARRANCAR.get(), Vec3.atBottomCenterOf(throneRoom));
+        out.setTarget(offGround);
+        List.of(out, in).forEach(ArrancarNpc::makeResident);
+        helper.assertTrue(out.getTarget() == offGround && !out.isDeparting(), "one with a foe leaves from the dome");
+        out.setTarget(null);
+        out.makeResident();
+        helper.assertTrue(out.isDeparting() && !in.isDeparting() && !resident.isDeparting(),
+                "one with no foe stays on the dome, or leaves the throne room or the halls");
         helper.succeed();
     }
 
