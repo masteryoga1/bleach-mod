@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
@@ -23,6 +24,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 
 /**
@@ -97,12 +99,19 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return !drawingImage && super.shouldShowName(npc);
     }
 
-    /** Raised over the ground as far as his look says, with all drawn on him but his name. Up is -y in model space. */
+    /** Raised or tipped on his back as far as his look says, with all drawn on him but his name. Up is -y in model space. */
     @Override
     protected void scale(ArrancarNpc npc, PoseStack poseStack, float partialTick) {
         super.scale(npc, poseStack, partialTick);
         if (npc instanceof NamedEspada espada) {
             poseStack.translate(0.0F, -look.lift(espada), 0.0F);
+            float tilt = look.tilt(espada, partialTick);
+            if (tilt != 0.0F) {
+                // About his middle, a block up, so about his box's: it sinks to half the depth of his head.
+                poseStack.translate(0.0F, 0.75F * tilt - 1.0F, 0.0F);
+                poseStack.mulPose(Axis.XP.rotation(-Mth.HALF_PI * tilt));
+                poseStack.translate(0.0F, 1.0F, 0.0F);
+            }
         }
     }
 
@@ -223,6 +232,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
         /** How far over the ground he is drawn, in blocks at his size of 1: none, unless what he stands on is drawn too. */
         protected float lift(NamedEspada npc) {
+            return 0.0F;
+        }
+
+        /** How far over on his back he is drawn, 0 to 1: not at all. Asked each frame before he is posed. */
+        protected float tilt(NamedEspada npc, float partialTick) {
             return 0.0F;
         }
 

@@ -38,6 +38,12 @@ public final class YammyFistGoal extends WindUpGoal {
         return yammy.distanceTo(target) <= WITHIN;
     }
 
+    /** Angry, he waits and winds up a quarter less. */
+    @Override
+    protected int holds(int ticks) {
+        return yammy.angry() ? ticks - ticks / 4 : ticks;
+    }
+
     /** Lays the ring on the floor under his foe, up to 4 blocks down if it is in the air. */
     @Override
     protected void begins() {
@@ -85,7 +91,7 @@ public final class YammyFistGoal extends WindUpGoal {
         struck.removeIf(each -> each.position().subtract(place).horizontalDistance() > RING || !each.hurt(source, damage));
         struck.forEach(each -> AaronieroArts.fling(yammy, each));
         yammy.setAct(Yammy.DRIVEN, place);
-        yammy.freeAt = server.getGameTime() + BleachConfig.get(BleachConfig.YAMMY_DRIVEN_TICKS);
+        yammy.freeAt = server.getGameTime() + BleachConfig.get(BleachConfig.YAMMY_DRIVEN_TICKS) / (yammy.angry() ? 2 : 1);
         SpiritSenses.particles(server, ParticleTypes.POOF, place.x, place.y + 0.2, place.z, 30, 0.9, 0.1, 0.9, 0.05);
         SpiritSenses.play(yammy, SoundEvents.GENERIC_BIG_FALL, yammy.getSoundSource(), 2.0F, 0.5F, false);
     }
