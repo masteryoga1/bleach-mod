@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -60,6 +61,9 @@ import org.joml.Vector3f;
  * YammyStrideGoal}), and neither pushes nor is pushed: a soul may stand under him, until he stamps ({@link StampGoal}). He
  * throws his Bala at a ring, as he tells his fist, and his Cero is wider and dark ({@link #ceroSpec}). The 1 is gone from his
  * number, though the seat is the tenth still ({@link #tattoo}). Felled, he is a man again.
+ *
+ * <p>But as Ira's bar runs dry it fills again, red, with a roar: his last rage ({@link #raging}), on two legs, faster, angry
+ * to its end, with no stamp and three fists to a run ({@link ThreeFistsGoal}). It has no name.
  */
 public class Yammy extends NamedEspada {
     /** How large he is beside any Arrancar NPC: 0.77 by 2.3 blocks. His box, eyes, muzzle and drawing all follow it. */
@@ -71,12 +75,17 @@ public class Yammy extends NamedEspada {
      * drawn, while his release holds him, or felled, a man in both though he is released; as Ira rearing, or throwing.
      */
     public static final byte NOTHING = 0, FIST = 1, DRIVEN = 2, DOWN = 3, DRAWN = 4, FELLED = 5, STAMP = 6, THROWN = 7;
+    /** And in his last rage bent, both his hands in the floor. */
+    public static final byte BENT = 8;
     /** His box on his back, 1.6 by 0.9 blocks once his size is on it, as on every box of his. Public for the smoke test. */
     public static final EntityDimensions LYING = EntityDimensions.scalable(1.6F / SIZE, 0.9F / SIZE);
     /** Ira's size, over a box of its own: 5 blocks by 8, his eyes at 7.2; and 5 by 5 once his legs give. */
     public static final float IRA_SIZE = 4.444F;
     public static final EntityDimensions IRA = EntityDimensions.scalable(1.125F, 1.8F).withEyeHeight(1.62F),
             IRA_DOWN = EntityDimensions.scalable(1.125F, 1.125F);
+    /** His last rage's: 4 blocks by 10, his eyes at 9. He never grows past it. */
+    public static final float LAST_SIZE = 5.555F;
+    public static final EntityDimensions LAST = EntityDimensions.scalable(0.72F, 1.8F).withEyeHeight(1.62F);
     /** How far behind his middle Ira's tail may end, in blocks at a size of 1: 11.1 at his. The model hangs it by this. */
     public static final float TAIL_END = 2.5F;
     /** Ira's reiryoku, over the fourth seat's, where he had the least of the ten. */
@@ -103,14 +112,14 @@ public class Yammy extends NamedEspada {
             BARE = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform"), "_released", false);
     /**
      * The tenth seat, 1,500 maximum reiryoku, as little as a seat asks by default, and 360 health, both under Aaroniero's.
-     * An Adjuchas's origin only because a row needs one: what Hollow he was is told nowhere. His one release comes at half
+     * An Adjuchas's origin only because a row needs one: what Hollow he was is told nowhere. His first release comes at half
      * his health and gives him half as much again as he had, as the config may set it ({@link #healthShare}), the only one
      * of theirs to give more. A Privaron Espada's numbers, no Gran Rey Cero, and his Cero is the frame's own red.
      */
     public static final Row ROW = new Row(10, HollowTier.ADJUCHAS, 1_500.0F, BleachConfig.YAMMY_HEALTH,
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarColor.PURPLE, EspadaGround.YAMMY,
-            new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, BARE, "ira", 0xC1442E, 0, 0), List.of(RELEASE_SHARE),
-            1.5F, BleachConfig.ARRANCAR_NPC_PRIVARON, false);
+            new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, BARE, "ira", 0xC1442E, 0, 0),
+            List.of(RELEASE_SHARE, 0.4F), 1.5F, BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /**
      * Ira's fist while it sticks in the floor, past his box, so that it may be struck there: whatever strikes it strikes him.
@@ -166,9 +175,9 @@ public class Yammy extends NamedEspada {
 
     /** His fist in the floor in the middle of the ring, or shut inside him. On both sides, from what is synced. */
     private void placeFist() {
-        Vec3 ring = great() && act() == DRIVEN ? ring() : null;
+        Vec3 ring = great() && (act() == DRIVEN || act() == BENT) ? ring() : null;
         Vec3 at = ring != null ? ring : new Vec3(getX(), getY(0.5), getZ());
-        parts[0].resize(ring != null ? 1.0F : 0.0F);
+        parts[0].resize(ring == null ? 0.0F : raging() ? LAST_SIZE / IRA_SIZE : 1.0F);
         parts[0].placeAt(at.x, at.y, at.z);
     }
 
@@ -213,8 +222,9 @@ public class Yammy extends NamedEspada {
         IRA_BODY.forEach((attribute, more) -> {
             AttributeInstance his = getAttribute(attribute);
             if (his != null && great()) {
+                double adds = raging() && attribute.equals(Attributes.SCALE) ? (double) LAST_SIZE - SIZE : more;
                 his.addOrUpdateTransientModifier(
-                        new AttributeModifier(IRA_BODY_ID, more, AttributeModifier.Operation.ADD_VALUE));
+                        new AttributeModifier(IRA_BODY_ID, adds, AttributeModifier.Operation.ADD_VALUE));
             } else if (his != null) {
                 his.removeModifier(IRA_BODY_ID);
             }
@@ -231,9 +241,15 @@ public class Yammy extends NamedEspada {
         return isReleased() && act() != DRAWN && act() != FELLED;
     }
 
+    /** Whether it is his last rage's: from the blow that empties Ira's bar until he falls. Both sides. */
+    public boolean raging() {
+        return great() && form() == SECOND;
+    }
+
     @Override
     public EntityDimensions getDefaultDimensions(Pose pose) {
-        return great() ? act() == DOWN ? IRA_DOWN : IRA : act() == DOWN ? LYING : super.getDefaultDimensions(pose);
+        return raging() ? LAST : great() ? act() == DOWN ? IRA_DOWN : IRA : act() == DOWN ? LYING
+                : super.getDefaultDimensions(pose);
     }
 
     /** By his body, not his form: in the hold, and felled, he is dressed. */
@@ -258,7 +274,7 @@ public class Yammy extends NamedEspada {
     @Override
     public AABB getBoundingBoxForCulling() {
         AABB box = super.getBoundingBoxForCulling();
-        double past = TAIL_END * IRA_SIZE + 1.0 - 0.5 * getBbWidth();
+        double past = raging() ? YammyFistGoal.IRA_WITHIN : TAIL_END * IRA_SIZE + 1.0 - 0.5 * getBbWidth();
         return great() ? box.inflate(past, 4.0, past) : box;
     }
 
@@ -269,6 +285,7 @@ public class Yammy extends NamedEspada {
         super.registerGoals();
         goalSelector.addGoal(1, new StampGoal(this));
         goalSelector.addGoal(1, new YammyFistGoal(this));
+        goalSelector.addGoal(1, new ThreeFistsGoal(this));
     }
 
     /** As Ira he pushes nobody: he walks over a soul, and it between his legs. */
@@ -332,7 +349,7 @@ public class Yammy extends NamedEspada {
     }
 
     /**
-     * On his back a blow does him more harm, as one does Aaroniero bared, and still none past his floor. One counts towards
+     * On his back, or bent, a blow does him more harm, as Aaroniero bared, and still none past his floor. One counts towards
      * his fall if a creature struck it while he was off his balance, past the last one's half second (so an arrow and a
      * blade in one breath, or a whole volley, are one), and it took health and neither released nor beat him.
      */
@@ -340,7 +357,7 @@ public class Yammy extends NamedEspada {
     public boolean hurt(DamageSource source, float amount) {
         boolean counts = offBalance() && invulnerableTime <= Grimmjow.IMMUNE_ABOVE
                 && source.getEntity() instanceof LivingEntity;
-        boolean open = act() == DOWN && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        boolean open = (act() == DOWN || act() == BENT) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         float before = getHealth();
         boolean landed = super.hurt(source,
                 open ? (float) (amount * BleachConfig.get(BleachConfig.YAMMY_DOWN_MULTIPLIER)) : amount);
@@ -402,13 +419,25 @@ public class Yammy extends NamedEspada {
         angryUntil(0L);
     }
 
-    /** Released, he is a man yet, his sword drawn ({@link #release}). */
+    /** Released, he is a man yet, his sword drawn ({@link #release}); released again, great at once, and angry to the end. */
     @Override
     protected void formChanged() {
         if (!level().isClientSide) {
-            settle(DRAWN);
+            settle(form() == SECOND ? NOTHING : DRAWN);
+            angryUntil(form() == SECOND ? Long.MAX_VALUE : 0L);
         }
         takeBody();
+    }
+
+    /** His last rage has no command: he roars, and says what he thinks of it. */
+    @Override
+    protected void call(ServerLevel server) {
+        if (form() == SECOND) {
+            SpiritSenses.play(this, ModSounds.YAMMY_SHOUT.get(), getSoundSource(), 4.0F, 0.4F, false);
+            say(audience(server), Component.translatable("speech.bleach.yammy.last"));
+        } else {
+            super.call(server);
+        }
     }
 
     /**
@@ -419,7 +448,7 @@ public class Yammy extends NamedEspada {
     public void release(int untouchableTicks) {
         byte before = form();
         super.release(untouchableTicks);
-        if (form() == before || !(level() instanceof ServerLevel server)) {
+        if (form() == before || form() == SECOND || !(level() instanceof ServerLevel server)) {
             return;
         }
         soul().setMaxReiryoku(IRA_REIRYOKU);
@@ -446,8 +475,8 @@ public class Yammy extends NamedEspada {
     /** His released share is the config's, {@code yammy_released_health_share}, read as he releases. */
     @Override
     protected float healthShare(byte form) {
-        return form == SEALED ? super.healthShare(form)
-                : (float) BleachConfig.get(BleachConfig.YAMMY_RELEASED_HEALTH_SHARE);
+        return form == SEALED ? super.healthShare(form) : (float) BleachConfig.get(form == SECOND
+                ? BleachConfig.YAMMY_LAST_HEALTH_SHARE : BleachConfig.YAMMY_RELEASED_HEALTH_SHARE);
     }
 
     /** Released, he taunts with a line of its own. */
@@ -501,7 +530,7 @@ public class Yammy extends NamedEspada {
     /** Not on his back, which would end as an art does while he cannot move. */
     @Override
     public boolean windingUp() {
-        return act() == FIST || act() == DRIVEN || act() == STAMP || act() == THROWN;
+        return act() == FIST || act() == DRIVEN || act() == STAMP || act() == THROWN || act() == BENT;
     }
 
     @Override

@@ -32,7 +32,7 @@ public final class StampGoal extends WindUpGoal {
         Vec3 off = target.position().subtract(yammy.position());
         // One over his fist's reach, as far out as his Cero begins at: nothing else of his would answer it there.
         double within = off.y > YammyFistGoal.IRA_RING ? RING : WITHIN;
-        return yammy.great() && off.horizontalDistance() <= within && Math.abs(off.y) <= HIGH;
+        return yammy.great() && !yammy.raging() && off.horizontalDistance() <= within && Math.abs(off.y) <= HIGH;
     }
 
     /** His ring lies about his own feet, so there is no offset from them to sync. */

@@ -16,15 +16,13 @@ import net.minecraft.world.phys.Vec3;
  * Public for the tests.
  */
 public final class YammyStrideGoal extends Goal {
-    /** His pace at a foe, and with none, as shares of his speed: 3.5 blocks a second, and 2. */
-    private static final double PACE = 0.71, STROLL = 0.54;
+    /** His pace at a foe, with none, and at one in his last rage, as shares of his speed: 3.5 blocks a second, 2 and 5.6. */
+    private static final double PACE = 0.71, STROLL = 0.54, RAGE = 0.82;
     /**
-     * How far off his side he stops, so that his last step leaves over 1.5 to his foe, and that in his fist's reach; and off
+     * How far off his side he stops, so that his last step leaves over 1.3 to his foe, and that in his fist's reach; and off
      * one this far over his feet, whom no fist of his finds: there his Cero may, which asks for 6 blocks across.
      */
     private static final double SHORT = 2.0, SHORT_OF_HIGH = 5.0, HIGH = 3.0;
-    /** Half his width, which his middle keeps from his ground's edge, so that his feet end where it does. */
-    private static final double INSET = 2.5;
     /** The ticks he pushes at what he cannot step over before he stands, and how long he stands before he tries again. */
     private static final int GIVES_UP = 40, RESTS = 100;
     private final Yammy yammy;
@@ -41,10 +39,10 @@ public final class YammyStrideGoal extends Goal {
         setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
 
-    /** This place, or the nearest to it across the ground that is 2.5 blocks inside these columns. */
-    public static Vec3 inside(BoundingBox ground, Vec3 place) {
-        return new Vec3(Mth.clamp(place.x, ground.minX() + INSET, ground.maxX() + 1 - INSET), place.y,
-                Mth.clamp(place.z, ground.minZ() + INSET, ground.maxZ() + 1 - INSET));
+    /** This place, or the nearest across the ground that is so far inside these columns: half his width, so his feet are. */
+    public static Vec3 inside(BoundingBox ground, Vec3 place, double half) {
+        return new Vec3(Mth.clamp(place.x, ground.minX() + half, ground.maxX() + 1 - half), place.y,
+                Mth.clamp(place.z, ground.minZ() + half, ground.maxZ() + 1 - half));
     }
 
     private boolean home() {
@@ -65,7 +63,8 @@ public final class YammyStrideGoal extends Goal {
             return Yammy.ROW.ground().post();
         }
         return yammy.getRandom().nextInt(reducedTickDelay(120)) != 0 ? null : inside(Yammy.ROW.ground().box(), yammy
-                .position().add(yammy.getRandom().nextInt(17) - 8.0, 0.0, yammy.getRandom().nextInt(17) - 8.0));
+                .position().add(yammy.getRandom().nextInt(17) - 8.0, 0.0, yammy.getRandom().nextInt(17) - 8.0),
+                yammy.getBbWidth() / 2.0);
     }
 
     @Override
@@ -87,10 +86,10 @@ public final class YammyStrideGoal extends Goal {
             return;
         }
         yammy.getLookControl().setLookAt(to.x, foe != null ? foe.getEyeY() : yammy.getEyeY(), to.z);
-        double off = Math.max(Math.abs(to.x - here.x), Math.abs(to.z - here.z)) - INSET;
+        double half = yammy.getBbWidth() / 2.0, off = Math.max(Math.abs(to.x - here.x), Math.abs(to.z - here.z)) - half;
         boolean near = foe != null && off <= (to.y - here.y > HIGH ? SHORT_OF_HIGH : SHORT);
         if (home()) {
-            to = inside(Yammy.ROW.ground().box(), to);
+            to = inside(Yammy.ROW.ground().box(), to, half);
         }
         // What he only brushes past does not stop him: he slides along it.
         held = yammy.horizontalCollision && here.distanceToSqr(was) < 1.0E-3 ? held + 1 : 0;
@@ -104,7 +103,7 @@ public final class YammyStrideGoal extends Goal {
             spot = null;
         } else {
             // Told again each tick, for one is all it lasts; and at his own height, or he would jump at a foe over him.
-            yammy.getMoveControl().setWantedPosition(to.x, here.y, to.z, foe != null ? PACE : STROLL);
+            yammy.getMoveControl().setWantedPosition(to.x, here.y, to.z, foe == null ? STROLL : yammy.raging() ? RAGE : PACE);
         }
     }
 

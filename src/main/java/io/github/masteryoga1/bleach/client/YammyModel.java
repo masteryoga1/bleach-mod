@@ -17,6 +17,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.Vec3;
@@ -29,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>As Ira ({@link Yammy#great}) the man from the hips up rises from the front of a long low body on eight legs a side, a
  * tail behind it: his jaw shut, the marks under his eyes two flames, plates over his skull, tubes on his back and at his
- * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone.
+ * elbows, knobs down his forearms, his hair's tail longer, his own legs and his sheath gone. In his last rage ({@link
+ * Yammy#raging}) that low body is gone, and he stands on his own two legs, thicker and apart, in a skin of its own.
  */
 final class YammyModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", RIDGE = "ridge", TAIL = "tail", BLADE = "blade",
@@ -64,6 +66,8 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
      * goes up 2 blocks; and how far, for each turn of that, he throws up his arms. And one drawn back to throw a Bala.
      */
     private static final float REAR = 0.35F, HAUNCH = 19.0F, FLING = 3.7F, COCKED = 4.0F;
+    /** In his last rage: how thick each leg is, how far to its side, and how far his head is bowed as he is bent. */
+    private static final float THICK = 1.4F, APART = 3.3F, BOWED = 1.0F;
     /** The man's own face and jaw, his sheath, his hair's tail; and the low body, a part of no part of his. */
     private final ModelPart face, blade, tail, hull;
     /** All that he shows as Ira: that body, its legs, his other face and what he has grown. */
@@ -179,13 +183,26 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         return npc instanceof Yammy yammy && yammy.great();
     }
 
+    private static boolean raging(NamedEspada npc) {
+        return npc instanceof Yammy yammy && yammy.raging();
+    }
+
+    @Override
+    protected ResourceLocation skin(NamedEspada npc, ResourceLocation own) {
+        return raging(npc) ? own.withPath("textures/entity/yammy_last.png") : own;
+    }
+
     /** Broad, in all he wears: every layer takes its parts' scale from these, and no other type shares them. */
     @Override
     protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
-        his.body.xScale = his.rightLeg.xScale = his.leftLeg.xScale = his.rightLeg.zScale = his.leftLeg.zScale = BROAD;
+        his.body.xScale = BROAD;
+        his.rightLeg.xScale = his.leftLeg.xScale = his.rightLeg.zScale = his.leftLeg.zScale = raging(npc) ? THICK : BROAD;
+        his.leftLeg.x = raging(npc) ? APART : 1.9F;
+        his.rightLeg.x = -his.leftLeg.x;
         his.body.zScale = DEEP;
         his.rightArm.xScale = his.leftArm.xScale = his.rightArm.zScale = his.leftArm.zScale = ARM;
-        his.rightLeg.visible = his.leftLeg.visible = his.rightPants.visible = his.leftPants.visible = !great(npc);
+        his.rightLeg.visible = his.leftLeg.visible = his.rightPants.visible = his.leftPants.visible = raging(npc)
+                || !great(npc);
     }
 
     /**
@@ -194,8 +211,8 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
      */
     @Override
     protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
-        Vec3 ring = npc instanceof Yammy yammy && yammy.act() == Yammy.DRIVEN ? yammy.ring() : null;
-        boolean great = great(npc);
+        boolean raging = raging(npc), great = great(npc) && !raging;
+        Vec3 ring = npc instanceof Yammy yammy && yammy.act() == (raging ? Yammy.BENT : Yammy.DRIVEN) ? yammy.ring() : null;
         bent = ring != null;
         float up = great && npc instanceof Yammy yammy ? REAR * yammy.reared(age - npc.tickCount) : 0.0F;
         hull.xRot = -up;
@@ -219,6 +236,10 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
             // How far to his left and before him the ring is, in the model's sixteenths of a block, his size taken out.
             Vec3 off = ring.subtract(npc.position()).yRot(npc.yBodyRot * Mth.DEG_TO_RAD).scale(16.0 / npc.getScale());
             his.rightArm.setRotation(-0.35F, (float) Mth.atan2(his.rightArm.x - off.x, his.rightArm.z + off.z), 0.0F);
+            if (raging) {
+                his.leftArm.setRotation(-0.35F, (float) Mth.atan2(his.leftArm.x - off.x, his.leftArm.z + off.z), 0.0F);
+                his.head.xRot = BOWED;
+            }
         }
         his.leftArm.xRot -= FLING * up;
         his.rightArm.xRot -= FLING * up + (npc instanceof Yammy yammy && yammy.act() == Yammy.THROWN ? COCKED : 0.0F);
@@ -286,6 +307,7 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         blade.visible = !npc.isReleased();
         boolean great = great(npc);
         ira.forEach(part -> part.visible = great);
+        hull.visible = great && !raging(npc); // And with it the legs that hang from it.
         face.visible = !great;
         tail.yScale = great ? 1.35F : 1.0F;
     }

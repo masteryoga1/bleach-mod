@@ -2384,6 +2384,14 @@ def yammy_uniform_released():
     return Canvas(64, 32)
 
 
+def yammy_last():
+    """Yammy's skin in his last rage: his own, in dark red fur from his elbows and his waist down, ragged where it begins."""
+    c = TEXTURES["entity/yammy.png"]()
+    for u, v, w, top in ((0, 16, 4, 0), (16, 48, 4, 0), (40, 16, 4, 6), (32, 48, 4, 6), (16, 16, 8, 9)):
+        paint_where(c, [(u, v + 4, u + 8 + 2 * w, v + 16)], rgb(104, 28, 26), lambda x, y: y >= v + 4 + top - x * 5 % 3)
+    return c
+
+
 def yammy_look():
     """The parts of Yammy's look no NPC shares, on YammyModel's boxes: his face at twice the skin's fineness, cross, orange
     brows down to its middle, a red mark under each eye and a tight mouth; the jaw of bone, its eight teeth apart up to
@@ -4108,6 +4116,7 @@ TEXTURES = {
     "entity/yammy.png": recoloured(
         arrancar_npc, dict.fromkeys((ARRANCAR_SKIN, HOLLOW_BLACK, VOID), YAMMY_SKIN), "yammy"),
     "entity/yammy_look.png": yammy_look,
+    "entity/yammy_last.png": yammy_last,
     "entity/harribel.png": harribel,
     "entity/harribel_look.png": harribel_look,
     "entity/tiburon_water.png": tiburon_water,

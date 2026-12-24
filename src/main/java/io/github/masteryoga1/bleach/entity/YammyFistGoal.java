@@ -30,7 +30,7 @@ public final class YammyFistGoal extends WindUpGoal {
     public static final double IRA_FAR = 24.0;
     /** How near Ira's own middle the ring's may lie: under him, within a block of it, his fist finds nobody. */
     private static final double IRA_NEAREST = 3.5;
-    private static final CeroBeam.Kind BLOW = new CeroBeam.Kind(Yammy.FIST_DAMAGE, true, Integer.MAX_VALUE);
+    static final CeroBeam.Kind BLOW = new CeroBeam.Kind(Yammy.FIST_DAMAGE, true, Integer.MAX_VALUE);
     private static final CeroBeam.Kind BALA = new CeroBeam.Kind(Bala.DAMAGE, true, Integer.MAX_VALUE);
     private final Yammy yammy;
     /** The ring's middle, on the floor: kept here, for he drops the one he shows as his wind-up ends. */
@@ -58,7 +58,8 @@ public final class YammyFistGoal extends WindUpGoal {
     @Override
     protected boolean mayBegin(LivingEntity target) {
         double across = target.position().subtract(yammy.position()).horizontalDistance();
-        return yammy.distanceTo(target) <= by(WITHIN, across > IRA_WITHIN ? IRA_FAR : IRA_WITHIN);
+        // In his last rage his Bala alone: nearer than that his fist is ThreeFistsGoal's.
+        return yammy.distanceTo(target) <= by(WITHIN, across > IRA_WITHIN ? IRA_FAR : yammy.raging() ? -1.0 : IRA_WITHIN);
     }
 
     /** Angry, he waits and winds up a quarter less. */
@@ -79,10 +80,15 @@ public final class YammyFistGoal extends WindUpGoal {
         if (yammy.great() && near > 0.0) {
             at = at.add(Vec3.directionFromRotation(0.0F, yammy.yBodyRot).scale(near));
         }
-        place = SpiritClip.clip(yammy.level(), new ClipContext(at, at.subtract(0.0, far ? IRA_FAR : by(4.0, 7.5), 0.0),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).block().getLocation();
+        place = floor(yammy, at, far ? IRA_FAR : by(4.0, 7.5));
         yammy.setAct(far ? Yammy.THROWN : Yammy.FIST, place);
         SpiritSenses.play(yammy, ModSounds.YAMMY_FIST.get(), yammy.getSoundSource(), 1.5F, 1.0F, false);
+    }
+
+    /** The floor under this place, or this far down in the air. */
+    static Vec3 floor(Yammy yammy, Vec3 at, double down) {
+        return SpiritClip.clip(yammy.level(), new ClipContext(at, at.subtract(0.0, down, 0.0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, CollisionContext.empty())).block().getLocation();
     }
 
     /** Until it falls, his foe dead, gone or let go ends it too. Once it is down it sticks, whomever it met. */
@@ -117,14 +123,15 @@ public final class YammyFistGoal extends WindUpGoal {
 
     /** Strikes once whom his Cero would, its middle in the ring and in the open from it, and flings it. No block breaks. */
     static List<LivingEntity> strike(Yammy yammy, Vec3 from, Vec3 place, double radius, double high, CeroBeam.Kind kind,
-                                     float damage) {
+                                     float damage, LivingEntity... spared) {
         ServerLevel server = (ServerLevel) yammy.level();
         // It comes from this point of his, so that a shield raised to him turns it.
         DamageSource source = CeroBeam.sourceOf(server, yammy, AaronieroArts.standIn(server, from), kind);
         // From just over the floor, about a line straight up, as Aaroniero's lash. It finds a box by its nearest point.
         List<LivingEntity> struck = CeroBeam.inCone(server, yammy, place.add(0.0, 0.5, 0.0), new Vec3(0, 1, 0), high,
                 360.0F);
-        struck.removeIf(each -> each.position().subtract(place).horizontalDistance() > radius || !each.hurt(source, damage));
+        struck.removeIf(each -> each.position().subtract(place).horizontalDistance() > radius
+                || List.of(spared).contains(each) || !each.hurt(source, damage));
         struck.forEach(each -> AaronieroArts.fling(yammy, each));
         return struck;
     }

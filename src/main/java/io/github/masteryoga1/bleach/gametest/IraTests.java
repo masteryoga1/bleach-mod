@@ -63,9 +63,9 @@ public final class IraTests extends NamedEspadaSupport {
 
     /**
      * Test Y7. On his back, over half his 360, he is sealed. The blow onto half releases him, once: called, 540 of 540 over
-     * a floor of 54, his bar purple under Ira's name, 2,500 reiryoku; for 40 ticks a man yet, up, calm and not to be struck.
+     * a floor of 216, his bar purple under Ira's name, 2,500 reiryoku; for 40 ticks a man yet, up, calm and not to be struck.
      * On the 40th he is Ira where he stood, 5 by 8 on both his box and his size, not to be shoved, stepping up 2; a second
-     * release does nothing, his taunt is Ira's, and with his legs gone he is 5 by 5. Felled he is the man again, his fall
+     * blow draws his taunt, now Ira's, and with his legs gone he is 5 by 5. Felled he is the man again, his fall
      * pays for 2,500, and a light holds him. Kills: no release, or a second; another share, colour or reiryoku; a body that
      * comes at once, late, or by his box or his size alone; one kept in his fall; the sealed fall's pay; anger on release.
      */
@@ -85,7 +85,7 @@ public final class IraTests extends NamedEspadaSupport {
                     && Math.abs(his.floor() - 180.0F) < 1.0E-3, "three blows on he does " + his.act() + " in form "
                     + his.form() + " at " + his.getHealth() + " over a floor of " + his.floor());
             helper.assertTrue(strike(his, striker, FELLING) && his.form() == NamedEspada.RELEASED && !his.isBeaten()
-                    && his.getMaxHealth() == 540.0F && his.getHealth() == 540.0F && Math.abs(his.floor() - 54.0F) < 1.0E-3
+                    && his.getMaxHealth() == 540.0F && his.getHealth() == 540.0F && Math.abs(his.floor() - 216.0F) < 1.0E-3
                     && his.soul().maxReiryoku() == 2_500.0F, "at half he is in form " + his.form() + " at "
                     + his.getHealth() + " of " + his.getMaxHealth() + ", with " + his.soul().maxReiryoku());
             helper.assertTrue(his.bossBar().event().getColor() == BossEvent.BossBarColor.PURPLE
@@ -98,15 +98,13 @@ public final class IraTests extends NamedEspadaSupport {
         }).thenExecuteAfter(1, () -> {
             is(helper, his, Yammy.NOTHING, stood, 5.0, 8.0, Yammy.IRA_SIZE, "40 ticks after his release");
             his.setHealth(400.0F);
-            his.release(0);
             helper.assertTrue(his.form() == NamedEspada.RELEASED && his.getHealth() == 400.0F && strike(his, striker, WOUND)
                     && his.getHealth() < 400.0F && said(TestPlayers.chat(striker), his.line("taunt_released")) == 1,
-                    "released again he is in form " + his.form() + " at " + his.getHealth() + ", or his taunt is not Ira's");
+                    "struck he is in form " + his.form() + " at " + his.getHealth() + ", or his taunt is not Ira's");
             his.setAct(Yammy.DOWN, null);
             is(helper, his, Yammy.DOWN, stood, 5.0, 5.0, Yammy.IRA_SIZE, "his legs gone");
             float before = SoulLogic.get(striker).maxReiryoku();
-            helper.assertTrue(strike(his, striker, 4.0F * FELLING) && his.isBeaten()
-                    && Math.abs(his.getHealth() - 54.0F) < 1.0E-3, "he is not felled at 54, but at " + his.getHealth());
+            helper.assertTrue(fell(his, striker.damageSources().playerAttack(striker)) && his.isBeaten(), "he is not felled");
             is(helper, his, Yammy.FELLED, stood, 0.767, 2.3, Yammy.SIZE, "felled");
             double paid = HollowLogic.killGrowth(2_500.0F, before, false);
             HollowPlayerTests.assertClose(helper, SoulLogic.get(striker).maxReiryoku() - before, paid, "what his fall pays");
@@ -179,8 +177,8 @@ public final class IraTests extends NamedEspadaSupport {
             stopped(helper, his, foe, stood, 4.0, 4.5);
             BoundingBox ground = EspadaGround.YAMMY.box();
             Vec3 post = EspadaGround.YAMMY.post(), far = new Vec3(1_000.0, 96.0, 1_000.0);
-            Vec3 low = YammyStrideGoal.inside(ground, far.scale(-1.0)), high = YammyStrideGoal.inside(ground, far);
-            helper.assertTrue(YammyStrideGoal.inside(ground, post).equals(post) && low.x == ground.minX() + 2.5
+            Vec3 low = YammyStrideGoal.inside(ground, far.scale(-1.0), 2.5), high = YammyStrideGoal.inside(ground, far, 2.5);
+            helper.assertTrue(YammyStrideGoal.inside(ground, post, 2.5).equals(post) && low.x == ground.minX() + 2.5
                     && low.z == ground.minZ() + 2.5 && high.x == ground.maxX() - 1.5 && high.z == ground.maxZ() - 1.5,
                     "his middle is kept from " + low + " to " + high + " in " + ground);
         }).thenSucceed();

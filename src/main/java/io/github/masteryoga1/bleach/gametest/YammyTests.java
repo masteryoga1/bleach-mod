@@ -99,14 +99,14 @@ public final class YammyTests extends NamedEspadaSupport {
         String jacket = "textures/models/armor/yammy_uniform_layer_1.png", hakama = jacket.replace("_1", "_2");
         helper.assertTrue(BleachMod.id(jacket).equals(body.uniform().texture(false)), "he wears another's uniform");
         for (String path : List.of(jacket, hakama, jacket.replace("_1", "_1_released"), hakama.replace("_2", "_2_released"),
-                "textures/entity/yammy.png", "textures/entity/yammy_look.png")) {
+                "textures/entity/yammy.png", "textures/entity/yammy_look.png", "textures/entity/yammy_last.png")) {
             BankaiFormTests.asset(helper, path);
         }
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         for (String key : List.of(body.line("challenge"), body.line("taunt"), body.line("fall"), "bossbar.bleach.yammy",
                 "death.attack.bleach.yammy_fist", "death.attack.bleach.yammy_fist.item", body.line("angry"),
                 "death.attack.bleach.yammy_stamp", "death.attack.bleach.yammy_stamp.item",
-                body.line("taunt_released"), "bossbar.bleach.yammy.released",
+                body.line("taunt_released"), "bossbar.bleach.yammy.released", "speech.bleach.yammy.last",
                 "arrancar_blade.bleach.ira.command\": \"Buchikirero")) {
             helper.assertTrue(lang.contains("\"" + key + "\""), "the lang has not " + key);
         }
@@ -122,7 +122,7 @@ public final class YammyTests extends NamedEspadaSupport {
                 + " at " + body.getHealth() + ", his floor " + body.floor());
         KidoTests.withConfig(BleachConfig.YAMMY_RETURN_DAYS, 5, () -> helper.assertTrue(
                 fell(body, felling.damageSources().playerAttack(felling)) && body.isBeaten()
-                        && Math.abs(body.getHealth() - whole * 0.15F) < 1.0E-3
+                        && Math.abs(body.getHealth() - whole * 0.045F) < 1.0E-3
                         && DangaiTests.earned(most, Milestones.YAMMY) && DangaiTests.earned(felling, Milestones.YAMMY)
                         && BossLedger.get(server).waitLeft(ID, BossLedger.now(server)) == 5L * BossLedger.TICKS_PER_DAY,
                 "felled he is not beaten, a soul has not his advancement, or he is not away his key's 5 days"));

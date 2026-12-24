@@ -700,6 +700,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue YAMMY_STAMP_SECONDS;
     public static final ModConfigSpec.IntValue YAMMY_STAMP_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue YAMMY_STAMP_DAMAGE;
+    public static final ModConfigSpec.DoubleValue YAMMY_LAST_HEALTH_SHARE;
+    public static final ModConfigSpec.DoubleValue YAMMY_LAST_FIST_DAMAGE;
+    public static final ModConfigSpec.IntValue YAMMY_LAST_FIST_SECONDS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.DoubleValue HARRIBEL_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
@@ -3230,8 +3233,8 @@ public final class BleachConfig {
                 .defineInRange("ulquiorra_lanza_wind_up_ticks", 50, 5, 200);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health sealed (2 is a heart), whatever the difficulty; no blow takes him below half of it,"
-                        + " where he releases Ira, nor below a tenth of what he has released, where he falls. The rest of his"
-                        + " body is a Privaron Espada's (arrancar.npc.privaron).")
+                        + " where he releases Ira, nor below 0.4 of Ira's, where his last rage comes, nor below a tenth of"
+                        + " that one's, where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("yammy_health", 360.0, 1.0, 1024.0);
         YAMMY_RETURN_DAYS = builder
                 .comment("Game days before Yammy is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
@@ -3248,7 +3251,7 @@ public final class BleachConfig {
                 .comment("Damage Yammy's fist deals each creature in its ring, once: 2 is a heart.")
                 .defineInRange("yammy_fist_damage", 10.0, 0.0, 200.0);
         YAMMY_DRIVEN_TICKS = builder
-                .comment("Ticks Yammy's fist then sticks in the floor, struck or not, while he does nothing else; 0 is none.")
+                .comment("Ticks Yammy's fist, or his third in a run, then sticks in the floor, and he does nothing; 0: none.")
                 .defineInRange("yammy_driven_ticks", 50, 0, 200);
         YAMMY_TOPPLE_BLOWS = builder
                 .comment("How many blows, whoever's, put Yammy on his back while his fist sticks or he rears; 0: none.")
@@ -3257,7 +3260,7 @@ public final class BleachConfig {
                 .comment("Ticks Yammy lies on his back before he gets up; 20 is 1 second.")
                 .defineInRange("yammy_down_ticks", 80, 1, 400);
         YAMMY_DOWN_MULTIPLIER = builder
-                .comment("How many times its harm a blow does Yammy while he lies on his back, whoever deals it.")
+                .comment("How many times its harm a blow does Yammy down, or bent over his third fist, whoever deals it.")
                 .defineInRange("yammy_down_multiplier", 2.0, 1.0, 4.0);
         YAMMY_ANGRY_SECONDS = builder
                 .comment("Seconds Yammy is angry once up: quicker in pace and fist, and not to be put down. 0: he is not.")
@@ -3281,6 +3284,15 @@ public final class BleachConfig {
         YAMMY_STAMP_DAMAGE = builder
                 .comment("Damage Yammy's stamp deals each creature in its ring, once: 2 is a heart.")
                 .defineInRange("yammy_stamp_damage", 12.0, 0.0, 200.0);
+        YAMMY_LAST_HEALTH_SHARE = builder
+                .comment("Yammy's whole health in his last rage, as a share of his health sealed; no health passes 1024.")
+                .defineInRange("yammy_last_health_share", 0.45, 0.05, 4.0);
+        YAMMY_LAST_FIST_DAMAGE = builder
+                .comment("Damage the three fists of Yammy's last rage deal a creature, once in a run: 2 is a heart.")
+                .defineInRange("yammy_last_fist_damage", 11.0, 0.0, 200.0);
+        YAMMY_LAST_FIST_SECONDS = builder
+                .comment("Seconds from one run of Yammy's three fists to the next, at the soonest. A run takes nearly 5.")
+                .defineInRange("yammy_last_fist_seconds", 6, 1, 600);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health sealed (2 is a heart), whatever the difficulty; she releases at half of it, and"
                         + " no blow takes her below a tenth of her health released (harribel_released_health_share), where"

@@ -609,6 +609,7 @@ public final class ClientSmokeTest {
      * them that all 8 blocks of him are in view and turned so that his left side is, his low body, its sixteen legs, his
      * other face and what grows on his head, back and arms shown, bent over his own fist, its ring before him and past his
      * box, where the client must have its part too ({@link #fistPlaced}). His tail's end lies just past the air behind.
+     * East of him one in his last rage, 10 blocks tall, bent over both his hands: his legs two, his low body not drawn.
      */
     private static final Window YAMMY = new Window("yammy", YAMMY_AT, new BoundingBox(-9, 0, -20, 9, 11, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 2.0, -4.0), List.of(new Sitter(ModEntities.YAMMY, 0.0, -4.0, 45.0F,
@@ -618,6 +619,8 @@ public final class ClientSmokeTest {
             body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(
             ModEntities.YAMMY, -4.5, -13.0, 45.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE),
             body -> ((Yammy) body).setAct(Yammy.DRIVEN, body.position().add(-3.5, 0.0, 3.5)), 23, (byte) -1, YAMMY_SEALED,
+            (byte) -1), new Sitter(ModEntities.YAMMY, 4.5, -14.0, 0.0F, NamedEspada.SECOND, Yammy.LAST.scale(Yammy.LAST_SIZE),
+            body -> ((Yammy) body).setAct(Yammy.BENT, body.position().add(0.0, 0.0, 5.0)), 22, (byte) -1, YAMMY_SEALED,
             (byte) -1)));
     /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
     private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0
@@ -3628,7 +3631,7 @@ public final class ClientSmokeTest {
 
     /** Whether Ira's fist, stuck in the floor, is a box of the client's world in the middle of the ring he synced it. */
     private static boolean fistPlaced(Minecraft minecraft, NamedEspada body) {
-        return !(body instanceof Yammy his) || !his.great() || his.act() != Yammy.DRIVEN || his.ring() != null
+        return !(body instanceof Yammy his) || !his.great() || his.act() == Yammy.NOTHING || his.ring() != null
                 && minecraft.level.getPartEntities().containsAll(Arrays.asList(his.getParts()))
                 && his.getParts()[0].getBbWidth() > 1.0F && his.getParts()[0].position().distanceTo(his.ring()) < 0.01;
     }
