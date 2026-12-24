@@ -11,7 +11,9 @@ import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import java.util.Comparator;
 import java.util.List;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -59,6 +61,9 @@ import net.minecraft.world.phys.Vec3;
  * keeps the wings and the black Cero, and is still no taller; and he has a long tail, which goes low round him at a foe
  * near him ({@link TailGoal}), and a spear of light for a foe who stands off ({@link LanzaGoal}). Only in it is he beaten.
  *
+ * <p>Once in each release he may mend himself, told and soon stopped ({@link MendGoal}). Beaten, he is lifted by no light: a
+ * hand held out to the soul who did him the most harm, he goes to dust where he stands ({@link #goes}).
+ *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
  * only where his path finds one of the two stairs; his Sonído never climbs. So he goes home by himself
@@ -90,6 +95,13 @@ public class Ulquiorra extends NamedEspada {
     public static final byte TAIL = 6;
     /** His spear of light growing between his raised hands, as a client counts its ticks ({@link #gathered}). */
     public static final byte LANCE = 7;
+    /** His arms hanging as he mends; and, beaten, a hand held out as he goes to dust: no wind-up, so nothing ends it. */
+    public static final byte MEND = 8, END = 9;
+    /** The ticks from his fall till he is gone, and till the first of the ten parts that leave him does, one each so many. */
+    public static final int END_TICKS = 50, FADE_FROM = 10, FADE_EACH = 4;
+    /** Whence the dust rises, for each two of those, and then for the rest: how far behind him, how high, wide and tall. */
+    private static final double[][] DUST = {{0.5, 1.3, 0.7, 0.4}, {0.4, 1.0, 0.2, 0.4}, {0.0, 0.5, 0.2, 0.25},
+            {0.0, 0.9, 0.3, 0.25}, {0.0, 1.8, 0.25, 0.25}, {0.0, 1.0, 0.25, 0.5}};
     private static final EntityDataAccessor<Byte> DATA_WINDS =
             SynchedEntityData.defineId(Ulquiorra.class, EntityDataSerializers.BYTE);
     /** His hand is up this long at most, and once it falls he strikes nothing for this long, in ticks. */
@@ -132,10 +144,14 @@ public class Ulquiorra extends NamedEspada {
     private int offGround;
     /** The game times his hand falls by itself, may come up again, and he strikes again after it. Never saved. */
     private long handUntil, handReadyAt, strikesAt;
+    /** The game time an art of his, or a Cero gathering, last held him: {@link MendGoal} waits from it. Never saved. */
+    long actedAt;
     /** Whether he has said that he draws, since he was last whole. */
     private boolean toldDraw;
     /** How many ticks of his tail's art he is drawn at, and of his spear's gathering. Client side. */
     private int lashed, gathered;
+    /** How many ticks he has shown {@link #END}: each side's own, a client's from when it first saw him so. */
+    private int ended;
 
     public Ulquiorra(EntityType<? extends Ulquiorra> type, Level level) {
         super(type, level);
@@ -152,6 +168,7 @@ public class Ulquiorra extends NamedEspada {
         goalSelector.addGoal(1, new DiveGoal(this));
         goalSelector.addGoal(1, new TailGoal(this));
         goalSelector.addGoal(1, new LanzaGoal(this));
+        goalSelector.addGoal(1, new MendGoal(this)); // The last, so any other he may begin goes first.
     }
 
     @Override
@@ -198,6 +215,8 @@ public class Ulquiorra extends NamedEspada {
         boolean landed = super.hurt(source, amount);
         if (winds() == HANG && getHealth() < before) {
             setWinds(SPENT); // Harmed over his ring he comes down where he is, on nobody.
+        } else if (winds() == MEND && getHealth() < before) {
+            setWinds(NOTHING);
         }
         if (byHand && !toldDraw && hasDrawn() && isAlive() && !isReleased() && level() instanceof ServerLevel server) {
             toldDraw = true;
@@ -222,10 +241,10 @@ public class Ulquiorra extends NamedEspada {
         entityData.set(DATA_WINDS, shown);
     }
 
-    /** His dive, till he is off his knee, his tail's round and his spear: no Bala leaves him then, and he takes no step. */
+    /** His dive, till he is off his knee, his tail's round, his spear and his mending: no Bala then, and no step. */
     @Override
     public boolean windingUp() {
-        return winds() >= RISE;
+        return winds() >= RISE && winds() != END;
     }
 
     @Override
@@ -241,7 +260,7 @@ public class Ulquiorra extends NamedEspada {
      *
      * <p>On a client, he faces the way the server has him while his tail is drawn back, which vanilla's own turning would
      * trail, and then whirls once round with it, clockwise as seen from above, a quarter on each tick as it strikes. The
-     * ticks are counted from 2 on, as Baraggan's axe has them ({@link Baraggan#tick}).
+     * ticks are counted from 2 on, as Baraggan's axe has them ({@link Baraggan#tick}). So he does with his hand held out.
      */
     @Override
     public void tick() {
@@ -249,10 +268,14 @@ public class Ulquiorra extends NamedEspada {
             setNoGravity((winds() == RISE || winds() == HANG) && !isImmobile() && !isBeaten() && !BakudoEffect.bound(this)
                     && !BakudoEffect.held(this));
         }
+        ended = winds() == END ? ended + 1 : 0;
+        if (ended > 0) {
+            setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0); // No push moves him: he can only fall.
+        }
         super.tick();
         lashed = level().isClientSide() && winds() == TAIL ? Math.max(lashed, 2) + 1 : 0;
         gathered = level().isClientSide() && winds() == LANCE ? gathered + 1 : 0;
-        if (lashed > 0) {
+        if (lashed > 0 || ended > 0 && level().isClientSide()) {
             float round = Mth.clamp((lashed + 1 - TailGoal.BACK_TICKS) / (float) TailGoal.ROUND_TICKS, 0.0F, 1.0F);
             setYBodyRot(getYRot() + 360.0F * round);
             setYHeadRot(yBodyRot);
@@ -267,6 +290,16 @@ public class Ulquiorra extends NamedEspada {
     /** How many ticks his spear has gathered, as a client draws it at this part of a tick; below 0, not yet one. */
     public float gathered(float partialTick) {
         return gathered - 1 + partialTick;
+    }
+
+    /** How many ticks his hand has been held out, as a client draws it at this part of a tick; below 0, not yet one. */
+    public float ended(float partialTick) {
+        return ended - 1 + partialTick;
+    }
+
+    /** How many of his parts have left him by now, by this side's count. */
+    public int faded() {
+        return Mth.clamp((ended - FADE_FROM + FADE_EACH) / FADE_EACH, 0, 10);
     }
 
     /** His free arm alone, while its hand is up; and both while his spear gathers between them. */
@@ -381,9 +414,42 @@ public class Ulquiorra extends NamedEspada {
         return fired;
     }
 
+    /**
+     * Whatever he held up, his hand goes out to the soul who did him the most harm, if it lives within 16 blocks, and stays
+     * out to where it is now, as he sees nothing more; else the way he faces.
+     */
     @Override
     protected void falls(ServerLevel server) {
-        setWinds(NOTHING);
+        setWinds(END);
+        audience(server).stream().max(Comparator.comparingDouble(this::harmBy)).filter(soul -> soul.isAlive()
+                && soul.level() == server && closerThan(soul, 16.0)).ifPresent(soul ->
+                lookAt(EntityAnchorArgument.Anchor.EYES, soul.getEyePosition()));
+    }
+
+    /** Going to dust he stands as he fell: nothing of his thinks, so nothing puts that hand down. */
+    @Override
+    public boolean isImmobile() {
+        return super.isImmobile() || winds() == END;
+    }
+
+    /**
+     * He stands where he fell, or comes down to it, as pale dust rises from his wings, his back and then the rest of him, a
+     * part at a time, till the last of him goes at once; or on his next tick, if a command kills him meanwhile. His fall has
+     * told all there is to tell, so if his chunk or the server goes first, nothing is owed.
+     */
+    @Override
+    protected boolean goes(ServerLevel server) {
+        boolean gone = ended >= END_TICKS || !isAlive();
+        if (ended == FADE_FROM) {
+            SpiritSenses.play(this, ModSounds.ULQUIORRA_DUST.get(), getSoundSource(), 1.0F, 1.0F, false);
+        }
+        if (faded() > 0 || gone) {
+            double[] from = DUST[gone ? DUST.length - 1 : (faded() - 1) / 2];
+            Vec3 at = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(-from[0]));
+            SpiritSenses.particles(server, ParticleTypes.WHITE_SMOKE, at.x, at.y + from[1], at.z, gone ? 60 : 5, from[2],
+                    from[3], from[2], 0.01);
+        }
+        return gone;
     }
 
     /** Each release's share is the config's own, read as he releases. */
@@ -535,6 +601,7 @@ public class Ulquiorra extends NamedEspada {
     protected void customServerAiStep() {
         super.customServerAiStep();
         keepHand(level().getGameTime());
+        actedAt = windingUp() || charging != null ? level().getGameTime() : actedAt;
         toldDraw &= getHealth() < getMaxHealth();
         offGround = level().dimension() != BleachWorlds.HUECO_MUNDO || isBeaten() || onTerrace(blockPosition())
                 ? 0 : offGround + 1;

@@ -1014,6 +1014,12 @@ public final class ClientSmokeTest {
         expectWithin(minecraft, ULQUIORRA_AT + 5, ULQUIORRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1
                         && NamedEspadaRenderer.raisedIn(seenAs[2]),
                 "Ulquiorra was not drawn with one arm raised, his free hand up, or with both, gathering his spear");
+        // Between the shot and the kill his third body does as he does beaten, though it is not.
+        if (ticksInWorld == ULQUIORRA_AT + 41) {
+            onServer(minecraft, seenAs[2], Ulquiorra.class, his -> his.setWinds(Ulquiorra.END));
+        }
+        expectWithin(minecraft, ULQUIORRA_AT + 42, ULQUIORRA_AT + 60, ClientSmokeTest::ulquiorraFades,
+                "Ulquiorra, his hand held out as he is beaten, was never drawn with a part of him gone to dust");
         expectWithin(minecraft, HARRIBEL_AT + 5, HARRIBEL_AT + 39, () -> hollowLit(minecraft),
                 "Harribel's blade never reached the client with its hollow lit, or in a model of its own");
         expectWithin(minecraft, HARRIBEL_AT + 6, HARRIBEL_AT + 39, () -> waterLies(minecraft),
@@ -3780,6 +3786,12 @@ public final class ClientSmokeTest {
                 her -> her.state() == Lilynette.DUCKS && !ClientSouls.isHiddenFromViewer(her)) != null;
     }
 
+    /** Whether the beat's Ulquiorra released twice was last drawn short of the 11 parts he shows there but for his spear. */
+    private static boolean ulquiorraFades() {
+        int shown = NamedEspadaRenderer.shownIn(seenAs[2]);
+        return shown >= 0 && shown < 11;
+    }
+
     /** Whether the beat's one Harribel is lit on the client, and her blade in the model that is drawn so. */
     private static boolean hollowLit(Minecraft minecraft) {
         return minecraft.level.getEntity(seenAs[0]) instanceof Harribel her && her.act() == Harribel.LIT
@@ -4364,6 +4376,7 @@ public final class ClientSmokeTest {
                 && teslaBeside(minecraft, false)
                 || ticksInWorld == ULQUIORRA_AT + 38 && !windowsPassed.contains(ULQUIORRA_AT + 5)
                 && (NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1 || !NamedEspadaRenderer.raisedIn(seenAs[2]))
+                || ticksInWorld == ULQUIORRA_AT + 59 && !windowsPassed.contains(ULQUIORRA_AT + 42) && !ulquiorraFades()
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 5) && !hollowLit(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 6) && !waterLies(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 7)

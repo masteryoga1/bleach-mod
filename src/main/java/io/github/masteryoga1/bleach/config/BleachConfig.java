@@ -684,6 +684,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_LANZA_DAMAGE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_LANZA_RADIUS;
     public static final ModConfigSpec.IntValue ULQUIORRA_LANZA_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_MEND_HEALTH;
+    public static final ModConfigSpec.IntValue ULQUIORRA_MEND_TICKS;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
     public static final ModConfigSpec.IntValue YAMMY_FIST_SECONDS;
@@ -3231,6 +3233,12 @@ public final class BleachConfig {
         ULQUIORRA_LANZA_WIND_UP_TICKS = builder
                 .comment("Ticks the ring shows before it falls, as the spear grows in his hands; 50 is 2.5 seconds.")
                 .defineInRange("ulquiorra_lanza_wind_up_ticks", 50, 5, 200);
+        ULQUIORRA_MEND_HEALTH = builder
+                .comment("Health Ulquiorra mends once in each release, at half of what he has in it. 0: he never does.")
+                .defineInRange("ulquiorra_mend_health", 40.0, 0.0, 1024.0);
+        ULQUIORRA_MEND_TICKS = builder
+                .comment("Ticks he stands still for it, any harm done him ending it; 50 is 2.5 seconds.")
+                .defineInRange("ulquiorra_mend_ticks", 50, 5, 200);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health sealed (2 is a heart), whatever the difficulty; no blow takes him below half of it,"
                         + " where he releases Ira, nor below 0.4 of Ira's, where his last rage comes, nor below a tenth of"
