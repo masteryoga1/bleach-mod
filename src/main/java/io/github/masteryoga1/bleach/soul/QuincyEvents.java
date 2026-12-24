@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
@@ -793,14 +794,14 @@ public final class QuincyEvents {
 
     /**
      * Blut Arterie: every hit the Quincy causes lands harder. Not on the Quincy themself, and not the
-     * Thorns of their own armour, which is no blow of theirs.
+     * Thorns of their own armour, nor the years given back to Baraggan, which are no blows of theirs.
      */
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         if (event.getEntity().level().isClientSide() || event.getAmount() <= 0.0F
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypes.THORNS)
-                || !(source.getEntity() instanceof Player attacker) || attacker == event.getEntity()
-                || !SoulLogic.hasSoul(attacker)) {
+                || source.is(Baraggan.RETURNED_DAMAGE) || !(source.getEntity() instanceof Player attacker)
+                || attacker == event.getEntity() || !SoulLogic.hasSoul(attacker)) {
             return;
         }
         SoulData data = SoulLogic.get(attacker);

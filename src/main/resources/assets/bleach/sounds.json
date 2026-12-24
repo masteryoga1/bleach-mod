@@ -1013,6 +1013,16 @@
       }
     ]
   },
+  "entity.baraggan.breath": {
+    "subtitle": "subtitles.bleach.entity.baraggan.breath",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.breath",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import java.util.EnumSet;
 import java.util.List;
@@ -110,25 +111,44 @@ final class BaragganModel extends NamedEspadaRenderer.LookModel {
         }
     }
 
-    /** Both arms straight out, his hands together on the haft. */
+    private static boolean does(NamedEspada npc, byte act) {
+        return npc instanceof Baraggan his && his.act() == act;
+    }
+
+    /** Whether his axe is held straight out. */
+    private static boolean out(NamedEspada npc) {
+        return does(npc, Baraggan.BACK) || does(npc, Baraggan.TURNS);
+    }
+
+    /** Both arms straight out, his hands on the haft; his free one, its hand open; or, choking, bent low, both hands in. */
     @Override
     protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
-        if (npc.windingUp()) {
+        if (out(npc)) {
             his.rightArm.setRotation(-1.2F, -0.45F, 0.0F);
             his.leftArm.setRotation(-1.2F, 0.45F, 0.0F);
+        } else if (does(npc, Baraggan.TOUCHES)) {
+            his.leftArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
+        } else if (does(npc, Baraggan.CHOKES)) {
+            his.head.xRot = his.body.xRot = 0.5F;
+            his.head.y = 4.2F;
+            his.body.y = 3.2F;
+            his.rightArm.y = his.leftArm.y = 5.2F;
+            his.rightLeg.z = his.leftLeg.z = 4.0F;
+            his.rightArm.setRotation(-0.9F, -0.65F, 0.0F);
+            his.leftArm.setRotation(-0.9F, 0.65F, 0.0F);
         }
     }
 
     @Override
     protected boolean holds(NamedEspada npc) {
-        return super.holds(npc) && !npc.windingUp();
+        return super.holds(npc) && !out(npc) && !does(npc, Baraggan.CHOKES);
     }
 
     /** Anything worn on his head (a helmet or a skull given by command) hides all he has on it, as with Grimmjow's jaw. */
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
-        axe.visible = npc.windingUp();
+        axe.visible = out(npc);
     }
 
     /** His axe, held out. */

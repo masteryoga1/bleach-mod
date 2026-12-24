@@ -2894,6 +2894,18 @@ def gritz_icon():
     return c
 
 
+def senescencia_icon():
+    """The icon of Baraggan's years: an hourglass of bone, its sand run down."""
+    c = Canvas(18, 18)
+    for y in range(3, 15):
+        half = max(1, abs(2 * y - 17) // 2)
+        c.rect(8 - half, y, 10 + half, y + 1, BONE_SHADE)
+        c.rect(9 - half, y, 9 + half, y + 1, BARAGGAN_FUR_TIP if y < 7 else BONE)
+    c.rect(2, 2, 16, 3, BONE)
+    c.rect(2, 15, 16, 16, BONE)
+    return c
+
+
 def sanrei_glove_layer():
     """The glove on the player's hand (SanreiGloveModel, one 4x6x4 box): white, with a blue cuff along
     the top row at the wrist, a line of knuckles low on the front, and a silver cross on the back."""
@@ -3948,6 +3960,7 @@ TEXTURES = {
     "item/ginrei_kojaku_pulling_1.png": ginrei_kojaku(1),
     "item/ginrei_kojaku_pulling_2.png": ginrei_kojaku(2),
     "mob_effect/gritz.png": gritz_icon,
+    "mob_effect/senescencia.png": senescencia_icon,
     "entity/sanrei_glove.png": sanrei_glove_layer,
     "entity/letzt_stil.png": letzt_stil,
     "entity/letzt_pfeil.png": letzt_pfeil,

@@ -122,7 +122,8 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, ReiryokuHud.ID, ReiryokuHud::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, QuincyClient.POISON_LAYER_ID, QuincyClient::renderPoison);
-        // Registered last, so it goes straight above vanilla's camera overlays, beneath Jinzen and the poison.
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, YearsOverlay.ID, YearsOverlay::render);
+        // Registered last, so it goes straight above vanilla's camera overlays, beneath Jinzen, the poison and the years.
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, HollowPlayerClient.MASK_EDGE_LAYER_ID,
                 HollowPlayerClient::renderMaskEdge);
     }

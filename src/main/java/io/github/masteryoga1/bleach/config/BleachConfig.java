@@ -706,6 +706,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BARAGGAN_AXE_DAMAGE;
     public static final ModConfigSpec.IntValue BARAGGAN_SONIDO_SECONDS;
     public static final ModConfigSpec.DoubleValue BARAGGAN_RING_PACE;
+    public static final ModConfigSpec.IntValue BARAGGAN_TOUCH_SECONDS;
+    public static final ModConfigSpec.IntValue BARAGGAN_TOUCH_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue BARAGGAN_TOUCH_DAMAGE;
+    public static final ModConfigSpec.IntValue BARAGGAN_YEARS_SECONDS;
+    public static final ModConfigSpec.DoubleValue BARAGGAN_YEARS_RETURNED;
     public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
     public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
@@ -3285,6 +3290,21 @@ public final class BleachConfig {
                 .comment("The share of its pace a foe keeps within 6 blocks of Baraggan, where it begins no flash step. Under"
                         + " some 0.47 it cannot outwalk him; at 1 it keeps it all, and its flash step too.")
                 .defineInRange("baraggan_ring_pace", 0.5, 0.25, 1.0);
+        BARAGGAN_TOUCH_SECONDS = builder
+                .comment("Seconds from one touch of Baraggan's hand being told to the next, at the soonest, one within 2.5.")
+                .defineInRange("baraggan_touch_seconds", 8, 1, 600);
+        BARAGGAN_TOUCH_WIND_UP_TICKS = builder
+                .comment("Ticks Baraggan holds his hand out at his foe before it touches; 20 is 1 second.")
+                .defineInRange("baraggan_touch_wind_up_ticks", 22, 1, 100);
+        BARAGGAN_TOUCH_DAMAGE = builder
+                .comment("Damage Baraggan's hand deals one within 3 before him, with three of his years: 2 is a heart.")
+                .defineInRange("baraggan_touch_damage", 4.0, 0.5, 200.0);
+        BARAGGAN_YEARS_SECONDS = builder
+                .comment("Seconds each of Baraggan's years lasts: a tenth of a soul's greatest health, a 20th of its pace.")
+                .defineInRange("baraggan_years_seconds", 4, 1, 60);
+        BARAGGAN_YEARS_RETURNED = builder
+                .comment("Damage each of his years does Baraggan as a soul with three or more gives them back: 2 is a heart.")
+                .defineInRange("baraggan_years_returned", 5.0, 0.0, 200.0);
         STARRK_HEALTH = builder
                 .comment("Starrk's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")

@@ -2,19 +2,25 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.HushEffect;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.soul.YearsEffect;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
@@ -48,17 +54,19 @@ import net.minecraft.world.phys.Vec3;
  * over his shut right eye and a crown of bone on his brow, in a long white coat with a collar of dark fur, a great axe in his
  * hand. He is kept at his post before the throne of a hall with no roof, outside the dome ({@code EspadaKeeper.BARAGGAN}),
  * and an operator's summons may make another.
- * Nothing of his is quick or untold: he walks or, left alone too long, comes by one Sonído, and strikes with his axe alone.
+ * Nothing of his is quick or untold: he walks or, left alone too long, comes by one Sonído, and strikes with axe or hand.
  * Nor does anything hurry near him: his foes go at half pace in the ring about him, and what they strike him with from
- * outside it is dust.
+ * outside it is dust. The years his hand lays on a soul are his own, and struck by one that carries enough he chokes on them.
  */
 public class Baraggan extends NamedEspada {
-    /** What he does, synced so a client may draw him at it: he stands, shows his foe his back, or turns with his axe. */
-    public static final byte STANDS = 0, BACK = 1, TURNS = 2;
-    public static final int TURN_TICKS = 72;
+    /** What he does, for a client to draw: stands, shows his back, turns with his axe, holds his free hand out, or chokes. */
+    public static final byte STANDS = 0, BACK = 1, TURNS = 2, TOUCHES = 3, CHOKES = 4;
+    public static final int TURN_TICKS = 72, CHOKE_TICKS = 50;
+    /** How many of his years a blow must come with to give them back to him. */
+    public static final int GIVES_BACK = 3;
     /** How far his ring reaches about him, how high over his feet, and the bone grey of its edge and of dust. */
     private static final double RING = 6.0, RING_HEIGHT = 3.0;
-    private static final int PALE = 0xC9C2B5;
+    static final int PALE = 0xC9C2B5;
     /** How long he bears one who stands in his ring past his axe before he walks to it. */
     private static final int BEARS_TICKS = 80;
     private static final EntityDataAccessor<Float> DATA_TURN_FROM =
@@ -67,6 +75,9 @@ public class Baraggan extends NamedEspada {
             SynchedEntityData.defineId(Baraggan.class, EntityDataSerializers.BYTE);
     public static final ResourceKey<DamageType> AXE_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("kings_axe"));
+    public static final ResourceKey<DamageType> TOUCH_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("senescencia")), RETURNED_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("given_back"));
     /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("baraggan_uniform"));
     /**
@@ -91,6 +102,9 @@ public class Baraggan extends NamedEspada {
     private boolean open;
     /** When each soul was last told that its blow was dust. */
     private final Map<UUID, Integer> told = new HashMap<>();
+    /** The souls told what his years are; and the game time his choke ends. */
+    private final Set<UUID> aged = new HashSet<>();
+    private long chokesUntil;
 
     public Baraggan(EntityType<? extends Baraggan> type, Level level) {
         super(type, level);
@@ -108,12 +122,13 @@ public class Baraggan extends NamedEspada {
         builder.define(DATA_ACT, STANDS);
     }
 
-    /** His walk before the kind's blade, at its priority, so that the blade never holds him; his axe over both. */
+    /** His walk before the kind's blade, at its priority, so the blade never holds him; over both his axe, then his touch. */
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new WalkGoal());
         super.registerGoals();
         goalSelector.addGoal(1, new HandOfTheClockGoal(this));
+        goalSelector.addGoal(1, new TouchOfYearsGoal(this));
     }
 
     public byte act() {
@@ -133,7 +148,7 @@ public class Baraggan extends NamedEspada {
 
     @Override
     public boolean windingUp() {
-        return act() == BACK || act() == TURNS;
+        return act() == BACK || act() == TURNS || act() == TOUCHES;
     }
 
     @Override
@@ -141,8 +156,14 @@ public class Baraggan extends NamedEspada {
         entityData.set(DATA_ACT, STANDS);
     }
 
+    /** Choking he is held where he stands: no art of his begins, and his ring is shut. */
+    @Override
+    public boolean isImmobile() {
+        return super.isImmobile() || act() == CHOKES;
+    }
+
     /**
-     * On a client, his axe held out, he faces the way it points, which vanilla's own turning would trail by up to 75 degrees,
+     * On a client, axe or hand held out, he faces the way it points, which vanilla's turning would trail by up to 75 degrees,
      * and turns his back by an eighth of a turn a tick. The round is counted from when the client learns of it, 2 ticks on:
      * the server sends a change a tick late, and a body is drawn up to a tick behind. It trails by the packet's way alone.
      */
@@ -154,6 +175,11 @@ public class Baraggan extends NamedEspada {
             turnTo(Vec3.directionFromRotation(0.0F, Mth.approachDegrees(yBodyRotO, handAt(turned), 45.0F)));
         }
         if (level() instanceof ServerLevel server) {
+            if (act() == CHOKES && (isBeaten() || server.getGameTime() >= chokesUntil)) {
+                endWindUp();
+            } else if (act() == CHOKES) {
+                SpiritSenses.particles(server, ResurreccionEvents.dust(PALE), getX(), getY(0.6), getZ(), 4, 0.3, 0.4, 0.3, 0);
+            }
             keepRing(server);
         }
     }
@@ -226,6 +252,47 @@ public class Baraggan extends NamedEspada {
         return true;
     }
 
+    /** Lays so many more of his years on this creature. A soul is told plainly, the first time, what enough of them do. */
+    void ages(LivingEntity foe, int years) {
+        if (YearsEffect.give(foe, years, this) >= GIVES_BACK && foe instanceof Player soul && aged.add(soul.getUUID())) {
+            soul.displayClientMessage(Component.translatable("message.bleach.baraggan.years").withStyle(ChatFormatting.GRAY),
+                    true);
+        }
+    }
+
+    /**
+     * A blow that took health of his, from one who carries enough of his years, gives them back to him. One that brought
+     * his release or his fall gives none, nor does one while he chokes: who struck it keeps them.
+     */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float before = getHealth();
+        byte form = form();
+        boolean landed = super.hurt(source, amount);
+        if (getHealth() < before && isAlive() && !isBeaten() && form() == form && act() != CHOKES
+                && level() instanceof ServerLevel server && source.getEntity() instanceof LivingEntity giver
+                && YearsEffect.of(giver) >= GIVES_BACK) {
+            chokes(server, giver);
+        }
+        return landed;
+    }
+
+    /**
+     * Its years go, he drops all he does and chokes, and last they do him their harm, as a blow of its own that may bring his
+     * fall. What a great difference of reiatsu would take is put on first, so a small soul's years do him as much.
+     */
+    private void chokes(ServerLevel server, LivingEntity giver) {
+        double harm = BleachConfig.get(BleachConfig.BARAGGAN_YEARS_RETURNED) * YearsEffect.of(giver);
+        giver.removeEffect(ModEffects.YEARS);
+        stopAll();
+        setAct(CHOKES, getYRot());
+        chokesUntil = server.getGameTime() + CHOKE_TICKS;
+        SpiritSenses.play(this, ModSounds.BARAGGAN_BREATH.get(), getSoundSource(), 2.0F, 1.5F, false);
+        hurt(CeroBeam.sourceOf(server, giver, null, new CeroBeam.Kind(RETURNED_DAMAGE, true, 1)),
+                (float) harm / SoulLogic.reiatsuDamageMultiplier(SoulLogic.reiatsu(giver) * QuincyLogic.reiatsuFactor(giver),
+                        SoulLogic.reiatsu(this)));
+    }
+
     /**
      * Sealed, with a foe but none within his axe's reach for {@code baraggan_sonido_seconds}, he is 2.5 off the one he hunts
      * by one Sonído; it is the kind's, over open ground, so he comes on the side he was seen on. Kept from it, or with
@@ -292,6 +359,7 @@ public class Baraggan extends NamedEspada {
      * Holds him while he has a foe, so that he never strolls: he walks to it, 2 blocks a second (a step goes by the square of
      * its speed) whatever a release adds, though not whatever slows him, and stands facing it with any within his axe's
      * reach, or while he bears it in his ring. At half pace a soul still outwalks him, by 0.16 a second: it is never held.
+     * One that carries his years might not, so to it he never walks.
      */
     private final class WalkGoal extends Goal {
         WalkGoal() {
@@ -306,7 +374,7 @@ public class Baraggan extends NamedEspada {
         @Override
         public void tick() {
             LivingEntity foe = getTarget();
-            if (foe == null || alone == 0 || borne > 0 && borne < BEARS_TICKS) {
+            if (foe == null || alone == 0 || borne > 0 && borne < BEARS_TICKS || YearsEffect.of(foe) > 0) {
                 getNavigation().stop();
             } else if (tickCount % 10 < 2) {
                 getNavigation().moveTo(foe, 0.2152 / Math.max(getAttributeValue(Attributes.MOVEMENT_SPEED),
