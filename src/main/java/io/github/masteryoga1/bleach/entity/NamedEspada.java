@@ -106,7 +106,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * quarters of his health or under draws his taunt, once until he is whole again or released, his release its call,
  * his blade's command and name as a soul's own release is called, and his fall his last word; each is heard only by
  * the souls on the server whose blows have landed on him since he was last whole while sealed ({@link #audience}), so
- * no bystander hears a fight it is not in.
+ * no bystander hears a fight it is not in; a line of one Espada's own may reach those challenged too ({@link #hearers}).
  */
 public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floored, BossBar.Gauged {
     /** The share of his health no blow takes him below in his last form: the blow that leaves him there is his fall. */
@@ -834,6 +834,18 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return heard;
     }
 
+    /** His {@link #audience}, and the souls on the server he has challenged on his ground, which may have struck nothing. */
+    protected List<ServerPlayer> hearers(ServerLevel server) {
+        List<ServerPlayer> heard = audience(server);
+        for (UUID id : met) {
+            ServerPlayer soul = harm.containsKey(id) ? null : server.getServer().getPlayerList().getPlayer(id);
+            if (soul != null) {
+                heard.add(soul);
+            }
+        }
+        return heard;
+    }
+
     // ---- His ground ----
 
     /** Server side: whether he is at home, in Hueco Mundo, where his ground is. */
@@ -893,7 +905,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /** Whether this creature stands on his ground, in his world. */
-    private boolean standsOnGround(LivingEntity creature) {
+    protected boolean standsOnGround(LivingEntity creature) {
         return creature.level() == level() && row().ground().holds(level(), creature.blockPosition());
     }
 

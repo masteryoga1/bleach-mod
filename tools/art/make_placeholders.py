@@ -168,6 +168,11 @@ PANTERA_GUARD = rgb(160, 166, 176)
 # Glotonería's purple wrap and dark guard.
 GLOTONERIA_WRAP = rgb(96, 66, 118)
 GLOTONERIA_GUARD = rgb(84, 80, 92)
+# The eyes and lips of the dead lieutenant's face Aaroniero takes, and the glass and small heads under it.
+AARONIERO_EYE = rgb(64, 150, 138)
+AARONIERO_LIP = rgb(188, 160, 148)
+AARONIERO_GLASS = rgb(176, 206, 214)
+AARONIERO_HEAD = rgb(232, 226, 232)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -1685,9 +1690,25 @@ def aaroniero_uniform_layer_1():
     return c
 
 
+def aaroniero():
+    """Aaroniero's skin, an Arrancar NPC's with a dead lieutenant's face on its head: black hair falling in spikes over the
+    brow, longest at the sides, blue-green eyes with a lash under the outside of each, and a straight mouth."""
+    c = arrancar_npc()
+    c.rect(8, 10, 16, 16, ARRANCAR_SKIN)
+    for x, bottom in ((8, 13), (9, 11), (11, 12), (12, 11), (14, 11), (15, 13)):
+        c.rect(x, 10, x + 1, bottom, HOLLOW_BLACK)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 12, WHITE)
+        c.put(inner, 12, AARONIERO_EYE)
+        c.put(outer, 13, VOID)
+    c.rect(11, 14, 13, 15, AARONIERO_LIP)
+    return c
+
+
 def aaroniero_look():
-    """Aaroniero's mask and collar, on AaronieroModel's boxes: the mask white bone, shaded round its foot and its crown's,
-    with eight dark holes in two columns down its face; the collar white cloth in pleats, its lower edge notched."""
+    """Aaroniero's mask, capsule and collar, on AaronieroModel's boxes: the mask white bone, shaded round its foot and its
+    crown's, with eight dark holes in two columns down its face; the capsule clear glass, its edges and a glint down each
+    side drawn, and the two heads in it pale, with dark eyes; the collar white cloth in pleats, its lower edge notched."""
     c = Canvas(64, 64)
     box(c, 0, 0, 9, 14, 9, BONE)
     c.rect(0, 22, 36, 23, BONE_SHADE)
@@ -1700,6 +1721,13 @@ def aaroniero_look():
     paint_where(c, faces(0, 24, 12, 2, 12), ARRANCAR_FOLD, lambda x, y: x % 2 == 0)
     for x in range(0, 48, 4):
         c.put(x, 37, CLEAR)
+    for x0, y0, x1, y1 in faces(0, 38, 7, 12, 7):
+        paint_where(c, [(x0, y0, x1, y1)], AARONIERO_GLASS, lambda x, y: x in (x0, x1 - 1) or y in (y0, y1 - 1)
+                    or x == x0 + 2 and y0 + 2 <= y < y0 + 5)
+    for u in (28, 40):
+        box(c, u, 38, 3, 3, 3, AARONIERO_HEAD)
+        c.put(u + 3, 42, VOID)
+        c.put(u + 5, 42, VOID)
     return c
 
 
@@ -2939,7 +2967,7 @@ TEXTURES = {
     "entity/arrancar.png": arrancar_npc,
     "entity/grimmjow.png": recoloured(arrancar_npc, {HOLLOW_BLACK: GRIMMJOW_HAIR}, "grimmjow"),
     "entity/grimmjow_look.png": grimmjow_look,
-    "entity/aaroniero.png": arrancar_npc,
+    "entity/aaroniero.png": aaroniero,
     "entity/aaroniero_look.png": aaroniero_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,

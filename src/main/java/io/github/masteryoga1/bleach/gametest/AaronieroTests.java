@@ -4,7 +4,9 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
@@ -14,24 +16,32 @@ import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for what makes Aaroniero himself: his row, his look and his one phase, on the frame Grimmjow's tests pin. */
+/** Tests for what makes Aaroniero himself: his row, look, one phase and three heads, on the frame Grimmjow's tests pin. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class AaronieroTests extends NamedEspadaSupport {
@@ -97,7 +107,7 @@ public final class AaronieroTests extends NamedEspadaSupport {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 2}, \"model\": \"bleach:item/glotoneria\""),
                 "the Arrancar blade's model 2 is not Glotonería: " + blades);
-        for (String key : List.of("challenge", "taunt", "fall")) {
+        for (String key : List.of("challenge", "unmask", "bared", "taunt", "fall")) {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
 
@@ -135,5 +145,199 @@ public final class AaronieroTests extends NamedEspadaSupport {
                 "the Arrancar who did him most harm is " + ArrancarRank.of(SoulLogic.get(most)) + ", and the status said "
                         + status);
         helper.succeed();
+    }
+
+    /**
+     * Test N2. The day falls on a box when, in any column it stands in, the first full opaque cube over it is Las Noches'
+     * sky, or there is none and it is day: with nothing over him, and stone, the sky and glass under each other; a torch
+     * and a sky block beside him; and the sky over a column at his edge, or one he only touches (half a block wide here, to
+     * touch exactly). Kills: isDay asked under a roof or not at all, the sky found through a roof or missed under one, glass
+     * taken for a roof, a cube beside him asked, only his middle's column walked or one he touches, a walk short of 7 blocks.
+     */
+    @GameTest(template = "field")
+    public static void theDayFallsThroughHisRoof(GameTestHelper helper) {
+        Block sky = ModBlocks.LAS_NOCHES_SKY.get();
+        AABB his = AABB.ofSize(helper.absoluteVec(new Vec3(4.5, 2.9, 4.5)), 0.5, 1.8, 0.5);
+        falls(helper, his, false, true, "nothing over him");
+        roof(helper, 4, 4, Blocks.STONE, Blocks.AIR);
+        helper.setBlock(new BlockPos(5, 2, 4), Blocks.TORCH);
+        helper.setBlock(new BlockPos(5, 3, 4), sky);
+        roof(helper, 5, 4, sky, sky);
+        roof(helper, 4, 5, sky, sky);
+        falls(helper, his, false, false, "stone over him, a torch and the sky beside him");
+        falls(helper, his.move(0.25, 0.0, 0.0), false, false, "the sky over a column he only touches");
+        falls(helper, his.move(0.4, 0.0, 0.0), true, true, "the sky over a column at his side");
+        falls(helper, his.move(0.0, 0.0, 0.4), true, true, "the sky over a column at his front");
+        for (Block high : List.of(sky, Blocks.STONE)) {
+            roof(helper, 4, 4, sky, high);
+            falls(helper, his, true, true, "the sky under " + high);
+            roof(helper, 4, 4, Blocks.STONE, high);
+            falls(helper, his, false, false, "stone under " + high);
+            roof(helper, 4, 4, Blocks.GLASS, high);
+            falls(helper, his, high == sky, high == sky, "glass under " + high);
+        }
+        helper.succeed();
+    }
+
+    /** Lays these two blocks over this column of the field, 4 and 7 blocks over its floor. */
+    private static void roof(GameTestHelper helper, int x, int z, Block low, Block high) {
+        helper.setBlock(new BlockPos(x, 6, z), low);
+        helper.setBlock(new BlockPos(x, 9, z), high);
+    }
+
+    private static void falls(GameTestHelper helper, AABB his, boolean night, boolean day, String where) {
+        helper.assertTrue(Aaroniero.dayFalls(helper.getLevel(), his, false) == night
+                        && Aaroniero.dayFalls(helper.getLevel(), his, true) == day,
+                "with " + where + ", the day falls on him not " + night + " by night and " + day + " by day");
+    }
+
+    /**
+     * Test N3. His head turns as his class says, on a body never added whose AI is stepped by hand, the day a sky block
+     * over it: each turn at its time, a dark that the day breaks counted afresh, and the rest only whole, sealed and with
+     * no foe. Each line is said once before that rest, to the soul that struck him and one he challenged that has struck
+     * nothing, never to a third. The day neither releases nor harms him; 60 ticks into it, and each 20 after, he tries a
+     * step the way of his post, but off his ground or with the day on that post none. A blow on the capsule takes what one
+     * of 1.5, or his key's, times it takes on the face, sealed and released, but /kill's no more. With no AI, in the world,
+     * he keeps the head he is given. Kills: a turn or a step dropped, or at another time or place, or in his plain tick; a
+     * line to the strikers alone, to all or each time; the multiplier missing, on the face, asked twice or on /kill.
+     */
+    @GameTest(template = "field")
+    public static void heShowsHisFaceOnlyInTheDark(GameTestHelper helper) {
+        Block sky = ModBlocks.LAS_NOCHES_SKY.get();
+        Aaroniero still = espada(helper, ModEntities.AARONIERO.get(), 11, 2, 11);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, still));
+        still.setHead(Aaroniero.FACE);
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 3.5, 6.5);
+        ServerPlayer foe = joined(helper, GameType.SURVIVAL, 5.5, 6.5);
+        ServerPlayer third = joined(helper, GameType.SURVIVAL, 7.5, 6.5);
+        Stepped his = new Stepped(helper);
+        his.shows(Blocks.STONE, 60, Aaroniero.MASK, "in the dark with no foe");
+        his.setTarget(foe);
+        his.challenge(List.of(foe));
+        helper.assertTrue(strike(his, striker, 40.0F), "the first blow never landed");
+        float left = his.getHealth();
+        his.shows(Blocks.STONE, 49, Aaroniero.MASK, "39 ticks after he first asked with a foe");
+        his.shows(Blocks.STONE, 1, Aaroniero.FACE, "40 ticks after he first asked with a foe");
+        his.steps = 0;
+        roof(helper, 8, 4, Blocks.STONE, Blocks.AIR);
+        his.steps(10, 0, "as the day falls on his face");
+        his.steps(120, 0, "in a long day off his ground");
+        helper.assertTrue(!his.isReleased() && his.getHealth() == left, "the day released him or harmed him");
+        his.shows(Blocks.STONE, 40, Aaroniero.CAPSULE, "30 ticks after he first asked in the dark");
+        his.home = true;
+        his.steps(60, 0, "on his ground, 50 ticks after the day came again");
+        his.steps(10, 1, "60 ticks after it");
+        his.steps(20, 2, "20 ticks after his first try");
+        roof(helper, 8, 4, sky, Blocks.AIR);
+        his.steps(40, 2, "with the day on his post too");
+        his.shows(Blocks.STONE, 49, Aaroniero.CAPSULE, "39 ticks after the day broke the dark");
+        his.shows(Blocks.STONE, 1, Aaroniero.FACE, "40 ticks into the dark again");
+        his.setTarget(null);
+        his.shows(Blocks.STONE, 50, Aaroniero.FACE, "hurt, with no foe");
+        his.setHealth(his.getMaxHealth());
+        his.setTarget(foe);
+        his.shows(Blocks.STONE, 50, Aaroniero.FACE, "whole, with a foe");
+        for (String line : List.of("unmask", "bared")) {
+            helper.assertTrue(his.told(striker, line) == 1 && his.told(foe, line) == 1 && his.told(third, line) == 0,
+                    "his line " + line + " was not heard once by the soul that struck him and the one he challenged alone");
+        }
+        costs(helper, his, striker);
+        his.setTarget(null);
+        his.shows(Blocks.STONE, 10, Aaroniero.MASK, "whole, with no foe");
+        his.setTarget(foe);
+        his.shows(sky, 100, Aaroniero.MASK, "masked in the day");
+        his.release(0);
+        his.shows(sky, 10, Aaroniero.CAPSULE, "released with the mask on in the day");
+        helper.assertTrue(his.told(foe, "bared") == 2, "the day of his next fight was not told");
+        costs(helper, his, striker);
+        Stepped masked = new Stepped(helper);
+        masked.release(0);
+        masked.shows(Blocks.STONE, 10, Aaroniero.FACE, "released with the mask on in the dark");
+        masked.shows(Blocks.STONE, 50, Aaroniero.FACE, "released and whole, with no foe");
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(still.head() == Aaroniero.FACE, "with no AI his head turned to " + still.head());
+            helper.succeed();
+        });
+    }
+
+    /** What the capsule adds to this soul's blow on him, in his form now, and not to a command's. It leaves him whole. */
+    private static void costs(GameTestHelper helper, Aaroniero his, ServerPlayer striker) {
+        DamageSource blow = striker.damageSources().playerAttack(striker), kill = striker.damageSources().genericKill();
+        float bare = taken(his, Aaroniero.CAPSULE, blow, 40.0F);
+        helper.assertTrue(bare > taken(his, Aaroniero.FACE, blow, 40.0F) && bare == taken(his, Aaroniero.FACE, blow, 60.0F)
+                        && taken(his, Aaroniero.CAPSULE, kill, 40.0F) == taken(his, Aaroniero.FACE, kill, 40.0F),
+                "in form " + his.form() + " a blow of 40 takes " + bare + " of the capsule, not what 60 takes of the face, or"
+                        + " a command's takes more");
+        KidoTests.withConfig(BleachConfig.AARONIERO_BARE_MULTIPLIER, 2.0, () -> helper.assertTrue(
+                taken(his, Aaroniero.CAPSULE, blow, 40.0F) == taken(his, Aaroniero.FACE, blow, 80.0F),
+                "with aaroniero_bare_multiplier at 2, a blow of 40 takes of the capsule not what 80 takes of the face"));
+        his.setHealth(his.getMaxHealth());
+    }
+
+    /** The health a blow of this much takes from him, whole and showing this head. */
+    private static float taken(Aaroniero his, byte head, DamageSource source, float amount) {
+        his.setHead(head);
+        his.setHealth(his.getMaxHealth());
+        strike(his, source, amount);
+        return his.getMaxHealth() - his.getHealth();
+    }
+
+    /**
+     * Him, never added, in the column at 4, 4, his post at 8, 4, on his ground when told, with one release at a half in his
+     * row. His Sonído is only counted, as 1 the whole way to his post and as 100 any other.
+     */
+    private static final class Stepped extends Aaroniero {
+        private final GameTestHelper helper;
+        private int steps;
+        private boolean home;
+
+        Stepped(GameTestHelper helper) {
+            super(ModEntities.AARONIERO.get(), helper.getLevel());
+            this.helper = helper;
+            setPos(helper.absoluteVec(new Vec3(4.5, 2.0, 4.5)));
+            setUp(ArrancarRank.NONE, helper.getLevel().getRandom(), ArrancarNpc.NEVER);
+        }
+
+        @Override
+        protected Row row() {
+            // Built on each call: his constructor reads it before any field of this body is set.
+            EspadaGround ground = helper == null ? ROW.ground() : new EspadaGround(ROW.ground().palace(),
+                    helper.absoluteVec(new Vec3(8.5, 2.0, 4.5)), ROW.ground().yaw());
+            return new Row(ROW.seat(), ROW.origin(), ROW.maxReiryoku(), ROW.health(), ROW.colour(), ROW.releasedColour(),
+                    ground, ROW.look(), List.of(0.5F), 1.0F, ROW.numbers(), false);
+        }
+
+        @Override
+        public boolean sonido(Vec3 direction, double distance, double minDistance) {
+            Vec3 way = row().ground().post().subtract(position());
+            steps += direction.equals(way) && distance == way.horizontalDistance() ? 1 : 100;
+            return false;
+        }
+
+        @Override
+        protected boolean standsOnGround(LivingEntity creature) {
+            return home && creature == this;
+        }
+
+        /** Asserts the capsule and how many steps he has tried this many ticks after the sky is over him. */
+        void steps(int ticks, int tried, String when) {
+            shows(ModBlocks.LAS_NOCHES_SKY.get(), ticks, CAPSULE, when);
+            helper.assertTrue(steps == tried, when + " he has tried " + steps + " steps, not " + tried);
+        }
+
+        /** Asserts the head he shows this many ticks after this roof is laid over him. */
+        void shows(Block roof, int ticks, byte head, String when) {
+            roof(helper, 4, 4, roof, Blocks.AIR);
+            for (int n = 0; n < ticks; n++) {
+                tickCount++;
+                customServerAiStep();
+            }
+            helper.assertTrue(head() == head, when + " he shows head " + head() + ", not " + head);
+        }
+
+        /** How many times this soul has heard this line of his. */
+        long told(ServerPlayer soul, String line) {
+            return said(TestPlayers.chat(soul), line(line));
+        }
     }
 }

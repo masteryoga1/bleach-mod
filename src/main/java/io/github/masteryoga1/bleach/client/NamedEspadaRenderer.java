@@ -42,11 +42,13 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     private static final float RAISED = -2.5F;
 
     private final ResourceLocation skin;
+    private final LookModel look;
 
     public NamedEspadaRenderer(EntityRendererProvider.Context context, EntityType<? extends NamedEspada> type,
                                LookModel look) {
         super(context);
         skin = BleachMod.id("textures/entity/" + EntityType.getKey(type).getPath() + ".png");
+        this.look = look;
         layers.replaceAll(layer -> layer instanceof ItemInHandLayer<?, ?> ? new HeldLayer(this, layer) : layer);
         addLayer(new LookLayer(this, look));
     }
@@ -54,6 +56,16 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     @Override
     public ResourceLocation getTextureLocation(ArrancarNpc npc) {
         return skin;
+    }
+
+    /** His look says first which parts of his body show, as his body is drawn before the look is. */
+    @Override
+    public void render(ArrancarNpc npc, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
+                       int packedLight) {
+        if (npc instanceof NamedEspada espada) {
+            look.dress(espada, model);
+        }
+        super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     /**
@@ -122,6 +134,10 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
         /** Shows the parts this body wears in his form now, once the model is posed as his own is this frame. */
         protected abstract void wear(NamedEspada npc, float ageInTicks);
+
+        /** Shows or hides parts of his own body, whose model every body of his type shares, before each is drawn. */
+        protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        }
 
         /** How many of the parts of his release the last {@link #wear} showed, for the smoke test to read. */
         protected abstract int shown();
