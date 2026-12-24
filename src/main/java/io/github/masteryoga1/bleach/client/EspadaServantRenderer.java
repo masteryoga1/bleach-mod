@@ -1,8 +1,11 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
+import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -10,13 +13,17 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Szayelaporro's two servants, each in a skin of its own: the player's shape in a child's proportions with a round body, and
- * Lumina's hair in a tail each side of the head or Verona's in one short one behind it.
+ * Lumina's hair in a tail each side of the head or Verona's in one short one behind it. One he draws in is no body but a
+ * small beating light, white-hot in a halo of his pink.
  */
 public final class EspadaServantRenderer extends MobRenderer<EspadaServant, HumanoidModel<EspadaServant>> {
     private static final int[] LAST_DRAWN = {-1, -1};
@@ -36,6 +43,21 @@ public final class EspadaServantRenderer extends MobRenderer<EspadaServant, Huma
         head.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(44, 0)
                 .addBox(-1.0F, -7.0F, 4.0F, 2.0F, 3.0F, 2.0F), PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    @Override
+    public void render(EspadaServant servant, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
+                       int packedLight) {
+        if (!servant.isLight()) {
+            super.render(servant, yaw, partialTick, poseStack, buffer, packedLight);
+            return;
+        }
+        float time = servant.tickCount + partialTick, half = 0.12F + 0.02F * Mth.sin(time * 0.6F);
+        Vec3 middle = new Vec3(0.0, servant.getBbHeight() * 0.5, 0.0);
+        VertexConsumer consumer = buffer.getBuffer(CeroBeamRenderer.TYPE);
+        CeroBeamRenderer.cube(consumer, poseStack.last(), middle, half, -time * 0.05F, CeroBeam.HOT_CORE, 0.9F);
+        CeroBeamRenderer.cube(consumer, poseStack.last(), middle, half * 1.8F, -time * 0.05F,
+                Szayelaporro.ROW.look().bladeColour(), 0.45F);
     }
 
     /** Each drawing asks this once it has told the model the entity's age, which is no child's, and before it poses it. */

@@ -617,6 +617,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue SZAYELAPORRO_SEAL;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_ENGINE_HEALTH;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_SERVANT_HEALTH;
+    public static final ModConfigSpec.DoubleValue SZAYELAPORRO_MEND_HEALTH;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_MEND_SECONDS;
+    public static final ModConfigSpec.IntValue SZAYELAPORRO_MEND_TICKS;
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -2878,7 +2881,7 @@ public final class BleachConfig {
                 .defineInRange("szayelaporro_return_days", 3, 0, 365);
         SZAYELAPORRO_SEAL = builder
                 .comment("Whether a Sealing Engine is set behind Szayelaporro at his post. While one stands whole, no soul in"
-                        + " his laboratory can begin a Bankai, a Resurrección or a Hollow mask.")
+                        + " his laboratory can begin a Bankai, a Resurrección, a Hollow mask, Letzt Stil or Vollständig.")
                 .define("szayelaporro_seal", true);
         SZAYELAPORRO_ENGINE_HEALTH = builder
                 .comment("The Sealing Engine's health (2 is a heart). Nothing mends it; one broken stays so for that fight.")
@@ -2886,6 +2889,18 @@ public final class BleachConfig {
         SZAYELAPORRO_SERVANT_HEALTH = builder
                 .comment("Lumina's health, and Verona's (2 is a heart). One cut down does not come back for that fight.")
                 .defineInRange("szayelaporro_servant_health", 30.0, 1.0, 1024.0);
+        SZAYELAPORRO_MEND_HEALTH = builder
+                .comment("Health Szayelaporro gains (2 is a heart) as a servant he has made a light reaches his hand: each of"
+                        + " the two once, only while he is sealed, at 7 tenths of his health or under and with a foe. It"
+                        + " never makes him whole, whatever this says. 0 turns it off.")
+                .defineInRange("szayelaporro_mend_health", 40.0, 0.0, 1024.0);
+        SZAYELAPORRO_MEND_SECONDS = builder
+                .comment("Seconds from Szayelaporro's calling one servant to mend him to the soonest he may call the other.")
+                .defineInRange("szayelaporro_mend_seconds", 15, 1, 600);
+        SZAYELAPORRO_MEND_TICKS = builder
+                .comment("Ticks a servant drawn in takes to reach Szayelaporro's hand, in which any soul's blow on the light"
+                        + " frees it and nothing mends him; 40 is 2 seconds.")
+                .defineInRange("szayelaporro_mend_ticks", 40, 1, 200);
         ZOMMARI_HEALTH = builder
                 .comment("Zommari's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
                         + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"
