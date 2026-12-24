@@ -202,6 +202,8 @@ TESLA_HAIR, TESLA_HAIR_SHADE = rgb(158, 126, 70), rgb(124, 96, 52)
 # Ulquiorra: his skin, paler than any other's, and the green of his eyes and of the line down from each.
 ULQUIORRA_SKIN = rgb(226, 231, 227)
 ULQUIORRA_GREEN = rgb(30, 142, 86)
+# Released: the bone along his wings, paler than their black so that it reads by night, and his lance of light.
+BAT_BONE, LANCE_LIGHT = rgb(74, 70, 86), (150, 255, 196, 200)
 # Murciélago's dark green wrap and bronze guard.
 MURCIELAGO_WRAP, MURCIELAGO_GUARD = rgb(42, 104, 74), rgb(132, 108, 60)
 # Yammy's tan skin, its shade on his skull's ridges, his orange brows, and the red mark under each of his brown eyes.
@@ -2180,18 +2182,57 @@ def ulquiorra_uniform_layer_1():
     return c
 
 
+def ulquiorra_robe():
+    """Ulquiorra's coat once released: the uniform's jacket shut close to his waist, with no sash, its neck open as before."""
+    c = ulquiorra_uniform_layer_1()
+    c.rect(16, 28, 40, 30, ARRANCAR_WHITE)
+    c.rect(23, 25, 24, 32, ARRANCAR_FOLD)
+    return c
+
+
+def bat_wing(c, u, v, w, top, ribs):
+    """A piece of a bat's wing, w wide: black, its bone along the top, ribs from (x, y) to (x, y), and between the feet of
+    each two its lower edge cut up in a curve. top(x) is the bone's height."""
+    feet = sorted(rib[2:] for rib in ribs)
+    for x in range(w):
+        low = next(y0 + (y1 - y0) * (x - x0) / (x1 - x0) - 3.4 * math.sin(math.pi * (x - x0) / (x1 - x0))
+                   for (x0, y0), (x1, y1) in zip(feet, feet[1:]) if x0 <= x <= x1)
+        c.rect(u + x, v + top(x), u + x + 1, v + round(low) + 1, HOLLOW_BLACK)
+    for x0, y0, x1, y1 in ribs:
+        line(c, u + x0, v + y0, u + x1, v + y1, HOLLOW_SHADE)
+    for x in range(w):
+        c.rect(u + x, v + top(x), u + x + 1, v + top(x) + 2, BAT_BONE)
+
+
 def ulquiorra_look():
     """The parts of Ulquiorra's look no NPC shares, on UlquiorraModel's boxes: his face at twice the skin's fineness, with a
     green line down from each eye; his hair, streaked, ragged at its edge; the helmet and the horn, of bone; the collar, clear
-    before his mouth between black edges; and a leg of his hakama, a tail of his coat and an end of his sash."""
-    c = Canvas(64, 64)
-    for eye, tear in ((2, 3), (10, 12)):
-        c.rect(eye, 7, eye + 4, 8, HOLLOW_BLACK)
-        c.rect(eye, 8, eye + 4, 10, WHITE)
-        c.rect(eye + 1, 8, eye + 3, 10, ULQUIORRA_GREEN)
-        c.rect(tear, 10, tear + 1, 16, ULQUIORRA_GREEN)
-    c.rect(6, 13, 10, 14, ARRANCAR_FOLD)
+    before his mouth between black edges; and a leg of his hakama, a tail of his coat and an end of his sash. Released: the
+    face again, its lines black and broad; the helmet's ridge; a lock of long hair; a wing's two pieces; a half of his robe,
+    black at its edges, torn at its hem; and the lance, seen through."""
+    c = Canvas(128, 64)
+    for u, colour in ((0, ULQUIORRA_GREEN), (64, HOLLOW_BLACK)):
+        for eye, tear in ((u + 2, u + 3), (u + 10, u + 12)):
+            c.rect(eye, 7, eye + 4, 8, HOLLOW_BLACK)
+            c.rect(eye, 8, eye + 4, 10, WHITE)
+            c.rect(eye + 1, 8, eye + 3, 10, ULQUIORRA_GREEN)
+            c.rect(tear, 10, tear + 1, 16, colour)
+            if u:
+                c.rect(tear + (1 if tear < 72 else -1), 10, tear + (2 if tear < 72 else 0), 13, colour)
+        c.rect(u + 6, 13, u + 10, 14, ARRANCAR_FOLD)
     c.rect(7, 6, 8, 9, HOLLOW_BLACK)
+    box(c, 80, 0, 1, 5, 9, BONE)
+    box(c, 100, 0, 3, 14, 1, HOLLOW_BLACK)
+    paint_where(c, faces(100, 0, 3, 14, 1)[2:], HOLLOW_SHADE, lambda x, y: x % 3 == 0)
+    paint_where(c, faces(100, 0, 3, 14, 1)[2:], CLEAR, lambda x, y: y > 13 - x % 2 * 2)
+    bat_wing(c, 64, 16, 16, lambda x: x * 9 // 15, ((0, 0, 0, 23), (0, 0, 8, 21), (15, 9, 15, 17)))
+    bat_wing(c, 80, 16, 20, lambda x: (19 - x) * 13 // 19, ((19, 0, 0, 13), (19, 0, 6, 20), (19, 0, 13, 23), (19, 0, 19, 23)))
+    box(c, 64, 40, 7, 12, 7, ARRANCAR_WHITE)
+    paint_where(c, faces(64, 40, 7, 12, 7)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 0 and y > 50)
+    paint_where(c, faces(64, 40, 7, 12, 7)[2:], CLEAR, lambda x, y: y > 58 - x * 5 % 4)
+    c.rect(77, 47, 78, 57, ARRANCAR_BLACK)
+    box(c, 108, 0, 1, 20, 1, LANCE_LIGHT)
+    box(c, 112, 0, 2, 10, 2, LANCE_LIGHT)
     for u, v, w, h, d in ((16, 0, 9, 3, 9), (16, 12, 9, 4, 4), (52, 0, 2, 3, 1)):
         box(c, u, v, w, h, d, HOLLOW_BLACK)
         paint_where(c, faces(u, v, w, h, d), HOLLOW_SHADE, lambda x, y: x % 4 == 1)
@@ -3481,6 +3522,9 @@ TEXTURES = {
     "models/armor/nnoitra_uniform_layer_2_released.png": arrancar_uniform_layer_2,
     "models/armor/ulquiorra_uniform_layer_1.png": ulquiorra_uniform_layer_1,
     "models/armor/ulquiorra_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/ulquiorra_uniform_layer_1_released.png": ulquiorra_robe,
+    "models/armor/ulquiorra_uniform_layer_2_released.png": recoloured(arrancar_uniform_layer_2,
+                                                                     {ARRANCAR_BLACK: ARRANCAR_WHITE}, "ulquiorra_robe_2"),
     "models/armor/yammy_uniform_layer_1.png": yammy_uniform_layer_1,
     "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,

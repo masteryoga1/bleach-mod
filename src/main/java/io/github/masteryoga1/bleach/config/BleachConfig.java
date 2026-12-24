@@ -663,6 +663,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ULQUIORRA_HAND_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HAND_SHARE;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_DRAW_SHARE;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -3076,8 +3077,9 @@ public final class BleachConfig {
                 .comment("Seconds from one time Tesla steps between a foe and Nnoitra to the soonest next. 0: he never does.")
                 .defineInRange("nnoitra_guard_seconds", 20, 0, 600);
         ULQUIORRA_HEALTH = builder
-                .comment("Ulquiorra's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
-                        + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .comment("Ulquiorra's health sealed (2 is a heart), whatever the difficulty; no blow takes him below 0.6 of"
+                        + " it, where he releases Murciélago, nor below a tenth of what he has released, where he falls. The"
+                        + " rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
                 .defineInRange("ulquiorra_health", 480.0, 1.0, 1024.0);
         ULQUIORRA_RETURN_DAYS = builder
                 .comment("Game days before Ulquiorra is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
@@ -3092,6 +3094,9 @@ public final class BleachConfig {
                 .comment("The share of his health at or under which Ulquiorra draws his sword, and has his whole blow, his"
                         + " pace and his Sonído. 1 is drawn from the start.")
                 .defineInRange("ulquiorra_draw_share", 0.85, 0.0, 1.0);
+        ULQUIORRA_RELEASED_HEALTH_SHARE = builder
+                .comment("Ulquiorra's whole health released, as a share of his health sealed: his release heals him to it.")
+                .defineInRange("ulquiorra_released_health_share", 0.6, 0.05, 1.0);
         YAMMY_HEALTH = builder
                 .comment("Yammy's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
