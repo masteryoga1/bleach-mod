@@ -701,6 +701,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BARAGGAN_AXE_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue BARAGGAN_AXE_DAMAGE;
     public static final ModConfigSpec.IntValue BARAGGAN_SONIDO_SECONDS;
+    public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
+    public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3251,6 +3253,13 @@ public final class BleachConfig {
         BARAGGAN_SONIDO_SECONDS = builder
                 .comment("Seconds with no foe within 4 before one Sonído takes Baraggan to his foe if in reach; 0 is never.")
                 .defineInRange("baraggan_sonido_seconds", 8, 0, 600);
+        STARRK_HEALTH = builder
+                .comment("Starrk's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
+                        + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("starrk_health", 660.0, 1.0, 1024.0);
+        STARRK_RETURN_DAYS = builder
+                .comment("Game days before Starrk is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("starrk_return_days", 3, 0, 365);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
@@ -3516,14 +3525,11 @@ public final class BleachConfig {
 
         builder.push("ranks");
         ESPADA_MIN_MAX_REIRYOKU = builder
-                .comment("Maximum reiryoku an Arrancar needs to hold a seat among the Espada. The strongest at or above it"
-                        + " hold the seats, the strongest the first, all but those the named Espada of Las Noches hold (the"
-                        + " Segunda's is Baraggan's, the Tercera's is Harribel's, the Cuarta's is Ulquiorra's, the"
-                        + " Quinto's is Nnoitra's, the"
-                        + " Sexta's is Grimmjow's, the Séptima's Zommari's, the Octava's Szayelaporro's, the Noveno's"
-                        + " Aaroniero's, the Diez's Yammy's); the rest are Números, numbered in the order they were born."
-                        + " (This was"
-                        + " [arrancar.gran_rey_cero] min_max_reiryoku.)")
+                .comment("Maximum reiryoku an Arrancar needs to win a seat among the Espada, what the fall adds counted. No"
+                        + " strength gives a seat by itself: a named Espada of Las Noches holds each of the ten, and the"
+                        + " Arrancar that did one the most harm by its fall holds its seat until it may come again. A Caja"
+                        + " Negación (arrancar.caja) also measures a soul against this, and no Arrancar that comes through"
+                        + " a Garganta reaches it. (This was [arrancar.gran_rey_cero] min_max_reiryoku.)")
                 .defineInRange("espada_min_max_reiryoku", 1500.0, 0.0, 10_000.0);
         RANK_ABSENT_HOURS = builder
                 .comment("Hours of the server running an Arrancar may stay away before it gives up its seat, and its"

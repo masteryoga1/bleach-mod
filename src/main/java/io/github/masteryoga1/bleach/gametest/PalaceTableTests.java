@@ -67,7 +67,7 @@ public final class PalaceTableTests {
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
      * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, Baraggan's hall and Starrk's ground, laid.
      * The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda
-     * Etapa 1.8, Ira 10, Tiburón 1.8 and Arrogante 1.8; 2 is left for the one not yet drawn.
+     * Etapa 1.8, Ira 10, Tiburón 1.8 and Arrogante 1.8, and Starrk's own 1.8.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -90,7 +90,7 @@ public final class PalaceTableTests {
             new Ground("baraggan_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.BARAGGAN_HALL,
                     HuecoMundoPlan.BARAGGAN_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.STARRK_GROUND,
-                    HuecoMundoPlan.STARRK_POST, 20, 0, 2.0, HuecoMundoPlan.HEIGHT));
+                    HuecoMundoPlan.STARRK_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
     /** Starrk's ground from above, its northern half: the rows from z -91 down to -81, each from x -61 to -40. */
     private static final List<String> RIBS = List.of(
             ".........BBBB.........",
@@ -381,6 +381,9 @@ public final class PalaceTableTests {
         Ground segunda = line(HuecoMundoPlan.Palace.BARAGGAN.id());
         helper.assertTrue(segunda != null && ModEntities.BARAGGAN.get().getHeight() == grimmjow
                 && segunda.tallest() >= grimmjow, "Baraggan is not as tall as Grimmjow, or his line gives less");
+        Ground primera = line(HuecoMundoPlan.Palace.STARRK.id());
+        helper.assertTrue(primera != null && ModEntities.STARRK.get().getHeight() == grimmjow
+                && primera.tallest() >= grimmjow, "Starrk is not as tall as Grimmjow, or his line gives less");
         for (Ground line : LINES) {
             BoundingBox box = line.box();
             int out = line.from() + line.across();

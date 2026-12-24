@@ -50,6 +50,7 @@ import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
@@ -491,6 +492,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("baraggan").toString()));
 
+    /** Coyote Starrk, the Primera Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Starrk>> STARRK =
+            ENTITY_TYPES.register("starrk", () -> EntityType.Builder
+                    .<Starrk>of(Starrk::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("starrk").toString()));
+
     /** An image he leaves where he stood, a man's size as he is. A command can make none, as with the engine. */
     public static final DeferredHolder<EntityType<?>, EntityType<SonidoImage>> SONIDO_IMAGE =
             ENTITY_TYPES.register("sonido_image", () -> EntityType.Builder
@@ -873,6 +885,7 @@ public final class ModEntities {
         event.put(YAMMY.get(), Yammy.createAttributes().build());
         event.put(HARRIBEL.get(), ArrancarNpc.createAttributes().build());
         event.put(BARAGGAN.get(), ArrancarNpc.createAttributes().build());
+        event.put(STARRK.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());

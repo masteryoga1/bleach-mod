@@ -43,6 +43,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Baraggan's: his open hall by the great tower, outside the dome, his post before his throne, facing west. */
     public static final EspadaGround BARAGGAN = new EspadaGround(HuecoMundoPlan.Palace.BARAGGAN,
             HuecoMundoPlan.BARAGGAN_POST, HuecoMundoPlan.BARAGGAN_YAW);
+    /** Starrk's: the mound and its ribs by the great tower, outside the dome, his post on the bed, facing east. */
+    public static final EspadaGround STARRK = new EspadaGround(HuecoMundoPlan.Palace.STARRK,
+            HuecoMundoPlan.STARRK_POST, HuecoMundoPlan.STARRK_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

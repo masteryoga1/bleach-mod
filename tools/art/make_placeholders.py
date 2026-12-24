@@ -226,6 +226,10 @@ BARAGGAN_HAIR, BARAGGAN_HAIR_SHADE = rgb(238, 236, 230), rgb(204, 202, 198)
 BARAGGAN_FUR, BARAGGAN_FUR_TIP = rgb(44, 38, 44), rgb(78, 68, 76)
 BARAGGAN_GOLD, BARAGGAN_GOLD_SHADE = rgb(226, 188, 88), rgb(166, 126, 50)
 ARROGANTE_HAFT, ARROGANTE_IRON = rgb(75, 59, 99), rgb(92, 90, 106)
+# Starrk: his skin, his lids and his faint beard; his grey-blue eyes, his hair and its strands; his blade's wrap and guard.
+STARRK_SKIN, STARRK_SHADE, STARRK_BEARD = rgb(222, 190, 162), rgb(198, 164, 138), rgb(174, 142, 118)
+STARRK_EYE, STARRK_HAIR, STARRK_HAIR_SHADE = rgb(84, 106, 128), rgb(58, 42, 36), rgb(82, 62, 52)
+LOS_LOBOS_WRAP, LOS_LOBOS_GUARD = rgb(40, 58, 88), rgb(62, 64, 72)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2562,6 +2566,54 @@ def arrogante():
     return c
 
 
+def starrk():
+    """Starrk's skin, an Arrancar NPC's in dark hair parted over his brow, with tired eyes, a faint beard and white gloves."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: STARRK_SKIN, HOLLOW_BLACK: STARRK_HAIR, VOID: STARRK_EYE})()
+    c.rect(11, 10, 14, 11, STARRK_SKIN)
+    for x in (9, 13):
+        c.rect(x, 11, x + 2, 12, STARRK_SHADE)
+        c.put(x if x < 12 else x + 1, 12, WHITE)
+    c.rect(11, 14, 13, 15, STARRK_SHADE)
+    paint_where(c, [(10, 14, 14, 16)], STARRK_BEARD, lambda x, y: y == 15 or x in (10, 13))
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u + 8, v, u + 12, v + 4, ARRANCAR_WHITE)
+        c.rect(u, v + 12, u + 16, v + 16, ARRANCAR_WHITE)
+        c.rect(u, v + 13, u + 16, v + 14, ARRANCAR_FOLD)
+    return c
+
+
+def starrk_uniform_layer_1():
+    """Starrk's jacket: black at the throat behind the bone, shut down a broad black edge, its sleeves short of his gloves."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(20, 20, 28, 22, ARRANCAR_BLACK)
+    c.rect(47, 20, 48, 22, ARRANCAR_BLACK)  # the sleeves' own strip in the throat's plane, so none flickers
+    c.rect(23, 22, 25, 28, ARRANCAR_BLACK)
+    c.rect(48, 16, 52, 20, CLEAR)
+    c.rect(40, 29, 56, 32, CLEAR)
+    c.rect(40, 28, 56, 29, ARRANCAR_BLACK)
+    return c
+
+
+def starrk_look():
+    """Starrk's own parts, on StarrkModel's boxes: his hair and a lock of it; the jaw, toothed; the collar, clear in front."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 4), (36, 0, 3, 6, 1)):
+        box(c, u, v, w, h, d, STARRK_HAIR)
+        paint_where(c, faces(u, v, w, h, d), STARRK_HAIR_SHADE, lambda x, y: x % 4 == 1)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == v + d + h - 1 and x % 3 == 0 and x < 36)
+    box(c, 0, 21, 19, 6, 9, BONE)
+    c.rect(9, 21, 28, 30, CLEAR)
+    c.rect(0, 35, 56, 36, BONE_SHADE)
+    paint_where(c, [(0, 30, 37, 32)], CLEAR, lambda x, y: x % 3 == 0 or y == 30 and x not in (10, 11, 25, 26))
+    paint_where(c, [(8, 35, 29, 36)], CLEAR, lambda x, y: x < 10 or x > 26)
+    box(c, 0, 36, 12, 4, 11, ARRANCAR_WHITE)
+    c.rect(0, 47, 46, 48, ARRANCAR_BLACK)
+    c.rect(12, 47, 22, 51, ARRANCAR_BLACK)
+    c.rect(13, 47, 21, 51, CLEAR)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -3681,6 +3733,7 @@ TEXTURES = {
     "item/tiburon.png": tiburon,
     "item/tiburon_lit.png": lambda: tiburon(OLA_LIGHT),
     "item/arrogante.png": arrogante,
+    "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -3807,6 +3860,8 @@ TEXTURES = {
                                    ARRANCAR_BLACK: BONE}, "harribel_suit"),
     "models/armor/baraggan_uniform_layer_1.png": baraggan_uniform_layer_1,
     "models/armor/baraggan_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
+    "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3863,6 +3918,8 @@ TEXTURES = {
     "entity/harribel_look.png": harribel_look,
     "entity/baraggan.png": baraggan,
     "entity/baraggan_look.png": baraggan_look,
+    "entity/starrk.png": starrk,
+    "entity/starrk_look.png": starrk_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

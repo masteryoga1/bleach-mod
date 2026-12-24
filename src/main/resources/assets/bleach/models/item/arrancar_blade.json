@@ -13,6 +13,7 @@
     {"predicate": {"custom_model_data": 7}, "model": "bleach:item/murcielago"},
     {"predicate": {"custom_model_data": 8}, "model": "bleach:item/tiburon"},
     {"predicate": {"custom_model_data": 9}, "model": "bleach:item/tiburon_lit"},
-    {"predicate": {"custom_model_data": 10}, "model": "bleach:item/arrogante"}
+    {"predicate": {"custom_model_data": 10}, "model": "bleach:item/arrogante"},
+    {"predicate": {"custom_model_data": 11}, "model": "bleach:item/los_lobos"}
   ]
 }
