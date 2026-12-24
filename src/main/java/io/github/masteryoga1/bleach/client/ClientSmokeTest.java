@@ -587,15 +587,15 @@ public final class ClientSmokeTest {
      * Ulquiorra's row, where Nnoitra's stood: him sealed and unhurt, so that no blade is drawn in his hand first or last,
      * his free hand up; and him released, past his release's push, his face's black lines, the helmet's other half, his
      * hair's fall, his robe's halves, his wings and his lance shown; and across from that one him released twice, those
-     * lines, that fall and his wings kept and his two horns, his collar of fur and his four limbs' shown. Its air is as wide
-     * as the line-up's: open, wings of 2.2 to a side have their tips 44 degrees off the middle of a view of 51.
+     * lines, that fall and his wings kept and his two horns, his collar of fur, his four limbs' and his tail shown. Its air
+     * is as wide as the line-up's: open, wings of 2.2 to a side have their tips 44 degrees off the middle of a view of 51.
      */
     private static final Window ULQUIORRA = new Window("ulquiorra", ULQUIORRA_AT, new BoundingBox(-7, 0, -9, 7, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ULQUIORRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN, body -> ((Ulquiorra) body).setWinds(Ulquiorra.HAND), 0, (byte) -1, ULQUIORRA_SEALED,
             (byte) -1), new Sitter(ModEntities.ULQUIORRA, 4.0, -6.5, 0.0F, NamedEspada.RELEASED, MAN,
             body -> ((Ulquiorra) body).setWinds(Ulquiorra.HANG), 8, (byte) -1, ULQUIORRA_SEALED, (byte) -1),
-            new Sitter(ModEntities.ULQUIORRA, -4.0, -6.5, 0.0F, NamedEspada.SECOND, MAN, body -> { }, 10, (byte) -1,
+            new Sitter(ModEntities.ULQUIORRA, -4.0, -6.5, 0.0F, NamedEspada.SECOND, MAN, body -> { }, 11, (byte) -1,
             ULQUIORRA_SEALED, (byte) -1)));
     /** Yammy's look sealed, as theirs: his hole in his chest, his 10 on his shoulder, and Ira his blade, never seen held. */
     private static final Predicate<NamedEspada> YAMMY_SEALED = body -> body.tattooNumber() == 10 && body.holePlace() == 1

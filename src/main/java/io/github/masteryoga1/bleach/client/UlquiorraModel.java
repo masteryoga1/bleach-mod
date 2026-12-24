@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.TailGoal;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import java.util.EnumSet;
 import java.util.List;
@@ -35,12 +36,12 @@ import net.minecraft.world.entity.EquipmentSlot;
  * his right hand. The wings stir by his age, and open wide with each blow. In his Segunda Etapa helmet, robe and lance are
  * gone and two long black horns stand up from his brow; the black lines and the long hair stay, and the wings, edged in
  * green. A second skin and look sheet bare his chest, with a larger hole, and turn his eyes yellow, and black fur is on
- * his shoulders, his forearms and his legs.
+ * his shoulders, his forearms and his legs. A long black tail hangs from low on his back.
  */
 final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", HELMET = "helmet", HORN = "horn", COLLAR = "collar", LEG = "leg",
             TUFT = "tuft", BLACK_FACE = "black_face", HALF = "half", FALL = "fall", ROBE = "robe", WING = "wing",
-            JOINT = "joint", LANCE = "lance", HORNED = "horned", RUFF = "ruff", FUR = "fur";
+            JOINT = "joint", LANCE = "lance", HORNED = "horned", RUFF = "ruff", FUR = "fur", TAIL = "tail";
     /** His skin and his look's sheet in his Segunda Etapa, laid out as his others are. */
     private static final ResourceLocation SEGUNDA_SKIN = BleachMod.id("textures/entity/ulquiorra_segunda.png"),
             SEGUNDA_LOOK = BleachMod.id("textures/entity/ulquiorra_segunda_look.png");
@@ -66,8 +67,19 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     private static final float ROOT = 2.9F, BARE_ROOT = 2.3F;
     /** How fast they beat as he rises; how far each leg turns as he kneels, one before him; and how much lower he then is. */
     private static final float BEAT = 0.8F, KNEE = 1.0F, KNEEL = 0.32F;
+    /**
+     * His tail's five pieces from the root, each 10 long and thinner than the last: how far each bends up from the last, the
+     * first from hanging, as he stands, as it is drawn back and as it goes round; then how far to his left, in those two.
+     * Drawn back it lies over the floor to his left, under the wings and out past them, its end up. As it goes round it is
+     * straight, and longer by this share, to be drawn as far as it strikes; and on this tick its round is over.
+     */
+    private static final float[][] TRAIL = {{0.87F, 0.79F, 0.79F, 0.34F, 0.34F}, {0.36F, 0.03F, 0.19F, 0.71F, 0.81F},
+            {0.39F, -0.16F, 0.11F, 0.41F, -0.03F}, {0.3F, 0.05F, 0.1F, 0.05F, -0.04F}, {0.3F, 0.58F, 0.12F, 0.46F, -0.09F}};
+    private static final float TAPER = 0.88F, LONGER = 0.68F, ROUND_OVER = TailGoal.BACK_TICKS + TailGoal.ROUND_TICKS;
+    /** How far it sways, more towards its end, how far each piece comes behind the last, and how far a stride moves it. */
+    private static final float SWAY = 0.05F, LAG = 0.7F, STRIDE = 0.68F;
 
-    private final ModelPart lance;
+    private final ModelPart lance, tail;
     /** What he shows only sealed; and in Murciélago and in his Segunda Etapa, which share some. */
     private final List<ModelPart> sealed, released, segunda;
 
@@ -76,14 +88,15 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         ModelPart face = head.getChild(FACE), black = head.getChild(BLACK_FACE), collar = body.getChild(COLLAR);
         face.xScale = face.yScale = face.zScale = black.xScale = black.yScale = black.zScale = FINE_SCALE;
         lance = root.getChild(LANCE);
+        tail = body.getChild(TAIL);
         sealed = List.of(face, head.getChild(TUFT), collar, rightLeg.getChild(LEG), leftLeg.getChild(LEG));
         released = List.of(black, head.getChild(HALF), body.getChild(FALL), rightLeg.getChild(ROBE), leftLeg.getChild(ROBE),
                 body.getChild(WING + -1), body.getChild(WING + 1), lance);
         segunda = List.of(black, head.getChild(HORNED), body.getChild(FALL), body.getChild(WING + -1),
                 body.getChild(WING + 1), body.getChild(RUFF), rightArm.getChild(FUR), leftArm.getChild(FUR),
-                rightLeg.getChild(FUR), leftLeg.getChild(FUR));
-        // It hangs from his body, drawn thin: so much wider, it stands clear of his head.
-        collar.xScale = collar.zScale = 1.0F / THIN;
+                rightLeg.getChild(FUR), leftLeg.getChild(FUR), tail);
+        // They hang from his body, drawn thin: so much wider, his collar stands clear of his head, and his tail is whole.
+        collar.xScale = collar.zScale = tail.xScale = tail.zScale = 1.0F / THIN;
     }
 
     /**
@@ -97,7 +110,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
      *
      * <p>Of his second, his fur: a sleeve open at the elbow, ending in claws; two boxes a leg, the upper out past the lower,
      * their inner sides within the uniform's shell; and a piece over each shoulder, from beside his neck, clear of his hole.
-     * Each is 5 wide, that it stand clear of the skin once drawn thin.
+     * Each is 5 wide, that it stand clear of the skin once drawn thin. And his tail, a chain on a part that only undoes his
+     * body's thinness.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -145,6 +159,12 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
                     side * 3.9F, -1.8F, 0.0F, 0.0F, 0.0F, side * 0.2F));
             body.addOrReplaceChild(WING + side, wing(side, 64, 16.0F), PartPose.offset(side * 1.5F, 2.0F, ROOT))
                     .addOrReplaceChild(JOINT, wing(side, 80, 20.0F), PartPose.offset(side * 16.0F, 0.0F, 0.0F));
+        }
+        PartDefinition tail = body.addOrReplaceChild(TAIL, CubeListBuilder.create(), PartPose.ZERO);
+        for (float[] piece : TRAIL) {
+            tail = tail.addOrReplaceChild(TAIL, CubeListBuilder.create().texOffs(54, 4)
+                    .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 10.0F, 2.0F),
+                    piece == TRAIL[0] ? PartPose.offset(0.0F, 11.8F, 2.4F) : PartPose.offset(0.0F, 9.6F, 0.0F));
         }
         root.addOrReplaceChild(LANCE, CubeListBuilder.create(), PartPose.ZERO).addOrReplaceChild(LANCE,
                 CubeListBuilder.create().texOffs(108, 0).addBox(-0.5F, -14.0F, -0.5F, 1.0F, 20.0F, 1.0F)
@@ -220,6 +240,32 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         } else if (lift(npc) < 0.0F) {
             his.rightLeg.setRotation(-KNEE, 0.0F, 0.0F);
             his.leftLeg.setRotation(KNEE, 0.0F, 0.0F);
+        } else if (espada.winds() == Ulquiorra.TAIL) {
+            // His feet planted, though a blow would swing his legs: his tail lies close behind them.
+            float still = 1.0F - drawn(espada, age);
+            his.rightLeg.xRot *= still * still;
+            his.leftLeg.xRot *= still * still;
+        }
+    }
+
+    /** How far his tail is drawn back at this age of his: up over 5 ticks, and down over 2 once it has gone round. */
+    private static float drawn(Ulquiorra his, float age) {
+        float ticks = his.lashed(Mth.frac(age));
+        return Mth.clamp(Math.min(ticks / 5.0F, (ROUND_OVER + 2.0F - ticks) / 2.0F), 0.0F, 1.0F);
+    }
+
+    /** Bends his tail as he is now, his legs already set: it keeps to the side of the leg that is forward. */
+    private void trail(Ulquiorra his, float age) {
+        float ticks = his.lashed(Mth.frac(age)), drawn = drawn(his, age),
+                out = Mth.clamp(Math.min(ticks + 2.0F - TailGoal.BACK_TICKS, ROUND_OVER - ticks), 0.0F, 1.0F);
+        ModelPart piece = tail;
+        for (int i = 0; i < TRAIL.length; i++) {
+            piece = piece.getChild(TAIL);
+            float side = i == 0 ? Mth.sin(rightLeg.xRot * 1.4F) * STRIDE : Mth.sin(age * PACE - i * LAG) * SWAY * i;
+            piece.xRot = Mth.lerp(out, Mth.lerp(drawn * drawn, TRAIL[i][0], TRAIL[i][1]), TRAIL[i][2]);
+            piece.zRot = -Mth.lerp(out, Mth.lerp(drawn, side, TRAIL[i][3]), TRAIL[i][4]);
+            piece.xScale = piece.zScale = i == 0 ? 1.0F : TAPER;
+            piece.yScale = i == 1 ? 1.0F + LONGER * out : 1.0F;
         }
     }
 
@@ -249,6 +295,9 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
             wing.z = last ? BARE_ROOT : ROOT;
             wing.yRot = -side * (SWEEP * shut + stir);
             wing.getChild(JOINT).yRot = -side * (BEND * shut + stir);
+        }
+        if (last && npc instanceof Ulquiorra his) {
+            trail(his, ageInTicks);
         }
     }
 

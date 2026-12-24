@@ -130,7 +130,16 @@ public final class DiveGoal extends WindUpGoal {
         }
     }
 
-    /** On its first tick the place is locked, or with none he drops, spent. A fourth of the ring's 24 motes come on each. */
+    /** Low motes on this ring, 24 of them, a fourth on each tick. */
+    static void ring(ServerLevel server, Vec3 middle, double radius, int tick) {
+        for (float turn = tick % 4 * 15.0F; turn < 360.0F; turn += 60.0F) {
+            Vec3 at = middle.add(Vec3.directionFromRotation(0.0F, turn).scale(radius));
+            SpiritSenses.particles(server, ResurreccionEvents.dust(Ulquiorra.BLADE_GREEN), at.x, at.y + 0.1, at.z, 1,
+                    0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /** On its first tick the place is locked, or with none he drops, spent. The ring shows on each. */
     private void hangs(ServerLevel server, int hung) {
         if (hung == 0) {
             LivingEntity foe = his.getTarget();
@@ -141,12 +150,7 @@ public final class DiveGoal extends WindUpGoal {
             }
             relock(place.subtract(his.position()));
         }
-        for (float turn = hung % 4 * 15.0F; turn < 360.0F; turn += 60.0F) {
-            Vec3 at = place.add(Vec3.directionFromRotation(0.0F, turn)
-                    .scale(BleachConfig.get(BleachConfig.ULQUIORRA_DIVE_RADIUS)));
-            SpiritSenses.particles(server, ResurreccionEvents.dust(Ulquiorra.BLADE_GREEN), at.x, at.y + 0.1, at.z, 1,
-                    0.0, 0.0, 0.0, 0.0);
-        }
+        ring(server, place, BleachConfig.get(BleachConfig.ULQUIORRA_DIVE_RADIUS), hung);
         if (hung == HANG_TICKS - 1) {
             falls = Math.max(1, Mth.ceil(place.distanceTo(his.position()) / PACE));
             his.setWinds(Ulquiorra.SPENT);

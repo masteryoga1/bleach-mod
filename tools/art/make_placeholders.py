@@ -2289,7 +2289,8 @@ def ulquiorra_look():
     before his mouth between black edges; and a leg of his hakama, a tail of his coat and an end of his sash. Released: the
     face again, its lines black and broad; the helmet's ridge; a lock of long hair; a wing's two pieces; a half of his robe,
     black at its edges, torn at its hem; and the lance, seen through. Released again, all black: a long horn's three pieces;
-    and of his fur, streaked and ragged at its hem, a sleeve ending in claws, a leg's box and a shoulder's piece."""
+    of his fur, streaked and ragged at its hem, a sleeve ending in claws, a leg's box and a shoulder's piece; and a piece of
+    his tail, ringed."""
     c = Canvas(128, 64)
     for u, colour in ((0, ULQUIORRA_GREEN), (64, HOLLOW_BLACK)):
         for eye, tear in ((u + 2, u + 3), (u + 10, u + 12)):
@@ -2316,6 +2317,8 @@ def ulquiorra_look():
     for u, w in ((100, 3), (112, 2), (120, 1)):
         box(c, u, 24, w, 5, w, HOLLOW_BLACK)
         paint_where(c, faces(u, 24, w, 5, w)[2:], HOLLOW_SHADE, lambda x, y: x % 3 == 0)
+    box(c, 54, 4, 2, 10, 2, HOLLOW_BLACK)
+    paint_where(c, faces(54, 4, 2, 10, 2)[2:], HOLLOW_SHADE, lambda x, y: y % 3 == 0)
     for u, v, w, h, d in ((42, 47, 5, 8, 5), (92, 40, 5, 6, 5), (92, 52, 5, 4, 7)):
         box(c, u, v, w, h, d, HOLLOW_BLACK)
         paint_where(c, faces(u, v, w, h, d), HOLLOW_SHADE, lambda x, y: (x * 3 + y // 2) % 4 == 0)
