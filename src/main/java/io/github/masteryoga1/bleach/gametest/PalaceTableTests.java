@@ -65,10 +65,9 @@ public final class PalaceTableTests {
 
     /**
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
-     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court and Baraggan's hall, laid; then the place
-     * kept free for Starrk by the north-west great tower, which his part is to add to the table and may move. The tallest
-     * forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda Etapa 2.2,
-     * Ira 10, Tiburón 1.8 and Arrogante 1.8; 2 is left for the one not yet drawn.
+     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, Baraggan's hall and Starrk's ground, laid.
+     * The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda
+     * Etapa 2.2, Ira 10, Tiburón 1.8 and Arrogante 1.8; 2 is left for the one not yet drawn.
      */
     private static final List<Ground> LINES = List.of(
             new Ground("sexta_palace", HuecoMundoPlan.Region.UNDER_DOME, HuecoMundoPlan.SEXTA_GROUND,
@@ -90,8 +89,28 @@ public final class PalaceTableTests {
                     HuecoMundoPlan.HARRIBEL_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("baraggan_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.BARAGGAN_HALL,
                     HuecoMundoPlan.BARAGGAN_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
-            new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, new BoundingBox(-64, 96, -94, -37, 127, -67),
-                    new Vec3(-50.0, 96.0, -80.0), 20, 0, 2.0, HuecoMundoPlan.HEIGHT));
+            new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.STARRK_GROUND,
+                    HuecoMundoPlan.STARRK_POST, 20, 0, 2.0, HuecoMundoPlan.HEIGHT));
+    /** Starrk's ground from above, its northern half: the rows from z -91 down to -81, each from x -61 to -40. */
+    private static final List<String> RIBS = List.of(
+            ".........BBBB.........",
+            "........b....b........",
+            "...Bb............bB...",
+            "..BB..............BB..",
+            ".bB................Bb.",
+            ".........,,,,.........",
+            ".......,,::::,,.......",
+            "......,::::::::,......",
+            ".b....,L::::::L,....b.",
+            "B....,::occcc:::,....B",
+            "B....,::occcc:::,....B");
+    /** What each mark of {@link #RIBS} lays in its column, from the sand up. */
+    private static final Map<Character, List<HuecoMundoPlan.Hall>> MARKS = Map.of('.', List.of(),
+            'B', List.of(HuecoMundoPlan.Hall.BONE, HuecoMundoPlan.Hall.BONE, HuecoMundoPlan.Hall.BONE),
+            'b', List.of(HuecoMundoPlan.Hall.BONE, HuecoMundoPlan.Hall.BONE), ',', List.of(HuecoMundoPlan.Hall.SLAB),
+            ':', List.of(HuecoMundoPlan.Hall.SOFT), 'L', List.of(HuecoMundoPlan.Hall.LAMP),
+            'c', List.of(HuecoMundoPlan.Hall.CUSHION),
+            'o', List.of(HuecoMundoPlan.Hall.SOFT, HuecoMundoPlan.Hall.CUSHION));
 
     private PalaceTableTests() {
     }
@@ -428,6 +447,38 @@ public final class PalaceTableTests {
                         && behind.equals(List.of(HuecoMundoPlan.Hall.TILES, HuecoMundoPlan.Hall.SLAB,
                         HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.TRIM, HuecoMundoPlan.Hall.STONE)) && shut == 75,
                 "Baraggan stands at " + post + ", on and before " + behind + ", with " + shut + " columns shut, not 75");
+        helper.succeed();
+    }
+
+    /**
+     * Test G2c. Starrk's ground lays its 228 cells, counted by kind, its cushions vanilla's grey wool, each where {@link
+     * #RIBS} draws it: its southern half is its northern one's mirror, but with no rib in the great tower's corner, and
+     * nothing is laid in the sand. He stands on the bed, facing east, the bolster behind him; and at his feet's height
+     * 701 of the box's 784 columns are open. Kills: his post moved or turned; a rib a column off, a course higher or lower,
+     * left out or in the tower's corner; the rim, a lamp or the bolster gone, or the bolster before the bed; another wool.
+     */
+    @GameTest(template = "empty")
+    public static void theTableHoldsHisGround(GameTestHelper helper) {
+        HuecoMundoPlan.Palace ground = HuecoMundoPlan.Palace.STARRK;
+        Map<HuecoMundoPlan.Hall, Integer> kinds = kinds(ground);
+        helper.assertTrue(kinds.equals(Map.of(HuecoMundoPlan.Hall.BONE, 112, HuecoMundoPlan.Hall.SOFT, 60,
+                        HuecoMundoPlan.Hall.SLAB, 32, HuecoMundoPlan.Hall.CUSHION, 20, HuecoMundoPlan.Hall.LAMP, 4))
+                        && LasNochesHallsPiece.state(HuecoMundoPlan.Hall.CUSHION).is(Blocks.GRAY_WOOL),
+                "Starrk's ground lays " + kinds + ", or its cushions are another block");
+        for (BlockPos cell : BlockPos.betweenClosed(-64, 95, -94, -37, 98, -67)) {
+            int x = cell.getX(), z = cell.getZ(), up = cell.getY() - 96, row = Math.min(z, -161 - z) + 91;
+            boolean off = row < 0 || x < -61 || x > -40 || x < -56 && z > -75;
+            List<HuecoMundoPlan.Hall> column = MARKS.get(off ? '.' : RIBS.get(row).charAt(x + 61));
+            HuecoMundoPlan.Hall kind = ground.at(x, cell.getY(), z);
+            helper.assertTrue(kind == (up >= 0 && up < column.size() ? column.get(up) : null),
+                    "Starrk's ground lays " + kind + " at " + cell.toShortString() + ", in a column of " + column);
+        }
+        Vec3 post = HuecoMundoPlan.STARRK_POST;
+        long shut = arena(line(ground.id())).stream().filter(cell -> !open(cell.getX(), cell.getY(), cell.getZ())).count();
+        helper.assertTrue(post.equals(new Vec3(-50.0, 97.0, -80.0)) && HuecoMundoPlan.STARRK_YAW == -90.0F
+                        && ground.at(-50, 96, -80) == HuecoMundoPlan.Hall.CUSHION
+                        && ground.at(-53, 97, -80) == HuecoMundoPlan.Hall.CUSHION && shut == 83, "Starrk stands at " + post
+                + ", facing " + HuecoMundoPlan.STARRK_YAW + ", off his bed, or " + shut + " columns are shut, not 83");
         helper.succeed();
     }
 
