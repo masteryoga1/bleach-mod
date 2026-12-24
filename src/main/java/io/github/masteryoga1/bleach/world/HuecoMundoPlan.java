@@ -105,6 +105,21 @@ public final class HuecoMundoPlan {
     public static final Vec3 SEXTA_POST = new Vec3(-29.5, LEVEL_Y + 1, 20.5),
             SEXTA_TOWER_TOP = new Vec3(SEXTA_TOWER_X, SEXTA_TOWER_TOP_Y, SEXTA_TOWER_Z);
     public static final float SEXTA_YAW = 180.0F;
+    /**
+     * Aaroniero's hall on the floor between the north and west corridors, one room 21 columns square within its walls: his
+     * ground, 1 clear of the court and of the meeting hall, from the dais at the ground's height to its walls' top. Each
+     * cell is laid 2 inside the lining, its far corner 58.6 from the dome's centre.
+     */
+    public static final BoundingBox AARONIERO_HALL = new BoundingBox(-33, LEVEL_Y, -40, -11, 108, -18);
+    /** Its one door, 5 across about the middle of its south wall, open from the dais to below 103. */
+    public static final int AARONIERO_DOOR_HALF_WIDTH = 2, AARONIERO_DOOR_TOP_Y = 103;
+    /** Its roof, one course over the 14 rows north of its front, the 7 rows by the door, which stand open to the dome. */
+    public static final int AARONIERO_ROOF_Y = 107, AARONIERO_FRONT_Z = -25;
+    /** Its one light: a row of sky in the front's floor, every 4 columns, far enough from his post to leave it none. */
+    public static final int AARONIERO_INLAY_Z = -20, AARONIERO_INLAY_SPACING = 4;
+    /** Where Aaroniero is to stand: on the dais in the dark under the roof, in line with the door and facing it, south. */
+    public static final Vec3 AARONIERO_POST = new Vec3(-21.5, LEVEL_Y + 1, -34.5);
+    public static final float AARONIERO_YAW = 0.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -138,11 +153,14 @@ public final class HuecoMundoPlan {
         /** The Sexta's, on the floor between the south and west corridors. */
         public static final Palace SEXTA = new Palace("sexta_palace", "the Sexta's palace", SEXTA_GROUND,
                 Region.UNDER_DOME, HuecoMundoPlan::sextaPalaceAt);
+        /** Aaroniero's, on the floor between the north and west corridors. */
+        public static final Palace AARONIERO = new Palace("aaroniero_hall", "Aaroniero's hall", AARONIERO_HALL,
+                Region.UNDER_DOME, HuecoMundoPlan::aaronieroHallAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
-        public static final List<Palace> ALL = List.of(SEXTA);
+        public static final List<Palace> ALL = List.of(SEXTA, AARONIERO);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -201,10 +219,10 @@ public final class HuecoMundoPlan {
 
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
-     * faces this way, or a slab on the cell's floor.
+     * faces this way, or a slab on the cell's floor; and, in a palace alone, stone soft enough for every art to break.
      */
     public enum Hall {
-        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB
+        CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT
     }
 
     private HuecoMundoPlan() {
@@ -349,6 +367,30 @@ public final class HuecoMundoPlan {
                 && (z == hall.minZ() && Math.abs(x - (hall.minX() + hall.maxX()) / 2) <= SEXTA_DOOR_HALF_WIDTH
                 || x == hall.maxX() && Math.abs(z - (hall.minZ() + hall.maxZ()) / 2) <= SEXTA_DOOR_HALF_WIDTH);
         return door ? null : hallsCourse(y, hall.maxY() + 1);
+    }
+
+    /**
+     * What Aaroniero's hall lays in this cell, of the halls' kinds, or null for what stands there: a dais of tiles under all
+     * of it, a slab's step in the doorway and the row of sky by it; one wall about it, banded as a tower's under 109; and
+     * the roof, of soft stone, with nothing over it, so the dome's sky is the next block up from a hole in it. It has no
+     * lamp, pillar or inner wall. It lays no cell the shell or the halls lay, so it may be laid before or after them.
+     */
+    @Nullable
+    public static Hall aaronieroHallAt(int x, int y, int z) {
+        BoundingBox hall = AARONIERO_HALL;
+        if (!hall.isInside(x, y, z)) {
+            return null;
+        }
+        boolean doorway = z == hall.maxZ()
+                && Math.abs(x - (hall.minX() + hall.maxX()) / 2) <= AARONIERO_DOOR_HALF_WIDTH;
+        if (y == LEVEL_Y) {
+            boolean inlay = z == AARONIERO_INLAY_Z && (x - hall.minX()) % AARONIERO_INLAY_SPACING == 3;
+            return doorway ? Hall.SLAB : inlay ? Hall.SKY : Hall.TILES;
+        }
+        if (x == hall.minX() || x == hall.maxX() || z == hall.minZ() || z == hall.maxZ()) {
+            return doorway && y < AARONIERO_DOOR_TOP_Y ? null : hallsCourse(y, hall.maxY() + 1);
+        }
+        return y == AARONIERO_ROOF_Y && z < AARONIERO_FRONT_Z ? Hall.SOFT : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

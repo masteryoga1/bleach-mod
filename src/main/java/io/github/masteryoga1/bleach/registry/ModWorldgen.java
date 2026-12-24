@@ -26,7 +26,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The mod's world-generation types: its density function, its features, the planned sites' placement, structure and
- * piece, and the structures and pieces of Las Noches' shell and halls and of the Sexta's palace.
+ * piece, and the structures and pieces of Las Noches' shell, halls and palaces.
  */
 public final class ModWorldgen {
     public static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTION_TYPES =

@@ -461,7 +461,7 @@ public final class ShikaiTests {
         helper.assertTrue(Math.abs(hardness - 0.8) < 1.0E-9, "the default max_hardness is " + hardness);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(8, 2, 8));
-        for (Block soft : List.of(Blocks.DIRT, Blocks.GLASS, Blocks.OAK_LEAVES)) {
+        for (Block soft : List.of(Blocks.DIRT, Blocks.GLASS, Blocks.OAK_LEAVES, Blocks.SANDSTONE)) {
             helper.assertTrue(GetsugaTensho.cuttable(soft.defaultBlockState(), level, pos, hardness), soft + " is too hard to cut");
         }
         for (Block hard : List.of(Blocks.STONE, Blocks.OBSIDIAN, Blocks.BEDROCK, Blocks.CHEST)) {

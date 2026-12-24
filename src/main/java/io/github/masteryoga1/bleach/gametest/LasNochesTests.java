@@ -620,7 +620,7 @@ public final class LasNochesTests {
             helper.assertFalse(other == null || other.getChunkSource().getGeneratorState().possibleStructureSets().stream()
                     .anyMatch(possible -> possible.is(SET)), "Las Noches may start in " + world.location());
         }
-        // Nothing but Las Noches, its halls and the Sexta's palace may stand in Hueco Mundo, placed only by their own sets.
+        // Nothing but Las Noches, its halls and the laid palaces may stand in Hueco Mundo, placed only by their own sets.
         Set<Holder<Biome>> ours = source.possibleBiomes();
         Registry<Structure> structures = access.registryOrThrow(Registries.STRUCTURE);
         List<String> standing = structures.stream().filter(each -> each.biomes().stream().anyMatch(ours::contains))

@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Las Noches at Hueco Mundo's centre, the structures {@code bleach:las_noches}, {@code bleach:las_noches_halls} and
- * {@code bleach:sexta_palace}: worldgen lays its wall, dome and towers, then the halls under the dome, then the Espada's
+ * one of each palace's id: worldgen lays its wall, dome and towers, then the halls under the dome, then the Espada's
  * palaces on their floor, from {@link HuecoMundoPlan}'s tables, in chunks made since each was added with structures on,
  * and a stamp each lays them a chunk at a time into chunks made before, or with structures off, the halls once the shell
  * stands about the chunk and a palace once the halls stand in it. A soul or creature any of them is laid over, or that
@@ -51,7 +51,7 @@ public final class LasNoches {
     /** The Sexta's palace, whose one piece lays it on the halls' floor between the south and west corridors. */
     public static final ResourceKey<Structure> SEXTA_PALACE =
             ResourceKey.create(Registries.STRUCTURE, BleachMod.id("sexta_palace"));
-    /** The chunk all three start in, the centre's: its references reach every chunk any covers, 8 at most away. */
+    /** The chunk they all start in, the centre's: its references reach every chunk any covers, 8 at most away. */
     public static final ChunkPos HOME = new ChunkPos(0, 0);
     /** The stamp that lays each of the shell's 256 chunks alone, once it and those beside it have loaded. */
     public static final SiteStamp STAMP = SiteStamp.chunkwise(BleachWorlds.HUECO_MUNDO, STRUCTURE,
