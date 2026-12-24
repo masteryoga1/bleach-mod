@@ -573,13 +573,15 @@ public final class ClientSmokeTest {
             && body.tattooSpot() == null && dressed(body, 7);
     /**
      * Ulquiorra's row, where Nnoitra's stood: him sealed and unhurt, so that no blade is drawn in his hand first or last,
-     * his free hand up. Its air is as wide as the line-up's, for two bodies more, 4 to each side and 6.5 off, past a
-     * release's push, with wings of 2.2 to a side: their tips are 44 degrees off the middle of a view of 51.
+     * his free hand up; and him released, past his release's push, his face's black lines, the helmet's other half, his
+     * hair's fall, his robe's halves, his wings and his lance shown. Its air is as wide as the line-up's, for one body more
+     * at the west: wings of 2.2 to a side have their tips 44 degrees off the middle of a view of 51.
      */
     private static final Window ULQUIORRA = new Window("ulquiorra", ULQUIORRA_AT, new BoundingBox(-7, 0, -9, 7, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ULQUIORRA, 0.0, -5.0, 0.0F,
             NamedEspada.SEALED, MAN, body -> ((Ulquiorra) body).setWinds(Ulquiorra.HAND), 0, (byte) -1, ULQUIORRA_SEALED,
-            (byte) -1)));
+            (byte) -1), new Sitter(ModEntities.ULQUIORRA, 4.0, -6.5, 0.0F, NamedEspada.RELEASED, MAN, body -> { }, 8,
+            (byte) -1, ULQUIORRA_SEALED, (byte) -1)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;

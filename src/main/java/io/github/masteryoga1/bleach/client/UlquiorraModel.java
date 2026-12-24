@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
@@ -12,6 +13,9 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -21,9 +25,15 @@ import net.minecraft.world.entity.EquipmentSlot;
  * Ulquiorra's own look over an NPC's: his face, short, untidy hair, half a white helmet with one horn, his coat's high
  * collar and two long tails, his sash's ends and wide hakama. Built in head, body and leg space as {@link GrimmjowModel}'s
  * parts are, no face of theirs in the plane of one it lies over, on him or on his uniform's shells, so none flickers.
+ *
+ * <p>Released, the lines down his face are black, the helmet is whole, with a second horn, his hair falls down his back, a
+ * robe is in his hakama's place, two black wings of two pieces grow from his shoulder blades and a lance of light lies at
+ * his right hand. The wings stir by his age, and open wide with each blow.
  */
 final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
-    static final String FACE = "face", HAIR = "hair", HELMET = "helmet", HORN = "horn", COLLAR = "collar", LEG = "leg";
+    static final String FACE = "face", HAIR = "hair", HELMET = "helmet", HORN = "horn", COLLAR = "collar", LEG = "leg",
+            TUFT = "tuft", BLACK_FACE = "black_face", HALF = "half", FALL = "fall", ROBE = "robe", WING = "wing",
+            JOINT = "joint", LANCE = "lance";
     /** The size his face is drawn at: a pixel of its texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** How thick his limbs and his body are beside an NPC's, no shorter. */
@@ -35,11 +45,24 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
             {-1.0F, -8.3F, 1.0F, -0.6F, -0.2F}, {-2.4F, -6.6F, 4.1F, -1.3F, -0.4F}, {1.8F, -5.4F, 4.1F, -1.5F, 0.4F}};
     /** The horn's three pieces, each 4 long from the end of the one before: how thick it is and how far it turns out. */
     private static final float[][] HORNS = {{3.0F, 1.2F, 38.0F}, {2.0F, -0.5F, 50.0F}, {1.0F, -0.6F, 58.0F}};
+    /** His hair's fall, a lock to a row: where it hangs from, then how far it leans back and to his left. */
+    private static final float[][] LOCKS = {{0.0F, 0.0F, 3.6F, 0.12F, 0.0F}, {-2.6F, 0.2F, 3.3F, 0.2F, 0.16F},
+            {2.6F, 0.2F, 3.3F, 0.2F, -0.16F}};
+    /** His lance's turn from his arm; how far back a wing's two pieces are swept at rest; and how fast and far they stir. */
+    private static final float LANCE_TURN = 1.3F, SWEEP = 1.0F, BEND = -0.6F, PACE = 0.07F, STIR = 0.06F;
+
+    private final ModelPart lance;
+    /** What he shows only sealed, and only released. */
+    private final List<ModelPart> sealed, released;
 
     UlquiorraModel(ModelPart root) {
         super(root);
-        ModelPart face = head.getChild(FACE), collar = body.getChild(COLLAR);
-        face.xScale = face.yScale = face.zScale = FINE_SCALE;
+        ModelPart face = head.getChild(FACE), black = head.getChild(BLACK_FACE), collar = body.getChild(COLLAR);
+        face.xScale = face.yScale = face.zScale = black.xScale = black.yScale = black.zScale = FINE_SCALE;
+        lance = root.getChild(LANCE);
+        sealed = List.of(face, head.getChild(TUFT), collar, rightLeg.getChild(LEG), leftLeg.getChild(LEG));
+        released = List.of(black, head.getChild(HALF), body.getChild(FALL), rightLeg.getChild(ROBE), leftLeg.getChild(ROBE),
+                body.getChild(WING + -1), body.getChild(WING + 1), lance);
         // It hangs from his body, drawn thin: so much wider, it stands clear of his head.
         collar.xScale = collar.zScale = 1.0F / THIN;
     }
@@ -48,29 +71,26 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
      * His face is a fine plane, clear but for what is drawn on it. The collar's four planes stand past the corners of a
      * turned head but for a sliver, clear before his mouth and his throat. Each half of his hakama hangs from its own leg,
      * and with it one of his coat's tails, behind, and an end of his sash, before, so that he strides through no cloth.
+     *
+     * <p>Of his release: the helmet's other half is its mirror, with a ridge over the seam; the robe's halves hang as the
+     * hakama's do; each wing is one plane, drawn on both sides, its root within the jacket's shell; and the lance, a part by
+     * itself since it is drawn by itself ({@link #glaze}), points ahead from his hanging hand, its head raised a little.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
         PartDefinition root = mesh.getRoot(), head = root.getChild("head");
         head.addOrReplaceChild(FACE, CubeListBuilder.create().texOffs(0, 0)
                 .addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO);
-        PartDefinition hair = head.addOrReplaceChild(HAIR, CubeListBuilder.create()
+        head.addOrReplaceChild(BLACK_FACE, CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO);
+        head.addOrReplaceChild(HAIR, CubeListBuilder.create()
                 .texOffs(16, 0).addBox(-4.5F, -8.5F, -4.5F, 9.0F, 3.0F, 9.0F)
                 .texOffs(16, 12).addBox(-4.5F, -5.5F, 0.5F, 9.0F, 4.0F, 4.0F), PartPose.ZERO);
-        CubeListBuilder tuft = CubeListBuilder.create().texOffs(52, 0).addBox(-1.0F, -3.0F, -0.5F, 2.0F, 3.0F, 1.0F);
-        for (float[] at : TUFTS) {
-            hair.addOrReplaceChild(HAIR + at[0], tuft, PartPose.offsetAndRotation(at[0], at[1], at[2], at[3], 0.0F, at[4]));
-        }
-        PartDefinition helmet = head.addOrReplaceChild(HELMET, CubeListBuilder.create()
-                .texOffs(0, 20).addBox(0.2F, -9.2F, -5.1F, 5.0F, 4.0F, 8.0F)
-                .texOffs(26, 20).addBox(4.3F, -5.4F, -2.6F, 1.0F, 3.0F, 5.0F), PartPose.ZERO);
-        PartDefinition horn = helmet;
-        for (float[] piece : HORNS) {
-            horn = horn.addOrReplaceChild(HORN, CubeListBuilder.create().texOffs((int) piece[2], 20)
-                    .addBox(-piece[0] / 2.0F, -4.0F, -piece[0] / 2.0F, piece[0], 4.0F, piece[0]), horn == helmet
-                    ? PartPose.offsetAndRotation(4.4F, -7.4F, -1.2F, 0.3F, 0.0F, piece[1])
-                    : PartPose.offsetAndRotation(0.0F, -3.6F, 0.0F, 0.0F, 0.0F, piece[1]));
-        }
+        strands(head.addOrReplaceChild(TUFT, CubeListBuilder.create(), PartPose.ZERO), TUFTS, CubeListBuilder.create()
+                .texOffs(52, 0).addBox(-1.0F, -3.0F, -0.5F, 2.0F, 3.0F, 1.0F));
+        helmet(head.addOrReplaceChild(HELMET, CubeListBuilder.create(), PartPose.ZERO), 1);
+        helmet(head.addOrReplaceChild(HALF, CubeListBuilder.create().texOffs(80, 0)
+                .addBox(-0.5F, -9.7F, -5.4F, 1.0F, 5.0F, 9.0F), PartPose.ZERO), -1);
         root.getChild("body").addOrReplaceChild(COLLAR, CubeListBuilder.create().texOffs(0, 32)
                 .addBox(-6.0F, -3.6F, -5.5F, 12.0F, 4.0F, 11.0F, EnumSet.of(Direction.NORTH, Direction.EAST,
                         Direction.SOUTH, Direction.WEST)), PartPose.ZERO);
@@ -80,8 +100,48 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
                     .texOffs(0, 47).addBox(left ? -2.3F : -4.7F, 0.9F, -3.5F, 7.0F, 9.0F, 7.0F, open)
                     .texOffs(28, 47).addBox(left ? -1.2F : -2.8F, 0.3F, 3.3F, 4.0F, 10.0F, 1.0F)
                     .texOffs(38, 47).addBox(left ? -1.4F : 0.4F, -1.5F, -4.2F, 1.0F, 5.0F, 1.0F), PartPose.ZERO);
+            root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(ROBE, CubeListBuilder.create().mirror(left)
+                    .texOffs(64, 40).addBox(left ? -2.3F : -4.7F, -0.6F, -3.4F, 7.0F, 12.0F, 7.0F, open), PartPose.ZERO);
         }
-        return LayerDefinition.create(mesh, 64, 64);
+        PartDefinition body = root.getChild("body");
+        strands(body.addOrReplaceChild(FALL, CubeListBuilder.create(), PartPose.ZERO), LOCKS, CubeListBuilder.create()
+                .texOffs(100, 0).addBox(-1.5F, -1.0F, -0.5F, 3.0F, 14.0F, 1.0F));
+        for (int side = -1; side <= 1; side += 2) {
+            body.addOrReplaceChild(WING + side, wing(side, 64, 16.0F), PartPose.offset(side * 1.5F, 2.0F, 2.9F))
+                    .addOrReplaceChild(JOINT, wing(side, 80, 20.0F), PartPose.offset(side * 16.0F, 0.0F, 0.0F));
+        }
+        root.addOrReplaceChild(LANCE, CubeListBuilder.create(), PartPose.ZERO).addOrReplaceChild(LANCE,
+                CubeListBuilder.create().texOffs(108, 0).addBox(-0.5F, -14.0F, -0.5F, 1.0F, 20.0F, 1.0F)
+                        .texOffs(112, 0).addBox(-1.0F, -23.5F, -1.0F, 2.0F, 10.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.0F, 9.5F, 0.0F, LANCE_TURN, 0.0F, 0.0F));
+        return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    /** Hangs one of these from this part for each row: its place, then its turn about x and about z. */
+    private static void strands(PartDefinition part, float[][] rows, CubeListBuilder strand) {
+        for (float[] at : rows) {
+            part.addOrReplaceChild(HAIR + at[0], strand, PartPose.offsetAndRotation(at[0], at[1], at[2], at[3], 0.0F, at[4]));
+        }
+    }
+
+    /** Builds half the helmet and its horn on this part, at this side of his head: 1 for his left. */
+    private static void helmet(PartDefinition helmet, int side) {
+        boolean left = side > 0;
+        PartDefinition horn = helmet.addOrReplaceChild(HELMET, CubeListBuilder.create().mirror(!left)
+                .texOffs(0, 20).addBox(left ? 0.2F : -5.2F, -9.2F, -5.1F, 5.0F, 4.0F, 8.0F)
+                .texOffs(26, 20).addBox(left ? 4.3F : -5.3F, -5.4F, -2.6F, 1.0F, 3.0F, 5.0F), PartPose.ZERO);
+        for (float[] piece : HORNS) {
+            horn = horn.addOrReplaceChild(HORN, CubeListBuilder.create().texOffs((int) piece[2], 20)
+                    .addBox(-piece[0] / 2.0F, -4.0F, -piece[0] / 2.0F, piece[0], 4.0F, piece[0]), piece == HORNS[0]
+                    ? PartPose.offsetAndRotation(side * 4.4F, -7.4F, -1.2F, 0.3F, 0.0F, side * piece[1])
+                    : PartPose.offsetAndRotation(0.0F, -3.6F, 0.0F, 0.0F, 0.0F, side * piece[1]));
+        }
+    }
+
+    /** One piece of the wing at this side, this wide out from its joint, its texture from this column: one plane, 24 high. */
+    private static CubeListBuilder wing(int side, int u, float wide) {
+        return CubeListBuilder.create().mirror(side > 0).texOffs(u, 16)
+                .addBox(side > 0 ? 0.0F : -wide, -9.0F, 0.0F, wide, 24.0F, 0.0F, EnumSet.of(Direction.NORTH));
     }
 
     /** Thin, in all he wears and holds: every layer takes its parts' scale from these, and no other type shares them. */
@@ -118,11 +178,28 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        sealed.forEach(part -> part.visible = !npc.isReleased());
+        released.forEach(part -> part.visible = npc.isReleased());
+        lance.copyFrom(rightArm);
+        // Shut at rest and open at the height of a blow, whichever arm strikes it.
+        float shut = 1.0F - Mth.sin(attackTime * Mth.PI), stir = Mth.sin(ageInTicks * PACE) * STIR;
+        for (int side = -1; side <= 1; side += 2) {
+            ModelPart wing = body.getChild(WING + side);
+            wing.yRot = -side * (SWEEP * shut + stir);
+            wing.getChild(JOINT).yRot = -side * (BEND * shut + stir);
+        }
     }
 
-    /** No part of a release: he has none to show. */
+    /** His lance, light seen through, over all the rest. */
+    @Override
+    protected void glaze(NamedEspada npc, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
+        lance.render(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(texture(npc))),
+                LightTexture.FULL_BRIGHT, overlay);
+    }
+
+    /** None sealed; released, each part of it. */
     @Override
     protected int shown() {
-        return 0;
+        return (int) released.stream().filter(part -> part.visible).count();
     }
 }

@@ -41,7 +41,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation NNOITRA = layer("nnoitra");
     /** Tesla's, his hair, his band, his coat's tails and his sword (see {@link TeslaRenderer}). */
     public static final ModelLayerLocation TESLA = layer("tesla");
-    /** Ulquiorra's, his face, hair, half helmet, collar, coat's tails and hakama (see {@link UlquiorraModel}). */
+    /** Ulquiorra's, his face, hair, helmet, collar, tails, hakama and his release's parts (see {@link UlquiorraModel}). */
     public static final ModelLayerLocation ULQUIORRA = layer("ulquiorra");
     /** Yammy's, his face, his jaw of teeth, his skull's ridges, his hair and his blade (see {@link YammyModel}). */
     public static final ModelLayerLocation YAMMY = layer("yammy");

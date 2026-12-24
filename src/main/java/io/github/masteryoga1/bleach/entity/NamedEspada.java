@@ -125,7 +125,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * two releases; each release moves him on one, to his row's last ({@link Row#lastForm}).
      */
     public static final byte SEALED = 0, RELEASED = 1, SECOND = 2;
-    /** His maximum health once released, his row's share of his sealed ({@link Row#releasedHealth}): never saved. */
+    /** His maximum health once released, as a share of his sealed ({@link #healthShare}): never saved. */
     public static final ResourceLocation RELEASED_HEALTH_ID = BleachMod.id("named_espada_released_health");
     /** How far his release's burst pushes back the souls about him, in blocks, and how hard: a caught blade's throw. */
     public static final double RELEASE_REACH = 4.0, RELEASE_PUSH = 0.8;
@@ -731,7 +731,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         byte form = (byte) (form() + 1);
         entityData.set(DATA_FORM, form);
         AttributeInstance whole = getAttribute(Attributes.MAX_HEALTH);
-        float share = row().healthShare(form);
+        float share = healthShare(form);
         if (whole != null && share != 1.0F) {
             whole.addOrUpdateTransientModifier(new AttributeModifier(RELEASED_HEALTH_ID, share - 1.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
@@ -760,6 +760,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             near.knockback(RELEASE_PUSH, getX() - near.getX(), getZ() - near.getZ());
             near.hurtMarked = true;
         }
+    }
+
+    /** His maximum health in this form, as a share of his sealed: his row's, unless his class reads it elsewhere. */
+    protected float healthShare(byte form) {
+        return row().healthShare(form);
     }
 
     /** A Cero or Gran Rey Cero gathering fizzles, and each goal of his that runs stops, whatever he winds up to with it. */

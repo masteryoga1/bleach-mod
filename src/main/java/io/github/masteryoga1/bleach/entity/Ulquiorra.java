@@ -29,6 +29,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -40,6 +41,10 @@ import net.minecraft.world.phys.Vec3;
  * <p>He has to be made to draw ({@link #hasDrawn}): until then he walks, a hand in his pocket, strikes by hand and takes no
  * Sonído. Either way his free hand comes up now and then to a foe near him and turns one full blow from before him
  * ({@link #catches}); and however it falls, he is open for a second.
+ *
+ * <p>At 0.6 of his health he releases Murciélago: a whole helmet of two horns, long hair, a white robe, two black wings and
+ * a lance of light at his right arm, which reaches a block further than his hand. His free hand turns nothing then. He is
+ * no taller, and he does not fly.
  *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
@@ -66,16 +71,25 @@ public class Ulquiorra extends NamedEspada {
     public static final double SHOVE = 1.5, SHOVE_DOWN = 1.3, SHOVE_WITHIN = 27.0;
     /** His fingertip, past where a hand of his is taken to be, along his gaze and up: an arm held out at the shoulder. */
     private static final double FINGERTIP = 0.2;
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform"));
+    /** How much further his lance reaches than his hand, and how far his wings are drawn past his box, in blocks. */
+    private static final double LANCE_REACH = 1.0, WINGS = 2.0;
+    /**
+     * How far from his terrace's axis he may stand to release: the souls it throws are within 4 blocks of him, so no more
+     * than 23 out, where one thrown from the floor, or in a leap on the spot, is down again before the rail at 28.3.
+     */
+    public static final double RELEASE_WITHIN = 19.0;
+    /** The cuts of his uniform, sealed and released. Declared before his row, which reads them. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform")),
+            ROBE = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform"), "_released", false);
     /**
      * The fourth seat, 2,400 maximum reiryoku and 480 health, over Nnoitra's. An Adjuchas's origin only because a row needs
-     * one: what Hollow he was is told nowhere. His hole is at his throat, and his coat hides his number. He names no
-     * release, so he is one phase, with a Privaron Espada's numbers and no Gran Rey Cero. His sealed blade is model 7.
+     * one: what Hollow he was is told nowhere. His hole is at his throat, and his coat hides his number. He releases once,
+     * at 0.6 of his health, to 0.6 of what he had, as the config may set it ({@link #healthShare}), with a Privaron
+     * Espada's numbers and no Gran Rey Cero. His sealed blade is model 7.
      */
     public static final Row ROW = new Row(4, HollowTier.ADJUCHAS, 2_400.0F, BleachConfig.ULQUIORRA_HEALTH,
             BossEvent.BossBarColor.GREEN, BossEvent.BossBarColor.PURPLE, EspadaGround.ULQUIORRA,
-            new Look(0, null, UNIFORM, UNIFORM, "murcielago", BLADE_GREEN, 7, 4), List.of(), 1.0F,
+            new Look(0, null, UNIFORM, ROBE, "murcielago", BLADE_GREEN, 7, 4), List.of(0.6F), 0.6F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** The ticks on end he has been off his ground at home; never saved. */
@@ -124,16 +138,22 @@ public class Ulquiorra extends NamedEspada {
         return hasDrawn() && super.sonido(direction, distance, minDistance);
     }
 
-    /** The frame's; and the blow that makes him draw, unless it fells him, is answered by his line, once in a fight. */
+    /** The frame's; and the blow that makes him draw, unless it is his release, is answered by his line, once in a fight. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean byHand = !hasDrawn();
         boolean landed = super.hurt(source, amount);
-        if (byHand && !toldDraw && hasDrawn() && isAlive() && !isBeaten() && level() instanceof ServerLevel server) {
+        if (byHand && !toldDraw && hasDrawn() && isAlive() && !isReleased() && level() instanceof ServerLevel server) {
             toldDraw = true;
             say(audience(server), "draw");
         }
         return landed;
+    }
+
+    /** Released, he taunts with a line of its own. */
+    @Override
+    protected void say(List<? extends Player> souls, String line) {
+        super.say(souls, isReleased() && line.equals("taunt") ? "taunt_released" : line);
     }
 
     /** Which of those he holds up. Both sides. */
@@ -258,6 +278,62 @@ public class Ulquiorra extends NamedEspada {
     @Override
     protected void falls(ServerLevel server) {
         setWinds(NOTHING);
+    }
+
+    /** His released share is the config's, {@code ulquiorra_released_health_share}, read as he releases. */
+    @Override
+    protected float healthShare(byte form) {
+        return form == SEALED ? super.healthShare(form)
+                : (float) BleachConfig.get(BleachConfig.ULQUIORRA_RELEASED_HEALTH_SHARE);
+    }
+
+    /**
+     * The frame's; but first he leaves his terrace's edge ({@link #leavesTheEdge}), as it throws every soul near him, and
+     * puts his hand down, as he thinks of nothing while it holds him.
+     */
+    @Override
+    public void release(int untouchableTicks) {
+        if (form() < row().lastForm() && !isBeaten() && level() instanceof ServerLevel server) {
+            leavesTheEdge(server);
+            setWinds(NOTHING);
+        }
+        super.release(untouchableTicks);
+    }
+
+    /** At home, on his terrace, he steps in from its edge, and nowhere else. A test stands a terrace of its own in here. */
+    protected void leavesTheEdge(ServerLevel server) {
+        if (server.dimension() == BleachWorlds.HUECO_MUNDO && onTerrace(blockPosition())) {
+            stepIn(server, ROW.ground().post(), Vec3.ZERO);
+        }
+    }
+
+    /** Stands him where {@link #steppedIn} says, as {@link #setBack} does, if that is not where he is. For the tests too. */
+    public void stepIn(ServerLevel server, Vec3 post, Vec3 axis) {
+        Vec3 in = steppedIn(position(), post, axis);
+        if (!in.equals(position())) {
+            setBack(server, in);
+        }
+    }
+
+    /** From here, {@link #RELEASE_WITHIN} out from this axis the same way, at this post's height; or here, if as near. */
+    public static Vec3 steppedIn(Vec3 at, Vec3 post, Vec3 axis) {
+        Vec3 out = new Vec3(at.x - axis.x, 0.0, at.z - axis.z);
+        return out.length() <= RELEASE_WITHIN ? at
+                : out.normalize().scale(RELEASE_WITHIN).add(axis.x, post.y, axis.z);
+    }
+
+    /** Released, his lance reaches further than a man's hand, all round him. */
+    @Override
+    protected AABB getAttackBoundingBox() {
+        AABB hand = super.getAttackBoundingBox();
+        return isReleased() ? hand.inflate(LANCE_REACH, 0.0, LANCE_REACH) : hand;
+    }
+
+    /** Released, his wings are drawn past his box, which is a man's in every form. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        AABB man = super.getBoundingBoxForCulling();
+        return isReleased() ? man.inflate(WINGS) : man;
     }
 
     /** The frame's, at home or away, in his green. */
