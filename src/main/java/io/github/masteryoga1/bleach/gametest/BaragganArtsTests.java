@@ -72,8 +72,12 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
             boolean may = YammyFistTests.goal(his, HandOfTheClockGoal.class).canUse();
             helper.assertTrue(may == off < 4.0, "at a foe " + off + " off he may begin: " + may);
         }
+        // He hunts a soul 6 off of his own will: a husk he fights only while it is the last to have struck him.
+        his.setTarget(soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 2_800.0F,
+                his.position().add(0.0, 0.0, 6.0), new ArrayList<>()));
         his.setLastHurtByMob(bystander);
         helper.assertTrue(YammyFistTests.goal(his, HandOfTheClockGoal.class).canUse(), "another he fights, 2 off, is let be");
+        his.setTarget(foe);
         his.setLastHurtByMob(foe);
         round(helper, his, foe, 3.0, 180.0, 0.0, 51, "stands before him");
         Vec3 push = foe.getDeltaMovement();
