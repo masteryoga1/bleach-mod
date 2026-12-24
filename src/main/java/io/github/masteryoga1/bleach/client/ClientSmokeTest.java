@@ -39,6 +39,7 @@ import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
+import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
@@ -515,13 +516,14 @@ public final class ClientSmokeTest {
             && body.tattooSpot() == null && dressed(body, 4);
     /**
      * Szayelaporro's row, where Glotonería's stood: him sealed, his engine and his two, no sitters, set about him once he
-     * is seen; and him released, past his release's push, his skirt, his two hands' fingers and his four wings shown.
+     * is seen; and him released, past his release's push, his skirt, his two hands' fingers and his four wings shown, with
+     * a copy of the soul itself beside him, no sitter either.
      */
     private static final Window LABORATORY = new Window("szayelaporro", LABORATORY_AT, new BoundingBox(-5, 0, -9, 5, 6, -1),
             2.0, List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.SZAYELAPORRO, -1.5, -5.0,
             0.0F, NamedEspada.SEALED, MAN, ClientSmokeTest::furnish, 0, NamedEspada.SEALED, SZAYELAPORRO_SEALED),
             new Sitter(ModEntities.SZAYELAPORRO, 3.0, -6.0, 0.0F, NamedEspada.RELEASED, EntityDimensions.scalable(0.8F, 2.2F),
-            body -> { }, 7, NamedEspada.SEALED, SZAYELAPORRO_SEALED)));
+            ClientSmokeTest::copySoul, 7, NamedEspada.SEALED, SZAYELAPORRO_SEALED)));
     /** Zommari's look sealed, as theirs: no mark drawn on him, and Brujería his blade. */
     private static final Predicate<NamedEspada> ZOMMARI_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 5);
@@ -885,6 +887,7 @@ public final class ClientSmokeTest {
         WINDOWS.forEach(window -> checkWindow(minecraft, window));
         checkGrimmjowArts(minecraft);
         checkFurnishings(minecraft);
+        checkCopy(minecraft);
         checkImage(minecraft);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.oneRaisedIn(seenAs[0]),
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
@@ -3588,6 +3591,34 @@ public final class ClientSmokeTest {
                 .stream().map(each -> each.getName().getString()).collect(Collectors.toSet());
     }
 
+    /** Sets a copy of the smoke's own soul in his beat's air, before his wings and clear of every body, and stills it. */
+    private static void copySoul(NamedEspada body) {
+        SoulCopy.of((Szayelaporro) body, ((ServerLevel) body.level()).players().getFirst(),
+                body.position().add(-1.8, 0.0, 1.5)).setNoAi(true);
+    }
+
+    /** The copy of the soul: seen beside him and drawn, and gone as he is killed. */
+    private static void checkCopy(Minecraft minecraft) {
+        expectWithin(minecraft, LABORATORY_AT + 6, LABORATORY_AT + 39, () -> copyOf(minecraft, true) != null,
+                "no copy of the soul reached the client unhidden, stilled and with the soul's id, or it was not drawn in the"
+                        + " soul's own skin with a copy's eyes over it");
+        expectWithin(minecraft, LABORATORY_AT + 66, LABORATORY_AT + 100, () -> copyOf(minecraft, false) == null,
+                "Szayelaporro was killed and left a copy of the soul");
+    }
+
+    /**
+     * The copy near the soul, or only one seen: unhidden, stilled as a furnishing is, of the soul by its id, and its eyes
+     * drawn over the skin the soul's own body has, in a texture the client has; or null.
+     */
+    @Nullable
+    private static SoulCopy copyOf(Minecraft minecraft, boolean seen) {
+        return nearest(minecraft, SoulCopy.class, SUMMONED_RANGE, copy -> !seen || copy.isNoAi()
+                && !ClientSouls.isHiddenFromViewer(copy) && copy.soulId().equals(Optional.of(minecraft.player.getUUID()))
+                && SoulCopyRenderer.lastDrawn() == copy.getId() && minecraft.getEntityRenderDispatcher().getRenderer(copy)
+                .getTextureLocation(copy).equals(minecraft.player.getSkin().texture())
+                && minecraft.getResourceManager().getResource(SoulCopyRenderer.EYES).isPresent());
+    }
+
     /** Zommari's image: seen beside him and drawn, and gone as he is killed. */
     private static void checkImage(Minecraft minecraft) {
         expectWithin(minecraft, ZOMMARI_AT + 5, ZOMMARI_AT + 39, () -> imageOf(minecraft, true) != null,
@@ -4055,6 +4086,10 @@ public final class ClientSmokeTest {
                 && furnishings(minecraft, true).size() < 3
                 || ticksInWorld == LABORATORY_AT + 99 && !windowsPassed.contains(LABORATORY_AT + 65)
                 && !furnishings(minecraft, false).isEmpty()
+                || ticksInWorld == LABORATORY_AT + 38 && !windowsPassed.contains(LABORATORY_AT + 6)
+                && copyOf(minecraft, true) == null
+                || ticksInWorld == LABORATORY_AT + 99 && !windowsPassed.contains(LABORATORY_AT + 66)
+                && copyOf(minecraft, false) != null
                 || ticksInWorld == ZOMMARI_AT + 38 && !windowsPassed.contains(ZOMMARI_AT + 5)
                 && imageOf(minecraft, true) == null
                 || ticksInWorld == ZOMMARI_AT + 99 && !windowsPassed.contains(ZOMMARI_AT + 65)

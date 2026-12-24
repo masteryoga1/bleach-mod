@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BlackRainGoal extends WindUpGoal {
     /** How far across the ground from a ring's middle its soul still stands in it. */
     private static final double RING = 1.5;
+    /** The rain's colour, near black: its rings', and the drops' its copies leave. */
+    static final int COLOUR = 0x120A16;
     private final Szayelaporro his;
     /** Each ring's middle, by its soul: none until his first rain, the one he says his line for. */
     private final Map<UUID, Vec3> rings = new HashMap<>();
@@ -60,7 +62,7 @@ public final class BlackRainGoal extends WindUpGoal {
         rings.values().forEach(ring -> {
             for (int i = 0; i < 4; i++) {
                 Vec3 at = ring.add(Vec3.directionFromRotation(0.0F, ticks * 17.0F + i * 90.0F).scale(RING));
-                SpiritSenses.particles((ServerLevel) his.level(), ResurreccionEvents.dust(0x120A16), at.x, at.y + 0.1, at.z,
+                SpiritSenses.particles((ServerLevel) his.level(), ResurreccionEvents.dust(COLOUR), at.x, at.y + 0.1, at.z,
                         1, 0.0, 0.0, 0.0, 0.0);
             }
         });

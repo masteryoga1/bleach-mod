@@ -4,10 +4,13 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
+import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,12 +28,14 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A copy of a soul, made by Szayelaporro's black rain ({@link BlackRainGoal}): a dark likeness with the look of what the soul
- * then held in its main hand and wore, and nothing more of it. Its health, blow and time are the config's, and its reiatsu
- * is his ({@code SoulLogic.reiatsu}). Whatever becomes of its soul, it stands out its time, unless cut down, or he goes.
+ * A copy of a soul, made by Szayelaporro's black rain ({@link BlackRainGoal}): in the soul's own skin, which each client
+ * finds by its id, with blank eyes that tell the two apart, and with the look of what the soul then held in its main hand and
+ * wore, and nothing more of it. Its health, blow and time are the config's, and its reiatsu is his
+ * ({@code SoulLogic.reiatsu}). Whatever becomes of its soul, it stands out its time, unless cut down, or he goes.
  */
 public class SoulCopy extends EspadaCreature {
     private static final EntityDataAccessor<Optional<UUID>> SOUL =
@@ -98,6 +103,16 @@ public class SoulCopy extends EspadaCreature {
         updateSwingTime();
         if (level() instanceof ServerLevel && tickCount >= BleachConfig.get(BleachConfig.SZAYELAPORRO_COPY_SECONDS) * 20) {
             vanish();
+        }
+    }
+
+    /** Each step leaves a few drops of the rain it was made of, which only those who see spirits see. */
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        super.playStepSound(pos, state);
+        if (level() instanceof ServerLevel server) {
+            SpiritSenses.particles(server, ResurreccionEvents.dust(BlackRainGoal.COLOUR), getX(), getY() + 0.1, getZ(), 3,
+                    0.15, 0.0, 0.15, 0.0);
         }
     }
 
