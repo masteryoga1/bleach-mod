@@ -3026,9 +3026,10 @@ public final class BleachConfig {
                 .comment("The share of a blow's damage that reaches Zommari in El Embrión.")
                 .defineInRange("zommari_embrion_harm", 0.25, 0.05, 1.0);
         NNOITRA_HEALTH = builder
-                .comment("Nnoitra's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
-                        + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"
-                        + " Grimmjow's.")
+                .comment("Nnoitra's health sealed (2 is a heart), 0.85 of it once released: no blow takes him below half of"
+                        + " it sealed, where he releases Santa Teresa and is healed whole, nor below a tenth released, where"
+                        + " he falls. Difficulty does not change it, and the rest of his body is a Privaron Espada's"
+                        + " (arrancar.npc.privaron), as Grimmjow's.")
                 .defineInRange("nnoitra_health", 430.0, 1.0, 1024.0);
         NNOITRA_RETURN_DAYS = builder
                 .comment("Game days before Nnoitra stands at his post again once he is beaten and lifted away, or killed by"

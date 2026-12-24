@@ -8,6 +8,7 @@ import java.util.List;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -21,9 +22,13 @@ import net.minecraft.world.entity.EquipmentSlot;
  * his jacket behind his head like a spoon's bowl, wide hakama and curled toes. Built in head, body and leg space as {@link
  * GrimmjowModel}'s parts are, no face of theirs in the plane of one it lies over, on him or on his uniform's shells, so
  * none flickers. His limbs and his body are drawn thinner than an NPC's ({@link #dress}); his size is his own creature's.
+ *
+ * <p>Released he wears neither hood nor patch, but two horns that lie over his head like a crescent moon, a mark on his
+ * face and teeth over the dark where his left eye would be, and each of his two hands has a scythe.
  */
 final class NnoitraModel extends NamedEspadaRenderer.LookModel {
-    static final String FACE = "face", HAIR = "hair", HOOD = "hood", LEG = "leg";
+    static final String FACE = "face", HAIR = "hair", HOOD = "hood", LEG = "leg", PATCH = "patch",
+            EYE = "eye", HORN = "horn", SCYTHE = "scythe", JOINT = "joint";
     /** The sizes his face and his hood are drawn at: a pixel of the first's texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F, HOOD_SCALE = 0.7F;
     /** How thick his limbs and his body are beside an NPC's, no shorter: so, scaled up whole, he is thin and long. */
@@ -31,11 +36,23 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
     /** The hood's leaves about its round middle, and how far each leans forward from it, in radians. */
     private static final int LEAVES = 8;
     private static final float LEAN = 0.8F;
+    /** How far each piece of a horn turns up from the last, from his crown out, in radians. */
+    private static final float[] TURNS = {0.1F, 0.4F, 0.5F, 0.5F};
+    /** The size of his left horn, beside his right's. */
+    private static final float LESSER = 0.75F;
+    /** What he wears sealed alone, and what released alone. */
+    private final List<ModelPart> sealed, released;
 
     NnoitraModel(ModelPart root) {
         super(root);
-        ModelPart face = head.getChild(FACE), hood = body.getChild(HOOD);
-        face.xScale = face.yScale = face.zScale = FINE_SCALE;
+        ModelPart hood = body.getChild(HOOD), lesser = head.getChild("left_" + HORN);
+        sealed = List.of(head.getChild(PATCH), hood);
+        released = List.of(head.getChild(EYE), head.getChild("right_" + HORN), lesser, rightArm.getChild(SCYTHE),
+                leftArm.getChild(SCYTHE));
+        for (ModelPart fine : List.of(head.getChild(FACE), head.getChild(PATCH), head.getChild(EYE))) {
+            fine.xScale = fine.yScale = fine.zScale = FINE_SCALE;
+        }
+        lesser.xScale = lesser.yScale = lesser.zScale = LESSER;
         hood.xScale = hood.yScale = hood.zScale = HOOD_SCALE;
         // It hangs from his body, which is drawn thin: so much wider, it is round.
         hood.xScale /= THIN;
@@ -47,13 +64,19 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
      * that his hair turns clear of it on a level head, eight leaves about it leaning forward into a bowl, and a stem to the
      * jacket's back. Each half of his hakama hangs from its own leg, wider than the uniform's, open below, the two apart at
      * the middle; under it his boot's toe curls up.
+     *
+     * <p>Of his release: a plane before his face's, clear but for the mark, the teeth and the dark under them; each horn, of
+     * four pieces; and in each hand a scythe leaning out from him, its blade three pieces curving down from its pole's head.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
         PartDefinition root = mesh.getRoot(), head = root.getChild("head");
         EnumSet<Direction> front = EnumSet.of(Direction.NORTH);
         head.addOrReplaceChild(FACE, CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, front)
+                .texOffs(0, 0).addBox(-8.0F, -16.0F, -8.6F, 16.0F, 16.0F, 0.0F, front), PartPose.ZERO);
+        head.addOrReplaceChild(EYE, CubeListBuilder.create()
+                .texOffs(44, 16).addBox(-8.0F, -16.0F, -8.9F, 16.0F, 16.0F, 0.0F, front), PartPose.ZERO);
+        head.addOrReplaceChild(PATCH, CubeListBuilder.create()
                 .texOffs(46, 0).addBox(0.6F, -12.2F, -9.4F, 7.0F, 6.0F, 1.0F), PartPose.ZERO);
         head.addOrReplaceChild(HAIR, CubeListBuilder.create()
                 .texOffs(0, 16).addBox(-4.5F, -8.0F, 4.2F, 9.0F, 8.0F, 1.0F)
@@ -76,8 +99,25 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
                     .texOffs(0, 34).addBox(left ? -2.3F : -4.7F, 1.0F, -3.5F, 7.0F, 8.0F, 7.0F, open)
                     .texOffs(28, 40).addBox(-1.5F, 10.9F, -6.5F, 3.0F, 1.0F, 4.0F)
                     .texOffs(28, 34).addBox(-1.0F, 9.1F, -7.3F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
+            String side = left ? "left_" : "right_";
+            float out = left ? 1.0F : -1.0F;
+            PartDefinition horn = head;
+            PartDefinition scythe = root.getChild(side + "arm").addOrReplaceChild(SCYTHE, CubeListBuilder.create()
+                    .texOffs(0, 64).addBox(-0.5F, -22.0F, -0.5F, 1.0F, 26.0F, 1.0F),
+                    PartPose.offsetAndRotation(out, 9.5F, 0.0F, 0.7F, -out * 0.5F, out * 0.35F));
+            for (int i = 0; i < 4; i++) {
+                horn = horn.addOrReplaceChild(i == 0 ? side + HORN : JOINT, CubeListBuilder.create().texOffs(4, 64)
+                        .addBox(left ? 0.0F : -5.0F, i / 2.0F - 2.0F, i / 2.0F - 2.0F, 5.0F, 4.0F - i, 4.0F - i),
+                        PartPose.offsetAndRotation(i == 0 ? 0.0F : out * 5.0F, i == 0 ? -8.5F : 0.0F, 0.0F, 0.0F, 0.0F,
+                        -out * TURNS[i]));
+            }
+            for (int i = 0; i < 3; i++) {
+                scythe = scythe.addOrReplaceChild(JOINT, CubeListBuilder.create().texOffs(4 + 16 * i, 72)
+                        .addBox(-0.5F, -2.0F, -7.0F, 1.0F, 4.0F - i, 7.0F, new CubeDeformation(-0.05F * (i + 1), 0.0F, 0.0F)),
+                        PartPose.offsetAndRotation(0.0F, i == 0 ? -20.0F : 0.0F, i == 0 ? 0.0F : -7.0F, 0.45F, 0.0F, 0.0F));
+            }
         }
-        return LayerDefinition.create(mesh, 64, 64);
+        return LayerDefinition.create(mesh, 64, 96);
     }
 
     /** Thin, in all he wears and holds: every layer takes its parts' scale from these, and no other type shares them. */
@@ -99,15 +139,17 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
         return npc instanceof Nnoitra his && his.away();
     }
 
-    /** Anything worn on his head (a helmet or a skull given by command) hides his hair and his face, as Grimmjow's jaw. */
+    /** Anything worn on his head (a helmet or a skull given by command) hides all his head's parts, as Grimmjow's. */
     @Override
     protected void wear(NamedEspada npc, float ageInTicks) {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        sealed.forEach(part -> part.visible = !npc.isReleased());
+        released.forEach(part -> part.visible = npc.isReleased());
     }
 
-    /** No part of a release: he has none to show. */
+    /** How many parts of his release the last {@link #wear} set to show. */
     @Override
     protected int shown() {
-        return 0;
+        return (int) released.stream().filter(part -> part.visible).count();
     }
 }
