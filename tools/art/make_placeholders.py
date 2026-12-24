@@ -173,6 +173,9 @@ AARONIERO_EYE = rgb(64, 150, 138)
 AARONIERO_LIP = rgb(188, 160, 148)
 AARONIERO_GLASS = rgb(176, 206, 214)
 AARONIERO_HEAD = rgb(232, 226, 232)
+AARONIERO_LIQUID = (168, 28, 38, 120)
+AARONIERO_FLESH = rgb(120, 86, 140)
+AARONIERO_SUCKER = rgb(196, 168, 200)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -1708,7 +1711,9 @@ def aaroniero():
 def aaroniero_look():
     """Aaroniero's mask, capsule and collar, on AaronieroModel's boxes: the mask white bone, shaded round its foot and its
     crown's, with eight dark holes in two columns down its face; the capsule clear glass, its edges and a glint down each
-    side drawn, and the two heads in it pale, with dark eyes; the collar white cloth in pleats, its lower edge notched."""
+    side drawn, the liquid in it a red seen through, and the two heads in that pale, with dark eyes and mouths; the collar
+    white cloth in pleats, its lower edge notched; his hair black, streaked lighter; and his bared hand's tentacles purple
+    flesh, paler suckers down them."""
     c = Canvas(64, 64)
     box(c, 0, 0, 9, 14, 9, BONE)
     c.rect(0, 22, 36, 23, BONE_SHADE)
@@ -1723,11 +1728,23 @@ def aaroniero_look():
         c.put(x, 37, CLEAR)
     for x0, y0, x1, y1 in faces(0, 38, 7, 12, 7):
         paint_where(c, [(x0, y0, x1, y1)], AARONIERO_GLASS, lambda x, y: x in (x0, x1 - 1) or y in (y0, y1 - 1)
-                    or x == x0 + 2 and y0 + 2 <= y < y0 + 5)
+                    or x == x0 + 1 and y0 + 2 <= y < y0 + 5)
     for u in (28, 40):
         box(c, u, 38, 3, 3, 3, AARONIERO_HEAD)
-        c.put(u + 3, 42, VOID)
-        c.put(u + 5, 42, VOID)
+        c.put(u + 3, 41, VOID)
+        c.put(u + 5, 41, VOID)
+    c.put(32, 43, VOID)
+    c.rect(43, 43, 46, 44, VOID)
+    box(c, 52, 38, 4, 2, 2, AARONIERO_HEAD)
+    box(c, 52, 42, 2, 4, 2, AARONIERO_HEAD)
+    box(c, 28, 44, 6, 11, 6, AARONIERO_LIQUID)
+    for u, v, w, h, d, skin, mark in ((48, 24, 2, 2, 2, HOLLOW_BLACK, HOLLOW_SHADE), (56, 24, 1, 2, 1, HOLLOW_BLACK, None),
+                                      (36, 9, 6, 4, 6, AARONIERO_FLESH, GLOTONERIA_WRAP),
+                                      (48, 30, 2, 4, 2, AARONIERO_FLESH, AARONIERO_SUCKER),
+                                      (56, 30, 1, 3, 1, AARONIERO_FLESH, None)):
+        box(c, u, v, w, h, d, skin)
+        if mark:
+            paint_where(c, faces(u, v, w, h, d)[2:], mark, lambda x, y: x % 2 == 0 and (x // 2 + y) % 2 == 0)
     return c
 
 

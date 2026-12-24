@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.MoonPhases;
@@ -26,7 +27,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -38,7 +41,8 @@ import org.joml.Vector3f;
 /**
  * Hueco Mundo's sky: black, with no clouds or stars, and the moon overhead at the phase opposite the Overworld's, the black
  * being the biomes' fog colours, which the sky's background takes. Under Las Noches' dome the fog and the background turn
- * over a second to the lining's blue and the light to a bright, white one, so the lit lining reads as the sky.
+ * over a second to the lining's blue and the light to a bright, white one, so the lit lining reads as the sky; and in
+ * Aaroniero's hall that light fades again wherever no day falls ({@link Aaroniero#dayFalls}), so his dark reads as dark.
  */
 public final class HuecoMundoEffects extends DimensionSpecialEffects {
     /** The id Hueco Mundo's dimension type names as its effects. */
@@ -54,8 +58,14 @@ public final class HuecoMundoEffects extends DimensionSpecialEffects {
     private static final float FADE_STEP = 1.0F / 20.0F;
     /** The grey vanilla eases every cell of the lightmap toward, a twenty-fifth of the way. */
     private static final Vector3f GREY = new Vector3f(0.75F);
+    /** The share of the dome's light a cell with none of its own keeps in his dark, and the block light that keeps it all. */
+    private static final float DARKEST = 0.25F, WHOLE_FROM = 12.0F;
+    /** His hall within its walls: its doorway, though a wall stands over it, is no part of his dark. */
+    private static final BoundingBox HIS_HALL = HuecoMundoPlan.AARONIERO_HALL.inflatedBy(-1);
     /** How far the dome's sky had come at the last client tick and at the one before: 0 outside it, 1 under it. */
     private static float tintNow, tintBefore;
+    /** How far his dark had come likewise: moved, and set at once, with the tint. */
+    private static float darkNow, darkBefore;
     /** The world the tint was last worked out in, on the client thread: in a new one it is set at once. */
     @Nullable
     private static ClientLevel tintLevel;
@@ -133,6 +143,7 @@ public final class HuecoMundoEffects extends DimensionSpecialEffects {
     /**
      * Under the dome a cell the sky's light does not reach takes a day's light, white and steady, as if the sky stood at
      * noon: as far as the tint has come and the cell lacks sky light, so the dunes seen through a door keep their night.
+     * In Aaroniero's dark the cell takes only the share of it {@link #kept}.
      */
     @Override
     public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker,
@@ -143,7 +154,8 @@ public final class HuecoMundoEffects extends DimensionSpecialEffects {
         }
         // Vanilla's sum at noon, with the block light white and still: night vision, darkness and the gamma follow.
         Vector3f day = new Vector3f(LightTexture.getBrightness(level.dimensionType(), pixelX) * 1.5F
-                + LightTexture.getBrightness(level.dimensionType(), pixelY)).lerp(GREY, 0.04F);
+                + LightTexture.getBrightness(level.dimensionType(), pixelY)).lerp(GREY, 0.04F)
+                .mul(kept(pixelX, Mth.lerp(partialTicks, darkBefore, darkNow)));
         float darken = Minecraft.getInstance().gameRenderer.getDarkenWorldAmount(partialTicks);
         if (darken > 0.0F) {
             day.lerp(new Vector3f(day).mul(0.7F, 0.6F, 0.6F), darken);
@@ -152,31 +164,46 @@ public final class HuecoMundoEffects extends DimensionSpecialEffects {
     }
 
     /**
-     * Each client tick the tint moves a twentieth of the way toward whether the camera is under the dome's sky; in a new
-     * world or behind a new body it is set at once, so normally a soul that wakes there sees no second of night.
+     * The share of the dome's light a cell of this block light keeps once his dark has come this far, from 0 to 1: with
+     * none a quarter, so that it is drawn at about an eighth of full light and not a half, more with each step of light,
+     * and from 12 up, as by the row of sky in his hall's front, all of it.
+     */
+    static float kept(int blockLight, float dark) {
+        return Mth.lerp(dark, 1.0F, Mth.clampedLerp(DARKEST, 1.0F, blockLight / WHOLE_FROM));
+    }
+
+    /**
+     * Each client tick the tint moves a twentieth of the way toward whether the camera is under the dome's sky, and his
+     * dark toward whether it is in his hall with no day falling on its cell, asked by his own rule; in a new world or
+     * behind a new body both are set at once, so normally a soul that wakes there sees no second of night.
      */
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         Entity body = minecraft.getCameraEntity();
-        float target = level != null && body != null && level.dimension() == BleachWorlds.HUECO_MUNDO
-                && cameraUnderSky(minecraft, body) ? 1.0F : 0.0F;
+        BlockPos at = level != null && body != null && level.dimension() == BleachWorlds.HUECO_MUNDO
+                ? cameraCell(minecraft, body) : null;
+        float target = at != null && HuecoMundoPlan.underSky(at.getX(), at.getY(), at.getZ()) ? 1.0F : 0.0F;
+        float dark = at != null && HIS_HALL.isInside(at) && !Aaroniero.dayFalls(level, new AABB(at), level.isDay())
+                ? 1.0F : 0.0F;
         if (level != tintLevel || body != tintBody) {
             tintLevel = level;
             tintBody = body;
             tintNow = tintBefore = target;
+            darkNow = darkBefore = dark;
             return;
         }
         tintBefore = tintNow;
-        tintNow = target > tintNow ? Math.min(target, tintNow + FADE_STEP) : Math.max(target, tintNow - FADE_STEP);
+        tintNow = Mth.approach(tintNow, target, FADE_STEP);
+        darkBefore = darkNow;
+        darkNow = Mth.approach(darkNow, dark, FADE_STEP);
     }
 
-    /** Whether the camera, or the body's eyes until the camera has followed it, is under the dome's sky. */
-    private static boolean cameraUnderSky(Minecraft minecraft, Entity body) {
+    /** The camera's cell, or that of the body's eyes until the camera has followed it. */
+    private static BlockPos cameraCell(Minecraft minecraft, Entity body) {
         Camera camera = minecraft.gameRenderer.getMainCamera();
-        BlockPos at = camera.isInitialized() && camera.getEntity() == body ? camera.getBlockPosition()
+        return camera.isInitialized() && camera.getEntity() == body ? camera.getBlockPosition()
                 : BlockPos.containing(body.getEyePosition());
-        return HuecoMundoPlan.underSky(at.getX(), at.getY(), at.getZ());
     }
 
     /** How far the dome's sky has come at this point between client ticks: 0 in any world but the one it was worked for. */
