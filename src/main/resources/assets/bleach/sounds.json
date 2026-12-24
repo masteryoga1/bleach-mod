@@ -983,6 +983,16 @@
       }
     ]
   },
+  "entity.harribel.hirviendo": {
+    "subtitle": "subtitles.bleach.entity.harribel.hirviendo",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
   "entity.baraggan.bell": {
     "subtitle": "subtitles.bleach.entity.baraggan.bell",
     "sounds": [

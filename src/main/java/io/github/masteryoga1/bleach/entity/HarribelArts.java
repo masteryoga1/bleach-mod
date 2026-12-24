@@ -1,8 +1,13 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import java.util.List;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -13,14 +18,16 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** What Harribel's arts do as she looses them, and the one push they give. Server side. */
+/** What Harribel's arts do as she looses them, and the pushes they give. Server side. */
 final class HarribelArts {
-    /** How far the cut reaches, its arc about her front, in degrees, and its push, in blocks a tick. */
+    /** How far the cut reaches, its arc about her front, in degrees, and its push; and her boiling water's, up. */
     static final double REACH = 4.5;
     private static final float ARC = 150.0F;
-    private static final double PUSH = 0.6;
-    /** What the cut strikes with: the bolt's own damage type. */
-    private static final CeroBeam.Kind CUT = new CeroBeam.Kind(Dart.Kind.OLA_AZUL.damage(), true, Integer.MAX_VALUE);
+    private static final double PUSH = 0.6, LIFT = 0.5;
+    /** What the cut strikes with, the bolt's own damage type; and what her boiling water does. */
+    private static final CeroBeam.Kind CUT = new CeroBeam.Kind(Dart.Kind.OLA_AZUL.damage(), true, Integer.MAX_VALUE),
+            SCALD = new CeroBeam.Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("hirviendo")), true,
+                    Integer.MAX_VALUE);
 
     private HarribelArts() {
     }
@@ -77,7 +84,31 @@ final class HarribelArts {
     }
 
     /**
-     * Every push of hers: along the ground this way, at so many blocks a tick, less by what the struck one resists. None
+     * Bursts every pool of hers that has boiled, and it is gone. Whoever stands in one, if her Cero would strike it, is hurt
+     * once, however many it stands in, its fire put out, and thrown up and not out. The water comes from under it, so no
+     * shield or Dankū turns it.
+     */
+    static void burst(Harribel her) {
+        ServerLevel server = (ServerLevel) her.level();
+        List<TiburonWater> boiled = TiburonWater.of(her).stream().filter(TiburonWater::boils).toList();
+        DamageSource source = CeroBeam.sourceOf(server, her, AaronieroArts.standIn(server, her.position()), SCALD);
+        for (LivingEntity struck : SpiritProjectiles.creaturesIn(server, her.getBoundingBox().inflate(66.0),
+                soul -> boiled.stream().anyMatch(water -> water.holds(soul)) && CeroBeam.mayStrike(her, soul))) {
+            if (struck.hurt(source, (float) BleachConfig.get(BleachConfig.HARRIBEL_HIRVIENDO_DAMAGE))) {
+                struck.clearFire();
+                give(struck, new Vec3(0.0, LIFT, 0.0));
+            }
+        }
+        for (TiburonWater water : boiled) {
+            SpiritSenses.particles(server, ParticleTypes.SPLASH, water.getX(), water.getY() + 0.5, water.getZ(),
+                    80, 0.7, 0.4, 0.7, 0.1);
+            SpiritSenses.play(water, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, her.getSoundSource(), 0.6F, 0.7F, false);
+            water.discard();
+        }
+    }
+
+    /**
+     * Every push of hers along the ground: this way, at so many blocks a tick, less by what the struck one resists. None
      * where the next 3 blocks that way are not open to all of its body, or have no floor less than 4 down.
      */
     static void safePush(ServerLevel server, LivingEntity struck, Vec3 way, double speed) {
@@ -88,7 +119,12 @@ final class HarribelArts {
                 return;
             }
         }
-        struck.push(line.scale(speed * (1.0 - struck.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE))));
+        give(struck, line.scale(speed));
+    }
+
+    /** Gives whom she has struck this push, in blocks a tick, less by what it resists, and tells its own client. */
+    private static void give(LivingEntity struck, Vec3 push) {
+        struck.push(push.scale(1.0 - struck.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
         struck.hurtMarked = true;
     }
 }

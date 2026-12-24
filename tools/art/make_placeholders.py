@@ -2508,11 +2508,16 @@ def harribel_look():
     return c
 
 
-def tiburon_water():
-    """A pool of Harribel's from above, 16 texels to a block: round, blue enough to show on white stone, paler at its edge."""
+def tiburon_water(boiling=False):
+    """A pool of Harribel's from above, 16 texels to a block: round, blue enough to show on white stone, paler at its edge.
+    Boiling, white within that blue, with rings of bubbles that fall elsewhere as it is turned."""
     c = Canvas(48, 48)
     for reach, colour in ((23.9, TIBURON_FOAM), (22.0, TIBURON_WATER), (20.5, (38, 124, 202, 170))):
         paint_where(c, [(0, 0, 48, 48)], colour, lambda x, y: math.hypot(x - 23.5, y - 23.5) < reach)
+    if boiling:
+        paint_where(c, [(0, 0, 48, 48)], (240, 248, 252, 235), lambda x, y: math.hypot(x - 23.5, y - 23.5) < 19.5)
+        for u, v, size in ((12, 17, 4), (23, 9, 3), (20, 25, 2), (34, 16, 2), (29, 33, 5), (14, 33, 3), (38, 26, 3)):
+            paint_where(c, [(0, 0, 48, 48)], TIBURON_BLUE, lambda x, y: size - 1 <= math.hypot(x - u, y - v) < size)
     return c
 
 
@@ -3960,6 +3965,7 @@ TEXTURES = {
     "entity/harribel.png": harribel,
     "entity/harribel_look.png": harribel_look,
     "entity/tiburon_water.png": tiburon_water,
+    "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/baraggan.png": baraggan,
     "entity/baraggan_look.png": baraggan_look,
     "entity/starrk.png": starrk,

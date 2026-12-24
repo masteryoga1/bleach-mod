@@ -697,7 +697,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue HARRIBEL_OLA_AZUL_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_OLA_AZUL_DAMAGE;
     public static final ModConfigSpec.IntValue HARRIBEL_GOTA_SECONDS, HARRIBEL_GOTA_WIND_UP_TICKS, HARRIBEL_WATER_SECONDS;
-    public static final ModConfigSpec.DoubleValue HARRIBEL_GOTA_DAMAGE;
+    public static final ModConfigSpec.IntValue HARRIBEL_HIRVIENDO_SECONDS, HARRIBEL_HIRVIENDO_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue HARRIBEL_GOTA_DAMAGE, HARRIBEL_HIRVIENDO_DAMAGE;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
     public static final ModConfigSpec.IntValue BARAGGAN_RETURN_DAYS;
     public static final ModConfigSpec.IntValue BARAGGAN_AXE_SECONDS;
@@ -3249,8 +3250,14 @@ public final class BleachConfig {
                 .defineInRange("harribel_gota_wind_up_ticks", 16, 1, 100);
         HARRIBEL_GOTA_DAMAGE = builder.comment("Damage each of La Gota's three drops deals whom it meets: 2 is a heart.")
                 .defineInRange("harribel_gota_damage", 6.0, 0.0, 200.0);
-        HARRIBEL_WATER_SECONDS = builder.comment("Seconds the pool a drop of La Gota leaves lies there, doing nothing.")
+        HARRIBEL_WATER_SECONDS = builder.comment("Seconds the pool a drop of La Gota leaves lies there, unless she boils it.")
                 .defineInRange("harribel_water_seconds", 20, 1, 600);
+        HARRIBEL_HIRVIENDO_SECONDS = builder.comment("Seconds from the start of Harribel's Hirviendo to the soonest next.")
+                .defineInRange("harribel_hirviendo_seconds", 10, 1, 600);
+        HARRIBEL_HIRVIENDO_WIND_UP_TICKS = builder.comment("Ticks Harribel stands rooted, her pools boiling, till the burst.")
+                .defineInRange("harribel_hirviendo_wind_up_ticks", 24, 1, 100);
+        HARRIBEL_HIRVIENDO_DAMAGE = builder.comment("Damage Hirviendo deals whoever stands in her pools, once: 2 is a heart.")
+                .defineInRange("harribel_hirviendo_damage", 9.0, 0.0, 200.0);
         BARAGGAN_HEALTH = builder
                 .comment("Baraggan's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")
