@@ -146,6 +146,8 @@ public final class HuecoMundoPlan {
     /** Where Szayelaporro stands: on the floor between the four tanks, in line with the door and facing it, east. */
     public static final Vec3 SZAYELAPORRO_POST = new Vec3(-20.5, CAVERN_CEILING_Y + 2, 37.5);
     public static final float SZAYELAPORRO_YAW = -90.0F;
+    /** Where his Sealing Engine stands: behind him as he keeps his post, clear of the tanks and the west wall. */
+    public static final Vec3 SZAYELAPORRO_ENGINE = new Vec3(-29.5, CAVERN_CEILING_Y + 2, 37.5);
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the

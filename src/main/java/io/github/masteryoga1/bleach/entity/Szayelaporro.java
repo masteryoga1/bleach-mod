@@ -2,13 +2,20 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Szayelaporro Granz, the Octava Espada: pink hair to his shoulders, a spectacle frame with no lenses, a high collar with
@@ -31,6 +38,10 @@ public class Szayelaporro extends NamedEspada {
             new Look(-1, null, UNIFORM, UNIFORM, "fornicaras", 0xE58FB4, 4, 8), List.of(), 1.0F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
+    /** His engine, once he has had one, still known when it is broken; null before. Server side only. */
+    @Nullable
+    private SealEngine engine;
+
     public Szayelaporro(EntityType<? extends Szayelaporro> type, Level level) {
         super(type, level);
     }
@@ -38,5 +49,32 @@ public class Szayelaporro extends NamedEspada {
     @Override
     protected Row row() {
         return ROW;
+    }
+
+    /** At his post, the kept body furnishes his laboratory: one a command makes has nothing of it, wherever it stands. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        Vec3 place = HuecoMundoPlan.SZAYELAPORRO_ENGINE;
+        if (tickCount % 20 == 0 && level() instanceof ServerLevel server && standsOnGround(this)
+                && EspadaKeeper.keeping(this) != null && server.isPositionEntityTicking(BlockPos.containing(place))) {
+            furnish(server, place, SealEngine.GROUND);
+        }
+    }
+
+    /**
+     * Sets his Sealing Engine here, with this reach in blocks or {@link SealEngine#GROUND}: once for each body of his, so
+     * that one broken stays broken for the whole fight. Only one that went with its chunk, while he did not, is set again.
+     * The engine set, or null for none: he has had his, or {@code szayelaporro_seal} is off.
+     */
+    @Nullable
+    public SealEngine furnish(ServerLevel level, Vec3 at, double reach) {
+        if (engine != null && engine.getRemovalReason() != RemovalReason.UNLOADED_TO_CHUNK
+                || !BleachConfig.get(BleachConfig.SZAYELAPORRO_SEAL)) {
+            return null;
+        }
+        engine = new SealEngine(ModEntities.SEAL_ENGINE.get(), level);
+        engine.setUp(this, at, reach);
+        return level.addFreshEntity(engine) ? engine : null;
     }
 }

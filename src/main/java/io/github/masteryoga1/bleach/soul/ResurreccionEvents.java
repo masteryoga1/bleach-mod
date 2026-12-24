@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -47,7 +48,7 @@ public final class ResurreccionEvents {
 
     /** What came of asking to release or seal. Every one but {@link #RELEASED} and {@link #SEALED} is told to the player. */
     public enum Result {
-        RELEASED, SEALED, NO_BLADE, ALREADY, COOLDOWN, TOO_WEAK, NOT_RELEASED;
+        RELEASED, SEALED, NO_BLADE, ALREADY, COOLDOWN, TOO_WEAK, NOT_RELEASED, UNDONE;
 
         /** {@code message.bleach.resurreccion.<name>}. */
         public String messageKey() {
@@ -68,7 +69,7 @@ public final class ResurreccionEvents {
     /**
      * Calls out the release of the Arrancar's own blade in hand. The first check that fails wins: the blade
      * (a soul that is no longer an Arrancar holds none of its own, as its old blade is about to crumble),
-     * a release already on, the cooldown, and enough reiryoku. On success it pays the cost, frees the
+     * a release already on, a {@link SealEngine}, the cooldown, and enough reiryoku. On success it pays the cost, frees the
      * Hollow form and heals in full; the claws grow on the next tick, on a bare hand.
      */
     public static Result release(Player player, SoulData data, long now) {
@@ -77,6 +78,9 @@ public final class ResurreccionEvents {
         }
         if (data.resurreccionActive) {
             return Result.ALREADY;
+        }
+        if (SealEngine.undoes(player)) {
+            return Result.UNDONE;
         }
         if (now < data.hollow().arrancar().releaseReadyAt()) {
             return Result.COOLDOWN;

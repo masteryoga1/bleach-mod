@@ -791,6 +791,24 @@
       }
     ]
   },
+  "entity.seal_engine.hum": {
+    "subtitle": "subtitles.bleach.entity.seal_engine.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.seal_engine.break": {
+    "subtitle": "subtitles.bleach.entity.seal_engine.break",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/deactivate",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.runuganga.pit": {
     "subtitle": "subtitles.bleach.entity.runuganga.pit",
     "sounds": [
