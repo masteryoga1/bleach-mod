@@ -110,7 +110,13 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     /** Whether that drawing had both his arms raised over his head ({@link #armPose}): for the smoke test too. */
     public static boolean raisedIn(int id) {
         Drawn drawn = DRAWN.get(id);
-        return drawn != null && drawn.raised();
+        return drawn != null && drawn.raised() == 2;
+    }
+
+    /** Whether it had one alone raised so: Nnoitra's sweep, for the smoke test. */
+    static boolean oneRaisedIn(int id) {
+        Drawn drawn = DRAWN.get(id);
+        return drawn != null && drawn.raised() == 1;
     }
 
     /** The form the body was in when what it holds was last drawn, or -1 if not among the latest: for the smoke test. */
@@ -210,13 +216,13 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             look.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(look.texture(espada))),
                     packedLight, overlay);
             look.glaze(espada, poseStack, buffer, packedLight, overlay);
-            boolean raised = getParentModel().rightArm.xRot < RAISED && getParentModel().leftArm.xRot < RAISED;
+            int raised = (getParentModel().rightArm.xRot < RAISED ? 1 : 0) + (getParentModel().leftArm.xRot < RAISED ? 1 : 0);
             keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown(), raised));
         }
     }
 
-    /** How a body was last drawn in his look: in which form, how many parts {@link LookModel#shown}, his arms raised. */
-    private record Drawn(byte form, int shown, boolean raised) {
+    /** How a body was last drawn in his look: in which form, how many parts {@link LookModel#shown}, how many arms raised. */
+    private record Drawn(byte form, int shown, int raised) {
     }
 
     /** Draws what he holds only while {@link #showsHeld} says it shows, noting his form each time for the smoke test. */

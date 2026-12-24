@@ -180,8 +180,7 @@ public class Grimmjow extends NamedEspada {
     protected boolean catches(DamageSource source, float amount) {
         if (!(level() instanceof ServerLevel server) || !(source.getEntity() instanceof Player striker)
                 || source.getDirectEntity() != striker || !source.is(DamageTypes.PLAYER_ATTACK)
-                || amount < CATCH_FULL_SWING * striker.getAttributeValue(Attributes.ATTACK_DAMAGE)
-                || striker instanceof ServerPlayer served && served.getAttackStrengthScale(0.5F) < CATCH_FULL_SWING
+                || !fullSwing(striker, amount)
                 || !SoulEvents.isZanjutsuWeapon(striker.getMainHandItem()) || isReleased() || !isAlive()
                 || invulnerableTime > IMMUNE_ABOVE && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)
                 || BakudoEffect.bound(this) || charging != null || server.getGameTime() < catchReadyAt
@@ -200,6 +199,12 @@ public class Grimmjow extends NamedEspada {
         SpiritSenses.play(this, ModSounds.HIERRO.get(), getSoundSource(), 0.7F, 0.8F, false);
         striker.displayClientMessage(Component.translatable(CAUGHT, getDisplayName()).withStyle(ChatFormatting.GRAY), true);
         return true;
+    }
+
+    /** Whether a blow of this much is this soul's full swing ({@link #CATCH_FULL_SWING}): Nnoitra's skin asks it too. */
+    static boolean fullSwing(Player striker, float amount) {
+        return amount >= CATCH_FULL_SWING * striker.getAttributeValue(Attributes.ATTACK_DAMAGE)
+                && !(striker instanceof ServerPlayer served && served.getAttackStrengthScale(0.5F) < CATCH_FULL_SWING);
     }
 
     /** His Cero gathers in his free hand, short of a wall between it and his eyes. Both sides. */

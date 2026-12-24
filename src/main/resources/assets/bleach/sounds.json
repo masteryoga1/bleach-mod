@@ -811,6 +811,16 @@
       }
     ]
   },
+  "entity.nnoitra.sweep": {
+    "subtitle": "subtitles.bleach.entity.nnoitra.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

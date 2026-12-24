@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.Runuganga;
@@ -101,7 +102,9 @@ public final class ReiatsuEvents {
      * Arrancar's Hierro is weighed here too, and only the larger of the two cuts is made, as both are the
      * same gap in reiatsu (see {@link Hierro}); the Hierro rings when it is the one that held. A Vasto Lorde's hide
      * ({@link VastoLorde#hide}) is weighed against that cut and its armour, never on top of them: the blow lands as the
-     * hide leaves it, or as the cut and the armour do when together they take more.
+     * hide leaves it, or as the cut and the armour do when together they take more. Nnoitra's skin ({@link Nnoitra#skin})
+     * takes its share of what is left, here and not in his {@code hurt}, where a fist has not its Hakuda yet and a bound,
+     * held or unaware soul's blow is not yet refused, and rings as his Hierro does.
      */
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
@@ -122,10 +125,12 @@ public final class ReiatsuEvents {
             event.addReductionModifier(DamageContainer.Reduction.ARMOR,
                     (container, reduction) -> Math.max(reduction, container.getNewDamage() * (1.0F - kept)));
         }
+        float skin = victim instanceof Nnoitra his ? his.skin(source, event.getOriginalAmount()) : 1.0F;
+        multiplier *= skin;
         if (multiplier < 1.0F) {
             float before = event.getAmount();
             event.setAmount(before * multiplier);
-            if (hierro < difference) {
+            if (hierro < difference || skin < 1.0F) {
                 Hierro.ring(victim, source, before - before * multiplier);
             }
         }
