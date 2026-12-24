@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.client.model.PlayerModel;
@@ -12,6 +13,8 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
@@ -25,6 +28,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     private static final float FINE_SCALE = 0.5F;
     /** How thick his limbs and his body are beside an NPC's, no shorter. */
     private static final float THIN = 0.86F;
+    /** His right arm with its hand in his pocket, forward and in to his hip; his left raised, out past his horn: radians. */
+    private static final float POCKET_FORWARD = 0.2F, POCKET_IN = 0.14F, RAISED_OUT = 0.4F;
     /** His hair's tufts, clear of the helmet: where each grows from, then how far it leans forward and to his left. */
     private static final float[][] TUFTS = {{-3.0F, -8.1F, -2.4F, 0.5F, -0.7F}, {-3.6F, -8.0F, 1.4F, -0.4F, -0.9F},
             {-1.0F, -8.3F, 1.0F, -0.6F, -0.2F}, {-2.4F, -6.6F, 4.1F, -1.3F, -0.4F}, {1.8F, -5.4F, 4.1F, -1.5F, 0.4F}};
@@ -84,6 +89,28 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = THIN;
+        }
+    }
+
+    /** Until he draws his sword his hand is empty. */
+    @Override
+    protected boolean holds(NamedEspada npc) {
+        return super.holds(npc) && npc instanceof Ulquiorra his && his.hasDrawn();
+    }
+
+    /** Until he draws, his right hand is in his pocket but as it strikes; and his left points where he looks for his Cero. */
+    @Override
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        if (!(npc instanceof Ulquiorra espada)) {
+            return;
+        }
+        if (!espada.hasDrawn() && (his.attackTime <= 0.0F || npc.swingingArm != InteractionHand.MAIN_HAND)) {
+            his.rightArm.setRotation(-POCKET_FORWARD, 0.0F, -POCKET_IN);
+        }
+        if (espada.winds() == Ulquiorra.HAND) {
+            his.leftArm.zRot = RAISED_OUT;
+        } else if (espada.winds() == Ulquiorra.FINGER) {
+            his.leftArm.setRotation(his.head.xRot - Mth.HALF_PI, his.head.yRot, 0.0F);
         }
     }
 

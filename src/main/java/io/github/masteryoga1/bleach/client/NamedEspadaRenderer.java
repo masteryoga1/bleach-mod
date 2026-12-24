@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -54,6 +55,18 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         super(context);
         skin = BleachMod.id("textures/entity/" + EntityType.getKey(type).getPath() + ".png");
         this.look = look;
+        // His body's own model, so that his look may pose it before it is drawn: every layer asks for it as it draws.
+        model = new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false) {
+            @Override
+            public void setupAnim(ArrancarNpc npc, float walked, float stride, float age, float yaw, float pitch) {
+                super.setupAnim(npc, walked, stride, age, yaw, pitch);
+                if (npc instanceof NamedEspada espada) {
+                    look.pose(espada, this);
+                    rightSleeve.copyFrom(rightArm);
+                    leftSleeve.copyFrom(leftArm);
+                }
+            }
+        };
         layers.replaceAll(layer -> layer instanceof ItemInHandLayer<?, ?> ? new HeldLayer(this, layer) : layer);
         addLayer(new LookLayer(this, look));
     }
@@ -120,7 +133,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return drawn != null && drawn.raised() == 2;
     }
 
-    /** Whether it had one alone raised so: Nnoitra's sweep, for the smoke test. */
+    /** Whether it had one alone raised so: Nnoitra's sweep or Ulquiorra's free hand, for the smoke test. */
     static boolean oneRaisedIn(int id) {
         Drawn drawn = DRAWN.get(id);
         return drawn != null && drawn.raised() == 1;
@@ -180,6 +193,10 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
         /** Shows or hides parts of his own body, whose model every body of his type shares, before each is drawn. */
         protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        }
+
+        /** Turns his own body's arms as no vanilla pose does, once it is posed and before any of him is drawn. */
+        protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         }
 
         /** Whether what he holds shows: by default never released, his arms hanging free with their claws. */

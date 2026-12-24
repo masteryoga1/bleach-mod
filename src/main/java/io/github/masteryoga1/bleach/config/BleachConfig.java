@@ -660,6 +660,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_GUARD_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HEALTH;
     public static final ModConfigSpec.IntValue ULQUIORRA_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue ULQUIORRA_HAND_SECONDS;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_HAND_SHARE;
+    public static final ModConfigSpec.DoubleValue ULQUIORRA_DRAW_SHARE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3077,6 +3080,16 @@ public final class BleachConfig {
         ULQUIORRA_RETURN_DAYS = builder
                 .comment("Game days before Ulquiorra is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("ulquiorra_return_days", 3, 0, 365);
+        ULQUIORRA_HAND_SECONDS = builder
+                .comment("Seconds Ulquiorra's free hand stays down once it falls, before it may come up to turn another.")
+                .defineInRange("ulquiorra_hand_seconds", 4, 1, 60);
+        ULQUIORRA_HAND_SHARE = builder
+                .comment("The share of its harm Ulquiorra's plain blow does until he draws his sword.")
+                .defineInRange("ulquiorra_hand_share", 0.6, 0.0, 1.0);
+        ULQUIORRA_DRAW_SHARE = builder
+                .comment("The share of his health at or under which Ulquiorra draws his sword, and has his whole blow, his"
+                        + " pace and his Sonído. 1 is drawn from the start.")
+                .defineInRange("ulquiorra_draw_share", 0.85, 0.0, 1.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

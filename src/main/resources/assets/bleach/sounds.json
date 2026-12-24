@@ -878,6 +878,17 @@
     "subtitle": "subtitles.bleach.entity.tesla.shield_cracks",
     "sounds": ["minecraft:random/break"]
   },
+  "entity.ulquiorra.hand": {
+    "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [
