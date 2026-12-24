@@ -569,7 +569,7 @@ public final class ArrancarRankTests {
     /**
      * Test S1. Each named Espada's row holds a seat of its own, one to ten, and only those seats are held: a roster made
      * as the server makes its own, new or read from a save, pins a soul to each other seat and to none of theirs. A
-     * roster holding the Tercera alone, a seat no row holds, deals it to no one and the Sexta to someone, refuses a pin
+     * roster holding the Tercera alone deals it to no one and the Sexta to someone, refuses a pin
      * to it and keeps one to the Sexta, and tells a soul whose record held it, and not one whose record held the Sexta,
      * that its seat is a named Espada's. On a roster holding his seat alone, as the dealing tests', no soul is pinned to
      * Grimmjow's, though the pin it had stands and a pin beside his seat holds. A roster saved before he held it, a weak
@@ -608,7 +608,7 @@ public final class ArrancarRankTests {
                     "seat " + seat + " is held: " + NamedEspada.holdsSeat(seat) + ", or its pin went against the rows");
         }
 
-        // A roster holding the Tercera alone, which no row holds, and not the Sexta: its deal, its pins and its tell ask
+        // A roster holding the Tercera alone, and not the Sexta: its deal, its pins and its tell ask
         // its own seats. Five souls strong enough are dealt every seat but the Tercera up to the Sexta.
         ArrancarRoster third = new ArrancarRoster(seat -> seat == 3);
         for (int n = 1; n <= 5; n++) {
@@ -905,10 +905,9 @@ public final class ArrancarRankTests {
         String wonLine = "message.bleach.arrancar.rank.won";
         BossLedger.get(server).reset(keeper.id());
         try {
-            helper.assertTrue(keeper.seat() == sexta && EspadaKeeper.ofSeat(sexta) == keeper && EspadaKeeper.ofSeat(3) == null
-                            && !EspadaKeeper.away(server, sexta, now),
-                    "his keeper's seat is " + keeper.seat() + ", the Tercera's keeper " + EspadaKeeper.ofSeat(3)
-                            + ", or he was away after a reset");
+            helper.assertTrue(keeper.seat() == sexta && EspadaKeeper.ofSeat(sexta) == keeper
+                            && EspadaKeeper.ofSeat(ArrancarRank.SEATS + 1) == null && !EspadaKeeper.away(server, sexta, now),
+                    "his keeper's seat is " + keeper.seat() + ", an eleventh has a keeper, or he was away after a reset");
             BossLedger.get(server).markAway(keeper.id(), now, 3, List.of());
             helper.assertTrue(EspadaKeeper.away(server, sexta, end - 1) && !EspadaKeeper.away(server, sexta, end)
                     && !EspadaKeeper.away(server, 3, end - 1), "marked away 3 days, he is not away to the tick");

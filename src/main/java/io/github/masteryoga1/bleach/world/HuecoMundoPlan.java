@@ -208,8 +208,9 @@ public final class HuecoMundoPlan {
      */
     public static final List<BlockPos> HARRIBEL_STONES = List.of(new BlockPos(40, LEVEL_Y, 70),
             new BlockPos(40, LEVEL_Y, 88), new BlockPos(59, LEVEL_Y, 88));
-    /** Harribel's post: the middle of her court. */
+    /** Harribel's post: the middle of her court, facing the south gate's road, west. */
     public static final Vec3 HARRIBEL_POST = new Vec3(50.0, LEVEL_Y, 80.0);
+    public static final float HARRIBEL_YAW = 90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the

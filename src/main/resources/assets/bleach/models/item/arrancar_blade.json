@@ -10,6 +10,7 @@
     {"predicate": {"custom_model_data": 4}, "model": "bleach:item/fornicaras"},
     {"predicate": {"custom_model_data": 5}, "model": "bleach:item/brujeria"},
     {"predicate": {"custom_model_data": 6}, "model": "bleach:item/santa_teresa"},
-    {"predicate": {"custom_model_data": 7}, "model": "bleach:item/murcielago"}
+    {"predicate": {"custom_model_data": 7}, "model": "bleach:item/murcielago"},
+    {"predicate": {"custom_model_data": 8}, "model": "bleach:item/tiburon"}
   ]
 }

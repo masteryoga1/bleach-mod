@@ -342,6 +342,9 @@ public final class PalaceTableTests {
         Ground crown = line(HuecoMundoPlan.Palace.CROWN.id());
         helper.assertTrue(crown != null && ModEntities.ULQUIORRA.get().getHeight() == grimmjow && crown.tallest() >= grimmjow,
                 "Ulquiorra is not as tall as Grimmjow, or his line gives less");
+        Ground tercera = line(HuecoMundoPlan.Palace.HARRIBEL.id());
+        helper.assertTrue(tercera != null && ModEntities.HARRIBEL.get().getHeight() == grimmjow
+                && tercera.tallest() >= grimmjow, "Harribel is not as tall as Grimmjow, or her line gives less");
         for (Ground line : LINES) {
             BoundingBox box = line.box();
             int out = line.from() + line.across();

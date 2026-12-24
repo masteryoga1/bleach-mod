@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:orange_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.harribel.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.harribel.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "harribel": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "harribel"
+      }
+    }
+  }
+}

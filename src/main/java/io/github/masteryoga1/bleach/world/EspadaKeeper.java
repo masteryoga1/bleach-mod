@@ -31,7 +31,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * A named Espada kept at his post, as the ledger lists him ({@link Boss}). Once a second, in Hueco Mundo, once every
  * chunk of his ground is loaded with its creatures in and ticking and his palace stands in each (laid there, or for a
- * bare one the halls; so the halls stood first, and a body of his loaded there is found before another is made), his
+ * bare one the halls or, outside the dome, the shell; so that stood first, and a body of his there is found first), his
  * wait over and none of him about, his body is made at his post, facing as the post faces, with the one id the ledger
  * keeps for him, so the level itself refuses a second. Peaceful brings none and takes the one there; mob spawning is not
  * asked, as no gatekeeper asks it. Every body comes whole, and none is saved with its chunk. His fall marks him away and
@@ -63,12 +63,15 @@ public final class EspadaKeeper implements Boss {
     /** Yammy, the Diez, on his bare floor once the halls stand in its four chunks. */
     public static final EspadaKeeper YAMMY = new EspadaKeeper("yammy", ModEntities.YAMMY, EspadaGround.YAMMY,
             BleachConfig.YAMMY_RETURN_DAYS);
+    /** Harribel, the Tercera, outside the dome on her court once it stands in its four chunks. */
+    public static final EspadaKeeper HARRIBEL = new EspadaKeeper("harribel", ModEntities.HARRIBEL,
+            EspadaGround.HARRIBEL, BleachConfig.HARRIBEL_RETURN_DAYS);
     /**
      * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
      * each keeper's constant above this list.
      */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA,
-            YAMMY);
+            YAMMY, HARRIBEL);
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;
@@ -150,7 +153,7 @@ public final class EspadaKeeper implements Boss {
         return true;
     }
 
-    /** Whether his palace stands in this chunk of his ground: by its reference to it, or for a bare one the halls'. */
+    /** Whether his palace stands in this chunk of his ground: by its reference, or a bare one's to the halls or the shell. */
     public boolean stands(ServerLevel level, ChunkAccess chunk) {
         return LasNoches.stands(ground.palace(), level, chunk);
     }

@@ -666,6 +666,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ULQUIORRA_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.DoubleValue YAMMY_HEALTH;
     public static final ModConfigSpec.IntValue YAMMY_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
+    public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3104,6 +3106,13 @@ public final class BleachConfig {
         YAMMY_RETURN_DAYS = builder
                 .comment("Game days before Yammy is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("yammy_return_days", 3, 0, 365);
+        HARRIBEL_HEALTH = builder
+                .comment("Harribel's health (2 is a heart), whatever the difficulty; no blow takes her below a tenth of it,"
+                        + " where she falls. The rest of her body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("harribel_health", 540.0, 1.0, 1024.0);
+        HARRIBEL_RETURN_DAYS = builder
+                .comment("Game days before Harribel is at her post again after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("harribel_return_days", 3, 0, 365);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
@@ -3371,7 +3380,7 @@ public final class BleachConfig {
         ESPADA_MIN_MAX_REIRYOKU = builder
                 .comment("Maximum reiryoku an Arrancar needs to hold a seat among the Espada. The strongest at or above it"
                         + " hold the seats, the strongest the first, all but those the named Espada of Las Noches hold (the"
-                        + " Cuarta's is Ulquiorra's, the Quinto's is Nnoitra's, the"
+                        + " Tercera's is Harribel's, the Cuarta's is Ulquiorra's, the Quinto's is Nnoitra's, the"
                         + " Sexta's is Grimmjow's, the Séptima's Zommari's, the Octava's Szayelaporro's, the Noveno's"
                         + " Aaroniero's, the Diez's Yammy's); the rest are Números, numbered in the order they were born."
                         + " (This was"
