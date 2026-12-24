@@ -3674,7 +3674,9 @@ public final class ClientSmokeTest {
     /** Winds the first Nnoitra up to his great sweep, and brings Tesla, no sitter of the row's, to his left, stilled. */
     private static void attend(NamedEspada body) {
         ((Nnoitra) body).setWinds(Nnoitra.SWEEP);
-        ((Nnoitra) body).bring((ServerLevel) body.level(), body.position().add(2.0, 0.0, 0.5)).setNoAi(true);
+        Tesla tesla = ((Nnoitra) body).bring((ServerLevel) body.level(), body.position().add(2.0, 0.0, 0.5));
+        tesla.setNoAi(true);
+        tesla.guard(true);
     }
 
     /** Nnoitra's blade: seen out on its chain and drawn there, and gone as he is killed. So with Tesla at his side. */
@@ -3692,7 +3694,8 @@ public final class ClientSmokeTest {
     /** Whether Tesla is near the soul: asked if he is seen, unhidden, stilled and drawn. */
     private static boolean teslaBeside(Minecraft minecraft, boolean seen) {
         return nearest(minecraft, Tesla.class, SUMMONED_RANGE, his -> !seen || his.isNoAi()
-                && !ClientSouls.isHiddenFromViewer(his) && TeslaRenderer.lastDrawn == his.getId()) != null;
+                && !ClientSouls.isHiddenFromViewer(his) && TeslaRenderer.lastDrawn == his.getId()
+                && TeslaRenderer.shieldDrawn) != null;
     }
 
     /** Whether a thrown blade is near the soul: asked if it is seen, one unhidden and drawn. */

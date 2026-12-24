@@ -155,6 +155,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_SWEEP = variable("entity.nnoitra.sweep");
     /** The chain of Nnoitra's Santa Teresa, let out as he draws it back and as he throws it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_CHAIN = variable("entity.nnoitra.chain");
+    /** A blow ringing on Tesla's ring shield, or on Nnoitra's blade out on its chain; and that shield cracking. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TESLA_SHIELD = variable("entity.tesla.shield"),
+            TESLA_SHIELD_CRACKS = variable("entity.tesla.shield_cracks");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

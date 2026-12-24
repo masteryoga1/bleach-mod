@@ -2,8 +2,10 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CrescentGoal;
+import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Negacion;
@@ -14,14 +16,19 @@ import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -110,9 +117,12 @@ public final class CrescentTests extends NamedEspadaSupport {
 
     /**
      * Test N2. A husk 8 blocks off in the open his blade strikes going out, and not coming home, its pause left standing;
-     * behind stone never, for that sends it home at once. Kills: a pause passed over; stone unasked; a breath before it.
+     * behind stone never, for that sends it home at once. So do a Dankū close before it and its shield turned to the blade;
+     * turned from it that is no use, on its way out or home. Kills: a pause passed over; stone or a Dankū unasked, for the
+     * blade's way or for whom it strikes; a breath before it; a shield that only spares, or one that works whichever way it
+     * faces.
      */
-    @GameTest(template = "field", timeoutTicks = 20)
+    @GameTest(template = "field", timeoutTicks = 40)
     public static void whatStopsItSendsItHome(GameTestHelper helper) {
         Nnoitra his = espada(helper, ModEntities.NNOITRA.get(), 8, 2, 1);
         Husk foe = MenosTests.husk(helper, 8, 9);
@@ -122,6 +132,75 @@ public final class CrescentTests extends NamedEspadaSupport {
         List<Integer> shut = flown(ThrownCrescent.launch(his, SOUTH), foe, () -> { });
         helper.assertTrue(open.equals(List.of(11, 45)) && shut.equals(List.of(14)),
                 "in the open it struck and ended at " + open + ", and before stone at " + shut);
+        helper.setBlock(8, 3, 6, Blocks.AIR); // Its line is open again.
+        GrimmjowKitTests.face(foe, 180.0F);
+        Vec3 stand = foe.position();
+        DankuWall wall = DankuWall.raise(helper.getLevel(), foe, KidoTests.spells(helper).getOrThrow(KidoSpell.DANKU), 1.0F,
+                helper.getLevel().getGameTime());
+        foe.setPos(stand.add(0.0, 0.0, -1.3)); // Where the blade's next step from the wall would touch it.
+        List<Integer> walled = flown(ThrownCrescent.launch(his, SOUTH), foe, () -> { });
+        wall.discard();
+        foe.setPos(stand);
+        foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+        foe.startUsingItem(InteractionHand.MAIN_HAND);
+        helper.runAfterDelay(8, () -> {
+            List<Integer> turned = flown(ThrownCrescent.launch(his, SOUTH), foe, () -> { });
+            GrimmjowKitTests.face(foe, 0.0F);
+            List<Integer> back = flown(ThrownCrescent.launch(his, SOUTH), foe, () -> { });
+            GrimmjowKitTests.face(foe, 180.0F);
+            foe.setHealth(foe.getMaxHealth());
+            int[] tick = {0};
+            List<Integer> behind = flown(ThrownCrescent.launch(his, SOUTH), foe,
+                    () -> foe.setPos(stand.add(++tick[0] < 25 ? 3.0 : 0.0, 0.0, 0.0)));
+            helper.assertTrue(foe.isBlocking() && walled.equals(List.of(18)) && turned.equals(List.of(22))
+                    && back.equals(List.of(11, 45)) && behind.equals(List.of(32, 45)), "before a Dankū it struck and ended"
+                    + " at " + walled + ", before a shield at " + turned + ", and behind one at " + back + " and " + behind);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Test N4. Hurt by an arrow each tick, his blade strikes a husk going out, and coming home another that stepped in behind
+     * it on its 16th tick. A soul's blow on that tick sends it home at once, and it strikes neither again; one before its
+     * first ends it. An eye passes it by. Kills: harm kept on the way home, or a breath before it; a way home past his hand;
+     * an arrow that turns it; a Negación that picks it.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void aBlowSendsItHome(GameTestHelper helper) {
+        Nnoitra his = espada(helper, ModEntities.NNOITRA.get(), 8, 2, 1);
+        Husk foe = MenosTests.husk(helper, 8, 9);
+        Husk late = MenosTests.husk(helper, 2, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe, late));
+        Vec3 aside = late.position();
+        Player hand = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER,
+                his.position().add(0.0, 0.0, 1.5), new ArrayList<>());
+        List<List<Integer>> flights = new ArrayList<>();
+        for (int when : new int[] {0, 16, 1}) {
+            ThrownCrescent blade = ThrownCrescent.launch(his, SOUTH);
+            blade.setPos(foe.position().add(0.0, 1.0, -3.0)); // Before his eyes: its next tick puts it back.
+            helper.assertTrue(blade.isPickable() && !blade.canBeHitByProjectile() && Negacion.aimed(hand) == foe,
+                    "no hand could find it, a shot could, or an eye took " + Negacion.aimed(hand));
+            his.setLastHurtByMob(foe);
+            foe.setHealth(foe.getMaxHealth());
+            late.setHealth(late.getMaxHealth());
+            late.invulnerableTime = 0;
+            int[] tick = {0};
+            flights.add(flown(blade, foe, () -> {
+                blade.hurt(hand.damageSources().arrow(new Arrow(EntityType.ARROW, helper.getLevel()), hand), 5.0F);
+                if (++tick[0] == when) {
+                    hand.attack(blade);
+                }
+                if (tick[0] == 16) {
+                    late.setPos(foe.position().add(0.0, 0.0, -4.0));
+                    his.setLastHurtByMob(late); // He fights only who struck him last here.
+                }
+            }));
+            helper.assertTrue(late.getHealth() < late.getMaxHealth() == (when == 0), "struck by hand on its tick " + when
+                    + ", its way home left whom it had not met at " + late.getHealth());
+            late.setPos(aside);
+        }
+        helper.assertTrue(flights.equals(List.of(List.of(11, 45), List.of(11, 31), List.of(2))),
+                "unstruck, struck on its 16th tick and before its first, it struck and ended at " + flights);
         helper.succeed();
     }
 

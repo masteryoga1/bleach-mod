@@ -498,8 +498,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (isInvulnerableTo(source)) {
             return false;
         }
-        if (atHome() && source.getEntity() instanceof Player player && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && !standsOnGround(player)) {
+        if (source.getEntity() instanceof Player player && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && strikesFromAfar(player)) {
             player.displayClientMessage(Component.translatable(FAR, getDisplayName()).withStyle(ChatFormatting.GRAY), true);
             return false;
         }
@@ -959,6 +959,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** Server side: whether he is at home, in Hueco Mundo, where his ground is. */
     private boolean atHome() {
         return level() instanceof ServerLevel server && server.dimension() == BleachWorlds.HUECO_MUNDO;
+    }
+
+    /** Whether this soul's own blows come to nothing: he is at home and it does not stand on his ground. */
+    final boolean strikesFromAfar(Player player) {
+        return atHome() && !standsOnGround(player);
     }
 
     /**

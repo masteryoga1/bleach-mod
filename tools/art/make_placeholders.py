@@ -2089,7 +2089,7 @@ def nnoitra_look():
 def tesla():
     """Tesla's skin, an Arrancar NPC's in dark blond hair: a black patch over his right eye, a small blue mark on the cheek
     under it, his coat, shut, and black gloves. Below it TeslaRenderer's own boxes: his hair, the band of his mask, a half of
-    his coat's tails, and his sword's grip, guard, spike, piece of ring, blade and tip."""
+    his coat's tails, his sword's grip, guard, spike, piece of ring, blade and tip, and a slab of his shield."""
     c = Canvas(64, 128)
     c.rows[:64] = recoloured(arrancar_npc, {HOLLOW_BLACK: TESLA_HAIR})().rows
     c.rect(8, 11, 12, 14, HOLLOW_BLACK)
@@ -2112,6 +2112,8 @@ def tesla():
                                (30, 1, 1, 3, SILVER_SHADE), (40, 1, 10, 4, SILVER), (50, 1, 2, 2, SILVER)):
         box(c, u, 86, w, h, d, colour)
     paint_where(c, [(40, 90, 50, 100)], STEEL, lambda x, y: x in (41, 42, 46, 47))
+    box(c, 0, 100, 1, 20, 8, SILVER_SHADE)
+    paint_where(c, faces(0, 100, 1, 20, 8)[2:], STEEL, lambda x, y: y in (108, 109, 126, 127))
     return c
 
 

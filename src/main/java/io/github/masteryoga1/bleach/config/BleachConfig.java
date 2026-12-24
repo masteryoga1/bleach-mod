@@ -657,6 +657,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NNOITRA_THROW_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue NNOITRA_THROW_DAMAGE;
     public static final ModConfigSpec.DoubleValue NNOITRA_TESLA_HEALTH;
+    public static final ModConfigSpec.IntValue NNOITRA_GUARD_SECONDS;
     public static final ModConfigSpec.DoubleValue ULQUIORRA_HEALTH;
     public static final ModConfigSpec.IntValue ULQUIORRA_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -3065,6 +3066,9 @@ public final class BleachConfig {
         NNOITRA_TESLA_HEALTH = builder
                 .comment("Health of Tesla, who comes once with each Nnoitra kept at his post. 0 keeps him away.")
                 .defineInRange("nnoitra_tesla_health", 80.0, 0.0, 1024.0);
+        NNOITRA_GUARD_SECONDS = builder
+                .comment("Seconds from one time Tesla steps between a foe and Nnoitra to the soonest next. 0: he never does.")
+                .defineInRange("nnoitra_guard_seconds", 20, 0, 600);
         ULQUIORRA_HEALTH = builder
                 .comment("Ulquiorra's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")

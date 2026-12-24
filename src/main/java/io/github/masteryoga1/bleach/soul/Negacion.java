@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.Tesla;
+import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -292,7 +293,8 @@ public final class Negacion {
                 caster)).block().getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(caster.level(), caster, eye, end,
                 new AABB(eye, end).inflate(1.0), entity -> !entity.isSpectator() && entity.isPickable()
-                        && !(entity instanceof HoldingVehicle) && !(entity instanceof SonidoImage), AIM_MARGIN);
+                        && !(entity instanceof HoldingVehicle) && !(entity instanceof SonidoImage)
+                        && !(entity instanceof ThrownCrescent), AIM_MARGIN);
         Entity entity = hit == null ? null
                 : hit.getEntity() instanceof PartEntity<?> part ? part.getParent() : hit.getEntity();
         return entity instanceof LivingEntity living ? living : null;

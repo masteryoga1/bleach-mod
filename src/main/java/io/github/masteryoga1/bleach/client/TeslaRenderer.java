@@ -2,8 +2,11 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Tesla;
 import java.util.EnumSet;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -25,10 +28,16 @@ public class TeslaRenderer extends ArrancarNpcRenderer {
     static final String SWORD = "sword", RING = "ring";
     /** The entity id of the one last drawn, or -1: the smoke test reads it. */
     static int lastDrawn = -1;
+    /** That ring grown solid before him while he guards, in place of the hilt's; and whether that last one showed it. */
+    private static final String SHIELD = "shield";
+    static boolean shieldDrawn;
+    private final ModelPart ring, shield;
 
     public TeslaRenderer(EntityRendererProvider.Context context) {
         super(context);
         model = new PlayerModel<>(context.bakeLayer(BleachModelLayers.TESLA), false);
+        ring = model.rightArm.getChild(SWORD).getChild(RING);
+        shield = model.body.getChild(SHIELD);
     }
 
     /**
@@ -62,13 +71,29 @@ public class TeslaRenderer extends ArrancarNpcRenderer {
                     .addBox(-0.5F, -3.8F, -1.5F, 1.0F, 1.0F, 3.0F, new CubeDeformation(0.2F + i % 2 * 0.1F, 0.0F, 0.0F)),
                     PartPose.rotation(i * Mth.PI / 4.0F, 0.0F, 0.0F));
         }
+        // Four slabs through one middle, each a little the thicker, clear of the spikes of the sword held up behind it.
+        PartDefinition shield = root.getChild("body").addOrReplaceChild(SHIELD, CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 5.0F, -12.5F, 0.0F, Mth.HALF_PI, 0.0F));
+        for (int i = 0; i < 4; i++) {
+            shield.addOrReplaceChild(SHIELD + i, CubeListBuilder.create().texOffs(0, 100)
+                    .addBox(-0.5F, -10.0F, -4.0F, 1.0F, 20.0F, 8.0F, new CubeDeformation(i * 0.05F, 0.0F, 0.14F)),
+                    PartPose.rotation(i * Mth.PI / 4.0F, 0.0F, 0.0F));
+        }
         return LayerDefinition.create(mesh, 64, 128);
+    }
+
+    @Override
+    protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
+        return main && ((Tesla) npc).guarding() ? HumanoidModel.ArmPose.BLOCK : super.armPose(npc, main);
     }
 
     /** Each drawing of him asks this. */
     @Override
     public ResourceLocation getTextureLocation(ArrancarNpc npc) {
         lastDrawn = npc.getId();
+        shieldDrawn = ((Tesla) npc).guarding();
+        shield.visible = shieldDrawn;
+        ring.visible = !shieldDrawn;
         return SKIN;
     }
 }
