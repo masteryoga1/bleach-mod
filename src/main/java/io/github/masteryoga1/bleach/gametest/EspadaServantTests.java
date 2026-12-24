@@ -177,6 +177,7 @@ public final class EspadaServantTests extends NamedEspadaSupport {
             IntStream.range(0, 40).forEach(n -> mend.tick());
             helper.assertTrue(!verona.isLight() && verona.isAlive() && body.getHealth() == low, "his arms bound, he mended");
             body.removeEffect(ModEffects.BAKUDO_BOUND);
+            body.setLastHurtByMob(foe);
         }).thenIdle(41).thenExecute(() -> helper.assertTrue(lumina.isAlive() && verona.isAlive() && body.mayArt(foe)
                 && !mend.canUse(), "he would call one a second time")).thenSucceed();
     }
@@ -196,12 +197,13 @@ public final class EspadaServantTests extends NamedEspadaSupport {
         return body;
     }
 
-    /** This one's mending, at 7 tenths of his health, his two beside him, with this foe and this soul's blow on him. */
+    /** This one's mending, at 7 tenths of his health, his two beside him, this soul's blow on him and then this foe's. */
     private static WrappedGoal mend(Szayelaporro body, Husk foe, ServerPlayer soul) {
         Vec3 at = body.position(), heel = at.add(1.0, 0.0, 0.0);
         body.furnish(soul.serverLevel(), at, 6.0, heel, heel);
         strike(body, soul, 60.0F);
         body.setTarget(foe);
+        body.setLastHurtByMob(foe);
         body.setHealth(body.getMaxHealth() * Szayelaporro.MendGoal.SHARE);
         return body.goalSelector.getAvailableGoals().stream()
                 .filter(goal -> goal.getGoal() instanceof Szayelaporro.MendGoal).findFirst().orElseThrow();
