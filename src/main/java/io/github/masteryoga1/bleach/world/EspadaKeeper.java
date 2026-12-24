@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.Boss;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import java.util.List;
@@ -218,6 +219,19 @@ public final class EspadaKeeper implements Boss {
         ServerLevel hueco = server.getLevel(BleachWorlds.HUECO_MUNDO);
         return hueco != null && ready(hueco) && make(hueco) != null ? null
                 : Component.translatable("commands.bleach.boss.summon.unloaded", name());
+    }
+
+    /** Who holds his seat: the soul that won it from him, while he is away, or he; none while no row gives him one. */
+    @Override
+    public List<Component> status(MinecraftServer server) {
+        int seat = seat();
+        if (seat == 0) {
+            return List.of();
+        }
+        String holder = ArrancarRoster.get(server).holder(seat, BossLedger.now(server));
+        return List.of(holder == null ? Component.translatable("commands.bleach.boss.status.seat.his",
+                ArrancarRank.seatName(seat)) : Component.translatable("commands.bleach.boss.status.seat", holder,
+                ArrancarRank.seatName(seat)));
     }
 
     /** He comes for no one: he stands at his post. */

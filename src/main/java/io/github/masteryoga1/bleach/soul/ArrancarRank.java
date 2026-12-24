@@ -131,6 +131,12 @@ public record ArrancarRank(int numero, int seat) {
         return (float) BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU);
     }
 
+    /** Whether this soul is an Arrancar of the Espada's line: its whole maximum reiryoku at least the roster's line. */
+    public static boolean ofTheLine(SoulData data) {
+        return ArrancarLogic.isArrancar(data)
+                && Math.floor(data.maxReiryoku()) >= BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU);
+    }
+
     /** Whether this soul may gather a Gran Rey Cero: an Arrancar that is an Espada, or a Privaron with privaron_fires. */
     public static boolean firesGranReyCero(SoulData data) {
         Kind kind = of(data).kind();

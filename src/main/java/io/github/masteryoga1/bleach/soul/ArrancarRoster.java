@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.IntPredicate;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -387,6 +388,18 @@ public final class ArrancarRoster extends SavedData {
         return true;
     }
 
+    /** Reseats, then the name of the soul holding this seat won from a named Espada, or null if none or it is unknown. */
+    @Nullable
+    public String holder(int seat, long now) {
+        reseat(now);
+        for (Place place : places.values()) {
+            if (place.won != 0 && place.won == seat) {
+                return place.name.isEmpty() ? null : place.name;
+            }
+        }
+        return null;
+    }
+
     /**
      * Whether a named Espada holds this seat, won from him or not: no soul is dealt it but by beating him, nor pinned to
      * it, as the rank command asks.
@@ -517,7 +530,10 @@ public final class ArrancarRoster extends SavedData {
             message = Component.translatable("message.bleach.arrancar.rank.named_seat",
                     ArrancarRank.seatName(before.seat()), after.label()).withStyle(colour);
         } else if (after.kind() == ArrancarRank.Kind.ESPADA) {
-            message = Component.translatable("message.bleach.arrancar.rank.espada", after.seat(),
+            // A named Espada's seat is only ever dealt won from him.
+            String key = seatHeld.test(after.seat()) && after.seat() != before.seat()
+                    ? "message.bleach.arrancar.rank.won" : "message.bleach.arrancar.rank.espada";
+            message = Component.translatable(key, after.seat(),
                     ArrancarRank.seatName(after.seat()), ArrancarRank.tattooSpot(player.getUUID()).phrase())
                     .withStyle(ChatFormatting.GOLD);
         } else if (before.kind() == ArrancarRank.Kind.ESPADA) {
