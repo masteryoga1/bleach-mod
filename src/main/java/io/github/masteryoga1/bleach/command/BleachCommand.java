@@ -9,7 +9,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.HollowKind;
-import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
@@ -927,7 +926,8 @@ public final class BleachCommand {
      * Seats one Arrancar in this seat among the Espada whatever its strength, standing in for Aizen's own choice.
      * It holds the seat until it is cleared, stops being an Arrancar or stays away too long, and whoever was seated
      * there by command before is unpinned. The record is put right and sent at once, not a second later. Once one
-     * player is named, a named Espada's seat is refused by name before its soul is asked about, as it is never a player's.
+     * player is named, a seat the server's roster says a named Espada holds is refused by name before its soul is asked
+     * about, as no command seats a soul there.
      */
     private static int seatEspada(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
@@ -937,7 +937,7 @@ public final class BleachCommand {
             return 0;
         }
         int seat = IntegerArgumentType.getInteger(context, "seat");
-        if (NamedEspada.holdsSeat(seat)) {
+        if (ArrancarRoster.get(source.getServer()).holds(seat)) {
             source.sendFailure(Component.translatable("commands.bleach.rank.named_seat", ArrancarRank.seatName(seat)));
             return 0;
         }

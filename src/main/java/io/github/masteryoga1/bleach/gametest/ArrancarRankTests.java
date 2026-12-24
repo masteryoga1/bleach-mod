@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
@@ -16,6 +17,7 @@ import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -37,6 +39,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -49,10 +52,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Tests for the Arrancar ranks: the rank the soul's record saves and how old saves read, the Números given in
  * birth order and taken back from the longest away, the Espada seats dealt by strength, the seats given up by
  * staying away or leaving, the seats pinned by command and the roster's save, the named Espada's seats, which no
- * player is dealt, pinned to or left holding, and the line a soul moved from one is told once, the record kept right
- * from the roster and the Gran Rey Cero it gates, and the number tattoo's spot and look. Every roster test makes its
- * own {@link ArrancarRoster}, holding the Sexta's seat alone ({@link #SEXTA}), so none touches the server's, which
- * every test in the run shares, and no row to come moves a seat it deals. Mock players are
+ * player is dealt, pinned to or left holding, and the line a soul moved from one is told once, a seat won from one
+ * and its lapse, the record kept right from the roster and the Gran Rey Cero it gates, and the number tattoo's spot and
+ * look. Every roster test makes its own {@link ArrancarRoster}, holding the Sexta's seat alone ({@link #SEXTA}), so
+ * none touches the server's, which every test in the run shares, and no row to come moves a seat it deals; W2's is
+ * made by the server's factory, and W2 marks the server's ledger, in a batch of its own. Mock players are
  * plain {@link Player}s that are not in the world and never tick, so the record is kept through
  * {@link ArrancarRoster#keep(Player, SoulData, ArrancarRoster, long)} with that fresh roster; none is granted a
  * milestone, which only a real player gets, and only the named seats' mocks keep what they are told. Times passed in
@@ -65,7 +69,7 @@ public final class ArrancarRankTests {
     private static final Vec3 ROOM = new Vec3(1.5, 1.0, 1.5);
     /**
      * The seats a test's roster holds: Grimmjow's alone, as his row does, so the seats each test deals stay its own
-     * whatever rows are added. Only the server's roster ({@link ArrancarRoster#ArrancarRoster()}) holds every row's.
+     * whatever rows are added. Only the server's roster ({@link ArrancarRoster#factory}) holds every row's.
      */
     private static final IntPredicate SEXTA = seat -> seat == Grimmjow.ROW.seat();
 
@@ -596,7 +600,7 @@ public final class ArrancarRankTests {
         }
         // Every row's seat is held and no other, and a roster made as the server makes its own pins a soul to each seat
         // but theirs.
-        ArrancarRoster live = ArrancarRoster.factory().constructor().get();
+        ArrancarRoster live = ArrancarRoster.factory(helper.getLevel().getServer()).constructor().get();
         note(live, 9, 100.0F, now);
         for (int seat = 0; seat <= ArrancarRank.SEATS + 1; seat++) {
             boolean free = seat >= 1 && seat <= ArrancarRank.SEATS && !held.contains(seat);
@@ -656,7 +660,7 @@ public final class ArrancarRankTests {
         helper.assertTrue(!loaded.pin(id(4), sexta) && !loaded.isDirty(),
                 "the roster just read pinned D to his seat, or is marked to be saved: " + loaded.isDirty());
         // Read as the server reads its own: his seat refused there too, and a seat no row holds, if there is one, taken.
-        ArrancarRoster served = ArrancarRoster.factory().deserializer().apply(tag, registries);
+        ArrancarRoster served = ArrancarRoster.factory(helper.getLevel().getServer()).deserializer().apply(tag, registries);
         helper.assertTrue(!served.pin(id(4), sexta) && (open > ArrancarRank.SEATS || served.pin(id(4), open)),
                 "read as the server reads its roster, D was pinned to his seat, or not to seat " + open);
         List<ArrancarRoster.Entry> entries = loaded.entries(now);
@@ -736,6 +740,225 @@ public final class ArrancarRankTests {
         helper.assertTrue(numero.equals(new ArrancarRank(13, 0)) && toldZ.size() == 1
                         && keyed(toldZ.get(0), key, ArrancarRank.seatName(sexta), numero.label()),
                 "Z, at 1000, is " + numero + " and was told " + toldZ);
+        helper.succeed();
+    }
+
+    // ---- A seat won from a named Espada ----
+
+    /** How many of these lines have this key. */
+    private static long told(List<Component> lines, String key) {
+        return lines.stream().filter(line -> GateTests.says(line, key, -1)).count();
+    }
+
+    /** The first of these lines with this key, or an empty line. */
+    private static Component first(List<Component> lines, String key) {
+        return lines.stream().filter(line -> GateTests.says(line, key, -1)).findFirst().orElse(Component.empty());
+    }
+
+    /**
+     * Test W1. A seat won from a named Espada is its winner's alone while he is away, on a roster with a held seat and an
+     * away of its own. No win while he is home, for a soul off the roster, for a seat no row holds or for a soul seated
+     * higher. Won, the seat is dealt to its winner first and the souls below about it, the winner's pin waits, and no
+     * pin goes onto it; won from it, the soul that held it is dealt its pin. Saved and read back it lists the same and
+     * is not to be saved, and the read asks nothing of whether he is away; a damaged file keeps a won seat only once,
+     * held and in range. It lapses once its winner stays away too long, noted on its return (LE3) or never noted, and
+     * once no row holds it, and one away too long wins none. The seat is held throughout. Kills: the won seat not dealt
+     * first, its winner among the candidates or its pin dealt over it, a refusal missing, a pin onto it, the soul it
+     * was won from kept in it, the won seat not saved or not read, a load that asks whether he is away or takes a seat
+     * twice, unheld or out of range, each lapse missing, the note's among them, and {@code holds} false while it is won.
+     */
+    @GameTest(template = "empty")
+    public static void aNamedSeatIsOnlyItsWinners(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        int sexta = Grimmjow.ROW.seat();
+        boolean[] gone = {false};
+        boolean[] rowed = {true};
+        IntPredicate held = seat -> rowed[0] && seat == sexta;
+        // Of every seat, so that only the held check refuses the Tercera.
+        ArrancarRoster.Away away = (seat, at) -> gone[0];
+        ArrancarRoster roster = new ArrancarRoster(held, away);
+        // Five strong souls hold the Primera to the Quinto, X and Y of the line the Séptima and Octava, and weak Z none.
+        for (int n = 1; n <= 5; n++) {
+            note(roster, n, 3_000.0F - 100.0F * n, now);
+        }
+        UUID x = id(6), y = id(7), z = id(8);
+        note(roster, 6, 1_800.0F, now);
+        note(roster, 7, 1_700.0F, now);
+        note(roster, 8, 100.0F, now);
+        boolean home = roster.win(x, sexta, now);
+        gone[0] = true;
+        boolean stranger = roster.win(id(99), sexta, now), unheld = roster.win(x, 3, now);
+        boolean higher = roster.win(id(1), sexta, now);
+        helper.assertTrue(roster.holds(sexta) && !roster.holds(3) && !home && !stranger && !unheld && !higher
+                        && rank(roster, 1, now).seat() == 1 && rank(roster, 6, now).seat() == sexta + 1,
+                "the Sexta held " + roster.holds(sexta) + " and the Tercera " + roster.holds(3) + "; won while he was home "
+                        + home + ", off the roster " + stranger + ", unheld " + unheld + ", seated higher " + higher);
+
+        // X wins: dealt the Sexta first, Y about it, and Z still none.
+        boolean won = roster.win(x, sexta, now);
+        helper.assertTrue(won && rank(roster, 6, now).seat() == sexta && rank(roster, 7, now).seat() == sexta + 1
+                        && rank(roster, 8, now).seat() == 0 && roster.holds(sexta),
+                "X won " + won + " and is " + rank(roster, 6, now) + ", Y " + rank(roster, 7, now) + ", Z "
+                        + rank(roster, 8, now) + ", the Sexta held " + roster.holds(sexta));
+        boolean pinned = roster.pin(x, 9), onto = roster.pin(z, sexta);
+        ArrancarRoster.Entry winner = entry(roster.entries(now), x);
+        helper.assertTrue(pinned && !onto && winner != null && winner.pinned() && winner.rank().seat() == sexta,
+                "X pinned to the Nueve " + pinned + " is " + winner + ", and Z was pinned to the won seat " + onto);
+
+        // Z wins it from X, which is dealt its pin.
+        boolean taken = roster.win(z, sexta, now);
+        helper.assertTrue(taken && rank(roster, 8, now).seat() == sexta && rank(roster, 6, now).seat() == 9
+                        && rank(roster, 7, now).seat() == sexta + 1 && roster.holds(sexta),
+                "Z won " + taken + " and is " + rank(roster, 8, now) + ", X " + rank(roster, 6, now) + ", Y "
+                        + rank(roster, 7, now));
+
+        // Saved and read back with an away that counts its calls: none while it reads, and the same list.
+        CompoundTag saved = roster.save(new CompoundTag(), registries);
+        int[] asked = {0};
+        ArrancarRoster read = ArrancarRoster.load(saved, registries, held, (seat, at) -> {
+            asked[0]++;
+            return away.of(seat, at);
+        });
+        int askedReading = asked[0];
+        List<ArrancarRoster.Entry> before = roster.entries(now);
+        List<ArrancarRoster.Entry> after = read.entries(now);
+        helper.assertTrue(askedReading == 0 && asked[0] > 0 && after.equals(before) && !read.isDirty(),
+                "the roster read back asked " + askedReading + " times as it read, lists " + after + ", not " + before
+                        + ", and is to be saved " + read.isDirty());
+
+        // A damaged file: a second win of the Sexta, after Z's, a win of the unheld Tercera, of an eleventh seat, of -1
+        // and of 0. Each is read as no win, before any deal could end it, so each weak soul has no seat.
+        CompoundTag hand = saved.copy();
+        ListTag souls = hand.getList("souls", Tag.TAG_COMPOUND);
+        int[] wins = {sexta, 3, ArrancarRank.SEATS + 1, -1, 0};
+        for (int i = 0; i < wins.length; i++) {
+            CompoundTag soul = saved(id(20 + i), "won" + i, 0, 0, 0, now);
+            soul.putInt("won_seat", wins[i]);
+            souls.add(soul);
+        }
+        hand.put("souls", souls);
+        ArrancarRoster mended = ArrancarRoster.load(hand, registries, held, away);
+        List<Integer> kept = mended.save(new CompoundTag(), registries).getList("souls", Tag.TAG_COMPOUND).stream()
+                .map(soul -> ((CompoundTag) soul).getInt("won_seat")).filter(seat -> seat != 0).toList();
+        helper.assertTrue(kept.equals(List.of(sexta)), "the damaged file was read with the won seats " + kept);
+        // With every seat held, only the range check keeps the read from looking up an eleventh seat or -1.
+        ArrancarRoster.load(hand, registries, seat -> true, away);
+        List<ArrancarRoster.Entry> damaged = mended.entries(now);
+        ArrancarRoster.Entry holder = entry(damaged, z);
+        helper.assertTrue(holder != null && holder.rank().seat() == sexta, "Z read from the damaged file is " + holder);
+        for (int i = 0; i < wins.length; i++) {
+            ArrancarRoster.Entry each = entry(damaged, id(20 + i));
+            helper.assertTrue(each != null && each.rank().equals(ArrancarRank.NONE),
+                    "a soul saved as winning seat " + wins[i] + " was read as " + each);
+        }
+
+        // Away too long: Z noted on its return loses the seat in the note, and on the roster read back, never noted, in
+        // the deal; X, seen in time, is dealt its pin on both, and Y, unseen, wins nothing.
+        long stay = BleachConfig.get(BleachConfig.RANK_ABSENT_HOURS) * ArrancarRoster.TICKS_PER_HOUR;
+        long later = now + stay + 1L;
+        for (ArrancarRoster each : List.of(roster, read)) {
+            note(each, 6, 1_800.0F, now + stay);
+        }
+        note(roster, 8, 100.0F, later);
+        ArrancarRank returned = rank(roster, 8, later), unseen = read.rank(z, later);
+        boolean absent = roster.win(y, sexta, later);
+        helper.assertTrue(stay > 0 && returned.seat() != sexta && unseen.seat() != sexta && !absent
+                        && rank(roster, 6, later).seat() == 9 && read.rank(x, later).seat() == 9,
+                "away " + stay + " ticks, Z is " + returned + " noted on its return and " + unseen + " never noted, X is "
+                        + rank(roster, 6, later) + " and " + read.rank(x, later) + ", and Y, unseen, won " + absent);
+
+        // No row holds it any more: Z's win lapses on the roster read from the damaged file.
+        rowed[0] = false;
+        ArrancarRank rowless = mended.rank(z, now);
+        helper.assertTrue(rowless.seat() != sexta && !mended.holds(sexta),
+                "with no row holding the Sexta, Z is " + rowless + " and it is held " + mended.holds(sexta));
+        helper.succeed();
+    }
+
+    /**
+     * Test W2. A seat won from Grimmjow lapses as his wait in the server's ledger ends, to the tick, or at a reset. On a
+     * roster made by the server's factory, his keeper marked away now, a weak mock Arrancar X wins the Sexta a tick
+     * before his days end, is dealt it and is told the plain Espada line once; read back through the factory's
+     * deserializer, the seat is X's then and not as his days end. Mock Y wins it from X, which, kept twice, is told once
+     * that the seat is his, with its Privaron number. As his days end Y is dealt its Privaron number and told the same,
+     * once; won again by X as he is marked away anew, a reset ends it the same way. In a batch of its own, as it marks
+     * the server's ledger, which it resets as it ends. Kills: the factory's supplier or deserializer not asking his
+     * keeper (no win, or a win lost on a restart), the keeper's seat or ledger read wrong, the lapse a tick early or
+     * late, and the displaced winner or the lapsed holder told nothing, or twice.
+     */
+    @GameTest(template = "empty", batch = "grimmjow_seat_lapse")
+    public static void aWonSeatLapsesWhenHeMayComeAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        HolderLookup.Provider registries = level.registryAccess();
+        EspadaKeeper keeper = EspadaKeeper.GRIMMJOW;
+        int sexta = Grimmjow.ROW.seat();
+        long now = BossLedger.now(server);
+        long end = now + 3L * BossLedger.TICKS_PER_DAY;
+        String named = "message.bleach.arrancar.rank.named_seat";
+        String espada = "message.bleach.arrancar.rank.espada";
+        BossLedger.get(server).reset(keeper.id());
+        try {
+            helper.assertTrue(keeper.seat() == sexta && EspadaKeeper.ofSeat(sexta) == keeper && EspadaKeeper.ofSeat(3) == null
+                            && !EspadaKeeper.away(server, sexta, now),
+                    "his keeper's seat is " + keeper.seat() + ", the Tercera's keeper " + EspadaKeeper.ofSeat(3)
+                            + ", or he was away after a reset");
+            BossLedger.get(server).markAway(keeper.id(), now, 3, List.of());
+            helper.assertTrue(EspadaKeeper.away(server, sexta, end - 1) && !EspadaKeeper.away(server, sexta, end)
+                    && !EspadaKeeper.away(server, 3, end - 1), "marked away 3 days, he is not away to the tick");
+            Vec3 at = helper.absoluteVec(ROOM);
+            List<Component> toldX = new ArrayList<>();
+            List<Component> toldY = new ArrayList<>();
+            Player x = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 1_000.0F, at, toldX);
+            Player y = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 1_000.0F, at, toldY);
+            SoulData xData = SoulLogic.get(x);
+            SoulData yData = SoulLogic.get(y);
+            ArrancarRoster roster = ArrancarRoster.factory(server).constructor().get();
+            ArrancarRoster.keep(x, xData, roster, now);
+            ArrancarRoster.keep(y, yData, roster, now);
+
+            // A tick before his days end X wins, is dealt the Sexta and is told the plain Espada line.
+            boolean won = roster.win(x.getUUID(), sexta, end - 1);
+            ArrancarRank seated = ArrancarRoster.keep(x, xData, roster, end - 1);
+            helper.assertTrue(won && seated.seat() == sexta && told(toldX, espada) == 1 && told(toldX, named) == 0,
+                    "X won " + won + ", is " + seated + " and was told " + toldX);
+            ArrancarRoster served = ArrancarRoster.factory(server).deserializer()
+                    .apply(roster.save(new CompoundTag(), registries), registries);
+            ArrancarRank stillAway = served.rank(x.getUUID(), end - 1), home = served.rank(x.getUUID(), end);
+            helper.assertTrue(stillAway.seat() == sexta && home.seat() != sexta,
+                    "read back as the server reads its roster, X is " + stillAway + " while he is away and " + home
+                            + " as his days end");
+
+            // Y wins it from X: X, kept twice, is told once that the seat is his; Y is told the plain Espada line.
+            boolean taken = roster.win(y.getUUID(), sexta, end - 1);
+            ArrancarRank displaced = ArrancarRoster.keep(x, xData, roster, end - 1);
+            ArrancarRoster.keep(x, xData, roster, end - 1);
+            ArrancarRank holding = ArrancarRoster.keep(y, yData, roster, end - 1);
+            helper.assertTrue(taken && holding.seat() == sexta && told(toldY, espada) == 1 && told(toldY, named) == 0
+                            && displaced.kind() == ArrancarRank.Kind.PRIVARON && told(toldX, named) == 1
+                            && keyed(first(toldX, named), named, ArrancarRank.seatName(sexta), displaced.label()),
+                    "Y won " + taken + " and is " + holding + ", told " + toldY + "; X is " + displaced + ", told " + toldX);
+
+            // As his days end, to the tick: Y is dealt its Privaron number and told so once.
+            ArrancarRank lapsed = ArrancarRoster.keep(y, yData, roster, end);
+            ArrancarRoster.keep(y, yData, roster, end);
+            helper.assertTrue(lapsed.kind() == ArrancarRank.Kind.PRIVARON && told(toldY, named) == 1
+                            && keyed(first(toldY, named), named, ArrancarRank.seatName(sexta), lapsed.label()),
+                    "as his days end Y is " + lapsed + " and was told " + toldY);
+
+            // Marked away anew, X wins it again, and a reset ends it as his days' end did.
+            BossLedger.get(server).markAway(keeper.id(), end, 3, List.of());
+            boolean again = roster.win(x.getUUID(), sexta, end);
+            ArrancarRank regained = ArrancarRoster.keep(x, xData, roster, end);
+            BossLedger.get(server).reset(keeper.id());
+            ArrancarRank reset = ArrancarRoster.keep(x, xData, roster, end);
+            helper.assertTrue(again && regained.seat() == sexta && reset.kind() == ArrancarRank.Kind.PRIVARON
+                            && told(toldX, espada) == 2 && told(toldX, named) == 2,
+                    "won again " + again + ", X is " + regained + ", after the reset " + reset + ", told " + toldX);
+        } finally {
+            BossLedger.get(server).reset(keeper.id());
+        }
         helper.succeed();
     }
 
