@@ -890,6 +890,10 @@
     "subtitle": "subtitles.bleach.entity.tesla.shield_cracks",
     "sounds": ["minecraft:random/break"]
   },
+  "entity.tesla.charge": {
+    "subtitle": "subtitles.bleach.entity.tesla.charge",
+    "sounds": [{"name": "minecraft:entity.hoglin.angry", "type": "event"}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

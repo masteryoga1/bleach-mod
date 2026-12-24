@@ -161,6 +161,8 @@ public final class ModSounds {
     /** A blow ringing on Tesla's ring shield, or on Nnoitra's blade out on its chain; and that shield cracking. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TESLA_SHIELD = variable("entity.tesla.shield"),
             TESLA_SHIELD_CRACKS = variable("entity.tesla.shield_cracks");
+    /** Tesla, released, telling his charge. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TESLA_CHARGE = variable("entity.tesla.charge");
     /** Ulquiorra's bare hand turning a blow aside, fainter and higher for a light one. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ULQUIORRA_HAND = variable("entity.ulquiorra.hand");
     /** Ulquiorra's Cero Oscuras as it begins to gather, low under the Cero's own charge. */

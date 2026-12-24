@@ -1,9 +1,11 @@
 package io.github.masteryoga1.bleach.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,6 +15,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -24,20 +27,32 @@ import net.minecraft.util.Mth;
  */
 public class TeslaRenderer extends ArrancarNpcRenderer {
     private static final ResourceLocation SKIN = BleachMod.id("textures/entity/tesla.png");
+    private static final ResourceLocation HIDE = BleachMod.id("textures/entity/verruga.png");
     /** His sword, in his right arm, and in it the ring at its hilt, a part of its own, so that it can be drawn apart. */
     static final String SWORD = "sword", RING = "ring";
     /** The entity id of the one last drawn, or -1: the smoke test reads it. */
     static int lastDrawn = -1;
+    /** So the last one drawn released. */
+    static int bruteDrawn = -1;
     /** That ring grown solid before him while he guards, in place of the hilt's; and whether that last one showed it. */
     private static final String SHIELD = "shield";
     static boolean shieldDrawn;
+    private final PlayerModel<ArrancarNpc> man, brute;
     private final ModelPart ring, shield;
 
     public TeslaRenderer(EntityRendererProvider.Context context) {
         super(context);
-        model = new PlayerModel<>(context.bakeLayer(BleachModelLayers.TESLA), false);
-        ring = model.rightArm.getChild(SWORD).getChild(RING);
-        shield = model.body.getChild(SHIELD);
+        man = new PlayerModel<>(context.bakeLayer(BleachModelLayers.TESLA), false);
+        brute = new Brute(context.bakeLayer(BleachModelLayers.VERRUGA));
+        ring = man.rightArm.getChild(SWORD).getChild(RING);
+        shield = man.body.getChild(SHIELD);
+    }
+
+    @Override
+    public void render(ArrancarNpc npc, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
+                       int packedLight) {
+        model = ((Tesla) npc).released() ? brute : man;
+        super.render(npc, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     /**
@@ -82,6 +97,58 @@ public class TeslaRenderer extends ArrancarNpcRenderer {
         return LayerDefinition.create(mesh, 64, 128);
     }
 
+    /**
+     * Released, Verruga: a brute, all hump and arms, on a player's parts, whose outer shells go empty; his head slung low,
+     * tusked and crested, and his legs, in his hakama still, a little apart, so that no face lies in another.
+     */
+    static LayerDefinition createVerruga() {
+        MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
+        PartDefinition root = mesh.getRoot();
+        for (String shell : List.of("hat", "jacket", "right_sleeve", "left_sleeve", "right_pants", "left_pants")) {
+            root.addOrReplaceChild(shell, CubeListBuilder.create(), PartPose.ZERO);
+        }
+        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(0, 21).addBox(-4.0F, -3.5F, -12.0F, 8.0F, 8.0F, 8.0F)
+                .texOffs(22, 37).addBox(-3.0F, 0.5F, -15.0F, 6.0F, 3.0F, 3.0F)
+                .texOffs(0, 37).addBox(-1.5F, -5.5F, -11.0F, 3.0F, 2.0F, 8.0F), PartPose.ZERO);
+        root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-6.5F, -6.0F, -5.0F, 13.0F, 10.0F, 11.0F)
+                .texOffs(48, 0).addBox(-6.0F, 2.0F, -4.5F, 12.0F, 11.0F, 9.0F)
+                .texOffs(32, 21).addBox(-4.5F, -8.0F, 0.0F, 9.0F, 9.0F, 7.0F), PartPose.ZERO);
+        for (int side = -1; side < 2; side += 2) {
+            String name = side < 0 ? "right_" : "left_";
+            head.addOrReplaceChild(name + "tusk", CubeListBuilder.create().mirror(side > 0)
+                    .texOffs(40, 37).addBox(-1.0F, 1.5F, -17.5F, 2.0F, 2.0F, 6.0F)
+                    .texOffs(56, 37).addBox(-1.0F, -3.5F, -17.5F, 2.0F, 5.0F, 2.0F, new CubeDeformation(0.15F)),
+                    PartPose.offset(side * 4.2F, 0.0F, 0.0F));
+            root.addOrReplaceChild(name + "arm", CubeListBuilder.create().mirror(side > 0)
+                    .texOffs(64, 21).addBox(side * 3.5F - 2.5F, -5.0F, -3.0F, 5.0F, 10.0F, 6.0F)
+                    .texOffs(86, 21).addBox(side * 3.5F - 3.0F, 4.0F, -3.5F, 6.0F, 10.0F, 7.0F),
+                    PartPose.offset(side * 5.0F, 2.0F, 0.0F));
+            root.addOrReplaceChild(name + "leg", CubeListBuilder.create().mirror(side > 0).texOffs(90, 0)
+                    .addBox(-3.0F, -2.2F, -3.0F, 6.0F, 14.0F, 6.0F, new CubeDeformation(0.2F)),
+                    PartPose.offset(side * 3.3F, 12.0F, 0.0F));
+        }
+        return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    /** The brute: bent for his charge, his head down and his fists before him; lower, his arms hanging, once it is spent. */
+    private static final class Brute extends PlayerModel<ArrancarNpc> {
+        Brute(ModelPart root) {
+            super(root, false);
+        }
+
+        @Override
+        public void setupAnim(ArrancarNpc npc, float swing, float swingAmount, float age, float headYaw, float headPitch) {
+            boolean spent = ((Tesla) npc).act() == Tesla.SPENT;
+            crouching = ((Tesla) npc).act() > Tesla.VERRUGA;
+            super.setupAnim(npc, swing, swingAmount, age, headYaw, spent ? 50.0F : crouching ? 30.0F : headPitch);
+            float fists = spent ? 0.4F : crouching ? 1.2F : 0.0F;
+            rightArm.xRot -= fists;
+            leftArm.xRot -= fists;
+        }
+    }
+
     @Override
     protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
         return main && ((Tesla) npc).guarding() ? HumanoidModel.ArmPose.BLOCK : super.armPose(npc, main);
@@ -90,6 +157,10 @@ public class TeslaRenderer extends ArrancarNpcRenderer {
     /** Each drawing of him asks this. */
     @Override
     public ResourceLocation getTextureLocation(ArrancarNpc npc) {
+        if (((Tesla) npc).released()) {
+            bruteDrawn = npc.getId();
+            return HIDE;
+        }
         lastDrawn = npc.getId();
         shieldDrawn = ((Tesla) npc).guarding();
         shield.visible = shieldDrawn;

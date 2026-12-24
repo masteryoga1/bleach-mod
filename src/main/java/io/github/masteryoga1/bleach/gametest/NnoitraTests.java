@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.CrescentGoal;
 import io.github.masteryoga1.bleach.entity.GreatSweepGoal;
@@ -171,7 +172,7 @@ public final class NnoitraTests extends NamedEspadaSupport {
     }
 
     /** This goal of his. */
-    private static WrappedGoal goal(Nnoitra his, Class<? extends Goal> kind) {
+    static WrappedGoal goal(ArrancarNpc his, Class<? extends Goal> kind) {
         return his.goalSelector.getAvailableGoals().stream().filter(goal -> kind.isInstance(goal.getGoal())).findFirst()
                 .orElseThrow();
     }

@@ -1,10 +1,13 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -13,13 +16,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -29,6 +36,9 @@ import net.minecraft.world.phys.Vec3;
  * Tesla Lindocruz, the man at Nnoitra's shoulder ({@link Nnoitra#bring}). He follows him, fights nobody but the soul who
  * last struck himself, with his sword alone, and goes when he goes. Once his master is released he follows him no more and
  * keeps out of his way. All that counts, takes or pays for an Arrancar NPC leaves him out by his class.
+ *
+ * <p>The blow that leaves him at half his health is his release ({@link #release}): Verruga, a slow brute who guards no more
+ * and charges ({@link VerrugaGoal}), till he falls, a man again, or goes, as he is never saved.
  */
 public class Tesla extends ArrancarNpc {
     /** The degrees before him his ring shield covers, and the blows it turns to its cracking. */
@@ -37,6 +47,11 @@ public class Tesla extends ArrancarNpc {
     private static final int ROOM = 7, OFF = 10;
     private static final EntityDataAccessor<Boolean> DATA_GUARDS =
             SynchedEntityData.defineId(Tesla.class, EntityDataSerializers.BOOLEAN);
+    /** What he is, synced so a client may draw it: a man; or the brute, at large, his head down, charging or spent. */
+    public static final byte MAN = 0, VERRUGA = 1, LOWERED = 2, CHARGES = 3, SPENT = 4;
+    private static final EntityDataAccessor<Byte> DATA_ACT =
+            SynchedEntityData.defineId(Tesla.class, EntityDataSerializers.BYTE);
+    private static final ResourceLocation RELEASED_SIZE_ID = BleachMod.id("tesla_released_size");
     /**
      * The one body he belongs to, by its entity id: each kept at the post has the last one's UUID, which his following asks
      * for, and must not take on the last one's man. Server side.
@@ -80,12 +95,63 @@ public class Tesla extends ArrancarNpc {
         super.registerGoals();
         goalSelector.removeAllGoals(CeroGoal.class::isInstance);
         goalSelector.addGoal(1, new TeslaGuardGoal(this));
+        goalSelector.addGoal(1, new VerrugaGoal(this));
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_GUARDS, false);
+        builder.define(DATA_ACT, MAN);
+    }
+
+    /** What he is now, and does as the brute; and whether he is it. Both sides. */
+    public byte act() {
+        return entityData.get(DATA_ACT);
+    }
+
+    public boolean released() {
+        return act() != MAN;
+    }
+
+    /**
+     * Makes him this: the brute 1.65 times a man's size, 0.99 blocks wide and 2.97 tall, where his master released is 2.7, by
+     * a modifier, never saved, and his box at once, moved clear of a wall he stands by.
+     */
+    void become(byte act) {
+        entityData.set(DATA_ACT, act);
+        AttributeInstance size = getAttribute(Attributes.SCALE);
+        if (size != null) {
+            size.addOrUpdateTransientModifier(new AttributeModifier(RELEASED_SIZE_ID, act == MAN ? 0.0 : 0.65,
+                    AttributeModifier.Operation.ADD_VALUE));
+        }
+        refreshDimensions();
+    }
+
+    /**
+     * His Resurrección, once. No health comes back; his shield goes for good, his soul's Hierro takes its released number,
+     * and only the soul he fights hears its call. Server side; public for the tests and the smoke test.
+     */
+    public void release() {
+        if (released() || level().isClientSide) {
+            return;
+        }
+        guard(false);
+        become(VERRUGA);
+        ArrancarNpcLogic.release(soul());
+        if (getLastHurtByMob() instanceof ServerPlayer foe) {
+            foe.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(), Component.translatable(
+                    "speech.bleach.release", Component.translatable("arrancar_blade.bleach.verruga.command"),
+                    Component.translatable("arrancar_blade.bleach.verruga").withColor(Nnoitra.GOLD))));
+        }
+        ResurreccionEvents.burst(this, Nnoitra.GOLD, getSoundSource());
+    }
+
+    /** Felled, he lies there a man. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        become(dead ? MAN : act()); // Something may yet have refused his death.
     }
 
     /** Raises his ring shield, whole, or lowers it. Public for the smoke test. */
@@ -109,13 +175,19 @@ public class Tesla extends ArrancarNpc {
     /**
      * A blow from before his raised shield rings on it and does nothing else: it pays nobody and makes him no foe. The third
      * cracks it, and this guard is over; one that would do no harm counts for nothing. What passes any shield passes this.
+     * A blow that lands and leaves him at half his health or under is his release.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Vec3 from = source.getSourcePosition();
         if (level().isClientSide || !guarding() || from == null || source.is(DamageTypeTags.BYPASSES_SHIELD)
                 || !KidoWard.faces(this, from, SHIELD_ARC)) {
-            return super.hurt(source, amount);
+            boolean landed = super.hurt(source, amount);
+            if (landed && isAlive() && getHealth() <= getMaxHealth() * NamedEspada.RELEASE_SHARE
+                    && BleachConfig.get(BleachConfig.NNOITRA_VERRUGA)) {
+                release();
+            }
+            return landed;
         }
         // One counts in half a second. So short a pause swallows no blow, and one from behind still lands.
         if (amount > 0.0F && invulnerableTime == 0) {
@@ -178,7 +250,7 @@ public class Tesla extends ArrancarNpc {
         }
         setLeader(null);
         Vec3 way = position().subtract(his.position());
-        boolean stepped = getTarget() != null || way.length() >= ROOM;
+        boolean stepped = getTarget() != null || act() > VERRUGA || way.length() >= ROOM;
         for (int off = OFF; off > 1 && !stepped; off--) {
             stepped = super.sonido(way, off, 2.0);
         }
@@ -189,11 +261,12 @@ public class Tesla extends ArrancarNpc {
         return BleachConfig.get(BleachConfig.NNOITRA_TESLA_HEALTH);
     }
 
-    /** A Número's, but for a blow of 4, whatever its bonus and its blade make of one, and no armour. */
+    /** A Número's, but for a blow of 4, whatever its bonus and its blade make of one, no armour, and the brute's pace. */
     @Override
     public double getAttributeValue(Holder<Attribute> attribute) {
         return attribute == Attributes.ARMOR ? 0.0 : attribute == Attributes.ATTACK_DAMAGE
-                ? 4.0 * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER) : super.getAttributeValue(attribute);
+                ? 4.0 * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER) : super.getAttributeValue(attribute)
+                * (attribute == Attributes.MOVEMENT_SPEED && released() ? 0.6 : 1.0);
     }
 
     /** Neither the uniform's jacket nor a blade: his coat is in his skin, and his sword is a part of his look. */
