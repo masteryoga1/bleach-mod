@@ -970,6 +970,16 @@
       }
     ]
   },
+  "entity.baraggan.bell": {
+    "subtitle": "subtitles.bleach.entity.baraggan.bell",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

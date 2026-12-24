@@ -694,6 +694,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue HARRIBEL_OLA_AZUL_DAMAGE;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
     public static final ModConfigSpec.IntValue BARAGGAN_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue BARAGGAN_AXE_SECONDS;
+    public static final ModConfigSpec.IntValue BARAGGAN_AXE_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue BARAGGAN_AXE_DAMAGE;
+    public static final ModConfigSpec.IntValue BARAGGAN_SONIDO_SECONDS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -3222,6 +3226,18 @@ public final class BleachConfig {
         BARAGGAN_RETURN_DAYS = builder
                 .comment("Game days before Baraggan is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("baraggan_return_days", 3, 0, 365);
+        BARAGGAN_AXE_SECONDS = builder
+                .comment("Seconds from one turn of Baraggan's axe being told to the next, at the soonest, at a foe within 4.")
+                .defineInRange("baraggan_axe_seconds", 7, 1, 600);
+        BARAGGAN_AXE_WIND_UP_TICKS = builder
+                .comment("Ticks Baraggan stands with his back to his foe, his axe held out, before it turns; 20 is 1 second.")
+                .defineInRange("baraggan_axe_wind_up_ticks", 16, 1, 100);
+        BARAGGAN_AXE_DAMAGE = builder
+                .comment("Damage Baraggan's axe deals each creature it passes within 4 blocks, once a turn: 2 is a heart.")
+                .defineInRange("baraggan_axe_damage", 12.0, 0.0, 200.0);
+        BARAGGAN_SONIDO_SECONDS = builder
+                .comment("Seconds with no foe within 4 before one Sonído takes Baraggan to his foe if in reach; 0 is never.")
+                .defineInRange("baraggan_sonido_seconds", 8, 0, 600);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

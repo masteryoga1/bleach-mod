@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
@@ -461,7 +462,7 @@ public final class ClientSmokeTest {
             LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, ZOMMARI_AT = LABORATORY_AT + WINDOW_TICKS,
             NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
             YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
-            RUN_ENDS_AT = HARRIBEL_AT + WINDOW_TICKS;
+            BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, RUN_ENDS_AT = BARAGGAN_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -618,13 +619,18 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> ((Harribel) body).setAct(Harribel.LIT), 0, NamedEspada.SEALED,
             HARRIBEL_SEALED), new Sitter(ModEntities.HARRIBEL, 4.0, -5.0, 40.0F, NamedEspada.RELEASED, MAN, body -> { }, 9,
             (byte) -1, HARRIBEL_SEALED)));
+    /** Baraggan's row: him sealed, unmarked, Arrogante in his hand, then held out and going round: near east at the shot. */
+    private static final Window BARAGGAN = new Window("baraggan", BARAGGAN_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
+            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.BARAGGAN, -4.0, -5.0, -40.0F,
+            NamedEspada.SEALED, MAN, body -> ((Baraggan) body).setAct(Baraggan.TURNS, 90.0F), 1, (byte) -1,
+            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 10))));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
     private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI, NNOITRA, ULQUIORRA,
-            YAMMY, HARRIBEL);
+            YAMMY, HARRIBEL, BARAGGAN);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;

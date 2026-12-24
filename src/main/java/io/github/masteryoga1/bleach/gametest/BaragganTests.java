@@ -126,7 +126,7 @@ public final class BaragganTests extends NamedEspadaSupport {
      * Test B4. Rooted by Slowness 11 blocks from a husk that struck him, in 200 ticks, past every wait, he begins no Cero and
      * nothing of his harms it; Ulquiorra, placed so beside him, harms his own with a Bala and begins his Cero in that time,
      * and is taken away before it fires. In a batch of its own, as both hunt. Kills: either of his hooks left at its
-     * default.
+     * default. So slowed, his one Sonído has no reach, and never brings him within his axe's.
      */
     @GameTest(template = "field", batch = "baraggan_sealed", timeoutTicks = 260)
     public static void heFiresNothing(GameTestHelper helper) {
