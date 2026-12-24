@@ -623,6 +623,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
     public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ZOMMARI_SONIDO_TICKS;
+    public static final ModConfigSpec.IntValue ZOMMARI_GEMELOS_SECONDS;
+    public static final ModConfigSpec.IntValue ZOMMARI_GEMELOS_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue ZOMMARI_GEMELOS_DAMAGE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2916,6 +2919,16 @@ public final class BleachConfig {
                         + " blow struck at him by hand once they are over with a step that leaves only his image to"
                         + " strike, and until they are over again the next blow lands.")
                 .defineInRange("zommari_sonido_ticks", 30, 10, 1200);
+        ZOMMARI_GEMELOS_SECONDS = builder
+                .comment("Seconds from one Gemelos Sonído of Zommari's, five of him about a foe within 8 blocks, to the"
+                        + " soonest next. 0 turns it off.")
+                .defineInRange("zommari_gemelos_seconds", 14, 0, 600);
+        ZOMMARI_GEMELOS_WIND_UP_TICKS = builder
+                .comment("Ticks the five of him stand with their arms raised before they strike; 24 is 1.2 seconds.")
+                .defineInRange("zommari_gemelos_wind_up_ticks", 24, 1, 100);
+        ZOMMARI_GEMELOS_DAMAGE = builder
+                .comment("Damage the five of him deal each creature in their ring, once for them all: 2 is a heart.")
+                .defineInRange("zommari_gemelos_damage", 10.0, 0.0, 200.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
