@@ -180,6 +180,12 @@ AARONIERO_HEAD = rgb(232, 226, 232)
 AARONIERO_LIQUID = (168, 28, 38, 120)
 AARONIERO_FLESH = rgb(120, 86, 140)
 AARONIERO_SUCKER = rgb(196, 168, 200)
+# Szayelaporro's pink hair and its shade, and his amber eyes; Fornicarás's grey-blue wrap and steel guard.
+SZAYELAPORRO_HAIR = rgb(232, 150, 180)
+SZAYELAPORRO_HAIR_SHADE = rgb(204, 116, 150)
+SZAYELAPORRO_EYE = rgb(216, 156, 48)
+FORNICARAS_WRAP = rgb(104, 124, 148)
+FORNICARAS_GUARD = rgb(176, 184, 196)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -1767,6 +1773,58 @@ def aaroniero_look():
     return c
 
 
+def szayelaporro_uniform_layer_1():
+    """Szayelaporro's coat: the uniform's jacket shut to the neck with no sash, a fold where it closes, its black cuffs at the
+    wrist over white gloves. The uniform's zori and hakama go with it as they are."""
+    c = aaroniero_uniform_layer_1()
+    c.rect(23, 20, 24, 32, ARRANCAR_FOLD)
+    return c
+
+
+def szayelaporro():
+    """Szayelaporro's skin, an Arrancar NPC's in pink hair, streaked at the fringe, one lock of it falling between his
+    eyes, which are amber. His collar hides his mouth, so none is drawn."""
+    c = recoloured(arrancar_npc, {HOLLOW_BLACK: SZAYELAPORRO_HAIR})()
+    for x, y in ((9, 9), (9, 10), (11, 8), (11, 9), (14, 9), (14, 10)):
+        c.put(x, y, SZAYELAPORRO_HAIR_SHADE)
+    c.put(12, 11, SZAYELAPORRO_HAIR)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 12, WHITE)
+        c.put(inner, 12, SZAYELAPORRO_EYE)
+    return c
+
+
+def szayelaporro_look():
+    """The parts of Szayelaporro's look no NPC shares, on SzayelaporroModel's boxes: the spectacle frame, two rims of bone,
+    shaded below, and the bridge between them, clear within; his hair, streaked, its ends ragged; the collar, white, with
+    three black stripes down its front; and one half of his coat's tails, folded, hemmed in black."""
+    c = Canvas(64, 32)
+    for y, xs in ((0, (1, 2, 5, 6)), (1, (0, 3, 4, 7)), (2, (1, 2, 5, 6))):
+        for x in xs:
+            c.put(x, y, BONE if y == 0 else BONE_SHADE)
+    box(c, 16, 0, 9, 10, 1, SZAYELAPORRO_HAIR)
+    box(c, 36, 0, 1, 7, 9, SZAYELAPORRO_HAIR)
+    for x, bottom in ((28, 9), (31, 7), (34, 10), (38, 14), (41, 16), (48, 15), (51, 13)):
+        c.rect(x, 9 if x > 36 else 1, x + 1, bottom, SZAYELAPORRO_HAIR_SHADE)
+    for x in (18, 21, 23, 28, 30, 33, 35):
+        c.put(x, 10, CLEAR)
+    box(c, 0, 16, 11, 2, 10, ARRANCAR_WHITE)
+    for x in (12, 15, 18):
+        c.rect(x, 26, x + 1, 28, ARRANCAR_BLACK)
+    box(c, 42, 16, 5, 8, 6, ARRANCAR_WHITE)
+    paint_where(c, [(42, 22, 64, 30)], ARRANCAR_FOLD, lambda x, y: x % 3 == 1)
+    c.rect(42, 29, 64, 30, ARRANCAR_BLACK)
+    return c
+
+
+def fornicaras():
+    """Fornicarás sealed: an Asauchi's blade over a grey-blue wrap, its steel guard rounded out into an atom's orbits."""
+    c = recoloured(asauchi, {WRAP: FORNICARAS_WRAP, GUARD: FORNICARAS_GUARD})()
+    for x, y in ((3, 8), (2, 9), (2, 11), (4, 13), (6, 13), (7, 12)):
+        c.put(x, y, FORNICARAS_GUARD)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -2879,6 +2937,7 @@ TEXTURES = {
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
     "item/glotoneria.png": recoloured(asauchi, {WRAP: GLOTONERIA_WRAP, GUARD: GLOTONERIA_GUARD}, "glotoneria"),
     "item/nejibana.png": nejibana,
+    "item/fornicaras.png": fornicaras,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -2970,6 +3029,8 @@ TEXTURES = {
                                                                        "grimmjow_uniform_layer_2_released"),
     "models/armor/aaroniero_uniform_layer_1.png": aaroniero_uniform_layer_1,
     "models/armor/aaroniero_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/szayelaporro_uniform_layer_1.png": szayelaporro_uniform_layer_1,
+    "models/armor/szayelaporro_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3006,6 +3067,8 @@ TEXTURES = {
     "entity/grimmjow_look.png": grimmjow_look,
     "entity/aaroniero.png": aaroniero,
     "entity/aaroniero_look.png": aaroniero_look,
+    "entity/szayelaporro.png": szayelaporro,
+    "entity/szayelaporro_look.png": szayelaporro_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,

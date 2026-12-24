@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -143,6 +145,20 @@ abstract class NamedEspadaSupport {
         } while (espada.form() > before);
         espada.setHealth(espada.floor() + 1.0F);
         return strike(espada, source, FELLING);
+    }
+
+    /**
+     * Seats a soul of no player, stronger than any test's, in each seat over this row's that no named Espada holds, so that
+     * whoever wins his holds none higher. Lists them in these, for the test to take off the server's roster as it ends.
+     */
+    static void seatAbove(MinecraftServer server, NamedEspada.Row row, List<UUID> souls) {
+        for (int seat = 1; seat < row.seat(); seat++) {
+            if (!NamedEspada.holdsSeat(seat)) {
+                UUID above = UUID.randomUUID();
+                souls.add(above);
+                ArrancarRoster.get(server).note(above, "above" + seat, 0, 1.0E6F, BossLedger.now(server));
+            }
+        }
     }
 
     /** How many of these lines are his line of this key, said in chat as a player's words are. */

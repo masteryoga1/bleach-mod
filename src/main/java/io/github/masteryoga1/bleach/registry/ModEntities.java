@@ -43,6 +43,7 @@ import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
@@ -345,6 +346,17 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("aaroniero").toString()));
+
+    /** Szayelaporro Granz, the Octava Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Szayelaporro>> SZAYELAPORRO =
+            ENTITY_TYPES.register("szayelaporro", () -> EntityType.Builder
+                    .<Szayelaporro>of(Szayelaporro::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("szayelaporro").toString()));
 
     // ---- Seireitei ----
 
@@ -691,6 +703,7 @@ public final class ModEntities {
         event.put(ARRANCAR.get(), ArrancarNpc.createAttributes().build());
         event.put(GRIMMJOW.get(), ArrancarNpc.createAttributes().build());
         event.put(AARONIERO.get(), ArrancarNpc.createAttributes().build());
+        event.put(SZAYELAPORRO.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());

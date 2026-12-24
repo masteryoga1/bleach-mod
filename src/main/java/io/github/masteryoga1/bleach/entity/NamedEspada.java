@@ -212,7 +212,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
      * class has set it; each Espada to come adds his row here.
      */
     public static List<Row> rows() {
-        return List.of(Grimmjow.ROW, Aaroniero.ROW);
+        return List.of(Grimmjow.ROW, Aaroniero.ROW, Szayelaporro.ROW);
     }
 
     /** Whether a named Espada holds this seat, so that no player is dealt it, pinned to it or seated in it unless won. */
