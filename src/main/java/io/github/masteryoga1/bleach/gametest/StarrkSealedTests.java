@@ -26,12 +26,14 @@ public final class StarrkSealedTests extends NamedEspadaSupport {
     private StarrkSealedTests() {
     }
 
-    /** Him with his goals, his bed where he stands, facing east, and a wall there to end a Cero; all put back after. */
+    /** Him with his goals, his bed where he stands, facing east, and a wall there to end a Cero; all put back after. He is 40
+     * ticks old, so he lies down at once: younger, he may stroll off first, and be back only when he is some 80 old. */
     static Starrk his(GameTestHelper helper) {
         Starrk his = espadaWithGoals(helper, ModEntities.STARRK.get(), 3, 2, 8);
         SekkisekiTests.Restore.on(helper).fill(15, 2, 4, 15, 5, 12, Blocks.BEDROCK);
         GrimmjowKitTests.face(his, -90.0F);
         his.setBed(his.position());
+        his.tickCount = 40;
         return his;
     }
 
