@@ -33,8 +33,9 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
             {{-5.0F, -1.2F, -0.15F, 0.2F}, {-5.7F, 0.9F, 0.1F, 0.35F}, {-4.9F, 2.8F, 0.35F, 0.25F}};
     /** Bent over his fist: how far his legs are braced and his back is bent; and so how low his hips and neck come. */
     private static final float BRACE = 0.95F, BEND = 1.45F, HIP = 16.5F, NECK = HIP - 12.0F * Mth.cos(BEND);
-    /** Whether the body posed last was bent so. */
+    /** Whether the body posed last was bent so, and how far over on his back it was. */
     private boolean bent;
+    private float tilt;
 
     YammyModel(ModelPart root) {
         super(root);
@@ -100,6 +101,15 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
             Vec3 off = ring.subtract(npc.position()).yRot(npc.yBodyRot * Mth.DEG_TO_RAD).scale(16.0 / npc.getScale());
             his.rightArm.setRotation(-0.35F, (float) Mth.atan2(his.rightArm.x - off.x, his.rightArm.z + off.z), 0.0F);
         }
+        // On his back, his arms flung out.
+        his.rightArm.zRot += 1.4F * tilt;
+        his.leftArm.zRot -= 1.4F * tilt;
+    }
+
+    @Override
+    protected float tilt(NamedEspada npc, float partialTick) {
+        tilt = npc instanceof Yammy yammy ? yammy.tipped(partialTick) : 0.0F;
+        return tilt;
     }
 
     /** Never: his fists are what he uses, and his blade is at his hip. */
@@ -114,9 +124,9 @@ final class YammyModel extends NamedEspadaRenderer.LookModel {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
     }
 
-    /** No part of a release: he has none to show. Bent over his fist counts as one, for the smoke test. */
+    /** No part of a release: he has none to show. For the smoke test bent over his fist counts as one, flat as two. */
     @Override
     protected int shown() {
-        return bent ? 1 : 0;
+        return tilt == 1.0F ? 2 : bent ? 1 : 0;
     }
 }

@@ -903,6 +903,26 @@
       }
     ]
   },
+  "entity.yammy.grunt": {
+    "subtitle": "subtitles.bleach.entity.yammy.grunt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vindicator.hurt",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.yammy.shout": {
+    "subtitle": "subtitles.bleach.entity.yammy.shout",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "pitch": 1.1
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

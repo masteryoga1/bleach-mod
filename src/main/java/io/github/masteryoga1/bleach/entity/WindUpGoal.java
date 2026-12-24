@@ -46,6 +46,11 @@ public abstract class WindUpGoal extends Goal {
         espada.turnTo(way);
     }
 
+    /** How many ticks its wait, then its wind-up, lasts where the config gives it this many: as many, unless the art says. */
+    protected int holds(int ticks) {
+        return ticks;
+    }
+
     /** Looses the art this way, which is level: his wind-up is over. */
     protected abstract void loose(Vec3 way);
 
@@ -61,7 +66,7 @@ public abstract class WindUpGoal extends Goal {
     /** Counts its wait, and the pause before any other art of his, from now: as it starts, and later if the art asks. */
     protected final void rests() {
         long now = espada.level().getGameTime();
-        readyAt = now + BleachConfig.get(seconds) * 20L;
+        readyAt = now + holds(BleachConfig.get(seconds) * 20);
         espada.artsFreeAt = now + NamedEspada.ARTS_GAP_TICKS;
     }
 
@@ -82,7 +87,7 @@ public abstract class WindUpGoal extends Goal {
     public void start() {
         LivingEntity target = espada.getTarget();
         rests();
-        windUp = BleachConfig.get(windUpTicks);
+        windUp = holds(BleachConfig.get(windUpTicks));
         ticks = 0;
         Vec3 toward = target != null ? target.position().subtract(espada.position()) : espada.getViewVector(1.0F);
         way = new Vec3(toward.x, 0.0, toward.z);

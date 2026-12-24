@@ -291,6 +291,17 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     protected void formChanged() {
     }
 
+    /** The colour his bar shows now: his row's for his form, unless his class says otherwise. */
+    protected BossEvent.BossBarColor barColour() {
+        return isReleased() ? row().releasedColour() : row().colour();
+    }
+
+    /** Shows his bar anew, on the same bar, in his form's name and its colour now ({@link #barColour}). Server side. */
+    protected final void restyleBar() {
+        bar.restyle("bossbar.bleach." + EntityType.getKey(getType()).getPath() + (isReleased() ? ".released" : ""),
+                barColour(), BossEvent.BossBarOverlay.PROGRESS);
+    }
+
     /** Whether both his arms are drawn raised over his head now. */
     public boolean raisesArms() {
         return raisesArm(true) && raisesArm(false);
@@ -748,8 +759,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             blow.addOrUpdateTransientModifier(new AttributeModifier(ArrancarLogic.DAMAGE_ID,
                     ArrancarLogic.damageMultiplier(soul) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
-        String type = EntityType.getKey(getType()).getPath(), blade = "arrancar_blade.bleach." + look().blade();
-        bar.restyle("bossbar.bleach." + type + ".released", row().releasedColour(), BossEvent.BossBarOverlay.PROGRESS);
+        restyleBar();
+        String blade = "arrancar_blade.bleach." + look().blade();
         say(audience(server), Component.translatable("speech.bleach.release", Component.translatable(blade + ".command"),
                 Component.translatable(blade).withColor(look().bladeColour())));
         ResurreccionEvents.burst(this, look().bladeColour(), getSoundSource());

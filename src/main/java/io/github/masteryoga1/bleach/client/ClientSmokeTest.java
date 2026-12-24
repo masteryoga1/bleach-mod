@@ -587,11 +587,13 @@ public final class ClientSmokeTest {
     /** Yammy's look sealed, as theirs: his hole in his chest, his 10 on his shoulder, and Ira his blade, never drawn held. */
     private static final Predicate<NamedEspada> YAMMY_SEALED = body -> body.tattooNumber() == 10 && body.holePlace() == 1
             && body.tattooSpot() == ArrancarRank.Spot.SHOULDER_LEFT && dressed(body, 0);
-    /** Yammy's row: him sealed, his hands empty first and last, bent over his fist; and air enough for him released too. */
+    /** Yammy's row: him sealed, his hands empty, bent over his fist; one on his back; and air enough for him released too. */
     private static final Window YAMMY = new Window("yammy", YAMMY_AT, new BoundingBox(-9, 0, -20, 9, 11, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -4.0), List.of(new Sitter(ModEntities.YAMMY, 0.0, -4.0, 45.0F,
             NamedEspada.SEALED, MAN.scale(Yammy.SIZE), body -> ((Yammy) body).setAct(Yammy.DRIVEN,
-            body.position().add(-1.6, 0.0, 1.6)), 1, (byte) -1, YAMMY_SEALED, (byte) -1)));
+            body.position().add(-1.6, 0.0, 1.6)), 1, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(ModEntities.YAMMY,
+            3.5, -5.0, 90.0F, NamedEspada.SEALED, Yammy.LYING.scale(Yammy.SIZE),
+            body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;

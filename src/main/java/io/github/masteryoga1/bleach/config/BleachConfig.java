@@ -673,6 +673,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue YAMMY_FIST_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue YAMMY_FIST_DAMAGE;
     public static final ModConfigSpec.IntValue YAMMY_DRIVEN_TICKS;
+    public static final ModConfigSpec.IntValue YAMMY_TOPPLE_BLOWS;
+    public static final ModConfigSpec.IntValue YAMMY_DOWN_TICKS;
+    public static final ModConfigSpec.DoubleValue YAMMY_DOWN_MULTIPLIER;
+    public static final ModConfigSpec.IntValue YAMMY_ANGRY_SECONDS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
@@ -3136,6 +3140,18 @@ public final class BleachConfig {
         YAMMY_DRIVEN_TICKS = builder
                 .comment("Ticks Yammy's fist then sticks in the floor, struck or not, while he does nothing else; 0 is none.")
                 .defineInRange("yammy_driven_ticks", 50, 0, 200);
+        YAMMY_TOPPLE_BLOWS = builder
+                .comment("How many blows while his fist sticks, whoever's, put Yammy on his back. 0: none ever does.")
+                .defineInRange("yammy_topple_blows", 3, 0, 100);
+        YAMMY_DOWN_TICKS = builder
+                .comment("Ticks Yammy lies on his back before he gets up; 20 is 1 second.")
+                .defineInRange("yammy_down_ticks", 80, 1, 400);
+        YAMMY_DOWN_MULTIPLIER = builder
+                .comment("How many times its harm a blow does Yammy while he lies on his back, whoever deals it.")
+                .defineInRange("yammy_down_multiplier", 2.0, 1.0, 4.0);
+        YAMMY_ANGRY_SECONDS = builder
+                .comment("Seconds Yammy is angry once up: quicker in pace and fist, and not to be put down. 0: he is not.")
+                .defineInRange("yammy_angry_seconds", 8, 0, 60);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health (2 is a heart), whatever the difficulty; no blow takes her below a tenth of it,"
                         + " where she falls. The rest of her body is a Privaron Espada's (arrancar.npc.privaron).")

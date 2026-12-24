@@ -32,7 +32,7 @@ public final class YammyFistTests extends NamedEspadaSupport {
     private YammyFistTests() {
     }
 
-    private static Goal goal(NamedEspada his, Class<? extends Goal> kind) {
+    static Goal goal(NamedEspada his, Class<? extends Goal> kind) {
         return his.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(kind::isInstance)
                 .findFirst().orElseThrow();
     }
