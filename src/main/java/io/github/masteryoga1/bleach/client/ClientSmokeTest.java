@@ -601,7 +601,8 @@ public final class ClientSmokeTest {
             && body.tattooSpot() == ArrancarRank.Spot.SHOULDER_LEFT && dressed(body, 0);
     /**
      * Yammy's row: him sealed, his hands empty, bent over his fist; one on his back; and one released, far enough behind
-     * them that all 8 blocks of him are in view, his low body and his three plates of bone shown.
+     * them that all 8 blocks of him are in view, his low body and his three plates of bone shown, bent over his own fist,
+     * its ring before him and past his box, where the client must have its part too ({@link #fistPlaced}).
      */
     private static final Window YAMMY = new Window("yammy", YAMMY_AT, new BoundingBox(-9, 0, -20, 9, 11, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 2.0, -4.0), List.of(new Sitter(ModEntities.YAMMY, 0.0, -4.0, 45.0F,
@@ -609,8 +610,9 @@ public final class ClientSmokeTest {
             body.position().add(-1.6, 0.0, 1.6)), 1, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(ModEntities.YAMMY,
             3.5, -5.0, 90.0F, NamedEspada.SEALED, Yammy.LYING.scale(Yammy.SIZE),
             body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(
-            ModEntities.YAMMY, -4.5, -13.0, 0.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE), body -> { }, 4,
-            (byte) -1, YAMMY_SEALED, (byte) -1)));
+            ModEntities.YAMMY, -4.5, -13.0, 0.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE),
+            body -> ((Yammy) body).setAct(Yammy.DRIVEN, body.position().add(0.0, 0.0, 5.0)), 5, (byte) -1, YAMMY_SEALED,
+            (byte) -1)));
     /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
     private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 8);
@@ -3521,8 +3523,8 @@ public final class ClientSmokeTest {
             }
         }
         expectWithin(minecraft, at + 3, at + 39, () -> formsReached(minecraft, window), formsOnServer == seenAs.length
-                ? "a body of the " + window.name() + " beat is not in its form and that form's box on the client: "
-                        + boxes(minecraft)
+                ? "a body of the " + window.name() + " beat is not in its form and that form's box on the client, or Ira's"
+                        + " fist is not at its ring: " + boxes(minecraft)
                 : "only " + formsOnServer + " of the " + window.name()
                         + " beat's bodies were put in their forms on the server");
         expectWithin(minecraft, at + 4, at + 39, () -> drawnInForms(window), "a body of the " + window.name()
@@ -3587,8 +3589,16 @@ public final class ClientSmokeTest {
         return IntStream.range(0, seenAs.length).allMatch(i -> {
             Sitter sitter = window.sitters().get(i);
             return minecraft.level.getEntity(seenAs[i]) instanceof NamedEspada body && body.form() == sitter.form()
-                    && body.getBbWidth() == sitter.size().width() && body.getBbHeight() == sitter.size().height();
+                    && body.getBbWidth() == sitter.size().width() && body.getBbHeight() == sitter.size().height()
+                    && fistPlaced(minecraft, body);
         });
+    }
+
+    /** Whether Ira's fist, stuck in the floor, is a box of the client's world in the middle of the ring he synced it. */
+    private static boolean fistPlaced(Minecraft minecraft, NamedEspada body) {
+        return !(body instanceof Yammy his) || !his.great() || his.act() != Yammy.DRIVEN || his.ring() != null
+                && minecraft.level.getPartEntities().containsAll(Arrays.asList(his.getParts()))
+                && his.getParts()[0].getBbWidth() > 1.0F && his.getParts()[0].position().distanceTo(his.ring()) < 0.01;
     }
 
     /** Each body's form and box on the client, in its row's order: for a failure. */
