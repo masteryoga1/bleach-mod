@@ -39,7 +39,7 @@ public final class ScythesTests extends NamedEspadaSupport {
      * One of him, his art's goal, ticked once a tick of the world, a foe 3 blocks south he alone may strike, and the ticks of
      * his art it was hurt on. A still husk: pushed, it stays, but its pause after a blow runs down, as a mock player's never.
      */
-    private record Stand(Nnoitra his, Goal goal, GoalSelector goals, Husk foe, List<Integer> hurt) {
+    record Stand(Nnoitra his, Goal goal, GoalSelector goals, Husk foe, List<Integer> hurt) {
         static Stand of(GameTestHelper helper, int x) {
             Nnoitra his = espadaWithGoals(helper, ModEntities.NNOITRA.get(), x, 2, 7);
             Goal goal = his.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal)
@@ -99,7 +99,7 @@ public final class ScythesTests extends NamedEspadaSupport {
                 Stand stand = stands.get(i);
                 stand.tick(helper, tick[0]);
                 helper.assertTrue(Stream.of(Nnoitra.Arm.values()).allMatch(arm -> stand.his.raises(arm)
-                        == arm.ordinal() >= 4 - up), "on tick " + tick[0] + " the arms up are not his last " + up);
+                        == (arm.pair < 2 && arm.ordinal() >= 4 - up)), "on tick " + tick[0] + " up are not his last " + up);
                 if (tick[0] == 1) {
                     stand.foe.setPos(stand.his.position().add(spots.get(i)));
                     helper.assertTrue(stand.his.raise(Nnoitra.Arm.LOWER_LEFT, 0.0F) == 0.0F

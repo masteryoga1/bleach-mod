@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * Nnoitra's great sweep, the boot that sends a foe back under it, and each stroke of his four scythes: lengths in blocks,
+ * Nnoitra's great sweep, the boot that sends a foe back under it, and each stroke of his scythes: lengths in blocks,
  * the same whatever his size, so that a player learns them once.
  */
 public final class NnoitraArts {
@@ -33,8 +34,8 @@ public final class NnoitraArts {
     public static final double STROKE_REACH = 5.0;
     /** The sweep's arc, in degrees: all about him but the hundred at his back. */
     private static final float ARC = 260.0F;
-    /** A stroke's, and how far to its own side its middle is: from straight out there to ten past his front. */
-    private static final float STROKE_ARC = 100.0F, ASIDE = 40.0F;
+    /** A stroke's, and how far to its own side its middle is: from straight out there to ten past his front, or his back. */
+    private static final float STROKE_ARC = 100.0F, ASIDE = 40.0F, BEHIND = 180.0F - ASIDE;
     /** What his blade strikes with, thrown too. */
     static final CeroBeam.Kind SWEEP = new CeroBeam.Kind(Nnoitra.SWEEP_DAMAGE, true, Integer.MAX_VALUE);
     /** The tell of both, and how many degrees are between the lines it is traced in. */
@@ -74,8 +75,8 @@ public final class NnoitraArts {
     }
 
     /**
-     * One stroke of his four scythes, now, about this level way: this arm cuts the quarter circle on its own side of his
-     * front, no ring left clear. It strikes whom his sweep would there, once each, and pushes those it hurts a little: the
+     * One stroke of his scythes, now, about this level way: this arm cuts its own quarter circle, a hidden one's behind him,
+     * no ring left clear. It strikes whom his sweep would there, once each, and pushes those it hurts a little: the
      * knockback a blow brings by itself, which would throw them out from under the next, is undone first.
      */
     static void stroke(Nnoitra his, Nnoitra.Arm arm, Vec3 way) {
@@ -85,7 +86,7 @@ public final class NnoitraArts {
         Vec3 chest = AaronieroArts.chest(his);
         DamageSource source = CeroBeam.sourceOf(server, his, AaronieroArts.standIn(server, chest), SWEEP);
         float damage = (float) BleachConfig.get(BleachConfig.NNOITRA_SCYTHES_DAMAGE);
-        for (LivingEntity target : CeroBeam.inCone(server, his, chest, aside(arm.left, way), STROKE_REACH, STROKE_ARC)) {
+        for (LivingEntity target : CeroBeam.inCone(server, his, chest, aside(arm, way), STROKE_REACH, STROKE_ARC)) {
             Vec3 moved = target.getDeltaMovement();
             if (target.hurt(source, damage)) {
                 target.setDeltaMovement(moved);
@@ -93,13 +94,20 @@ public final class NnoitraArts {
                 target.hurtMarked = true;
             }
         }
-        traceStroke(server, his, arm.left, way, chest.y - his.getY(), ParticleTypes.SWEEP_ATTACK);
+        trace(server, his, aside(arm, way), STROKE_ARC, 1.0, STROKE_REACH, chest.y - his.getY(), ParticleTypes.SWEEP_ATTACK);
         SpiritSenses.play(his, SoundEvents.PLAYER_ATTACK_SWEEP, his.getSoundSource(), 1.0F, 0.8F - 0.2F * arm.pair, false);
     }
 
-    /** The middle of the quarter circle on this side of him, his own left or right, as he faces this level way. */
-    private static Vec3 aside(boolean left, Vec3 way) {
-        return way.yRot((left ? ASIDE : -ASIDE) * Mth.DEG_TO_RAD);
+    /** The middle of the quarter circle this arm of his cuts, as he faces this level way. */
+    private static Vec3 aside(Nnoitra.Arm arm, Vec3 way) {
+        return way.yRot((arm.left ? 1.0F : -1.0F) * (arm.pair < 2 ? ASIDE : BEHIND) * Mth.DEG_TO_RAD);
+    }
+
+    /** Light where this arm of his is, raised or hanging, as it goes and as it comes: one packet to each soul who sees it. */
+    static void light(ServerLevel server, Nnoitra his, Nnoitra.Arm arm) {
+        Vec3 at = his.position().add(aside(arm, Vec3.directionFromRotation(0.0F, his.getYRot())).scale(his.getBbWidth()));
+        SpiritSenses.particles(server, ParticleTypes.END_ROD, at.x, at.y + his.getBbHeight() * (his.windingUp() ? 1.1 : 0.6),
+                at.z, 12, 0.2, 0.4, 0.2, 0.02);
     }
 
     /**
@@ -129,9 +137,10 @@ public final class NnoitraArts {
         trace(server, his, way, ARC, CLEAR, REACH, up, mote);
     }
 
-    /** Shows this over the quarter circle a stroke on this side of him cuts, likewise, from beside him out. */
-    static void traceStroke(ServerLevel server, Nnoitra his, boolean left, Vec3 way, double up, ParticleOptions mote) {
-        trace(server, his, aside(left, way), STROKE_ARC, 1.0, STROKE_REACH, up, mote);
+    /** Shows his motes low over each quarter circle that an arm he still has will cut, once: none on a side cut open. */
+    static void tell(ServerLevel server, Nnoitra his, Vec3 way) {
+        Stream.of(Nnoitra.Arm.values()).filter(his::raises).map(arm -> aside(arm, way)).distinct()
+                .forEach(middle -> trace(server, his, middle, STROKE_ARC, 1.0, STROKE_REACH, 0.3, MOTE));
     }
 
     /** Shows this over so wide an arc about this level way, this high, from this near him out, each line short of a wall. */

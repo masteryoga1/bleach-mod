@@ -3,14 +3,20 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -25,8 +31,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,6 +63,9 @@ import net.minecraft.world.phys.Vec3;
  * with four arms ({@link Arm}), a scythe in each. He keeps his sweep, one arm raised, and with all four raised brings them
  * down one after another ({@link ScythesGoal}). His skin, his boot and his throw are gone, his plain blow is whole, and he
  * sends off the one who guarded him.
+ *
+ * <p>A blow while they are up or falling takes one ({@link #cut}), which comes back by itself. At {@code
+ * nnoitra_six_arms_share} of that health, once, two more come out behind him ({@link #comeOut}).
  */
 public class Nnoitra extends NamedEspada {
     /**
@@ -63,18 +74,21 @@ public class Nnoitra extends NamedEspada {
      */
     public static final float SIZE = 1.15F, RELEASED_SIZE = 1.5F;
     /**
-     * His arms once released, in the order his strokes will fall: the side each hangs from, his own left or right, and its
-     * pair, the upper 0 and the lower 1. His look draws each a part by itself, named as it is here.
+     * His arms once released: the side each hangs from, his own left or right; its pair, the upper 0, the lower 1 and the
+     * hidden 2; and in which of four turns it falls, from 0, a hidden one behind him beside the lower one on its side. His
+     * look draws each a part by itself, named as it is here.
      */
     public enum Arm {
-        UPPER_RIGHT(false, 0), UPPER_LEFT(true, 0), LOWER_RIGHT(false, 1), LOWER_LEFT(true, 1);
+        UPPER_RIGHT(false, 0), UPPER_LEFT(true, 0), LOWER_RIGHT(false, 1), LOWER_LEFT(true, 1),
+        HIDDEN_RIGHT(false, 2), HIDDEN_LEFT(true, 2);
 
         public final boolean left;
-        public final int pair;
+        public final int pair, turn;
 
         Arm(boolean left, int pair) {
             this.left = left;
             this.pair = pair;
+            turn = (left ? 1 : 0) + (pair > 0 ? 2 : 0);
         }
     }
 
@@ -83,10 +97,14 @@ public class Nnoitra extends NamedEspada {
     static final int GOLD = 0xE8C84A;
     /**
      * What he winds up to, synced so a client may pose him for it, his sweep or his throw; or his blade away, thrown; or
-     * his four scythes, all raised, and from there one more for each that has fallen.
+     * his scythes, all raised, and from there one more for each turn of them that has fallen ({@link Arm#turn}).
      */
     public static final byte NOTHING = 0, SWEEP = 1, THROW = 2, AWAY = 3, SCYTHES = 4;
     private static final EntityDataAccessor<Byte> DATA_WINDS =
+            SynchedEntityData.defineId(Nnoitra.class, EntityDataSerializers.BYTE);
+    /** The bit of {@link #DATA_ARMS} that says his hidden pair is out: the six under it are his arms gone, by {@link Arm}. */
+    public static final byte SIX = 64;
+    private static final EntityDataAccessor<Byte> DATA_ARMS =
             SynchedEntityData.defineId(Nnoitra.class, EntityDataSerializers.BYTE);
     public static final ResourceKey<DamageType> SWEEP_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("santa_teresa"));
@@ -116,6 +134,9 @@ public class Nnoitra extends NamedEspada {
     private Tesla tesla;
     /** When his boot may shove again. Server side; never saved. */
     private long shoveReadyAt;
+    /** When each arm gone is back, by {@link Arm}, and who has cut one since he raised them. Server side; never saved. */
+    private final long[] backAt = new long[Arm.values().length];
+    private final Set<UUID> cutters = new HashSet<>();
     /** What he wound up to as a client last drew his arms, what before that, and his age as it changed ({@link #raise}). */
     private byte winds, wound;
     private float windsAt;
@@ -148,6 +169,7 @@ public class Nnoitra extends NamedEspada {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_WINDS, NOTHING);
+        builder.define(DATA_ARMS, (byte) 0);
     }
 
     /** His arts' goals after his Cero's, at its priority, so that one wins a tie, then his sweep: two never start at once. */
@@ -212,6 +234,9 @@ public class Nnoitra extends NamedEspada {
     /** Public for the smoke test. */
     public void setWinds(byte art) {
         entityData.set(DATA_WINDS, art);
+        if (art == SCYTHES) {
+            cutters.clear();
+        }
     }
 
     @Override
@@ -229,13 +254,13 @@ public class Nnoitra extends NamedEspada {
         setWinds(NOTHING);
     }
 
-    /** Whether this arm of his is up for his four scythes and has yet to fall. */
+    /** Whether he has this arm and it is up for his scythes, yet to fall. */
     public boolean raises(Arm arm) {
-        return raises(entityData.get(DATA_WINDS), arm);
+        return has(arm) && raises(entityData.get(DATA_WINDS), arm);
     }
 
     private static boolean raises(byte winds, Arm arm) {
-        return winds >= SCYTHES && arm.ordinal() >= winds - SCYTHES;
+        return winds >= SCYTHES && arm.turn >= winds - SCYTHES;
     }
 
     /** How far up a client draws it at this age of his, 0 to 1: it rises, and falls, over 5 ticks. */
@@ -251,7 +276,96 @@ public class Nnoitra extends NamedEspada {
     /** One arm for his sweep, which a foe steps in under; both for his throw, which it steps aside from. */
     @Override
     public boolean raisesArm(boolean main) {
-        return entityData.get(DATA_WINDS) == THROW || main && entityData.get(DATA_WINDS) == SWEEP;
+        return entityData.get(DATA_WINDS) == THROW || main != rightGone() && entityData.get(DATA_WINDS) == SWEEP;
+    }
+
+    /** Whether he has this arm now, sealed too: it has not gone to light, nor is it one he still hides. Both sides. */
+    public boolean has(Arm arm) {
+        byte arms = entityData.get(DATA_ARMS);
+        return (arms & 1 << arm.ordinal()) == 0 && (arm.pair < 2 || (arms & SIX) != 0);
+    }
+
+    /** Sets which are gone, and whether the hidden pair is out, and no more. Public for the smoke test. */
+    public void setArms(int arms) {
+        entityData.set(DATA_ARMS, (byte) arms);
+    }
+
+    /** Whether both right arms at his front are gone: a left one then sweeps and strikes for them ({@link #cut}). */
+    private boolean rightGone() {
+        return !has(Arm.UPPER_RIGHT) && !has(Arm.LOWER_RIGHT);
+    }
+
+    @Override
+    public void swing(InteractionHand hand, boolean toHimself) {
+        super.swing(rightGone() ? InteractionHand.OFF_HAND : hand, toHimself);
+    }
+
+    /** A living creature's blow of any kind that harms him, but not by its thorns, may take an arm with it. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float before = getHealth();
+        boolean landed = super.hurt(source, amount);
+        if (landed && getHealth() < before && source.getEntity() instanceof LivingEntity striker
+                && !source.is(DamageTypes.THORNS) && level() instanceof ServerLevel server) {
+            cut(server, striker);
+        }
+        return landed;
+    }
+
+    /**
+     * Turns to light, for {@code nnoitra_arm_seconds}, the next arm to fall on this striker's side of the way he faces, and
+     * its stroke never comes: of two that fall together, the one that would strike there. One for each soul from the raising
+     * of his scythes to the last stroke, and never the last at his front, which his sweep needs.
+     */
+    private void cut(ServerLevel server, LivingEntity striker) {
+        int seconds = BleachConfig.get(BleachConfig.NNOITRA_ARM_SECONDS);
+        if (seconds <= 0 || cutters.contains(striker.getUUID())) {
+            return;
+        }
+        Vec3 way = Vec3.directionFromRotation(0.0F, getYRot()), to = striker.position().subtract(position());
+        boolean left = way.z * to.x > way.x * to.z;
+        int near = way.dot(to) < 0.0 ? 2 : 1;
+        boolean last = Stream.of(Arm.values()).filter(arm -> arm.pair < 2 && has(arm)).count() == 1;
+        Stream.of(Arm.values()).filter(arm -> arm.left == left && raises(arm) && !(last && arm.pair < 2))
+                .min(Comparator.<Arm>comparingInt(arm -> arm.turn).thenComparingInt(arm -> Math.abs(arm.pair - near)))
+                .ifPresent(arm -> {
+                    cutters.add(striker.getUUID());
+                    backAt[arm.ordinal()] = server.getGameTime() + seconds * 20L;
+                    NnoitraArts.light(server, this, arm);
+                    setArms(entityData.get(DATA_ARMS) | 1 << arm.ordinal());
+                    SpiritSenses.play(this, ModSounds.NNOITRA_ARM.get(), getSoundSource(), 1.0F, 1.0F, false);
+                });
+    }
+
+    /** Each arm gone is back when its own time is up, but never amid an art: a side cut open stays so to its end. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (level() instanceof ServerLevel server && !isRemoved() && !isBeaten() && !windingUp()) {
+            for (Arm arm : Arm.values()) {
+                if ((entityData.get(DATA_ARMS) & 1 << arm.ordinal()) != 0 && server.getGameTime() >= backAt[arm.ordinal()]) {
+                    setArms(entityData.get(DATA_ARMS) ^ 1 << arm.ordinal());
+                    NnoitraArts.light(server, this, arm);
+                }
+            }
+            comeOut(server);
+        }
+    }
+
+    /**
+     * Asked every tick he winds up nothing: the first at which he is released, at or under {@code nnoitra_six_arms_share} of
+     * his health, neither held nor at a Cero. Every arm is back and the hidden two are out, for as long as he lives, and no
+     * art of his own begins for 2 seconds. Nothing is healed.
+     */
+    private void comeOut(ServerLevel server) {
+        if ((entityData.get(DATA_ARMS) & SIX) == 0 && charging == null && !isImmobile() && !BakudoEffect.held(this)
+                && isReleased() && getHealth() <= getMaxHealth() * BleachConfig.get(BleachConfig.NNOITRA_SIX_ARMS_SHARE)) {
+            setArms(SIX);
+            Stream.of(Arm.values()).forEach(arm -> NnoitraArts.light(server, this, arm));
+            artsFreeAt = server.getGameTime() + ARTS_GAP_TICKS;
+            SpiritSenses.play(this, ModSounds.NNOITRA_LAUGH.get(), getSoundSource(), 2.0F, 0.7F, false);
+            say(hearers(server), "six");
+        }
     }
 
     /**

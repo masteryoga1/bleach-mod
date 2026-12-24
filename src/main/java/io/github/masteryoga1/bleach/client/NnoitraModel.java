@@ -27,8 +27,8 @@ import net.minecraft.world.entity.EquipmentSlot;
  * none flickers. His limbs and his body are drawn thinner than an NPC's ({@link #dress}); his size is his own creature's.
  *
  * <p>Released he wears neither hood nor patch, but two horns that lie over his head like a crescent moon, a mark on his
- * face and teeth over the dark where his left eye would be, and four arms, cased from the elbow down in dark shell, a long
- * scythe in each hand. The upper two are his body's own, so that what is worn on them stays on them; the lower are parts of
+ * face and teeth over the dark where his left eye would be, and his arms, cased from the elbow down in dark shell, a long
+ * scythe in each hand. The upper two are his body's own, so that what is worn on them stays on them; the rest are parts of
  * this look. Each ({@link Nnoitra.Arm}) is posed by itself ({@link #pose}), and what this look adds to it is one part.
  */
 final class NnoitraModel extends NamedEspadaRenderer.LookModel {
@@ -46,12 +46,12 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
     /** The size of his left horn, beside his right's. */
     private static final float LESSER = 0.75F;
     /** How far his released arms lean out from him, by their pair, in radians: clear of his body, and of the other pair. */
-    private static final float[] OUT = {0.6F, 0.35F};
+    private static final float[] OUT = {0.6F, 0.35F, 0.3F};
     /** How each pair holds its scythes: how far the pole is turned forward, out to its side and over, in radians. */
-    private static final float[][] HELD = {{0.7F, 0.35F, 0.7F}, {0.4F, 0.8F, 0.9F}};
-    /** Raised for his strokes: how far up each arm is, how far each pair leans out then, a fan, and each pole turned up. */
-    private static final float UP = -3.0F, HELD_UP = 3.3F;
-    private static final float[] OUT_UP = {0.45F, 1.1F};
+    private static final float[][] HELD = {{0.7F, 0.35F, 0.7F}, {0.4F, 0.8F, 0.9F}, {0.5F, 3.0F, 0.8F}};
+    /** Raised for his strokes: how far up each pair is, the hidden by way of his back, and leans out, a fan; each pole up. */
+    private static final float[] UP = {-3.0F, -3.0F, 2.9F}, OUT_UP = {0.45F, 1.1F, 1.1F};
+    private static final float HELD_UP = 3.3F;
     /** What he wears sealed alone, and what released alone; and of that, what is this look's of each arm, in their order. */
     private final List<ModelPart> sealed, released, arms;
 
@@ -80,7 +80,7 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
      * the middle; under it his boot's toe curls up.
      *
      * <p>Of his release: a plane before his face's, clear but for the mark, the teeth and the dark under them; each horn, of
-     * four pieces; for each arm its shell, over forearm and hand, a lower's own bare upper arm, and the scythe in its hand,
+     * four pieces; for each arm its shell, over forearm and hand, the upper arm of one not his body's, and its scythe,
      * leaning out from him, its blade three pieces curving down from its pole's head.
      */
     static LayerDefinition createLayer() {
@@ -151,12 +151,20 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = THIN;
         }
+        // Each way every time, so that an arm gone from one of him is there on the next drawn.
+        his.rightArm.visible = his.rightSleeve.visible = has(npc, Nnoitra.Arm.UPPER_RIGHT);
+        his.leftArm.visible = his.leftSleeve.visible = has(npc, Nnoitra.Arm.UPPER_LEFT);
+    }
+
+    private static boolean has(NamedEspada npc, Nnoitra.Arm arm) {
+        return npc instanceof Nnoitra his && his.has(arm);
     }
 
     /**
      * Released, his arms lean out from him, whichever way each swings or is raised. The lower two hang from under the upper
-     * and behind, a little back, and swing with them half as far, against the leg on their side: no blow moves them, and of
-     * his arts only his four scythes, for which each arm rises and falls by itself ({@link Nnoitra#raise}).
+     * and behind, a little back, and swing with them half as far, against the leg on their side, and the hidden two reach out
+     * behind him: no blow moves them, and of his arts only his scythes, for which each arm rises and falls by itself ({@link
+     * Nnoitra#raise}). But a lower arm whose upper is gone does all that one would.
      */
     @Override
     protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
@@ -164,16 +172,23 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
             return;
         }
         for (Nnoitra.Arm arm : Nnoitra.Arm.values()) {
+            if (!nnoitra.has(arm)) {
+                continue;
+            }
             ModelPart upper = arm.left ? his.leftArm : his.rightArm, part = upper;
+            boolean back = arm.pair > 1;
             if (arm.pair > 0) {
                 part = arms.get(arm.ordinal());
                 part.copyFrom(upper);
-                part.setPos(upper.x, upper.y + 4.0F, upper.z + 2.5F);
-                part.setRotation(0.5F - 0.35F * (arm.left ? his.leftLeg : his.rightLeg).xRot, his.body.yRot, 0.0F);
+                part.setPos(upper.x * (back ? 0.8F : 1.0F), upper.y + (back ? 0.5F : 4.0F), upper.z + (back ? 4.0F : 2.5F));
+                if (back || upper.visible) {
+                    float leg = (arm.left ? his.leftLeg : his.rightLeg).xRot;
+                    part.setRotation(0.5F * arm.pair - 0.35F * leg, his.body.yRot, 0.0F);
+                }
             }
             float up = nnoitra.raise(arm, age), lean = Mth.lerp(up, OUT[arm.pair], OUT_UP[arm.pair]);
             float out = arm.left ? lean : -lean;
-            part.xRot = Mth.lerp(up, part.xRot, UP);
+            part.xRot = Mth.lerp(up, part.xRot, UP[arm.pair]);
             // Turned in its hand by the time the arm is half up, so that no blade passes through him.
             arms.get(arm.ordinal()).getChild(SCYTHE).xRot = Mth.clampedLerp(HELD[arm.pair][0], HELD_UP, 2.0F * up);
             part.yRot += out * Mth.sin(part.xRot);
@@ -183,7 +198,7 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
 
     @Override
     protected int raised(float past) {
-        return (int) arms.subList(2, arms.size()).stream().filter(arm -> arm.visible && arm.xRot < past).count();
+        return (int) arms.subList(2, arms.size()).stream().filter(arm -> arm.visible && Math.abs(arm.xRot) > -past).count();
     }
 
     @Override
@@ -208,6 +223,7 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
         head.visible = npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         sealed.forEach(part -> part.visible = !npc.isReleased());
         released.forEach(part -> part.visible = npc.isReleased());
+        Stream.of(Nnoitra.Arm.values()).filter(arm -> !has(npc, arm)).forEach(arm -> arms.get(arm.ordinal()).visible = false);
     }
 
     /** How many parts of his release the last {@link #wear} set to show. */

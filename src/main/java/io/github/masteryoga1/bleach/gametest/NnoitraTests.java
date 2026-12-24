@@ -130,7 +130,7 @@ public final class NnoitraTests extends NamedEspadaSupport {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 6}, \"model\": \"bleach:item/santa_teresa\""),
                 "the Arrancar blade's model 6 is not Santa Teresa: " + blades);
-        for (String key : List.of("challenge", "skin", "taunt", "mine", "fall")) {
+        for (String key : List.of("challenge", "skin", "taunt", "mine", "six", "fall")) {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
         helper.assertTrue(lang.contains("\"arrancar_blade.bleach.santa_teresa.command\": \"Inore\"")
@@ -182,7 +182,7 @@ public final class NnoitraTests extends NamedEspadaSupport {
      * and his word to Tesla are heard once. His skin then turns nothing and his own blow is whole. Another's blade, out as he
      * releases, is gone, and he winds up no more. Tesla, who followed him, follows nobody and is soon 7 blocks off, the foe
      * of him who strikes him alone. His hold over, he would sweep at a foe but not throw, as he would have sealed. Loaded
-     * from his save he is sealed, and 2.07 tall. His arms are four, two to a side, the upper first, the right before the
+     * from his save he is sealed, and 2.07 tall. His arms are six, three to a side, the upper first, the right before the
      * left. Kills: a higher share; his size or his box as it was, or his size a base value, which is saved; his skin, his
      * weak hand or his throw kept; an arm short, or on another side or in another turn; a blade left out; Tesla at his side,
      * or in his fight.
@@ -228,7 +228,8 @@ public final class NnoitraTests extends NamedEspadaSupport {
                         Attributes.ATTACK_DAMAGE) == his.getAttribute(Attributes.ATTACK_DAMAGE).getValue(),
                 "released, no light may lift him, his skin turns a blow or his own is weak");
         List<String> arms = Stream.of(Nnoitra.Arm.values()).map(arm -> arm.pair + (arm.left ? " left" : " right")).toList();
-        helper.assertTrue(arms.equals(List.of("0 right", "0 left", "1 right", "1 left")), "his arms are, in order, " + arms);
+        helper.assertTrue(arms.equals(List.of("0 right", "0 left", "1 right", "1 left", "2 right", "2 left")),
+                "his arms are, in order, " + arms);
         CompoundTag saved = new CompoundTag();
         his.addAdditionalSaveData(saved);
         loaded.readAdditionalSaveData(saved);
