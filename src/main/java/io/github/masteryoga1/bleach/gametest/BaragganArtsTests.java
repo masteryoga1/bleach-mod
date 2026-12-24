@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.YearsEffect;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -404,5 +405,53 @@ public final class BaragganArtsTests extends NamedEspadaSupport {
         }).thenExecuteAfter(110, () -> helper.assertTrue(his.distanceTo(foe) > 3.2F && his.distanceTo(foe) <= 4.0F
                 && most[0] > 0.05 && most[0] < 0.09, "240 ticks in he is " + his.distanceTo(foe) + " off, and slowed went "
                 + most[0] + " in one tick")).thenSucceed();
+    }
+
+    /**
+     * New on his seat he sits, though a soul is there, facing west: he fights nobody, nor is his ring on one he would 5 off.
+     * He rises for 30 ticks, 2.5 blocks forward, his ring then on it: for a soul 8 off after 10 seconds, not 9.5; for one
+     * 6.5 off at once; and for a blow from 12 off, which lands, as the next in those ticks does, and none from there after.
+     * With nobody to fight he sits again, but not hurt. In a batch of its own, as he hunts. Kills: a new one who stands; a
+     * seated king who fights, or slows whoever is near; one who never rises, or for any who come, or stays up; a ring open
+     * as he rises; dust made of what rouses him.
+     */
+    @GameTest(template = "field", batch = "baraggan_seat", timeoutTicks = 900)
+    public static void theKingRisesToBeFought(GameTestHelper helper) {
+        Baraggan his = espadaWithGoals(helper, ModEntities.BARAGGAN.get(), 13, 2, 8);
+        LivingEntity foe = MenosTests.husk(helper, 13, 13);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe));
+        ServerPlayer soul = joined(helper, GameType.SURVIVAL, 5.5, 8.5);
+        Vec3 seat = his.seat = his.position();
+        his.setNoAi(false);
+        IntConsumer does = act -> helper.assertTrue(his.act() == act && (act != Baraggan.SEATED || his.getYRot() == 90.0F
+                && his.position().distanceTo(seat) < 0.05), "he does " + his.act() + ", not " + act + ", " + his.position());
+        helper.onEachTick(() -> {
+            if (his.act() >= Baraggan.SEATED && foe.isAlive()) {
+                his.setLastHurtByMob(foe);
+                helper.assertFalse(his.mayFight() || foe.hasEffect(ModEffects.HUSH), "he fights, doing " + his.act());
+            }
+        });
+        helper.startSequence().thenExecuteAfter(195, () -> does.accept(Baraggan.SEATED))
+                .thenExecuteAfter(15, () -> does.accept(Baraggan.RISES)).thenExecuteAfter(35, () -> {
+            does.accept(Baraggan.STANDS);
+            helper.assertTrue(foe.hasEffect(ModEffects.HUSH) && his.position().distanceTo(seat.add(-2.5, 0.0, 0.0)) < 0.2,
+                    "up, he is at " + his.position() + ", or his ring is shut");
+            foe.discard();
+            soul.setGameMode(GameType.CREATIVE);
+        }).thenWaitUntil(() -> does.accept(Baraggan.SEATED)).thenExecute(() -> {
+            soul.setGameMode(GameType.SURVIVAL);
+            soul.moveTo(seat.add(-6.5, 0.0, 0.0));
+        }).thenExecuteAfter(3, () -> {
+            does.accept(Baraggan.RISES);
+            soul.setGameMode(GameType.CREATIVE);
+            soul.moveTo(seat.add(-12.0, 0.0, 0.0));
+        }).thenWaitUntil(() -> does.accept(Baraggan.SEATED)).thenExecute(() -> {
+            helper.assertTrue(strike(his, soul, 60.0F) && strike(his, soul, 60.0F), "seated or rising no blow lands on him");
+            does.accept(Baraggan.RISES);
+        }).thenExecuteAfter(35, () -> helper.assertFalse(strike(his, soul, 60.0F), "up, he is struck from 12 off"))
+                .thenExecuteAfter(60, () -> {
+            does.accept(Baraggan.STANDS);
+            his.setHealth(his.getMaxHealth());
+        }).thenWaitUntil(() -> does.accept(Baraggan.SEATED)).thenSucceed();
     }
 }

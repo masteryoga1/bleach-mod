@@ -3,13 +3,15 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import java.util.Comparator;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Baraggan's Respira, released only: he draws breath, arms spread, violet dust between his ribs and a rattle that rises, and
- * lets it out before his feet, to creep after the one he then hunts ({@link Respira}). Public for the tests.
+ * lets it out before his feet, to creep after the one he then hunts ({@link Respira}); and out of patience a second with it,
+ * 40 degrees aside, after another he may fight, the nearest within its reach, or with none the same. Public for the tests.
  */
 public final class RespiraGoal extends WindUpGoal {
     private final Baraggan his;
@@ -40,6 +42,13 @@ public final class RespiraGoal extends WindUpGoal {
 
     @Override
     protected void loose(Vec3 way) {
-        his.breath.goesOut(his.getTarget(), his.getYRot());
+        LivingEntity mark = his.getTarget();
+        his.breath.goesOut(mark, his.getYRot());
+        if (his.temper) {
+            his.breath.goesOut(his.level().getEntitiesOfClass(LivingEntity.class, his.getBoundingBox().inflate(20.0),
+                    each -> each != mark && his.distanceTo(each) <= 20.0F && his.canAttack(each)
+                            && CeroBeam.mayStrike(his, each)).stream()
+                    .min(Comparator.comparingDouble(his::distanceToSqr)).orElse(mark), his.getYRot() + 40.0F);
+        }
     }
 }

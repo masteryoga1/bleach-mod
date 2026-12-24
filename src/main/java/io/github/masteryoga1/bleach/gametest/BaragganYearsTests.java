@@ -168,7 +168,7 @@ public final class BaragganYearsTests extends NamedEspadaSupport {
         }
         equal.moveTo(far);
         helper.startSequence().thenExecuteAfter(48, () -> helper.assertTrue(his.act() == Baraggan.CHOKES
-                && undone.act() == Baraggan.STANDS, "after 48 ticks he does " + his.act() + ", the fallen " + undone.act()))
+                && undone.act() == Baraggan.GONE, "after 48 ticks he does " + his.act() + ", the fallen " + undone.act()))
                 .thenExecuteAfter(4, () -> helper.assertTrue(his.act() == Baraggan.STANDS && loses(his, equal) == 0.0F,
                         "52 ticks on he does " + his.act() + ", or his ring is shut")).thenSucceed();
     }

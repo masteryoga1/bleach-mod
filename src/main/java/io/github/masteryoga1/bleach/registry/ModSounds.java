@@ -195,7 +195,7 @@ public final class ModSounds {
     /** Cascada's water roaring as it climbs, louder and higher; and falling. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HARRIBEL_CASCADA = variable("entity.harribel.cascada"),
             HARRIBEL_CASCADA_FALLS = variable("entity.harribel.cascada_falls");
-    /** A bell, as Baraggan turns his back. */
+    /** A bell, as Baraggan turns his back, is up from his throne, or falls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BELL = variable("entity.baraggan.bell");
     /** The air as Baraggan's ring opens, and lower as it shuts. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_RING = variable("entity.baraggan.ring");

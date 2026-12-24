@@ -216,8 +216,8 @@ public final class HuecoMundoPlan {
      * columns square from the sand's top course up. The tower fills 37 of its columns, and is no part of it.
      */
     public static final BoundingBox BARAGGAN_HALL = new BoundingBox(36, FLOOR_Y, -94, 63, LEVEL_Y + 9, -67);
-    /** Baraggan's post: on the dais before his throne's footstool, facing as the throne does, west. */
-    public static final Vec3 BARAGGAN_POST = new Vec3(48.5, LEVEL_Y + 1, -80.0);
+    /** Baraggan's post: on the middle of his throne's seat, facing as the throne does, west. */
+    public static final Vec3 BARAGGAN_POST = new Vec3(51.0, LEVEL_Y + 2, -80.0);
     public static final float BARAGGAN_YAW = 90.0F;
     /**
      * Starrk's ground at the foot of the north-west great tower, outside the dome, on the open sand: 28 columns square from

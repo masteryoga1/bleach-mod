@@ -4,6 +4,9 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.HandOfTheClockGoal;
+import io.github.masteryoga1.bleach.entity.NegacionLight;
+import io.github.masteryoga1.bleach.entity.Respira;
 import io.github.masteryoga1.bleach.entity.RespiraGoal;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -16,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -171,5 +175,93 @@ public final class RespiraTests extends NamedEspadaSupport {
             helper.assertTrue(!his.breath.bed.isEmpty() && strike(his, soul, 60.0F) && his.act() == Baraggan.CHOKES
                     && his.breath.bed.isEmpty(), "its years given back, there lie " + his.breath.bed.size());
         }).thenSucceed();
+    }
+
+    /** Begins this art of his and gives it so many ticks, all in this one. */
+    private static void tells(Baraggan his, Class<? extends Goal> art, int ticks) {
+        Goal goal = YammyFistTests.goal(his, art);
+        goal.start();
+        for (int tick = 0; tick < ticks; tick++) {
+            goal.tick();
+        }
+    }
+
+    /**
+     * Over 0.4 of his released bar one breath goes out, and his axe leaves none. Under it he has said so, once; his axe
+     * leaves it for 5 seconds on all 20 cells 3 to 4 from him, and no other; and two go out, one after each of two he fights,
+     * though he is whole again. A gift clears it. Kills: a temper from the start, or that mends; two breaths after one of
+     * two; a wake at his feet, with a gap in it, or that lies as long as his breath.
+     */
+    @GameTest(template = "field", timeoutTicks = 140)
+    public static void hisTemperLeavesBreath(GameTestHelper helper) {
+        Baraggan his = espadaWithGoals(helper, ModEntities.BARAGGAN.get(), 8, 2, 8);
+        LivingEntity foe = MenosTests.husk(helper, 8, 13);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe));
+        ServerPlayer soul = joined(helper, GameType.SURVIVAL, 3.5, 9.5);
+        his.setTarget(foe);
+        his.release(0);
+        for (int times = 0; times < 2; times++) {
+            his.setHealth(his.floor() + (his.getMaxHealth() - his.floor()) * (times == 0 ? 0.6F : 0.41F));
+            strike(his, soul, 60.0F);
+            tells(his, HandOfTheClockGoal.class, 60);
+            tells(his, RespiraGoal.class, 30);
+            helper.assertTrue(his.breath.bed.size() == 20 * times && said(TestPlayers.chat(soul), his.line("temper")) == times
+                    && his.breath.heads.size() == 1 + times && his.breath.bed.keySet().stream().mapToDouble(
+                    his.blockPosition()::distSqr).allMatch(off -> off >= 9.0 && off < 16.0), "at " + his.gauge()
+                    + " of his bar " + his.breath.heads.size() + " go out, and his axe leaves " + his.breath.bed.keySet());
+            his.breath.heads.clear();
+        }
+        helper.startSequence().thenExecuteAfter(98, () -> helper.assertTrue(his.breath.bed.size() == 20, "it cleared"))
+                .thenExecuteAfter(5, () -> {
+            helper.assertTrue(his.breath.bed.isEmpty(), "his axe's breath lies yet");
+            his.setHealth(his.getMaxHealth());
+            his.setLastHurtByMob(foe);
+            tells(his, RespiraGoal.class, 30);
+            List<Respira.Head> out = List.copyOf(his.breath.heads);
+            while (!his.breath.heads.isEmpty()) {
+                his.breath.tick(helper.getLevel());
+            }
+            helper.assertTrue(out.size() == 2 && out.get(0).at.distanceTo(foe.position()) <= 1.0
+                    && out.get(1).at.distanceTo(soul.position()) <= 1.0, "of " + out.size() + " not one went to each");
+            YearsEffect.give(soul, 3, his);
+            helper.assertTrue(strike(his, soul, 60.0F) && his.breath.bed.isEmpty(), "a gift leaves it");
+        }).thenSucceed();
+    }
+
+    /**
+     * Beaten as his axe goes round and his breath lies, he drops both at once and is gone in 80 ticks, by no light, neither
+     * struck nor moved; a husk and a pane in his axe's way are as they were, and nothing drops. Kills: a thrown axe that
+     * strikes or breaks; breath that outlives him; an art, a push or a Negación that ends his going; one who never goes.
+     */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void theAxeNeverArrives(GameTestHelper helper) {
+        Baraggan his = espadaWithGoals(helper, ModEntities.BARAGGAN.get(), 8, 2, 2);
+        LivingEntity foe = MenosTests.husk(helper, 8, 10);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, foe));
+        SekkisekiTests.Restore.on(helper).fill(8, 2, 8, 8, 3, 8, Blocks.GLASS);
+        Vec3 stood = his.position();
+        Player soul = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 2_800.0F, stood, new ArrayList<>());
+        his.setTarget(foe);
+        his.release(0);
+        his.breath.goesOut(foe, 0.0F);
+        his.breath.tick(helper.getLevel());
+        tells(his, HandOfTheClockGoal.class, 20);
+        helper.assertTrue(his.act() == Baraggan.TURNS && !his.breath.bed.isEmpty(), "he does " + his.act());
+        his.setYRot(0.0F);
+        helper.assertTrue(fell(his, soul.damageSources().playerAttack(soul)) && his.breath.heads.isEmpty()
+                && his.breath.bed.isEmpty(), "he did not fall, or his breath lies yet");
+        YammyFistTests.goal(his, HandOfTheClockGoal.class).tick();
+        his.setNoAi(false);
+        helper.onEachTick(() -> {
+            his.setDeltaMovement(1.0, 0.0, 0.0);
+            helper.assertTrue(his.isRemoved() || his.act() == Baraggan.GONE && !strike(his, soul, 60.0F)
+                    && his.position().distanceTo(stood) < 0.01, "going, he does " + his.act() + " at " + his.position());
+        });
+        helper.startSequence().thenExecuteAfter(78, () -> helper.assertTrue(!his.isRemoved() && helper.getLevel()
+                .getEntitiesOfClass(Entity.class, helper.getBounds(), each -> each instanceof ItemEntity
+                || each instanceof NegacionLight).isEmpty(), "he is gone already, or a light or an item is there"))
+                .thenExecuteAfter(4, () -> helper.assertTrue(his.isRemoved() && foe.getHealth() == foe.getMaxHealth()
+                        && helper.getBlockState(new BlockPos(8, 2, 8)).is(Blocks.GLASS), "he is there, or his axe arrived"))
+                .thenSucceed();
     }
 }
