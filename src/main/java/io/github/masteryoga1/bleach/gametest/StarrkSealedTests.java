@@ -93,9 +93,9 @@ public final class StarrkSealedTests extends NamedEspadaSupport {
             is(helper, his, his.getHealth() < whole && his.act() == Starrk.UP && his.canAttack(one) && !his.canAttack(two)
                     && said(TestPlayers.chat(two), his.line("woken")) == 1 && fires(his, one).equals(Set.of(one)),
                     "a blow does not wake him, or not with his words, or his Cero strikes another too");
-            his.setHealth(whole / 2.0F);
+            his.setHealth(whole * 0.7F);
         }).thenExecuteAfter(60, () -> {
-            is(helper, his, his.getTarget() == one && two.getLastHurtByMob() == null && his.getHealth() == whole / 2.0F,
+            is(helper, his, his.getTarget() == one && two.getLastHurtByMob() == null && his.getHealth() == whole * 0.7F,
                     "60 ticks on he hunts another, has harmed it or mends");
             struckBy(his, two);
             is(helper, his, fires(his, one).equals(Set.of(one, two)), "his Cero strikes not both who struck him");

@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Lilynette, Starrk's other half and his sharp-tongued comrade: awake by his bed's foot while he sleeps, then a step behind
- * his left shoulder, where she ducks before each Cero of his ({@link Starrk#ceroGoal}). He makes her, and she goes with him.
+ * his left shoulder, where she ducks before each Cero of his ({@link Starrk#ceroGoal}). He makes her, and she goes with him,
+ * or, as he releases, into his hands: his pistols speak as her from then on.
  *
  * <p>She is seen and heard as spirits are, but is no creature: nothing hunts, binds, trains on or counts her. A hand, an
  * arrow and a hook look for what may be picked, and a body, a boat and a cart for what may be pushed, which no entity is by
@@ -32,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Lilynette extends Entity {
     /** What she does, synced so a client may draw it. Any other reads as {@link #STANDS}. */
-    public static final byte STANDS = 0, KICKS = 1, DUCKS = 2;
+    public static final byte STANDS = 0, KICKS = 1, DUCKS = 2, LAUGHS = 3;
     /** Where she stands by him, from him and facing as he does, the first that has her in no stone: a step behind his left
      * shoulder, right behind him, or where he stands. */
     private static final List<Vec3> BY_HIM = List.of(new Vec3(1.0, 0.0, -0.8), new Vec3(0.0, 0.0, -1.1), Vec3.ZERO);
@@ -72,7 +73,7 @@ public class Lilynette extends Entity {
 
     public byte state() {
         byte state = entityData.get(DATA_STATE);
-        return state == KICKS || state == DUCKS ? state : STANDS;
+        return state > STANDS && state <= LAUGHS ? state : STANDS;
     }
 
     /** Has her kick his bed's frame. Server side. */
@@ -125,7 +126,11 @@ public class Lilynette extends Entity {
 
     /** What she does now, and by whom; at his bed's foot as she kicks it, and while a place of hers by him is on its wool. */
     private void settle() {
-        entityData.set(DATA_STATE, kicking() ? KICKS : level().getGameTime() < ducksTill ? DUCKS : STANDS);
+        if (his.isReleased() && level().getGameTime() % 4L == 0L) {
+            SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 1.0F, 0.7F, false);
+        }
+        entityData.set(DATA_STATE, his.isReleased() ? LAUGHS : kicking() ? KICKS
+                : level().getGameTime() < ducksTill ? DUCKS : STANDS);
         boolean abed = his.bed() != null && (kicking() || BY_HIM.stream().map(spot -> from(his, spot).subtract(his.bed()))
                 .anyMatch(off -> Math.max(Math.abs(off.x), Math.abs(off.z)) < 2.3));
         entityData.set(DATA_BY, abed ? -1 : his.getId());

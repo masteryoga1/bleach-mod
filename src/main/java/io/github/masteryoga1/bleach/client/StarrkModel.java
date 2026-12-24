@@ -1,10 +1,12 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -13,6 +15,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 
@@ -21,9 +24,14 @@ import net.minecraft.world.entity.EquipmentSlot;
  * of bone that lies round his throat there. Built in head and body space as {@link GrimmjowModel}'s parts are, no face of
  * theirs in the plane of one it lies over, on him or on his uniform's shells, so none flickers. Asleep he lies on his back,
  * a hand on his belly and an arm up by his head, his blade put away, his eyes shut but for the left as he greets a soul.
+ *
+ * <p>Released, collar and jaw give way to a furred coat and an eyepiece, and in each bare hand is a pistol, once the hold of
+ * his release is over: low at his sides, or both level as he fires one.
  */
 final class StarrkModel extends NamedEspadaRenderer.LookModel {
-    static final String HAIR = "hair", COLLAR = "collar", JAW = "jaw", LID = "lid";
+    static final String HAIR = "hair", COLLAR = "collar", JAW = "jaw", LID = "lid", EYEPIECE = "eyepiece",
+            FUR = "fur", SKIRT = "skirt", GUN = "gun";
+    private static final ResourceLocation BARE = BleachMod.id("textures/entity/starrk_released.png");
     /** The size the bone is drawn at, its teeth so fine; and how thick his body and limbs are beside an NPC's, no shorter. */
     private static final float FINE_SCALE = 0.5F, LEAN = 0.92F;
     /** His hair's locks: where each grows from, then how far it leans back and to his right. Three are at his nape. */
@@ -31,6 +39,8 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
             {3.0F, -4.4F, 4.2F, 0.5F, -0.25F}, {-4.4F, -6.6F, -2.8F, -0.08F, 0.12F}, {4.4F, -6.8F, -2.6F, -0.1F, -0.15F}};
     /** How far on his back he is, 0 to 1, in the body drawn now. */
     private float laid;
+    /** What he has on released alone, and his pistols, his right and his left. */
+    private final List<ModelPart> coat, guns;
 
     StarrkModel(ModelPart root) {
         super(root);
@@ -39,9 +49,14 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         collar.xScale = collar.zScale = 1.0F / LEAN;
         jaw.yScale = FINE_SCALE;
         jaw.xScale = jaw.zScale = FINE_SCALE / LEAN;
+        coat = List.of(head.getChild(EYEPIECE), body.getChild(FUR), rightLeg.getChild(SKIRT), leftLeg.getChild(SKIRT));
+        guns = List.of(rightArm.getChild(GUN), leftArm.getChild(GUN));
+        guns.forEach(gun -> gun.xScale = gun.yScale = gun.zScale = FINE_SCALE);
+        guns.get(1).yScale = 0.86F * FINE_SCALE;
     }
 
-    /** The collar's planes stand past a turned head's corners but for a sliver, the jaw under his chin, over his jacket. */
+    /** The collar's planes stand past a turned head's corners but for a sliver, the jaw under his chin, over his jacket. A
+     * pistol's barrel runs on from his fist, and {@link Starrk#ceroMuzzle} is worked out from it. */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
         PartDefinition root = mesh.getRoot(), body = root.getChild("body");
@@ -60,7 +75,26 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
                 EnumSet.complementOf(EnumSet.of(Direction.UP, Direction.DOWN))), PartPose.ZERO);
         body.addOrReplaceChild(JAW, CubeListBuilder.create().texOffs(0, 21)
                 .addBox(-9.5F, -0.6F, -9.8F, 19.0F, 6.0F, 9.0F), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 64);
+        root.getChild("head").addOrReplaceChild(EYEPIECE, CubeListBuilder.create().texOffs(52, 0)
+                .addBox(0.6F, -5.0F, -4.8F, 3.0F, 3.0F, 1.0F), PartPose.ZERO);
+        body.addOrReplaceChild(FUR, CubeListBuilder.create()
+                .texOffs(0, 51).addBox(-5.5F, -2.7F, 1.3F, 11.0F, 5.0F, 3.0F)
+                .texOffs(28, 51).addBox(-6.6F, -2.3F, -3.8F, 4.0F, 3.0F, 6.0F)
+                .texOffs(48, 51).addBox(-5.3F, 0.6F, -4.1F, 3.0F, 10.0F, 1.0F)
+                .mirror().addBox(2.3F, 0.6F, -4.1F, 3.0F, 10.0F, 1.0F)
+                .texOffs(28, 51).addBox(2.6F, -2.3F, -3.8F, 4.0F, 3.0F, 6.0F), PartPose.ZERO);
+        for (boolean left : new boolean[] {false, true}) {
+            root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(SKIRT, CubeListBuilder.create().mirror(left)
+                    .texOffs(0, 62).addBox(left ? -2.2F : -4.8F, -0.6F, -3.5F, 7.0F, 11.0F, 7.0F,
+                    EnumSet.complementOf(EnumSet.of(Direction.UP))), PartPose.ZERO);
+            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(GUN, CubeListBuilder.create()
+                    .texOffs(28, 70).addBox(-1.5F, -4.0F, -8.4F, 3.0F, 22.0F, 3.0F)
+                    .texOffs(40, 70).addBox(-2.0F, -5.0F, -7.4F, 4.0F, 10.0F, 5.0F)
+                    .texOffs(0, 80).addBox(-1.5F, -3.5F, -3.5F, 3.0F, 4.0F, 8.0F)
+                    .texOffs(46, 36).addBox(-2.0F, 16.4F, -8.9F, 4.0F, 2.0F, 4.0F),
+                    PartPose.offset(left ? 1.0F : -1.0F, 9.0F, 0.0F));
+        }
+        return LayerDefinition.create(mesh, 64, 96);
     }
 
     /** Lean, in all he wears: every layer takes its parts' scale from these, and no other type shares them. */
@@ -76,6 +110,20 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         his.rightArm.xRot = Mth.lerp(laid, his.rightArm.xRot, -0.5F);
         his.rightArm.yRot = Mth.lerp(laid, his.rightArm.yRot, -0.5F);
         his.leftArm.zRot = Mth.lerp(laid, his.leftArm.zRot, -2.4F);
+        for (int side = npc.isReleased() ? -1 : 3; side <= 1; side += 2) {
+            ModelPart arm = side > 0 ? his.leftArm : his.rightArm;
+            if (npc instanceof Starrk he && he.aiming()) {
+                boolean fires = side > 0 == (he.act() == Starrk.AIMS_LEFT);
+                arm.setRotation(his.head.xRot - Mth.HALF_PI + (fires ? 0.0F : 0.16F), his.head.yRot, 0.0F);
+            } else {
+                arm.setRotation(0.3F * arm.xRot - 0.2F, 0.0F, -0.16F * side);
+            }
+        }
+    }
+
+    @Override
+    protected ResourceLocation skin(NamedEspada npc, ResourceLocation own) {
+        return npc.isReleased() ? BARE : own;
     }
 
     /** Anything worn on his head (a helmet or a skull given by command) hides all he has on it, as with Grimmjow's jaw. */
@@ -88,6 +136,9 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
             // Along his nape as he lies on it.
             head.getChild(HAIR).getChild(HAIR + LOCKS[nape][0]).xRot = LOCKS[nape][3] * (1.0F - laid);
         }
+        body.getChild(COLLAR).visible = body.getChild(JAW).visible = !npc.isReleased();
+        coat.forEach(part -> part.visible = npc.isReleased());
+        guns.forEach(gun -> gun.visible = npc.isReleased() && !(npc instanceof Starrk his && his.act() == Starrk.JOINS));
     }
 
     @Override
@@ -109,6 +160,6 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
 
     @Override
     protected int shown() {
-        return 0;
+        return (int) Stream.concat(coat.stream(), guns.stream()).filter(part -> part.visible).count();
     }
 }

@@ -2,8 +2,14 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
+import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
@@ -24,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Coyote Starrk, the Primera Espada: the last of the ten rows, so that no seat is left open. He keeps his post on a bed among
- * ribs of bone, outside the dome, whole in one phase to his fall.
+ * ribs of bone, outside the dome.
  *
  * <p>He begins nothing. He hunts only those whose own blows took something of him ({@link #hunts}), and every art of his
  * strikes only whom he hunts, so nothing of his harms who stands by. One leaves them as it dies, goes or steps off his ground
@@ -32,24 +39,36 @@ import net.minecraft.world.phys.Vec3;
  * a creature, by the frame's rule, 5 seconds after its own, or once anybody else's lands. The harm it did stays the frame's
  * to count, so his fall credits one he let be. With a bed and nobody to fight he sleeps ({@link BedGoal}) and mends, till a
  * blow takes something of him. {@link Lilynette} is with him, and greets for him.
+ *
+ * <p>Released, at half his health, his two pistols are she, and speak as she did. No soul that struck him is let be then till
+ * it dies or goes, and none stays near him ({@link #stepsAway}). Left alone, he goes back to bed.
  */
 public class Starrk extends NamedEspada {
-    /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye. Any other reads as up. */
-    public static final byte UP = 0, ASLEEP = 1, PEEKS = 2;
+    /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye; both pistols level, his left or
+     * his right to fire; or, as his release holds him, his hands empty till she is his pistols. Any other reads as up. */
+    public static final byte UP = 0, ASLEEP = 1, PEEKS = 2, AIMS_LEFT = 3, AIMS_RIGHT = 4, JOINS = 5;
     /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open; and how long Lilynette is
      * down before a Cero of his begins, and stays so past his last asking, which is every other tick. */
     private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30, DUCK_TICKS = 10, STAY_TICKS = 4;
+    /** The last ticks of his release's hold, in which the motes she has turned to run to his hands. */
+    private static final int RUN_TICKS = 24;
+    /** In blocks: how near him a foe is too near, how far off he steps from it, and at least how far; and how far aside of
+     * straight he tries that, in turn, in radians. */
+    private static final double NEAR = 3.5, AWAY = 9.0, LEAST = 5.0;
+    private static final List<Float> TURNS = List.of(0.0F, 0.8F, -0.8F, 1.5F, -1.5F);
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Starrk.class, EntityDataSerializers.BYTE);
-    /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
-    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("starrk_uniform"));
+    /** The cuts of his uniform, sealed and released. Declared before his row, which reads them. */
+    private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("starrk_uniform")),
+            COAT = new ArmorMaterial.Layer(BleachMod.id("starrk_uniform"), "_released", false);
     /**
      * His row: the first seat; an Adjuchas risen, as the row must name one, though no account says what Hollow he was; the
-     * most reiryoku of the ten; neither hole nor number drawn; no release yet; and a Privaron Espada's numbers.
+     * most reiryoku of the ten; no hole drawn, and his number only released; one release, at half, his share of health in it
+     * the config's ({@link #healthShare}); and a Privaron Espada's numbers.
      */
     public static final Row ROW = new Row(1, HollowTier.ADJUCHAS, 3_000.0F, BleachConfig.STARRK_HEALTH,
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarColor.BLUE, EspadaGround.STARRK,
-            new Look(-1, null, UNIFORM, UNIFORM, "los_lobos", 0x3E7FD6, 11, 1), List.of(), 1.0F,
+            new Look(-1, null, UNIFORM, COAT, "los_lobos", 0x3E7FD6, 11, 1), List.of(RELEASE_SHARE), 0.55F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /** Whom alone he fights: those who struck him, and the game time each last did. Like his bed, never saved. */
@@ -58,12 +77,18 @@ public class Starrk extends NamedEspada {
     private Vec3 bed;
     @Nullable
     private Lilynette lilynette;
-    /** Whether she has said in this fight what her ducking means. */
+    /** Whether she has said in this fight what her note means. */
     private boolean warned;
     /** The game time his open eye shuts again. */
     private long peeksTill;
     /** How far over on his back he is drawn, 0 to 1, a tick ago and now. */
     private float wasLaid, laid;
+    /** The game time his release's hold is over, and she his pistols; and whether the left one is the next to fire. */
+    private long joined;
+    private boolean leftNext;
+    /** Released: who of the fight is too near him, and since when; and for how many seconds he has been left alone. */
+    private final Map<LivingEntity, Long> near = new HashMap<>();
+    private int alone;
 
     public Starrk(EntityType<? extends Starrk> type, Level level) {
         super(type, level);
@@ -80,8 +105,10 @@ public class Starrk extends NamedEspada {
         builder.define(DATA_ACT, UP);
     }
 
+    /** His feet released before the kind's blade, at its priority, so that he has neither its walk nor its blow then. */
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(2, new GunmanGoal(this));
         super.registerGoals();
         goalSelector.addGoal(4, new BedGoal(this));
     }
@@ -109,10 +136,10 @@ public class Starrk extends NamedEspada {
         return struck.containsKey(target) && super.hunts(target);
     }
 
-    /** Whoever comes, though he hunts none of them. */
+    /** Whoever comes while he is sealed, though he hunts none of them. */
     @Override
     protected boolean greets(Player soul) {
-        return super.hunts(soul);
+        return !isReleased() && super.hunts(soul);
     }
 
     /** One of those too: vanilla notes whoever a blow came from, though it took nothing, as a snowball's. */
@@ -129,12 +156,14 @@ public class Starrk extends NamedEspada {
         return struck.containsKey(getTarget()) && super.mayFight();
     }
 
-    /** One he may not fight, as a soul in creative, wakes him too, and is no longer among them by his next tick. */
+    /** One he may not fight, as a soul in creative, wakes him too, and is no longer among them by his next tick. One that
+     * brings his release may leave him more health than it found. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
+        byte form = form();
         boolean landed = super.hurt(source, amount);
-        if (level() instanceof ServerLevel server && getHealth() < before
+        if (level() instanceof ServerLevel server && (getHealth() < before || form() != form)
                 && source.getEntity() instanceof LivingEntity striker) {
             struck.put(striker, server.getGameTime());
             if (asleep()) {
@@ -148,10 +177,26 @@ public class Starrk extends NamedEspada {
         return landed;
     }
 
-    /** Asleep he steps aside from no blow: one that takes nothing would have him off his bed by it, and so up. */
+    /** Asleep he steps aside from no blow: one that takes nothing would have him off his bed by it, and so up. Released he
+     * has only {@link #stepsAway}, so that chance takes from nobody the seconds they earned near him. */
     @Override
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
-        return !asleep() && super.sonido(direction, distance, minDistance);
+        return !asleep() && !isReleased() && super.sonido(direction, distance, minDistance);
+    }
+
+    /**
+     * One of the fight near him for {@code starrk_near_seconds}, he steps off whoever has been so longest, straight or else
+     * aside; and all their seconds begin anew, so two do not drive him about in turn. With no room, or bound, he stays.
+     */
+    void stepsAway() {
+        long wait = BleachConfig.get(BleachConfig.STARRK_NEAR_SECONDS) * 20L;
+        var first = near.entrySet().stream().min(Map.Entry.comparingByValue()).orElse(null);
+        if (first != null && wait > 0L && level().getGameTime() - first.getValue() >= wait && !BakudoEffect.bound(this)) {
+            Vec3 from = position().subtract(first.getKey().position());
+            if (TURNS.stream().anyMatch(turn -> super.sonido(from.yRot(turn), AWAY, LEAST))) {
+                near.clear();
+            }
+        }
     }
 
     @Nullable
@@ -173,9 +218,9 @@ public class Starrk extends NamedEspada {
         return lilynette != null && !lilynette.isRemoved();
     }
 
-    /** Whether she may be with him: sealed, unbeaten and in his body. */
+    /** Whether she may be with him: unbeaten, in his body, and sealed or not yet run to his hands. */
     boolean mayHaveHer() {
-        return isAlive() && !isReleased() && !isBeaten() && !bodiless();
+        return isAlive() && !isBeaten() && !bodiless() && (!isReleased() || level().getGameTime() < joined - RUN_TICKS);
     }
 
     /** Lilynette, made if she is not there: once a second while he has a bed. Public for the smoke. */
@@ -185,6 +230,74 @@ public class Starrk extends NamedEspada {
             level().addFreshEntity(lilynette);
         }
         return lilynette;
+    }
+
+    /** In the hold she laughs where she stands, made if she is not there, then runs to both his hands as motes, and is his
+     * pistols as it ends. With no hold, as for the tests, she is so at once. */
+    @Override
+    public void release(int untouchableTicks) {
+        byte form = form();
+        if (untouchableTicks > 0 && mayHaveHer()) {
+            bring();
+        }
+        super.release(untouchableTicks);
+        if (form() != form) {
+            joined = level().getGameTime() + untouchableTicks;
+            setAct(untouchableTicks > 0 ? JOINS : UP);
+        }
+    }
+
+    /** A tick of that hold. */
+    private void joins(ServerLevel server) {
+        double left = joined - server.getGameTime();
+        if (left <= 0.0) {
+            setAct(UP);
+        } else if (left <= RUN_TICKS) {
+            for (HumanoidArm arm : HumanoidArm.values()) {
+                motes(server, hand(arm, 1.0F).lerp(lilynette.getBoundingBox().getCenter(), left / RUN_TICKS), 6, 0.1);
+            }
+        }
+    }
+
+    /** So many motes of his blue about here, as far out as this. */
+    private void motes(ServerLevel server, Vec3 at, int count, double out) {
+        SpiritSenses.particles(server, ResurreccionEvents.dust(look().bladeColour()), at.x, at.y, at.z, count, out, out, out,
+                0.0);
+    }
+
+    /** His released share is the config's, {@code starrk_released_health_share}, read as he releases. */
+    @Override
+    protected float healthShare(byte form) {
+        return form == SEALED ? super.healthShare(form) : (float) BleachConfig.get(BleachConfig.STARRK_RELEASED_HEALTH_SHARE);
+    }
+
+    /** Released his gloves are off, and his 1 shows. */
+    @Override
+    @Nullable
+    public ArrancarRank.Spot tattooSpot() {
+        return isReleased() ? ArrancarRank.Spot.HAND_LEFT : super.tattooSpot();
+    }
+
+    /**
+     * Released, with nobody left who struck him for three times {@code starrk_let_be_seconds}, his kept body says that it is
+     * for bed, and 2 seconds later, unless one strikes it yet, goes in light: no fall and no death, so nothing is credited,
+     * dropped or marked, and within the second his keeper has him at his post, whole, to lie down 2 seconds later.
+     */
+    @Override
+    public void everySecond(List<? extends Player> souls) {
+        super.everySecond(souls);
+        int quiet = 3 * BleachConfig.get(BleachConfig.STARRK_LET_BE_SECONDS);
+        if (tickCount % 20 != 0 || quiet == 0 || !(level() instanceof ServerLevel server)) {
+            return;
+        }
+        alone = isReleased() && !isBeaten() && struck.isEmpty() && EspadaKeeper.keeping(this) != null ? alone + 1 : 0;
+        if (alone == quiet) {
+            SpiritSenses.play(this, ModSounds.BARAGGAN_BREATH.get(), getSoundSource(), 1.0F, 1.2F, false);
+            say(hearers(server), "to_bed");
+        } else if (alone > quiet + 1) {
+            motes(server, getBoundingBox().getCenter(), 60, 0.4);
+            discard();
+        }
     }
 
     /** With a bed he greets whoever comes, wherever that is, as every one of them does at home. */
@@ -197,6 +310,9 @@ public class Starrk extends NamedEspada {
         struck.entrySet().removeIf(one -> !canAttack(one.getKey())
                 || quiet > 0L && !isReleased() && now - one.getValue() >= quiet);
         warned &= !struck.isEmpty();
+        near.keySet().retainAll(struck.keySet());
+        struck.keySet().forEach(foe -> near.compute(foe, (who, since) -> !isReleased() || distanceTo(foe) > NEAR ? null
+                : since == null ? now : since));
         super.customServerAiStep();
         if (bed != null && !isBeaten() && tickCount % 20 == 0) {
             challenge(level().players());
@@ -226,14 +342,19 @@ public class Starrk extends NamedEspada {
         }
     }
 
-    /** Asleep his body is turned the way he lies at once: vanilla would turn it after his head for a second. */
+    /** Asleep or aiming, his body is turned the way his head is at once: vanilla would turn it after that for a second. */
     @Override
     public void tick() {
         super.tick();
         wasLaid = laid;
         laid = Mth.approach(laid, asleep() ? 1.0F : 0.0F, 0.2F);
-        if (asleep()) {
+        if (act() != UP) {
             setYBodyRot(getYHeadRot());
+        }
+        if (act() == JOINS && isAlive() && level() instanceof ServerLevel server) {
+            joins(server);
+        } else if (isReleased() && !level().isClientSide() && !isNoAi() && aiming() != (chargingBeam() != null)) {
+            aims(!aiming()); // As a Cero begins to gather, and as it is over, fired or not.
         }
     }
 
@@ -276,17 +397,49 @@ public class Starrk extends NamedEspada {
         };
     }
 
+    /** Levels both his pistols, each the one to fire by turns, with her note; or lowers them. Public for the smoke. */
+    public void aims(boolean level) {
+        setAct(!level ? UP : leftNext ? AIMS_LEFT : AIMS_RIGHT);
+        if (level) {
+            leftNext = !leftNext;
+            SpiritSenses.play(this, ModSounds.LILYNETTE_DUCK.get(), getSoundSource(), 2.0F, 1.0F, false);
+            warns();
+        }
+    }
+
+    public boolean aiming() {
+        return act() == AIMS_LEFT || act() == AIMS_RIGHT;
+    }
+
+    /** Released, the muzzle of the pistol that fires, where a client draws it: from his shoulder along his gaze, as far as
+     * arm and barrel reach, short of a wall. Both sides. */
+    @Override
+    public Vec3 ceroMuzzle(float partialTick) {
+        if (!isReleased()) {
+            return super.ceroMuzzle(partialTick);
+        }
+        boolean left = aiming() ? act() == AIMS_LEFT : leftNext;
+        Vec3 shoulder = new Vec3(left ? 0.37 : -0.37, 1.57, 0.0).yRot(-getViewYRot(partialTick) * Mth.DEG_TO_RAD);
+        return shortOfWall(getPosition(partialTick).add(shoulder).add(getViewVector(partialTick).scale(left ? 1.06 : 1.14)),
+                partialTick);
+    }
+
     private boolean ducked() {
         getNavigation().stop();
         if (lilynette.kicking()) {
             return false;
         }
         int down = lilynette.duck(STAY_TICKS);
+        warns();
+        return down >= DUCK_TICKS && lilynette.duck(BleachConfig.get(BleachConfig.STARRK_CERO_GATHER_TICKS)) > 0;
+    }
+
+    /** Has her say, once in a fight, what her note means. */
+    private void warns() {
         if (!warned && level() instanceof ServerLevel server) {
             warned = true;
             Lilynette.say(hearers(server), "ducks");
         }
-        return down >= DUCK_TICKS && lilynette.duck(BleachConfig.get(BleachConfig.STARRK_CERO_GATHER_TICKS)) > 0;
     }
 
     /** Not while she is down: his Sonído would take him too near his foe for the Cero she has given away. */

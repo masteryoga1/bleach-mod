@@ -199,11 +199,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BELL = variable("entity.baraggan.bell");
     /** The air as Baraggan's ring opens, and lower as it shuts. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_RING = variable("entity.baraggan.ring");
-    /** Baraggan's breath, slow as he holds his hand out, and caught short as he chokes. */
+    /** Baraggan's breath, slow as he holds his hand out, and caught short as he chokes; and Starrk's yawn. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BREATH = variable("entity.baraggan.breath");
     /** A rattle, higher each time, as Baraggan draws his Respira. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_RATTLE = variable("entity.baraggan.rattle");
-    /** Lilynette ducking before Starrk's Cero. */
+    /** Lilynette as she ducks before Starrk's Cero, or calls it out of his pistols; and lower, her laugh. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LILYNETTE_DUCK = variable("entity.lilynette.duck");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");

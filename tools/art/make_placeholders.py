@@ -238,6 +238,8 @@ ARROGANTE_ROBE, ARROGANTE_BLADE = rgb(40, 30, 54), rgb(56, 48, 68)
 STARRK_SKIN, STARRK_SHADE, STARRK_BEARD = rgb(222, 190, 162), rgb(198, 164, 138), rgb(174, 142, 118)
 STARRK_EYE, STARRK_HAIR, STARRK_HAIR_SHADE = rgb(84, 106, 128), rgb(58, 42, 36), rgb(82, 62, 52)
 LOS_LOBOS_WRAP, LOS_LOBOS_GUARD = rgb(40, 58, 88), rgb(62, 64, 72)
+STARRK_COAT, STARRK_COAT_SHADE = rgb(112, 112, 122), rgb(90, 90, 100)
+STARRK_FUR, STARRK_FUR_TIP = rgb(150, 148, 154), rgb(188, 186, 190)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
 # A Shinigami on duty's warm skin and short dark hair.
@@ -2774,9 +2776,28 @@ def starrk_uniform_layer_1():
     return c
 
 
+def starrk_uniform_layer_1_released():
+    """Starrk's coat: grey, open before on his white jacket and its black sash, its sleeves furred short of his hands."""
+    c = starrk_uniform_layer_1()
+    for x0, y0, x1, y1 in ((20, 16, 36, 20), (16, 20, 22, 32), (26, 20, 40, 32), (44, 16, 48, 20), (40, 20, 56, 28)):
+        c.rect(x0, y0, x1, y1, STARRK_COAT)
+        paint_where(c, [(x0, max(y0, 20), x1, y1)], STARRK_COAT_SHADE, lambda x, y: x % 4 == 1)
+    fur(c, 40, 26, 56, 28)
+    c.rect(40, 28, 56, 29, CLEAR)
+    return c
+
+
+def fur(c, x0, y0, x1, y1):
+    """Paints this rectangle with the grey fur of Starrk's coat."""
+    c.rect(x0, y0, x1, y1, STARRK_FUR)
+    paint_where(c, [(x0, y0, x1, y1)], STARRK_FUR_TIP, lambda x, y: (x * 2 + y * 3) % 5 == 0)
+    paint_where(c, [(x0, y0, x1, y1)], STARRK_COAT_SHADE, lambda x, y: (x * 2 + y * 3) % 7 == 1)
+
+
 def starrk_look():
-    """Starrk's own parts, on StarrkModel's boxes: hair, a lock, a shut lid; the jaw, toothed; the collar, clear in front."""
-    c = Canvas(64, 64)
+    """Starrk's own parts, on StarrkModel's boxes: hair, a lock, a shut lid; the jaw, toothed; the collar, clear in front;
+    and released, his eyepiece, his coat's fur and half its skirts, and a pistol's barrel, lock, grip and muzzle."""
+    c = Canvas(64, 96)
     for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 4), (36, 0, 3, 6, 1)):
         box(c, u, v, w, h, d, STARRK_HAIR)
         paint_where(c, faces(u, v, w, h, d), STARRK_HAIR_SHADE, lambda x, y: x % 4 == 1)
@@ -2791,6 +2812,21 @@ def starrk_look():
     c.rect(0, 47, 46, 48, ARRANCAR_BLACK)
     c.rect(12, 47, 22, 51, ARRANCAR_BLACK)
     c.rect(13, 47, 21, 51, CLEAR)
+    box(c, 52, 0, 3, 3, 1, BONE)
+    c.put(54, 2, STARRK_EYE)
+    for u, w, h, d in ((0, 11, 5, 3), (28, 4, 3, 6), (48, 3, 10, 1)):
+        for net in faces(u, 51, w, h, d):
+            fur(c, *net)
+    box(c, 0, 62, 7, 11, 7, STARRK_COAT)
+    paint_where(c, faces(0, 62, 7, 11, 7)[2:], STARRK_COAT_SHADE, lambda x, y: x % 4 == 1)
+    fur(c, 0, 78, 28, 80)
+    c.rect(11, 69, 21, 80, CLEAR)
+    fur(c, 10, 69, 11, 80)
+    for u, v, w, h, d, colour in ((28, 70, 3, 22, 3, STEEL), (40, 70, 4, 10, 5, LOS_LOBOS_GUARD),
+                                  (0, 80, 3, 4, 8, LOS_LOBOS_WRAP), (46, 36, 4, 2, 4, EDGE)):
+        box(c, u, v, w, h, d, colour)
+    paint_where(c, [(28, 73, 40, 95)], LOS_LOBOS_GUARD, lambda x, y: y in (78, 85) or x == 32 and y > 85)
+    c.rect(55, 37, 57, 39, VOID)
     return c
 
 
@@ -4086,7 +4122,9 @@ TEXTURES = {
     "models/armor/baraggan_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/baraggan_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
     "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
+    "models/armor/starrk_uniform_layer_1_released.png": starrk_uniform_layer_1_released,
     "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/starrk_uniform_layer_2_released.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -4155,6 +4193,7 @@ TEXTURES = {
     "entity/baraggan_released_look.png": baraggan_released_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
+    "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),
     "entity/lilynette.png": lilynette,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
