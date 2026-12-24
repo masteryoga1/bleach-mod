@@ -226,6 +226,8 @@ public final class BleachClient {
                 ModEntities.SZAYELAPORRO.get(),
                 new SzayelaporroModel(context.bakeLayer(BleachModelLayers.SZAYELAPORRO))));
         event.registerEntityRenderer(ModEntities.SEAL_ENGINE.get(), SealEngineRenderer::new);
+        event.registerEntityRenderer(ModEntities.ZOMMARI.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.ZOMMARI.get(), new ZommariModel(context.bakeLayer(BleachModelLayers.ZOMMARI))));
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,

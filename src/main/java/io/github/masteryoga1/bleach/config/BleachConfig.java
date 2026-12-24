@@ -616,6 +616,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue SZAYELAPORRO_RETURN_DAYS;
     public static final ModConfigSpec.BooleanValue SZAYELAPORRO_SEAL;
     public static final ModConfigSpec.DoubleValue SZAYELAPORRO_ENGINE_HEALTH;
+    public static final ModConfigSpec.DoubleValue ZOMMARI_HEALTH;
+    public static final ModConfigSpec.IntValue ZOMMARI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2880,6 +2882,15 @@ public final class BleachConfig {
         SZAYELAPORRO_ENGINE_HEALTH = builder
                 .comment("The Sealing Engine's health (2 is a heart). Nothing mends it; one broken stays so for that fight.")
                 .defineInRange("szayelaporro_engine_health", 60.0, 1.0, 1024.0);
+        ZOMMARI_HEALTH = builder
+                .comment("Zommari's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
+                        + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"
+                        + " Grimmjow's.")
+                .defineInRange("zommari_health", 390.0, 1.0, 1024.0);
+        ZOMMARI_RETURN_DAYS = builder
+                .comment("Game days before Zommari stands at his post again once he is beaten and lifted away, or killed by"
+                        + " a command, counted as Grimmjow's. 0 sets him there again at once.")
+                .defineInRange("zommari_return_days", 3, 0, 365);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"
@@ -3146,9 +3157,9 @@ public final class BleachConfig {
         ESPADA_MIN_MAX_REIRYOKU = builder
                 .comment("Maximum reiryoku an Arrancar needs to hold a seat among the Espada. The strongest at or above it"
                         + " hold the seats, the strongest the first, all but those the named Espada of Las Noches hold (the"
-                        + " Sexta's is Grimmjow's, the Octava's Szayelaporro's, the Noveno's Aaroniero's); the rest are"
-                        + " Números, numbered in the order they were born. (This was [arrancar.gran_rey_cero]"
-                        + " min_max_reiryoku.)")
+                        + " Sexta's is Grimmjow's, the Séptima's Zommari's, the Octava's Szayelaporro's, the Noveno's"
+                        + " Aaroniero's); the rest are Números, numbered in the order they were born. (This was"
+                        + " [arrancar.gran_rey_cero] min_max_reiryoku.)")
                 .defineInRange("espada_min_max_reiryoku", 1500.0, 0.0, 10_000.0);
         RANK_ABSENT_HOURS = builder
                 .comment("Hours of the server running an Arrancar may stay away before it gives up its seat, and its"

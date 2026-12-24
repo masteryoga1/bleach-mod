@@ -51,11 +51,14 @@ public final class EspadaKeeper implements Boss {
     /** Szayelaporro, the Octava, in his laboratory once it stands in its six chunks. */
     public static final EspadaKeeper SZAYELAPORRO = new EspadaKeeper("szayelaporro", ModEntities.SZAYELAPORRO,
             EspadaGround.SZAYELAPORRO, BleachConfig.SZAYELAPORRO_RETURN_DAYS);
+    /** Zommari, the Séptima, in his hall once it stands in its six chunks. */
+    public static final EspadaKeeper ZOMMARI = new EspadaKeeper("zommari", ModEntities.ZOMMARI, EspadaGround.ZOMMARI,
+            BleachConfig.ZOMMARI_RETURN_DAYS);
     /**
      * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
      * each keeper's constant above this list.
      */
-    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO);
+    private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI);
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;
