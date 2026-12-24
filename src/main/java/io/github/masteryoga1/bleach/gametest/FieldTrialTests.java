@@ -337,7 +337,9 @@ public final class FieldTrialTests {
                     .thenExecute(HollowBaitTests.orClear(() -> {
                         for (Hollow hollow : practiceOf(student)) {
                             double away = Math.sqrt(hollow.distanceToSqr(student.getX(), hollow.getY(), student.getZ()));
-                            helper.assertTrue(away <= 20.71 && (peaceful || hollow.getTarget() == student),
+                            // Put at most 20 blocks off, and on to the middle of its block; it has moved each tick since.
+                            helper.assertTrue(away <= 20.71 + 0.5 * hollow.tickCount
+                                            && (peaceful || hollow.getTarget() == student),
                                     "a practice Hollow stands " + away + " blocks off, set on " + hollow.getTarget());
                         }
                         helper.assertTrue(slay(student, practiceOf(student).get(0)), "the student's blow did not land");
