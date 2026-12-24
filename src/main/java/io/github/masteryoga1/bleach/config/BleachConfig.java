@@ -2941,9 +2941,10 @@ public final class BleachConfig {
                 .comment("Seconds a copy stands, unless it is cut down or Szayelaporro falls first.")
                 .defineInRange("szayelaporro_copy_seconds", 30, 1, 600);
         ZOMMARI_HEALTH = builder
-                .comment("Zommari's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"
-                        + " does not change it, and the rest of his body is a Privaron Espada's (arrancar.npc.privaron), as"
-                        + " Grimmjow's.")
+                .comment("Zommari's health, sealed and released (2 is a heart): no blow takes him below half of it sealed,"
+                        + " where he releases Brujería and is healed whole, nor below a tenth released, where he falls."
+                        + " Difficulty does not change it, and the rest of his body is a Privaron Espada's"
+                        + " (arrancar.npc.privaron), as Grimmjow's.")
                 .defineInRange("zommari_health", 390.0, 1.0, 1024.0);
         ZOMMARI_RETURN_DAYS = builder
                 .comment("Game days before Zommari stands at his post again once he is beaten and lifted away, or killed by"
