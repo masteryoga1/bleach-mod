@@ -119,7 +119,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return drawn != null && drawn.raised() == 1;
     }
 
-    /** The form the body was in when what it holds was last drawn, or -1 if not among the latest: for the smoke test. */
+    /** The form the body was in as what it holds was drawn, or -1 if its hand was last drawn empty: for the smoke test. */
     public static byte heldIn(int id) {
         return HELD.getOrDefault(id, (byte) -1);
     }
@@ -139,13 +139,15 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
     /**
      * An arm raised over his head while an art of his holds it so ({@link NamedEspada#raisesArm}), or before his chest while
-     * his look folds his hands: vanilla's arm behind a shield, whose hands meet when both are posed so.
+     * his look folds his hands: vanilla's arm behind a shield, whose hands meet when both are posed so; or out before him
+     * while it hauls.
      */
     @Override
     protected HumanoidModel.ArmPose armPose(ArrancarNpc npc, boolean main) {
         return !(npc instanceof NamedEspada espada) ? super.armPose(npc, main)
                 : espada.raisesArm(main) ? HumanoidModel.ArmPose.THROW_SPEAR
-                : look.folds(espada) ? HumanoidModel.ArmPose.BLOCK : super.armPose(npc, main);
+                : look.folds(espada) ? HumanoidModel.ArmPose.BLOCK
+                : look.hauls(espada) ? HumanoidModel.ArmPose.BOW_AND_ARROW : super.armPose(npc, main);
     }
 
     /**
@@ -180,6 +182,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
         /** Whether his hands are laid together before his chest now. */
         protected boolean folds(NamedEspada npc) {
+            return false;
+        }
+
+        /** Whether he hauls at something with both his hands now, out before him. */
+        protected boolean hauls(NamedEspada npc) {
             return false;
         }
 
@@ -248,6 +255,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, ArrancarNpc npc, float limbSwing,
                            float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             if (!showsHeld(npc)) {
+                HELD.remove(npc.getId());
                 return;
             }
             held.render(poseStack, buffer, packedLight, npc, limbSwing, limbSwingAmount, partialTick, ageInTicks,

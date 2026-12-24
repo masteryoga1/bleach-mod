@@ -150,6 +150,8 @@ public final class ModSounds {
             ZOMMARI_AMOR_TAKES = variable("entity.zommari.amor_takes");
     /** Nnoitra's Santa Teresa raised for his great sweep. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_SWEEP = variable("entity.nnoitra.sweep");
+    /** The chain of Nnoitra's Santa Teresa, let out as he draws it back and as he throws it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NNOITRA_CHAIN = variable("entity.nnoitra.chain");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

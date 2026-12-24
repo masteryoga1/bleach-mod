@@ -49,6 +49,11 @@ public abstract class WindUpGoal extends Goal {
     /** Looses the art this way, which is level: his wind-up is over. */
     protected abstract void loose(Vec3 way);
 
+    /** Whether the art, loosed, goes on this many ticks later, held and ended as its wind-up is: by default never. */
+    protected boolean goesOn(int ticks) {
+        return false;
+    }
+
     @Override
     public boolean canUse() {
         LivingEntity target = espada.getTarget();
@@ -58,7 +63,7 @@ public abstract class WindUpGoal extends Goal {
     /** While his wind-up lasts and holds: alive, neither held nor beaten, his arms free and his pose still shown. */
     @Override
     public boolean canContinueToUse() {
-        return ticks < windUp && espada.isAlive() && !espada.isImmobile() && !espada.isBeaten()
+        return (ticks < windUp || goesOn(ticks - windUp)) && espada.isAlive() && !espada.isImmobile() && !espada.isBeaten()
                 && !BakudoEffect.bound(espada) && espada.windingUp();
     }
 

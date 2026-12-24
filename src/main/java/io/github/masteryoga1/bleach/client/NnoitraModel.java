@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Nnoitra;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.client.model.PlayerModel;
@@ -85,6 +86,17 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = THIN;
         }
+    }
+
+    /** Nor while his blade is out on its chain, drawn there ({@link ThrownCrescentRenderer}). */
+    @Override
+    protected boolean holds(NamedEspada npc) {
+        return super.holds(npc) && !hauls(npc);
+    }
+
+    @Override
+    protected boolean hauls(NamedEspada npc) {
+        return npc instanceof Nnoitra his && his.away();
     }
 
     /** Anything worn on his head (a helmet or a skull given by command) hides his hair and his face, as Grimmjow's jaw. */

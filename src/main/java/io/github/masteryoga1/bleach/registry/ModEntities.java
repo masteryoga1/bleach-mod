@@ -50,6 +50,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
@@ -441,6 +442,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("sonido_image").toString()));
+
+    /** Nnoitra's blade out on its chain, as wide as it strikes; moved by the server each tick, and never by a command. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownCrescent>> SANTA_TERESA_CRESCENT =
+            ENTITY_TYPES.register("santa_teresa_crescent", () -> EntityType.Builder
+                    .<ThrownCrescent>of(ThrownCrescent::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build(BleachMod.id("santa_teresa_crescent").toString()));
 
     // ---- Seireitei ----
 
