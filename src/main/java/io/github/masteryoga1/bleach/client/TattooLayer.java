@@ -66,14 +66,11 @@ public final class TattooLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         if (look.state() != SoulState.ARRANCAR) {
             return;
         }
-        int number = ArrancarRank.lookNumber(look.hollowLook());
-        if (number <= 0) {
-            return;
-        }
+        String digits = ArrancarRank.tattoo(ArrancarRank.lookNumber(look.hollowLook()));
         ArrancarRank.Spot spot = ArrancarRank.tattooSpot(player.getUUID());
         boolean released = (look.hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) != 0;
         draw(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F), getParentModel(),
-                slim, spot, number, ink(spot, released));
+                slim, spot, digits, ink(spot, released));
     }
 
     /**
@@ -85,17 +82,16 @@ public final class TattooLayer extends RenderLayer<AbstractClientPlayer, PlayerM
     }
 
     /**
-     * Draws this number on this spot of a humanoid model in this ink (ARGB; 5h's NPCs call it too, with INK).
-     * 1 to 99; anything else draws nothing, and so does a spot on a part the renderer has hidden. The digits are
+     * Draws these digits on this spot of a humanoid model in this ink (ARGB; 5h's NPCs call it too, with INK).
+     * None draw nothing, and so does a spot on a part the renderer has hidden. The digits are
      * as large as the spot's box lets them be, up to {@link #MAX_UNIT}, and centred in it.
      */
     public static void draw(PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay,
-                            HumanoidModel<?> model, boolean slim, ArrancarRank.Spot spot, int number, int ink) {
+                            HumanoidModel<?> model, boolean slim, ArrancarRank.Spot spot, String digits, int ink) {
         ModelPart part = spot.face == ArrancarRank.Face.LEFT_ARM_OUTER ? model.leftArm : model.body;
-        if (!part.visible || number < 1 || number > 99) {
+        if (!part.visible || digits.isEmpty()) {
             return;
         }
-        String digits = Integer.toString(number);
         // In glyph units: three for each digit and one between each two.
         int units = GLYPH_STEP * digits.length() - 1;
         float width = spot.a1 - spot.a0;

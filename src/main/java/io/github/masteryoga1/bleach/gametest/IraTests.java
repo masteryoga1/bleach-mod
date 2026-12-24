@@ -1,12 +1,14 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.YammyFistGoal;
 import io.github.masteryoga1.bleach.entity.YammyStrideGoal;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -35,7 +37,7 @@ import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for Ira, Yammy's release: half of him at last what canon shows, and the man again once he is felled. */
+/** Tests for Ira, Yammy's release: the body that comes, its fist, the number it bears, and the man again once felled. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class IraTests extends NamedEspadaSupport {
@@ -258,5 +260,51 @@ public final class IraTests extends NamedEspadaSupport {
                 && his.getBoundingBox().contains(his.getParts()[0].position())
                 && his.getParts()[0].ignoreExplosion(blast), "his fist drawn back, at the ring there is "
                 + there(his, ring))).thenSucceed();
+    }
+
+    /** Asserts that this is drawn on his shoulder, and that a client culls him by his own box, or as Ira by a wider. */
+    private static void bears(GameTestHelper helper, Yammy his, String number, String when) {
+        AABB box = his.getBoundingBox(), drawn = his.getBoundingBoxForCulling();
+        Vec3 at = his.position();
+        boolean wide = IntStream.of(-11, 11).allMatch(off -> drawn.contains(at.add(off, 1.0, 0.0))
+                && drawn.contains(at.add(0.0, 9.7, off)));
+        helper.assertTrue(his.tattoo().equals(number) && his.rank().number() == 10
+                && (his.great() ? wide : drawn.equals(box)), when + " he bears \"" + his.tattoo() + "\", ranks as "
+                + his.rank() + ", and is drawn while " + drawn + " is seen, his box " + box);
+    }
+
+    /**
+     * Test Y10. Sealed, held by his release and felled he bears the 10, and is culled by his own box. As Ira he bears the 0,
+     * his seat the tenth yet, and is culled by one that holds his tail's end 11 behind him, whichever way that is, an arm put
+     * up, and his fist in a ring 7 off. Nobody else's 0 is drawn: not a Número's, nor a player's without a number. Kills: the
+     * 10 on Ira, the 0 on the man or in the hold, none, or one for all; another seat; a box never wider, or always.
+     */
+    @GameTest(template = "field", timeoutTicks = 40)
+    public static void theNoughtIsHisAlone(GameTestHelper helper) {
+        Yammy his = espada(helper, ModEntities.YAMMY.get(), 8, 2, 8);
+        ArrancarNpc numero = QuincyTests.still(helper.spawnWithNoFreeWill(ModEntities.ARRANCAR.get(), 3, 2, 3));
+        numero.setUp(new ArrancarRank(12, 0), helper.getLevel().getRandom(), ArrancarNpc.NEVER);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, his, numero));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 13.5, 14.5);
+        striker.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, STRONG));
+        int none = ArrancarRank.lookNumber(ArrancarRank.lookBits(ShinigamiTests.soul(SoulState.ARRANCAR, STRONG)));
+        helper.assertTrue(ArrancarRank.tattoo(6).equals("6") && numero.tattoo().isEmpty()
+                && ArrancarRank.tattoo(none).isEmpty(), "a Número is drawn with \"" + numero.tattoo()
+                + "\", or a player without a number with \"" + ArrancarRank.tattoo(none) + "\"");
+        bears(helper, his, "10", "sealed");
+        his.release(2);
+        helper.assertTrue(his.isReleased() && !his.great(), "his release does not hold him");
+        bears(helper, his, "10", "in his release's hold");
+        helper.startSequence().thenExecuteAfter(4, () -> {
+            helper.assertTrue(his.great(), "4 ticks after a hold of 2 he is not Ira");
+            bears(helper, his, "0", "as Ira");
+            his.setAct(Yammy.DRIVEN, his.position().add(0.0, 0.0, 7.0));
+        }).thenExecuteAfter(2, () -> {
+            AABB fist = his.getParts()[0].getBoundingBox(), drawn = his.getBoundingBoxForCulling();
+            helper.assertTrue(fist.getXsize() > 1.7 && fist.maxZ > his.getZ() + 7.8 && drawn.minmax(fist).equals(drawn),
+                    "his fist in " + fist + " is past the " + drawn + " he is culled by");
+            helper.assertTrue(fell(his, striker.damageSources().playerAttack(striker)) && his.isBeaten(), "he is not felled");
+            bears(helper, his, "10", "felled");
+        }).thenSucceed();
     }
 }

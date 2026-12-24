@@ -41,6 +41,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 import org.joml.Vector3f;
@@ -56,7 +57,8 @@ import org.joml.Vector3f;
  * <p>At half his health he draws it, once, to release it ({@link #release}): the sword is in his hand while his release holds
  * him, and as that ends it is gone and Ira's body comes ({@link #great}), 5 blocks by 8, with more health than he had
  * sealed. All he does and all that is done to him goes on so, at that size, but he walks his own way ({@link
- * YammyStrideGoal}), fires no Bala, and neither pushes nor is pushed: a soul may stand under him. Felled, he is a man again.
+ * YammyStrideGoal}), fires no Bala, and neither pushes nor is pushed: a soul may stand under him. The 1 is gone from his
+ * number, though the seat is the tenth still ({@link #tattoo}). Felled, he is a man again.
  */
 public class Yammy extends NamedEspada {
     /** How large he is beside any Arrancar NPC: 0.77 by 2.3 blocks. His box, eyes, muzzle and drawing all follow it. */
@@ -74,6 +76,8 @@ public class Yammy extends NamedEspada {
     public static final float IRA_SIZE = 4.444F;
     public static final EntityDimensions IRA = EntityDimensions.scalable(1.125F, 1.8F).withEyeHeight(1.62F),
             IRA_DOWN = EntityDimensions.scalable(1.125F, 1.125F);
+    /** How far behind his middle Ira's tail may end, in blocks at a size of 1: 11.1 at his. The model hangs it by this. */
+    public static final float TAIL_END = 2.5F;
     /** Ira's reiryoku, over the fourth seat's, where he had the least of the ten. */
     public static final float IRA_REIRYOKU = 2_500.0F;
     /** What Ira's body adds, by modifiers never saved: his size, no shove that moves him, and a step of 2 blocks. */
@@ -102,7 +106,7 @@ public class Yammy extends NamedEspada {
      */
     public static final Row ROW = new Row(10, HollowTier.ADJUCHAS, 1_500.0F, BleachConfig.YAMMY_HEALTH,
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarColor.PURPLE, EspadaGround.YAMMY,
-            new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, BARE, "ira", 0xC1442E, 0, 10), List.of(RELEASE_SHARE),
+            new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, BARE, "ira", 0xC1442E, 0, 0), List.of(RELEASE_SHARE),
             1.5F, BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
     /**
@@ -230,6 +234,26 @@ public class Yammy extends NamedEspada {
     @Override
     public ArmorMaterial.Layer uniform() {
         return great() ? BARE : UNIFORM;
+    }
+
+    /** By his body too: the 10 until Ira's has come, and again as he falls. */
+    @Override
+    public int tattooNumber() {
+        return great() ? super.tattooNumber() : ROW.seat();
+    }
+
+    /** Ira's 0 is a numeral, the one nought drawn on anybody; his rank is the tenth seat still. */
+    @Override
+    public String tattoo() {
+        return great() ? "0" : super.tattoo();
+    }
+
+    /** As Ira wide enough for his tail and his fist, whichever way he faces, and high enough for an arm put up. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        AABB box = super.getBoundingBoxForCulling();
+        double past = TAIL_END * IRA_SIZE - 0.5 * getBbWidth();
+        return great() ? box.inflate(past, 2.0, past) : box;
     }
 
     /** His fist's goal after his Cero's, at its priority, so that one wins a tie; Ira's walk before the blade's, to win. */

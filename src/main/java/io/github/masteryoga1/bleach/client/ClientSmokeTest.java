@@ -602,8 +602,9 @@ public final class ClientSmokeTest {
             && body.tattooSpot() == ArrancarRank.Spot.SHOULDER_LEFT && dressed(body, 0);
     /**
      * Yammy's row: him sealed, his hands empty, bent over his fist; one on his back; and one released, far enough behind
-     * them that all 8 blocks of him are in view, his low body and his three plates of bone shown, bent over his own fist,
-     * its ring before him and past his box, where the client must have its part too ({@link #fistPlaced}).
+     * them that all 8 blocks of him are in view and turned so that his left side is, his low body, its sixteen legs, his
+     * other face and what grows on his head, back and arms shown, bent over his own fist, its ring before him and past his
+     * box, where the client must have its part too ({@link #fistPlaced}). His tail's end lies just past the air behind.
      */
     private static final Window YAMMY = new Window("yammy", YAMMY_AT, new BoundingBox(-9, 0, -20, 9, 11, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 2.0, -4.0), List.of(new Sitter(ModEntities.YAMMY, 0.0, -4.0, 45.0F,
@@ -611,8 +612,8 @@ public final class ClientSmokeTest {
             body.position().add(-1.6, 0.0, 1.6)), 1, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(ModEntities.YAMMY,
             3.5, -5.0, 90.0F, NamedEspada.SEALED, Yammy.LYING.scale(Yammy.SIZE),
             body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(
-            ModEntities.YAMMY, -4.5, -13.0, 0.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE),
-            body -> ((Yammy) body).setAct(Yammy.DRIVEN, body.position().add(0.0, 0.0, 5.0)), 5, (byte) -1, YAMMY_SEALED,
+            ModEntities.YAMMY, -4.5, -13.0, 45.0F, NamedEspada.RELEASED, Yammy.IRA.scale(Yammy.IRA_SIZE),
+            body -> ((Yammy) body).setAct(Yammy.DRIVEN, body.position().add(-3.5, 0.0, 3.5)), 23, (byte) -1, YAMMY_SEALED,
             (byte) -1)));
     /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
     private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0

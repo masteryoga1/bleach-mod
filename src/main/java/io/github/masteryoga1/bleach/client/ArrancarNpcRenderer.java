@@ -115,10 +115,9 @@ public class ArrancarNpcRenderer extends HumanoidMobRenderer<ArrancarNpc, Player
             if (shape >= 0 && npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
                 SoulLayer.renderFragment(mask, model.getHead(), poseStack, buffer, packedLight, overlay, shape, false);
             }
-            int number = npc.tattooNumber();
             ArrancarRank.Spot spot = npc.tattooSpot();
-            if (number > 0 && spot != null) {
-                TattooLayer.draw(poseStack, buffer, packedLight, overlay, model, false, spot, number, TattooLayer.INK);
+            if (spot != null) {
+                TattooLayer.draw(poseStack, buffer, packedLight, overlay, model, false, spot, npc.tattoo(), TattooLayer.INK);
             }
         }
     }

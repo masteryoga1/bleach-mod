@@ -314,9 +314,14 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return kind() == ArrancarRank.Kind.PRIVARON;
     }
 
-    /** The number tattooed on it: its rank's, 0 for none, or a named Espada's by his form, 0 a numeral. Both sides. */
+    /** The number tattooed on it: its rank's, 0 for none, or a named Espada's by his form. Both sides. */
     public int tattooNumber() {
         return entityData.get(DATA_TATTOO) & 0xFF;
+    }
+
+    /** That number as it is drawn on it, or "" for nothing drawn ({@link ArrancarRank#tattoo}). Both sides. */
+    public String tattoo() {
+        return ArrancarRank.tattoo(tattooNumber());
     }
 
     /** Its soul. On the server, one never set up (a summons with data, a game test) is set up first. */

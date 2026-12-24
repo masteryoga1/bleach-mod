@@ -211,6 +211,9 @@ MURCIELAGO_WRAP, MURCIELAGO_GUARD = rgb(42, 104, 74), rgb(132, 108, 60)
 # Yammy's tan skin, its shade on his skull's ridges, his orange brows, and the red mark under each of his brown eyes.
 YAMMY_SKIN, YAMMY_SKIN_SHADE = rgb(220, 176, 134), rgb(190, 144, 104)
 YAMMY_BROW, YAMMY_MARK, YAMMY_EYE = rgb(214, 112, 34), rgb(184, 42, 34), rgb(92, 56, 34)
+# As Ira: the purplish grey of his plates, and its shade.
+IRA_PLATE, IRA_PLATE_SHADE = rgb(138, 126, 150), rgb(100, 90, 114)
+TUBE_RIM, YAMMY_SKIN_DEEP = rgb(84, 80, 94), rgb(140, 100, 70)
 # Harribel: her tan skin, her green eyes, her fair hair and its shade, and the blue her blade's grip is wrapped in.
 HARRIBEL_SKIN, HARRIBEL_EYE = rgb(176, 124, 88), rgb(52, 160, 112)
 HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
@@ -2380,17 +2383,23 @@ def yammy_look():
     brows down to its middle, a red mark under each eye and a tight mouth; the jaw of bone, its eight teeth apart up to
     that mouth; a tuft of his hair, ragged below, its tail and a ridge of his skull; his blade's sheath, guard and hilt.
 
-    Of Ira, on the right half: his low body, tan, ribbed along its sides, its spine plated in bone; one of its legs, a row of
-    bone at its foot; the cap and the crest over his skull; and the plate about a forearm."""
+    Of Ira, on the right half: his face again, each mark now a flame up his temple, and the jaw, its teeth shut and its
+    sides grown up his cheeks; a ring of his low body, dark below; one leg of the sixteen and a toe; a
+    tube of his back, one of an elbow and a knob; a piece of his tail and its club; and the plates, purplish grey."""
     c = Canvas(128, 64)
-    for side in (0, 1):
-        def put(x0, y0, x1, y1, colour):
-            c.rect(16 - x1 if side else x0, y0, 16 - x0 if side else x1, y1, colour)
-        put(1, 4, 4, 6, YAMMY_BROW)
-        put(3, 5, 7, 7, YAMMY_BROW)
-        put(2, 7, 6, 9, WHITE)
-        put(4, 7, 6, 9, YAMMY_EYE)
-        put(2, 9, 6, 10, YAMMY_MARK)
+    for x, y in ((0, 0), (64, 20)):
+        for side in (0, 1):
+            def put(x0, y0, x1, y1, colour):
+                c.rect(x + (16 - x1 if side else x0), y + y0, x + (16 - x0 if side else x1), y + y1, colour)
+            put(1, 4, 4, 6, YAMMY_BROW)
+            put(3, 5, 7, 7, YAMMY_BROW)
+            put(2, 7, 6, 9, WHITE)
+            put(4, 7, 6, 9, YAMMY_EYE)
+            put(2, 9, 6, 10, YAMMY_MARK)
+            if x:
+                put(0, 8, 2, 10, YAMMY_MARK)
+                put(0, 6, 1, 8, YAMMY_MARK)
+                put(4, 10, 6, 11, YAMMY_MARK)
     c.rect(4, 11, 12, 12, HOLLOW_BLACK)
     box(c, 0, 16, 18, 5, 8, BONE)
     c.rect(8, 16, 26, 24, CLEAR)
@@ -2405,16 +2414,25 @@ def yammy_look():
     box(c, 0, 42, 1, 2, 11, ARRANCAR_WHITE)
     box(c, 24, 42, 3, 3, 1, GUARD)
     box(c, 32, 42, 1, 1, 5, YAMMY_MARK)
-    box(c, 64, 0, 14, 7, 18, YAMMY_SKIN)
-    paint_where(c, faces(64, 0, 14, 7, 18)[2:], YAMMY_SKIN_SHADE, lambda x, y: x % 4 == 0 or y == 24)
-    c.rect(86, 0, 92, 18, BONE)
-    paint_where(c, [(86, 0, 92, 18)], BONE_SHADE, lambda x, y: y % 3 == 2)
-    box(c, 64, 26, 5, 9, 5, YAMMY_SKIN)
-    paint_where(c, faces(64, 26, 5, 9, 5)[2:], YAMMY_SKIN_SHADE, lambda x, y: y in (31, 35))
-    c.rect(64, 38, 84, 40, BONE)
-    for u, v, w, h, d in ((84, 26, 10, 3, 10), (64, 40, 4, 2, 11), (94, 40, 4, 6, 4)):
-        box(c, u, v, w, h, d, BONE)
-        paint_where(c, faces(u, v, w, h, d), BONE_SHADE, lambda x, y: y == v + d + h - 1 or y < v + d and x % 4 == 0)
+    box(c, 64, 49, 18, 5, 8, BONE)
+    paint_where(c, faces(64, 49, 18, 5, 8)[2:], BONE_SHADE, lambda x, y: y == 61 or y < 59 and x % 3 == 1)
+    for u, v, w, h, d, colour, shade in ((64, 0, 12, 7, 4, YAMMY_SKIN, YAMMY_SKIN_SHADE),
+                                         (96, 0, 4, 11, 3, YAMMY_SKIN, YAMMY_SKIN_SHADE),
+                                         (64, 11, 6, 5, 4, YAMMY_SKIN, YAMMY_SKIN_SHADE),
+                                         (110, 0, 2, 2, 1, BONE, BONE_SHADE), (84, 14, 8, 6, 5, BONE, BONE_SHADE),
+                                         (110, 3, 2, 6, 2, HOLLOW_BLACK, TUBE_RIM),
+                                         (118, 3, 1, 1, 1, HOLLOW_BLACK, HOLLOW_SHADE),
+                                         (118, 5, 2, 2, 3, IRA_PLATE, IRA_PLATE_SHADE),
+                                         (84, 26, 3, 3, 10, IRA_PLATE, IRA_PLATE_SHADE)):
+        box(c, u, v, w, h, d, colour)
+        paint_where(c, faces(u, v, w, h, d)[1:], shade, lambda x, y: y == v + d + h - 1 or y < v + d)
+    # Dark before and behind each leg and on his flank between them, so that they stand apart from any side.
+    for part in (3, 5):
+        c.rect(*faces(96, 0, 4, 11, 3)[part], YAMMY_SKIN_DEEP)
+    paint_where(c, [faces(64, 0, 12, 7, 4)[2], faces(64, 0, 12, 7, 4)[4]], YAMMY_SKIN_DEEP, lambda x, y: y > 5)
+    # The mouths of his tubes.
+    c.rect(112, 3, 114, 5, TUBE_RIM)
+    paint_where(c, faces(110, 3, 2, 6, 2)[2:], TUBE_RIM, lambda x, y: y == 5)
     return c
 
 

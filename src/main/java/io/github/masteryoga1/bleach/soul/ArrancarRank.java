@@ -146,6 +146,11 @@ public record ArrancarRank(int numero, int seat) {
 
     // ---- The tattoo ----
 
+    /** This number as it is tattooed: its digits, 1 to 99, or "" for anything else, 0 being no number. */
+    public static String tattoo(int number) {
+        return number >= 1 && number <= LAST_NUMERO ? Integer.toString(number) : "";
+    }
+
     /** The tattooed number in the hollowLook bits: (tattooNumber of of(data)) << LOOK_NUMBER_SHIFT, 0 for none. */
     public static int lookBits(SoulData data) {
         int number = of(data).tattooNumber();
