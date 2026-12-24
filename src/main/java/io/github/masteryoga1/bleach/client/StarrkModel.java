@@ -26,7 +26,7 @@ import net.minecraft.world.entity.EquipmentSlot;
  * a hand on his belly and an arm up by his head, his blade put away, his eyes shut but for the left as he greets a soul.
  *
  * <p>Released, collar and jaw give way to a furred coat and an eyepiece, and in each bare hand is a pistol, once the hold of
- * his release is over: low at his sides, or both level as he fires one, or both along his row of lights.
+ * his release is over: low at his sides, level as he fires one or along his row of lights, or at his hips for his pack.
  */
 final class StarrkModel extends NamedEspadaRenderer.LookModel {
     static final String HAIR = "hair", COLLAR = "collar", JAW = "jaw", LID = "lid", EYEPIECE = "eyepiece",
@@ -50,9 +50,9 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         jaw.yScale = FINE_SCALE;
         jaw.xScale = jaw.zScale = FINE_SCALE / LEAN;
         coat = List.of(head.getChild(EYEPIECE), body.getChild(FUR), rightLeg.getChild(SKIRT), leftLeg.getChild(SKIRT));
-        guns = List.of(rightArm.getChild(GUN), leftArm.getChild(GUN));
+        guns = List.of(rightArm.getChild(GUN), leftArm.getChild(GUN), body.getChild(GUN + -1), body.getChild(GUN + 1));
         guns.forEach(gun -> gun.xScale = gun.yScale = gun.zScale = FINE_SCALE);
-        guns.get(1).yScale = 0.86F * FINE_SCALE;
+        guns.get(1).yScale = guns.get(3).yScale = 0.86F * FINE_SCALE;
     }
 
     /** The collar's planes stand past a turned head's corners but for a sliver, the jaw under his chin, over his jacket. A
@@ -87,12 +87,14 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
             root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(SKIRT, CubeListBuilder.create().mirror(left)
                     .texOffs(0, 62).addBox(left ? -2.2F : -4.8F, -0.6F, -3.5F, 7.0F, 11.0F, 7.0F,
                     EnumSet.complementOf(EnumSet.of(Direction.UP))), PartPose.ZERO);
-            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(GUN, CubeListBuilder.create()
+            CubeListBuilder gun = CubeListBuilder.create()
                     .texOffs(28, 70).addBox(-1.5F, -4.0F, -8.4F, 3.0F, 22.0F, 3.0F)
                     .texOffs(40, 70).addBox(-2.0F, -5.0F, -7.4F, 4.0F, 10.0F, 5.0F)
                     .texOffs(0, 80).addBox(-1.5F, -3.5F, -3.5F, 3.0F, 4.0F, 8.0F)
-                    .texOffs(46, 36).addBox(-2.0F, 16.4F, -8.9F, 4.0F, 2.0F, 4.0F),
+                    .texOffs(46, 36).addBox(-2.0F, 16.4F, -8.9F, 4.0F, 2.0F, 4.0F);
+            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(GUN, gun,
                     PartPose.offset(left ? 1.0F : -1.0F, 9.0F, 0.0F));
+            body.addOrReplaceChild(GUN + (left ? 1 : -1), gun, PartPose.offset(left ? 8.0F : -8.0F, 12.0F, 3.0F));
         }
         return LayerDefinition.create(mesh, 64, 96);
     }
@@ -115,6 +117,9 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
             if (npc instanceof Starrk he && (he.aiming() || he.act() == Starrk.SWEEPS)) {
                 boolean fires = he.aiming() && side > 0 == (he.act() == Starrk.AIMS_LEFT);
                 arm.setRotation(his.head.xRot - Mth.HALF_PI + (fires ? 0.0F : 0.16F), his.head.yRot, 0.0F);
+            } else if (npc instanceof Starrk he && he.calling()) {
+                float up = he.act() == Starrk.CALLS ? 1.0F : 0.0F;
+                arm.setRotation(-2.9F * up, 0.0F, (1.7F * up - 1.4F) * side);
             } else {
                 arm.setRotation(0.3F * arm.xRot - 0.2F, 0.0F, -0.16F * side);
             }
@@ -138,7 +143,8 @@ final class StarrkModel extends NamedEspadaRenderer.LookModel {
         }
         body.getChild(COLLAR).visible = body.getChild(JAW).visible = !npc.isReleased();
         coat.forEach(part -> part.visible = npc.isReleased());
-        guns.forEach(gun -> gun.visible = npc.isReleased() && !(npc instanceof Starrk his && his.act() == Starrk.JOINS));
+        guns.forEach(gun -> gun.visible = npc.isReleased() && npc instanceof Starrk his && his.act() != Starrk.JOINS
+                && his.calling() == guns.indexOf(gun) > 1);
     }
 
     @Override

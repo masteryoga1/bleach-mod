@@ -20,6 +20,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -44,13 +45,15 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Released, at half his health, his two pistols are she, and speak as she did. No soul that struck him is let be then till
  * it dies or goes, and none stays near him ({@link #stepsAway}). By turns with his Cero he sends a great many small ones over
- * his ground and back ({@link MetralletaGoal}). Left alone, he goes back to bed.
+ * his ground and back ({@link MetralletaGoal}), or calls his pack ({@link PackGoal}). Left alone, he goes back to bed.
  */
 public class Starrk extends NamedEspada {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye; both pistols level, his left or
      * his right to fire; as his release holds him, his hands empty till she is his pistols; or both along his Cero
      * Metralleta, from its first light to its last line, and then lowered, still held by it. Any other reads as up. */
     public static final byte UP = 0, ASLEEP = 1, PEEKS = 2, AIMS_LEFT = 3, AIMS_RIGHT = 4, JOINS = 5, SWEEPS = 6, LOWERS = 7;
+    /** His pistols at his hips, his hands thrown up as he calls his pack, and then his arms wide while it runs. */
+    public static final byte CALLS = 8, SPREADS = 9;
     /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open; and how long Lilynette is
      * down before a Cero of his begins, and stays so past his last asking, which is every other tick. */
     private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30, DUCK_TICKS = 10, STAY_TICKS = 4;
@@ -95,6 +98,8 @@ public class Starrk extends NamedEspada {
     private int alone;
     /** The blows landed from near him since his Cero Metralleta last began. */
     private int fromNear;
+    /** When a wolf of his pack may next crouch at each soul, in game time. */
+    private final Map<LivingEntity, Long> crouches = new HashMap<>();
 
     public Starrk(EntityType<? extends Starrk> type, Level level) {
         super(type, level);
@@ -118,6 +123,7 @@ public class Starrk extends NamedEspada {
         goalSelector.addGoal(2, new GunmanGoal(this));
         super.registerGoals();
         goalSelector.addGoal(1, new MetralletaGoal(this));
+        goalSelector.addGoal(1, new PackGoal(this)); // Behind both.
         goalSelector.addGoal(4, new BedGoal(this));
     }
 
@@ -433,9 +439,39 @@ public class Starrk extends NamedEspada {
         warns("volley");
     }
 
+    /** Throws up his hands for his pack and, once a fight, says himself what comes: she is silent till he holds her again. */
+    void calls() {
+        crouches.clear();
+        setAct(CALLS);
+        SpiritSenses.play(this, SoundEvents.WOLF_HOWL, getSoundSource(), 2.0F, 1.0F, false);
+        if (level() instanceof ServerLevel server && warned.add("pack")) {
+            say(hearers(server), "pack");
+        }
+    }
+
+    /** Whether he calls his pack or has it out: no wolf of it lasts longer. */
+    public boolean calling() {
+        return act() == CALLS || act() == SPREADS;
+    }
+
+    /** Those who struck him and whom he may fight yet. */
+    List<LivingEntity> foes() {
+        return struck.keySet().stream().filter(this::canAttack).toList();
+    }
+
+    /** Whether a wolf may crouch at this soul, as it then does: one at a time, and 15 ticks from one's end to the next. */
+    boolean crouchAt(LivingEntity soul) {
+        long now = level().getGameTime();
+        if (now < crouches.getOrDefault(soul, now)) {
+            return false;
+        }
+        crouches.put(soul, now + PackWolf.CROUCH + 15L);
+        return true;
+    }
+
     @Override
     public boolean windingUp() {
-        return act() == SWEEPS || act() == LOWERS;
+        return act() == SWEEPS || act() == LOWERS || calling();
     }
 
     @Override

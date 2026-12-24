@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.MetralletaGoal;
+import io.github.masteryoga1.bleach.entity.PackGoal;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BossLedger;
@@ -43,6 +44,7 @@ public final class LosLobosTests extends NamedEspadaSupport {
     public static void sheGoesIntoHisGuns(GameTestHelper helper) {
         Starrk his = StarrkSealedTests.his(helper);
         his.goalSelector.removeAllGoals(MetralletaGoal.class::isInstance); // MetralletaTests has it.
+        his.goalSelector.removeAllGoals(PackGoal.class::isInstance);
         ServerPlayer foe = StarrkSealedTests.strong(helper, GameType.SURVIVAL, 11.5, 8.5);
         List<Double> aside = new ArrayList<>();
         CeroBeam[] last = new CeroBeam[1];
@@ -84,6 +86,7 @@ public final class LosLobosTests extends NamedEspadaSupport {
     public static void heDoesNotLetYouStay(GameTestHelper helper) {
         Starrk his = StarrkSealedTests.his(helper);
         his.goalSelector.removeAllGoals(MetralletaGoal.class::isInstance); // MetralletaTests has it.
+        his.goalSelector.removeAllGoals(PackGoal.class::isInstance);
         SekkisekiTests.Restore stone = SekkisekiTests.Restore.on(helper);
         ServerPlayer foe = StarrkSealedTests.strong(helper, GameType.SURVIVAL, 13.5, 8.5);
         Vec3 stands = helper.absoluteVec(new Vec3(11.5, 2.0, 8.5));

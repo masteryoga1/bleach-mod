@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
+import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -515,6 +516,13 @@ public final class ModEntities {
                     .noSummon()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("lilynette").toString()));
+
+    /** A wolf of his pack. Only he makes one, never a command. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PackWolf>> PACK_WOLF =
+            ENTITY_TYPES.register("pack_wolf", () -> EntityType.Builder.<PackWolf>of(PackWolf::new, MobCategory.MISC)
+                    .sized(0.6F, 0.8F).noSave().noSummon()
+                    .clientTrackingRange(10).updateInterval(1)
+                    .build(BleachMod.id("pack_wolf").toString()));
 
     /** An image he leaves where he stood, a man's size as he is. A command can make none, as with the engine. */
     public static final DeferredHolder<EntityType<?>, EntityType<SonidoImage>> SONIDO_IMAGE =

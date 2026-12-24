@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.NpcAction;
+import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -659,12 +660,13 @@ public final class ClientSmokeTest {
     private static final Predicate<NamedEspada> STARRK_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 11);
     /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him, ducking; and him
-     * released, both pistols level past the soul, his coat's fur and skirts and his eyepiece on him. */
+     * released, both pistols level past the soul, his coat's fur and skirts and his eyepiece on him, and a still wolf. */
     private static final Window STARRK = new Window("starrk", STARRK_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.STARRK, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Starrk) body).bring().duck(WINDOW_TICKS), 0, NamedEspada.SEALED,
-            STARRK_SEALED), new Sitter(ModEntities.STARRK, 3.0, -5.0, 65.0F, NamedEspada.RELEASED, MAN,
-            body -> ((Starrk) body).aims(true), 6, (byte) -1, STARRK_SEALED)));
+            STARRK_SEALED), new Sitter(ModEntities.STARRK, 3.0, -5.0, 65.0F, NamedEspada.RELEASED, MAN, body -> {
+                ((Starrk) body).aims(true);
+                PackWolf.send((Starrk) body, -1, new Vec3(-1.4, 0.0, 1.0)); }, 6, (byte) -1, STARRK_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
@@ -1035,6 +1037,8 @@ public final class ClientSmokeTest {
                 "no strip of Cascada's wall was drawn as it fell");
         expectWithin(minecraft, STARRK_AT + 5, STARRK_AT + 38, () -> lilynetteDucks(minecraft),
                 "Lilynette never reached the client ducking and unhidden, or was not drawn so");
+        expectWithin(minecraft, STARRK_AT + 6, STARRK_AT + 37, () -> PackWolfRenderer.drawn > 0,
+                "no still wolf of Starrk's pack was drawn");
         if (finished) {
             return;
         }
@@ -4389,6 +4393,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 7)
                 && !TiburonWaterRenderer.wallDrawn
                 || ticksInWorld == STARRK_AT + 37 && !windowsPassed.contains(STARRK_AT + 5) && !lilynetteDucks(minecraft)
+                || ticksInWorld == STARRK_AT + 36 && !windowsPassed.contains(STARRK_AT + 6) && PackWolfRenderer.drawn == 0
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

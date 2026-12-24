@@ -193,6 +193,9 @@ public final class RegistrationTests {
         EntityType<?> her = ModEntities.LILYNETTE.get();
         helper.assertTrue(her.is(SoulLogic.SPIRITS) && !her.canSerialize() && !her.canSummon() && her.fireImmune(),
                 "bleach:lilynette is no spirit, is saved or summoned, or burns");
+        EntityType<?> wolf = ModEntities.PACK_WOLF.get();
+        helper.assertTrue(wolf.is(SoulLogic.SPIRITS) && !wolf.canSerialize() && !wolf.canSummon(),
+                "bleach:pack_wolf is no spirit, or is saved or summoned");
         EntityType<?> lure = ModEntities.GRAND_FISHER_LURE.get();
         helper.assertTrue(lure.is(SoulLogic.SPIRITS) && !lure.is(BleachTags.HOLLOWS) && !lure.canSerialize()
                 && !lure.canSummon(), "bleach:grand_fisher_lure is no spirit, is a Hollow, or is saved or summoned");
