@@ -176,6 +176,8 @@ public final class ModSounds {
     /** The hollow of Harribel's blade filled with light, and that light drawn back to be loosed. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HARRIBEL_HOLLOW = variable("entity.harribel.hollow"),
             HARRIBEL_OLA_AZUL = variable("entity.harribel.ola_azul");
+    /** Water gathering at her great blade's point. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HARRIBEL_LA_GOTA = variable("entity.harribel.la_gota");
     /** A bell, as Baraggan turns his back. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BELL = variable("entity.baraggan.bell");
     /** The air as Baraggan's ring opens, and lower as it shuts. */

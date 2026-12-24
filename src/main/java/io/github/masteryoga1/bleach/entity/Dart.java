@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -52,6 +53,12 @@ public class Dart extends Projectile {
 
     /** The damage it deals, as it was loosed. A client is never sent it. */
     private float damage;
+    /**
+     * What its art has done where it ends, once, on the server, by default nothing: at the creature it meets, its shield up
+     * or not; a hair short of a block, or of a Dankū that holds it; or in the air, its time up. Not if it comes undone, or if
+     * its owner or the ground before it is gone.
+     */
+    Consumer<Vec3> ended = at -> { };
 
     /**
      * What a dart is: its blow's damage type, whose death lines and the dart's name the lang gives, and its face, the
@@ -66,8 +73,11 @@ public class Dart extends Projectile {
         /** Harribel's bolt, one at a time, so it keeps to the hurt cooldown: a patch of light on her look's sheet. */
         public static final Kind OLA_AZUL = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ola_azul")),
                 BleachMod.id("textures/entity/harribel_look.png"), 128, 50, 0, 8, 20);
+        /** A drop of her La Gota, ten ticks after the last, so it passes the hurt cooldown: as wide as it is long. */
+        public static final Kind LA_GOTA = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("la_gota")),
+                BleachMod.id("textures/entity/harribel_look.png"), 128, 0, 53, 12, 12);
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA);
 
         public Kind {
             if (across < 1 || along < 1 || u < 0 || v < 0 || u + across > sheet || v + along > sheet) {
@@ -179,13 +189,16 @@ public class Dart extends Projectile {
         if (isRemoved()) {
             return;
         }
-        Vec3 from = position(), to = from.add(getDeltaMovement());
+        Vec3 from = position(), to = from.add(getDeltaMovement()), way = getDeltaMovement().normalize();
         if (level().isClientSide()) {
             setPos(to);
             return;
         }
         if (!(getOwner() instanceof LivingEntity shooter) || shooter.level() != level() || tickCount > LIFE_TICKS
                 || !level().isLoaded(BlockPos.containing(to))) {
+            if (tickCount > LIFE_TICKS) {
+                ended.accept(from);
+            }
             discard();
             return;
         }
@@ -210,10 +223,13 @@ public class Dart extends Projectile {
             wards.upTo(nearest, shooter, DankuWall.Art.BALA);
             first.hurt(new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(kind().damage()), this, shooter), damage);
+            ended.accept(from.add(way.scale(nearest)));
             discard();
         } else if (wards.upTo(reach, shooter, DankuWall.Art.BALA) != null || blocked) {
             if (blocked && wall.negated() && reach >= from.distanceTo(end)) {
                 SpiritClip.fizzle((ServerLevel) level(), end, shooter.getSoundSource());
+            } else {
+                ended.accept(from.add(way.scale(Math.max(0.0, reach - 0.1))));
             }
             discard();
         } else {

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.Harribel;
+import io.github.masteryoga1.bleach.entity.LaGotaGoal;
 import io.github.masteryoga1.bleach.entity.OlaAzulGoal;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -13,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,7 +36,11 @@ public final class HarribelArtsTests extends NamedEspadaSupport {
     }
 
     private static Goal ola(Harribel her) {
-        return her.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(OlaAzulGoal.class::isInstance)
+        return art(her, OlaAzulGoal.class);
+    }
+
+    private static Goal art(Harribel her, Class<? extends Goal> kind) {
+        return her.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(kind::isInstance)
                 .findFirst().orElseThrow();
     }
 
@@ -293,5 +299,57 @@ public final class HarribelArtsTests extends NamedEspadaSupport {
             her.keepHollow();
             helper.assertTrue(her.act() == Harribel.EMPTY && her.chargingBeam() == null, "her Cero over, she holds it out");
         }).thenSucceed();
+    }
+
+    /**
+     * Has her loose La Gota by hand, doing this as each drop leaves, with its place among them, then flying it out. The tick
+     * each left on, less than 0 if it missed her foe, which is healed after each.
+     */
+    static List<Integer> volley(GameTestHelper helper, Harribel her, LivingEntity foe, IntConsumer left) {
+        List<Integer> drops = new ArrayList<>();
+        art(her, LaGotaGoal.class).start();
+        for (int tick = 1; tick <= 50; tick++) {
+            art(her, LaGotaGoal.class).tick();
+            for (Dart drop : bolts(her)) {
+                left.accept(drops.size());
+                IntStream.range(0, 10).forEach(i -> drop.tick());
+                helper.assertTrue(drop.isRemoved(), "a drop flew on past where it was thrown");
+                drops.add(foe.getHealth() < foe.getMaxHealth() ? tick : -tick);
+                foe.setHealth(foe.getMaxHealth());
+            }
+        }
+        return drops;
+    }
+
+    /**
+     * Test HA5. Field, one tick. She may begin at a foe 3.2 off, not 2.8, and never sealed. Three drops leave, on ticks 16,
+     * 26 and 36. One that stands takes all, and is pushed; one that steps aside as each leaves, none; one nearer than another
+     * takes the first and last. Bound after the first, she looses no more. Kills: a cooldown that turns the second; another
+     * near reach, tell, gap or number; all at the nearest; a volley bound arms do not end.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void threeDropsFallWhereYouAre(GameTestHelper helper) {
+        Harribel her = espadaWithGoals(helper, ModEntities.HARRIBEL.get(), 8, 2, 2);
+        LivingEntity foe = MenosTests.husk(helper, 8, 14), other = MenosTests.husk(helper, 13, 14);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, her, foe, other));
+        Vec3 stood = her.position();
+        for (double off : new double[] {3.2, 2.8, 3.2}) {
+            her.setTarget(foe);
+            her.setLastHurtByMob(foe);
+            stand(foe, stood, 0.0, 0.0, off);
+            helper.assertTrue(art(her, LaGotaGoal.class).canUse() == (her.isReleased() && off > 3.0),
+                    "whether she may begin is wrong at a foe " + off + " off, released: " + her.isReleased());
+            her.release(0);
+        }
+        stand(foe, stood, 0.0, 0.0, 12.0);
+        helper.assertTrue(volley(helper, her, foe, turn -> { }).equals(List.of(16, 26, 36))
+                && foe.getDeltaMovement().z > 0.0, "one that stood did not take three drops, or was not pushed");
+        helper.assertTrue(volley(helper, her, foe, turn -> stand(foe, stood, turn + 1.0, 0.0, 12.0))
+                .equals(List.of(-16, -26, -36)), "one that kept stepping aside was struck");
+        her.setLastHurtByMob(other);
+        helper.assertTrue(volley(helper, her, foe, turn -> { }).equals(List.of(16, -26, 36)), "two did not share the drops");
+        helper.assertTrue(volley(helper, her, foe, turn -> her.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100)))
+                .equals(List.of(16)) && her.act() == Harribel.EMPTY, "bound after her first drop, she loosed another");
+        helper.succeed();
     }
 }

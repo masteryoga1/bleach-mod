@@ -36,11 +36,11 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Tiburón, at half her health, shuts her in water while the frame's hold lasts. Then she stands in white armour, the great
  * blade over her right hand and forearm in the sword's place, with no hollow to fill: she stays by whom she strikes, and at
- * a foe further off fires a broad Cero from the blade's point.
+ * a foe further off fires a broad Cero from the blade's point, or throws water that lies where it ends ({@link LaGotaGoal}).
  */
 public class Harribel extends NamedEspada {
-    /** What her blade does, synced to pose her by: nothing, lit, drawn back, raised, spent; or held out as a Cero gathers. */
-    public static final byte EMPTY = 0, LIT = 1, DRAWN = 2, RAISED = 3, SPENT = 4, AIMED = 5;
+    /** What her blade does, synced to pose her by: nothing, lit, drawn back, raised, spent, La Gota, a Cero gathering. */
+    public static final byte EMPTY = 0, LIT = 1, DRAWN = 2, RAISED = 3, SPENT = 4, GOTA = 5, AIMED = 6;
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Harribel.class, EntityDataSerializers.BYTE);
     /** The model of her blade lit, and the yellow of its light. */
@@ -90,9 +90,10 @@ public class Harribel extends NamedEspada {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new OlaAzulGoal(this));
+        goalSelector.addGoal(1, new LaGotaGoal(this));
     }
 
-    /** One of the six, any other value read as {@link #EMPTY}. Both sides. */
+    /** One of these, any other value read as {@link #EMPTY}. Both sides. */
     public byte act() {
         byte act = entityData.get(DATA_ACT);
         return act > EMPTY && act <= AIMED ? act : EMPTY;

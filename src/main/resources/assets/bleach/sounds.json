@@ -974,6 +974,15 @@
       }
     ]
   },
+  "entity.harribel.la_gota": {
+    "subtitle": "subtitles.bleach.entity.harribel.la_gota",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_ambient",
+        "type": "event"
+      }
+    ]
+  },
   "entity.baraggan.bell": {
     "subtitle": "subtitles.bleach.entity.baraggan.bell",
     "sounds": [

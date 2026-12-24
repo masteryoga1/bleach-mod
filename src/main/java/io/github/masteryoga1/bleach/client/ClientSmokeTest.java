@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
+import io.github.masteryoga1.bleach.entity.TiburonWater;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
@@ -619,12 +620,13 @@ public final class ClientSmokeTest {
     /**
      * Harribel's row, each of her turned to the soul: sealed at the west, her blade then lit; and released at the east, past
      * her release's push, her marks, her neck's plate, two fins, the great blade, the skirt's halves and two ribbons shown.
+     * Her water lies 2 blocks before that one and 3 across, on open ground: no body stands in it.
      */
     private static final Window HARRIBEL = new Window("harribel", HARRIBEL_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.HARRIBEL, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Harribel) body).setAct(Harribel.LIT), 0, NamedEspada.SEALED,
-            HARRIBEL_SEALED), new Sitter(ModEntities.HARRIBEL, 4.0, -5.0, 40.0F, NamedEspada.RELEASED, MAN, body -> { }, 9,
-            (byte) -1, HARRIBEL_SEALED)));
+            HARRIBEL_SEALED), new Sitter(ModEntities.HARRIBEL, 4.0, -5.0, 40.0F, NamedEspada.RELEASED, MAN,
+            body -> TiburonWater.lie((Harribel) body, body.position().add(-1.3, 0.5, 1.5)), 9, (byte) -1, HARRIBEL_SEALED)));
     /** Baraggan's row: him sealed, unmarked, Arrogante in his hand, then held out and going round: near east at the shot. */
     private static final Window BARAGGAN = new Window("baraggan", BARAGGAN_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.BARAGGAN, -4.0, -5.0, -40.0F,
@@ -987,6 +989,8 @@ public final class ClientSmokeTest {
                 "Ulquiorra, his free hand up, was not drawn with one arm raised");
         expectWithin(minecraft, HARRIBEL_AT + 5, HARRIBEL_AT + 39, () -> hollowLit(minecraft),
                 "Harribel's blade never reached the client with its hollow lit, or in a model of its own");
+        expectWithin(minecraft, HARRIBEL_AT + 6, HARRIBEL_AT + 39, () -> waterLies(minecraft),
+                "Harribel's water never reached the client unhidden, or was not drawn");
         if (finished) {
             return;
         }
@@ -3746,6 +3750,11 @@ public final class ClientSmokeTest {
                         .contents().name().equals(BleachMod.id("item/tiburon_lit"));
     }
 
+    private static boolean waterLies(Minecraft minecraft) {
+        return nearest(minecraft, TiburonWater.class, SUMMONED_RANGE, water -> !ClientSouls.isHiddenFromViewer(water)
+                && TiburonWaterRenderer.lastDrawn == water.getId()) != null;
+    }
+
     /** Zommari's image: seen beside him and drawn, and gone as he is killed. */
     private static void checkImage(Minecraft minecraft) {
         expectWithin(minecraft, ZOMMARI_AT + 5, ZOMMARI_AT + 39, () -> imageOf(minecraft, true) != null,
@@ -4319,6 +4328,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == ULQUIORRA_AT + 38 && !windowsPassed.contains(ULQUIORRA_AT + 5)
                 && NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 5) && !hollowLit(minecraft)
+                || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 6) && !waterLies(minecraft)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

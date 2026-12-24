@@ -247,6 +247,7 @@ public final class BleachClient {
                 ModEntities.STARRK.get(), new StarrkModel(context.bakeLayer(BleachModelLayers.STARRK))));
         event.registerEntityRenderer(ModEntities.SONIDO_IMAGE.get(), SonidoImageRenderer::new);
         event.registerEntityRenderer(ModEntities.SANTA_TERESA_CRESCENT.get(), ThrownCrescentRenderer::new);
+        event.registerEntityRenderer(ModEntities.TIBURON_WATER.get(), TiburonWaterRenderer::new);
         event.registerEntityRenderer(ModEntities.GATE_KEEPER.get(), GateKeeperRenderer::new);
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,
