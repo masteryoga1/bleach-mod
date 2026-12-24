@@ -942,6 +942,26 @@
       }
     ]
   },
+  "entity.harribel.hollow": {
+    "subtitle": "subtitles.bleach.entity.harribel.hollow",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.harribel.ola_azul": {
+    "subtitle": "subtitles.bleach.entity.harribel.ola_azul",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "pitch": 1.8
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

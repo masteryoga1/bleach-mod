@@ -685,6 +685,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue YAMMY_ANGRY_SECONDS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue HARRIBEL_OLA_AZUL_SECONDS;
+    public static final ModConfigSpec.IntValue HARRIBEL_OLA_AZUL_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue HARRIBEL_OLA_AZUL_DAMAGE;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
     public static final ModConfigSpec.IntValue BARAGGAN_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
@@ -3184,6 +3187,15 @@ public final class BleachConfig {
         HARRIBEL_RETURN_DAYS = builder
                 .comment("Game days before Harribel is at her post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("harribel_return_days", 3, 0, 365);
+        HARRIBEL_OLA_AZUL_SECONDS = builder
+                .comment("Seconds from one use of the light in Harribel's blade until it is lit again, her arms free.")
+                .defineInRange("harribel_ola_azul_seconds", 5, 1, 600);
+        HARRIBEL_OLA_AZUL_WIND_UP_TICKS = builder
+                .comment("Ticks Harribel stands rooted, her lit blade drawn back, before she looses it; 20 is 1 second.")
+                .defineInRange("harribel_ola_azul_wind_up_ticks", 14, 1, 100);
+        HARRIBEL_OLA_AZUL_DAMAGE = builder
+                .comment("Damage Harribel's Ola Azul deals each creature it meets, thrown or cut: 2 is a heart.")
+                .defineInRange("harribel_ola_azul_damage", 12.0, 0.0, 200.0);
         BARAGGAN_HEALTH = builder
                 .comment("Baraggan's health (2 is a heart), whatever the difficulty; no blow takes him below a tenth of it,"
                         + " where he falls. The rest of his body is a Privaron Espada's (arrancar.npc.privaron).")

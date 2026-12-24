@@ -1,7 +1,10 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import java.util.EnumSet;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -65,6 +68,15 @@ final class HarribelModel extends NamedEspadaRenderer.LookModel {
                     PartPose.offsetAndRotation(0.1F, 4.0F, 0.0F, -at[3], 0.0F, 0.0F));
         }
         return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** To throw, her blade is drawn back low behind her; spent, it hangs by her side once its stroke is over. */
+    @Override
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his, float age) {
+        if (npc instanceof Harribel her && (her.act() == Harribel.DRAWN
+                || her.act() == Harribel.SPENT && his.attackTime <= 0.0F)) {
+            his.rightArm.setRotation(her.act() == Harribel.DRAWN ? 1.0F : 0.15F, 0.0F, 0.2F);
+        }
     }
 
     /** Anything worn on her head (a helmet or a skull given by command) hides all she has on it, and her braids with it. */

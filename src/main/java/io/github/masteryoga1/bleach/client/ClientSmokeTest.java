@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
+import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hollow;
@@ -456,7 +457,8 @@ public final class ClientSmokeTest {
     private static final int WINDOW_TICKS = 120, GLOTONERIA_AT = LINE_UP_AT + WINDOW_TICKS,
             LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, ZOMMARI_AT = LABORATORY_AT + WINDOW_TICKS,
             NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
-            YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, RUN_ENDS_AT = YAMMY_AT + WINDOW_TICKS;
+            YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
+            RUN_ENDS_AT = HARRIBEL_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -594,13 +596,21 @@ public final class ClientSmokeTest {
             body.position().add(-1.6, 0.0, 1.6)), 1, (byte) -1, YAMMY_SEALED, (byte) -1), new Sitter(ModEntities.YAMMY,
             3.5, -5.0, 90.0F, NamedEspada.SEALED, Yammy.LYING.scale(Yammy.SIZE),
             body -> ((Yammy) body).setAct(Yammy.DOWN, null), 2, (byte) -1, YAMMY_SEALED, (byte) -1)));
+    /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
+    private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0
+            && body.tattooSpot() == null && dressed(body, 8);
+    /** Harribel's row: her sealed at the west, turned to the soul, her blade then lit; and room for her released beside. */
+    private static final Window HARRIBEL = new Window("harribel", HARRIBEL_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
+            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.HARRIBEL, -4.0, -5.0, -40.0F,
+            NamedEspada.SEALED, MAN, body -> ((Harribel) body).setAct(Harribel.LIT), 0, NamedEspada.SEALED,
+            HARRIBEL_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
     private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI, NNOITRA, ULQUIORRA,
-            YAMMY);
+            YAMMY, HARRIBEL);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;
@@ -949,6 +959,8 @@ public final class ClientSmokeTest {
         checkCrescent(minecraft);
         expectWithin(minecraft, ULQUIORRA_AT + 5, ULQUIORRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "Ulquiorra, his free hand up, was not drawn with one arm raised");
+        expectWithin(minecraft, HARRIBEL_AT + 5, HARRIBEL_AT + 39, () -> hollowLit(minecraft),
+                "Harribel's blade never reached the client with its hollow lit, or in a model of its own");
         if (finished) {
             return;
         }
@@ -3692,6 +3704,13 @@ public final class ClientSmokeTest {
                 && doll.gemsLeft() == TitereDoll.GEMS.size() && TitereDollRenderer.lastDrawn == doll.getId());
     }
 
+    /** Whether the beat's one Harribel is lit on the client, and her blade in the model that is drawn so. */
+    private static boolean hollowLit(Minecraft minecraft) {
+        return minecraft.level.getEntity(seenAs[0]) instanceof Harribel her && her.act() == Harribel.LIT
+                && minecraft.getItemRenderer().getModel(her.getMainHandItem(), minecraft.level, her, 0).getParticleIcon()
+                        .contents().name().equals(BleachMod.id("item/tiburon_lit"));
+    }
+
     /** Zommari's image: seen beside him and drawn, and gone as he is killed. */
     private static void checkImage(Minecraft minecraft) {
         expectWithin(minecraft, ZOMMARI_AT + 5, ZOMMARI_AT + 39, () -> imageOf(minecraft, true) != null,
@@ -4218,6 +4237,7 @@ public final class ClientSmokeTest {
                 && teslaBeside(minecraft, false)
                 || ticksInWorld == ULQUIORRA_AT + 38 && !windowsPassed.contains(ULQUIORRA_AT + 5)
                 && NamedEspadaRenderer.armsRaisedIn(seenAs[0]) != 1
+                || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 5) && !hollowLit(minecraft)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
