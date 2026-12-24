@@ -704,7 +704,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue HARRIBEL_OLA_AZUL_DAMAGE;
     public static final ModConfigSpec.IntValue HARRIBEL_GOTA_SECONDS, HARRIBEL_GOTA_WIND_UP_TICKS, HARRIBEL_WATER_SECONDS;
     public static final ModConfigSpec.IntValue HARRIBEL_HIRVIENDO_SECONDS, HARRIBEL_HIRVIENDO_WIND_UP_TICKS;
+    public static final ModConfigSpec.IntValue HARRIBEL_CASCADA_SECONDS, HARRIBEL_CASCADA_WIND_UP_TICKS;
     public static final ModConfigSpec.DoubleValue HARRIBEL_GOTA_DAMAGE, HARRIBEL_HIRVIENDO_DAMAGE;
+    public static final ModConfigSpec.DoubleValue HARRIBEL_CASCADA_DAMAGE;
     public static final ModConfigSpec.DoubleValue BARAGGAN_HEALTH;
     public static final ModConfigSpec.DoubleValue BARAGGAN_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue BARAGGAN_RETURN_DAYS;
@@ -3292,6 +3294,12 @@ public final class BleachConfig {
                 .defineInRange("harribel_hirviendo_wind_up_ticks", 24, 1, 100);
         HARRIBEL_HIRVIENDO_DAMAGE = builder.comment("Damage Hirviendo deals whoever stands in her pools, once: 2 is a heart.")
                 .defineInRange("harribel_hirviendo_damage", 9.0, 0.0, 200.0);
+        HARRIBEL_CASCADA_SECONDS = builder.comment("Seconds from the start of Harribel's Cascada to the next, or 0: none.")
+                .defineInRange("harribel_cascada_seconds", 16, 0, 600);
+        HARRIBEL_CASCADA_WIND_UP_TICKS = builder.comment("Ticks Harribel stands rooted, water over her blade, till it falls.")
+                .defineInRange("harribel_cascada_wind_up_ticks", 45, 1, 100);
+        HARRIBEL_CASCADA_DAMAGE = builder.comment("Damage Cascada's wall deals each creature it passes, once: 2 is a heart.")
+                .defineInRange("harribel_cascada_damage", 12.0, 0.0, 200.0);
         BARAGGAN_HEALTH = builder
                 .comment("Baraggan's health sealed (2 is a heart), whatever the difficulty; he releases at half of it, and"
                         + " no blow takes him below a tenth of his health released (baraggan_released_health_share), where"

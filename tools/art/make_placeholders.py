@@ -2543,6 +2543,16 @@ def tiburon_water(boiling=False):
     return c
 
 
+def tiburon_cascada():
+    """Cascada's wall from its foot over its crest to its tail, which thins away: foam at both edges, streaks between."""
+    c = Canvas(64, 64)
+    for x, y in ((i % 64, i // 64) for i in range(64 * 64)):
+        foam = y < 5 + x * 7 % 4 or abs(y - 32) < 4 + x * 5 % 3
+        r, g, b, a = TIBURON_FOAM if foam else (38, 124, 202, 190) if (x + y // 6 * 3) % 8 < 3 else (92, 164, 214, 170)
+        c.put(x, y, (r, g, b, a * min(20, 63 - y) // 20))
+    return c
+
+
 def tiburon(slot=CLEAR):
     """Tiburón sealed: a short, very broad blade, a slot cut down its middle, over a narrow guard and a blue grip."""
     c = Canvas(32, 32)
@@ -4069,6 +4079,7 @@ TEXTURES = {
     "entity/harribel_look.png": harribel_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
+    "entity/tiburon_water_cascada.png": tiburon_cascada,
     "entity/baraggan.png": baraggan,
     "entity/baraggan_look.png": baraggan_look,
     "entity/baraggan_released.png": baraggan_released,

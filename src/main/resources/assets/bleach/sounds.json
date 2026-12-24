@@ -1013,6 +1013,26 @@
       }
     ]
   },
+  "entity.harribel.cascada": {
+    "subtitle": "subtitles.bleach.entity.harribel.cascada",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_ambient",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.harribel.cascada_falls": {
+    "subtitle": "subtitles.bleach.entity.harribel.cascada_falls",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_3",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.baraggan.bell": {
     "subtitle": "subtitles.bleach.entity.baraggan.bell",
     "sounds": [

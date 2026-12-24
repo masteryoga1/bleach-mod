@@ -28,6 +28,8 @@ final class HarribelArts {
     private static final CeroBeam.Kind CUT = new CeroBeam.Kind(Dart.Kind.OLA_AZUL.damage(), true, Integer.MAX_VALUE),
             SCALD = new CeroBeam.Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("hirviendo")), true,
                     Integer.MAX_VALUE);
+    private static final CeroBeam.Kind WASH = new CeroBeam.Kind(ResourceKey.create(Registries.DAMAGE_TYPE,
+            BleachMod.id("cascada")), true, Integer.MAX_VALUE);
 
     private HarribelArts() {
     }
@@ -104,6 +106,18 @@ final class HarribelArts {
                     80, 0.7, 0.4, 0.7, 0.1);
             SpiritSenses.play(water, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, her.getSoundSource(), 0.6F, 0.7F, false);
             water.discard();
+        }
+    }
+
+    /** Hurts whom Cascada's front has just passed, its fire put out, and pushes it off; a shield turned to it takes it. */
+    static void wash(Harribel her, TiburonWater water, int ticks) {
+        ServerLevel server = (ServerLevel) her.level();
+        DamageSource source = CeroBeam.sourceOf(server, her, AaronieroArts.standIn(server, water.position()), WASH);
+        for (LivingEntity struck : water.passes(her, ticks)) {
+            if (struck.hurt(source, (float) BleachConfig.get(BleachConfig.HARRIBEL_CASCADA_DAMAGE))) {
+                struck.clearFire();
+                safePush(server, struck, struck.position().subtract(water.position()), 1.0);
+            }
         }
     }
 
