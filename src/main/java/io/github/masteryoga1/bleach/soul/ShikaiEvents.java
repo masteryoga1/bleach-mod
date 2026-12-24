@@ -100,7 +100,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND;
+        BOUND, TAKEN;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);
@@ -458,7 +458,7 @@ public final class ShikaiEvents {
 
     /**
      * Starts gathering reiatsu into the released blade for a Getsuga Tenshō. The first check that fails wins, and
-     * the first of all is arms a Bakudō binds, which swing no blade.
+     * the first of all is arms a Bakudō binds, or a blade hand an eye of Zommari's has taken, which swing no blade.
      */
     public static GatherResult gather(Player player) {
         SoulData data = SoulLogic.get(player);
@@ -466,6 +466,9 @@ public final class ShikaiEvents {
         long now = player.level().getGameTime();
         if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
             return GatherResult.BOUND;
+        }
+        if (player.hasEffect(ModEffects.AMOR_ARM)) {
+            return GatherResult.TAKEN;
         }
         if (!(stack.getItem() instanceof ZanpakutoItem)) {
             return GatherResult.NO_BLADE;
@@ -606,13 +609,13 @@ public final class ShikaiEvents {
     /**
      * Whether the held blade can still loose a Getsuga Tenshō, or in Hihiō Zabimaru Hikotsu Taihō: the soul's own,
      * released, with the technique or the serpent held, power in hand, and not while its Hollow holds the body, and not
-     * while its arms are bound. Asked as it fires and at each tick of a gather, which a bind made since then cancels, as
-     * does stepping the serpent down or putting it out of hand.
+     * while its arms are bound or its blade hand is taken. Asked as it fires and at each tick of a gather, which either
+     * of these cancels, as does stepping the serpent down or putting it out of hand.
      */
     private static boolean mayGetsuga(Player player, SoulData data, ItemStack stack, long now) {
         if (!ZanpakutoLogic.isOwnBlade(stack, player) || ShinigamiLogic.isPowerLent(data, now)
                 || !ZanpakutoLogic.canWield(data) || data.jinzen != null || VisoredLogic.takenOver(data)
-                || player.hasEffect(ModEffects.BAKUDO_BOUND)) {
+                || player.hasEffect(ModEffects.BAKUDO_BOUND) || player.hasEffect(ModEffects.AMOR_ARM)) {
             return false;
         }
         ZanpakutoBlade blade = ZanpakutoItem.blade(stack);

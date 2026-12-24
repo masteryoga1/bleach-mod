@@ -30,6 +30,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModMenus;
+import io.github.masteryoga1.bleach.soul.AmorEffect;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -159,7 +160,7 @@ public final class BleachClient {
             public boolean isVisibleInGui(MobEffectInstance instance) {
                 return false;
             }
-        }, ModEffects.BAKUDO_BOUND, ModEffects.BAKUDO_HELD, ModEffects.AMOR_LEG);
+        }, ModEffects.BAKUDO_BOUND, ModEffects.BAKUDO_HELD, ModEffects.AMOR_LEG, ModEffects.AMOR_ARM);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
@@ -412,11 +413,13 @@ public final class BleachClient {
      * Arms a Bakudō binds swing at nothing: a bound player's attack click is dropped before it strikes, digs or swings
      * the arm, as the server refuses the blow and the break anyway. Only the attack: a use click is left to the bind's
      * own refusals, which let a bound player step into a Negación light offered to it, and pick-block is no act of the
-     * hands. The client knows its own player's effects.
+     * hands. A blade hand that an eye of Zommari's has taken strikes at nothing either, and is told so here, as the
+     * server never hears of the click. The client knows its own player's effects.
      */
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Player player = Minecraft.getInstance().player;
-        if (event.isAttack() && player != null && player.hasEffect(ModEffects.BAKUDO_BOUND)) {
+        if (event.isAttack() && player != null
+                && (player.hasEffect(ModEffects.BAKUDO_BOUND) || AmorEffect.refused(player, event.getHand()))) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }

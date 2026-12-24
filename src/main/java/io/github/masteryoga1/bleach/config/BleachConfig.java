@@ -3004,10 +3004,10 @@ public final class BleachConfig {
                 .comment("Seconds from one opening of an eye of Zommari's, released, to the soonest next.")
                 .defineInRange("zommari_amor_seconds", 10, 1, 600);
         ZOMMARI_AMOR_WIND_UP_TICKS = builder
-                .comment("Ticks the eye is open on a soul before it takes its leg: never fewer than 20, a second.")
+                .comment("Ticks the eye is open on a soul before it takes its limb: never fewer than 20, a second.")
                 .defineInRange("zommari_amor_wind_up_ticks", 30, 20, 100);
         ZOMMARI_AMOR_HOLD_TICKS = builder
-                .comment("Ticks an eye of Zommari's holds a leg at most, while it sees the soul. 0 turns Amor off.")
+                .comment("Ticks an eye of Zommari's holds a limb at most, while it sees the soul. 0 turns Amor off.")
                 .defineInRange("zommari_amor_hold_ticks", 80, 0, 200);
         NNOITRA_HEALTH = builder
                 .comment("Nnoitra's health (2 is a heart); no blow takes him below a tenth of it, where he falls. Difficulty"

@@ -402,6 +402,7 @@ public final class BakudoEffect extends MobEffect {
         bus.addListener(BakudoEffect::onJoinLevel);
         bus.addListener(BakudoEffect::onJump);
         bus.addListener(BakudoEffect::onMount);
+        AmorEffect.register(bus);
     }
 
     /**

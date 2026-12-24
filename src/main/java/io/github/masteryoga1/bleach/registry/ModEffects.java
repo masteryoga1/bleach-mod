@@ -25,7 +25,11 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, BakudoEffect> BAKUDO_HELD =
             EFFECTS.register("bakudo_held", () -> new BakudoEffect(true));
     /** The leg one of Zommari's eyes has taken, hidden as the binds are. See {@link AmorEffect}. */
-    public static final DeferredHolder<MobEffect, AmorEffect> AMOR_LEG = EFFECTS.register("amor_leg", AmorEffect::new);
+    public static final DeferredHolder<MobEffect, AmorEffect> AMOR_LEG =
+            EFFECTS.register("amor_leg", () -> new AmorEffect(false));
+    /** The blade hand one of them has taken, hidden too. See {@link AmorEffect}. */
+    public static final DeferredHolder<MobEffect, AmorEffect> AMOR_ARM =
+            EFFECTS.register("amor_arm", () -> new AmorEffect(true));
 
     private ModEffects() {
     }

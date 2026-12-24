@@ -124,7 +124,7 @@ public final class HollowMask {
     }
 
     /** Whether the path from {@code from} to {@code to} starts inside the box or passes through it. */
-    private static boolean meets(AABB box, Vec3 from, Vec3 to) {
+    static boolean meets(AABB box, Vec3 from, Vec3 to) {
         return box.contains(from) || box.clip(from, to).isPresent();
     }
 }
