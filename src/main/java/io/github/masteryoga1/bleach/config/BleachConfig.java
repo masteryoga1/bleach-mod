@@ -742,6 +742,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue STARRK_CERO_GATHER_TICKS;
     public static final ModConfigSpec.IntValue STARRK_CERO_SECONDS;
     public static final ModConfigSpec.IntValue STARRK_NEAR_SECONDS;
+    public static final ModConfigSpec.IntValue STARRK_VOLLEY_SECONDS;
+    public static final ModConfigSpec.IntValue STARRK_VOLLEY_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue STARRK_VOLLEY_DAMAGE;
+    public static final ModConfigSpec.IntValue STARRK_VOLLEY_DEGREES;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -1868,8 +1872,8 @@ public final class BleachConfig {
                         + " and goes on.")
                 .defineInRange("danku_reiatsu_margin", 1.25, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_BALA = builder
-                .comment("How heavily a Bala weighs against a Dankū, times its shooter's reiatsu. 0 lets every wall"
-                        + " stop it.")
+                .comment("How heavily a Bala weighs against a Dankū, times its shooter's reiatsu, and each line of Starrk's"
+                        + " Cero Metralleta. 0 lets every wall stop it.")
                 .defineInRange("danku_weight_bala", 0.5, 0.0, 100.0);
         KIDO_DANKU_WEIGHT_CERO = builder
                 .comment("The same for a Cero, a Menos's or anyone's.")
@@ -3434,6 +3438,18 @@ public final class BleachConfig {
         STARRK_NEAR_SECONDS = builder
                 .comment("Seconds a foe is within 3.5 blocks of Starrk released before he is gone some 9 off; 0 is never.")
                 .defineInRange("starrk_near_seconds", 3, 0, 600);
+        STARRK_VOLLEY_SECONDS = builder.comment("Seconds from Starrk's Cero Metralleta to the soonest next, or 0: none.")
+                .defineInRange("starrk_volley_seconds", 14, 0, 600);
+        STARRK_VOLLEY_WIND_UP_TICKS = builder.comment("Ticks its row of lights is lit in, before its first line.")
+                .defineInRange("starrk_volley_wind_up_ticks", 30, 20, 100);
+        STARRK_VOLLEY_DAMAGE = builder
+                .comment("Damage it deals each foe it meets, once over and once back, before arrancar.npc damage_multiplier:"
+                        + " 2 is a heart.")
+                .defineInRange("starrk_volley_damage", 6.0, 0.0, 200.0);
+        STARRK_VOLLEY_DEGREES = builder
+                .comment("How wide it goes in its 2 seconds over, half to each side of where his foe stood as it began. Past"
+                        + " 120 its lines part before their end, at 24 blocks.")
+                .defineInRange("starrk_volley_degrees", 120, 60, 180);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

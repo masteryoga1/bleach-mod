@@ -205,8 +205,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_BREATH = variable("entity.baraggan.breath");
     /** A rattle, higher each time, as Baraggan draws his Respira. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BARAGGAN_RATTLE = variable("entity.baraggan.rattle");
-    /** Lilynette as she ducks before Starrk's Cero, or calls it out of his pistols; and lower, her laugh. */
+    /** Lilynette as she ducks before Starrk's Cero, or calls it or his Cero Metralleta out of his pistols; and lower, her
+     * laugh. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LILYNETTE_DUCK = variable("entity.lilynette.duck");
+    /** The row of Starrk's Cero Metralleta clicking alight, higher as it goes; and a beat of the roll of its lines. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARRK_LIGHT = variable("entity.starrk.light"),
+            STARRK_METRALLETA = variable("entity.starrk.metralleta");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */
