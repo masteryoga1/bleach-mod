@@ -77,7 +77,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         return drawn == null ? -1 : drawn.form();
     }
 
-    /** How many parts of his release that drawing showed ({@link LookModel#shown}), or -1: for the smoke test too. */
+    /** How many parts it showed that he does not show at first ({@link LookModel#shown}), or -1: for the smoke test too. */
     public static int shownIn(int id) {
         Drawn drawn = DRAWN.get(id);
         return drawn == null ? -1 : drawn.shown();
@@ -139,7 +139,14 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         }
 
-        /** How many of the parts of his release the last {@link #wear} showed, for the smoke test to read. */
+        /** Draws what of his look is seen through, over all the rest of it: nothing, unless he has such a part. */
+        protected void glaze(NamedEspada npc, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
+        }
+
+        /**
+         * How many parts the last {@link #wear} showed of those he does not show as he is first met, sealed and with no
+         * foe (his release's, say), for the smoke test to read.
+         */
         protected abstract int shown();
 
         /** The texture his parts are drawn on: by default {@code textures/entity/<his type>_look.png}. */
@@ -165,14 +172,16 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
             }
             getParentModel().copyPropertiesTo(look);
             look.wear(espada, ageInTicks);
+            int overlay = LivingEntityRenderer.getOverlayCoords(npc, 0.0F);
             look.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(look.texture(espada))),
-                    packedLight, LivingEntityRenderer.getOverlayCoords(npc, 0.0F));
+                    packedLight, overlay);
+            look.glaze(espada, poseStack, buffer, packedLight, overlay);
             boolean raised = getParentModel().rightArm.xRot < RAISED && getParentModel().leftArm.xRot < RAISED;
             keep(DRAWN, npc.getId(), new Drawn(espada.form(), look.shown(), raised));
         }
     }
 
-    /** How a body was last drawn in his look: in which form, how many parts of his release showed, his arms raised. */
+    /** How a body was last drawn in his look: in which form, how many parts {@link LookModel#shown}, his arms raised. */
     private record Drawn(byte form, int shown, boolean raised) {
     }
 

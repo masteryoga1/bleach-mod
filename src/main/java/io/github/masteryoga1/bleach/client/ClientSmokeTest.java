@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
@@ -435,18 +436,18 @@ public final class ClientSmokeTest {
     private static final int RUNUGANGA_AT = VASTO_LORDE_AT + 120;
     /**
      * The line-up's beat, as Runuganga's ends, and the run ends after it: the named Espada summoned still before the
-     * soul, seen sealed, then put in their forms on the server and seen so; Grimmjow's arts have checks of their own.
+     * soul, seen sealed, then put in their forms and looks on the server and seen so; Grimmjow's arts have their own.
      */
     private static final int LINE_UP_AT = RUNUGANGA_AT + 120;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
      * A body a beat summons still: of this type, at this place about the soul as it began (x east, z south), facing this
-     * way (0 south); in the line-up seen sealed in his look, then in this form, drawn with these parts shown and his
-     * blade last drawn in the form {@code held}.
+     * way (0 south); in the line-up seen sealed in his look, then in this form and with this done to him on the server,
+     * drawn with these parts shown and his blade last drawn in the form {@code held}.
      */
     private record Sitter(Supplier<? extends EntityType<? extends NamedEspada>> type, double x, double z, float yaw,
-                          byte form, int shown, byte held, Predicate<NamedEspada> look) {
+                          byte form, Consumer<NamedEspada> act, int shown, byte held, Predicate<NamedEspada> look) {
     }
     /**
      * A beat's row of the spacing and fill table: its name and first tick, the air it clears about the soul's block as
@@ -458,27 +459,36 @@ public final class ClientSmokeTest {
     }
     /** Grimmjow's look sealed, as his class alone gives it the client (his hole, his 6's spot) and the server sends it. */
     private static final Predicate<NamedEspada> GRIMMJOW_SEALED = body -> body.tattooNumber() == 6 && body.holePlace() == 2
-            && body.tattooSpot() == ArrancarRank.Spot.LOWER_BACK_RIGHT
-            && body.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARRANCAR_JACKET.get())
-            && body.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARRANCAR_HAKAMA.get())
-            && body.getMainHandItem().is(ModItems.ARRANCAR_BLADE.get()) && modelOf(body.getMainHandItem()) == 1;
+            && body.tattooSpot() == ArrancarRank.Spot.LOWER_BACK_RIGHT && dressed(body, 1);
+    /** Aaroniero's likewise: his mask on, his hole and his 9 hidden, and Glotonería his blade. */
+    private static final Predicate<NamedEspada> AARONIERO_MASKED = body -> body instanceof Aaroniero his
+            && his.head() == Aaroniero.MASK && body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 2);
     /** Grimmjow facing the soul, released, his 11 parts shown and Pantera not; and one turned away, left sealed. */
     private static final Sitter GRIMMJOW_FACING = new Sitter(ModEntities.GRIMMJOW, -1.0, -4.0, 0.0F, NamedEspada.RELEASED,
-            11, NamedEspada.SEALED, GRIMMJOW_SEALED), GRIMMJOW_AWAY = new Sitter(ModEntities.GRIMMJOW, 1.0, -4.0, 180.0F,
-            NamedEspada.SEALED, 0, NamedEspada.SEALED, GRIMMJOW_SEALED);
+            body -> { }, 11, NamedEspada.SEALED, GRIMMJOW_SEALED), GRIMMJOW_AWAY = new Sitter(ModEntities.GRIMMJOW, 1.0,
+            -4.0, 180.0F, NamedEspada.SEALED, body -> { }, 0, NamedEspada.SEALED, GRIMMJOW_SEALED);
     /**
-     * The line-up, in air 15 wide, 7 high and 10 deep before the soul: the two Grimmjows, the soul looking at the middle
-     * of the one facing it (half his 1.8 height) for their shot, as it always has, then standing behind them for his arts.
+     * Aaroniero at each end of the row, turned to the soul and masked until one shows the dead lieutenant's face, its hair
+     * the one part more, and the other his capsule and his bared hand: only a head that reached the client is drawn so.
+     */
+    private static final Sitter AARONIERO_FACE = new Sitter(ModEntities.AARONIERO, -3.0, -4.0, -35.0F, NamedEspada.SEALED,
+            body -> ((Aaroniero) body).setHead(Aaroniero.FACE), 1, NamedEspada.SEALED, AARONIERO_MASKED),
+            AARONIERO_CAPSULE = new Sitter(ModEntities.AARONIERO, 3.0, -4.0, 35.0F, NamedEspada.SEALED,
+            body -> ((Aaroniero) body).setHead(Aaroniero.CAPSULE), 2, NamedEspada.SEALED, AARONIERO_MASKED);
+    /**
+     * The line-up, in air 15 wide, 7 high and 10 deep before the soul: the two Grimmjows between the two Aaronieros, the
+     * soul looking at the row's middle (at half their 1.8 height) for its shot, so that both ends, 37 degrees off, are in
+     * view, then standing behind them for Grimmjow's arts, which go south between the ends.
      */
     private static final Window LINE_UP = new Window("line_up", LINE_UP_AT, new BoundingBox(-7, 0, -10, 7, 6, -1), 2.0,
-            List.of(Vec3.ZERO, new Vec3(0.0, 0.0, ARTS_STAND_Z)), new Vec3(-1.0, 1.8F * 0.5, -4.0),
-            List.of(GRIMMJOW_FACING, GRIMMJOW_AWAY));
+            List.of(Vec3.ZERO, new Vec3(0.0, 0.0, ARTS_STAND_Z)), new Vec3(0.0, 1.8F * 0.5, -4.0),
+            List.of(GRIMMJOW_FACING, GRIMMJOW_AWAY, AARONIERO_FACE, AARONIERO_CAPSULE));
     /** Every beat with a row in the table, in the order they come, and where the soul stood as the latest began. */
     private static final List<Window> WINDOWS = List.of(LINE_UP);
     private static Vec3 windowFrom = Vec3.ZERO;
     /** The id of each of the line-up's bodies, by its place among them, as the client first saw them sealed, or -1. */
     private static final int[] seenAs = LINE_UP.sitters().stream().mapToInt(sitter -> -1).toArray();
-    /** How many of the line-up's bodies the server has put in their forms, counted on the server thread. */
+    /** How many of the line-up's bodies the server has put in their forms and looks, counted on the server thread. */
     private static volatile int formsOnServer;
     /** The id of the Grimmjow facing the soul, as the line-up saw him sealed, or -1 before then. */
     private static int grimmjowFacing = -1;
@@ -823,6 +833,7 @@ public final class ClientSmokeTest {
         switch (ticksInWorld) {
             case FIRST_STEP_TICK -> {
                 checkTable(minecraft);
+                checkDark(minecraft);
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
                 // No Garganta, wandering Plus or first Hollow comes on its own: every Hollow here is summoned.
                 command(minecraft, "gamerule doMobSpawning false");
@@ -3312,43 +3323,49 @@ public final class ClientSmokeTest {
 
     /**
      * The line-up's checks: each body is seen sealed ({@link #lineUpSeen}); the soul looks at the line-up's point, and
-     * each given a form is put in it on the server, as no command can. Then each client copy has its form and is drawn
-     * in it. Killed by command, they are gone.
+     * each is put in its form, and its act done to it, on the server, as no command can. Then each client copy has its
+     * form and is drawn in it with the parts it should show. Killed by command, they are gone.
      */
     private static void checkLineUp(Minecraft minecraft) {
         if (expectWithin(minecraft, LINE_UP_AT + 2, LINE_UP_AT + 35, () -> lineUpSeen(minecraft) != null,
-                "the two summoned Grimmjows never reached the client unhidden and sealed, or were not drawn sealed")) {
+                "the line-up's named Espada never reached the client unhidden and sealed, or were not drawn sealed")) {
             int[] ids = lineUpSeen(minecraft);
             System.arraycopy(ids, 0, seenAs, 0, ids.length);
             grimmjowFacing = seenAs[LINE_UP.sitters().indexOf(GRIMMJOW_FACING)];
             look(minecraft, windowFrom.add(LINE_UP.look()));
             for (int i = 0; i < seenAs.length; i++) {
-                byte form = LINE_UP.sitters().get(i).form();
-                if (form > NamedEspada.SEALED) {
-                    onServer(minecraft, seenAs[i], NamedEspada.class, body -> {
-                        for (int step = 0; step < form; step++) {
-                            body.release(0);
-                        }
-                        if (body.form() == form) {
-                            formsOnServer++;
-                        }
-                    });
-                }
+                Sitter sitter = LINE_UP.sitters().get(i);
+                onServer(minecraft, seenAs[i], NamedEspada.class, body -> {
+                    for (int step = 0; step < sitter.form(); step++) {
+                        body.release(0);
+                    }
+                    sitter.act().accept(body);
+                    if (body.form() == sitter.form()) {
+                        formsOnServer++;
+                    }
+                });
             }
         }
-        long formed = LINE_UP.sitters().stream().filter(sitter -> sitter.form() > NamedEspada.SEALED).count();
         expectWithin(minecraft, LINE_UP_AT + 3, LINE_UP_AT + 39, () -> lineUpFormsReached(minecraft),
-                formsOnServer == formed ? "the Grimmjow released on the server is not so on the client, or the other is"
-                        : "the Grimmjow facing the soul was not released on the server");
+                formsOnServer == seenAs.length ? "a body of the line-up is not in its form on the client, as on the server"
+                        : "only " + formsOnServer + " of the line-up's bodies were put in their forms on the server");
         expectWithin(minecraft, LINE_UP_AT + 4, LINE_UP_AT + 39, ClientSmokeTest::lineUpDrawnInForms,
-                "the released Grimmjow was not drawn with his 11 parts shown and Pantera not, or the other not sealed");
+                "a body of the line-up was not drawn in its form, with its parts shown and its blade as it should be: "
+                        + lineUpDrawn());
         expectWithin(minecraft, LINE_UP_AT + 64, LINE_UP_AT + 100, () -> windowGone(minecraft, LINE_UP),
-                "a Grimmjow killed by command still lives");
+                "a named Espada of the line-up killed by command still lives");
+    }
+
+    /** Dressed as every named Espada is, in the jacket and hakama, with an Arrancar's blade in this model in his hand. */
+    private static boolean dressed(NamedEspada body, int blade) {
+        return body.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARRANCAR_JACKET.get())
+                && body.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARRANCAR_HAKAMA.get())
+                && body.getMainHandItem().is(ModItems.ARRANCAR_BLADE.get()) && modelOf(body.getMainHandItem()) == blade;
     }
 
     /**
      * The id of each of the line-up's bodies, by its place among them, when each has his near the soul and no other such
-     * body is there: alive, unhidden, sealed in his look and drawn so in his look's own layer, none of his release shown
+     * body is there: alive, unhidden, sealed in his look and drawn so in his look's own layer, no more of him shown yet
      * and his blade drawn held; the nearest of his type to where he was summoned, within half a block of it across the
      * ground and in height, facing within a right angle of how he was; or null.
      */
@@ -3394,7 +3411,7 @@ public final class ClientSmokeTest {
                 instanceof NamedEspada body && body.form() == LINE_UP.sitters().get(i).form());
     }
 
-    /** Whether each was last drawn in its form, its release's parts shown and its blade last drawn as they should be. */
+    /** Whether each was last drawn in its form, that form's or head's parts and its blade shown as they should be. */
     private static boolean lineUpDrawnInForms() {
         return IntStream.range(0, seenAs.length).allMatch(i -> {
             Sitter sitter = LINE_UP.sitters().get(i);
@@ -3402,6 +3419,12 @@ public final class ClientSmokeTest {
                     && NamedEspadaRenderer.shownIn(seenAs[i]) == sitter.shown()
                     && NamedEspadaRenderer.heldIn(seenAs[i]) == sitter.held();
         });
+    }
+
+    /** Each body's form, how many parts it showed and its blade's form, as last drawn, in the row's order: for a failure. */
+    private static String lineUpDrawn() {
+        return Arrays.stream(seenAs).mapToObj(id -> NamedEspadaRenderer.drawnIn(id) + "/" + NamedEspadaRenderer.shownIn(id)
+                + "/" + NamedEspadaRenderer.heldIn(id)).collect(Collectors.joining(", "));
     }
 
     /** Whether no body of this beat's types lives near the soul. */
@@ -3434,6 +3457,14 @@ public final class ClientSmokeTest {
     /** Whether a dart was drawn since he was made to loose, and his look last showed 9 parts, his blades gone. */
     private static boolean grimmjowLoosed() {
         return DartRenderer.drawnFrames() > grimmjowDartsBefore && NamedEspadaRenderer.shownIn(grimmjowFacing) == 9;
+    }
+
+    /** Holds the dark of Aaroniero's hall to its numbers as the steps begin, for no beat goes to look at it. */
+    private static void checkDark(Minecraft minecraft) {
+        expect(minecraft, HuecoMundoEffects.kept(0, 1.0F) == 0.25F && HuecoMundoEffects.kept(4, 1.0F) == 0.5F
+                        && HuecoMundoEffects.kept(12, 1.0F) == 1.0F && HuecoMundoEffects.kept(0, 0.0F) == 1.0F,
+                "Aaroniero's dark no longer keeps a quarter of the dome's light where no block lights a cell, half where"
+                        + " the light is 4 and all from 12 up, or that light fades with no dark there");
     }
 
     /** Holds each table row to its rules as the steps begin, and a row made to break them three ways to its three. */
