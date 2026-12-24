@@ -1,10 +1,13 @@
 package io.github.masteryoga1.bleach.client;
 
+import com.google.common.collect.Iterables;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -24,7 +27,9 @@ import net.minecraft.world.entity.EquipmentSlot;
  * none flickers. His limbs and his body are drawn thinner than an NPC's ({@link #dress}); his size is his own creature's.
  *
  * <p>Released he wears neither hood nor patch, but two horns that lie over his head like a crescent moon, a mark on his
- * face and teeth over the dark where his left eye would be, and each of his two hands has a scythe.
+ * face and teeth over the dark where his left eye would be, and four arms, cased from the elbow down in dark shell, a long
+ * scythe in each hand. The upper two are his body's own, so that what is worn on them stays on them; the lower are parts of
+ * this look. Each ({@link Nnoitra.Arm}) is posed by itself ({@link #pose}), and what this look adds to it is one part.
  */
 final class NnoitraModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", HOOD = "hood", LEG = "leg", PATCH = "patch",
@@ -40,15 +45,21 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
     private static final float[] TURNS = {0.1F, 0.4F, 0.5F, 0.5F};
     /** The size of his left horn, beside his right's. */
     private static final float LESSER = 0.75F;
-    /** What he wears sealed alone, and what released alone. */
-    private final List<ModelPart> sealed, released;
+    /** How far his released arms lean out from him, by their pair, in radians: clear of his body, and of the other pair. */
+    private static final float[] OUT = {0.6F, 0.35F};
+    /** How each pair holds its scythes: how far the pole is turned forward, out to its side and over, in radians. */
+    private static final float[][] HELD = {{0.7F, 0.35F, 0.7F}, {0.4F, 0.8F, 0.9F}};
+    /** What he wears sealed alone, and what released alone; and of that, what is this look's of each arm, in their order. */
+    private final List<ModelPart> sealed, released, arms;
 
     NnoitraModel(ModelPart root) {
         super(root);
         ModelPart hood = body.getChild(HOOD), lesser = head.getChild("left_" + HORN);
         sealed = List.of(head.getChild(PATCH), hood);
-        released = List.of(head.getChild(EYE), head.getChild("right_" + HORN), lesser, rightArm.getChild(SCYTHE),
-                leftArm.getChild(SCYTHE));
+        arms = Stream.of(Nnoitra.Arm.values())
+                .map(arm -> (arm.pair > 0 ? root : arm.left ? leftArm : rightArm).getChild(arm.name())).toList();
+        released = new ArrayList<>(List.of(head.getChild(EYE), head.getChild("right_" + HORN), lesser));
+        released.addAll(arms);
         for (ModelPart fine : List.of(head.getChild(FACE), head.getChild(PATCH), head.getChild(EYE))) {
             fine.xScale = fine.yScale = fine.zScale = FINE_SCALE;
         }
@@ -66,7 +77,8 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
      * the middle; under it his boot's toe curls up.
      *
      * <p>Of his release: a plane before his face's, clear but for the mark, the teeth and the dark under them; each horn, of
-     * four pieces; and in each hand a scythe leaning out from him, its blade three pieces curving down from its pole's head.
+     * four pieces; for each arm its shell, over forearm and hand, a lower's own bare upper arm, and the scythe in its hand,
+     * leaning out from him, its blade three pieces curving down from its pole's head.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -102,15 +114,25 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
             String side = left ? "left_" : "right_";
             float out = left ? 1.0F : -1.0F;
             PartDefinition horn = head;
-            PartDefinition scythe = root.getChild(side + "arm").addOrReplaceChild(SCYTHE, CubeListBuilder.create()
-                    .texOffs(0, 64).addBox(-0.5F, -22.0F, -0.5F, 1.0F, 26.0F, 1.0F),
-                    PartPose.offsetAndRotation(out, 9.5F, 0.0F, 0.7F, -out * 0.5F, out * 0.35F));
             for (int i = 0; i < 4; i++) {
                 horn = horn.addOrReplaceChild(i == 0 ? side + HORN : JOINT, CubeListBuilder.create().texOffs(4, 64)
                         .addBox(left ? 0.0F : -5.0F, i / 2.0F - 2.0F, i / 2.0F - 2.0F, 5.0F, 4.0F - i, 4.0F - i),
                         PartPose.offsetAndRotation(i == 0 ? 0.0F : out * 5.0F, i == 0 ? -8.5F : 0.0F, 0.0F, 0.0F, 0.0F,
                         -out * TURNS[i]));
             }
+        }
+        for (Nnoitra.Arm arm : Nnoitra.Arm.values()) {
+            float out = arm.left ? 1.0F : -1.0F, inside = arm.left ? -1.0F : -3.0F;
+            float[] held = HELD[arm.pair];
+            CubeListBuilder cased = CubeListBuilder.create().mirror(arm.left)
+                    .texOffs(24, 84).addBox(inside, 4.0F, -2.0F, 4.0F, 6.0F, 4.0F, new CubeDeformation(0.3F));
+            if (arm.pair > 0) {
+                cased.texOffs(8, 84).addBox(inside, -2.0F, -2.0F, 4.0F, 7.0F, 4.0F);
+            }
+            PartDefinition scythe = (arm.pair > 0 ? root : root.getChild(arm.left ? "left_arm" : "right_arm"))
+                    .addOrReplaceChild(arm.name(), cased, PartPose.ZERO).addOrReplaceChild(SCYTHE, CubeListBuilder.create()
+                    .texOffs(0, 64).addBox(-0.5F, -22.0F, -0.5F, 1.0F, 26.0F, 1.0F),
+                    PartPose.offsetAndRotation(out, 9.5F, 0.0F, held[0], -out * held[1], out * held[2]));
             for (int i = 0; i < 3; i++) {
                 scythe = scythe.addOrReplaceChild(JOINT, CubeListBuilder.create().texOffs(4 + 16 * i, 72)
                         .addBox(-0.5F, -2.0F, -7.0F, 1.0F, 4.0F - i, 7.0F, new CubeDeformation(-0.05F * (i + 1), 0.0F, 0.0F)),
@@ -126,6 +148,34 @@ final class NnoitraModel extends NamedEspadaRenderer.LookModel {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = THIN;
         }
+    }
+
+    /**
+     * Released, his arms lean out from him, whichever way each swings or is raised. The lower two hang from under the upper
+     * and behind, a little back, and swing with them half as far, against the leg on their side: no blow or art moves them.
+     */
+    @Override
+    protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
+        if (!npc.isReleased()) {
+            return;
+        }
+        for (Nnoitra.Arm arm : Nnoitra.Arm.values()) {
+            ModelPart upper = arm.left ? his.leftArm : his.rightArm, part = upper;
+            if (arm.pair > 0) {
+                part = arms.get(arm.ordinal());
+                part.copyFrom(upper);
+                part.setPos(upper.x, upper.y + 4.0F, upper.z + 2.5F);
+                part.setRotation(0.5F - 0.35F * (arm.left ? his.leftLeg : his.rightLeg).xRot, his.body.yRot, 0.0F);
+            }
+            float out = arm.left ? OUT[arm.pair] : -OUT[arm.pair];
+            part.yRot += out * Mth.sin(part.xRot);
+            part.zRot -= out * Mth.cos(part.xRot);
+        }
+    }
+
+    @Override
+    protected Iterable<ModelPart> bodyParts() {
+        return Iterables.concat(super.bodyParts(), arms.subList(2, arms.size()));
     }
 
     /** Nor while his blade is out on its chain, drawn there ({@link ThrownCrescentRenderer}). */

@@ -26,7 +26,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -44,12 +46,13 @@ import net.minecraft.world.phys.Vec3;
  * EspadaKeeper.NNOITRA}), and an operator's summons may make another.
  *
  * <p>Sealed, his skin turns most of a soul's first blow by hand, and less of each after it ({@link #skin}), and his own
- * plain blow is a weak one. He sweeps his blade ({@link GreatSweepGoal}) over whoever steps in under it, and throws it out
- * on its chain ({@link CrescentGoal}) at whoever stands off, his hands empty until it is home.
+ * plain blow is a weak one. He sweeps his blade ({@link GreatSweepGoal}) over whoever steps in under it, boots one there
+ * back out ({@link #doHurtTarget}), and throws it on its chain ({@link CrescentGoal}) at whoever stands off, his hands empty
+ * until it is home.
  *
- * <p>At half his health he releases Santa Teresa ({@link #release}): half as tall again as a man, horned, his chest bare, a
- * scythe in each of his two hands. He keeps his sweep. His skin and his throw are gone, his plain blow is whole, and he
- * sends off the one who guarded him.
+ * <p>At half his health he releases Santa Teresa ({@link #release}): half as tall again as a man, horned, his chest bare,
+ * with four arms ({@link Arm}), a scythe in each. He keeps his sweep. His skin, his boot and his throw are gone, his plain
+ * blow is whole, and he sends off the one who guarded him.
  */
 public class Nnoitra extends NamedEspada {
     /**
@@ -57,6 +60,22 @@ public class Nnoitra extends NamedEspada {
      * drawing all follow it, so nothing asks his type's height for his.
      */
     public static final float SIZE = 1.15F, RELEASED_SIZE = 1.5F;
+    /**
+     * His arms once released, in the order his strokes will fall: the side each hangs from, his own left or right, and its
+     * pair, the upper 0 and the lower 1. His look draws each a part by itself, named as it is here.
+     */
+    public enum Arm {
+        UPPER_RIGHT(false, 0), UPPER_LEFT(true, 0), LOWER_RIGHT(false, 1), LOWER_LEFT(true, 1);
+
+        public final boolean left;
+        public final int pair;
+
+        Arm(boolean left, int pair) {
+            this.left = left;
+            this.pair = pair;
+        }
+    }
+
     private static final ResourceLocation RELEASED_SIZE_ID = BleachMod.id("nnoitra_released_size");
     /** His blade's name and his Cero, which every other Arrancar NPC fires red. */
     static final int GOLD = 0xE8C84A;
@@ -83,11 +102,15 @@ public class Nnoitra extends NamedEspada {
 
     /** The step of his skin, up to this one, that lets all of a blow through. */
     private static final int WHOLE = 3;
+    /** How long after his boot has shoved a foe it may shove again, in ticks. */
+    private static final int SHOVE_WAIT_TICKS = 80;
     /** The step each soul he has met by hand in this fight has won of it, and when. Server side; never saved. */
     private final Map<UUID, Learnt> learnt = new HashMap<>();
     /** The one this body brought, whatever became of him since, or null. */
     @Nullable
     private Tesla tesla;
+    /** When his boot may shove again. Server side; never saved. */
+    private long shoveReadyAt;
 
     /** His size stands from the first: a body just made has its type's until its dimensions are asked for again. */
     public Nnoitra(EntityType<? extends Nnoitra> type, Level level) {
@@ -239,6 +262,18 @@ public class Nnoitra extends NamedEspada {
         double value = super.getAttributeValue(attribute);
         return attribute == Attributes.ATTACK_DAMAGE && !isReleased()
                 ? value * BleachConfig.get(BleachConfig.NNOITRA_HAND_SHARE) : value;
+    }
+
+    /** Sealed, his boot follows a plain blow that lands, if it may shove that foe ({@link NnoitraArts#shove}). */
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean landed = super.doHurtTarget(target);
+        long now = level().getGameTime();
+        if (landed && !isReleased() && now >= shoveReadyAt && target instanceof LivingEntity foe
+                && level() instanceof ServerLevel server && NnoitraArts.shove(server, this, foe)) {
+            shoveReadyAt = now + SHOVE_WAIT_TICKS;
+        }
+        return landed;
     }
 
     private record Learnt(int step, long at) {

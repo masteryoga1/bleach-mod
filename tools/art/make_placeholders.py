@@ -2082,7 +2082,8 @@ def nnoitra_look():
     pleated, hemmed in black, a boot's toe and the tip it curls up in.
 
     Of his release: before his face again, a gold streak over his right eye and, where the patch was, a dark hollow under a
-    rim of bone with a row of teeth; a piece of a horn, ringed; a scythe's pole; and its blade's three pieces, edged below."""
+    rim of bone with a row of teeth; a piece of a horn, ringed; a scythe's pole; its blade's three pieces, edged below; the
+    bare upper half of a lower arm, as his skin's are; and the dark, ridged shell over any arm's forearm and hand."""
     c = Canvas(64, 96)
     c.rect(1, 8, 7, 9, HOLLOW_BLACK)
     c.rect(3, 9, 6, 10, WHITE)
@@ -2120,6 +2121,9 @@ def nnoitra_look():
     for u, h, d in ((4, 4, 7), (20, 3, 7), (36, 2, 7)):
         box(c, u, 72, 1, h, d, STEEL)
         c.rect(u, 72 + d + h - 1, u + 2 * d + 2, 72 + d + h, EDGE)
+    box(c, 8, 84, 4, 7, 4, ARRANCAR_SKIN)
+    box(c, 24, 84, 4, 6, 4, HOLLOW_BLACK)
+    paint_where(c, faces(24, 84, 4, 6, 4)[2:], HOLLOW_SHADE, lambda x, y: y % 2 == 0)
     return c
 
 

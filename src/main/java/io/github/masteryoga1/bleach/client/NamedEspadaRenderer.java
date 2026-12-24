@@ -195,7 +195,10 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
         protected void dress(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         }
 
-        /** Turns his own body's arms as no vanilla pose does, once it is posed and before any of him is drawn. */
+        /**
+         * Turns his own body's arms as no vanilla pose does, and moves the look's own parts that hang from none of his, once
+         * his body is posed and before any of him is drawn.
+         */
         protected void pose(NamedEspada npc, PlayerModel<ArrancarNpc> his) {
         }
 

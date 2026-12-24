@@ -559,7 +559,7 @@ public final class ClientSmokeTest {
      * Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up;
      * another behind at the west, his hand empty, his blade thrown east past the first's back, out 44 ticks, past the shot;
      * and one released at the east, clear of its way and past his release's push, at his released size, his other face, his
-     * two horns and his two scythes shown.
+     * two horns and his four arms shown, whose scythes reach 2 blocks to each side of him: clear of Tesla, and in view.
      */
     private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 11, 6, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
@@ -567,7 +567,7 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, -4.0, -8.0, -90.0F, NamedEspada.SEALED,
             MAN.scale(Nnoitra.SIZE), body -> ThrownCrescent.launch((Nnoitra) body, new Vec3(1.0, 0.0, 0.0)), 0, (byte) -1,
             NNOITRA_SEALED), new Sitter(ModEntities.NNOITRA, 4.5, -6.0, 0.0F, NamedEspada.RELEASED,
-            MAN.scale(Nnoitra.RELEASED_SIZE), body -> { }, 5, (byte) -1, NNOITRA_SEALED)));
+            MAN.scale(Nnoitra.RELEASED_SIZE), body -> { }, 7, (byte) -1, NNOITRA_SEALED)));
     /** Ulquiorra's look sealed, as theirs: his hole at his throat, his 4 hidden, and Murciélago his blade, drawn or not. */
     private static final Predicate<NamedEspada> ULQUIORRA_SEALED = body -> body.holePlace() == 0
             && body.tattooSpot() == null && dressed(body, 7);
