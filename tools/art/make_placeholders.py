@@ -204,6 +204,8 @@ ULQUIORRA_SKIN = rgb(226, 231, 227)
 ULQUIORRA_GREEN = rgb(30, 142, 86)
 # Released: the bone along his wings, paler than their black so that it reads by night, and his lance of light.
 BAT_BONE, LANCE_LIGHT = rgb(74, 70, 86), (150, 255, 196, 200)
+# Released again: the edge and the ribs of the same wings, green in place of grey.
+SEGUNDA_EDGE, SEGUNDA_RIB = rgb(58, 92, 76), rgb(32, 54, 44)
 # Murciélago's dark green wrap and bronze guard.
 MURCIELAGO_WRAP, MURCIELAGO_GUARD = rgb(42, 104, 74), rgb(132, 108, 60)
 # Yammy's tan skin, its shade on his skull's ridges, his orange brows, and the red mark under each of his brown eyes.
@@ -2244,16 +2246,23 @@ def ulquiorra_robe():
 
 
 def ulquiorra_segunda():
-    """Ulquiorra released again: no coat or sash but a dark collar down over his chest, ragged below, open wider at his throat
-    than his coat, so that skin parts it from his hole; and dark feet for the legs its second layer has."""
-    c = Canvas(64, 32)
-    c.rect(20, 16, 28, 20, HOLLOW_BLACK)
-    paint_where(c, [(16, 20, 40, 28)], HOLLOW_BLACK, lambda x, y: y < (26, 27, 25, 27)[min((x + 4) % 8, (3 - x) % 8)])
-    paint_where(c, [(16, 24, 40, 28)], HOLLOW_SHADE, lambda x, y: c.get(x, y)[3] != 0 and c.get(x, y + 1)[3] == 0)
-    for y, half in ((20, 3), (21, 3), (22, 3), (23, 3), (24, 2), (25, 1)):
-        c.rect(24 - half, y, 24 + half, y + 1, CLEAR)
-    c.rect(8, 16, 12, 20, HOLLOW_BLACK)
-    c.rect(0, 28, 16, 32, HOLLOW_BLACK)
+    """Ulquiorra's coat released again: gone, his tabi with it, as his skin and his look have what he is then."""
+    return Canvas(64, 32)
+
+
+def ulquiorra_segunda_skin():
+    """Ulquiorra's skin released again: black from his elbows and his waist down, ragged where that begins, his feet clawed;
+    and the hole at his throat larger, front and back, dark streaks running down his chest from it."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: ULQUIORRA_SKIN, VOID: ULQUIORRA_SKIN})()
+    for u, v, w, top in ((0, 16, 4, 0), (16, 48, 4, 0), (40, 16, 4, 7), (32, 48, 4, 7), (16, 16, 8, 9)):
+        c.rect(u + 4 + w, v, u + 4 + 2 * w, v + 4, HOLLOW_BLACK)
+        paint_where(c, [(u, v + 4, u + 8 + 2 * w, v + 16)], HOLLOW_BLACK, lambda x, y: y >= v + 4 + top - x * 5 % 3)
+    for x, y in ((4, 31), (6, 31), (21, 63), (23, 63)):
+        c.put(x, y, BAT_BONE)
+    for x in (21, 33):
+        paint_where(c, [(x, 20, x + 6, 25)], VOID, lambda px, y: px not in (x, x + 5) or y not in (20, 24))
+    for x, low in ((22, 27), (23, 26), (24, 29), (25, 27)):
+        c.rect(x, 25, x + 1, low, HOLLOW_BLACK)
     return c
 
 
@@ -2276,7 +2285,8 @@ def ulquiorra_look():
     green line down from each eye; his hair, streaked, ragged at its edge; the helmet and the horn, of bone; the collar, clear
     before his mouth between black edges; and a leg of his hakama, a tail of his coat and an end of his sash. Released: the
     face again, its lines black and broad; the helmet's ridge; a lock of long hair; a wing's two pieces; a half of his robe,
-    black at its edges, torn at its hem; and the lance, seen through. Released again: a long horn's three pieces, black."""
+    black at its edges, torn at its hem; and the lance, seen through. Released again, all black: a long horn's three pieces;
+    and of his fur, streaked and ragged at its hem, a sleeve ending in claws, a leg's box and a shoulder's piece."""
     c = Canvas(128, 64)
     for u, colour in ((0, ULQUIORRA_GREEN), (64, HOLLOW_BLACK)):
         for eye, tear in ((u + 2, u + 3), (u + 10, u + 12)):
@@ -2303,6 +2313,15 @@ def ulquiorra_look():
     for u, w in ((100, 3), (112, 2), (120, 1)):
         box(c, u, 24, w, 5, w, HOLLOW_BLACK)
         paint_where(c, faces(u, 24, w, 5, w)[2:], HOLLOW_SHADE, lambda x, y: x % 3 == 0)
+    for u, v, w, h, d in ((42, 47, 5, 8, 5), (92, 40, 5, 6, 5), (92, 52, 5, 4, 7)):
+        box(c, u, v, w, h, d, HOLLOW_BLACK)
+        paint_where(c, faces(u, v, w, h, d), HOLLOW_SHADE, lambda x, y: (x * 3 + y // 2) % 4 == 0)
+        c.rect(u + d + w, v, u + d + 2 * w, v + d, CLEAR)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y > v + d + h - 1 - x * 5 % 3)
+    c.rect(47, 47, 52, 52, CLEAR)
+    paint_where(c, [(42, 52, 62, 54)], CLEAR, lambda x, y: y < 52 + x * 5 % 3)
+    paint_where(c, [(42, 58, 62, 60)], BAT_BONE, lambda x, y: x % 2 == 0)
+    paint_where(c, [(42, 58, 62, 60)], CLEAR, lambda x, y: x % 2 == 1)
     for u, v, w, h, d in ((16, 0, 9, 3, 9), (16, 12, 9, 4, 4), (52, 0, 2, 3, 1)):
         box(c, u, v, w, h, d, HOLLOW_BLACK)
         paint_where(c, faces(u, v, w, h, d), HOLLOW_SHADE, lambda x, y: x % 4 == 1)
@@ -2320,6 +2339,18 @@ def ulquiorra_look():
     box(c, 28, 47, 4, 10, 1, ARRANCAR_BLACK)
     c.rect(34, 48, 37, 57, ARRANCAR_WHITE)
     box(c, 38, 47, 1, 5, 1, ARRANCAR_BLACK)
+    return c
+
+
+def ulquiorra_segunda_look():
+    """Ulquiorra's look released again: its wings edged and ribbed in a dark green, and his eyes yellow."""
+    c = ulquiorra_look()
+    for y in range(16, 40):
+        for x in range(64, 100):
+            c.put(x, y, {BAT_BONE: SEGUNDA_EDGE, HOLLOW_SHADE: SEGUNDA_RIB}.get(c.get(x, y), c.get(x, y)))
+    for x in (66, 74):
+        c.rect(x, 8, x + 4, 10, ULQUIORRA_GREEN)
+        c.rect(x + 1, 8, x + 3, 10, HOLLOW_IRIS)
     return c
 
 
@@ -3911,6 +3942,8 @@ TEXTURES = {
     "entity/verruga.png": verruga,
     "entity/ulquiorra.png": recoloured(arrancar_npc, {ARRANCAR_SKIN: ULQUIORRA_SKIN, VOID: ULQUIORRA_SKIN}, "ulquiorra"),
     "entity/ulquiorra_look.png": ulquiorra_look,
+    "entity/ulquiorra_segunda.png": ulquiorra_segunda_skin,
+    "entity/ulquiorra_segunda_look.png": ulquiorra_segunda_look,
     "entity/yammy.png": recoloured(
         arrancar_npc, dict.fromkeys((ARRANCAR_SKIN, HOLLOW_BLACK, VOID), YAMMY_SKIN), "yammy"),
     "entity/yammy_look.png": yammy_look,

@@ -62,12 +62,12 @@ public final class UlquiorraTests extends NamedEspadaSupport {
     /**
      * Test U1. His kept body holds the fourth seat, over Nnoitra in reiryoku and health, on the terrace, his bar green and
      * his Cero the frame's in another green. His hole is at his throat, no number is drawn on him, and his cut, his blade,
-     * his art's files and his lines are his own. His row's releases are at 0.6, to the share its key sets by default, and at
-     * 0.3, his floor in his robe; felled after both he credits the two souls who struck him, his seat with who did him the
-     * most harm. All in one tick, on the server's ledger and roster, both put back as it ends. Kills: his health, days, bar
-     * or ground read from another's; a release at another share, or in his coat; a row given the Gran Rey Cero, or left out
-     * of its list, as his keeper; his Cero red, or its harm not his numbers'; the blade's name, model or command wrong; and a
-     * file, a line or his advancement missing.
+     * his art's files and his lines are his own, his second skin with the hole in it. His row's releases are at 0.6, to the
+     * share its key sets by default, and at 0.3, his floor in his robe; felled after both he credits the two souls who
+     * struck him, his seat with who did him the most harm. All in one tick, on the server's ledger and roster, both put back
+     * as it ends. Kills: his health, days, bar or ground read from another's; a release at another share, or in his coat; a
+     * row given the Gran Rey Cero, or left out of its list, as his keeper; his Cero red, or its harm not his numbers'; the
+     * blade's name, model or command wrong; and a file, a line, his second skin's hole or his advancement missing.
      */
     @GameTest(template = "field", batch = "ulquiorra")
     public static void ulquiorraHasHisOwnRowBodyAndGround(GameTestHelper helper) {
@@ -110,9 +110,14 @@ public final class UlquiorraTests extends NamedEspadaSupport {
         for (String path : List.of(jacket, hakama, jacket.replace(".png", "_released.png"),
                 hakama.replace(".png", "_released.png"), jacket.replace(".png", "_segunda.png"),
                 hakama.replace(".png", "_segunda.png"), "textures/entity/ulquiorra.png",
-                "textures/entity/ulquiorra_look.png", "textures/item/murcielago.png", "models/item/murcielago.json")) {
+                "textures/entity/ulquiorra_look.png", "textures/entity/ulquiorra_segunda.png",
+                "textures/entity/ulquiorra_segunda_look.png", "textures/item/murcielago.png",
+                "models/item/murcielago.json")) {
             BankaiFormTests.asset(helper, path);
         }
+        int[][] skin = GrimmjowLookTests.texels(helper, "textures/entity/ulquiorra_segunda.png", 64, 64);
+        helper.assertTrue(skin[22][24] == 0xFF06040A && skin[22][36] == 0xFF06040A,
+                "his second skin has no hole at his throat, before or behind, where no layer draws one either");
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(new String(BankaiFormTests.asset(helper, "models/item/arrancar_blade.json"), StandardCharsets.UTF_8)
                 .contains("{\"custom_model_data\": 7}, \"model\": \"bleach:item/murcielago\""), "model 7 is not Murciélago");
@@ -244,15 +249,16 @@ public final class UlquiorraTests extends NamedEspadaSupport {
     // ---- Segunda Etapa ----
 
     /**
-     * Test U7. In Murciélago one blow of 1,000 stops at 0.3 of his health and is no fall. He releases again: whole at 240, no
-     * taller, in his third uniform, his bar red under its own name, his words heard once by each soul in the fight and his
-     * blade's command by none again. No advancement, seat or days away come of it, and no blow lands in his hold. At a tenth
-     * of that he falls, and three souls, one who struck him in each form, are credited, his seat with the one who did him
-     * most harm, in the second. Another's second release is to its own key's share; in it he neither dives nor reaches past a
-     * man, as he did just before, and has a tenth more pace, his Cero still black. All in one tick, as a kept body does not
-     * last out of Hueco Mundo, so his fall is brought by hand while his hold is on. Kills: a win at the second floor, a form
-     * skipped, or harm forgotten by the heal; the first release's share, name, colour, uniform or call; a scale; the lance,
-     * the dive or the old pace kept; the Cero green again.
+     * Test U7. In Murciélago one blow of 1,000 stops at 0.3 of his health and is no fall. He releases again: whole at 240,
+     * no taller, in his third uniform, with no hole drawn on him, as his second skin has it, his bar red under its own
+     * name, his words heard once by each soul in the fight and his blade's command by none again. No advancement, seat or
+     * days away come of it, and no blow lands in his hold. At a tenth of that he falls, and three souls, one who struck him
+     * in each form, are credited, his seat with the one who did him most harm, in the second. Another's second release is
+     * to its own key's share; in it he neither dives nor reaches past a man, as he did just before, and has a tenth more
+     * pace, his Cero still black. All in one tick, as a kept body does not last out of Hueco Mundo, so his fall is brought
+     * by hand while his hold is on. Kills: a win at the second floor, a form skipped, or harm forgotten by the heal; the
+     * first release's share, name, colour, uniform, hole or call; a scale; the lance, the dive or the old pace kept; the
+     * Cero green again.
      */
     @GameTest(template = "field", batch = "ulquiorra_segunda")
     public static void whenItLooksWonHeReleasesAgain(GameTestHelper helper) {
@@ -275,14 +281,15 @@ public final class UlquiorraTests extends NamedEspadaSupport {
         souls.add(most.getUUID());
         helper.assertTrue(strike(his, first, 60.0F), "sealed he takes no blow");
         his.release(0);
-        helper.assertTrue(his.form() == NamedEspada.RELEASED && strike(his, most, FELLING)
-                        && his.form() == NamedEspada.SECOND
+        helper.assertTrue(his.form() == NamedEspada.RELEASED && his.holePlace() == 0 && strike(his, most, FELLING)
+                        && his.form() == NamedEspada.SECOND && his.holePlace() < 0
                         && Math.abs(his.getMaxHealth() - 240.0F) < 1.0E-3 && his.getHealth() == his.getMaxHealth()
                         && his.getBbHeight() == ModEntities.ULQUIORRA.get().getHeight() && his.getScale() == 1.0F
                         && his.uniform().texture(false).getPath().endsWith("ulquiorra_uniform_layer_1_segunda.png")
                         && shows(his, "bossbar.bleach.ulquiorra.segunda", BossEvent.BossBarColor.RED),
                 "a blow of 1,000 in Murciélago leaves him in form " + his.form() + " at " + his.getHealth() + " of "
-                        + his.getMaxHealth() + ", his bar " + his.bossBar().event().getName());
+                        + his.getMaxHealth() + ", his hole at " + his.holePlace() + ", his bar "
+                        + his.bossBar().event().getName());
         for (ServerPlayer soul : List.of(first, most)) {
             helper.assertTrue(said(TestPlayers.chat(soul), his.line("segunda")) == 1 && (soul == first ? 1 : 0)
                             == GrimmjowReleaseTests.called(soul, "arrancar_blade.bleach.murcielago")
