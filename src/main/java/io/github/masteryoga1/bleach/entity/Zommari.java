@@ -7,9 +7,15 @@ import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SpiritEvents;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
@@ -21,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * eight short lines on his brow and a mark at each side of his jaw, small white earrings, a string of white beads, a
  * loose, high-collared white jacket and hakama, and his sealed blade, Brujería, in his hand. He is kept at his post among
  * his hall's pillars ({@code EspadaKeeper.ZOMMARI}), and an operator's summons may make another. He fights with what
- * every Arrancar NPC has, but his Sonído comes again sooner, and a blow by hand may find only an image he left
- * ({@link #catches}).
+ * every Arrancar NPC has, but his Sonído comes again sooner, a blow by hand may find only an image he left
+ * ({@link #catches}), and he may stand in five places at once ({@link GemelosGoal}).
  */
 public class Zommari extends NamedEspada {
     /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
@@ -39,6 +45,12 @@ public class Zommari extends NamedEspada {
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarColor.PINK, EspadaGround.ZOMMARI,
             new Look(-1, null, UNIFORM, UNIFORM, "brujeria", 0xE3B34F, 5, 7), List.of(), 1.0F,
             BleachConfig.ARRANCAR_NPC_PRIVARON, false);
+    /** The damage type of the blades of his five. */
+    public static final ResourceKey<DamageType> GEMELOS_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("gemelos"));
+    /** Which art he winds up to, for the clients: none, or his five. Never saved. */
+    static final byte NOTHING = 0, GEMELOS = 1;
+    static final EntityDataAccessor<Byte> DATA_ART = SynchedEntityData.defineId(Zommari.class, EntityDataSerializers.BYTE);
     /** How long an image he leaves at a blow stands, in ticks. */
     private static final int IMAGE_TICKS = 20;
 
@@ -49,6 +61,40 @@ public class Zommari extends NamedEspada {
     @Override
     protected Row row() {
         return ROW;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ART, NOTHING);
+    }
+
+    /** His five's goal after his Cero's, at its priority, so that one wins a tie. */
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(1, new GemelosGoal(this));
+    }
+
+    @Override
+    public boolean windingUp() {
+        return entityData.get(DATA_ART) != NOTHING;
+    }
+
+    @Override
+    protected void endWindUp() {
+        entityData.set(DATA_ART, NOTHING);
+    }
+
+    /** A blow that harms him while he winds up ends that, so the five of him at once, with nothing struck. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float before = getHealth();
+        boolean landed = super.hurt(source, amount);
+        if (getHealth() < before) {
+            endWindUp();
+        }
+        return landed;
     }
 
     /** His own ({@code [bosses.espada] zommari_sonido_ticks}), not a Privaron Espada's. */

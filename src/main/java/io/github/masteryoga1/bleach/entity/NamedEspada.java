@@ -1000,6 +1000,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return creature.level() == level() && row().ground().holds(level(), creature.blockPosition());
     }
 
+    /** Whether an art kept to his ground may meet this creature: at home there; elsewhere, one he hunts. */
+    boolean onHisGround(LivingEntity target) {
+        return atHome() ? standsOnGround(target) : hunts(target);
+    }
+
     /** Whether his bar reaches a soul here: at home only on his ground, in his world; elsewhere, as far as a boss's. */
     public boolean barReaches(Level world, BlockPos at) {
         return !atHome() || world == level() && row().ground().holds(world, at);

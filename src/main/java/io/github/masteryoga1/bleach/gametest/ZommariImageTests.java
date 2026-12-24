@@ -196,13 +196,13 @@ public final class ZommariImageTests extends NamedEspadaSupport {
     }
 
     /** His images about him. */
-    private static List<SonidoImage> images(Zommari his) {
+    static List<SonidoImage> images(Zommari his) {
         return his.level().getEntitiesOfClass(SonidoImage.class, his.getBoundingBox().inflate(8.0),
                 image -> image.owner() == his);
     }
 
     /** Sets this block on a column of the field, a man's height of it. */
-    private static void stone(GameTestHelper helper, int x, int z, Block block) {
+    static void stone(GameTestHelper helper, int x, int z, Block block) {
         helper.setBlock(new BlockPos(x, 2, z), block);
         helper.setBlock(new BlockPos(x, 3, z), block);
     }

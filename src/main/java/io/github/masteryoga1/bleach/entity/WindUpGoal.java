@@ -40,6 +40,12 @@ public abstract class WindUpGoal extends Goal {
     protected void winds(int ticks) {
     }
 
+    /** Turns him this way and locks it in place of the last: for an art that moves him as it begins. */
+    protected void relock(Vec3 toward) {
+        way = new Vec3(toward.x, 0.0, toward.z);
+        espada.turnTo(way);
+    }
+
     /** Looses the art this way, which is level: his wind-up is over. */
     protected abstract void loose(Vec3 way);
 

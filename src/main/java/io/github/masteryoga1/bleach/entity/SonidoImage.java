@@ -22,13 +22,19 @@ import net.minecraft.world.phys.Vec3;
  * An image a named Espada leaves where he stood as his Sonído takes him from there, drawn as him. It is no creature, so
  * nothing hunts, binds, senses or devours it, and nobody gains by it. A blow by hand bursts it, as does an arrow, a trident
  * or what else hurts whatever it hits; the arts look for a creature, and pass through it. It goes out in Sonído's dust, with
- * its time, his fall or his release, or when he is no longer in its world.
+ * its time, his fall or his release, when he is no longer in its world, or as he winds up. One of a ring he stands about a
+ * foe ({@link #RING}) is the other way about: it is at a place he was never at, and lasts while he winds up.
  */
 public class SonidoImage extends Entity {
     /** The entity id of whose image it is, for its renderer too. */
     private static final EntityDataAccessor<Integer> DATA_OWNER =
             SynchedEntityData.defineId(SonidoImage.class, EntityDataSerializers.INT);
-    /** How many ticks it stands. Server side only. */
+    /**
+     * The life of one of a ring ({@link GemelosGoal}): as long as he winds up, whatever ends that. Any other goes as he
+     * begins to, so there are never more than five of him.
+     */
+    static final int RING = 0;
+    /** How many ticks it stands, or {@link #RING}. Server side only. */
     private int life;
 
     public SonidoImage(EntityType<? extends SonidoImage> type, Level level) {
@@ -60,7 +66,9 @@ public class SonidoImage extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server && !isRemoved() && (tickCount >= life || owner() == null)) {
+        NamedEspada his = owner();
+        if (level() instanceof ServerLevel server && !isRemoved() && (his == null || his.windingUp() != (life == RING)
+                || life != RING && tickCount >= life)) {
             goOut(server);
         }
     }
