@@ -26,6 +26,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,8 +39,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.PartEntity;
 import org.joml.Vector3f;
 
 /**
@@ -52,7 +55,8 @@ import org.joml.Vector3f;
  *
  * <p>At half his health he draws it, once, to release it ({@link #release}): the sword is in his hand while his release holds
  * him, and as that ends it is gone and Ira's body comes ({@link #great}), 5 blocks by 8, with more health than he had
- * sealed. All he does and all that is done to him goes on so, at that size. Felled, he is the man again.
+ * sealed. All he does and all that is done to him goes on so, at that size, but he walks his own way ({@link
+ * YammyStrideGoal}), fires no Bala, and neither pushes nor is pushed: a soul may stand under him. Felled, he is a man again.
  */
 public class Yammy extends NamedEspada {
     /** How large he is beside any Arrancar NPC: 0.77 by 2.3 blocks. His box, eyes, muzzle and drawing all follow it. */
@@ -101,6 +105,11 @@ public class Yammy extends NamedEspada {
             new Look(1, ArrancarRank.Spot.SHOULDER_LEFT, UNIFORM, BARE, "ira", 0xC1442E, 0, 10), List.of(RELEASE_SHARE),
             1.5F, BleachConfig.ARRANCAR_NPC_PRIVARON, false);
 
+    /**
+     * Ira's fist while it sticks in the floor, past his box, so that it may be struck there: whatever strikes it strikes him.
+     * All else of him his box holds, and this too the rest of the time, shut to nothing at his middle ({@link #placeFist}).
+     */
+    private final GiantPart<?>[] parts;
     /** The game time his fist, by its goal, comes free of the floor, he gets up, or Ira comes; or 0. Never saved. */
     long freeAt;
     /** The game time his anger ends. Server side; never saved. */
@@ -111,10 +120,52 @@ public class Yammy extends NamedEspada {
     /** How far over on his back he is, 0 to 1, a tick ago and now: a client draws him between them. */
     private float wasTipped, tipped;
 
-    /** His size stands from the first, as {@link Nnoitra}'s does. */
+    /** His size stands from the first, as {@link Nnoitra}'s does; and his fist, for a world asks for parts but once. */
     public Yammy(EntityType<? extends Yammy> type, Level level) {
         super(type, level);
+        parts = new GiantPart<?>[] {new GiantPart<Yammy>(this, 1.8F, 1.8F) {
+            /** Shut, no blast finds it: it would harm him by that one point, whatever cover the rest of him has. */
+            @Override
+            public boolean ignoreExplosion(Explosion explosion) {
+                return getBbWidth() == 0.0F;
+            }
+        }};
+        // An id for himself and one for his fist, as the giants take them.
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
         refreshDimensions();
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        // Null while he is being made; the constructor sets the ids again once his fist exists.
+        if (parts != null) {
+            parts[0].setId(id + 1);
+        }
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    /** His fist in the floor in the middle of the ring, or shut inside him. On both sides, from what is synced. */
+    private void placeFist() {
+        Vec3 ring = great() && act() == DRIVEN ? ring() : null;
+        Vec3 at = ring != null ? ring : new Vec3(getX(), getY(0.5), getZ());
+        parts[0].resize(ring != null ? 1.0F : 0.0F);
+        parts[0].placeAt(at.x, at.y, at.z);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        placeFist();
     }
 
     /** An Arrancar NPC's, at his size. */
@@ -181,11 +232,26 @@ public class Yammy extends NamedEspada {
         return great() ? BARE : UNIFORM;
     }
 
-    /** His fist's goal after his Cero's, at its priority, so that one wins a tie. */
+    /** His fist's goal after his Cero's, at its priority, so that one wins a tie; Ira's walk before the blade's, to win. */
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(2, new YammyStrideGoal(this));
         super.registerGoals();
         goalSelector.addGoal(1, new YammyFistGoal(this));
+    }
+
+    /** As Ira he pushes nobody: he walks over a soul, and it between his legs. */
+    @Override
+    protected void doPush(Entity entity) {
+        if (!great()) {
+            super.doPush(entity);
+        }
+    }
+
+    /** Nor does any body push him then, or count him in the press about it. */
+    @Override
+    public boolean isPushable() {
+        return !great() && super.isPushable();
     }
 
     /**
@@ -195,6 +261,7 @@ public class Yammy extends NamedEspada {
     @Override
     public void tick() {
         super.tick();
+        placeFist();
         wasTipped = tipped;
         tipped = Mth.approach(tipped, act() == DOWN ? 1.0F : 0.0F, 0.2F);
         if (!(level() instanceof ServerLevel server) || !isAlive() || isBeaten()) {
@@ -309,8 +376,8 @@ public class Yammy extends NamedEspada {
     }
 
     /**
-     * The frame's, but that he has Ira's reiryoku from then on, so a harder skin, a stronger Bala and more for who fells him;
-     * and Ira's body only as its hold ends, or at once with none.
+     * The frame's, but that he has Ira's reiryoku from then on, so a harder skin and more for who fells him; and Ira's body
+     * only as its hold ends, or at once with none.
      */
     @Override
     public void release(int untouchableTicks) {
@@ -326,12 +393,16 @@ public class Yammy extends NamedEspada {
         }
     }
 
-    /** His sword goes in motes and he is Ira, where he stood, with a shout deeper than any of his before. */
+    /**
+     * His sword goes in motes and he is Ira, where he stood, with a shout deeper than any of his before; and he finds no
+     * path from then on, whoever asks for one, so that nothing but {@link YammyStrideGoal} walks him, home or anywhere.
+     */
     private void grow(ServerLevel server) {
         Vec3 sword = hand(getMainArm(), 1.0F);
         SpiritSenses.particles(server, ResurreccionEvents.dust(ROW.look().bladeColour()), sword.x, sword.y, sword.z, 40,
                 0.3, 0.5, 0.3, 0.05);
         freeAt = 0L;
+        navigation = new Gillian.Navigation(this, level());
         setAct(NOTHING, null);
         SpiritSenses.play(this, ModSounds.YAMMY_SHOUT.get(), getSoundSource(), 3.0F, 0.5F, false);
     }
@@ -414,6 +485,12 @@ public class Yammy extends NamedEspada {
     @Override
     public boolean sonido(Vec3 direction, double distance, double minDistance) {
         return false;
+    }
+
+    /** Not as Ira: it is measured from a fist 7 blocks up, and would find every soul at his feet. */
+    @Override
+    public boolean fireBala(LivingEntity target) {
+        return !great() && super.fireBala(target);
     }
 
     /** From his fist, where his Cero is from his mouth. */

@@ -38,13 +38,13 @@ public final class YammyFistTests extends NamedEspadaSupport {
     }
 
     /** Stands this creature, whole and past its pause, this far east and south of there. */
-    private static void stand(LivingEntity creature, Vec3 there, double east, double south) {
+    static void stand(LivingEntity creature, Vec3 there, double east, double south) {
         creature.moveTo(there.x + east, there.y, there.z + south);
         creature.setHealth(creature.getMaxHealth());
         creature.invulnerableTime = 0;
     }
 
-    private static float lost(LivingEntity creature) {
+    static float lost(LivingEntity creature) {
         return creature.getMaxHealth() - creature.getHealth();
     }
 

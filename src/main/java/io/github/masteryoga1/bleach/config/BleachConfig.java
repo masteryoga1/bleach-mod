@@ -689,6 +689,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue YAMMY_DOWN_MULTIPLIER;
     public static final ModConfigSpec.IntValue YAMMY_ANGRY_SECONDS;
     public static final ModConfigSpec.DoubleValue YAMMY_RELEASED_HEALTH_SHARE;
+    public static final ModConfigSpec.DoubleValue YAMMY_IRA_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue HARRIBEL_HEALTH;
     public static final ModConfigSpec.DoubleValue HARRIBEL_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue HARRIBEL_RETURN_DAYS;
@@ -3187,10 +3188,12 @@ public final class BleachConfig {
                 .comment("Game days before Yammy is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("yammy_return_days", 3, 0, 365);
         YAMMY_FIST_SECONDS = builder
-                .comment("Seconds from one blow of Yammy's fist being told to the next, at the soonest, at a foe within 3.5.")
+                .comment("Seconds from one blow of Yammy's fist being told to the next, at the soonest, at a foe within 3.5,"
+                        + " or within 7 as Ira.")
                 .defineInRange("yammy_fist_seconds", 4, 1, 600);
         YAMMY_FIST_WIND_UP_TICKS = builder
-                .comment("Ticks Yammy stands rooted, his fist up and its ring on the floor, before it falls; 20 is 1 second.")
+                .comment("Ticks Yammy stands rooted, his fist up and its ring on the floor, before it falls; 20 is 1 second."
+                        + " A fifth more as Ira.")
                 .defineInRange("yammy_fist_wind_up_ticks", 20, 1, 100);
         YAMMY_FIST_DAMAGE = builder
                 .comment("Damage Yammy's fist deals each creature in its ring, once: 2 is a heart.")
@@ -3214,6 +3217,9 @@ public final class BleachConfig {
                 .comment("Yammy's whole health released, as a share of his health sealed: his release heals him to it, and no"
                         + " creature's health passes 1024.")
                 .defineInRange("yammy_released_health_share", 1.5, 0.05, 4.0);
+        YAMMY_IRA_FIST_DAMAGE = builder
+                .comment("Damage Yammy's fist deals each creature in its ring, once, while he is Ira: 2 is a heart.")
+                .defineInRange("yammy_ira_fist_damage", 13.0, 0.0, 200.0);
         HARRIBEL_HEALTH = builder
                 .comment("Harribel's health sealed (2 is a heart), whatever the difficulty; she releases at half of it, and"
                         + " no blow takes her below a tenth of her health released (harribel_released_health_share), where"
