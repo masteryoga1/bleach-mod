@@ -158,7 +158,8 @@ public final class RegistrationTests {
                 "entity.zommari.amor_opens", "entity.zommari.amor_takes", "entity.nnoitra.sweep", "entity.yammy.stamp",
                 "entity.nnoitra.chain", "entity.yammy.fist", "entity.nnoitra.scythes", "entity.yammy.grunt",
                 "entity.yammy.shout", "entity.harribel.hollow", "entity.harribel.ola_azul", "entity.nnoitra.arm",
-                "entity.nnoitra.laugh", "entity.baraggan.bell", "entity.baraggan.ring", "entity.baraggan.breath")) {
+                "entity.nnoitra.laugh", "entity.baraggan.bell", "entity.baraggan.ring", "entity.baraggan.breath",
+                "entity.lilynette.duck")) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(BleachMod.id(name)), "bleach:" + name + " is not a sound event");
         }
         helper.assertTrue(helper.getLevel().getRecipeManager().byKey(BleachMod.id("denreishinki")).isPresent(),

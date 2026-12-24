@@ -36,8 +36,9 @@ import net.minecraft.world.phys.Vec3;
 public class Starrk extends NamedEspada {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye. Any other reads as up. */
     public static final byte UP = 0, ASLEEP = 1, PEEKS = 2;
-    /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open. */
-    private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30;
+    /** In ticks: his Cero's lock, the sleep that mends all of him, and how long one eye is open; and how long Lilynette is
+     * down before a Cero of his begins, and stays so past his last asking, which is every other tick. */
+    private static final int LOCK_TICKS = 8, MEND_TICKS = 200, PEEK_TICKS = 30, DUCK_TICKS = 10, STAY_TICKS = 4;
     private static final EntityDataAccessor<Byte> DATA_ACT =
             SynchedEntityData.defineId(Starrk.class, EntityDataSerializers.BYTE);
     /** The cut of his uniform, whatever his form. Declared before his row, which reads it. */
@@ -57,6 +58,8 @@ public class Starrk extends NamedEspada {
     private Vec3 bed;
     @Nullable
     private Lilynette lilynette;
+    /** Whether she has said in this fight what her ducking means. */
+    private boolean warned;
     /** The game time his open eye shuts again. */
     private long peeksTill;
     /** How far over on his back he is drawn, 0 to 1, a tick ago and now. */
@@ -193,6 +196,7 @@ public class Starrk extends NamedEspada {
         long now = level().getGameTime(), quiet = BleachConfig.get(BleachConfig.STARRK_LET_BE_SECONDS) * 20L;
         struck.entrySet().removeIf(one -> !canAttack(one.getKey())
                 || quiet > 0L && !isReleased() && now - one.getValue() >= quiet);
+        warned &= !struck.isEmpty();
         super.customServerAiStep();
         if (bed != null && !isBeaten() && tickCount % 20 == 0) {
             challenge(level().players());
@@ -255,5 +259,39 @@ public class Starrk extends NamedEspada {
     @Override
     protected int ceroWaitSeconds() {
         return BleachConfig.get(BleachConfig.STARRK_CERO_SECONDS);
+    }
+
+    /**
+     * The frame's, but Lilynette gives it away: once it would begin he halts and she ducks, her kick first over, and it does
+     * when she has been down for half a second, she staying so while it gathers. If it no longer would, as with his foe gone,
+     * behind a wall or come too near, she is up a few ticks later, and next time ducks anew. Without her it begins at once.
+     */
+    @Override
+    protected CeroGoal ceroGoal() {
+        return new CeroGoal(this) {
+            @Override
+            public boolean canUse() {
+                return super.canUse() && (!hasHer() || ducked());
+            }
+        };
+    }
+
+    private boolean ducked() {
+        getNavigation().stop();
+        if (lilynette.kicking()) {
+            return false;
+        }
+        int down = lilynette.duck(STAY_TICKS);
+        if (!warned && level() instanceof ServerLevel server) {
+            warned = true;
+            Lilynette.say(hearers(server), "ducks");
+        }
+        return down >= DUCK_TICKS && lilynette.duck(BleachConfig.get(BleachConfig.STARRK_CERO_GATHER_TICKS)) > 0;
+    }
+
+    /** Not while she is down: his Sonído would take him too near his foe for the Cero she has given away. */
+    @Override
+    protected boolean sonidoReady() {
+        return super.sonidoReady() && !(hasHer() && lilynette.state() == Lilynette.DUCKS);
     }
 }

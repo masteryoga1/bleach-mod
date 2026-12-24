@@ -28,12 +28,13 @@ public final class LilynetteRenderer extends EntityRenderer<Lilynette> {
     /**
      * Each state's pose, taken at once as vanilla's sneak is: how far her hips sink, in pixels; how far she leans forward
      * from them, and nods; how her left arm turns about each axis, her right as in a mirror; how far her shoulders drop, in
-     * pixels; and her right and left leg's swing. She stands with folded arms, and kicks.
+     * pixels; and her right and left leg's swing. She stands with folded arms, kicks, and ducks with her hands on her ears.
      */
     private static final float[][] POSES = {{0.0F, 0.0F, 0.0F, -1.15F, 1.0F, 0.25F, 1.0F, 0.0F, 0.0F},
-            {0.0F, -0.22F, 0.15F, 0.5F, 0.0F, -0.5F, 0.0F, -1.25F, 0.22F}};
-    /** How many times she has been drawn since the game started, for the smoke test. */
-    static int drawn;
+            {0.0F, -0.22F, 0.15F, 0.5F, 0.0F, -0.5F, 0.0F, -1.25F, 0.22F},
+            {5.5F, 0.65F, 0.1F, -2.55F, 0.0F, 0.12F, 4.0F, -1.05F, -1.05F}};
+    /** How many times she has been drawn ducking since the game started, for the smoke test. */
+    static int ducksDrawn;
 
     private final ModelPart root;
 
@@ -73,7 +74,7 @@ public final class LilynetteRenderer extends EntityRenderer<Lilynette> {
         poseStack.translate(0.0F, -1.501F, 0.0F);
         root.render(poseStack, buffer.getBuffer(RenderType.entityCutout(TEXTURE)), packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
-        drawn++;
+        ducksDrawn += her.state() == Lilynette.DUCKS ? 1 : 0;
     }
 
     /** Standing, she looks at whoever is within 10 blocks, turning to it from 12 off, and her legs go as she does. */

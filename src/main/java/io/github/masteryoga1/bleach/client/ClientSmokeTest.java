@@ -650,10 +650,10 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> ((Baraggan) body).setAct(Baraggan.TURNS, 90.0F), 1, (byte) -1,
             BARAGGAN_SEALED), new Sitter(ModEntities.BARAGGAN, 4.0, -6.0, 35.0F, NamedEspada.RELEASED, MAN,
             body -> ((Baraggan) body).setAct(Baraggan.TURNS, 132.0F), 4, (byte) -1, BARAGGAN_SEALED)));
-    /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him. */
+    /** Starrk's row: him sealed, up and unmarked, Los Lobos in his hand, and Lilynette made beside him, ducking. */
     private static final Window STARRK = new Window("starrk", STARRK_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.STARRK, -4.0, -5.0, -40.0F,
-            NamedEspada.SEALED, MAN, body -> ((Starrk) body).bring(), 0, NamedEspada.SEALED,
+            NamedEspada.SEALED, MAN, body -> ((Starrk) body).bring().duck(WINDOW_TICKS), 0, NamedEspada.SEALED,
             body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 11))));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
@@ -1017,8 +1017,8 @@ public final class ClientSmokeTest {
                 "Harribel's water never reached the client unhidden, or was not drawn");
         expectWithin(minecraft, HARRIBEL_AT + 7, HARRIBEL_AT + 39, () -> TiburonWaterRenderer.wallDrawn,
                 "no strip of Cascada's wall was drawn as it fell");
-        expectWithin(minecraft, STARRK_AT + 5, STARRK_AT + 38, () -> lilynetteStands(minecraft),
-                "Lilynette never reached the client unhidden, or was not drawn");
+        expectWithin(minecraft, STARRK_AT + 5, STARRK_AT + 38, () -> lilynetteDucks(minecraft),
+                "Lilynette never reached the client ducking and unhidden, or was not drawn so");
         if (finished) {
             return;
         }
@@ -3771,10 +3771,10 @@ public final class ClientSmokeTest {
                 && doll.gemsLeft() == TitereDoll.GEMS.size() && TitereDollRenderer.lastDrawn == doll.getId());
     }
 
-    /** Whether Lilynette is on the client, unhidden, and has been drawn: she is nowhere else in the run. */
-    private static boolean lilynetteStands(Minecraft minecraft) {
-        return LilynetteRenderer.drawn > 0 && nearest(minecraft, Lilynette.class, SUMMONED_RANGE,
-                her -> !ClientSouls.isHiddenFromViewer(her)) != null;
+    /** Whether Lilynette is on the client, unhidden and ducking, and has been drawn so: she is nowhere else in the run. */
+    private static boolean lilynetteDucks(Minecraft minecraft) {
+        return LilynetteRenderer.ducksDrawn > 0 && nearest(minecraft, Lilynette.class, SUMMONED_RANGE,
+                her -> her.state() == Lilynette.DUCKS && !ClientSouls.isHiddenFromViewer(her)) != null;
     }
 
     /** Whether the beat's one Harribel is lit on the client, and her blade in the model that is drawn so. */
@@ -4365,7 +4365,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 6) && !waterLies(minecraft)
                 || ticksInWorld == HARRIBEL_AT + 38 && !windowsPassed.contains(HARRIBEL_AT + 7)
                 && !TiburonWaterRenderer.wallDrawn
-                || ticksInWorld == STARRK_AT + 37 && !windowsPassed.contains(STARRK_AT + 5) && !lilynetteStands(minecraft)
+                || ticksInWorld == STARRK_AT + 37 && !windowsPassed.contains(STARRK_AT + 5) && !lilynetteDucks(minecraft)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
