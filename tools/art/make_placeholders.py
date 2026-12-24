@@ -213,6 +213,13 @@ YAMMY_BROW, YAMMY_MARK, YAMMY_EYE = rgb(214, 112, 34), rgb(184, 42, 34), rgb(92,
 HARRIBEL_SKIN, HARRIBEL_EYE = rgb(176, 124, 88), rgb(52, 160, 112)
 HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
 TIBURON_WRAP = rgb(58, 104, 148)
+# Baraggan: his skin, its shade and the pale line of an old scar; his one olive eye, white hair, his collar's fur, his gold.
+BARAGGAN_SKIN, BARAGGAN_SHADE, BARAGGAN_SCAR = rgb(206, 160, 124), rgb(146, 104, 78), rgb(244, 218, 196)
+BARAGGAN_EYE = rgb(112, 120, 56)
+BARAGGAN_HAIR, BARAGGAN_HAIR_SHADE = rgb(238, 236, 230), rgb(204, 202, 198)
+BARAGGAN_FUR, BARAGGAN_FUR_TIP = rgb(44, 38, 44), rgb(78, 68, 76)
+BARAGGAN_GOLD, BARAGGAN_GOLD_SHADE = rgb(226, 188, 88), rgb(166, 126, 50)
+ARROGANTE_HAFT, ARROGANTE_IRON = rgb(75, 59, 99), rgb(92, 90, 106)
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
@@ -2360,6 +2367,70 @@ def tiburon():
     return c
 
 
+def baraggan():
+    """Baraggan's skin, an Arrancar NPC's in white hair, which leaves his brow bare; his eyes are his look's."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: BARAGGAN_SKIN, HOLLOW_BLACK: BARAGGAN_HAIR, VOID: BARAGGAN_SKIN})()
+    c.rect(8, 8, 16, 11, BARAGGAN_SKIN)
+    return c
+
+
+def baraggan_uniform_layer_1():
+    """Baraggan's coat: the uniform's jacket with its black sash, shut from his collar down along a black edge."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(24, 20, 25, 28, ARRANCAR_BLACK)
+    return c
+
+
+def baraggan_look():
+    """The parts of Baraggan's look no NPC shares, on BaragganModel's boxes: his face at twice the skin's fineness, with heavy
+    brows, his left eye open and his right shut under the line of an old scar; his moustache; the crown of bone, its band and
+    a point; his hair, streaked back; the fur; the chain and the sun of gold, a band; and a half of his coat's skirts."""
+    c = Canvas(64, 80)
+    for x in (2, 9):
+        c.rect(x, 5, x + 5, 7, BARAGGAN_HAIR)
+        c.rect(x, 9 - x // 4, x + 5, 10 - x // 4, BARAGGAN_SHADE)
+    c.rect(10, 8, 14, 10, WHITE)
+    c.rect(11, 8, 13, 10, BARAGGAN_EYE)
+    line(c, 6, 4, 3, 12, BARAGGAN_SCAR)
+    for u, v, w, h, d in ((32, 0, 12, 3, 3), (32, 6, 4, 7, 2), (0, 32, 9, 4, 8), (34, 32, 7, 7, 2), (54, 32, 3, 6, 1)):
+        box(c, u, v, w, h, d, BARAGGAN_HAIR)
+        paint_where(c, faces(u, v, w, h, d), BARAGGAN_HAIR_SHADE, lambda x, y: x % 3 == 1)
+    for u, v, w, h, d in ((0, 16, 20, 4, 12), (44, 6, 3, 3, 1), (52, 6, 1, 6, 1)):
+        box(c, u, v, w, h, d, BONE)
+    c.rect(0, 31, 64, 32, BONE_SHADE)
+    for u, w, h, d in ((0, 11, 5, 3), (28, 4, 3, 6), (48, 3, 6, 1)):
+        box(c, u, 45, w, h, d, BARAGGAN_FUR)
+        paint_where(c, faces(u, 45, w, h, d), BARAGGAN_FUR_TIP, lambda x, y: (x * 2 + y * 3) % 5 == 0)
+    for u, v, w, h, d in ((0, 54, 11, 1, 7), (36, 54, 5, 5, 1), (28, 62, 7, 2, 7)):
+        box(c, u, v, w, h, d, BARAGGAN_GOLD)
+    paint_where(c, [(0, 61, 36, 62), (28, 70, 56, 71)], BARAGGAN_GOLD_SHADE, lambda x, y: x % 2 == 0 or y == 70)
+    # The sun: round, with no corners, its rays between.
+    paint_where(c, [(36, 54, 48, 60)], CLEAR, lambda x, y: y == 54 and x in (37, 41, 42, 46)
+                or y in (55, 59) and x in (36, 37, 41, 42, 43, 47))
+    paint_where(c, [(37, 55, 42, 60)], BARAGGAN_GOLD_SHADE, lambda x, y: abs(x - 39) + abs(y - 57) == 2)
+    box(c, 0, 62, 7, 11, 7, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 62, 7, 11, 7)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 2 and y > 70)
+    c.rect(0, 79, 28, 80, ARRANCAR_BLACK)
+    c.rect(10, 69, 11, 80, ARRANCAR_BLACK)
+    c.rect(11, 69, 21, 80, CLEAR)
+    return c
+
+
+def arrogante():
+    """Arrogante sealed: a great axe, a broad blade either side of its haft's head, a spike between, gold at its collars."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            along, across = x - y + 31, abs(x + y - 31)
+            off = math.hypot(along - 40, across)
+            if 2 <= along <= 56 and across <= 1:
+                c.put(x, y, BARAGGAN_GOLD if along in (2, 3, 30, 31, 49, 50) else STEEL if along > 50 else ARROGANTE_HAFT)
+            elif 2 <= across and off <= 16 and abs(along - 40) <= 4 + across * 3 // 4:
+                c.put(x, y, EDGE if off > 13.5 else ARROGANTE_IRON if across > 3 else BARAGGAN_GOLD_SHADE)
+    return c
+
+
 def caja_negacion_icon():
     """The Caja Negación: a small slate cube in three-quarter view, its edges seamed in Negación's pale gold."""
     c = Canvas(16, 16)
@@ -3477,6 +3548,7 @@ TEXTURES = {
     "item/santa_teresa.png": santa_teresa,
     "item/murcielago.png": murcielago,
     "item/tiburon.png": tiburon,
+    "item/arrogante.png": arrogante,
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
     "item/zabimaru_shikai.png": zabimaru_shikai,
@@ -3591,6 +3663,8 @@ TEXTURES = {
     "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
     "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
     "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/baraggan_uniform_layer_1.png": baraggan_uniform_layer_1,
+    "models/armor/baraggan_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
@@ -3644,6 +3718,8 @@ TEXTURES = {
     "entity/yammy_look.png": yammy_look,
     "entity/harribel.png": harribel,
     "entity/harribel_look.png": harribel_look,
+    "entity/baraggan.png": baraggan,
+    "entity/baraggan_look.png": baraggan_look,
     "entity/duty_shinigami.png": duty_shinigami,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
