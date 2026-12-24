@@ -45,7 +45,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation ULQUIORRA = layer("ulquiorra");
     /** Yammy's, his face, his jaw of teeth, his skull's ridges, his hair and his blade (see {@link YammyModel}). */
     public static final ModelLayerLocation YAMMY = layer("yammy");
-    /** Harribel's, her hair and braids, her collar and the bone along her jaw (see {@link HarribelModel}). */
+    /** Harribel's, her hair and braids, her collar and jaw's bone, and her release's armour (see {@link HarribelModel}). */
     public static final ModelLayerLocation HARRIBEL = layer("harribel");
     /** Baraggan's, his crown, face and hair, his collar of fur and his coat's skirts (see {@link BaragganModel}). */
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");

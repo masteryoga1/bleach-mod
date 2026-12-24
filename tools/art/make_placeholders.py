@@ -215,6 +215,10 @@ HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
+# Released: the deep blue suit under her armour, the blue of her marks and ribbons, and the water about her and its foam.
+TIBURON_SUIT, TIBURON_SUIT_SHADE = rgb(42, 56, 82), rgb(32, 43, 64)
+TIBURON_BLUE = rgb(54, 128, 190)
+TIBURON_WATER, TIBURON_FOAM = (92, 164, 214, 130), (214, 238, 248, 190)
 # Baraggan: his skin, its shade and the pale line of an old scar; his one olive eye, white hair, his collar's fur, his gold.
 BARAGGAN_SKIN, BARAGGAN_SHADE, BARAGGAN_SCAR = rgb(206, 160, 124), rgb(146, 104, 78), rgb(244, 218, 196)
 BARAGGAN_EYE = rgb(112, 120, 56)
@@ -2324,6 +2328,28 @@ def harribel_uniform_layer_1():
     return c
 
 
+def harribel_uniform_layer_1_released():
+    """Harribel released: white armour shut from her neck to her waist, over a dark blue suit that shows down the middle, in
+    front and behind; long white gloves from over the elbow, their bands level with the armour's, so that where a hanging arm
+    lies in the body's plane the two are one colour; and white boots to the knee, a ridge down the shin."""
+    c = Canvas(64, 32)
+    c.rect(20, 16, 36, 20, BONE)
+    c.rect(44, 16, 52, 20, TIBURON_SUIT)
+    for x0, x1 in ((16, 40), (40, 56)):
+        c.rect(x0, 20, x1, 32, BONE)
+        c.rect(x0, 20, x1, 23, TIBURON_SUIT)
+        c.rect(x0, 23, x1, 24, BONE_SHADE)
+        c.rect(x0, 27, x1, 28, BONE_SHADE)
+    for u in (20, 32):
+        c.rect(u + 2, 26, u + 6, 32, TIBURON_SUIT)
+        c.rect(u + 3, 26, u + 4, 32, TIBURON_SUIT_SHADE)
+    bone_plate(c, 0, 24, 16, 32)
+    c.rect(8, 16, 12, 20, BONE_SHADE)
+    c.rect(0, 24, 16, 25, BONE_SHADE)
+    c.rect(5, 25, 7, 31, WHITE)
+    return c
+
+
 def harribel():
     """Harribel's skin, an Arrancar NPC's, tanned, in fair hair, ragged over her brow, with green eyes."""
     c = recoloured(arrancar_npc, {ARRANCAR_SKIN: HARRIBEL_SKIN, HOLLOW_BLACK: HARRIBEL_HAIR})()
@@ -2335,8 +2361,12 @@ def harribel():
 
 def harribel_look():
     """The parts of Harribel's look no NPC shares, on HarribelModel's boxes: her hair, streaked, ragged at its edge; a braid,
-    banded, tied near its end; the bone, fine, a row of teeth in it; and the collar, clear before it between black edges."""
-    c = Canvas(64, 64)
+    banded, tied near its end; the bone, fine, a row of teeth in it; and the collar, clear before it between black edges.
+
+    Of her release: the blue mark under each eye, fine; the plate about her neck; a shoulder's plate and its fin's two steps;
+    the great blade's sleeve, ribbed, and the blade, its edge bright and a dark slot down its middle; half the skirt, four
+    plates to a side, cut to points; a ribbon; and the water, streaked, foam at its edges."""
+    c = Canvas(128, 128)
     for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 4, 4), (36, 0, 2, 3, 1)):
         box(c, u, v, w, h, d, HARRIBEL_HAIR)
         paint_where(c, faces(u, v, w, h, d), HARRIBEL_HAIR_SHADE, lambda x, y: x % 4 == 1)
@@ -2353,6 +2383,28 @@ def harribel_look():
     c.rect(13, 47, 21, 52, CLEAR)
     c.rect(50, 0, 58, 20, OLA_EDGE)     # her bolt, on no box of hers
     c.rect(52, 2, 56, 18, OLA_LIGHT)
+    for x in (66, 76):
+        paint_where(c, [(x, 57, x + 2, 61)], TIBURON_BLUE, lambda u, v: u - x == (v > 58) * (x > 70) or v < 59)
+    for u, v, w, h, d in ((64, 0, 11, 5, 7), (100, 0, 6, 2, 7), (64, 12, 1, 3, 6), (78, 12, 1, 2, 4), (92, 11, 7, 8, 7),
+                          (64, 43, 7, 7, 7)):
+        for x0, y0, x1, y1 in faces(u, v, w, h, d):
+            bone_plate(c, x0, y0, x1, y1)
+    c.rect(64, 7, 100, 8, WHITE)
+    paint_where(c, faces(92, 11, 7, 8, 7)[2:], BONE_SHADE, lambda x, y: y in (20, 23))
+    for u, v, w, h, d in ((64, 26, 2, 8, 9), (86, 26, 1, 4, 6), (102, 26, 1, 2, 3)):
+        box(c, u, v, w, h, d, STEEL)
+        for x0, y0, x1, y1 in faces(u, v, w, h, d)[2::2]:
+            c.rect(x0, y0, x0 + 1, y1, EDGE)
+            c.rect(x1 - 1, y0, x1, y1, EDGE)
+    for x0, y0, x1, y1 in faces(64, 26, 2, 8, 9)[2::2]:
+        c.rect(x0 + 3, y0, x1 - 3, y1 - 1, TIBURON_SUIT)
+    paint_where(c, [(64, 50, 92, 57)], BONE_SHADE, lambda x, y: x % 4 == 3)
+    paint_where(c, [(64, 50, 92, 57)], CLEAR, lambda x, y: y >= 55 and x % 4 != 1 and (y == 56 or x % 4 == 3))
+    c.rect(92, 44, 94, 56, TIBURON_BLUE)
+    c.rect(93, 55, 94, 56, CLEAR)
+    for x0, y0, x1, y1 in ((64, 64, 75, 97), (75, 64, 86, 78)):
+        c.rect(x0, y0, x1, y1, TIBURON_WATER)
+        paint_where(c, [(x0, y0, x1, y1)], TIBURON_FOAM, lambda x, y: (x * 5 + y * 2) % 23 == 0 or x < 75 and y == 64)
     return c
 
 
@@ -3670,6 +3722,10 @@ TEXTURES = {
     "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
     "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
     "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/harribel_uniform_layer_1_released.png": harribel_uniform_layer_1_released,
+    "models/armor/harribel_uniform_layer_2_released.png": recoloured(
+        arrancar_uniform_layer_2, {ARRANCAR_WHITE: TIBURON_SUIT, ARRANCAR_FOLD: TIBURON_SUIT_SHADE,
+                                   ARRANCAR_BLACK: BONE}, "harribel_suit"),
     "models/armor/baraggan_uniform_layer_1.png": baraggan_uniform_layer_1,
     "models/armor/baraggan_uniform_layer_2.png": arrancar_uniform_layer_2,
     "item/caja_negacion.png": caja_negacion_icon,

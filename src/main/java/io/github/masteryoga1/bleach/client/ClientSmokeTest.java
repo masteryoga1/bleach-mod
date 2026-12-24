@@ -604,11 +604,15 @@ public final class ClientSmokeTest {
     /** Harribel's look sealed, as theirs: no mark drawn on her, and Tiburón her blade, its hollow dark. */
     private static final Predicate<NamedEspada> HARRIBEL_SEALED = body -> body.holePlace() < 0
             && body.tattooSpot() == null && dressed(body, 8);
-    /** Harribel's row: her sealed at the west, turned to the soul, her blade then lit; and room for her released beside. */
+    /**
+     * Harribel's row, each of her turned to the soul: sealed at the west, her blade then lit; and released at the east, past
+     * her release's push, her marks, her neck's plate, two fins, the great blade, the skirt's halves and two ribbons shown.
+     */
     private static final Window HARRIBEL = new Window("harribel", HARRIBEL_AT, new BoundingBox(-9, 0, -20, 9, 7, -1), 2.0,
             List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.HARRIBEL, -4.0, -5.0, -40.0F,
             NamedEspada.SEALED, MAN, body -> ((Harribel) body).setAct(Harribel.LIT), 0, NamedEspada.SEALED,
-            HARRIBEL_SEALED)));
+            HARRIBEL_SEALED), new Sitter(ModEntities.HARRIBEL, 4.0, -5.0, 40.0F, NamedEspada.RELEASED, MAN, body -> { }, 9,
+            (byte) -1, HARRIBEL_SEALED)));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
