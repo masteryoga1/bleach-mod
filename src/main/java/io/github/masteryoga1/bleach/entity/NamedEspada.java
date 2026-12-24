@@ -104,7 +104,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * his class alone and his synced form ({@link #uniform}).
  *
  * <p>He speaks in chat under his name, his lines {@code message.bleach.<his type>.<line>} ({@link #line}). At home each
- * soul he hunts is challenged, alone, as it steps onto his ground ({@link #challenge}). A blow that leaves him at three
+ * soul he greets is challenged, alone, as it steps onto his ground ({@link #challenge}). A blow that leaves him at three
  * quarters of his health or under draws his taunt, once until he is whole again or released, his release its call,
  * his blade's command and name as a soul's own release is called, and his fall his last word; each is heard only by
  * the souls on the server whose blows have landed on him since he was last whole while sealed ({@link #audience}), so
@@ -929,13 +929,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * His challenge: each of these souls he hunts is told it, alone, once on his ground, and not again until it has
+     * His challenge: each of these souls he greets is told it, alone, once on his ground, and not again until it has
      * stepped off and back. Server side; public for the tests.
      */
     public void challenge(List<? extends Player> souls) {
         Set<UUID> hunted = new HashSet<>();
         for (Player soul : souls) {
-            if (hunts(soul)) {
+            if (greets(soul)) {
                 hunted.add(soul.getUUID());
                 if (met.add(soul.getUUID())) {
                     say(List.of(soul), "challenge");
@@ -943,6 +943,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             }
         }
         met.retainAll(hunted);
+    }
+
+    /** Whether he challenges this soul: whoever he hunts, unless his class hunts fewer than come. */
+    protected boolean greets(Player soul) {
+        return hunts(soul);
     }
 
     /** Says this line of his to these souls in chat, under his name, as a player's own words are shown. */
@@ -986,7 +991,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     // ---- His ground ----
 
     /** Server side: whether he is at home, in Hueco Mundo, where his ground is. */
-    private boolean atHome() {
+    final boolean atHome() {
         return level() instanceof ServerLevel server && server.dimension() == BleachWorlds.HUECO_MUNDO;
     }
 

@@ -2660,12 +2660,13 @@ def starrk_uniform_layer_1():
 
 
 def starrk_look():
-    """Starrk's own parts, on StarrkModel's boxes: his hair and a lock of it; the jaw, toothed; the collar, clear in front."""
+    """Starrk's own parts, on StarrkModel's boxes: hair, a lock, a shut lid; the jaw, toothed; the collar, clear in front."""
     c = Canvas(64, 64)
     for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 4), (36, 0, 3, 6, 1)):
         box(c, u, v, w, h, d, STARRK_HAIR)
         paint_where(c, faces(u, v, w, h, d), STARRK_HAIR_SHADE, lambda x, y: x % 4 == 1)
         paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == v + d + h - 1 and x % 3 == 0 and x < 36)
+    c.rect(48, 0, 50, 1, STARRK_HAIR_SHADE)
     box(c, 0, 21, 19, 6, 9, BONE)
     c.rect(9, 21, 28, 30, CLEAR)
     c.rect(0, 35, 56, 36, BONE_SHADE)
