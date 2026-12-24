@@ -115,11 +115,13 @@ public final class NnoitraTests extends NamedEspadaSupport {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
         helper.assertTrue(blades.contains("{\"custom_model_data\": 6}, \"model\": \"bleach:item/santa_teresa\""),
                 "the Arrancar blade's model 6 is not Santa Teresa: " + blades);
-        for (String key : List.of("challenge", "taunt", "fall")) {
+        for (String key : List.of("challenge", "skin", "taunt", "fall")) {
             helper.assertTrue(lang.contains("\"" + body.line(key) + "\": "), "the lang has no line " + body.line(key));
         }
-        helper.assertTrue(lang.contains("\"arrancar_blade.bleach.santa_teresa.command\": \"Inore\""),
-                "Santa Teresa's command is not its own");
+        helper.assertTrue(lang.contains("\"arrancar_blade.bleach.santa_teresa.command\": \"Inore\"")
+                        && lang.contains("\"death.attack.bleach.santa_teresa\": ")
+                        && lang.contains("\"death.attack.bleach.santa_teresa.item\": "),
+                "Santa Teresa's command is not its own, or a death line of its sweep's is missing");
 
         seatAbove(server, row, souls);
         ServerPlayer most = joined(helper, GameType.SURVIVAL, 1.5, 8.5);

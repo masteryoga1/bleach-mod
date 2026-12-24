@@ -634,6 +634,12 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue ZOMMARI_GEMELOS_DAMAGE;
     public static final ModConfigSpec.DoubleValue NNOITRA_HEALTH;
     public static final ModConfigSpec.IntValue NNOITRA_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue NNOITRA_SKIN_FIRST_SHARE;
+    public static final ModConfigSpec.IntValue NNOITRA_SKIN_SECONDS;
+    public static final ModConfigSpec.IntValue NNOITRA_SWEEP_SECONDS;
+    public static final ModConfigSpec.IntValue NNOITRA_SWEEP_WIND_UP_TICKS;
+    public static final ModConfigSpec.DoubleValue NNOITRA_SWEEP_DAMAGE;
+    public static final ModConfigSpec.DoubleValue NNOITRA_HAND_SHARE;
     public static final ModConfigSpec.DoubleValue ESPADA_GRAN_REY_CERO_SHARE;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_SECONDS;
     public static final ModConfigSpec.IntValue ESPADA_GRAN_REY_CERO_AIM_LOCK_TICKS;
@@ -2967,6 +2973,26 @@ public final class BleachConfig {
                 .comment("Game days before Nnoitra stands at his post again once he is beaten and lifted away, or killed by"
                         + " a command, counted as Grimmjow's. 0 sets him there again at once.")
                 .defineInRange("nnoitra_return_days", 3, 0, 365);
+        NNOITRA_SKIN_FIRST_SHARE = builder
+                .comment("The share of a soul's first blow by hand that Nnoitra's skin lets through while he is sealed. Each"
+                        + " full swing after it does evenly more, the fourth the whole. 1 turns his skin off.")
+                .defineInRange("nnoitra_skin_first_share", 0.25, 0.05, 1.0);
+        NNOITRA_SKIN_SECONDS = builder
+                .comment("Seconds without a full swing of a soul's before Nnoitra's skin turns its blows as at first.")
+                .defineInRange("nnoitra_skin_seconds", 8, 1, 600);
+        NNOITRA_SWEEP_SECONDS = builder
+                .comment("Seconds from one great sweep of Nnoitra's to the soonest next: at a foe 2.5 to 6 blocks off, over"
+                        + " the 260 degrees before him, 5.5 blocks out but for the 2.5 nearest him.")
+                .defineInRange("nnoitra_sweep_seconds", 6, 1, 600);
+        NNOITRA_SWEEP_WIND_UP_TICKS = builder
+                .comment("Ticks Nnoitra stands rooted, his blade raised, before it sweeps; 16 is 0.8 seconds.")
+                .defineInRange("nnoitra_sweep_wind_up_ticks", 16, 1, 100);
+        NNOITRA_SWEEP_DAMAGE = builder
+                .comment("Damage Nnoitra's great sweep deals each creature it meets, once: 2 is a heart.")
+                .defineInRange("nnoitra_sweep_damage", 10.0, 0.0, 200.0);
+        NNOITRA_HAND_SHARE = builder
+                .comment("The share of its harm Nnoitra's plain blow does while he is sealed.")
+                .defineInRange("nnoitra_hand_share", 0.6, 0.0, 1.0);
         ESPADA_GRAN_REY_CERO_SHARE = builder
                 .comment("The share of a named Espada's health at or under which it may spill its blood into a Gran Rey"
                         + " Cero ([arrancar.gran_rey_cero] blood_health), never when the cut would bring it to its release"

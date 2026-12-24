@@ -109,7 +109,7 @@ final class AaronieroArts {
     }
 
     /** Throws this creature away from him and up. A knockback alone lifts only what stands on the ground, and by less. */
-    private static void fling(Aaroniero his, LivingEntity target) {
+    static void fling(NamedEspada his, LivingEntity target) {
         target.knockback(THROW, his.getX() - target.getX(), his.getZ() - target.getZ());
         Vec3 thrown = target.getDeltaMovement();
         double lift = LIFT * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
@@ -133,12 +133,12 @@ final class AaronieroArts {
     }
 
     /** Where every art of his strikes from. */
-    static Vec3 chest(Aaroniero his) {
+    static Vec3 chest(NamedEspada his) {
         return his.position().add(0.0, CHEST * his.getScale(), 0.0);
     }
 
     /** As Grimmjow's claws: the art and not his hand is what a shield meets, a marker never added. */
-    private static Marker standIn(ServerLevel server, Vec3 at) {
+    static Marker standIn(ServerLevel server, Vec3 at) {
         Marker art = new Marker(EntityType.MARKER, server);
         art.setPos(at);
         return art;

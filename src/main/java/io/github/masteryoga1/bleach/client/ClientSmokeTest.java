@@ -28,6 +28,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
+import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
@@ -444,10 +445,10 @@ public final class ClientSmokeTest {
      * their forms and looks on the server and seen so; Grimmjow's arts have their own.
      */
     private static final int LINE_UP_AT = RUNUGANGA_AT + 120;
-    /** How long a beat of the table has; Glotonería's, the great form alone, Szayelaporro's, Zommari's, and the run's end. */
+    /** How long a beat of the table has; when Glotonería's, Szayelaporro's, Zommari's and Nnoitra's begin, and the end. */
     private static final int WINDOW_TICKS = 120, GLOTONERIA_AT = LINE_UP_AT + WINDOW_TICKS,
             LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, ZOMMARI_AT = LABORATORY_AT + WINDOW_TICKS,
-            RUN_ENDS_AT = ZOMMARI_AT + WINDOW_TICKS;
+            NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, RUN_ENDS_AT = NNOITRA_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -530,12 +531,17 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, body -> SonidoImage.leave(body, body.position().add(1.5, 0.0, 0.0), 0.0F, WINDOW_TICKS),
             0, NamedEspada.SEALED,
             body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 5))));
+    /** Nnoitra's row, where Zommari's stood: him sealed, at his size, then winding up to his sweep, his blade's arm up. */
+    private static final Window NNOITRA = new Window("nnoitra", NNOITRA_AT, new BoundingBox(-5, 0, -9, 5, 6, -1), 2.0,
+            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.NNOITRA, 0.0, -5.0, 0.0F,
+            NamedEspada.SEALED, MAN.scale(Nnoitra.SIZE), body -> ((Nnoitra) body).setWinds(Nnoitra.SWEEP), 0,
+            NamedEspada.SEALED, body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 6))));
     /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
-    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI);
+    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI, NNOITRA);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;
@@ -876,6 +882,8 @@ public final class ClientSmokeTest {
         checkGrimmjowArts(minecraft);
         checkFurnishings(minecraft);
         checkImage(minecraft);
+        expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.oneRaisedIn(seenAs[0]),
+                "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         if (finished) {
             return;
         }
@@ -4047,6 +4055,8 @@ public final class ClientSmokeTest {
                 && imageOf(minecraft, true) == null
                 || ticksInWorld == ZOMMARI_AT + 99 && !windowsPassed.contains(ZOMMARI_AT + 65)
                 && imageOf(minecraft, false) != null
+                || ticksInWorld == NNOITRA_AT + 38 && !windowsPassed.contains(NNOITRA_AT + 5)
+                && !NamedEspadaRenderer.oneRaisedIn(seenAs[0])
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
