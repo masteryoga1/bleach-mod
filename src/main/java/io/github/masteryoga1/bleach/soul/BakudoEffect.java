@@ -410,11 +410,16 @@ public final class BakudoEffect extends MobEffect {
      */
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
-        if (source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker && bound(attacker)
-                && (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
-                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO))) {
+        if (ownBlow(source) && bound((LivingEntity) source.getEntity())) {
             event.setCanceled(true);
         }
+    }
+
+    /** Whether this is a creature's own blow by hand, bare or with a blade: a player's or a mob's melee, no art or shot. */
+    public static boolean ownBlow(DamageSource source) {
+        return source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
+                && (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
     }
 
     /** A bound player strikes nothing. Both sides; its own client does not even swing the arm at the click. */

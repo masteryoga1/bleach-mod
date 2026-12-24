@@ -37,6 +37,7 @@ import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
+import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
@@ -443,9 +444,10 @@ public final class ClientSmokeTest {
      * their forms and looks on the server and seen so; Grimmjow's arts have their own.
      */
     private static final int LINE_UP_AT = RUNUGANGA_AT + 120;
-    /** How long a beat of the table has; Glotonería's, the great form alone, Szayelaporro's, and the run's end. */
+    /** How long a beat of the table has; Glotonería's, the great form alone, Szayelaporro's, Zommari's, and the run's end. */
     private static final int WINDOW_TICKS = 120, GLOTONERIA_AT = LINE_UP_AT + WINDOW_TICKS,
-            LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, RUN_ENDS_AT = LABORATORY_AT + WINDOW_TICKS;
+            LABORATORY_AT = GLOTONERIA_AT + WINDOW_TICKS, ZOMMARI_AT = LABORATORY_AT + WINDOW_TICKS,
+            RUN_ENDS_AT = ZOMMARI_AT + WINDOW_TICKS;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -513,11 +515,20 @@ public final class ClientSmokeTest {
             NamedEspada.SEALED, MAN, ClientSmokeTest::furnish, 0, NamedEspada.SEALED,
             body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 4))));
     /**
+     * Zommari's row, where Szayelaporro's stood: him sealed and, once he is seen, an image of him at his left, no sitter. Its
+     * time is longer than he has yet to live, so that only his death ends it.
+     */
+    private static final Window ZOMMARI = new Window("zommari", ZOMMARI_AT, new BoundingBox(-5, 0, -9, 5, 6, -1), 2.0,
+            List.of(Vec3.ZERO), new Vec3(0.0, 1.0, -5.0), List.of(new Sitter(ModEntities.ZOMMARI, 0.0, -5.0, 0.0F,
+            NamedEspada.SEALED, MAN, body -> SonidoImage.leave(body, body.position().add(1.5, 0.0, 0.0), 0.0F, WINDOW_TICKS),
+            0, NamedEspada.SEALED,
+            body -> body.holePlace() < 0 && body.tattooSpot() == null && dressed(body, 5))));
+    /**
      * Every beat with a row in the table, in the order they come. Of the latest to begin, set afresh as each does: where
      * the soul stood; the id of each of its bodies, by its place among them, as the client first saw them sealed, or -1;
      * and how many of them the server has put in their forms and looks, counted on the server thread.
      */
-    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY);
+    private static final List<Window> WINDOWS = List.of(LINE_UP, GLOTONERIA, LABORATORY, ZOMMARI);
     private static Vec3 windowFrom = Vec3.ZERO;
     private static int[] seenAs = {};
     private static volatile int formsOnServer;
@@ -857,6 +868,7 @@ public final class ClientSmokeTest {
         WINDOWS.forEach(window -> checkWindow(minecraft, window));
         checkGrimmjowArts(minecraft);
         checkFurnishings(minecraft);
+        checkImage(minecraft);
         if (finished) {
             return;
         }
@@ -3557,6 +3569,21 @@ public final class ClientSmokeTest {
                 .stream().map(each -> each.getName().getString()).collect(Collectors.toSet());
     }
 
+    /** Zommari's image: seen beside him and drawn, and gone as he is killed. */
+    private static void checkImage(Minecraft minecraft) {
+        expectWithin(minecraft, ZOMMARI_AT + 5, ZOMMARI_AT + 39, () -> imageOf(minecraft, true) != null,
+                "the image Zommari left never reached the client unhidden, or was not drawn");
+        expectWithin(minecraft, ZOMMARI_AT + 65, ZOMMARI_AT + 100, () -> imageOf(minecraft, false) == null,
+                "Zommari was killed and left his image");
+    }
+
+    /** The image near the soul, or only one seen, unhidden and drawn; or null. */
+    @Nullable
+    private static SonidoImage imageOf(Minecraft minecraft, boolean seen) {
+        return nearest(minecraft, SonidoImage.class, SUMMONED_RANGE, image -> !seen
+                || !ClientSouls.isHiddenFromViewer(image) && SonidoImageRenderer.lastDrawn() == image.getId());
+    }
+
     /** Holds the dark of Aaroniero's hall to its numbers as the steps begin, for no beat goes to look at it. */
     private static void checkDark(Minecraft minecraft) {
         expect(minecraft, HuecoMundoEffects.kept(0, 1.0F) == 0.25F && HuecoMundoEffects.kept(4, 1.0F) == 0.5F
@@ -4009,6 +4036,10 @@ public final class ClientSmokeTest {
                 && furnishings(minecraft, true).size() < 3
                 || ticksInWorld == LABORATORY_AT + 99 && !windowsPassed.contains(LABORATORY_AT + 65)
                 && !furnishings(minecraft, false).isEmpty()
+                || ticksInWorld == ZOMMARI_AT + 38 && !windowsPassed.contains(ZOMMARI_AT + 5)
+                && imageOf(minecraft, true) == null
+                || ticksInWorld == ZOMMARI_AT + 99 && !windowsPassed.contains(ZOMMARI_AT + 65)
+                && imageOf(minecraft, false) != null
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

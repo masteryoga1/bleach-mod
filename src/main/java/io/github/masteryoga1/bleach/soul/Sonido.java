@@ -186,9 +186,14 @@ public final class Sonido {
      * NPC's too).
      */
     public static void effects(ServerLevel level, Vec3 feet) {
+        dust(level, feet);
+        SpiritSenses.play(level, feet.x, feet.y, feet.z, ModSounds.SONIDO.get(), SoundSource.PLAYERS, 0.8F, 1.0F, false);
+    }
+
+    /** The dust and the smoke alone, unheard: what an image left behind goes out in. */
+    public static void dust(ServerLevel level, Vec3 feet) {
         SpiritSenses.particles(level, SHIMMER, feet.x, feet.y + SHIMMER_HEIGHT, feet.z, SHIMMER_COUNT, 0.3, 0.6, 0.3, 0.0);
         SpiritSenses.particles(level, ParticleTypes.SMOKE, feet.x, feet.y + 0.1, feet.z, SMOKE_COUNT, 0.25, 0.05, 0.25,
                 0.0);
-        SpiritSenses.play(level, feet.x, feet.y, feet.z, ModSounds.SONIDO.get(), SoundSource.PLAYERS, 0.8F, 1.0F, false);
     }
 }

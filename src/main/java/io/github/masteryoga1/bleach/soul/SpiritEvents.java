@@ -56,6 +56,11 @@ public final class SpiritEvents {
                 && !creature.getType().is(SoulLogic.SPIRIT_SIGHTED);
     }
 
+    /** Whether this creature's blow, a player's or a mob's, passes straight through the target. */
+    public static boolean cannotTouch(LivingEntity attacker, LivingEntity target) {
+        return blindToSpirit(attacker, target) || attacker instanceof Player player && passesThrough(player, target);
+    }
+
     /** Whether this creature cannot pick the target out: blind to spirits, or lost in a Kidō smoke the target cast. */
     public static boolean cannotPick(LivingEntity looker, @Nullable LivingEntity target) {
         return blindToSpirit(looker, target) || KidoSmoke.lost(looker, target);
