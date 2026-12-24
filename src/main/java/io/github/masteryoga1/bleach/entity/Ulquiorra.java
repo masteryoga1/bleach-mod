@@ -53,8 +53,9 @@ import net.minecraft.world.phys.Vec3;
  * for one art, his dive ({@link DiveGoal}).
  *
  * <p>At 0.3 of what he has then, his bar as empty as at a fall, comes his Segunda Etapa, a second release with no command,
- * told to nobody before: helmet, robe, lance and dive gone, two long horns up from his brow, his hands bare and a tenth
- * more pace. He keeps the wings and the black Cero, and is still no taller. Only in it is he beaten.
+ * told to nobody before: helmet, robe, lance and dive gone, two long horns up from his brow, black fur on his shoulders,
+ * his forearms and his legs, a larger hole in his bare chest, his eyes yellow, his hands bare and a tenth more pace. He
+ * keeps the wings and the black Cero, and is still no taller. Only in it is he beaten.
  *
  * <p>His ground ends in a drop, as no other's does, and he may leave it: a hard blow lifts him over the rail, or he goes
  * after a foe, as any mob with one drops as far as its health would bear. The frame walks him home only with no foe, and
@@ -111,9 +112,10 @@ public class Ulquiorra extends NamedEspada {
             DARK = new ArmorMaterial.Layer(BleachMod.id("ulquiorra_uniform"), "_segunda", false);
     /**
      * The fourth seat, 2,400 maximum reiryoku and 480 health, over Nnoitra's. An Adjuchas's origin only because a row needs
-     * one: what Hollow he was is told nowhere. His hole is at his throat, and his coat hides his number. He releases at 0.6
-     * of his health, to 0.6 of it, and again at 0.3 of that, to half of what he had sealed, as the config may set both
-     * ({@link #healthShare}), with a Privaron Espada's numbers and no Gran Rey Cero. His sealed blade is model 7.
+     * one: what Hollow he was is told nowhere. His hole is at his throat, and his coat hides his number, whose place his
+     * larger hole takes in his Segunda Etapa. He releases at 0.6 of his health, to 0.6 of it, and again at 0.3 of that, to
+     * half of what he had sealed, as the config may set both ({@link #healthShare}), with a Privaron Espada's numbers and
+     * no Gran Rey Cero. His sealed blade is model 7.
      */
     public static final Row ROW = new Row(4, HollowTier.ADJUCHAS, 2_400.0F, BleachConfig.ULQUIORRA_HEALTH,
             BossEvent.BossBarColor.GREEN, BossEvent.BossBarColor.PURPLE, EspadaGround.ULQUIORRA,
@@ -365,6 +367,12 @@ public class Ulquiorra extends NamedEspada {
     @Override
     public ArmorMaterial.Layer uniform() {
         return form() == SECOND ? DARK : super.uniform();
+    }
+
+    /** None is drawn on him then, as the skin he is drawn in then ({@code ulquiorra_segunda.png}) has it, larger. */
+    @Override
+    public int holePlace() {
+        return form() == SECOND ? -1 : super.holePlace();
     }
 
     @Override

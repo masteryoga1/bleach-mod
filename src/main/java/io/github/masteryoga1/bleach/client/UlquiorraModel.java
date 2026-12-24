@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
@@ -10,6 +11,7 @@ import java.util.stream.Stream;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -18,6 +20,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,12 +33,17 @@ import net.minecraft.world.entity.EquipmentSlot;
  * <p>Released, the lines down his face are black, the helmet is whole, with a second horn, his hair falls down his back, a
  * robe is in his hakama's place, two black wings of two pieces grow from his shoulder blades and a lance of light lies at
  * his right hand. The wings stir by his age, and open wide with each blow. In his Segunda Etapa helmet, robe and lance are
- * gone and two long black horns stand up from his brow; the black lines, the long hair and the wings stay.
+ * gone and two long black horns stand up from his brow; the black lines and the long hair stay, and the wings, edged in
+ * green. A second skin and look sheet bare his chest, with a larger hole, and turn his eyes yellow, and black fur is on
+ * his shoulders, his forearms and his legs.
  */
 final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     static final String FACE = "face", HAIR = "hair", HELMET = "helmet", HORN = "horn", COLLAR = "collar", LEG = "leg",
             TUFT = "tuft", BLACK_FACE = "black_face", HALF = "half", FALL = "fall", ROBE = "robe", WING = "wing",
-            JOINT = "joint", LANCE = "lance", HORNED = "horned";
+            JOINT = "joint", LANCE = "lance", HORNED = "horned", RUFF = "ruff", FUR = "fur";
+    /** His skin and his look's sheet in his Segunda Etapa, laid out as his others are. */
+    private static final ResourceLocation SEGUNDA_SKIN = BleachMod.id("textures/entity/ulquiorra_segunda.png"),
+            SEGUNDA_LOOK = BleachMod.id("textures/entity/ulquiorra_segunda_look.png");
     /** The size his face is drawn at: a pixel of its texture is half one of his skin. */
     private static final float FINE_SCALE = 0.5F;
     /** How thick his limbs and his body are beside an NPC's, no shorter. */
@@ -54,6 +62,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
     private static final float[][] UPRIGHTS = {{-2.4F, -7.6F, -2.4F, -0.2F, -0.15F}, {2.4F, -7.6F, -2.4F, -0.2F, 0.15F}};
     /** His lance's turn from his arm; how far back a wing's two pieces are swept at rest; and how fast and far they stir. */
     private static final float LANCE_TURN = 1.3F, SWEEP = 1.0F, BEND = -0.6F, PACE = 0.07F, STIR = 0.06F;
+    /** How far behind his spine they grow: within his robe's shell, and nearer in his Segunda Etapa, which has none. */
+    private static final float ROOT = 2.9F, BARE_ROOT = 2.3F;
     /** How fast they beat as he rises; how far each leg turns as he kneels, one before him; and how much lower he then is. */
     private static final float BEAT = 0.8F, KNEE = 1.0F, KNEEL = 0.32F;
 
@@ -70,7 +80,8 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         released = List.of(black, head.getChild(HALF), body.getChild(FALL), rightLeg.getChild(ROBE), leftLeg.getChild(ROBE),
                 body.getChild(WING + -1), body.getChild(WING + 1), lance);
         segunda = List.of(black, head.getChild(HORNED), body.getChild(FALL), body.getChild(WING + -1),
-                body.getChild(WING + 1));
+                body.getChild(WING + 1), body.getChild(RUFF), rightArm.getChild(FUR), leftArm.getChild(FUR),
+                rightLeg.getChild(FUR), leftLeg.getChild(FUR));
         // It hangs from his body, drawn thin: so much wider, it stands clear of his head.
         collar.xScale = collar.zScale = 1.0F / THIN;
     }
@@ -83,6 +94,10 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
      * <p>Of his release: the helmet's other half is its mirror, with a ridge over the seam; the robe's halves hang as the
      * hakama's do; each wing is one plane, drawn on both sides, its root within the jacket's shell; and the lance, a part by
      * itself since it is drawn by itself ({@link #glaze}), points ahead from his hanging hand, its head raised a little.
+     *
+     * <p>Of his second, his fur: a sleeve open at the elbow, ending in claws; two boxes a leg, the upper out past the lower,
+     * their inner sides within the uniform's shell; and a piece over each shoulder, from beside his neck, clear of his hole.
+     * Each is 5 wide, that it stand clear of the skin once drawn thin.
      */
     static LayerDefinition createLayer() {
         MeshDefinition mesh = bare();
@@ -114,12 +129,21 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
                     .texOffs(38, 47).addBox(left ? -1.4F : 0.4F, -1.5F, -4.2F, 1.0F, 5.0F, 1.0F), PartPose.ZERO);
             root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(ROBE, CubeListBuilder.create().mirror(left)
                     .texOffs(64, 40).addBox(left ? -2.3F : -4.7F, -0.6F, -3.4F, 7.0F, 12.0F, 7.0F, open), PartPose.ZERO);
+            root.getChild(left ? "left_arm" : "right_arm").addOrReplaceChild(FUR, CubeListBuilder.create().mirror(left)
+                    .texOffs(42, 47).addBox(left ? -1.5F : -3.5F, 4.0F, -2.5F, 5.0F, 8.0F, 5.0F), PartPose.ZERO);
+            root.getChild(left ? "left_leg" : "right_leg").addOrReplaceChild(FUR, CubeListBuilder.create().mirror(left)
+                    .texOffs(92, 40).addBox(left ? -2.3F : -2.7F, 4.0F, -2.5F, 5.0F, 6.0F, 5.0F)
+                    .addBox(left ? -2.3F : -2.7F, -0.6F, -2.5F, 5.0F, 6.0F, 5.0F, new CubeDeformation(0.3F)), PartPose.ZERO);
         }
         PartDefinition body = root.getChild("body");
         strands(body.addOrReplaceChild(FALL, CubeListBuilder.create(), PartPose.ZERO), LOCKS, CubeListBuilder.create()
                 .texOffs(100, 0).addBox(-1.5F, -1.0F, -0.5F, 3.0F, 14.0F, 1.0F));
+        PartDefinition ruff = body.addOrReplaceChild(RUFF, CubeListBuilder.create(), PartPose.ZERO);
         for (int side = -1; side <= 1; side += 2) {
-            body.addOrReplaceChild(WING + side, wing(side, 64, 16.0F), PartPose.offset(side * 1.5F, 2.0F, 2.9F))
+            ruff.addOrReplaceChild(RUFF + side, CubeListBuilder.create().mirror(side > 0).texOffs(92, 52)
+                    .addBox(side > 0 ? 0.0F : -5.0F, 0.0F, -3.5F, 5.0F, 4.0F, 7.0F), PartPose.offsetAndRotation(
+                    side * 3.9F, -1.8F, 0.0F, 0.0F, 0.0F, side * 0.2F));
+            body.addOrReplaceChild(WING + side, wing(side, 64, 16.0F), PartPose.offset(side * 1.5F, 2.0F, ROOT))
                     .addOrReplaceChild(JOINT, wing(side, 80, 20.0F), PartPose.offset(side * 16.0F, 0.0F, 0.0F));
         }
         root.addOrReplaceChild(LANCE, CubeListBuilder.create(), PartPose.ZERO).addOrReplaceChild(LANCE,
@@ -162,6 +186,16 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
         for (ModelPart part : List.of(his.body, his.rightArm, his.leftArm, his.rightLeg, his.leftLeg)) {
             part.xScale = part.zScale = THIN;
         }
+    }
+
+    @Override
+    protected ResourceLocation skin(NamedEspada npc, ResourceLocation own) {
+        return npc.form() == NamedEspada.SECOND ? SEGUNDA_SKIN : own;
+    }
+
+    @Override
+    protected ResourceLocation texture(NamedEspada npc) {
+        return npc.form() == NamedEspada.SECOND ? SEGUNDA_LOOK : super.texture(npc);
     }
 
     /** Until he draws his sword his hand is empty. */
@@ -212,6 +246,7 @@ final class UlquiorraModel extends NamedEspadaRenderer.LookModel {
                 : 1.0F - Mth.sin(attackTime * Mth.PI), stir = Mth.sin(ageInTicks * PACE) * STIR;
         for (int side = -1; side <= 1; side += 2) {
             ModelPart wing = body.getChild(WING + side);
+            wing.z = last ? BARE_ROOT : ROOT;
             wing.yRot = -side * (SWEEP * shut + stir);
             wing.getChild(JOINT).yRot = -side * (BEND * shut + stir);
         }

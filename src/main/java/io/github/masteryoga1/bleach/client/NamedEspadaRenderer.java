@@ -34,7 +34,7 @@ import net.minecraft.world.entity.EntityType;
  * shares, such as Grimmjow's jaw of bone, a model of his own draws over it all ({@link LookModel}), posed as his body
  * is. Released, he holds nothing that shows unless that model says so ({@link LookModel#holds}), and it may stand his body
  * raised ({@link LookModel#lift}). His class is known on every client, as his type is, and his form is synced, so nothing
- * more is sent for any of it.
+ * more is sent for any of it. A form of his may have a skin of its own ({@link LookModel#skin}).
  */
 public class NamedEspadaRenderer extends ArrancarNpcRenderer {
     /** How many bodies drawn in a look of their own are kept by entity id for the smoke test, the latest ones. */
@@ -77,7 +77,7 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
 
     @Override
     public ResourceLocation getTextureLocation(ArrancarNpc npc) {
-        return skin;
+        return npc instanceof NamedEspada espada ? look.skin(espada, skin) : skin;
     }
 
     /** His look says first which parts of his body show, as his body is drawn before the look is. */
@@ -196,6 +196,11 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
                 mesh.getRoot().addOrReplaceChild(part, CubeListBuilder.create(), PartPose.ZERO);
             }
             return mesh;
+        }
+
+        /** The skin his body is drawn in, under all he wears: his own, unless a form of his has another. */
+        protected ResourceLocation skin(NamedEspada npc, ResourceLocation own) {
+            return own;
         }
 
         /** Shows the parts this body wears in his form now, once the model is posed as his own is this frame. */

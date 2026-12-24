@@ -43,7 +43,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation TESLA = layer("tesla");
     /** His once released, the brute (see {@link TeslaRenderer}). */
     public static final ModelLayerLocation VERRUGA = layer("verruga");
-    /** Ulquiorra's, his face, hair, helmet, collar, tails, hakama and his release's parts (see {@link UlquiorraModel}). */
+    /** Ulquiorra's, his face, hair, helmet, collar, tails, hakama and his releases' parts (see {@link UlquiorraModel}). */
     public static final ModelLayerLocation ULQUIORRA = layer("ulquiorra");
     /** Yammy's, his face, his jaw of teeth, his skull's ridges, his hair and his blade (see {@link YammyModel}). */
     public static final ModelLayerLocation YAMMY = layer("yammy");
