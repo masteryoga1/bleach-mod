@@ -60,7 +60,7 @@ final class HarribelArts {
         Vec3 aim = soul.getY() > from.y ? soul.getBoundingBox().getCenter() : soul.position();
         Dart drop = Dart.aimed(her.level(), Dart.Kind.LA_GOTA, her, from, aim.subtract(from),
                 (float) BleachConfig.get(BleachConfig.HARRIBEL_GOTA_DAMAGE));
-        drop.ended = at -> TiburonWater.lie(her, at);
+        drop.ended = (at, met, hurt) -> TiburonWater.lie(her, at);
         her.level().addFreshEntity(drop);
         her.swing(InteractionHand.MAIN_HAND);
         SpiritSenses.play(her, SoundEvents.PLAYER_SPLASH, her.getSoundSource(), 1.0F, 1.3F, false);

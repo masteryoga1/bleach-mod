@@ -15,7 +15,8 @@ final class SpiritArts {
     static SpiritArt of(ZanpakutoSpirit.Ability ability) {
         return switch (ability) {
             case PETALS -> Petals.ART;
-            case NONE, GETSUGA_TENSHO, SEGMENT_LASH, ICE_DRAGON -> null;
+            case ICE_DRAGON -> Hyorinmaru.ART;
+            case NONE, GETSUGA_TENSHO, SEGMENT_LASH -> null;
         };
     }
 

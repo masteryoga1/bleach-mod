@@ -160,7 +160,7 @@ public final class ZabimaruLashRenderer extends EntityRenderer<ZabimaruLash> {
 
     /**
      * One segment round the pose's origin, a box this wide, high and long by halves, its length along local z, with the
-     * whole texture on each face. Grand Fisher's stalk is strung of these too.
+     * whole texture on each face. Grand Fisher's stalk is strung of these too, and Hyōrinmaru's dragon.
      */
     static void segment(VertexConsumer consumer, PoseStack.Pose pose, int light, float halfWidth, float halfHeight,
                         float halfLength) {

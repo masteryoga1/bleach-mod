@@ -668,8 +668,14 @@ public class CeroBeam extends Entity {
      */
     public static void blastAt(ServerLevel level, LivingEntity shooter, @Nullable Entity direct, Vec3 at, float radius,
                                float damage, Kind kind) {
+        blastAt(level, shooter, direct, at, radius, damage, kind, List.of());
+    }
+
+    /** The same, sparing whom its caller has struck already. Returns whom it harmed. */
+    public static List<LivingEntity> blastAt(ServerLevel level, LivingEntity shooter, @Nullable Entity direct, Vec3 at,
+                                             float radius, float damage, Kind kind, List<LivingEntity> struck) {
         Spec spec = new Spec(damage, 1.0, 0.05F, radius, 1.0F, 0, 0.0F, 0, 1, 0, false);
-        blast(level, shooter, sourceOf(level, shooter, direct, kind), at, Vec3.ZERO, spec, List.of(), kind);
+        return blast(level, shooter, sourceOf(level, shooter, direct, kind), at, Vec3.ZERO, spec, struck, kind);
     }
 
     /**
@@ -1101,14 +1107,15 @@ public class CeroBeam extends Entity {
      * The burst where the beam meets a block, or its last creature ({@link #burstAt}): what the shooter may
      * strike within the blast radius of {@code at}, which the beam itself did not strike, which stands in
      * the open from just short of that point and which no Dankū shelters from a shot of this kind, takes the blast's
-     * share of the damage.
+     * share of the damage. Returns whom it harmed.
      */
-    private static void blast(ServerLevel level, @Nullable LivingEntity shooter, DamageSource source, Vec3 at,
-                              Vec3 heading, Spec spec, List<LivingEntity> struck, Kind kind) {
+    private static List<LivingEntity> blast(ServerLevel level, @Nullable LivingEntity shooter, DamageSource source, Vec3 at,
+                                            Vec3 heading, Spec spec, List<LivingEntity> struck, Kind kind) {
+        List<LivingEntity> harmed = new ArrayList<>();
         double radius = spec.blastRadius();
         float damage = spec.damage() * spec.blastShare();
         if (radius <= 0.0 || damage <= 0.0F) {
-            return;
+            return harmed;
         }
         Vec3 clear = at.subtract(heading.scale(BLAST_CLEARANCE));
         AABB around = AABB.ofSize(at, 2.0 * radius, 2.0 * radius, 2.0 * radius);
@@ -1120,10 +1127,12 @@ public class CeroBeam extends Entity {
             if (box.distanceToSqr(at) <= radius * radius && SpiritClip.clip(level, new ClipContext(clear,
                     box.getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
                     .block().getType() == HitResult.Type.MISS
-                    && !DankuWall.shelters(level, clear, box.getCenter(), shooter, art)) {
-                target.hurt(source, damage);
+                    && !DankuWall.shelters(level, clear, box.getCenter(), shooter, art)
+                    && target.hurt(source, damage)) {
+                harmed.add(target);
             }
         }
+        return harmed;
     }
 
     /**

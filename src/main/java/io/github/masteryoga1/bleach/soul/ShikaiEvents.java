@@ -464,7 +464,7 @@ public final class ShikaiEvents {
     /**
      * Starts gathering reiatsu into the released blade for a Getsuga Tenshō. The first check that fails wins, and
      * the first of all is arms a Bakudō binds, or a blade hand an eye of Zommari's has taken, which swing no blade.
-     * A spirit's own art ({@link SpiritArts}) is out from here for as long as the key is held; its wait is its own.
+     * A spirit's own art ({@link SpiritArts}) gathers too, or is out from here while the key is held; its wait is its own.
      */
     public static GatherResult gather(Player player) {
         SoulData data = SoulLogic.get(player);
@@ -526,7 +526,7 @@ public final class ShikaiEvents {
      * take the body ({@link VisoredLogic#losesControl}); a Bankai's black alone does not. Held in Hihiō Zabimaru, the
      * gathered reiatsu goes out instead as Hikotsu Taihō from the serpent's jaws ({@link HikotsuTaiho#fire}), at the
      * Getsuga Tenshō's cost and cooldown, and counts towards no name. Null, firing no crescent, if nothing was
-     * gathering, the blade can no longer do it, or it was Hikotsu Taihō, or another art, which ends by its own ticks.
+     * gathering, the blade can no longer do it, or it was Hikotsu Taihō, or another art ({@link SpiritArt#loose}).
      */
     @Nullable
     public static GetsugaTensho fire(Player player) {
@@ -543,8 +543,14 @@ public final class ShikaiEvents {
         }
         float charge = Math.min(1.0F, (now - started) / (float) BleachConfig.get(BleachConfig.GETSUGA_FULL_CHARGE_TICKS));
         charge = ZanpakutoLogic.affordableCharge(data, charge);
-        if (charge < 0.0F) {
+        SpiritArt art = spiritOf(player, data, ZanpakutoItem.blade(stack))
+                .map(his -> SpiritArts.of(his.ability())).orElse(null);
+        if (charge < 0.0F || art != null && !art.affords(data)) {
             tell(player, GatherResult.TOO_WEAK.messageKey());
+            return null;
+        }
+        if (art != null) {
+            art.loose(player, data, charge, now);
             return null;
         }
         // Never below the reserve: an affordable charge only misses it by rounding.
@@ -620,7 +626,7 @@ public final class ShikaiEvents {
 
     /**
      * One tick of a soul that holds the technique key or has an art out, as the game and the tests run it. What takes the
-     * blade or its hand from the soul ends either. A Getsuga Tenshō gathered too long fades; petals have their own limit.
+     * blade or its hand from the soul ends either. What is gathered too long fades; petals have their own limit.
      */
     public static void tickArt(ServerLevel level, Player player, SoulData data, long now) {
         if (!hasArt(player, data, player.getMainHandItem(), now)) {
@@ -635,7 +641,7 @@ public final class ShikaiEvents {
     }
 
     /**
-     * Whether the held blade can still loose a Getsuga Tenshō, or in Hihiō Zabimaru Hikotsu Taihō, or hold petals out:
+     * Whether the held blade can still loose a Getsuga Tenshō, or in Hihiō Zabimaru Hikotsu Taihō, or its spirit's own art:
      * the soul's own, released, with an art for the key, power in hand, and not while its Hollow holds the body, and not
      * while its arms are bound or its blade hand is taken. Asked as it fires and at each tick of a gather, which either
      * of these cancels, as does stepping the serpent down or putting it out of hand.

@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowMask;
+import io.github.masteryoga1.bleach.entity.IceDragon;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
@@ -2443,7 +2444,13 @@ public final class ClientSmokeTest {
             // Released; the petals held out over the row, and let go; sealed, the stands gone (see checkPetals).
             case PETALS_AT + 5 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
             case PETALS_AT + 20 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
-            case PETALS_AT + 60 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_RELEASE);
+            // As they fly home, Hyōrinmaru's dragon is loosed on the server from the soul's left, across the air before it.
+            case PETALS_AT + 60 -> {
+                BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_RELEASE);
+                MinecraftServer server = minecraft.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().forEach(each -> IceDragon.loose(each.serverLevel(),
+                        each, each.position().add(-8.0, 3.0, -10.0), new Vec3(1.0, 0.0, 0.0), 1.0F, 1)));
+            }
             case PETALS_AT + 82 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
             case PETALS_AT + 83 -> command(minecraft, "kill @e[type=minecraft:armor_stand,tag=bleach_smoke_blades]");
             case PETALS_AT + 118 -> command(minecraft, "bleach zanpakuto @s reset");
@@ -3490,13 +3497,17 @@ public final class ClientSmokeTest {
                 "Zabimaru still stood on the client after it had gone");
     }
 
-    /** The checks of the blades' beat: its row stands; the petals fly, the client thick with them; and all is put away. */
+    /** The checks of the blades' beat: its row stands; the petals fly, then the ice dragon; and all is put away. */
     private static void checkPetals(Minecraft minecraft, LocalPlayer player) {
         expectWithin(minecraft, PETALS_AT + 2, PETALS_AT + 59, () -> rowStands(minecraft),
                 "the row of blades never stood on the client, each drawn in a picture of its own");
         if (expectWithin(minecraft, PETALS_AT + 36, PETALS_AT + 58, () -> petalsFly(minecraft, player),
                 "Senbonzakura's petals never flew on the client from a bare hilt in the soul's hand")) {
             shot(minecraft, "blades");
+        }
+        if (expectWithin(minecraft, PETALS_AT + 61, PETALS_AT + 81, () -> IceDragonRenderer.longest
+                == IceDragonRenderer.SEGMENTS, "the ice dragon was never drawn at its whole length on the client")) {
+            shot(minecraft, "ice_dragon");
         }
         expectWithin(minecraft, PETALS_AT + 84, PETALS_AT + 117, () -> count(minecraft, ArmorStand.class, 32.0) == 0
                         && modelOf(player.getMainHandItem()) == SENBONZAKURA,
@@ -4449,6 +4460,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == STARRK_AT + 37 && !windowsPassed.contains(STARRK_AT + 5) && !lilynetteDucks(minecraft)
                 || ticksInWorld == STARRK_AT + 36 && !windowsPassed.contains(STARRK_AT + 6) && PackWolfRenderer.drawn == 0
                 || ticksInWorld == PETALS_AT + 57 && !windowsPassed.contains(PETALS_AT + 36) && !petalsFly(minecraft, player)
+                || ticksInWorld == PETALS_AT + 80 && IceDragonRenderer.longest < IceDragonRenderer.SEGMENTS
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
