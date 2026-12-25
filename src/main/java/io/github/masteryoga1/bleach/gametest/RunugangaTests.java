@@ -4,9 +4,11 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
+import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.HollowMask;
+import io.github.masteryoga1.bleach.entity.IceDragon;
 import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.BleachTags;
@@ -15,6 +17,7 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HuecoMundoSpawns;
+import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.RunugangaComing;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -71,8 +74,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Tests for Runuganga: his body (T1), his fight (T2), his slump and re-forming (T3), his sinking away (T4), whom he
  * rises for and how often a look is made (T5), where and when, and never by a game test's server (T6), a bottle's splash
  * soaking him (T7), his soaked sand kept from re-forming and a soaked body's death (T8), water he stands in (T9), his pit
- * (T10) and water by hand (T11). Every body is discarded as its test ends; he stands past a field's top, so his tests in
- * the field run in batches of their own, an awake body's alone, and his pit's with its joined souls alone.
+ * (T10), water by hand (T11) and ice (T12). Every body is discarded as its test ends; he stands past a field's top, so his
+ * tests in the field run in batches of their own, an awake body's alone, and his pit's with its joined souls alone.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -847,7 +850,7 @@ public final class RunugangaTests {
                         && !aware.interactOn(dying.head(), main).consumesAction()
                         && aware.getMainHandItem().is(Items.WATER_BUCKET) && !dying.soaked(),
                 "/kill left him " + dying.getPose() + ", or a bucket of water emptied on him dying was taken or soaked him");
-        // The tag's rule, asked of a vanilla tag, as #bleach:soaks stays empty until ice comes.
+        // The tag's rule, asked of a vanilla tag, whose damage may be no one's.
         Holder<DamageType> freeze = helper.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(DamageTypes.FREEZE);
         DamageSources damage = helper.getLevel().damageSources();
@@ -857,6 +860,33 @@ public final class RunugangaTests {
                         && !first.soaksBy(damage.generic(), DamageTypeTags.IS_FREEZING),
                 "a freeze of no one's or of a soul who sees him did not soak him, or an unaware soul's or a plain blow did");
         helper.succeed();
+    }
+
+    /**
+     * Hyōrinmaru's dragon does his dry body the harm of a Getsuga Tenshō twice as strong, turns his bar blue and lays a coat;
+     * the Getsuga Tenshō leaves him dry. Kills: ice left out of the tag; the soak after the harm; every art in the tag.
+     */
+    @GameTest(template = "field", skyAccess = true, batch = "runuganga")
+    public static void iceSoaksTheSandGuardian(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Runuganga iced = still(helper, 2.5, 8.0), cut = still(helper, 13.5, 8.0);
+        Player soul = soul(helper, SoulState.SHINIGAMI, GameType.SURVIVAL, 2.5, 1.5);
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, iced.tickCount > 0 && cut.tickCount > 0,
+                        "his bodies have not taken their first steps"))
+                .thenExecute(() -> IceDragon.loose(level, soul, helper.absoluteVec(new Vec3(2.5, 4.0, 2.5)),
+                        new Vec3(0.0, 0.0, 1.0), 10.0F, 1))
+                .thenWaitUntil(() -> GateTests.patiently(helper, iced.getHealth() < iced.getMaxHealth(),
+                        "the dragon never met him"))
+                .thenExecute(() -> {
+                    cut.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                            .getHolderOrThrow(GetsugaTensho.DAMAGE_TYPE), soul), 20.0F);
+                    float lost = iced.getMaxHealth() - iced.getHealth(), twice = cut.getMaxHealth() - cut.getHealth();
+                    helper.assertTrue(near(lost, twice) && RimeEffect.of(iced) == 1 && !cut.soaked()
+                                    && iced.bossBar().event().getColor() == BossEvent.BossBarColor.BLUE,
+                            "ice of 10 took " + lost + ", a Getsuga Tenshō of 20 " + twice + ", soaked: " + cut.soaked());
+                })
+                .thenSucceed();
     }
 
     /** A roll for these souls, tried three times in case every column of a look missed; what rose, kept. */

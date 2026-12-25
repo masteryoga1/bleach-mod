@@ -48,6 +48,8 @@ public final class ZanpakutoKeys {
     /** Whether a gather was asked for and is still held. */
     private static boolean gathering;
     private static long gatherStartedAt;
+    /** Whether the player sneaked as it began: with Hyōrinmaru that throws his chain, and nothing gathers. */
+    private static boolean sneaked;
     /** The hotbar slot the gather began in; changing it lets the gather go. */
     private static int gatherSlot;
 
@@ -107,6 +109,7 @@ public final class ZanpakutoKeys {
         if (!gathering && inGame && !wasTechniqueDown && (techniqueDown || technique)) {
             gathering = true;
             gatherStartedAt = ticks;
+            sneaked = player.isShiftKeyDown();
             gatherSlot = player.getInventory().selected;
             BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
         }
@@ -125,7 +128,8 @@ public final class ZanpakutoKeys {
 
     /**
      * How full the gather is, from 0 to 1, while the Technique key is held; 0 when nothing is
-     * gathering, or once a gather held this long would have faded. Senbonzakura's, by its models, empties from full.
+     * gathering, or once a gather held this long would have faded. Senbonzakura's, by its models, empties from full, and
+     * Hyōrinmaru's shows none for his chain.
      */
     static float gatherProgress(ItemStack blade, float partialTick) {
         long held = ticks - gatherStartedAt;
@@ -135,6 +139,9 @@ public final class ZanpakutoKeys {
         CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
         if (model != null && (model.value() == 6 || model.value() == 7)) {
             return 1.0F - (held + partialTick) / FADE_TICKS;
+        }
+        if (model != null && model.value() == 9 && sneaked) {
+            return 0.0F;
         }
         return Math.min(1.0F, (held + partialTick) / FULL_CHARGE_TICKS);
     }

@@ -9,7 +9,7 @@
   "ability": "ice_dragon",
   "release_cost": 0.10,
   "drain": 0.005,
-  "inner_world": {"backdrop": "mist", "tint": "#7FC4E8"},
+  "inner_world": {"backdrop": "snowfield", "tint": "#7FC4E8"},
   "tests": [{"kind": "fangs", "seconds": 10}, {
     "kind": "question",
     "prompt": {"translate": "zanpakuto.bleach.hyorinmaru.question"},

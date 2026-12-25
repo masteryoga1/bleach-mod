@@ -8,6 +8,11 @@ import net.minecraft.world.phys.AABB;
 interface SpiritArt {
     boolean affords(SoulData data);
 
+    /** Game time from which this press is answered. An art whose two presses wait apart gives the wait of the one asked. */
+    default long readyAt(Player wielder, SoulData data) {
+        return data.artReadyAt;
+    }
+
     /** The key goes down: what the soul has out from now on, if anything, is its {@link SoulData#cast}. */
     default void press(Player wielder, SoulData data, long now) {
     }
@@ -22,5 +27,15 @@ interface SpiritArt {
 
         /** The box a blast must pass through to scatter it ({@link Cloud#blownBy}). */
         AABB box(Player wielder);
+
+        /** What its wielder is told when one does. */
+        default String scattered() {
+            return "message.bleach.art.scattered";
+        }
+
+        /** Whether the key rests for a while after it, however it ended: not if this art's wait ran from the press. */
+        default boolean rests() {
+            return true;
+        }
     }
 }

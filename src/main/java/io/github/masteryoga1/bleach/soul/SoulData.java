@@ -164,6 +164,8 @@ public final class SoulData {
     SpiritArt.Cast cast;
     /** Game time it can send another out: apart from {@link #lastGetsugaAt}, on which a Visored's takeover hangs. */
     long artReadyAt = NEVER;
+    /** The same for Hyōrinmaru's chain. */
+    long chainReadyAt = NEVER;
     /** Tick of the last Hakuda blow on a Hollow that counted towards the power leaning. */
     int lastAffinityHitTick = -1000;
     /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */

@@ -591,7 +591,12 @@ public final class KidoLogic {
      * until the mark runs out. The mark is kept with the creature, so it lasts through a logout.
      */
     public static boolean wary(LivingEntity target, KidoSpell spell, long now) {
-        return now < target.getPersistentData().getCompound(WARY_TAG).getLong(waryKey(spell));
+        return wary(target, waryKey(spell), now);
+    }
+
+    /** The same of what holds as a bind does and is no spell, by a key of its own ({@link SpiritArts#hold}). */
+    public static boolean wary(LivingEntity target, String key, long now) {
+        return now < target.getPersistentData().getCompound(WARY_TAG).getLong(key);
     }
 
     /**
@@ -599,10 +604,15 @@ public final class KidoLogic {
      * creature more than half the time, whoever casts it. Only that spell: another bind still takes.
      */
     public static void markWary(LivingEntity target, KidoSpell spell, long now, int ticks) {
+        markWary(target, waryKey(spell), now, ticks);
+    }
+
+    /** The same under a key of its own. */
+    public static void markWary(LivingEntity target, String key, long now, int ticks) {
         CompoundTag saved = target.getPersistentData();
         // A fresh tag when there is none yet, so it is put back either way.
         CompoundTag marks = saved.getCompound(WARY_TAG);
-        marks.putLong(waryKey(spell), now + (long) WARY_FACTOR * ticks);
+        marks.putLong(key, now + (long) WARY_FACTOR * ticks);
         saved.put(WARY_TAG, marks);
     }
 
