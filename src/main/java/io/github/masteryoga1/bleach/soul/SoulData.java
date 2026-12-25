@@ -166,6 +166,11 @@ public final class SoulData {
     long artReadyAt = NEVER;
     /** The same for Hyōrinmaru's chain. */
     long chainReadyAt = NEVER;
+    /** The crest this soul's sting has left, or null; and the blow it lands now, until vanilla is done with it. Not saved. */
+    @Nullable
+    Crests.Crest crest;
+    @Nullable
+    Crests.Blow blow;
     /** Tick of the last Hakuda blow on a Hollow that counted towards the power leaning. */
     int lastAffinityHitTick = -1000;
     /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */

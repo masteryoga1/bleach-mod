@@ -72,8 +72,9 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
         data.cast = new Cast(this, hilt(wielder), now - 1);
     }
 
-    /** Ends what this soul has out, if anything, where it is, and the hold with it. */
+    /** Ends what this soul has out, if anything, where it is, and the hold with it; and the crest its sting has left. */
     static void end(SoulData data, long now, int rest) {
+        data.crest = null;
         if (data.cast != null) {
             data.artReadyAt = data.cast.rests() ? now + rest : data.artReadyAt;
             data.cast = null;

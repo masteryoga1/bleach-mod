@@ -111,6 +111,10 @@ SHIRAYUKI_WRAP = rgb(140, 78, 62)
 SHIRAYUKI_WRAP_DARK = rgb(96, 50, 42)
 SHIRAYUKI_GUARD = rgb(66, 64, 72)
 SNOW = rgb(252, 254, 255)
+# Suzumebachi: a hornet's amber and black, on the hilt and then on the fitting of the hand.
+HORNET = rgb(226, 185, 59)
+HORNET_DARK = rgb(158, 112, 28)
+HORNET_BLACK = rgb(30, 28, 34)
 TOOTH = rgb(240, 236, 226)
 # Hihiō Zabimaru: great bone segments, shaded along their backs, red mane at each joint, a dark gum under the fangs.
 HIHIO_BONE = rgb(226, 218, 196)
@@ -582,6 +586,26 @@ def sode_no_shirayuki(released=False):
         line(c, x0, y0, x1, y1, colour)
     for x, y in [(8, 19), (9, 19), (10, 20), (7, 20), (7, 21), (11, 21), (12, 22), (12, 23), (11, 24), (10, 24), (9, 23)]:
         c.put(x, y, SNOW if x + y < 31 else ICE)
+    return c
+
+
+def suzumebachi(released=False):
+    """Suzumebachi: a short blade with an amber hilt and a black guard; released, a fitting striped black and gold over the
+    back of the hand, and one long sting."""
+    c = recoloured(asauchi, {WRAP: HORNET, DIAMOND: HORNET_DARK, GUARD: HORNET_BLACK})()
+    for x in range(12, 16):
+        for y in range(5):
+            c.put(x, y, CLEAR)
+    if released:
+        c = Canvas(16, 16)
+        for y in range(16):
+            for x in range(16):
+                along, across = x + 15 - y, x - 15 + y  # from the wrist to the sting's tip, and to its under side
+                broad = 2 if along < 6 else 1 if along < 9 else min(4, (20 - along) // 2)
+                if along >= 18 and across in (0, 1):
+                    c.put(x, y, EDGE if along == 30 else HORNET if across == 0 else HORNET_DARK)
+                elif 3 <= along < 18 and abs(across) <= broad:
+                    c.put(x, y, HORNET if along // 2 % 2 and abs(across) < broad else HORNET_BLACK)
     return c
 
 
@@ -4095,6 +4119,8 @@ TEXTURES = {
     "item/hyorinmaru_shikai.png": lambda: hyorinmaru(True),
     "item/sode_no_shirayuki.png": sode_no_shirayuki,
     "item/sode_no_shirayuki_shikai.png": lambda: sode_no_shirayuki(True),
+    "item/suzumebachi.png": suzumebachi,
+    "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,
     "item/shihakusho_hakama.png": hakama_icon,
     "item/waraji.png": waraji_icon,
