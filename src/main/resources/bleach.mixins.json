@@ -21,6 +21,7 @@
   "client": [
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",
+    "client.ItemInHandRendererMixin",
     "client.MinecraftMixin",
     "client.MultiPlayerGameModeMixin"
   ],

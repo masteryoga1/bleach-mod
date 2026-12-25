@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "bleach:item/senbonzakura_kageyoshi"
+  },
+  "display": {
+    "thirdperson_righthand": {"scale": [0, 0, 0]},
+    "thirdperson_lefthand": {"scale": [0, 0, 0]}
+  }
+}

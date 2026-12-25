@@ -39,8 +39,9 @@ import net.minecraft.world.level.LevelAccessor;
 
 /**
  * A zanpakutō's spirit drawn out of its wielder's inner world into this one (materialisation, gushōka). Each spirit
- * that can be drawn out has a type of its own, named by its file's {@code bankai.entity}, and a subclass of this, set
- * up from its wielder as an inner Hollow is from its host ({@link #setUp}), drawn out by its call
+ * that can be drawn out has a type of its own, or {@link PersonSpirit}'s if it is of a person's shape, named by its
+ * file's {@code bankai.entity}, and a subclass of this, set up from its wielder as an inner Hollow is from its host
+ * ({@link #setUp}), drawn out by its call
  * ({@link Materialisation#callOut}), and lives only while that call holds it: one held by no one (summoned, or its call
  * over) goes at once. It is never saved, drops nothing, gives nothing for the kill, and is in {@code #bleach:spirits}:
  * only those who see spirits see, hear or touch it, and no mundane creature takes it for a target. No spawner or

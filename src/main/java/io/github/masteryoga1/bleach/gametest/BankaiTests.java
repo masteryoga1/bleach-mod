@@ -306,6 +306,13 @@ public final class BankaiTests {
                         && zabimaru.entity().equals(Optional.of(BleachMod.id("zabimaru_spirit")))
                         && zabimaru.form().isEmpty() && zabimaru.model().equals(Optional.of(5)),
                 "Zabimaru's Bankai is " + zabimaru);
+        ZanpakutoSpirit.Bankai kageyoshi =
+                ZanpakutoTests.spirit(helper, ZanpakutoSpirits.SENBONZAKURA).bankai().orElseThrow();
+        helper.assertTrue(translates(kageyoshi.name(), "zanpakuto.bleach.senbonzakura.bankai")
+                        && kageyoshi.test() == ZanpakutoSpirit.BankaiTest.NONE
+                        && kageyoshi.entity().equals(Optional.of(BleachMod.id("person_spirit")))
+                        && kageyoshi.form().isEmpty() && kageyoshi.model().equals(Optional.of(20)),
+                "Senbonzakura's Bankai is " + kageyoshi);
 
         // Zangetsu's file with another Bankai's name in the older key, so the key read shows in the name.
         JsonObject shipped = shippedFile(helper, "zangetsu");

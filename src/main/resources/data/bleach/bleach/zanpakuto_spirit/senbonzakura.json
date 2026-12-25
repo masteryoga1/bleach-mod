@@ -23,5 +23,10 @@
     "reveal": [{"translate": "zanpakuto.bleach.senbonzakura.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.senbonzakura.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.senbonzakura.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.senbonzakura.bankai"},
+    "model": 20,
+    "entity": "bleach:person_spirit"
   }
 }

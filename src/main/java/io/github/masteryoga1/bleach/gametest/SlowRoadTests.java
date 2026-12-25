@@ -391,7 +391,7 @@ public final class SlowRoadTests {
     }
 
     /** This named soul's bond full, these ticks in Shikai on a road with no bout yet, and the road's least reiryoku. */
-    private static SoulData pass(SoulData data, long ticks) {
+    static SoulData pass(SoulData data, long ticks) {
         data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL).withBankai(BankaiRecord.NONE.trained(ticks)));
         data.setMaxReiryoku((float) SlowRoad.minMaxReiryoku());
         return data;
@@ -404,7 +404,7 @@ public final class SlowRoadTests {
     }
 
     /** Ends these souls' bouts and sittings, and lets go any doll's window on their records, so none outlives its test. */
-    private static void clear(Player... souls) {
+    static void clear(Player... souls) {
         TenshintaiTests.clear(List.of(souls));
         for (Player soul : souls) {
             JinzenLogic.end(soul, SoulLogic.get(soul));
@@ -418,7 +418,7 @@ public final class SlowRoadTests {
     }
 
     /** The soul settles in Jinzen now, as three still seconds with its blade would have it. */
-    private static void sit(Player soul, long now) {
+    static void sit(Player soul, long now) {
         SoulData data = SoulLogic.get(soul);
         JinzenLogic.begin(soul, data, now);
         JinzenLogic.tick(soul, data, soul.getMainHandItem(), JinzenLogic.SETTLE_TICKS, now);

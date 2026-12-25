@@ -35,6 +35,7 @@ import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PackWolf;
+import io.github.masteryoga1.bleach.entity.PersonSpirit;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -470,8 +471,9 @@ public final class ClientSmokeTest {
             NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
             YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
-            PETALS_AT = STARRK_AT + WINDOW_TICKS, RUN_ENDS_AT = PETALS_AT + WINDOW_TICKS;
-    /** Sealed Senbonzakura's model, its bare hilt's being the next, and the last of any blade, up to which the row goes. */
+            PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS,
+            RUN_ENDS_AT = KAGEYOSHI_AT + WINDOW_TICKS;
+    /** Sealed Senbonzakura's model, its bare hilt's being the next, and the last of any Shikai, up to which the row goes. */
     private static final int SENBONZAKURA = 6, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
@@ -1021,6 +1023,7 @@ public final class ClientSmokeTest {
         checkCopy(minecraft);
         checkImage(minecraft);
         checkPetals(minecraft, player);
+        checkKageyoshi(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2455,6 +2458,36 @@ public final class ClientSmokeTest {
             case PETALS_AT + 83 -> command(minecraft, "kill @e[type=minecraft:armor_stand,tag=bleach_smoke_blades]");
             case PETALS_AT + 118 -> command(minecraft, "bleach zanpakuto @s reset");
             case PETALS_AT + 119 -> command(minecraft, "clear @s bleach:asauchi");
+            // The same soul again, its Bankai granted, has Senbonzakura's spirit stand out four blocks before it, and then
+            // calls his Bankai, the Shikai released only once the settle of the last beat's seal is well past.
+            case KAGEYOSHI_AT -> {
+                spiritsDrawn = PersonSpiritRenderer.drawnFrames();
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:asauchi");
+                command(minecraft, "bleach zanpakuto @s spirit bleach:senbonzakura");
+                command(minecraft, "bleach zanpakuto @s bond 1000");
+                command(minecraft, "bleach zanpakuto @s name");
+                command(minecraft, "bleach zanpakuto @s bankai grant");
+                command(minecraft, "bleach reiryoku @s 800 800");
+                command(minecraft, "effect give @s minecraft:resistance 30 4 true");
+                command(minecraft, "tp @s ~ ~ ~ 180 10");
+                command(minecraft, "bleach zanpakuto @s bankai spirit");
+            }
+            case KAGEYOSHI_AT + 30 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
+            case KAGEYOSHI_AT + 45 -> command(minecraft, "kill @e[type=bleach:person_spirit]");
+            case KAGEYOSHI_AT + 75 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
+            // Once more, if a slow server had not let the Shikai settle by the first call.
+            case KAGEYOSHI_AT + 84 -> {
+                if (ZanpakutoItem.blade(player.getMainHandItem()).stage() != ZanpakutoStage.BANKAI) {
+                    BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
+                }
+            }
+            case KAGEYOSHI_AT + 110 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
+            case KAGEYOSHI_AT + 118 -> {
+                command(minecraft, "bleach zanpakuto @s bankai revoke");
+                command(minecraft, "bleach zanpakuto @s reset");
+                command(minecraft, "effect clear @s minecraft:resistance");
+            }
+            case KAGEYOSHI_AT + 119 -> command(minecraft, "clear @s bleach:asauchi");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3514,6 +3547,41 @@ public final class ClientSmokeTest {
                 "the seal key never sealed Senbonzakura on the client, the row of blades gone");
     }
 
+    /**
+     * The checks of Senbonzakura Kageyoshi's beat: his spirit out, drawn in its own skin with its sword sealed, and gone;
+     * his Bankai called, no blade in his hand, his bare arm before the soul's own eyes; and sealed.
+     */
+    private static void checkKageyoshi(Minecraft minecraft, LocalPlayer player) {
+        if (expectWithin(minecraft, KAGEYOSHI_AT + 2, KAGEYOSHI_AT + 40, () -> warriorOut(minecraft),
+                "Senbonzakura's spirit never came out on the client, drawn in its own skin with its sealed sword")) {
+            shot(minecraft, "senbonzakura_spirit");
+        }
+        expectWithin(minecraft, KAGEYOSHI_AT + 46, KAGEYOSHI_AT + 74, () -> spiritGone(minecraft, PersonSpirit.class),
+                "Senbonzakura's spirit still stood on the client after it had gone");
+        if (expectWithin(minecraft, KAGEYOSHI_AT + 76, KAGEYOSHI_AT + 92, () -> inKageyoshi(minecraft, player),
+                "Senbonzakura Kageyoshi never reached the client: the blade in Bankai in its own model")) {
+            shot(minecraft, "senbonzakura_kageyoshi");
+        }
+        expectWithin(minecraft, KAGEYOSHI_AT + 111, KAGEYOSHI_AT + 117, () -> windowsPassed.contains(KAGEYOSHI_AT + 76)
+                && modelOf(player.getMainHandItem()) == SENBONZAKURA, "the seal key never sealed Senbonzakura Kageyoshi");
+    }
+
+    /** Whether his spirit stands near, drawn since it came out, in a texture the client has, its sword sealed. */
+    private static boolean warriorOut(Minecraft minecraft) {
+        PersonSpirit warrior = nearest(minecraft, PersonSpirit.class, 16.0, spirit -> true);
+        return warrior != null && PersonSpiritRenderer.drawnFrames() > spiritsDrawn
+                && modelOf(warrior.getMainHandItem()) == SENBONZAKURA && warrior.shown().map(PersonSpiritRenderer::skin)
+                        .filter(skin -> minecraft.getResourceManager().getResource(skin).isPresent()).isPresent();
+    }
+
+    /** Whether the soul holds his Bankai as its client sees it, the look that empties its hand, with petals in the slot. */
+    private static boolean inKageyoshi(Minecraft minecraft, LocalPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        return BankaiLook.worn(player) == BankaiLook.SENBONZAKURA_KAGEYOSHI
+                && minecraft.getItemRenderer().getModel(held, minecraft.level, player, 0).getParticleIcon().contents()
+                        .name().equals(BleachMod.id("item/senbonzakura_kageyoshi"));
+    }
+
     private static boolean rowStands(Minecraft minecraft) {
         Set<ResourceLocation> drawn = new HashSet<>(Set.of(MissingTextureAtlasSprite.getLocation()));
         return minecraft.level.getEntitiesOfClass(ArmorStand.class, minecraft.player.getBoundingBox().inflate(32.0),
@@ -4382,8 +4450,8 @@ public final class ClientSmokeTest {
      * for what a server stalled by the crossing or behind sends late, before the gate home's press, for the first
      * gate's wait that such a server has not yet run, or before the step into the Garganta, for the tear's first tick;
      * and before the last tick of each of the Gate of Hell's last three windows, so a stalled server's Gate and the
-     * windows move together; before the last tick of Tensa Zangetsu's and Hihiō Zabimaru's first windows, for a
-     * Bankai a slow server has not yet let settle; and before the last tick of each of the spirits' windows, for a
+     * windows move together; before the last tick of each Bankai's first window, for one a slow server has not yet
+     * let settle; and before the last tick of each of the spirits' windows, for a
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
      * bosses likewise. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
@@ -4461,6 +4529,9 @@ public final class ClientSmokeTest {
                 || ticksInWorld == STARRK_AT + 36 && !windowsPassed.contains(STARRK_AT + 6) && PackWolfRenderer.drawn == 0
                 || ticksInWorld == PETALS_AT + 57 && !windowsPassed.contains(PETALS_AT + 36) && !petalsFly(minecraft, player)
                 || ticksInWorld == PETALS_AT + 80 && IceDragonRenderer.longest < IceDragonRenderer.SEGMENTS
+                || ticksInWorld == KAGEYOSHI_AT + 39 && !windowsPassed.contains(KAGEYOSHI_AT + 2) && !warriorOut(minecraft)
+                || ticksInWorld == KAGEYOSHI_AT + 91 && !windowsPassed.contains(KAGEYOSHI_AT + 76)
+                && !inKageyoshi(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

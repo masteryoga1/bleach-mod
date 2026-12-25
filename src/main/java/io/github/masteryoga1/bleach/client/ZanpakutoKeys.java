@@ -138,7 +138,8 @@ public final class ZanpakutoKeys {
             return 0.0F;
         }
         CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
-        if (model != null && (model.value() == 6 || model.value() == 7 || model.value() == 16 || model.value() == 17)) {
+        if (model != null && (model.value() == 6 || model.value() == 7 || model.value() == 16 || model.value() == 17
+                || model.value() == 20)) {
             return 1.0F - (held + partialTick) / FADE_TICKS;
         }
         if (model != null && (model.value() == 9 && sneaked || model.value() == 11 || model.value() == 13
