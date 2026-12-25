@@ -166,6 +166,8 @@ public final class SoulData {
     long artReadyAt = NEVER;
     /** The same for Hyōrinmaru's chain. */
     long chainReadyAt = NEVER;
+    /** Game time the cold of Hakka no Togame has left its wielder, who is slow in it till then. Not saved. */
+    long thawsAt = NEVER;
     /** The crest this soul's sting has left, or null; and the blow it lands now, until vanilla is done with it. Not saved. */
     @Nullable
     Crests.Crest crest;

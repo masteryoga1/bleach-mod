@@ -473,9 +473,9 @@ public final class ClientSmokeTest {
             NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
             YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
-            PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS,
+            PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
-            RUN_ENDS_AT = SHIRAYUKI_AT + WINDOW_TICKS / 2;
+            RUN_ENDS_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -2461,10 +2461,10 @@ public final class ClientSmokeTest {
             }
             case PETALS_AT + 82 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
             case PETALS_AT + 83 -> command(minecraft, "kill @e[type=minecraft:armor_stand,tag=bleach_smoke_blades]");
-            case PETALS_AT + 118 -> command(minecraft, "bleach zanpakuto @s reset");
-            case PETALS_AT + 119 -> command(minecraft, "clear @s bleach:asauchi");
+            case PETALS_AT + 88 -> command(minecraft, "bleach zanpakuto @s reset");
+            case PETALS_AT + 89 -> command(minecraft, "clear @s bleach:asauchi");
             // The same soul again, its Bankai granted, has Senbonzakura's spirit stand out before it, and then calls his
-            // Bankai. Each of these three beats has half a window, the settle before each release over at once (see release).
+            // Bankai. This beat and the next have half a window each, the settle before a release over at once (see release).
             case KAGEYOSHI_AT -> {
                 spiritsDrawn = PersonSpiritRenderer.drawnFrames();
                 standOut(minecraft, "senbonzakura", 10);
@@ -2473,9 +2473,9 @@ public final class ClientSmokeTest {
             case KAGEYOSHI_AT + 23, KAGEYOSHI_AT + 27, SHIRAYUKI_AT + 27 -> release(minecraft);
             // His two clouds, over the ground he looks at, as the rows of light still stand; the seal ends them.
             case KAGEYOSHI_AT + 36 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
-            case KAGEYOSHI_AT + 51, SHIRAYUKI_AT + 46 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
+            case KAGEYOSHI_AT + 51, SHIRAYUKI_AT + 81 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
             case KAGEYOSHI_AT + 57 -> letGo(minecraft);
-            case KAGEYOSHI_AT + 59, SHIRAYUKI_AT + 59 -> command(minecraft, "clear @s bleach:asauchi");
+            case KAGEYOSHI_AT + 59, SHIRAYUKI_AT + 89 -> command(minecraft, "clear @s bleach:asauchi");
             // Hyōrinmaru himself hangs before the soul, in air cleared for him, and goes; his Bankai is seen from behind.
             case HYORINMARU_AT -> {
                 spiritsDrawn = DragonSpiritRenderer.drawn;
@@ -2490,12 +2490,13 @@ public final class ClientSmokeTest {
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
             case HYORINMARU_AT + 46 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
-            case HYORINMARU_AT + 57, SHIRAYUKI_AT + 57 -> {
+            case HYORINMARU_AT + 57, SHIRAYUKI_AT + 87 -> {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 letGo(minecraft);
             }
             case HYORINMARU_AT + 59 -> command(minecraft, "clear @s bleach:asauchi");
-            // Sode no Shirayuki stands before the soul, and goes; then her Bankai is seen from the front, robe and all.
+            // Sode no Shirayuki stands before the soul, and goes; then her Bankai is seen from the front, robe and all, as
+            // the lines of the white-out run out, and from behind as it falls.
             case SHIRAYUKI_AT -> {
                 spiritsDrawn = PersonSpiritRenderer.drawnFrames();
                 coatsDrawn = BankaiCoatLayer.drawnFrames();
@@ -2505,6 +2506,8 @@ public final class ClientSmokeTest {
                 release(minecraft);
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
+            case SHIRAYUKI_AT + 47 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case SHIRAYUKI_AT + 80 -> shot(minecraft, "white_out");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3559,9 +3562,12 @@ public final class ClientSmokeTest {
                 == IceDragonRenderer.SEGMENTS, "the ice dragon was never drawn at its whole length on the client")) {
             shot(minecraft, "ice_dragon");
         }
-        expectWithin(minecraft, PETALS_AT + 84, PETALS_AT + 117, () -> count(minecraft, ArmorStand.class, 32.0) == 0
-                        && modelOf(player.getMainHandItem()) == SENBONZAKURA,
+        expectWithin(minecraft, PETALS_AT + 84, PETALS_AT + 87, () -> putAway(minecraft, player),
                 "the seal key never sealed Senbonzakura on the client, the row of blades gone");
+    }
+
+    private static boolean putAway(Minecraft minecraft, LocalPlayer player) {
+        return count(minecraft, ArmorStand.class, 32.0) == 0 && modelOf(player.getMainHandItem()) == SENBONZAKURA;
     }
 
     /**
@@ -3601,7 +3607,7 @@ public final class ClientSmokeTest {
                 "Hyōrinmaru's dragon still hung on the client, or the seal key never sealed his Bankai");
     }
 
-    /** The checks of Sode no Shirayuki's beat, as Hyōrinmaru's: her spirit, and her Bankai's clear blade and white robe. */
+    /** The checks of Sode no Shirayuki's beat, as Hyōrinmaru's: her spirit; her Bankai's blade, robe and price; sealed. */
     private static void checkShirayuki(Minecraft minecraft, LocalPlayer player) {
         if (expectWithin(minecraft, SHIRAYUKI_AT + 2, SHIRAYUKI_AT + 25, () -> personOut(minecraft, SHIRAYUKI),
                 "Sode no Shirayuki's spirit never came out on the client, drawn in its own skin with its sealed sword")) {
@@ -3611,9 +3617,16 @@ public final class ClientSmokeTest {
                 "Hakka no Togame never reached the client: the blade in Bankai in its own model, and the robe drawn")) {
             shot(minecraft, "hakka_no_togame");
         }
-        expectWithin(minecraft, SHIRAYUKI_AT + 47, SHIRAYUKI_AT + 56, () -> spiritGone(minecraft, PersonSpirit.class)
-                        && windowsPassed.contains(SHIRAYUKI_AT + 33) && modelOf(player.getMainHandItem()) == SHIRAYUKI,
-                "Sode no Shirayuki's spirit still stood on the client, or the seal key never sealed her Bankai");
+        expectWithin(minecraft, SHIRAYUKI_AT + 48, SHIRAYUKI_AT + 80, () -> thaws(player),
+                "Hakka no Togame's white-out never fell, or its cold did not slow the soul on its client");
+        expectWithin(minecraft, SHIRAYUKI_AT + 82, SHIRAYUKI_AT + 86, () -> spiritGone(minecraft, PersonSpirit.class)
+                        && !thaws(player) && modelOf(player.getMainHandItem()) == SHIRAYUKI,
+                "Sode no Shirayuki's spirit still stood on the client, or the seal key never sealed her Bankai and its cold");
+    }
+
+    /** Whether the soul is at half its pace by its own white-out, as its client sees it. */
+    private static boolean thaws(LocalPlayer player) {
+        return player.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(BankaiForms.THAW_ID) != null;
     }
 
     /** The soul, bound to this spirit with its Bankai granted, has it drawn out before it and looks north at this pitch. */
@@ -4627,6 +4640,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == STARRK_AT + 36 && !windowsPassed.contains(STARRK_AT + 6) && PackWolfRenderer.drawn == 0
                 || ticksInWorld == PETALS_AT + 57 && !windowsPassed.contains(PETALS_AT + 36) && !petalsFly(minecraft, player)
                 || ticksInWorld == PETALS_AT + 80 && IceDragonRenderer.longest < IceDragonRenderer.SEGMENTS
+                || ticksInWorld == PETALS_AT + 86 && !windowsPassed.contains(PETALS_AT + 84) && !putAway(minecraft, player)
                 || ticksInWorld == KAGEYOSHI_AT + 20 && !windowsPassed.contains(KAGEYOSHI_AT + 2)
                 && !personOut(minecraft, SENBONZAKURA)
                 || ticksInWorld == KAGEYOSHI_AT + 34 && !windowsPassed.contains(KAGEYOSHI_AT + 29)
@@ -4641,6 +4655,8 @@ public final class ClientSmokeTest {
                 && !personOut(minecraft, SHIRAYUKI)
                 || ticksInWorld == SHIRAYUKI_AT + 44 && !windowsPassed.contains(SHIRAYUKI_AT + 33)
                 && !inHakka(minecraft, player)
+                || ticksInWorld == SHIRAYUKI_AT + 79 && !windowsPassed.contains(SHIRAYUKI_AT + 48) && !thaws(player)
+                || ticksInWorld == SHIRAYUKI_AT + 85 && !windowsPassed.contains(SHIRAYUKI_AT + 82) && thaws(player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

@@ -716,6 +716,14 @@ public class CeroBeam extends Entity {
      */
     public static List<LivingEntity> inCone(ServerLevel level, @Nullable LivingEntity shooter, Vec3 apex, Vec3 axis,
                                             double range, float angle) {
+        // From the eyes, not the apex, which is the muzzle a little ahead of them.
+        return inCone(level, shooter, shooter != null ? shooter.getEyePosition() : apex, DankuWall.Art.HADO, apex, axis,
+                range, angle);
+    }
+
+    /** The same, a Dankū weighed from this point as this art: for what its shooter laid in one place and may have left. */
+    public static List<LivingEntity> inCone(ServerLevel level, @Nullable LivingEntity shooter, Vec3 eyes, DankuWall.Art art,
+                                            Vec3 apex, Vec3 axis, double range, float angle) {
         Vec3 heading = axis.normalize();
         // No reach, or a way of zero (or not a number), finds nothing.
         if (!(range > 0.0) || !(heading.lengthSqr() >= 0.5)) {
@@ -723,8 +731,6 @@ public class CeroBeam extends Entity {
         }
         double reach = Math.min(range, MAX_REACH);
         double edge = Math.cos(Math.toRadians(angle / 2.0));
-        // From the eyes, not the apex, which is the muzzle a little ahead of them.
-        Vec3 eyes = shooter != null ? shooter.getEyePosition() : apex;
         List<Entry> entries = new ArrayList<>();
         for (LivingEntity target : SpiritProjectiles.creaturesIn(level, AABB.ofSize(apex, 2.0 * reach, 2.0 * reach,
                 2.0 * reach), target -> mayStrike(shooter, target))) {
@@ -737,7 +743,7 @@ public class CeroBeam extends Entity {
                 }
             }
             // A creature behind a Dankū, from where the shooter stands, is out of the gust's reach.
-            if (entry != null && !DankuWall.shelters(level, eyes, entry.box().getCenter(), shooter, DankuWall.Art.HADO)) {
+            if (entry != null && !DankuWall.shelters(level, eyes, entry.box().getCenter(), shooter, art)) {
                 entries.add(entry);
             }
         }

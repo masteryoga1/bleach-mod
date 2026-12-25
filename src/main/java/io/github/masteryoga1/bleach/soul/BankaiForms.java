@@ -25,9 +25,10 @@ import net.minecraft.world.item.ItemStack;
  * steps further for less ({@link FlashStep#distanceFor}, {@link FlashStep#costFor}). Hihiō Zabimaru's is the serpent:
  * its owner reaches far further, except while the serpent draws back after a lash ({@code ShikaiEvents.lash}). Senbonzakura
  * Kageyoshi's gives the body nothing: it is in what the Technique key sends out ({@link Petals}). Daiguren Hyōrinmaru's
- * is the great cold: no fall harms its owner, and the rest is in the coats he lays ({@link RimeEffect#lay}). Each other art
- * puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit, so one
- * art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
+ * is the great cold: no fall harms its owner, and the rest is in the coats he lays ({@link RimeEffect#lay}). Hakka no
+ * Togame's is the white-out its call begins ({@link Dances.WhiteOut}), and what the body bears here is its price. Each
+ * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
+ * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
 public final class BankaiForms {
     /** The movement a Bankai of speed adds, as a share of the player's base speed, as Hohō's and the mask's are. */
@@ -38,12 +39,14 @@ public final class BankaiForms {
     public static final ResourceLocation SERPENT_REACH_ID = BleachMod.id("bankai_serpent_reach");
     /** What a Bankai of the great cold takes from the harm of a fall: all of it, whatever its height. */
     public static final ResourceLocation COLD_FALL_ID = BleachMod.id("bankai_cold_fall");
+    /** What Hakka no Togame's own cold takes from its owner's pace while he thaws: half. */
+    public static final ResourceLocation THAW_ID = BleachMod.id("bankai_thaw");
 
     /** Every modifier an art puts on, with the attribute it is on. */
     private static final List<Worn> WORN = List.of(new Worn(Attributes.MOVEMENT_SPEED, SPEED_ID),
             new Worn(Attributes.ATTACK_SPEED, ATTACK_SPEED_ID),
             new Worn(Attributes.ENTITY_INTERACTION_RANGE, SERPENT_REACH_ID),
-            new Worn(Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID));
+            new Worn(Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID), new Worn(Attributes.MOVEMENT_SPEED, THAW_ID));
 
     private BankaiForms() {
     }
@@ -89,6 +92,10 @@ public final class BankaiForms {
                             : 0.0, AttributeModifier.Operation.ADD_VALUE);
             case GREAT_COLD -> HollowBody.setModifier(player, Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID, -1.0,
                     AttributeModifier.Operation.ADD_VALUE);
+            // Off with any end of the Bankai, and on again if it is called again before he has thawed.
+            case WHITE_OUT -> HollowBody.setModifier(player, Attributes.MOVEMENT_SPEED, THAW_ID,
+                    player.level().getGameTime() < data.thawsAt ? -0.5 : 0.0,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             default -> clear(player);
         }
     }

@@ -26,6 +26,7 @@
   "bankai": {
     "name": {"translate": "zanpakuto.bleach.sode_no_shirayuki.bankai"},
     "model": 22,
+    "ability": "white_out",
     "entity": "bleach:person_spirit"
   }
 }

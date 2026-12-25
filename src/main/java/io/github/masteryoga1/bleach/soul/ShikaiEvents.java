@@ -317,8 +317,11 @@ public final class ShikaiEvents {
         if (player.level() instanceof ServerLevel level) {
             SpiritSenses.particles(level, dust(blade.colour(), BANKAI_PARTICLE_SIZE), player.getX(), player.getY(0.5),
                     player.getZ(), BANKAI_PARTICLES, 0.8, 1.2, 0.8, 0.08);
-            if (BankaiForms.twoClouds(player, data)) {
-                Petals.rows(level, player);
+            switch (BankaiForms.held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE)) {
+                case TWO_CLOUDS -> Petals.rows(level, player);
+                case WHITE_OUT -> Dances.whiteOut(level, player, data);
+                default -> {
+                }
             }
         }
         SpiritSenses.play(player, ModSounds.ZANPAKUTO_RELEASE.get(), SoundSource.PLAYERS, 1.0F, BANKAI_PITCH, false);

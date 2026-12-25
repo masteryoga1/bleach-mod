@@ -38,7 +38,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Sode no Shirayuki's three dances, which the Technique key gives in their order and on the {@link Beat}: a {@link Ring} on
- * the ground her wielder looks at, a {@link Wave} along the ground before him, and a {@link Thrust} of her blade.
+ * the ground her wielder looks at, a {@link Wave} along the ground before him, and a {@link Thrust} of her blade. Her Bankai
+ * keeps them, and begins with a {@link WhiteOut} that no key gives.
  */
 public final class Dances implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE =
@@ -61,6 +62,12 @@ public final class Dances implements SpiritArt {
      * how high its line is drawn, and whom it strikes looked for from. A wave's ground is found as far below his feet.
      */
     private static final double REACH = 12.0, DROP = 3.0, HIGH = 5.0, LIFT = 0.2;
+    /**
+     * The white-out: how far it goes, in blocks, and how wide, in degrees; ticks from one drawing of its edges to the next;
+     * and how high over his feet it runs, level, whatever he looks at, so that the lines on the ground tell who is in it.
+     */
+    private static final int WHITE_REACH = 12, WHITE_ANGLE = 60, EDGES_EVERY = 10;
+    private static final double CHEST = 1.2;
     /** Goes with the white of the line, which alone would be lost on snow. */
     private static final DustParticleOptions FROST = new DustParticleOptions(Vec3.fromRGB24(0x86BCDC).toVector3f(), 1.0F);
 
@@ -157,7 +164,15 @@ public final class Dances implements SpiritArt {
         }
     }
 
-    /** What she has out: a dance, or the beat after one. The wait has run since the press, so the key rests for none. */
+    /** Her Bankai is called: the white-out begins, over any dance still out, and is given at no other time. */
+    static void whiteOut(ServerLevel level, Player wielder, SoulData data) {
+        WhiteOut begun = new WhiteOut(wielder.position(), Vec3.directionFromRotation(0.0F, wielder.getYRot()),
+                level.getGameTime() + BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS));
+        begun.edges(level);
+        data.cast = begun;
+    }
+
+    /** What she has out: a dance, the beat after, or the white-out. The key rests for none: press or fall set its wait. */
     private interface Dance extends SpiritArt.Cast {
         @Override
         default boolean rests() {
@@ -333,6 +348,63 @@ public final class Dances implements SpiritArt {
             wielder.swing(InteractionHand.MAIN_HAND, true);
             SpiritSenses.play(wielder, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.4F, false);
             shot.struck().stream().filter(LivingEntity::isAlive).forEach(each -> RimeEffect.lay(each, 1, wielder));
+        }
+    }
+
+    /**
+     * Hakka no Togame's white-out: before where he stood as he called it, the way he faced then, whether he turns or goes, so
+     * that the lines on the ground hold true for who reads them. At this game time all between them freeze at once, for three
+     * coats, and the cold goes through him too. What takes the blade or its hand from him first undoes it, at the call's
+     * price and no more, and only another call begins another.
+     */
+    record WhiteOut(Vec3 at, Vec3 ahead, long fallsAt) implements Dance {
+        @Override
+        public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
+            if (now >= fallsAt) {
+                fall(level, wielder, data, now);
+            } else if ((fallsAt - now) % EDGES_EVERY == 0) {
+                edges(level);
+            }
+        }
+
+        /** The two lines on the ground between which it will fall. */
+        private void edges(ServerLevel level) {
+            for (int side = -1; side <= 1; side += 2) {
+                for (double out = 1.0; out <= WHITE_REACH; out += 0.5) {
+                    Vec3 on = on(level, ahead.yRot(side * WHITE_ANGLE / 2.0F * Mth.DEG_TO_RAD).scale(out));
+                    SpiritSenses.particles(level, ParticleTypes.END_ROD, on.x, on.y, on.z, 1, 0.0, 0.0, 0.0, 0.0);
+                    SpiritSenses.particles(level, FROST, on.x, on.y, on.z, 1, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+        }
+
+        /** Just over the ground so far from him, up a step or down a slope, or level with his feet where there is none. */
+        private Vec3 on(ServerLevel level, Vec3 off) {
+            Vec3 there = at.add(off);
+            return (ground(level, there.add(0.0, 2.0, 0.0), 2.0 + DROP) instanceof Vec3 under ? under : there)
+                    .add(0.0, LIFT, 0.0);
+        }
+
+        private void fall(ServerLevel level, Player wielder, SoulData data, long now) {
+            Cloud.end(data, now, 0);
+            data.thawsAt = now + BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_THAW_TICKS);
+            data.artReadyAt = Math.max(data.artReadyAt, data.thawsAt);
+            BankaiForms.keep(wielder, data);
+            ShikaiEvents.tell(wielder, "message.bleach.dances.thaw");
+            Vec3 from = at.add(0.0, CHEST, 0.0);
+            float harm = Hyorinmaru.harmOf(wielder, data, BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE));
+            CeroBeam.inCone(level, wielder, from, DankuWall.Art.GETSUGA, from, ahead, WHITE_REACH, WHITE_ANGLE)
+                    .forEach(each -> freeze(level, wielder, each, from, harm, 3));
+            for (int out = 1; out <= WHITE_REACH; out++) {
+                for (int turn = -2; turn <= 2; turn++) {
+                    Vec3 on = on(level, ahead.yRot(turn * 0.2F).scale(out));
+                    SpiritSenses.particles(level, ParticleTypes.SNOWFLAKE, on.x, on.y + 0.8, on.z, 8, 0.08 * out, 0.8,
+                            0.08 * out, 0.02);
+                    SpiritSenses.particles(level, ParticleTypes.CLOUD, on.x, on.y + 0.5, on.z, 2, 0.08 * out, 0.5, 0.08 * out,
+                            0.0);
+                }
+            }
+            SpiritSenses.play(level, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.0F, 0.4F, false);
         }
     }
 }
