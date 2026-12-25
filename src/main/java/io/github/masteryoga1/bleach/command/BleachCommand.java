@@ -79,6 +79,7 @@ import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GateState;
 import io.github.masteryoga1.bleach.world.Rukongai;
+import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -95,6 +96,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -154,6 +156,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
  * /bleach zanpakuto &lt;players&gt; bond &lt;0..1000&gt;   (the Asauchi bond, with no gates or multiplier)
  * /bleach zanpakuto &lt;players&gt; affinity &lt;power|kido|constant_release&gt; &lt;0..10000&gt;   (the hidden leaning)
+ * /bleach zanpakuto &lt;players&gt; affinity &lt;fang|poise&gt; &lt;0..10000&gt;   (what its way of fighting stirs)
  * /bleach zanpakuto &lt;players&gt; spirit &lt;id&gt;
  * /bleach zanpakuto &lt;players&gt; name    (as if the spirit's test was passed)
  * /bleach zanpakuto &lt;players&gt; seal    (a constant release can be released for the first time again)
@@ -201,7 +204,8 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> GARGANTA_KINDS = (context, builder) ->
             SharedSuggestionProvider.suggest(Stream.concat(Arrays.stream(HollowKind.values()).filter(HollowKind::comesByTear)
                     .map(HollowKind::getSerializedName), Stream.of(NUMERO, PRIVARON)), builder);
-    private static final SuggestionProvider<CommandSourceStack> TYPES = suggest(ZanpakutoType.values());
+    private static final SuggestionProvider<CommandSourceStack> LEANINGS = suggest(Stream.<StringRepresentable>concat(
+            Arrays.stream(ZanpakutoType.values()), Arrays.stream(Nature.values())).toArray(StringRepresentable[]::new));
     private static final SuggestionProvider<CommandSourceStack> BLOODLINES = suggest(Bloodline.values());
     private static final SuggestionProvider<CommandSourceStack> BLUT_MODES = suggest(BlutMode.values());
     private static final SuggestionProvider<CommandSourceStack> GLOVE_SETTINGS = suggest(GloveSetting.values());
@@ -348,7 +352,7 @@ public final class BleachCommand {
                                                 .executes(BleachCommand::setBond)))
                                 .then(Commands.literal("affinity")
                                         .then(Commands.argument("type", StringArgumentType.word())
-                                                .suggests(TYPES)
+                                                .suggests(LEANINGS)
                                                 .then(Commands.argument("value",
                                                                 IntegerArgumentType.integer(0, ZanpakutoBond.MAX_AFFINITY))
                                                         .executes(BleachCommand::setAffinity))))
@@ -482,6 +486,8 @@ public final class BleachCommand {
                 bond.affinity(ZanpakutoType.POWER), effective.get(ZanpakutoType.POWER),
                 bond.affinity(ZanpakutoType.KIDO), effective.get(ZanpakutoType.KIDO),
                 bond.affinity(ZanpakutoType.CONSTANT_RELEASE), effective.get(ZanpakutoType.CONSTANT_RELEASE)));
+        line.accept(Component.translatable("commands.bleach.info.natures", Arrays.stream(Nature.values())
+                .map(nature -> nature.getSerializedName() + " " + bond.affinity(nature)).collect(Collectors.joining(", "))));
         QuincyProgress quincy = data.quincy();
         line.accept(Component.translatable("commands.bleach.info.quincy", QuincyLogic.bloodline(data).displayName(),
                 Component.translatable(quincy.decided()
@@ -1367,11 +1373,12 @@ public final class BleachCommand {
         return players.size();
     }
 
-    /** Sets the raw leaning towards one kind of spirit. */
+    /** Sets the raw leaning towards one kind of spirit, or the points of one nature. */
     private static int setAffinity(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String name = StringArgumentType.getString(context, "type");
         ZanpakutoType type = byName(ZanpakutoType.values(), name);
-        if (type == null) {
+        Nature nature = byName(Nature.values(), name);
+        if (type == null && nature == null) {
             context.getSource().sendFailure(Component.translatable("commands.bleach.unknown_type", name));
             return 0;
         }
@@ -1379,11 +1386,12 @@ public final class BleachCommand {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
         for (ServerPlayer player : players) {
             SoulData data = SoulLogic.get(player);
-            data.setZanpakuto(data.zanpakuto().withAffinity(type, value));
+            ZanpakutoBond bond = data.zanpakuto();
+            data.setZanpakuto(type != null ? bond.withAffinity(type, value) : bond.withAffinity(nature, value));
             BleachNetwork.syncSoul(player, data);
         }
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.zanpakuto.affinity",
-                type.displayName(), value, players.size()), true);
+                type != null ? type.displayName() : name, value, players.size()), true);
         return players.size();
     }
 

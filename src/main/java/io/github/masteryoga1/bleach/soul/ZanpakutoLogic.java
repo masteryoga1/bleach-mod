@@ -2,16 +2,22 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoType;
+import it.unimi.dsi.fastutil.HashCommon;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -35,6 +41,15 @@ public final class ZanpakutoLogic {
     private static final int QUARTER = ZanpakutoBond.FULL / 4;
     private static final int CLOSE_CALL_LEAN = 5;
     private static final int SUBSTITUTE_CLOSE_CALL_LEAN = 10;
+    /** The most raw reiryoku leans to constant release, so that how a strong soul fights still says what it meets. */
+    private static final int RAW_REIRYOKU_LEAN_MOST = 30;
+    /** The points that make a habit of a nature: with fewer, the soul's own {@link #mark} may outweigh it. */
+    private static final int HABIT = 20;
+    /** The points at which a nature is felt in Jinzen. */
+    private static final int STIRS_AT = 10;
+    /** How long nothing may have hurt a soul for it to come away untouched. */
+    private static final long UNTOUCHED_TICKS = 200L;
+    private static final double MARK_MOST = 0.25;
     /** Base temperatures at or past which a biome is cold or hot enough to count as an elemental place. */
     private static final float COLD_TEMPERATURE = 0.15F;
     private static final float HOT_TEMPERATURE = 1.5F;
@@ -117,7 +132,7 @@ public final class ZanpakutoLogic {
 
     /**
      * The leaning with the soul's training and reiryoku added: Zanjutsu and Hakuda lean to power,
-     * Reiatsu Control to kidō, and raw reiryoku without the control to hold it to constant release.
+     * Reiatsu Control to kidō, and raw reiryoku without the control to hold it to constant release, up to a point.
      * A Substitute leans to constant release more. Never shown to players.
      */
     public static Map<ZanpakutoType, Integer> effectiveAffinity(SoulData data) {
@@ -128,7 +143,7 @@ public final class ZanpakutoLogic {
                 + 2 * data.level(Stat.ZANJUTSU) + data.level(Stat.HAKUDA));
         effective.put(ZanpakutoType.KIDO, bond.affinity(ZanpakutoType.KIDO) + 2 * control);
         int constant = bond.affinity(ZanpakutoType.CONSTANT_RELEASE)
-                + Math.max(0, Mth.floor(data.maxReiryoku() / 10.0F) - 2 * control);
+                + Mth.clamp(Mth.floor(data.maxReiryoku() / 10.0F) - 2 * control, 0, RAW_REIRYOKU_LEAN_MOST);
         if (ShinigamiLogic.isSubstitute(data)) {
             constant += (int) Math.round((double) BleachConfig.get(BleachConfig.SUBSTITUTE_CONSTANT_LEAN));
         }
@@ -146,52 +161,70 @@ public final class ZanpakutoLogic {
         return List.copyOf(order);
     }
 
-    /** Which of {@code count} equally fitting spirits this soul meets: always the same one for the same soul. */
-    public static int tieBreakIndex(UUID id, int count) {
-        return count <= 0 ? 0 : Math.floorMod(id.hashCode(), count);
+    /** Whether nothing has hurt this soul for ten seconds. */
+    public static boolean untouched(SoulData data, long now) {
+        return now - data.lastHurtAt >= UNTOUCHED_TICKS;
+    }
+
+    /** The nature this soul has most of, once it is enough to be felt; of two alike, the one of the kind it leans to more. */
+    public static Optional<Nature> stirring(SoulData data) {
+        List<ZanpakutoType> order = leaningOrder(data);
+        return Arrays.stream(Nature.values()).filter(nature -> data.zanpakuto().affinity(nature) >= STIRS_AT)
+                .min(Comparator.<Nature>comparingInt(nature -> -data.zanpakuto().affinity(nature))
+                        .thenComparingInt(nature -> order.indexOf(nature.kind())));
     }
 
     /**
-     * The spirit this soul's blade becomes: among the spirits of the first kind in its leaning order
-     * that has any, the one whose weights fit its leaning best. Empty if the registry has none.
+     * This soul's own bent towards a spirit, from 0 to a quarter. It hangs on the two ids alone, by sums that are the same
+     * on every run, world and Java: another sum would deal every soul that has not met its spirit yet a new one.
+     */
+    public static double mark(UUID soul, ResourceLocation spirit) {
+        long mixed = HashCommon.murmurHash3(soul.getMostSignificantBits() ^ spirit.toString().hashCode());
+        mixed = HashCommon.murmurHash3(mixed ^ soul.getLeastSignificantBits());
+        return (mixed >>> 11) * 0x1.0p-53 * MARK_MOST;
+    }
+
+    /**
+     * The spirit this soul's blade becomes: among the spirits of the first kind in its leaning order that has any, the one
+     * that scores highest. The score is how well its weights fit the leaning (the same for all the spirits that ship of a
+     * kind), how much of the soul's habit it answers to, from 0 to 1, and the soul's own {@link #mark}. So among those a
+     * habit decides, and souls with none, or with two alike, may part. Empty if the registry has none.
      */
     public static Optional<ResourceLocation> chooseSpirit(SoulData data, UUID id, Registry<ZanpakutoSpirit> registry) {
         Map<ZanpakutoType, Integer> effective = effectiveAffinity(data);
         for (ZanpakutoType type : leaningOrder(data)) {
-            List<ResourceLocation> candidates = new ArrayList<>();
+            Map<ResourceLocation, ZanpakutoSpirit.Weights> candidates = new TreeMap<>();
+            Set<Nature> heard = EnumSet.noneOf(Nature.class);
             for (ResourceLocation key : registry.keySet()) {
                 ZanpakutoSpirit spirit = registry.get(key);
                 if (spirit != null && spirit.type() == type) {
-                    candidates.add(key);
+                    candidates.put(key, spirit.weights());
+                    heard.addAll(spirit.weights().answersTo(type).keySet());
                 }
             }
             if (candidates.isEmpty()) {
                 continue; // no spirit of this kind ships: the next-closest kind answers
             }
-            Collections.sort(candidates);
-            double best = Double.NEGATIVE_INFINITY;
-            List<ResourceLocation> tied = new ArrayList<>();
-            for (ResourceLocation key : candidates) {
-                double score = fit(registry.get(key).weights(), effective);
-                if (score > best) {
-                    best = score;
-                    tied.clear();
-                    tied.add(key);
-                } else if (score == best) {
-                    tied.add(key);
-                }
-            }
-            return Optional.of(tied.get(tieBreakIndex(id, tied.size())));
+            // Points of a nature that no spirit of the kind answers to say nothing here.
+            double points = Math.max(HABIT, heard.stream().mapToInt(data.zanpakuto()::affinity).sum());
+            return candidates.keySet().stream().max(Comparator.comparingDouble(key -> fit(candidates.get(key), effective)
+                    + habit(candidates.get(key).answersTo(type), data.zanpakuto()) / points + mark(id, key)));
         }
         return Optional.empty();
     }
 
     private static double fit(ZanpakutoSpirit.Weights weights, Map<ZanpakutoType, Integer> effective) {
         double score = 0.0;
+        double all = 0.0;
         for (ZanpakutoType type : ZanpakutoType.values()) {
             score += (double) weights.of(type) * effective.getOrDefault(type, 0);
+            all += effective.getOrDefault(type, 0);
         }
-        return score;
+        return all > 0.0 ? score / all : 0.0;
+    }
+
+    private static double habit(Map<Nature, Float> answersTo, ZanpakutoBond bond) {
+        return answersTo.entrySet().stream().mapToDouble(entry -> entry.getValue() * bond.affinity(entry.getKey())).sum();
     }
 
     // ---- Which stacks count ----

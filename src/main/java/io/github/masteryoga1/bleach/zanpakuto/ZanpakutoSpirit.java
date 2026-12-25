@@ -3,8 +3,12 @@ package io.github.masteryoga1.bleach.zanpakuto;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.TextColor;
@@ -86,15 +90,21 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
     }
 
     /**
-     * How well the spirit fits a soul leaning each way. Among the spirits of the kind the soul leans
-     * to most, the one with the highest sum of weight times leaning is chosen. Each defaults to 0.
+     * How well the spirit fits a soul leaning each way, and how much, from 0 to 1, it answers to each {@link Nature}.
+     * Together they choose among the spirits of the kind the soul leans to most. Each defaults to 0.
      */
-    public record Weights(float power, float kido, float constantRelease) {
+    public record Weights(float power, float kido, float constantRelease, Map<Nature, Float> natures) {
         public static final Codec<Weights> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.FLOAT.optionalFieldOf("power", 0.0F).forGetter(Weights::power),
                 Codec.FLOAT.optionalFieldOf("kido", 0.0F).forGetter(Weights::kido),
-                Codec.FLOAT.optionalFieldOf("constant_release", 0.0F).forGetter(Weights::constantRelease)
+                Codec.FLOAT.optionalFieldOf("constant_release", 0.0F).forGetter(Weights::constantRelease),
+                Codec.unboundedMap(Nature.CODEC, Codec.floatRange(0.0F, 1.0F)).optionalFieldOf("natures", Map.of())
+                        .forGetter(Weights::natures)
         ).apply(instance, Weights::new));
+
+        public Weights {
+            natures = Map.copyOf(natures);
+        }
 
         public float of(ZanpakutoType type) {
             return switch (type) {
@@ -102,6 +112,12 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
                 case KIDO -> kido;
                 case CONSTANT_RELEASE -> constantRelease;
             };
+        }
+
+        /** The natures its file names or, if it names none, a quarter of each of its kind: met, but not crowding out. */
+        public Map<Nature, Float> answersTo(ZanpakutoType kind) {
+            return !natures.isEmpty() ? natures : Arrays.stream(Nature.values()).filter(nature -> nature.kind() == kind)
+                    .collect(Collectors.toMap(Function.identity(), nature -> 0.25F));
         }
     }
 

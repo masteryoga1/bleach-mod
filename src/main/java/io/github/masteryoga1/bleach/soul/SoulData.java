@@ -166,6 +166,8 @@ public final class SoulData {
     long artReadyAt = NEVER;
     /** Tick of the last Hakuda blow on a Hollow that counted towards the power leaning. */
     int lastAffinityHitTick = -1000;
+    /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */
+    long lastHurtAt = NEVER;
     /** Client side, for one click: sneak-use with the Asauchi gave way to a full off hand. */
     boolean offHandRefused;
     /** Whether this soul has been asked the bloodline question this session, so it is asked once. */

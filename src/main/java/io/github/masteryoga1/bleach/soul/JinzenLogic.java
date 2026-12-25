@@ -339,6 +339,8 @@ public final class JinzenLogic {
                 lines.add(Component.translatable("jinzen.bleach.stirring"));
                 ZanpakutoType leaning = ZanpakutoLogic.leaningOrder(data).get(0);
                 lines.add(Component.translatable("jinzen.bleach.vision." + leaning.getSerializedName()));
+                ZanpakutoLogic.stirring(data).ifPresent(nature ->
+                        lines.add(Component.translatable("jinzen.bleach.nature." + nature.getSerializedName())));
                 if (data.zanpakuto().bond() >= NAME_STIRS_AT) {
                     lines.add(Component.translatable("jinzen.bleach.stirring.name",
                             Component.literal(SCRAMBLED_NAME).withStyle(ChatFormatting.OBFUSCATED)));
