@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Hyorinmaru;
@@ -500,8 +501,8 @@ public final class HyorinmaruTests {
         Materialisation.upkeep(dragon);
         BankaiRecord record = BankaiTrialTests.record(soul);
         helper.assertTrue(record.achieved() && BankaiSpiritTests.gone(soul, dragon)
-                && record.name().equals(Component.translatable("zanpakuto.bleach.hyorinmaru.bankai")),
-                "beaten by the " + road + ", he left " + record);
+                && record.name().equals(BankaiLogic.nameOf(ZanpakutoTests.spirit(helper, ZanpakutoSpirits.HYORINMARU))
+                        .orElseThrow()), "beaten by the " + road + ", he left " + record);
     }
 
     /**
