@@ -455,9 +455,10 @@ public final class ZanpakutoTests {
         helper.assertTrue(spirits.size() == 5 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
-                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS,
+                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
+                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).innerWorld().backdrop() == JinzenBackdrop.STILL_SNOW,
                 "Senbonzakura is no power spirit, Hyōrinmaru not kidō, fangs and snow, Sode no Shirayuki's test not first the"
-                        + " ribbons, or more ship: " + spirits.keySet());
+                        + " ribbons or his eyes over her, or more ship: " + spirits.keySet());
         helper.succeed();
     }
 

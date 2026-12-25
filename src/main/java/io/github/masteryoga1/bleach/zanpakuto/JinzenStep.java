@@ -15,7 +15,7 @@ import net.minecraft.network.codec.StreamCodec;
  * @param index     which step of the spirit's test this is, from 0; below 0 what it asks before the test
  * @param ticks     how long the step allows, or 0 for no limit (a question)
  * @param prompt    what the spirit asks or shows
- * @param answers   a question's answers, in the shuffled order they are shown in; empty for other kinds
+ * @param answers   a question's answers in the order shown, which a test's own are shuffled into; empty for other kinds
  * @param highlight the ribbon the client marks red, or -1 for none
  */
 public record JinzenStep(JinzenStepKind kind, int index, int ticks, Component prompt, List<Component> answers,

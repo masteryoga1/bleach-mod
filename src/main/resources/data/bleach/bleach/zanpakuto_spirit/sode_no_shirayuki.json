@@ -9,7 +9,7 @@
   "ability": "dances",
   "release_cost": 0.08,
   "drain": 0.005,
-  "inner_world": {"backdrop": "snowfield", "tint": "#DDF1FA"},
+  "inner_world": {"backdrop": "still_snow", "tint": "#DDF1FA"},
   "tests": [{"kind": "ribbons", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.sode_no_shirayuki.ribbons"}}, {
     "kind": "question",
     "prompt": {"translate": "zanpakuto.bleach.sode_no_shirayuki.question"},

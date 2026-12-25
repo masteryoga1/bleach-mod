@@ -26,7 +26,8 @@ public final class JinzenBackdrops {
                 case MIST -> mist(graphics, tint, width, height, time);
                 case SIDEWAYS_CITY -> sidewaysCity(graphics, tint, width, height, time);
                 case JUNGLE -> jungle(graphics, tint, width, height, time);
-                case SNOWFIELD -> snowfield(graphics, tint, width, height, time);
+                case SNOWFIELD -> snowfield(graphics, tint, width, height, time, true);
+                case STILL_SNOW -> snowfield(graphics, tint, width, height, time, false);
                 default -> emptyDark(graphics, tint, width, height, time);
             }
         });
@@ -154,15 +155,17 @@ public final class JinzenBackdrops {
         }
     }
 
-    /** A plain of snow, paling to a low white line under a black sky with two still lights in it, and slow flakes. */
-    private static void snowfield(GuiGraphics graphics, int tint, int width, int height, float time) {
+    /** A plain of snow, paling to a low white line under a black sky, two still lights in it if eyed, and slow flakes. */
+    private static void snowfield(GuiGraphics graphics, int tint, int width, int height, float time, boolean eyed) {
         int ground = Math.round(height * 0.74F), line = opaque(mix(tint, WHITE, 0.85F));
         graphics.fillGradient(0, 0, width, ground, opaque(shade(tint, 0.05F)), opaque(shade(tint, 0.24F)));
         graphics.fillGradient(0, ground, width, height, opaque(mix(tint, WHITE, 0.4F)), opaque(shade(tint, 0.42F)));
         graphics.fill(0, ground, width, ground + 1, line);
         int eyes = Math.round(width * 0.62F), high = Math.round(height * 0.12F);
-        graphics.fill(eyes, high, eyes + 2, high + 1, line);
-        graphics.fill(eyes + 12, high + 2, eyes + 14, high + 3, line);
+        if (eyed) {
+            graphics.fill(eyes, high, eyes + 2, high + 1, line);
+            graphics.fill(eyes + 12, high + 2, eyes + 14, high + 3, line);
+        }
         for (int i = 0; i < 48; i++) {
             float sway = 5.0F * Mth.sin(time * 0.03F + hash(i, 71) * Mth.TWO_PI);
             int x = Math.round(wrap(hash(i, 72) * width + sway, width));
