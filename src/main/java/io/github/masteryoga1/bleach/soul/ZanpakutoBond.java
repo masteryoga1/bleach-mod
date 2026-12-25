@@ -141,6 +141,15 @@ public record ZanpakutoBond(int bond, Leaning affinity, Optional<ResourceLocatio
                 bankai);
     }
 
+    /**
+     * The soul has turned this spirit away for good. The last quarter of the bond is to be earned again, and towards
+     * another spirit, by the leaning there is and whatever the soul adds to it meanwhile.
+     */
+    public ZanpakutoBond turnedAway(ResourceLocation id) {
+        return withBankai(bankai.withAnswered(Optional.of(id))).withSpirit(Optional.empty()).withBond(FULL * 3 / 4)
+                .withWhispered(3);
+    }
+
     /** The soul has learned the name: the bond is full and the blade is its own. */
     public ZanpakutoBond asNamed(Component value, boolean constantRelease) {
         return new ZanpakutoBond(FULL, affinity, spirit, true, value, constantRelease, firstReleaseDone, jinzens,

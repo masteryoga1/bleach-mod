@@ -42,8 +42,9 @@ public final class BleachNetwork {
      * 27: {@code NpcAction.SENKAIMON}, Kisuke Urahara's Senkaimon.
      * 28: {@code NpcAction.GARGANTA}, Kisuke Urahara's Garganta.
      * 29: the zanpakutō blade's stage in place of its released flag, and the Bankai record in the zanpakutō bond.
+     * 30: {@code JinzenStepKind.STILL}. An older client would show ribbons with no red one, and any it took would fail.
      */
-    private static final String VERSION = "29";
+    private static final String VERSION = "30";
 
     private BleachNetwork() {
     }

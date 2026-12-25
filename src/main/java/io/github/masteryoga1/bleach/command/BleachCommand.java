@@ -1396,8 +1396,8 @@ public final class BleachCommand {
     }
 
     /**
-     * Sets the spirit the blade becomes. A soul that already knows its name learns the new one's
-     * instead, and its blades take the new spirit's form at once.
+     * Sets the spirit the blade becomes, which Jinzen then does not ask a nameless soul about. A soul that already knows
+     * its name learns the new one's instead, and its blades take the new spirit's form at once.
      */
     private static int setSpirit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ResourceLocation id = ResourceLocationArgument.getId(context, "spirit");
@@ -1419,6 +1419,8 @@ public final class BleachCommand {
                             .withBankai(BankaiRecord.NONE);
                 }
                 bond = bond.asNamed(spirit.get().name().copy().withColor(spirit.get().colour()), spirit.get().isConstant());
+            } else {
+                bond = bond.withBankai(bond.bankai().withAnswered(Optional.of(id)));
             }
             data.setZanpakuto(bond);
             ZanpakutoEvents.reconcile(player, data);

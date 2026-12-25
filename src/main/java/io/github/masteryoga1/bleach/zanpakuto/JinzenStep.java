@@ -12,7 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
  * client sends back the step's {@code index} with its answer, so a stale screen cannot answer the
  * wrong step.
  *
- * @param index     which step of the spirit's test this is, from 0
+ * @param index     which step of the spirit's test this is, from 0; below 0 what it asks before the test
  * @param ticks     how long the step allows, or 0 for no limit (a question)
  * @param prompt    what the spirit asks or shows
  * @param answers   a question's answers, in the shuffled order they are shown in; empty for other kinds

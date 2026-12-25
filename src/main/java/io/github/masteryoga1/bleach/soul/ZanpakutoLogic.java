@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -191,14 +192,17 @@ public final class ZanpakutoLogic {
      * The spirit this soul's blade becomes: among the spirits of the first kind in its leaning order that has any, the one
      * that scores highest. The score is how well its weights fit the leaning (the same for all the spirits that ship of a
      * kind), how much of the soul's habit it answers to, from 0 to 1, and the soul's own {@link #mark}. So among those a
-     * habit decides, and souls with none, or with two alike, may part. Empty if the registry has none.
+     * habit decides, and souls with none, or with two alike, may part. The spirit the soul has turned away is passed over
+     * as if it did not ship, unless there is no other. Empty if the registry has none.
      */
     public static Optional<ResourceLocation> chooseSpirit(SoulData data, UUID id, Registry<ZanpakutoSpirit> registry) {
         Map<ZanpakutoType, Integer> effective = effectiveAffinity(data);
+        Set<ResourceLocation> open = new HashSet<>(registry.keySet());
+        data.zanpakuto().bankai().answered().filter(answered -> open.size() > 1).ifPresent(open::remove);
         for (ZanpakutoType type : leaningOrder(data)) {
             Map<ResourceLocation, ZanpakutoSpirit.Weights> candidates = new TreeMap<>();
             Set<Nature> heard = EnumSet.noneOf(Nature.class);
-            for (ResourceLocation key : registry.keySet()) {
+            for (ResourceLocation key : open) {
                 ZanpakutoSpirit spirit = registry.get(key);
                 if (spirit != null && spirit.type() == type) {
                     candidates.put(key, spirit.weights());
