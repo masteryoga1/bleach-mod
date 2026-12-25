@@ -23,7 +23,8 @@ import net.minecraft.world.item.ItemStack;
  * in its main hand in Bankai; the two can disagree for up to the away time, so both are read. Tensa Zangetsu's art is
  * speed: its owner moves and swings faster, as transient modifiers on the player and never on the blade, and flash
  * steps further for less ({@link FlashStep#distanceFor}, {@link FlashStep#costFor}). Hihiō Zabimaru's is the serpent:
- * its owner reaches far further, except while the serpent draws back after a lash ({@code ShikaiEvents.lash}). Each art
+ * its owner reaches far further, except while the serpent draws back after a lash ({@code ShikaiEvents.lash}). Senbonzakura
+ * Kageyoshi's gives the body nothing: it is in what the Technique key sends out ({@link Petals}). Each other art
  * puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit, so one
  * art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -107,6 +108,11 @@ public final class BankaiForms {
     /** Whether the soul holds a Bankai whose art is the serpent, as Hihiō Zabimaru is (see {@link #inBankai}). */
     public static boolean serpentine(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.SERPENT;
+    }
+
+    /** Whether the soul holds a Bankai whose petals are two clouds, as Senbonzakura Kageyoshi's are. */
+    static boolean twoClouds(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.TWO_CLOUDS;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

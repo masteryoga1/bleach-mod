@@ -317,6 +317,9 @@ public final class ShikaiEvents {
         if (player.level() instanceof ServerLevel level) {
             SpiritSenses.particles(level, dust(blade.colour(), BANKAI_PARTICLE_SIZE), player.getX(), player.getY(0.5),
                     player.getZ(), BANKAI_PARTICLES, 0.8, 1.2, 0.8, 0.08);
+            if (BankaiForms.twoClouds(player, data)) {
+                Petals.rows(level, player);
+            }
         }
         SpiritSenses.play(player, ModSounds.ZANPAKUTO_RELEASE.get(), SoundSource.PLAYERS, 1.0F, BANKAI_PITCH, false);
         player.displayClientMessage(Component.translatable("message.bleach.shikai.released", name), true);
@@ -407,7 +410,8 @@ public final class ShikaiEvents {
 
     /**
      * Ends the soul's Bankai and leaves its Shikai: each of its own blades in Bankai, wherever it is carried, falls back
-     * to Shikai, and its form's art comes off. The fall is heard, and the message shown, only if a Bankai was released.
+     * to Shikai, and its form's art comes off, with what it has out. The fall is heard, and the message shown, only if a
+     * Bankai was released.
      */
     public static void endBankai(Player player, SoulData data, @Nullable String messageKey) {
         boolean ended = data.bankaiActive;
@@ -423,6 +427,7 @@ public final class ShikaiEvents {
         data.shikaiAwayTicks = 0;
         BankaiForms.clear(player);
         if (ended) {
+            Cloud.end(data, player.level().getGameTime(), Cloud.REST_TICKS);
             data.lastShikaiChangeTick = player.tickCount;
             SpiritSenses.play(player, ModSounds.ZANPAKUTO_SEAL.get(), SoundSource.PLAYERS, 1.0F, BANKAI_PITCH, false);
             if (messageKey != null) {

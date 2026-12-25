@@ -53,8 +53,8 @@ public final class Ash implements SpiritArt {
 
     @Override
     public void press(Player wielder, SoulData data, long now) {
-        new Cloud(REACH, BleachConfig.HAINEKO_SPEED, null, BleachConfig.HAINEKO_COST_PER_SECOND, RING, Ash::draw, new Dust())
-                .begin(wielder, data, now);
+        new Cloud(REACH, BleachConfig.HAINEKO_SPEED, null, BleachConfig.HAINEKO_COST_PER_SECOND, RING, Cloud.HALF, 0.0,
+                Ash::draw, new Dust()).begin(wielder, data, now);
     }
 
     /** What lies on one body: how many dustings, and the ticks until they fall off it, all at once. */

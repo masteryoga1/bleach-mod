@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -42,10 +43,13 @@ interface SpiritArt {
         default void loose(Player wielder, SoulData data, long now) {
         }
 
-        /** The box a blast must pass through to scatter it ({@link Cloud#blownBy}), or null for what no blast does. */
+        /**
+         * What a blast leaves of it, null for nothing: itself, unless the blast met ({@link Cloud#blownBy}) the box that
+         * it must pass through to scatter this, or, of an art in two places, one of theirs.
+         */
         @Nullable
-        default AABB box(Player wielder) {
-            return null;
+        default Cast blown(Player wielder, Predicate<AABB> met) {
+            return this;
         }
 
         /** What its wielder is told when one does. */

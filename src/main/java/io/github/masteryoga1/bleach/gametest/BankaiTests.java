@@ -309,6 +309,7 @@ public final class BankaiTests {
         ZanpakutoSpirit.Bankai kageyoshi =
                 ZanpakutoTests.spirit(helper, ZanpakutoSpirits.SENBONZAKURA).bankai().orElseThrow();
         helper.assertTrue(translates(kageyoshi.name(), "zanpakuto.bleach.senbonzakura.bankai")
+                        && kageyoshi.ability() == ZanpakutoSpirit.BankaiAbility.TWO_CLOUDS
                         && kageyoshi.test() == ZanpakutoSpirit.BankaiTest.NONE
                         && kageyoshi.entity().equals(Optional.of(BleachMod.id("person_spirit")))
                         && kageyoshi.form().isEmpty() && kageyoshi.model().equals(Optional.of(20)),
