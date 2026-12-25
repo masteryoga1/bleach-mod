@@ -464,7 +464,8 @@ public final class ShikaiEvents {
     /**
      * Starts gathering reiatsu into the released blade for a Getsuga Tenshō. The first check that fails wins, and
      * the first of all is arms a Bakudō binds, or a blade hand an eye of Zommari's has taken, which swing no blade.
-     * A spirit's own art ({@link SpiritArts}) gathers too, or is out from here while the key is held; its wait is its own.
+     * A spirit's own art ({@link SpiritArts}) gathers too, or is out from here, while the key is held or until it has run
+     * its course; its wait is its own.
      */
     public static GatherResult gather(Player player) {
         SoulData data = SoulLogic.get(player);

@@ -4,8 +4,10 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Dances;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
@@ -113,15 +115,17 @@ public final class DancesTests {
     /**
      * No ring lies on Sekkiseki, more than 12 blocks off or under a husk 3.5 over a wall, and asking costs nothing. On the
      * wall under one 2 over it, it does, for 8% of maximum, which must be there. It comes to nothing if the wall is dug out,
-     * and so does the order: the blade must rest. Kills: any of the three allowed, or paid for; a ring where the husk is, or
-     * that no wall, a block and a half high, can bear; another price; a ring that closes on air, or a beat after it.
+     * or if a block is built over it on soul sand, and so does the order: the blade must rest. Kills: any of the three
+     * allowed, or paid for; a ring where the husk is, or that no wall, a block and a half high, can bear; another price; a
+     * ring that closes on air or in stone, or a beat after it.
      */
     @GameTest(template = "field")
     public static void aRingNeedsGroundAndAPrice(GameTestHelper helper) {
         helper.setBlock(5, 1, 8, ModBlocks.SEKKISEKI.get());
         helper.setBlock(8, 2, 8, Blocks.COBBLESTONE_WALL);
+        helper.setBlock(5, 1, 12, Blocks.SOUL_SAND);
         Husk foe = husk(helper, 0.5, 5.0, 0.5);
-        Player rukia = wielder(helper), other = wielder(helper);
+        Player rukia = wielder(helper), other = wielder(helper), third = wielder(helper);
         SoulData data = SoulLogic.get(rukia);
         data.setReiryoku(500.0F);
         List<Object> log = new ArrayList<>(List.of(dance(rukia, helper.absoluteVec(new Vec3(5.5, 2.0, 8.5))),
@@ -141,12 +145,35 @@ public final class DancesTests {
         foe.invulnerableTime = 0;
         helper.setBlock(8, 2, 8, Blocks.AIR);
         ticks(helper, other, now, 24);
-        log.addAll(List.of(foe.getHealth(), dance(other, foe.getEyePosition())));
+        log.addAll(List.of(foe.getHealth(), dance(other, foe.getEyePosition()),
+                dance(third, helper.absoluteVec(new Vec3(5.5, 1.875, 12.5)))));
+        helper.setBlock(5, 2, 12, Blocks.STONE);
+        ticks(helper, third, now, 1);
+        log.add(dance(third, foe.getEyePosition()));
         ShikaiEvents.GatherResult no = ShikaiEvents.GatherResult.NO_GROUND, yes = ShikaiEvents.GatherResult.GATHERING;
         helper.assertTrue(log.equals(List.of(no, no, no, 500, ShikaiEvents.GatherResult.TOO_WEAK, yes, 12, 180, 2, yes, 20.0F,
-                ShikaiEvents.GatherResult.COOLDOWN)), "on Sekkiseki, 12.5 blocks off, 3.5 under a husk and 2 under it, and"
-                + " with its ground dug out, her rings gave " + log);
+                ShikaiEvents.GatherResult.COOLDOWN, yes, ShikaiEvents.GatherResult.COOLDOWN)), "on Sekkiseki, 12.5 blocks"
+                + " off, 3.5 under a husk and 2 under it, and with its ground dug out or built over, her rings gave " + log);
         helper.succeed();
+    }
+
+    /** Ira's fist is in the floor, 3½ blocks past his box, and a ring there takes him. Kills: one that asks his box alone. */
+    @GameTest(template = "field")
+    public static void theRingTakesAGiantByHisFist(GameTestHelper helper) {
+        Yammy his = NamedEspadaSupport.espada(helper, ModEntities.YAMMY.get(), 8, 2, 4);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> NamedEspadaSupport.sweep(helper, his));
+        Player rukia = wielder(helper);
+        Vec3 ring = his.position().add(0.0, 0.0, 6.0);
+        his.release(0);
+        his.setAct(Yammy.DRIVEN, ring);
+        helper.runAfterDelay(3, () -> {
+            float whole = his.getHealth();
+            helper.assertTrue(dance(rukia, ring) == ShikaiEvents.GatherResult.GATHERING, "no ring was laid at his fist");
+            ticks(helper, rukia, helper.getLevel().getGameTime(), 24);
+            helper.assertTrue(his.getHealth() < whole && his.getBoundingBox().maxZ < ring.z - 3.0, "a ring about his fist"
+                    + " left him at " + his.getHealth() + " of " + whole + ", his box " + his.getBoundingBox());
+            helper.succeed();
+        });
     }
 
     /** With 100 health, so that no dance kills it. */

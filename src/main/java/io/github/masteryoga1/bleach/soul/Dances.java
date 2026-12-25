@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +22,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
@@ -217,19 +219,22 @@ public final class Dances implements SpiritArt {
 
         /**
          * Those with any part of them in the ring, or over it no higher than the cold goes, whom his Cero could strike and
-         * whom neither a floor or a wall nor a Dankū keeps from the middle of its ground.
+         * whom neither a floor or a wall nor a Dankū keeps from the middle of its ground. A giant's parts count.
          */
         private List<LivingEntity> in(ServerLevel level, Player wielder, double radius) {
-            Vec3 from = at.add(0.0, LIFT, 0.0);
             AABB pillar = new AABB(at, at.add(0.0, HIGH, 0.0)).inflate(radius, 0.0, radius);
-            return SpiritProjectiles.creaturesIn(level, pillar, each -> {
-                AABB body = each.getBoundingBox();
-                Vec3 middle = body.getCenter(), crown = new Vec3(middle.x, Math.min(body.maxY, pillar.maxY), middle.z);
-                return CeroBeam.mayStrike(wielder, each)
-                        && body.distanceToSqr(new Vec3(at.x, middle.y, at.z)) <= radius * radius
-                        && clip(level, from, crown).block().getType() == HitResult.Type.MISS
-                        && !DankuWall.shelters(level, from, middle, wielder, DankuWall.Art.GETSUGA);
-            });
+            return SpiritProjectiles.creaturesIn(level, pillar, each -> CeroBeam.mayStrike(wielder, each)
+                    && (reaches(level, wielder, pillar, each) || each.isMultipartEntity()
+                    && Arrays.stream(each.getParts()).anyMatch(part -> reaches(level, wielder, pillar, part))));
+        }
+
+        private boolean reaches(ServerLevel level, Player wielder, AABB pillar, Entity each) {
+            AABB body = each.getBoundingBox();
+            Vec3 from = at.add(0.0, LIFT, 0.0), middle = body.getCenter();
+            double radius = pillar.getXsize() / 2.0;
+            return body.intersects(pillar) && body.distanceToSqr(new Vec3(at.x, middle.y, at.z)) <= radius * radius
+                    && clip(level, from, new Vec3(middle.x, Math.min(body.maxY, pillar.maxY), middle.z)).block().getType()
+                    == HitResult.Type.MISS && !DankuWall.shelters(level, from, middle, wielder, DankuWall.Art.GETSUGA);
         }
     }
 
