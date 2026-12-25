@@ -40,6 +40,7 @@ public final class DartTests {
      * missing, blank or its key, the sheet missing, not the mod's, of another size or clear, Garra's face or name
      * moved, the owner, damage or name not carried, another default, Garra sent as more data, {@code of} wrong past
      * {@code ALL}, either guard dropped. A second kind's place, its being carried and its sync are first pinned by 9e3a.
+     * The ice dragon's type is no projectile's, and his sheet can be seen through.
      */
     @GameTest(template = "empty")
     public static void eachKindNamesItsDamageAndFace(GameTestHelper helper) {
@@ -73,8 +74,9 @@ public final class DartTests {
         for (Dart.Kind kind : Dart.Kind.ALL) {
             Optional<Holder.Reference<DamageType>> type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolder(kind.damage());
-            helper.assertTrue(type.isPresent() && type.get().is(DamageTypeTags.IS_PROJECTILE),
-                    kind.damage().location() + " did not load, or is no projectile");
+            boolean dragon = kind == Dart.Kind.ICE_DRAGON;
+            helper.assertTrue(type.isPresent() && type.get().is(DamageTypeTags.IS_PROJECTILE) != dragon,
+                    kind.damage().location() + " did not load, or is no projectile, or the dragon's is one");
             String death = "death.attack." + type.get().value().msgId();
             for (String key : List.of(death, death + ".item", kind.name())) {
                 helper.assertTrue(!line(lang, key).isBlank() && !line(lang, key).equals(key),
@@ -87,7 +89,7 @@ public final class DartTests {
             int[][] sheet = GrimmjowLookTests.texels(helper, kind.texture().getPath(), kind.sheet(), kind.sheet());
             for (int y = kind.v(); y < kind.v() + kind.along(); y++) {
                 for (int x = kind.u(); x < kind.u() + kind.across(); x++) {
-                    helper.assertTrue(sheet[y][x] >>> 24 == 0xFF,
+                    helper.assertTrue(sheet[y][x] >>> 24 == (dragon ? 176 : 0xFF),
                             kind.texture() + "'s texel " + x + ", " + y + ", of a dart's face, is not opaque");
                 }
             }

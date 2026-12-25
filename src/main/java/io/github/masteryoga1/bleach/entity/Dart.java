@@ -4,9 +4,9 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import java.util.List;
-import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,12 +18,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -37,6 +39,7 @@ import net.neoforged.neoforge.entity.PartEntity;
  * weighs it as a Bala. The dart is the blow's direct cause, so a shield takes it as it takes an arrow; its damage type
  * passes the hurt cooldown where a volley is loosed, so each lands. The server decides all it does; a client slides it along.
  * It goes when its owner does, and is never saved; a client is sent its kind, which it is drawn and named by.
+ * Hyōrinmaru's dragon is one too, with a pace, a time, a width and a weight of his own ({@link Flight}).
  */
 public class Dart extends Projectile {
     /** Its kind's place in {@link Kind#ALL}: Garra de la Pantera's, the first, is the default, so never sent. */
@@ -58,7 +61,16 @@ public class Dart extends Projectile {
      * or not; a hair short of a block, or of a Dankū that holds it; or in the air, its time up. Not if it comes undone, or if
      * its owner or the ground before it is gone.
      */
-    Consumer<Vec3> ended = at -> { };
+    End ended = (at, met, hurt) -> { };
+
+    /** Told where a dart ended, whom it met there, if anyone, and whether it did them harm: behind a shield it does not. */
+    interface End {
+        void at(Vec3 at, @Nullable LivingEntity met, boolean hurt);
+    }
+
+    /** How a kind flies: blocks a tick, ticks, how far off its line it meets a box, and as what a Dankū weighs it. */
+    public record Flight(float speed, int life, double halfWidth, DankuWall.Art art) {
+    }
 
     /**
      * What a dart is: its blow's damage type, whose death lines and the dart's name the lang gives, and its face, the
@@ -66,7 +78,7 @@ public class Dart extends Projectile {
      * top end leading, a sixteenth of a block a texel. A later art's dart is a kind added to {@link #ALL}.
      */
     public record Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
-                       int along) {
+                       int along, Flight flight) {
         /** Grimmjow's forearm blade: the face of his look's blade box ({@code GrimmjowModel}'s patch at 52, 12). */
         public static final Kind GARRA = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE,
                 BleachMod.id("garra_de_la_pantera")), BleachMod.id("textures/entity/grimmjow_look.png"), 64, 53, 13, 2, 7);
@@ -76,8 +88,21 @@ public class Dart extends Projectile {
         /** A drop of her La Gota, ten ticks after the last, so it passes the hurt cooldown: as wide as it is long. */
         public static final Kind LA_GOTA = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("la_gota")),
                 BleachMod.id("textures/entity/harribel_look.png"), 128, 0, 53, 12, 12);
+        /**
+         * Hyōrinmaru's dragon ({@link IceDragon}), as wide as his head. His damage type is no projectile's, as no zanpakutō's
+         * art's is, and he is drawn in boxes of his whole sheet, not by a face.
+         */
+        public static final Kind ICE_DRAGON = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("hyorinmaru")),
+                BleachMod.id("textures/entity/ice_dragon_segment.png"), 16, 0, 0, 16, 16,
+                new Flight(0.9F, 27, 0.45, DankuWall.Art.GETSUGA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON);
+
+        public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
+                    int along) {
+            this(damage, texture, sheet, u, v, across, along,
+                    new Flight(SPEED, LIFE_TICKS, HALF_WIDTH, DankuWall.Art.BALA));
+        }
 
         public Kind {
             if (across < 1 || along < 1 || u < 0 || v < 0 || u + across > sheet || v + along > sheet) {
@@ -141,7 +166,7 @@ public class Dart extends Projectile {
         Dart dart = new Dart(ModEntities.DART.get(), level);
         dart.entityData.set(DATA_KIND, (byte) index);
         dart.setOwner(owner);
-        Vec3 motion = direction.normalize().scale(SPEED);
+        Vec3 motion = direction.normalize().scale(kind.flight().speed());
         dart.moveTo(from.x, from.y, from.z, (float) (Mth.atan2(motion.x, motion.z) * Mth.RAD_TO_DEG),
                 (float) (Mth.atan2(motion.y, motion.horizontalDistance()) * Mth.RAD_TO_DEG));
         dart.setDeltaMovement(motion);
@@ -194,10 +219,11 @@ public class Dart extends Projectile {
             setPos(to);
             return;
         }
-        if (!(getOwner() instanceof LivingEntity shooter) || shooter.level() != level() || tickCount > LIFE_TICKS
+        Flight flight = kind().flight();
+        if (!(getOwner() instanceof LivingEntity shooter) || shooter.level() != level() || tickCount > flight.life()
                 || !level().isLoaded(BlockPos.containing(to))) {
-            if (tickCount > LIFE_TICKS) {
-                ended.accept(from);
+            if (tickCount > flight.life()) {
+                ended.at(from, null, false);
             }
             discard();
             return;
@@ -207,10 +233,10 @@ public class Dart extends Projectile {
         boolean blocked = wall.block().getType() != HitResult.Type.MISS;
         Vec3 end = blocked ? wall.block().getLocation() : to;
         DankuWall.Along wards = DankuWall.along(level(), from, end);
-        double reach = Math.min(wards.holdsAt(shooter, DankuWall.Art.BALA), from.distanceTo(end));
+        double reach = Math.min(wards.holdsAt(shooter, flight.art()), from.distanceTo(end));
         LivingEntity first = null;
         double nearest = Double.MAX_VALUE;
-        for (LivingEntity target : SpiritProjectiles.creaturesIn(level(), new AABB(from, end).inflate(HALF_WIDTH),
+        for (LivingEntity target : SpiritProjectiles.creaturesIn(level(), new AABB(from, end).inflate(flight.halfWidth()),
                 target -> CeroBeam.mayStrike(shooter, target))) {
             double along = along(target, from, end);
             if (along < reach && along < nearest) {
@@ -220,16 +246,16 @@ public class Dart extends Projectile {
         }
         if (first != null) {
             // The walls it outweighed on the way to this creature shatter; none beyond it does.
-            wards.upTo(nearest, shooter, DankuWall.Art.BALA);
-            first.hurt(new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+            wards.upTo(nearest, shooter, flight.art());
+            boolean hurt = first.hurt(new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(kind().damage()), this, shooter), damage);
-            ended.accept(from.add(way.scale(nearest)));
+            ended.at(from.add(way.scale(nearest)), first, hurt);
             discard();
-        } else if (wards.upTo(reach, shooter, DankuWall.Art.BALA) != null || blocked) {
+        } else if (wards.upTo(reach, shooter, flight.art()) != null || blocked) {
             if (blocked && wall.negated() && reach >= from.distanceTo(end)) {
                 SpiritClip.fizzle((ServerLevel) level(), end, shooter.getSoundSource());
             } else {
-                ended.accept(from.add(way.scale(Math.max(0.0, reach - 0.1))));
+                ended.at(from.add(way.scale(Math.max(0.0, reach - 0.1))), null, false);
             }
             discard();
         } else {
@@ -239,17 +265,20 @@ public class Dart extends Projectile {
 
     /**
      * How far along the line from {@code from} to {@code to} it first meets this creature's box or one of its parts',
-     * each widened by {@link #HALF_WIDTH}: 0 when it starts inside one, {@link Double#MAX_VALUE} when it meets none.
+     * each widened by its flight's half-width: 0 when it starts inside one, {@link Double#MAX_VALUE} when it meets none,
+     * or none in the open from there: a wide one touches bodies behind a thin wall, or close behind a Dankū that holds it.
      */
-    private static double along(LivingEntity target, Vec3 from, Vec3 to) {
+    private double along(LivingEntity target, Vec3 from, Vec3 to) {
+        Flight flight = kind().flight();
         double nearest = Double.MAX_VALUE;
         PartEntity<?>[] parts = target.isMultipartEntity() ? target.getParts() : null;
         for (int i = -1; i < (parts == null ? 0 : parts.length); i++) {
-            AABB box = (i < 0 ? target.getBoundingBox() : parts[i].getBoundingBox()).inflate(HALF_WIDTH);
-            if (box.contains(from)) {
-                return 0.0;
+            AABB body = i < 0 ? target.getBoundingBox() : parts[i].getBoundingBox(), box = body.inflate(flight.halfWidth());
+            Vec3 met = box.contains(from) ? from : box.clip(from, to).orElse(null);
+            if (met != null && met.distanceTo(from) < nearest && CeroBeam.inTheOpen(level(), met, body)
+                    && !DankuWall.shelters(level(), met, body.getCenter(), getOwner(), flight.art())) {
+                nearest = met.distanceTo(from);
             }
-            nearest = Math.min(nearest, box.clip(from, to).map(met -> met.distanceTo(from)).orElse(Double.MAX_VALUE));
         }
         return nearest;
     }
@@ -257,6 +286,21 @@ public class Dart extends Projectile {
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < RENDER_DISTANCE * RENDER_DISTANCE;
+    }
+
+    /** As long as the dragon behind his head, so that he is still drawn once that has left the view. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().expandTowards(getDeltaMovement().normalize().scale(-6.0));
+    }
+
+    /** Neither a splash nor a sculk sensor tells the unaware of it. */
+    @Override
+    protected void doWaterSplashEffect() {
+    }
+
+    @Override
+    public void gameEvent(Holder<GameEvent> event, @Nullable Entity by) {
     }
 
     /** Neither water nor a blast turns it. */

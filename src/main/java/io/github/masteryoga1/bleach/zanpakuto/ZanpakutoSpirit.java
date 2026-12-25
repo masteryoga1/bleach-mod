@@ -239,7 +239,7 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         SEGMENT_LASH("segment_lash"),
         /** Senbonzakura's blade in petals, steered by the eyes while the Technique key is held. */
         PETALS("petals"),
-        /** Hyōrinmaru's cold: his blows lay coats of rime, which slow. */
+        /** Hyōrinmaru's cold: his blows, and the dragon of ice he looses, lay coats of rime, which slow. */
         ICE_DRAGON("ice_dragon");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);

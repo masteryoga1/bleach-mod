@@ -676,6 +676,15 @@ def zabimaru_segment():
     return c
 
 
+def ice_dragon_segment():
+    """Hyōrinmaru's dragon, for its head and each segment of its body: clear ice, in rows of pale-edged scales."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, (ICE if y % 4 == 3 or (x + y // 4 * 2) % 4 == 0 else HYORIN_WRAP)[:3] + (176,))
+    return c
+
+
 def hihio_zabimaru():
     """Hihiō Zabimaru: a great blade of bone on the diagonal, five pixels across, in segments with a tuft of red mane at
     each joint and a fang below each, a broader skull at its tip with a dark eye, and Zabimaru's red-wrapped hilt and
@@ -4117,6 +4126,7 @@ TEXTURES = {
     "entity/getsuga_tensho.png": getsuga_tensho,
     "entity/zabimaru_segment.png": zabimaru_segment,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
+    "entity/ice_dragon_segment.png": ice_dragon_segment,
     "item/denreishinki.png": denreishinki,
     "item/hell_butterfly.png": hell_butterfly,
     "item/quincy_cross.png": quincy_cross,

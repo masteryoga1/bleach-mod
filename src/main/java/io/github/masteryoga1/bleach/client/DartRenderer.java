@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
  * A dart of Grimmjow's Garra de la Pantera: the white blade from his forearm, as long and as wide as his look draws it
  * there, two faces crossed along its flight so it shows from every side. It is drawn from his look's own sheet, the
  * blade's face ({@code GrimmjowModel}'s patch at 52, 12), lit as the world about it is. A dart of every kind is drawn
- * so, from its {@link Dart.Kind}'s sheet, face and size.
+ * so, from its {@link Dart.Kind}'s sheet, face and size, but Hyōrinmaru's dragon ({@link IceDragonRenderer}).
  */
 public final class DartRenderer extends EntityRenderer<Dart> {
     /** How many darts have been drawn since the game started, for the smoke test. */
@@ -39,6 +39,11 @@ public final class DartRenderer extends EntityRenderer<Dart> {
         // Turned as vanilla turns a projectile by its motion, so local +z points along its flight.
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, dart.yRotO, dart.getYRot())));
         poseStack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, dart.xRotO, dart.getXRot())));
+        if (kind == Dart.Kind.ICE_DRAGON) {
+            IceDragonRenderer.draw(dart, partialTick, poseStack, buffer, packedLight);
+            poseStack.popPose();
+            return;
+        }
         // A drop, as wide as it is long, has one face tipped, so that whom it comes straight at sees it.
         poseStack.mulPose(Axis.XP.rotationDegrees(kind.across() == kind.along() ? 45.0F : 0.0F));
         PoseStack.Pose pose = poseStack.last();

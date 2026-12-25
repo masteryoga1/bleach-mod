@@ -2,11 +2,21 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.Dart;
+import io.github.masteryoga1.bleach.entity.IceDragon;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.soul.Hyorinmaru;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
@@ -16,10 +26,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -27,13 +39,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for the coats of rime that Hyōrinmaru's blows lay on husks, which tick and never move. */
+/** Tests for the coats of rime that Hyōrinmaru's blows, and his dragon, lay on husks, which tick and never move. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HyorinmaruTests {
@@ -103,9 +117,8 @@ public final class HyorinmaruTests {
     /**
      * A soul of half again his reiatsu bears two coats, one of ten times it a single one; and a soul too weak to lay more
      * than one leaves the three there are. In water, with snow at its feet or under them, a husk is laid two at once; in the
-     * Nether none. A blow on a raised shield lays none, and the same blow past it one. The Technique key has nothing for him
-     * yet. Kills: the ratio left out, or a body it leaves with none; three made one by a weaker hand; a cold place not asked,
-     * or the Nether; a coat before the harm.
+     * Nether none. A blow on a raised shield lays none, and the same blow past it one. Kills: the ratio left out, or a body
+     * it leaves with none; three made one by a weaker hand; a cold place not asked, or the Nether; a coat before the harm.
      */
     @GameTest(template = "field")
     public static void aBodyBearsWhatItsReiatsuLetsIt(GameTestHelper helper) {
@@ -127,9 +140,8 @@ public final class HyorinmaruTests {
         }
         Husk far = EntityType.HUSK.create(helper.getLevel().getServer().getLevel(Level.NETHER));
         worn.add(RimeEffect.lay(far, 1, toshiro));
-        helper.assertTrue(worn.equals(List.of(2, 1, 3, 3, 2, 2, 2, 0)) && ShikaiEvents.gather(toshiro)
-                == ShikaiEvents.GatherResult.NO_TECHNIQUE, "a stronger soul and one far stronger, a husk and then by a weaker"
-                + " hand, one in water, in snow, on snow and in the Nether wear " + worn + ", or his key has an art");
+        helper.assertTrue(worn.equals(List.of(2, 1, 3, 3, 2, 2, 2, 0)), "a stronger soul and one far stronger, a husk and"
+                + " then by a weaker hand, one in water, in snow, on snow and in the Nether wear " + worn);
         GrimmjowKitTests.face(foe, 90.0F);
         foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
         foe.startUsingItem(InteractionHand.MAIN_HAND);
@@ -139,5 +151,151 @@ public final class HyorinmaruTests {
             helper.assertTrue(swing(toshiro, foe) == 1, "with its shield down it wears " + RimeEffect.of(foe));
             helper.succeed();
         });
+    }
+
+    /** A mock at the floor's west side, Hyōrinmaru released, looking level along the row of cells to the east of it. */
+    private static Player wielder(GameTestHelper helper) {
+        Player toshiro = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        BankaiSpiritTests.stand(helper, toshiro, new Vec3(1.5, 2.0, 4.5));
+        QuincyArtsTests.face(toshiro, toshiro.getEyePosition().add(1.0, 0.0, 0.0));
+        BankaiReleaseTests.released(helper, toshiro, ShikaiEvents.Result.RELEASED, "Hyōrinmaru's Shikai");
+        return toshiro;
+    }
+
+    /** A still husk in this cell of that row, of 100 health, so that no dragon is the death of it. */
+    private static Husk tough(GameTestHelper helper, int x) {
+        Husk foe = MenosTests.husk(helper, x, 4);
+        foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0);
+        foe.setHealth(100.0F);
+        return foe;
+    }
+
+    /**
+     * Flies the dragon out here by hand, set back here each tick if held, or with none out one loosed east from here for 10
+     * and one coat: the tick it ended on, then what each of these lost, in tenths, and its coats. Each is whole after it.
+     */
+    private static List<Integer> flown(GameTestHelper helper, Player toshiro, Vec3 here, boolean held, Husk... foes) {
+        AABB about = AABB.ofSize(here, 1.0, 1.0, 1.0);
+        if (helper.getLevel().getEntitiesOfClass(Dart.class, about).isEmpty()) {
+            IceDragon.loose(helper.getLevel(), toshiro, here, new Vec3(1.0, 0.0, 0.0), 10.0F, 1);
+        }
+        Dart dragon = helper.getLevel().getEntitiesOfClass(Dart.class, about).getFirst();
+        while (!dragon.isRemoved() && dragon.tickCount < 40) {
+            dragon.tickCount++;
+            dragon.tick();
+            dragon.setPos(held ? here : dragon.position());
+        }
+        List<Integer> log = new ArrayList<>(List.of(dragon.tickCount));
+        for (Husk foe : foes) {
+            log.addAll(List.of(Math.round(10.0F * (100.0F - foe.getHealth())), RimeEffect.of(foe)));
+            foe.setHealth(100.0F);
+            foe.invulnerableTime = 0;
+            foe.removeEffect(ModEffects.RIME);
+        }
+        return log;
+    }
+
+    /**
+     * Nine tenths gathered, a dragon meets the first husk 8 blocks off on its 9th tick, for all its 27.37 and two coats; one
+     * a block behind takes half and one coat, and one 5 behind nothing. It bursts in the air after its 27 ticks, and at
+     * stone, not at Sekkiseki. A Dankū that would hold a Getsuga Tenshō holds it, even from a husk close behind; one too weak
+     * breaks. Kills: a pace, time or width not its own; piercing; the burst whole, or left out at an end;
+     * one coat at any charge; a Dankū that weighs it as a Bala, or is reached through.
+     */
+    @GameTest(template = "field")
+    public static void theDragonFreezesWhatItMeetsFirst(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Husk foe = tough(helper, 9), next = tough(helper, 10), far = tough(helper, 14);
+        Player toshiro = wielder(helper);
+        Player ward = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F));
+        BankaiSpiritTests.stand(helper, ward, new Vec3(7.5, 2.0, 4.5));
+        GrimmjowKitTests.face(ward, 90.0F);
+        Vec3 from = toshiro.getEyePosition().subtract(0.0, 0.4, 0.0), spot = foe.position();
+        long pressed = level.getGameTime();
+        helper.assertTrue(ShikaiEvents.gather(toshiro) == ShikaiEvents.GatherResult.GATHERING, "his key gathers nothing");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= pressed + 9, "too soon"))
+                .thenExecute(() -> {
+            List<List<Integer>> log = new ArrayList<>();
+            KidoTests.withConfig(BleachConfig.GETSUGA_FULL_CHARGE_TICKS, 10, () -> ShikaiEvents.fire(toshiro));
+            log.add(flown(helper, toshiro, from, false, foe, next, far));
+            foe.setPos(spot.add(-2.0, 0.0, 1.1));
+            log.add(flown(helper, toshiro, from.add(5.5, 0.0, 0.0), true, foe));
+            for (Block wall : List.of(Blocks.STONE, ModBlocks.SEKKISEKI.get())) {
+                helper.setBlock(8, 3, 4, wall);
+                log.add(flown(helper, toshiro, from, false, foe));
+            }
+            helper.setBlock(8, 3, 4, Blocks.AIR);
+            for (float strength : new float[] {500.0F, 300.0F}) {
+                SoulLogic.get(ward).setMaxReiryoku(strength);
+                DankuWall wall = DankuWall.raise(level, ward, KidoTests.spells(helper).getOrThrow(KidoSpell.DANKU), 1.0F,
+                        level.getGameTime());
+                foe.setPos(spot.add(strength == 500.0F ? -3.4 : 0.0, 0.0, 0.6));
+                log.add(flown(helper, toshiro, from, false, foe));
+                log.add(List.of(wall.isRemoved() ? 1 : 0));
+                wall.discard();
+            }
+            helper.assertTrue(log.equals(List.of(List.of(9, 269, 2, 135, 1, 0, 0), List.of(28, 49, 1), List.of(8, 49, 1),
+                    List.of(8, 0, 0), List.of(5, 0, 0), List.of(0), List.of(9, 98, 1), List.of(1)))
+                    && DankuWall.artOf(new CeroBeam.Kind(Dart.Kind.ICE_DRAGON.damage(), true, 1)) == DankuWall.Art.GETSUGA,
+                    "gathered, in the air, at stone, at Sekkiseki and at two Dankū: " + log);
+        }).thenSucceed();
+    }
+
+    /**
+     * It passes his own wolf and ends at the husk behind, whose shield, turned to it, takes harm and cold; the next one takes
+     * the burst. Kills: no {@code mayStrike}; a coat on a blocked blow.
+     */
+    @GameTest(template = "field")
+    public static void theDragonAsksWhomItMayStrike(GameTestHelper helper) {
+        Husk foe = tough(helper, 11), next = tough(helper, 12);
+        GrimmjowKitTests.face(foe, 90.0F);
+        foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+        foe.startUsingItem(InteractionHand.MAIN_HAND);
+        Player toshiro = wielder(helper);
+        Wolf wolf = QuincyTests.still(helper.spawnWithNoFreeWill(EntityType.WOLF, 7, 2, 4));
+        wolf.tame(toshiro);
+        helper.runAfterDelay(8, () -> {
+            List<Integer> took = flown(helper, toshiro, toshiro.position().add(0.0, 0.6, 0.0), false, foe, next);
+            helper.assertTrue(foe.isBlocking() && took.equals(List.of(11, 0, 0, 49, 1)), "its end, and what the husk behind"
+                    + " its shield and the one behind that took, are " + took);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A tap lays one coat for 8% of maximum, and with less there is no dragon, and no wait, whether it lacked as the key went
+     * down or as it came up. The next gathers 40 ticks on. Behind a mask it does half as much again, and at the edge of death
+     * calls no Hollow; in the Nether, three quarters. Kills: two coats at any charge; a Getsuga Tenshō's 6%; the price not
+     * asked as it goes; no wait, or that one's; a mask left out, or losing control; the heat left out.
+     */
+    @GameTest(template = "field")
+    public static void theDragonHasItsPriceAndItsWait(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player toshiro = wielder(helper);
+        SoulData data = SoulLogic.get(toshiro);
+        long now = level.getGameTime();
+        float heat = Hyorinmaru.harm(FakePlayerFactory.getMinecraft(level.getServer().getLevel(Level.NETHER)), data, 1.0F)
+                / Hyorinmaru.harm(toshiro, data, 1.0F);
+        VisoredLogic.setRecord(data, VisoredLogic.record(data).withRootedAt(now - 24_000L).withSubduedAt(now - 1L));
+        VisoredEvents.putOnMask(toshiro, data, now, true);
+        toshiro.setHealth(1.0F);
+        List<Object> log = new ArrayList<>();
+        for (float[] had : new float[][] {{41.0F, 41.0F}, {42.0F, 41.0F}, {42.0F, 42.0F}}) { // 40.8, and the half he keeps.
+            data.setReiryoku(had[0]);
+            log.add(ShikaiEvents.gather(toshiro));
+            data.setReiryoku(had[1]);
+            ShikaiEvents.fire(toshiro);
+            log.add(Math.round(10.0F * data.reiryoku()));
+        }
+        log.addAll(flown(helper, toshiro, toshiro.getEyePosition().subtract(0.0, 0.4, 0.0), false, tough(helper, 9)));
+        helper.assertTrue(log.equals(List.of(ShikaiEvents.GatherResult.TOO_WEAK, 410, ShikaiEvents.GatherResult.GATHERING,
+                410, ShikaiEvents.GatherResult.GATHERING, 12, 9, 231, 1)) && Math.abs(heat - 0.75F) < 0.01F
+                && !VisoredLogic.takenOver(data), "masked taps went " + log + ", or called his Hollow; heat leaves " + heat);
+        data.setReiryoku(100.0F);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= now + 39, "too soon"))
+                .thenExecute(() -> log.add(ShikaiEvents.gather(toshiro)))
+                .thenExecuteAfter(1, () -> log.add(ShikaiEvents.gather(toshiro)))
+                .thenExecute(() -> helper.assertTrue(log.subList(9, 11).equals(List.of(ShikaiEvents.GatherResult.COOLDOWN,
+                        ShikaiEvents.GatherResult.GATHERING)), "39 and 40 ticks on his key gave " + log)).thenSucceed();
     }
 }

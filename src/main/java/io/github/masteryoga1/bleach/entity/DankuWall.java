@@ -257,7 +257,8 @@ public class DankuWall extends Entity {
 
     /**
      * The art of a shot through the Cero's engine, by its damage: a Hadō, a Bala, as each line of Starrk's Cero Metralleta
-     * and his wolves' bursts are, a Gran Rey Cero, as Ulquiorra's Cero Oscuras and Lanza del Relámpago are, or else a Cero.
+     * and his wolves' bursts are, a Gran Rey Cero, as Ulquiorra's Cero Oscuras and Lanza del Relámpago are, a Getsuga Tenshō,
+     * as the burst of Hyōrinmaru's dragon is, or else a Cero.
      */
     public static Art artOf(CeroBeam.Kind kind) {
         ResourceKey<DamageType> damage = kind.damage();
@@ -266,6 +267,9 @@ public class DankuWall extends Entity {
         }
         if (Bala.DAMAGE.equals(damage) || MetralletaGoal.DAMAGE.equals(damage) || PackWolf.BURST.equals(damage)) {
             return Art.BALA;
+        }
+        if (Dart.Kind.ICE_DRAGON.damage().equals(damage)) {
+            return Art.GETSUGA;
         }
         return GranReyCero.DAMAGE.equals(damage) || Ulquiorra.OSCURAS_DAMAGE.equals(damage)
                 || LanzaGoal.DAMAGE.equals(damage) ? Art.GRAN_REY_CERO : Art.CERO;

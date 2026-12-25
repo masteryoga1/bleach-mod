@@ -61,6 +61,11 @@ public final class RimeEffect extends MobEffect {
         return on == null ? 0 : Math.min(on.getAmplifier() + 1, MOST);
     }
 
+    /** Whether it stands in the Nether, by its biome: Hueco Mundo's sands are as hot and as dry, and rime holds there. */
+    static boolean inTheHeat(LivingEntity body) {
+        return body.level().getBiome(body.blockPosition()).is(BiomeTags.IS_NETHER);
+    }
+
     /**
      * Lays so many coats more on a body, and another if it is wet or on snow, each to last its time from now. No more than it
      * bears from this wielder ({@link SpiritArts#grip}), who takes none away that a stronger one laid. None in the Nether.
@@ -68,7 +73,7 @@ public final class RimeEffect extends MobEffect {
      * @return how many it wears then
      */
     public static int lay(LivingEntity creature, int more, LivingEntity from) {
-        if (creature.level().getBiome(creature.blockPosition()).is(BiomeTags.IS_NETHER)) {
+        if (inTheHeat(creature)) {
             return of(creature);
         }
         if (creature.isInWaterOrRain() || creature.getInBlockState().is(BlockTags.SNOW)
