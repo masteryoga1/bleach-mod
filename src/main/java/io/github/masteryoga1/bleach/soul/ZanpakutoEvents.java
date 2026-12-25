@@ -45,7 +45,7 @@ public final class ZanpakutoEvents {
     private static final int RECONCILE_TICKS = 20;
     private static final int CARRY_TICKS = 1200;
     private static final int LEAN_TICKS = 200;
-    private static final int HAKUDA_LEAN_COOLDOWN_TICKS = 10;
+    private static final int HAKUDA_LEAN_COOLDOWN_TICKS = 10, FLANK_COOLDOWN_TICKS = 40;
     private static final int PURIFICATION_LEAN = 2;
     private static final int UNTOUCHED_POISE = 2;
     /** What a purification or a Jinzen stirs of the nature of its place. */
@@ -329,6 +329,17 @@ public final class ZanpakutoEvents {
         data.lastAffinityHitTick = player.tickCount;
         lean(player, data, ZanpakutoType.POWER, 1, now);
         stir(data, Nature.FANG, 1, now);
+    }
+
+    /** A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, at most every 2 seconds. */
+    public static void onHollowFlanked(Player player, Hollow hollow, DamageSource source, long now) {
+        SoulData data = SoulLogic.get(player);
+        if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == player
+                && ZanpakutoLogic.isUnboundAsauchi(player.getMainHandItem()) && now - data.lastFlankAt >= FLANK_COOLDOWN_TICKS
+                && Crests.Side.of(hollow, player.position()) == Crests.Side.BACK) {
+            data.lastFlankAt = now;
+            stir(data, Nature.HORNET, 1, now);
+        }
     }
 
     /**

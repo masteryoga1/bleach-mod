@@ -173,6 +173,8 @@ public final class SoulData {
     Crests.Blow blow;
     /** Tick of the last Hakuda blow on a Hollow that counted towards the power leaning. */
     int lastAffinityHitTick = -1000;
+    /** Game time a blow from behind a Hollow last stirred the nameless Asauchi. */
+    long lastFlankAt = NEVER;
     /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */
     long lastHurtAt = NEVER;
     /** Client side, for one click: sneak-use with the Asauchi gave way to a full off hand. */

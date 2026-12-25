@@ -495,6 +495,7 @@ public final class ZanpakutoTests {
         SoulData data = soul(SoulState.SHINIGAMI, 40.0F);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 20), ZanpakutoSpirits.SENBONZAKURA, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.HORNET, 20), ZanpakutoSpirits.SUZUMEBACHI, 200, 200);
         // With no habit, a hint of one, or two much alike, souls part.
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 40, 100);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 40, 100);
@@ -596,6 +597,34 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits(helper), past(data, 0, 21, 0, Nature.FROST, 10), ZanpakutoSpirits.HYORINMARU, 200, 200);
         assertMeet(helper, spirits(helper), past(data, 0, 21, 0, Nature.FROST, 9), ZanpakutoSpirits.HYORINMARU, 0, 0);
         assertMeet(helper, spirits(helper), past(data, 0, 41, 0, Nature.FANG, 20), ZanpakutoSpirits.ZABIMARU, 0, 0);
+        helper.succeed();
+    }
+
+    /**
+     * Only a nameless Asauchi's blow on a Hollow's back stirs hornet, one in 40 ticks. Kills: any side; every blow; a bare
+     * hand's; another wait; a landed blow that never asks.
+     */
+    @GameTest(template = "field")
+    public static void strikingFromBehindStirsHornet(GameTestHelper helper) {
+        SoulData data = soul(SoulState.SHINIGAMI, 200.0F);
+        Player player = mock(helper, data);
+        SpiderHollow hollow = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), 8, 2, 8);
+        long now = helper.getLevel().getGameTime();
+        List<Integer> stirred = new ArrayList<>();
+        // How far round from its front, and when. The first five land; of the rest it is only told.
+        for (int[] blow : new int[][] {{0, 0}, {90, 0}, {-90, 0}, {180, 0}, {180, 0}, {180, 39}, {180, 40}, {180, 80},
+                {180, 120}}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, blow[1] == 80 ? ItemStack.EMPTY : asauchi());
+            player.setPos(hollow.position().add(Vec3.directionFromRotation(0.0F, hollow.yBodyRot + blow[0])));
+            hollow.invulnerableTime = 0;
+            if (blow[1] == 0) {
+                hollow.hurt(player.damageSources().playerAttack(player), 1.0F);
+            } else {
+                ZanpakutoEvents.onHollowFlanked(player, hollow, player.damageSources().playerAttack(player), now + blow[1]);
+            }
+            stirred.add(data.zanpakuto().affinity(Nature.HORNET));
+        }
+        helper.assertTrue(stirred.equals(List.of(0, 0, 0, 1, 1, 1, 2, 2, 3)), "blow by blow it stands at " + stirred);
         helper.succeed();
     }
 

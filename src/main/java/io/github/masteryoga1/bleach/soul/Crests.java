@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -127,6 +129,11 @@ public final class Crests {
         }
         if (now == crest.opens()) {
             SpiritSenses.play(on, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.8F, 1.8F, false);
+            // Nobody sees his own back.
+            if (on instanceof Player marked && SoulLogic.seesSpirits(marked)) {
+                marked.displayClientMessage(Component.translatable("message.bleach.crest."
+                        + crest.side().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GOLD), true);
+            }
         }
         if (now % 5L == 0L) {
             Vec3 at = on.position().add(Vec3.directionFromRotation(0.0F, on.yBodyRot + 90.0F * crest.side().ordinal())
