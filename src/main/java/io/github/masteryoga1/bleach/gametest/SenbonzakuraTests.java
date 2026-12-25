@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -53,7 +54,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -124,7 +127,130 @@ public final class SenbonzakuraTests {
         helper.succeed();
     }
 
-    /** A shield turned to him takes every cut, though petals come to rest in its bearer's middle. Kills: cuts from there. */
+    /** This soul, stood here on the field, its eyes on this point, calls Senbonzakura Kageyoshi and sends its petals out. */
+    private static <T extends Player> T kageyoshi(GameTestHelper helper, T player, Vec3 at, Vec3 seen) {
+        BankaiSpiritTests.stand(helper, player, at);
+        QuincyArtsTests.face(player, seen);
+        BankaiReleaseTests.toBankai(helper, player);
+        helper.assertTrue(ShikaiEvents.gather(player) == ShikaiEvents.GatherResult.GATHERING
+                && Cloud.placesOf(SoulLogic.get(player)).size() == 2, "no two clouds of petals left his empty hand");
+        return player;
+    }
+
+    /** These ticks of his petals, from this one to this one, with none of these foes spared for the last cut. */
+    private static void fly(GameTestHelper helper, Player byakuya, List<Husk> foes, int from, int to) {
+        for (int tick = from; tick <= to; tick++) {
+            foes.forEach(foe -> foe.invulnerableTime = 0);
+            ShikaiEvents.tickArt(helper.getLevel(), byakuya, SoulLogic.get(byakuya),
+                    helper.getLevel().getGameTime() + tick);
+        }
+    }
+
+    /** What is left of these foes' health, in tenths. */
+    private static List<Integer> left(List<Husk> foes) {
+        return foes.stream().map(foe -> Math.round(10.0F * foe.getHealth())).toList();
+    }
+
+    /**
+     * In Bankai his petals are two clouds, to each side of the husk he looks at. At 0.8 a tick they are at it on their 8th,
+     * and cut it, once though it stands in both, and the husks 2 blocks to its right and its left, but not one 5 off. Then
+     * they follow at Shikai's 0.12, 7.6 blocks from his hand as they cut again on their 18th, and have cost what one does.
+     * Taken from him, his Bankai takes them with it. A stone in the way of one holds that one alone. Kills: one cloud, or two
+     * in one place; a cut by each; Shikai's pace, or in a cut their own pace's share, which outruns a sprint; a cost by
+     * the cloud; petals that outlast their Bankai; both stopped by one stone.
+     */
+    @GameTest(template = "field")
+    public static void inBankaiTwoCloudsCut(GameTestHelper helper) {
+        List<Husk> foes = List.of(MenosTests.husk(helper, 9, 8), MenosTests.husk(helper, 9, 10),
+                MenosTests.husk(helper, 9, 6), MenosTests.husk(helper, 9, 3));
+        Vec3 at = new Vec3(1.5, 3.0, 8.5), seen = foes.getFirst().getBoundingBox().getCenter();
+        Player byakuya = kageyoshi(helper, BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SENBONZAKURA), at, seen);
+        SoulData data = SoulLogic.get(byakuya);
+        Vec3 hilt = Cloud.placeOf(data);
+        float full = data.reiryoku();
+        List<List<Integer>> seenLeft = new ArrayList<>();
+        int[] cuts = {0};
+        Consumer<LivingIncomingDamageEvent> count = event -> cuts[0] += event.getEntity() == foes.getFirst() ? 1 : 0;
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingIncomingDamageEvent.class, count);
+        try {
+            for (int[] ticks : new int[][]{{1, 7}, {8, 8}, {9, 17}, {18, 18}}) {
+                fly(helper, byakuya, foes, ticks[0], ticks[1]);
+                seenLeft.add(left(foes));
+            }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(count);
+        }
+        List<Integer> once = List.of(123, 123, 123, 200);
+        helper.assertTrue(seenLeft.equals(List.of(List.of(200, 200, 200, 200), once, once, List.of(46, 46, 46, 200)))
+                && cuts[0] == 2, "after 7, 8, 17 and 18 ticks two clouds had left " + seenLeft + ", the one between struck "
+                + cuts[0] + " times");
+        List<Vec3> places = Cloud.placesOf(data);
+        helper.assertTrue(places.stream().allMatch(each -> Math.abs(hilt.distanceTo(each) - 7.6) < 0.01)
+                && Math.abs(full - data.reiryoku() - 18.36F) < 0.01F, "after two cuts they are at " + places + " from " + hilt
+                + ", for " + (full - data.reiryoku()));
+        ShikaiEvents.endBankai(byakuya, data, null);
+        helper.assertTrue(Cloud.placesOf(data).isEmpty() && ZanpakutoTests.model(byakuya.getMainHandItem()) == 7,
+                "his Bankai taken from him, he still has petals out at " + Cloud.placesOf(data));
+
+        helper.setBlock(5, 3, 9, Blocks.STONE);
+        foes.forEach(foe -> foe.setHealth(20.0F));
+        Player barred = kageyoshi(helper, BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SENBONZAKURA), at, seen);
+        fly(helper, barred, foes, 1, 8);
+        List<Vec3> parted = Cloud.placesOf(SoulLogic.get(barred));
+        helper.assertTrue(left(foes).equals(List.of(123, 200, 123, 200)) && Math.abs(hilt.distanceTo(parted.getFirst()) - 3.2)
+                < 0.01 && Math.abs(hilt.distanceTo(parted.getLast()) - 6.4) < 0.01, "with a stone in the way of the right one"
+                + " they are at " + parted + " and have left " + left(foes));
+        helper.succeed();
+    }
+
+    /** A foe's Cero of 8, half a block wide to each side, 6 blocks long to the west from here. */
+    private static void cero(GameTestHelper helper, Player foe, Vec3 from) {
+        CeroBeam.fire(helper.getLevel(), foe, null, from, new Vec3(-1.0, 0.0, 0.0),
+                new CeroBeam.Spec(8.0F, 6.0, 0.5F, 0.0F, 0.0F, 0, 0.0F, 0, 1, 0, false));
+    }
+
+    /**
+     * Two clouds at rest to each side of the stone he looks at. A blast through one takes that one alone: he is not told, and
+     * the other goes where he looks itself; a blast through that too leaves him none for a while. One down the middle takes
+     * both at once. Kills: both gone for one; the first out of a blast's reach, or the second; a word or a wait too soon, or
+     * none; the one left kept to its side.
+     */
+    @GameTest(template = "field")
+    public static void aBlastTakesOnlyTheCloudItMeets(GameTestHelper helper) {
+        helper.setBlock(8, 3, 8, Blocks.STONE);
+        Vec3 at = new Vec3(1.5, 2.0, 8.5), stone = helper.absoluteVec(new Vec3(8.5, 3.5, 8.5));
+        Player foe = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU);
+        ServerPlayer byakuya = kageyoshi(helper,
+                BankaiReleaseTests.joined(helper, ZanpakutoSpirits.SENBONZAKURA, at), at, stone);
+        SoulData data = SoulLogic.get(byakuya);
+        fly(helper, byakuya, List.of(), 1, 12);
+        List<Vec3> two = Cloud.placesOf(data);
+        cero(helper, foe, two.getFirst().add(5.0, 0.0, 0.0));
+        List<Vec3> one = Cloud.placesOf(data);
+        Component said = Component.translatable("message.bleach.art.scattered").withStyle(ChatFormatting.GRAY);
+        boolean told = TestPlayers.actionBar(byakuya).contains(said);
+        fly(helper, byakuya, List.of(), 13, 13);
+        List<Vec3> moved = Cloud.placesOf(data);
+        helper.assertTrue(two.size() == 2 && one.equals(List.of(two.getLast())) && !told && moved.size() == 1
+                && Math.abs(moved.getFirst().distanceTo(one.getFirst()) - 0.8) < 0.01, "a blast through one of " + two
+                + " left " + one + ", then at " + moved + ", and he was told: " + told);
+        cero(helper, foe, moved.getFirst().add(5.0, 0.0, 0.0));
+        ServerPlayer other = kageyoshi(helper,
+                BankaiReleaseTests.joined(helper, ZanpakutoSpirits.SENBONZAKURA, at), at, stone);
+        fly(helper, other, List.of(), 1, 12);
+        cero(helper, foe, helper.absoluteVec(new Vec3(13.3, 4.6, 8.5)));
+        for (ServerPlayer soul : List.of(byakuya, other)) {
+            helper.assertTrue(Cloud.placesOf(SoulLogic.get(soul)).isEmpty() && TestPlayers.actionBar(soul).contains(said)
+                    && ShikaiEvents.gather(soul) == ShikaiEvents.GatherResult.COOLDOWN, "blasts through his last one, or down"
+                    + " the middle of two, left " + Cloud.placesOf(SoulLogic.get(soul)) + ", or no word or no wait");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A shield turned to him takes every cut, though petals come to rest in its bearer's middle; and in Bankai too, though
+     * one of two goes by him to rest behind him, beside the husk they are sent at. Kills: cuts from where petals are.
+     */
     @GameTest(template = "field")
     public static void aShieldFacingHimTakesEveryCut(GameTestHelper helper) {
         Husk foe = MenosTests.husk(helper, 9, 4);
@@ -141,6 +267,12 @@ public final class SenbonzakuraTests {
             helper.assertTrue(foe.isBlocking() && foe.getHealth() == 20.0F
                     && Cloud.placeOf(data).distanceTo(foe.getBoundingBox().getCenter()) < 0.01,
                     "behind its shield a husk has " + foe.getHealth() + " health left");
+            foe.setPos(foe.position().add(0.0, 0.0, 0.9));
+            List<Husk> foes = List.of(MenosTests.husk(helper, 10, 4), foe);
+            fly(helper, kageyoshi(helper, BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SENBONZAKURA),
+                    new Vec3(1.5, 3.0, 4.5), foes.getFirst().getBoundingBox().getCenter()), foes, 1, 30);
+            helper.assertTrue(left(foes).equals(List.of(46, 200)), "two clouds left the husk they are sent at, and the one"
+                    + " behind its shield, " + left(foes));
             helper.succeed();
         });
     }
@@ -280,6 +412,30 @@ public final class SenbonzakuraTests {
             lost.add(cost(byakuya, foe, 0.0F, 2.0));
             helper.assertTrue(lost.equals(List.of(100, 100, 100, 100, 40, 40, 40, 100, 20, 100, 100))
                     && Math.abs(paid - 10.2F) < 0.01F, "blows cost, in tenths, " + lost + ", and 10 ticks of it " + paid);
+        }).thenSucceed();
+    }
+
+    /**
+     * In Bankai the wall stands all round him: 4 of 10 land from before, beside and straight behind him, whichever way he
+     * faces. A spell still lands whole. Kills: Shikai's 130 degrees; a wall that takes everything.
+     */
+    @GameTest(template = "field")
+    public static void inBankaiTheWallStandsAllRound(GameTestHelper helper) {
+        Player byakuya = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SENBONZAKURA);
+        Player foe = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZABIMARU);
+        BankaiReleaseTests.toBankai(helper, byakuya);
+        byakuya.setShiftKeyDown(true);
+        ShikaiEvents.GatherResult up = ShikaiEvents.gather(byakuya);
+        helper.startSequence().thenExecuteAfter(6, () -> {
+            List<Integer> lost = new ArrayList<>();
+            for (float yaw = -180.0F; yaw < 180.0F; yaw += 30.0F) {
+                byakuya.setYHeadRot(yaw);
+                lost.addAll(List.of(cost(byakuya, foe, 0.0F, 2.0), cost(byakuya, foe, 90.0F, 2.0),
+                        cost(byakuya, foe, 180.0F, 2.0)));
+            }
+            int spell = cost(byakuya, foe.damageSources().indirectMagic(foe, foe), 10.0F);
+            helper.assertTrue(up == ShikaiEvents.GatherResult.GATHERING && lost.stream().allMatch(each -> each == 40)
+                    && spell == 100, "blows cost, in tenths, " + lost + ", and a spell " + spell);
         }).thenSucceed();
     }
 

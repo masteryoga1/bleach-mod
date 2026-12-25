@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.IceDragon;
+import java.util.function.Predicate;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -128,8 +129,8 @@ public final class Hyorinmaru implements SpiritArt {
 
         /** His own body, as with the petals' wall. */
         @Override
-        public AABB box(Player wielder) {
-            return wielder.getBoundingBox();
+        public SpiritArt.Cast blown(Player wielder, Predicate<AABB> met) {
+            return met.test(wielder.getBoundingBox()) ? null : this;
         }
 
         @Override

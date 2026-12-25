@@ -2481,6 +2481,8 @@ public final class ClientSmokeTest {
                     BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
                 }
             }
+            // His two clouds, over the ground he looks at, as the rows of light still stand; the seal ends them.
+            case KAGEYOSHI_AT + 93 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
             case KAGEYOSHI_AT + 110 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
             case KAGEYOSHI_AT + 118 -> {
                 command(minecraft, "bleach zanpakuto @s bankai revoke");
@@ -3549,7 +3551,7 @@ public final class ClientSmokeTest {
 
     /**
      * The checks of Senbonzakura Kageyoshi's beat: his spirit out, drawn in its own skin with its sword sealed, and gone;
-     * his Bankai called, no blade in his hand, his bare arm before the soul's own eyes; and sealed.
+     * his Bankai called, no blade in his hand, his bare arm before the soul's own eyes; his petals out; and sealed.
      */
     private static void checkKageyoshi(Minecraft minecraft, LocalPlayer player) {
         if (expectWithin(minecraft, KAGEYOSHI_AT + 2, KAGEYOSHI_AT + 40, () -> warriorOut(minecraft),
@@ -3561,6 +3563,10 @@ public final class ClientSmokeTest {
         if (expectWithin(minecraft, KAGEYOSHI_AT + 76, KAGEYOSHI_AT + 92, () -> inKageyoshi(minecraft, player),
                 "Senbonzakura Kageyoshi never reached the client: the blade in Bankai in its own model")) {
             shot(minecraft, "senbonzakura_kageyoshi");
+        }
+        if (expectWithin(minecraft, KAGEYOSHI_AT + 97, KAGEYOSHI_AT + 109, () -> cloudsFly(minecraft, player),
+                "Senbonzakura Kageyoshi's petals never flew on the client")) {
+            shot(minecraft, "kageyoshi_petals");
         }
         expectWithin(minecraft, KAGEYOSHI_AT + 111, KAGEYOSHI_AT + 117, () -> windowsPassed.contains(KAGEYOSHI_AT + 76)
                 && modelOf(player.getMainHandItem()) == SENBONZAKURA, "the seal key never sealed Senbonzakura Kageyoshi");
@@ -3580,6 +3586,11 @@ public final class ClientSmokeTest {
         return BankaiLook.worn(player) == BankaiLook.SENBONZAKURA_KAGEYOSHI
                 && minecraft.getItemRenderer().getModel(held, minecraft.level, player, 0).getParticleIcon().contents()
                         .name().equals(BleachMod.id("item/senbonzakura_kageyoshi"));
+    }
+
+    /** Whether more is in the air than the rows of light's 144 motes and what the call itself may have left. */
+    private static boolean cloudsFly(Minecraft minecraft, LocalPlayer player) {
+        return inKageyoshi(minecraft, player) && Integer.parseInt(minecraft.particleEngine.countParticles()) > 300;
     }
 
     private static boolean rowStands(Minecraft minecraft) {
@@ -4532,6 +4543,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == KAGEYOSHI_AT + 39 && !windowsPassed.contains(KAGEYOSHI_AT + 2) && !warriorOut(minecraft)
                 || ticksInWorld == KAGEYOSHI_AT + 91 && !windowsPassed.contains(KAGEYOSHI_AT + 76)
                 && !inKageyoshi(minecraft, player)
+                || ticksInWorld == KAGEYOSHI_AT + 108 && !windowsPassed.contains(KAGEYOSHI_AT + 97)
+                && !cloudsFly(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

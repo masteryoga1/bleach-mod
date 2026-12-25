@@ -27,6 +27,7 @@
   "bankai": {
     "name": {"translate": "zanpakuto.bleach.senbonzakura.bankai"},
     "model": 20,
+    "ability": "two_clouds",
     "entity": "bleach:person_spirit"
   }
 }

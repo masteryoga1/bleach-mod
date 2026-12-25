@@ -218,7 +218,9 @@ public final class KidoWard {
             return false;
         }
         Vec3 facing = facing(wearer);
-        return (dx * facing.x + dz * facing.z) / Math.sqrt(lengthSqr) >= Math.cos(Math.toRadians(angle / 2.0));
+        // All round is asked by its arc, as the quotient straight behind may fall a rounding short of -1.
+        return angle >= 360.0F
+                || (dx * facing.x + dz * facing.z) / Math.sqrt(lengthSqr) >= Math.cos(Math.toRadians(angle / 2.0));
     }
 
     /**

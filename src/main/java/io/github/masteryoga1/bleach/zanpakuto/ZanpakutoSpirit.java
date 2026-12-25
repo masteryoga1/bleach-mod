@@ -322,7 +322,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Tensa Zangetsu's: all its power packed into one small blade, for speed. */
         SPEED("speed"),
         /** Hihiō Zabimaru's: a vast serpent of bone segments, with a blast from its jaws. */
-        SERPENT("serpent");
+        SERPENT("serpent"),
+        /** Senbonzakura Kageyoshi's: petals enough for two clouds, or for a wall all round. */
+        TWO_CLOUDS("two_clouds");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

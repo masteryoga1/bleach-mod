@@ -264,7 +264,7 @@ public final class BleachConfig {
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
-            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE;
+            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -1820,9 +1820,11 @@ public final class BleachConfig {
                 .defineInRange("cost_per_second", 0.04, 0.0, 1.0);
         SENBONZAKURA_SPEED = builder.comment("Blocks they fly in a tick, out or following the wielder's look.")
                 .defineInRange("speed", 0.3, 0.1, 1.0);
-        SENBONZAKURA_DRAG = builder.comment("Share of that speed they keep for half a second after each cut.")
+        SENBONZAKURA_BANKAI_SPEED = builder.comment("The same of each of the two clouds of Senbonzakura Kageyoshi.")
+                .defineInRange("bankai_speed", 0.8, 0.1, 2.0);
+        SENBONZAKURA_DRAG = builder.comment("Share of speed, not of bankai_speed, they keep for half a second after a cut.")
                 .defineInRange("drag", 0.4, 0.0, 1.0);
-        SENBONZAKURA_WALL_SHARE = builder.comment("Share of a blow from the front that passes them held as a wall.")
+        SENBONZAKURA_WALL_SHARE = builder.comment("Share of a blow that their wall lets by: in front, in Bankai all round.")
                 .defineInRange("wall_share", 0.4, 0.0, 1.0);
         builder.pop();
         builder.comment("Hyōrinmaru's cold.").push("hyorinmaru");
