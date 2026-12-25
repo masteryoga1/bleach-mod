@@ -23,5 +23,9 @@
     "reveal": [{"translate": "zanpakuto.bleach.hyorinmaru.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.hyorinmaru.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.hyorinmaru.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.hyorinmaru.bankai"},
+    "entity": "bleach:hyorinmaru_spirit"
   }
 }

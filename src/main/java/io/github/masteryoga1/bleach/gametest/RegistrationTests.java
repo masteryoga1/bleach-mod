@@ -220,6 +220,9 @@ public final class RegistrationTests {
         EntityType<?> person = ModEntities.PERSON_SPIRIT.get();
         helper.assertTrue(person.is(SoulLogic.SPIRITS) && !person.is(BleachTags.HOLLOWS) && !person.canSerialize(),
                 "bleach:person_spirit is no spirit, is a Hollow, or is saved");
+        EntityType<?> dragon = ModEntities.HYORINMARU_SPIRIT.get();
+        helper.assertTrue(dragon.is(SoulLogic.SPIRITS) && !dragon.is(BleachTags.HOLLOWS) && !dragon.canSerialize(),
+                "bleach:hyorinmaru_spirit is no spirit, is a Hollow, or is saved");
         EntityType<?> blade = ModEntities.TRIAL_BLADE.get();
         helper.assertTrue(blade.is(SoulLogic.SPIRITS) && !blade.canSerialize() && !blade.canSummon(),
                 "bleach:trial_blade is not a spirit, or is saved or summoned");
