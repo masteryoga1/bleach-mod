@@ -14,6 +14,12 @@ interface SpiritArt {
         return data.artReadyAt;
     }
 
+    /** The word that refuses this press while its wait runs or the soul has an art out, or null when it is answered. */
+    @Nullable
+    default ShikaiEvents.GatherResult waits(Player wielder, SoulData data, long now) {
+        return data.cast != null || now < readyAt(wielder, data) ? ShikaiEvents.GatherResult.COOLDOWN : null;
+    }
+
     /** Whether there is ground for it where he looks, if it asks for any. Asked last, and nothing is paid without. */
     default boolean hasGround(Player wielder, SoulData data) {
         return true;

@@ -101,7 +101,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND, TAKEN, NO_GROUND;
+        BOUND, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);
@@ -464,7 +464,8 @@ public final class ShikaiEvents {
     /**
      * Starts gathering reiatsu into the released blade for a Getsuga Tenshō. The first check that fails wins, and
      * the first of all is arms a Bakudō binds, or a blade hand an eye of Zommari's has taken, which swing no blade.
-     * A spirit's own art ({@link SpiritArts}) gathers too, or is out from here while the key is held; its wait is its own.
+     * A spirit's own art ({@link SpiritArts}) gathers too, or is out from here, while the key is held or until it has run
+     * its course; its wait is its own.
      */
     public static GatherResult gather(Player player) {
         SoulData data = SoulLogic.get(player);
@@ -498,9 +499,10 @@ public final class ShikaiEvents {
         if (!ZanpakutoLogic.canWield(data) || spirit.isEmpty() || VisoredLogic.takenOver(data)) {
             return GatherResult.SILENT;
         }
-        if (art != null ? data.cast != null || now < art.readyAt(player, data)
-                : now - data.lastGetsugaAt < BleachConfig.get(BleachConfig.GETSUGA_COOLDOWN_TICKS)) {
-            return GatherResult.COOLDOWN;
+        GatherResult wait = art != null ? art.waits(player, data, now) : now - data.lastGetsugaAt
+                < BleachConfig.get(BleachConfig.GETSUGA_COOLDOWN_TICKS) ? GatherResult.COOLDOWN : null;
+        if (wait != null) {
+            return wait;
         }
         if (art != null ? !art.affords(data) : ZanpakutoLogic.affordableCharge(data, 0.0F) < 0.0F) {
             return GatherResult.TOO_WEAK;
@@ -853,7 +855,7 @@ public final class ShikaiEvents {
                 (colour & 0xFF) / 255.0F), size);
     }
 
-    private static void tell(Player player, String key) {
+    static void tell(Player player, String key) {
         player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
     }
 }

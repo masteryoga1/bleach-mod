@@ -241,7 +241,7 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         PETALS("petals"),
         /** Hyōrinmaru's cold: his blows, his dragon of ice and his chain lay coats of rime, which slow; the third holds. */
         ICE_DRAGON("ice_dragon"),
-        /** Sode no Shirayuki's dances: a ring drawn on the ground, which freezes who stays in it. */
+        /** Sode no Shirayuki's three dances, on the beat: a ring drawn on the ground, a wave along it, and a thrust. */
         DANCES("dances");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);

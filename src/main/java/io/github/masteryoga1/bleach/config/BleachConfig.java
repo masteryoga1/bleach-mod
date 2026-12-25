@@ -261,10 +261,11 @@ public final class BleachConfig {
 
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE, HYORINMARU_DRAGON_SHARE, HYORINMARU_HEAT_SHARE,
-            HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS;
+            HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
+            SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
-            SODE_NO_SHIRAYUKI_WAIT_TICKS;
+            SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1841,11 +1842,18 @@ public final class BleachConfig {
         SODE_NO_SHIRAYUKI_FIRST_SHARE = builder
                 .comment("Share of a Getsuga Tenshō's damage before its charge that the first dance's ring does.")
                 .defineInRange("first_share", 0.7, 0.0, 10.0);
+        SODE_NO_SHIRAYUKI_SECOND_SHARE = builder.comment("The same of the second dance's wave.")
+                .defineInRange("second_share", 0.6, 0.0, 10.0);
+        SODE_NO_SHIRAYUKI_THIRD_SHARE = builder.comment("The same of the third dance's thrust.")
+                .defineInRange("third_share", 0.9, 0.0, 10.0);
         SODE_NO_SHIRAYUKI_RING_TICKS = builder.comment("Ticks its line takes to run round, in which one can step out of it.")
                 .defineInRange("ring_ticks", 24, 2, 200);
         SODE_NO_SHIRAYUKI_RING_RADIUS = builder.comment("How far from its middle it lies, in blocks.")
                 .defineInRange("ring_radius", 2.5, 0.5, 8.0);
-        SODE_NO_SHIRAYUKI_WAIT_TICKS = builder.comment("Ticks from the closing of one ring to the next.")
+        SODE_NO_SHIRAYUKI_BEAT_TICKS = builder
+                .comment("Ticks from the landing of the first or the second dance to the last at which the next follows it.")
+                .defineInRange("beat_ticks", 60, 10, 1_200);
+        SODE_NO_SHIRAYUKI_WAIT_TICKS = builder.comment("Ticks from the landing of the third dance to the next first.")
                 .defineInRange("wait_ticks", 100, 0, 1_200);
         builder.pop(2);
 
