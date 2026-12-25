@@ -423,8 +423,9 @@ public final class RegistrationTests {
                 "the Wandenreich uniform's armour material is not registered");
         helper.assertTrue(helper.getLevel().getRecipeManager().byKey(BleachMod.id("hollow_bait")).isPresent(),
                 "the Hollow Bait has no recipe");
-        helper.assertTrue(MobEffects.MOVEMENT_SLOWDOWN.is(BleachTags.RANSOTENGAI_FREES),
-                "slowness is not in #bleach:ransotengai_frees, so Ransōtengai would not free a slowed body");
+        helper.assertTrue(MobEffects.MOVEMENT_SLOWDOWN.is(BleachTags.RANSOTENGAI_FREES)
+                        && ModEffects.RIME.is(BleachTags.RANSOTENGAI_FREES),
+                "slowness or rime is not in #bleach:ransotengai_frees, so Ransōtengai would not free a slowed body");
         helper.succeed();
     }
 

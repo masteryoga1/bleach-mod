@@ -1,0 +1,27 @@
+{
+  "type": "kido",
+  "name": {"translate": "zanpakuto.bleach.hyorinmaru"},
+  "command": {"translate": "zanpakuto.bleach.hyorinmaru.command"},
+  "colour": "#7FC4E8",
+  "weights": {"power": 0.2, "kido": 1.0, "constant_release": 0.0, "natures": {"frost": 1.0}},
+  "sealed": {"model": 8, "damage": 6.0, "speed": 1.6},
+  "shikai": {"model": 9, "damage": 6.0, "speed": 1.4, "reach": 0.5},
+  "ability": "ice_dragon",
+  "release_cost": 0.10,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "mist", "tint": "#7FC4E8"},
+  "tests": [{"kind": "fangs", "seconds": 10}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.hyorinmaru.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.hyorinmaru.answer.grow"}, {"translate": "zanpakuto.bleach.hyorinmaru.answer.hide"},
+      {"translate": "zanpakuto.bleach.hyorinmaru.answer.give"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.hyorinmaru.intro.1"}, {"translate": "zanpakuto.bleach.hyorinmaru.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.hyorinmaru.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.hyorinmaru.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.hyorinmaru.visit.1"}]
+  }
+}

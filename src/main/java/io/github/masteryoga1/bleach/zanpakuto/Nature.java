@@ -12,7 +12,9 @@ public enum Nature implements StringRepresentable {
     /** It goes in with its teeth: for the mask, and with its bare fists. */
     FANG("fang", ZanpakutoType.POWER),
     /** It comes away untouched. */
-    POISE("poise", ZanpakutoType.POWER);
+    POISE("poise", ZanpakutoType.POWER),
+    /** It hunts, and sits in Jinzen, in the cold. */
+    FROST("frost", ZanpakutoType.KIDO);
 
     public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
 

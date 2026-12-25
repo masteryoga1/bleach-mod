@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import io.github.masteryoga1.bleach.soul.HushEffect;
+import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.YearsEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -36,6 +37,8 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, HushEffect> HUSH = EFFECTS.register("hush", HushEffect::new);
     /** Baraggan's years, one a level, shown to who carries them. See {@link YearsEffect}. */
     public static final DeferredHolder<MobEffect, YearsEffect> YEARS = EFFECTS.register("senescencia", YearsEffect::new);
+    /** Hyōrinmaru's coats of rime, one a level, shown to who wears them. See {@link RimeEffect}. */
+    public static final DeferredHolder<MobEffect, RimeEffect> RIME = EFFECTS.register("rime", RimeEffect::new);
 
     private ModEffects() {
     }

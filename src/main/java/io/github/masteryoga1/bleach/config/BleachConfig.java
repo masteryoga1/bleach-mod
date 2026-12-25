@@ -261,7 +261,7 @@ public final class BleachConfig {
 
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE;
-    public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS;
+    public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1816,6 +1816,11 @@ public final class BleachConfig {
                 .defineInRange("drag", 0.4, 0.0, 1.0);
         SENBONZAKURA_WALL_SHARE = builder.comment("Share of a blow from the front that passes them held as a wall.")
                 .defineInRange("wall_share", 0.4, 0.0, 1.0);
+        builder.pop();
+        builder.comment("Hyōrinmaru's cold.").push("hyorinmaru");
+        HYORINMARU_COAT_SECONDS = builder
+                .comment("Seconds without a new one after which a coat of rime falls off, and each under it in turn.")
+                .defineInRange("coat_seconds", 5, 1, 60);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"
