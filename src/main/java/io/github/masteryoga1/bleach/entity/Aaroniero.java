@@ -341,7 +341,8 @@ public class Aaroniero extends NamedEspada {
      * are public for the tests, and return the creatures struck, nearest first.
      */
     public List<LivingEntity> wave(Vec3 way) {
-        return AaronieroArts.wave(this, way);
+        return AaronieroArts.wave(this, way, AaronieroArts.REACH * getScale(),
+                (float) BleachConfig.get(BleachConfig.AARONIERO_NEJIBANA_DAMAGE), true);
     }
 
     /** His tentacles' lash, now: 6 blocks all about him, as his wave strikes and flings ({@code aaroniero_lash_damage}). */
@@ -351,7 +352,8 @@ public class Aaroniero extends NamedEspada {
 
     /** Nejibana's thrust, now: 7 blocks along this way, at the first creature on it ({@code aaroniero_thrust_damage}). */
     public List<LivingEntity> thrust(Vec3 way) {
-        return AaronieroArts.thrust(this, way);
+        return AaronieroArts.thrust(this, AaronieroArts.chest(this), new Vec3(way.x, 0.0, way.z),
+                AaronieroArts.THRUST_REACH * getScale(), (float) BleachConfig.get(BleachConfig.AARONIERO_THRUST_DAMAGE));
     }
 
     /**

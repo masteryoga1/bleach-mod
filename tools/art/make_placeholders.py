@@ -183,7 +183,8 @@ PANTERA_GUARD = rgb(160, 166, 176)
 # Glotonería's purple wrap and dark guard.
 GLOTONERIA_WRAP = rgb(96, 66, 118)
 GLOTONERIA_GUARD = rgb(84, 80, 92)
-# Nejibana's dark blue shaft, its shade, and the water-blue tassel under its head.
+# Nejibana's sea-green hilt; released, its dark blue shaft, its shade, and the water-blue tassel under its head.
+NEJIBANA_WRAP = rgb(63, 156, 142)
 NEJIBANA_SHAFT = rgb(66, 84, 126)
 NEJIBANA_SHAFT_SHADE = rgb(44, 56, 88)
 NEJIBANA_TASSEL = rgb(111, 199, 207)
@@ -606,6 +607,14 @@ def suzumebachi(released=False):
                     c.put(x, y, EDGE if along == 30 else HORNET if across == 0 else HORNET_DARK)
                 elif 3 <= along < 18 and abs(across) <= broad:
                     c.put(x, y, HORNET if along // 2 % 2 and abs(across) < broad else HORNET_BLACK)
+    return c
+
+
+def nejibana_sealed():
+    """Nejibana sealed: the Asauchi with a sea-green hilt and a silver guard, and a cord hanging from its end."""
+    c = recoloured(asauchi, {WRAP: NEJIBANA_WRAP, DIAMOND: NEJIBANA_TASSEL, GUARD: PANTERA_GUARD})()
+    for x, y in [(1, 15), (2, 15), (3, 14), (4, 14), (5, 15)]:
+        c.put(x, y, NEJIBANA_TASSEL)
     return c
 
 
@@ -4119,6 +4128,7 @@ TEXTURES = {
     "item/hyorinmaru_shikai.png": lambda: hyorinmaru(True),
     "item/sode_no_shirayuki.png": sode_no_shirayuki,
     "item/sode_no_shirayuki_shikai.png": lambda: sode_no_shirayuki(True),
+    "item/nejibana_sealed.png": nejibana_sealed,
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,

@@ -57,7 +57,7 @@ public final class Hyorinmaru implements SpiritArt {
 
     /** Whether it can pay for a tap's dragon, or for the chain, which costs as much. */
     @Override
-    public boolean affords(SoulData data) {
+    public boolean affords(Player wielder, SoulData data) {
         return data.reiryoku() - cost(data, 0.0F) >= ZanpakutoLogic.RESERVE;
     }
 
@@ -90,7 +90,7 @@ public final class Hyorinmaru implements SpiritArt {
         return harmOf(wielder, data, Mth.lerp(charge, LEAST_SHARE, BleachConfig.get(BleachConfig.HYORINMARU_DRAGON_SHARE)));
     }
 
-    /** What an ice of this share does, his or Sode no Shirayuki's. */
+    /** What an ice of this share does, his or Sode no Shirayuki's, and Nejibana's water. */
     static float harmOf(Player wielder, SoulData data, double share) {
         double heat = RimeEffect.inTheHeat(wielder) ? BleachConfig.get(BleachConfig.HYORINMARU_HEAT_SHARE) : 1.0;
         return ZanpakutoLogic.artDamage(data, share * heat, BankaiForms.inBankai(wielder, data));

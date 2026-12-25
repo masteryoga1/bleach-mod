@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.Whirl;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -48,7 +49,7 @@ public final class ZanpakutoKeys {
     /** Whether a gather was asked for and is still held. */
     private static boolean gathering;
     private static long gatherStartedAt;
-    /** Whether the player sneaked as it began: with Hyōrinmaru that throws his chain, and nothing gathers. */
+    /** Whether the player sneaked as it began: Hyōrinmaru then throws his chain and gathers nothing, and Nejibana thrusts. */
     private static boolean sneaked;
     /** The hotbar slot the gather began in; changing it lets the gather go. */
     private static int gatherSlot;
@@ -143,6 +144,8 @@ public final class ZanpakutoKeys {
         if (model != null && (model.value() == 9 && sneaked || model.value() == 11 || model.value() == 13)) {
             return 0.0F;
         }
-        return Math.min(1.0F, (held + partialTick) / FULL_CHARGE_TICKS);
+        float full = model == null || model.value() != 15 ? FULL_CHARGE_TICKS
+                : sneaked ? Whirl.THRUST_TICKS : Whirl.WAVE_TICKS;
+        return Math.min(1.0F, (held + partialTick) / full);
     }
 }

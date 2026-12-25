@@ -85,7 +85,7 @@ public final class Dances implements SpiritArt {
     }
 
     @Override
-    public boolean affords(SoulData data) {
+    public boolean affords(Player wielder, SoulData data) {
         return data.reiryoku() - COSTS[danced(data)] * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
     }
 

@@ -1,0 +1,26 @@
+{
+  "type": "kido",
+  "name": {"translate": "zanpakuto.bleach.nejibana"},
+  "command": {"translate": "zanpakuto.bleach.nejibana.command"},
+  "colour": "#6FC7CF",
+  "weights": {"power": 0.2, "kido": 1.0, "constant_release": 0.0, "natures": {"tide": 1.0}},
+  "sealed": {"model": 14, "damage": 6.0, "speed": 1.6},
+  "shikai": {"model": 15, "damage": 7.5, "speed": 1.2, "reach": 1.5},
+  "ability": "whirling_water",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#6FC7CF"},
+  "tests": [{
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.nejibana.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.nejibana.answer.up"}, {"translate": "zanpakuto.bleach.nejibana.answer.quiet"}, {"translate": "zanpakuto.bleach.nejibana.answer.treasure"}
+    ]
+  }, {"kind": "fangs", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.nejibana.fangs"}}],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.nejibana.intro.1"}, {"translate": "zanpakuto.bleach.nejibana.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.nejibana.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.nejibana.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.nejibana.visit.1"}]
+  }
+}

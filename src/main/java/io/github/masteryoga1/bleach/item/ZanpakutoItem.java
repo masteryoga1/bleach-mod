@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.Whirl;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
@@ -21,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
@@ -223,6 +225,12 @@ public final class ZanpakutoItem extends SwordItem {
     }
 
     // ---- In the fight, on the ground and in the tooltip ----
+
+    /** Vanilla asks this of the body a player's blow is aimed at, and of none that its sweep takes, before a critical. */
+    @Override
+    public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
+        return source.getEntity() instanceof Player wielder ? Whirl.lostNear(wielder, target, damage) : 0.0F;
+    }
 
     /** Vanilla asks this once for each attack that landed, of the body it was aimed at and of none that its sweep took. */
     @Override

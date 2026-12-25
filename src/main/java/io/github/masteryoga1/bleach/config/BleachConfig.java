@@ -262,11 +262,12 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE, HYORINMARU_DRAGON_SHARE, HYORINMARU_HEAT_SHARE,
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
-            SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE;
+            SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
+            NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
-            SUZUMEBACHI_SIDE_REST_SECONDS;
+            SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1834,7 +1835,7 @@ public final class BleachConfig {
                 .defineInRange("dragon_share", 1.1, 0.0, 10.0);
         HYORINMARU_DRAGON_WAIT_TICKS = builder.comment("Ticks from one dragon to the next gather.")
                 .defineInRange("dragon_wait_ticks", 40, 0, 1_200);
-        HYORINMARU_HEAT_SHARE = builder.comment("Share of its harm any ice keeps in the Nether, where no rime holds either.")
+        HYORINMARU_HEAT_SHARE = builder.comment("Share of its harm ice or water keeps in the Nether, where no rime holds.")
                 .defineInRange("heat_share", 0.75, 0.0, 1.0);
         HYORINMARU_CHAIN_WAIT_SECONDS = builder.comment("Seconds from one throw of his chain to the next.")
                 .defineInRange("chain_wait_seconds", 8, 0, 600);
@@ -1867,6 +1868,15 @@ public final class BleachConfig {
                 .defineInRange("lasts_seconds", 10, 1, 600);
         SUZUMEBACHI_SIDE_REST_SECONDS = builder.comment("Seconds a side bears no new crest after Nigeki Kessatsu there.")
                 .defineInRange("side_rest_seconds", 8, 0, 600);
+        builder.pop();
+        builder.comment("Nejibana's water, and its trident.").push("nejibana");
+        NEJIBANA_WAVE_SHARE = builder.comment("Share of a Getsuga Tenshō's damage before its charge that the wave does.")
+                .defineInRange("wave_share", 0.5, 0.0, 10.0);
+        NEJIBANA_THRUST_SHARE = builder.comment("The same of the thrust.").defineInRange("thrust_share", 0.9, 0.0, 10.0);
+        NEJIBANA_NEAR_SHARE = builder.comment("Share of a plain blow it does within two blocks of its wielder.")
+                .defineInRange("near_share", 0.6, 0.0, 1.0);
+        NEJIBANA_WAIT_TICKS = builder.comment("Ticks from a wave or a thrust to the next gather.")
+                .defineInRange("wait_ticks", 60, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"
