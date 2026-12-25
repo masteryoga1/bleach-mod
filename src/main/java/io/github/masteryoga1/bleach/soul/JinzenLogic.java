@@ -37,8 +37,9 @@ import org.joml.Vector3f;
 /**
  * Jinzen: sitting with the blade across one's lap until the world inside it opens. The soul settles
  * for three seconds, then a screen shows what the spirit has for it, from silence through a stirring
- * to the meeting, where the spirit sets its test and, if the soul passes, tells it its name. The
- * server builds every page as finished text; the client only shows it and sends answers back. A soul whose
+ * to the meeting, where the spirit asks whether the soul will hear its name, then sets its test and, if
+ * the soul passes, tells it. A soul may turn one spirit away, once, before it hears the name. The server
+ * builds every page as finished text; the client only shows it and sends answers back. A soul whose
  * inner Hollow is ready to be faced meets that instead once it has settled: the Hollow steps out to fight it
  * (see {@link VisoredEvents#beginDuel}) and the sitting ends, unless the fight cannot start, when the world opens. With
  * no Hollow ready, a soul past the slow road's gates has its spirit step out of the blade for its Bankai trial instead
@@ -52,12 +53,15 @@ public final class JinzenLogic {
     public static final int GRACE_TICKS = 20;
     /** How long past its time a timed step waits for an answer before it fails by itself. */
     public static final int AUTO_FAIL_TICKS = 40;
-    /** The jaws cannot be struck through before this. */
+    /** The jaws cannot be struck through before this; nor, on the screen, can a soul told to keep still move. */
     public static final int FANGS_MIN_TICKS = 30;
     public static final int RIBBON_EXTRA_PER_FAILURE = 40;
     public static final int RIBBON_EXTRA_MAX = 120;
     public static final double MAX_DRIFT = 0.25;
 
+    /** The steps before the test: whether the soul will hear the spirit's name and, once it says no, whether it is sure. */
+    private static final int HEAR = -1;
+    private static final int SURE = -2;
     private static final int MOTE_INTERVAL_TICKS = 10;
     /** The bond at which a stirring spirit tries, and fails, to say its name. */
     private static final int NAME_STIRS_AT = 750;
@@ -177,10 +181,13 @@ public final class JinzenLogic {
             return;
         }
         Optional<JinzenStep> step = session.page == null ? Optional.empty() : session.page.step();
+        // Stillness is passed as its time runs out, with nothing sent for it; the rest have failed a little after theirs.
+        boolean still = step.isPresent() && step.get().kind() == JinzenStepKind.STILL;
         if (!session.finished && session.scene == JinzenScene.MEETING && step.isPresent() && step.get().kind().timed()
-                && now - session.stepStartedAt >= step.get().ticks() + AUTO_FAIL_TICKS) {
+                && now - session.stepStartedAt >= step.get().ticks() + (still ? 0 : AUTO_FAIL_TICKS)) {
             Optional<ZanpakutoSpirit> spirit = ZanpakutoSpirits.get(player.level(), Optional.ofNullable(session.spirit));
-            JinzenPage page = spirit.isPresent() ? fail(data, session, spirit.get(), now) : finish(session);
+            JinzenPage page = spirit.isEmpty() ? finish(session) : still ? next(player, data, session, spirit.get(), now)
+                    : fail(data, session, spirit.get(), now);
             if (player instanceof ServerPlayer serverPlayer) {
                 BleachNetwork.openJinzen(serverPlayer, session.id, page);
             }
@@ -235,8 +242,8 @@ public final class JinzenLogic {
     /**
      * The soul's answer to a step of the test: which ribbon it took, which answer it chose (its
      * position on the screen), or 1 for a strike through the jaws. A right answer moves on to the next
-     * step or the name; a wrong or late one ends the test. Null when the answer belongs to no step that
-     * is waiting for one, such as a stale screen's.
+     * step or the name; a wrong or late one ends the test, as any does where the soul was to keep still. Null
+     * when the answer belongs to no step that is waiting for one, such as a stale screen's.
      */
     @Nullable
     public static JinzenPage answer(Player player, SoulData data, int session, int step, int value, long now) {
@@ -246,7 +253,10 @@ public final class JinzenLogic {
             return null;
         }
         Optional<ZanpakutoSpirit> found = ZanpakutoSpirits.get(player.level(), Optional.ofNullable(sitting.spirit));
-        if (found.isEmpty() || step < 0 || step >= found.get().tests().size()) {
+        if (found.isPresent() && step < 0) {
+            return heard(player, data, sitting, found.get(), value, now);
+        }
+        if (found.isEmpty() || step >= found.get().tests().size()) {
             return finish(sitting);
         }
         ZanpakutoSpirit spirit = found.get();
@@ -254,22 +264,60 @@ public final class JinzenLogic {
         int ticks = sitting.page.step().map(JinzenStep::ticks).orElse(stepTicks(test, data.zanpakuto().testFailures()));
         long elapsed = now - sitting.stepStartedAt;
         boolean passed;
-        if (test.kind() == JinzenStepKind.RIBBONS) {
+        if (test.kind() == JinzenStepKind.STILL) {
+            if (elapsed >= ticks) {
+                return null; // sat out already: the sitting's next tick moves on
+            }
+            passed = false;
+        } else if (test.kind() == JinzenStepKind.RIBBONS) {
             passed = value == redRibbon(sitting.seed) && elapsed <= ticks + GRACE_TICKS;
         } else if (test.kind() == JinzenStepKind.FANGS) {
             passed = value == 1 && elapsed >= FANGS_MIN_TICKS && elapsed <= ticks + GRACE_TICKS;
         } else {
             passed = value == correctPosition(sitting.order);
         }
-        if (!passed) {
-            return fail(data, sitting, spirit, now);
+        return passed ? next(player, data, sitting, spirit, now) : fail(data, sitting, spirit, now);
+    }
+
+    /** The step is passed: the next one, or the name after the last. */
+    private static JinzenPage next(Player player, SoulData data, JinzenSession session, ZanpakutoSpirit spirit, long now) {
+        session.step++;
+        if (session.step >= spirit.tests().size()) {
+            return reveal(player, data, session, spirit, now);
         }
-        sitting.step++;
-        if (sitting.step >= spirit.tests().size()) {
-            return reveal(player, data, sitting, spirit, now);
+        session.page = stepPage(data, session, spirit, now);
+        return session.page;
+    }
+
+    /**
+     * What the soul says before the test. Yes, to either question, is remembered and begins it; no is asked once more, and
+     * then sends the spirit away for good. Leaving instead says nothing, and it asks again at the next meeting. A soul that
+     * a command has named, reset or given a spirit meanwhile has nothing left to say. Null for an answer not offered.
+     */
+    @Nullable
+    private static JinzenPage heard(Player player, SoulData data, JinzenSession session, ZanpakutoSpirit spirit, int value,
+                                    long now) {
+        ZanpakutoBond bond = data.zanpakuto();
+        ResourceLocation id = session.spirit;
+        if (id == null || !bond.spirit().equals(Optional.of(id)) || bond.named() || bond.bankai().answered().isPresent()) {
+            return finish(session);
         }
-        sitting.page = stepPage(data, sitting, spirit, now);
-        return sitting.page;
+        boolean sure = session.step == SURE;
+        if (value == (sure ? 1 : 0)) {
+            data.setZanpakuto(bond.withBankai(bond.bankai().withAnswered(Optional.of(id))));
+            session.page = test(player, data, session, spirit, now);
+        } else if (value != (sure ? 0 : 1)) {
+            return null;
+        } else if (!sure) {
+            session.page = ask(session, spirit, SURE, "jinzen.bleach.sure", "jinzen.bleach.sure.go",
+                    "jinzen.bleach.sure.stay");
+        } else {
+            data.setZanpakuto(bond.turnedAway(id));
+            session.finished = true;
+            session.page = new JinzenPage(JinzenScene.MEETING, Component.translatable("screen.bleach.jinzen.unknown_name"),
+                    List.of(Component.translatable("jinzen.bleach.gone")), Optional.empty(), JinzenLook.VOID, true);
+        }
+        return session.page;
     }
 
     /** The soul opens its eyes. Leaving is never a failure. */
@@ -382,8 +430,27 @@ public final class JinzenLogic {
         return new JinzenPage(JinzenScene.VISIT, name, lines, Optional.empty(), innerWorld(spirit), true);
     }
 
-    /** The meeting: the spirit's introduction and the first step of its test, or the name at once if it sets none. */
+    /**
+     * The meeting: the spirit's introduction, and whether the soul will hear its name if it has never answered that, for
+     * this spirit or another; else its test.
+     */
     private static JinzenPage meeting(Player player, SoulData data, JinzenSession session, ZanpakutoSpirit spirit, long now) {
+        return data.zanpakuto().bankai().answered().isPresent() ? test(player, data, session, spirit, now)
+                : ask(session, spirit, HEAR, "jinzen.bleach.hear", "jinzen.bleach.hear.yes", "jinzen.bleach.hear.no");
+    }
+
+    /** One of the two questions before the test, its answers in this order. */
+    private static JinzenPage ask(JinzenSession session, ZanpakutoSpirit spirit, int step, String prompt, String first,
+                                  String second) {
+        session.step = step;
+        JinzenStep question = new JinzenStep(JinzenStepKind.QUESTION, step, 0, Component.translatable(prompt),
+                List.of(Component.translatable(first), Component.translatable(second)), -1);
+        return new JinzenPage(JinzenScene.MEETING, Component.translatable("screen.bleach.jinzen.unknown_name"),
+                step == HEAR ? spirit.script().intro() : List.of(), Optional.of(question), innerWorld(spirit), false);
+    }
+
+    /** The first step of the spirit's test, under its introduction, or the name at once if it sets none. */
+    private static JinzenPage test(Player player, SoulData data, JinzenSession session, ZanpakutoSpirit spirit, long now) {
         session.step = 0;
         if (spirit.tests().isEmpty()) {
             return reveal(player, data, session, spirit, now);
@@ -399,9 +466,9 @@ public final class JinzenLogic {
         if (test.kind() == JinzenStepKind.RIBBONS) {
             step = new JinzenStep(test.kind(), session.step, ticks,
                     test.prompt().orElse(Component.translatable("jinzen.bleach.ribbons")), List.of(), redRibbon(session.seed));
-        } else if (test.kind() == JinzenStepKind.FANGS) {
-            step = new JinzenStep(test.kind(), session.step, ticks,
-                    test.prompt().orElse(Component.translatable("jinzen.bleach.fangs")), List.of(), -1);
+        } else if (test.kind() == JinzenStepKind.FANGS || test.kind() == JinzenStepKind.STILL) {
+            step = new JinzenStep(test.kind(), session.step, ticks, test.prompt().orElse(Component.translatable(
+                    test.kind() == JinzenStepKind.FANGS ? "jinzen.bleach.fangs" : "jinzen.bleach.still")), List.of(), -1);
         } else {
             session.order = answerOrder(session.seed, test.answers().size());
             List<Component> answers = new ArrayList<>();
@@ -517,7 +584,7 @@ public final class JinzenLogic {
             int extra = RIBBON_EXTRA_PER_FAILURE * Math.min(Math.max(0, failures), RIBBON_EXTRA_MAX);
             return step.seconds() * 20 + Math.min(RIBBON_EXTRA_MAX, extra);
         }
-        return step.kind() == JinzenStepKind.FANGS ? step.seconds() * 20 : 0;
+        return step.kind().timed() ? step.seconds() * 20 : 0;
     }
 
     private static long retryTicks() {

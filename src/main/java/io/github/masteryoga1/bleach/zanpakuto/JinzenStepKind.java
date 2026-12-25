@@ -18,7 +18,9 @@ public enum JinzenStepKind implements StringRepresentable {
     /** A question with a few answers, shown in a shuffled order. Only the spirit's first answer is right. */
     QUESTION("question", false),
     /** Jaws closing from both sides; the soul must strike through the gap before they meet. */
-    FANGS("fangs", true);
+    FANGS("fangs", true),
+    /** Nothing to do at all: the soul must sit its time out, and any answer before that fails. */
+    STILL("still", true);
 
     public static final Codec<JinzenStepKind> CODEC = StringRepresentable.fromEnum(JinzenStepKind::values);
     private static final IntFunction<JinzenStepKind> BY_ID =
@@ -34,7 +36,7 @@ public enum JinzenStepKind implements StringRepresentable {
         this.timed = timed;
     }
 
-    /** Whether the step runs against the clock, and so fails by itself if left unanswered. */
+    /** Whether the step runs against the clock, and so ends by itself if left unanswered: stillness passes, the rest fail. */
     public boolean timed() {
         return timed;
     }

@@ -10,7 +10,7 @@
   "release_cost": 0.08,
   "drain": 0.005,
   "inner_world": {"backdrop": "mist", "tint": "#F3D9E4"},
-  "tests": [{
+  "tests": [{"kind": "still", "seconds": 6, "prompt": {"translate": "zanpakuto.bleach.senbonzakura.still"}}, {
     "kind": "question",
     "prompt": {"translate": "zanpakuto.bleach.senbonzakura.question"},
     "answers": [

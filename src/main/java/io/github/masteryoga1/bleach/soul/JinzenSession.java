@@ -25,7 +25,7 @@ public final class JinzenSession {
     /** The spirit met, for a meeting. */
     @Nullable
     ResourceLocation spirit;
-    /** The test step being shown, counted from 0. */
+    /** The test step being shown, counted from 0; below 0 one of the two questions before it. */
     int step;
     /** Game time the current step was shown. */
     long stepStartedAt;

@@ -39,9 +39,13 @@ public final class BankaiLogic {
         data.setZanpakuto(bond.withBankai(bond.bankai().reached(now, name)));
     }
 
-    /** The road to Bankai starts over: not reached, no spirit drawn out, no bouts and no time in Shikai counted. */
+    /**
+     * The road to Bankai starts over: not reached, no spirit drawn out, no bouts and no time in Shikai counted. What the
+     * soul answered its spirit in Jinzen stands, or a revoke would let it turn away a second.
+     */
     public static void forget(SoulData data) {
-        data.setZanpakuto(data.zanpakuto().withBankai(BankaiRecord.NONE));
+        ZanpakutoBond bond = data.zanpakuto();
+        data.setZanpakuto(bond.withBankai(BankaiRecord.NONE.withAnswered(bond.bankai().answered())));
     }
 
     /**

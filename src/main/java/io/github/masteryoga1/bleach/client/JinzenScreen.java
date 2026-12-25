@@ -76,12 +76,15 @@ public final class JinzenScreen extends Screen {
     /** Whether a choice was sent for this page, and when, so a double click sends only one. */
     private boolean answered;
     private int answeredAt;
+    /** Whether the page before this one asked one of the two questions that come before the test. */
+    private boolean afterQuestion;
     /** The page's time on the last frame drawn, so a strike is judged on what the player saw. */
     private float shownTime;
 
     private List<List<FormattedCharSequence>> paragraphs = List.of();
     private List<FormattedCharSequence> prompt = List.of();
     private final List<Button> choices = new ArrayList<>();
+    /** The strike at the jaws or, where the soul must keep still, the move it must not make. */
     @Nullable
     private Button strikeButton;
     private int panelLeft;
@@ -101,6 +104,7 @@ public final class JinzenScreen extends Screen {
 
     /** Shows the next page of the same Jinzen: the test's next step, its outcome, or the spirit's reply. */
     public void update(JinzenPage page) {
+        afterQuestion = asksBeforeTest();
         this.page = page;
         pageTicks = 0;
         answered = false;
@@ -119,8 +123,8 @@ public final class JinzenScreen extends Screen {
 
     /**
      * Sends a choice for the current step: a ribbon's index, an answer's position on screen, or 1 for
-     * a strike through the gap and 0 for a miss. Does nothing on a finished page, or while an earlier
-     * choice is still waiting for the server.
+     * a strike through the gap or a move, and 0 for a miss. Does nothing on a finished page, or while an
+     * earlier choice is still waiting for the server.
      */
     public void answer(int value) {
         Optional<JinzenStep> step = activeStep();
@@ -138,8 +142,17 @@ public final class JinzenScreen extends Screen {
         return page.finished() ? Optional.empty() : page.step();
     }
 
+    private boolean asksBeforeTest() {
+        return activeStep().map(JinzenStep::index).orElse(0) < 0;
+    }
+
+    /**
+     * Whether a choice is waiting for the server, or a click now may be the second of a double one, meant for the page
+     * before: the answers before the test, given once, wake as late as a strike, and what comes after one in half a second.
+     */
     private boolean locked() {
-        return answered && pageTicks - answeredAt < ANSWER_TIMEOUT;
+        return answered && pageTicks - answeredAt < ANSWER_TIMEOUT
+                || pageTicks < (asksBeforeTest() ? JinzenLogic.FANGS_MIN_TICKS : afterQuestion ? 10 : 0);
     }
 
     @Override
@@ -185,6 +198,10 @@ public final class JinzenScreen extends Screen {
                                 pressed -> strike(current))
                         .bounds(left + textWidth / 4, stepTop + JAWS_HEIGHT + TIMER_HEIGHT, textWidth / 2, BUTTON_HEIGHT)
                         .build());
+            } else if (current.kind() == JinzenStepKind.STILL) {
+                strikeButton = addRenderableWidget(Button.builder(Component.translatable("screen.bleach.jinzen.move"),
+                                pressed -> answer(1))
+                        .bounds(left + textWidth / 4, stepTop + TIMER_HEIGHT, textWidth / 2, BUTTON_HEIGHT).build());
             }
         }
         addRenderableWidget(Button.builder(Component.translatable("screen.bleach.jinzen.leave"), pressed -> onClose())
@@ -199,10 +216,11 @@ public final class JinzenScreen extends Screen {
             case RIBBONS -> RIBBON_HEIGHT + TIMER_HEIGHT;
             case QUESTION -> Math.max(0, step.answers().size() * (BUTTON_HEIGHT + BUTTON_GAP) - BUTTON_GAP);
             case FANGS -> JAWS_HEIGHT + TIMER_HEIGHT + BUTTON_HEIGHT;
+            case STILL -> TIMER_HEIGHT + BUTTON_HEIGHT;
         };
     }
 
-    /** Greys out the choices while one is waiting for the server, and the strike until the jaws may be struck. */
+    /** Greys out the choices while they are locked, and the strike, or the move, until the jaws may be struck. */
     private void updateChoices() {
         boolean open = !locked();
         for (Button choice : choices) {
@@ -341,6 +359,8 @@ public final class JinzenScreen extends Screen {
         } else if (current.kind() == JinzenStepKind.FANGS) {
             drawJaws(graphics, current, left, stepTop, time);
             drawTimer(graphics, current, left, stepTop + JAWS_HEIGHT, time);
+        } else if (current.kind() == JinzenStepKind.STILL) {
+            drawTimer(graphics, current, left, stepTop, time);
         }
     }
 

@@ -7,6 +7,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
@@ -25,11 +26,15 @@ import net.minecraft.util.Mth;
  * @param tries        bouts begun against the spirit, won or not
  * @param lastTryAt    when the last of them began
  * @param shikaiTicks  ticks the soul has spent with its Shikai released, in all, towards Bankai by Jinzen alone
+ * @param answered     the one spirit whose question in Jinzen, before its test, the soul has answered: its own, if it said
+ *                     yes or a command chose the spirit, or the one it turned away. Empty until then, and in a save from
+ *                     before there was a question. It is no part of the road, and lies here as the bond has no field left
  */
 public record BankaiRecord(long achievedAt, Component name, long windowEndsAt, Optional<GlobalPos> doll,
-                           float spiritHealth, int tries, long lastTryAt, long shikaiTicks) {
+                           float spiritHealth, int tries, long lastTryAt, long shikaiTicks,
+                           Optional<ResourceLocation> answered) {
     public static final BankaiRecord NONE = new BankaiRecord(ZanpakutoBond.NEVER, CommonComponents.EMPTY,
-            ZanpakutoBond.NEVER, Optional.empty(), 1.0F, 0, ZanpakutoBond.NEVER, 0L);
+            ZanpakutoBond.NEVER, Optional.empty(), 1.0F, 0, ZanpakutoBond.NEVER, 0L, Optional.empty());
 
     public static final Codec<BankaiRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.lenientOptionalFieldOf("achieved_at", ZanpakutoBond.NEVER).forGetter(BankaiRecord::achievedAt),
@@ -40,7 +45,8 @@ public record BankaiRecord(long achievedAt, Component name, long windowEndsAt, O
             Codec.FLOAT.lenientOptionalFieldOf("spirit_health", 1.0F).forGetter(BankaiRecord::spiritHealth),
             Codec.INT.lenientOptionalFieldOf("tries", 0).forGetter(BankaiRecord::tries),
             Codec.LONG.lenientOptionalFieldOf("last_try_at", ZanpakutoBond.NEVER).forGetter(BankaiRecord::lastTryAt),
-            Codec.LONG.lenientOptionalFieldOf("shikai_ticks", 0L).forGetter(BankaiRecord::shikaiTicks)
+            Codec.LONG.lenientOptionalFieldOf("shikai_ticks", 0L).forGetter(BankaiRecord::shikaiTicks),
+            ResourceLocation.CODEC.lenientOptionalFieldOf("answered").forGetter(BankaiRecord::answered)
     ).apply(instance, BankaiRecord::new));
 
     /** Keeps the spirit's share of health within 0 and 1 (a share that is no number is whole), and the counts above 0. */
@@ -50,6 +56,7 @@ public record BankaiRecord(long achievedAt, Component name, long windowEndsAt, O
         spiritHealth = Float.isNaN(spiritHealth) ? 1.0F : Mth.clamp(spiritHealth, 0.0F, 1.0F);
         tries = Math.max(0, tries);
         shikaiTicks = Math.max(0L, shikaiTicks);
+        answered = answered == null ? Optional.empty() : answered;
     }
 
     /** Whether the soul has reached Bankai. */
@@ -62,32 +69,40 @@ public record BankaiRecord(long achievedAt, Component name, long windowEndsAt, O
      * time in Shikai are kept.
      */
     public BankaiRecord reached(long now, Component value) {
-        return new BankaiRecord(now, value, ZanpakutoBond.NEVER, Optional.empty(), 1.0F, tries, lastTryAt, shikaiTicks);
+        return new BankaiRecord(now, value, ZanpakutoBond.NEVER, Optional.empty(), 1.0F, tries, lastTryAt, shikaiTicks,
+                answered);
     }
 
     /** A bout against the spirit begins now: one more try, and the last of them now. */
     public BankaiRecord tried(long now) {
-        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, spiritHealth, tries + 1, now, shikaiTicks);
+        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, spiritHealth, tries + 1, now, shikaiTicks,
+                answered);
     }
 
     /** These ticks more spent with the Shikai released, towards Bankai by Jinzen alone ({@link SlowRoad}). */
     public BankaiRecord trained(long ticks) {
-        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, spiritHealth, tries, lastTryAt, shikaiTicks + ticks);
+        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, spiritHealth, tries, lastTryAt, shikaiTicks + ticks,
+                answered);
     }
 
     /** A Tenshintai set down here, its window open until {@code endsAt}, its spirit whole; the tries and the last kept. */
     public BankaiRecord dollAt(GlobalPos place, long endsAt) {
-        return new BankaiRecord(achievedAt, name, endsAt, Optional.of(place), 1.0F, tries, lastTryAt, shikaiTicks);
+        return new BankaiRecord(achievedAt, name, endsAt, Optional.of(place), 1.0F, tries, lastTryAt, shikaiTicks, answered);
     }
 
     /** The share of its health the doll's spirit kept as a bout by the doll ended, for the next. */
     public BankaiRecord wounded(float share) {
-        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, share, tries, lastTryAt, shikaiTicks);
+        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, share, tries, lastTryAt, shikaiTicks, answered);
     }
 
     /** No doll set down, and so no window and no wounds either. */
     public BankaiRecord closed() {
         return new BankaiRecord(achievedAt, name, ZanpakutoBond.NEVER, Optional.empty(), 1.0F, tries, lastTryAt,
-                shikaiTicks);
+                shikaiTicks, answered);
+    }
+
+    /** The same road, for a soul that has answered this spirit's question, or none's. */
+    public BankaiRecord withAnswered(Optional<ResourceLocation> spirit) {
+        return new BankaiRecord(achievedAt, name, windowEndsAt, doll, spiritHealth, tries, lastTryAt, shikaiTicks, spirit);
     }
 }

@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.HollowEvents;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
@@ -58,6 +59,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -145,11 +147,15 @@ public final class ZanpakutoTests {
         return data == null ? 0 : data.value();
     }
 
-    /** A Shinigami with max 500 whose full bond has settled on Zangetsu, holding a nameless Asauchi: Jinzen opens on the meeting. */
-    private static Player meetsZangetsu(GameTestHelper helper) {
+    /**
+     * A Shinigami with max 500 whose full bond has settled on this spirit, which it has said it will hear, holding a
+     * nameless Asauchi: Jinzen opens on the spirit's test.
+     */
+    private static Player meets(GameTestHelper helper, ResourceKey<ZanpakutoSpirit> spirit) {
         SoulData data = soul(SoulState.SHINIGAMI, 500.0F);
-        data.setZanpakuto(ZanpakutoBond.NONE.withBond(ZanpakutoBond.FULL).withWhispered(4)
-                .withSpirit(Optional.of(ZanpakutoSpirits.ZANGETSU.location())));
+        Optional<ResourceLocation> id = Optional.of(spirit.location());
+        data.setZanpakuto(ZanpakutoBond.NONE.withBond(ZanpakutoBond.FULL).withWhispered(4).withSpirit(id)
+                .withBankai(BankaiRecord.NONE.withAnswered(id)));
         Player player = mock(helper, data);
         player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
         return player;
@@ -159,6 +165,25 @@ public final class ZanpakutoTests {
     private static JinzenStep stepOf(GameTestHelper helper, @Nullable JinzenPage page, String problem) {
         helper.assertTrue(page != null && !page.finished() && page.step().isPresent(), problem);
         return page.step().get();
+    }
+
+    /** The question a page asks before the spirit's test, which must be this one, with words for it and its two answers. */
+    private static JinzenStep asks(GameTestHelper helper, @Nullable JinzenPage page, String question) {
+        JinzenStep step = stepOf(helper, page, question + " was not asked");
+        helper.assertTrue(step.prompt().equals(Component.translatable(question)) && hasWords(step.prompt())
+                && step.answers().size() == 2 && step.answers().stream().allMatch(ZanpakutoTests::hasWords),
+                question + " was asked as " + step);
+        return step;
+    }
+
+    private static boolean hasWords(Component line) {
+        return line.getContents() instanceof TranslatableContents words && Language.getInstance().has(words.getKey());
+    }
+
+    /** The soul's answer to this step of the sitting it is in. */
+    @Nullable
+    private static JinzenPage say(Player player, SoulData data, JinzenStep step, int value, long now) {
+        return JinzenLogic.answer(player, data, data.jinzen().id(), step.index(), value, now);
     }
 
     /** Opens Jinzen on Zangetsu at {@code now}, takes the red ribbon and gives the right answer, and returns the last page. */
@@ -430,9 +455,10 @@ public final class ZanpakutoTests {
         helper.assertTrue(spirits.size() == 5 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
-                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS,
+                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
+                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).innerWorld().backdrop() == JinzenBackdrop.STILL_SNOW,
                 "Senbonzakura is no power spirit, Hyōrinmaru not kidō, fangs and snow, Sode no Shirayuki's test not first the"
-                        + " ribbons, or more ship: " + spirits.keySet());
+                        + " ribbons or his eyes over her, or more ship: " + spirits.keySet());
         helper.succeed();
     }
 
@@ -755,7 +781,7 @@ public final class ZanpakutoTests {
 
     @GameTest(template = "empty")
     public static void theRedRibbonMustBeTakenInTime(GameTestHelper helper) {
-        Player player = meetsZangetsu(helper);
+        Player player = meets(helper, ZanpakutoSpirits.ZANGETSU);
         SoulData data = SoulLogic.get(player);
         JinzenPage first = JinzenLogic.open(player, data, NOW);
         helper.assertTrue(first.scene() == JinzenScene.MEETING, "a full bond with Zangetsu opened on " + first.scene());
@@ -788,6 +814,111 @@ public final class ZanpakutoTests {
         helper.succeed();
     }
 
+    /**
+     * 120 ticks on, and not before, the sitting's own tick takes a soul that kept still to the next step. Any answer before
+     * that fails the test, and one as the time runs out does nothing. Kills: stillness taken for the fangs, so that it fails
+     * by itself or never ends; one a move passes; a tick early or late; a failure for a move that came too late.
+     */
+    @GameTest(template = "empty")
+    public static void stillnessPassesOnlyByWaiting(GameTestHelper helper) {
+        Player player = meets(helper, ZanpakutoSpirits.SENBONZAKURA);
+        SoulData data = SoulLogic.get(player);
+        ItemStack blade = player.getMainHandItem();
+        long at = NOW;
+        for (int value = 0; value <= 2; value++) {
+            JinzenStep still = stepOf(helper, JinzenLogic.open(player, data, at), "Senbonzakura set no test");
+            helper.assertTrue(still.kind() == JinzenStepKind.STILL && still.index() == 0 && still.ticks() == 120
+                    && hasWords(still.prompt()), "Senbonzakura's test begins with " + still);
+            JinzenLogic.tick(player, data, blade, 0, at + 119L);
+            helper.assertTrue(data.jinzen().step() == 0 && !data.jinzen().finished(), "119 ticks ended the stillness");
+            if (value < 2) {
+                JinzenPage moved = say(player, data, still, value, at + 119L);
+                helper.assertTrue(moved != null && moved.finished() && data.zanpakuto().testFailures() == value + 1,
+                        "a soul that moved, answering " + value + ", was shown " + moved);
+                at += 119L + retryTicks();
+                continue;
+            }
+            helper.assertTrue(say(player, data, still, 1, at + 120L) == null, "a move after the time was taken");
+            JinzenLogic.tick(player, data, blade, 0, at + 120L);
+            JinzenStep next = stepOf(helper, data.jinzen().page(), "keeping still ended the test");
+            helper.assertTrue(next.kind() == JinzenStepKind.QUESTION && next.index() == 1
+                    && say(player, data, still, 1, at + 121L) == null && data.zanpakuto().testFailures() == 2,
+                    "a soul that kept still was asked " + next + ", with " + data.zanpakuto().testFailures() + " failures");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Before the test the spirit asks, under its introduction, whether the soul will hear its name. No, and no again, costs
+     * a quarter of the bond and that spirit, and nothing else: no leaning, no wait. The next one, of its kind though its
+     * habit is the first's, does not ask, and nor does the first of a soul that said yes, to either question, and failed.
+     * Closing the page, an answer nobody offered, and any once a command has reset the soul, named it or given it a spirit
+     * change nothing. Kills: a spirit gone at the first no; a wait or a lost habit after it; the same one again; a second
+     * question; a no that takes a name away; no spirit where the one turned away was the only one of its kind or world.
+     */
+    @GameTest(template = "empty")
+    public static void aSoulMayTurnItsSpiritAwayOnce(GameTestHelper helper) {
+        String hear = "jinzen.bleach.hear";
+        String sure = "jinzen.bleach.sure";
+        Optional<ResourceLocation> first = Optional.of(ZanpakutoSpirits.SENBONZAKURA.location());
+        BankaiRecord answered = BankaiRecord.NONE.withAnswered(first);
+        SoulData data = past(soul(SoulState.SHINIGAMI, 500.0F), 40, 0, 0, 0, 20);
+        data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL).withWhispered(4));
+        Player player = mock(helper, data);
+        player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
+        JinzenPage page = JinzenLogic.open(player, data, NOW);
+        ZanpakutoBond met = data.zanpakuto();
+        helper.assertTrue(met.spirit().equals(first) && hasLine(page, "zanpakuto.bleach.senbonzakura.intro.1"),
+                "a poised soul met " + met.spirit() + ", who said " + page.lines());
+        JinzenStep doubt = asks(helper, say(player, data, asks(helper, page, hear), 1, NOW), sure);
+        helper.assertTrue(say(player, data, doubt, 2, NOW) == null && data.zanpakuto().equals(met),
+                "one no, or an answer that was not offered, made " + data.zanpakuto());
+
+        JinzenLogic.end(player, data);
+        JinzenStep again = asks(helper, JinzenLogic.open(player, data, NOW), hear);
+        page = say(player, data, asks(helper, say(player, data, again, 1, NOW), sure), 0, NOW);
+        helper.assertTrue(page != null && page.finished() && page.lines().stream().allMatch(ZanpakutoTests::hasWords)
+                && data.zanpakuto().equals(met.withJinzens(2).withBond(750).withWhispered(3).withSpirit(Optional.empty())
+                .withBankai(answered)), "two noes were shown " + page + " and made " + data.zanpakuto());
+        ZanpakutoEvents.giveBond(player, data, 250, NOW);
+        JinzenStep test = stepOf(helper, JinzenLogic.open(player, data, NOW), "the next spirit set no test");
+        Optional<ResourceLocation> second = data.zanpakuto().spirit();
+        helper.assertTrue(test.index() == 0 && second.equals(Optional.of(ZanpakutoSpirits.ZABIMARU.location())),
+                "after Senbonzakura came " + second + ", with " + test);
+
+        for (int no = 0; no <= 1; no++) {
+            data.setZanpakuto(met);
+            page = say(player, data, asks(helper, JinzenLogic.open(player, data, NOW), hear), no, NOW);
+            test = stepOf(helper, no == 0 ? page : say(player, data, asks(helper, page, sure), 1, NOW), "a yes set no test");
+            helper.assertTrue(test.index() == 0 && data.zanpakuto().equals(met.withJinzens(2).withBankai(answered)),
+                    "a yes led to " + test + " and made " + data.zanpakuto());
+            say(player, data, test, 1, NOW);
+            test = stepOf(helper, JinzenLogic.open(player, data, NOW + retryTicks()), "no test was set after the rest");
+            helper.assertTrue(test.index() == 0 && data.zanpakuto().testFailures() == 1, "back from failing, it got " + test);
+        }
+
+        ZanpakutoBond named = met.asNamed(Component.empty(), false);
+        for (ZanpakutoBond since : List.of(ZanpakutoBond.NONE, met.withBankai(answered), named)) {
+            data.setZanpakuto(met);
+            doubt = asks(helper, say(player, data, asks(helper, JinzenLogic.open(player, data, NOW), hear), 1, NOW), sure);
+            data.setZanpakuto(since);
+            page = say(player, data, doubt, 0, NOW);
+            helper.assertTrue(page != null && page.finished() && data.zanpakuto().equals(since),
+                    "a no from a soul that had become " + since + " made it " + data.zanpakuto());
+        }
+        helper.assertTrue(JinzenLogic.open(player, data, NOW).scene() == JinzenScene.VISIT, "a named soul is asked");
+
+        // Zangetsu is the only one of his kind, and in a world of one spirit there is no other to come.
+        past(data, 40, 0, 100, 20, 0);
+        data.setZanpakuto(data.zanpakuto().withBankai(BankaiRecord.NONE.withAnswered(
+                Optional.of(ZanpakutoSpirits.ZANGETSU.location()))));
+        assertMeet(helper, spirits(helper), data, ZanpakutoSpirits.ZABIMARU, 200, 200);
+        MappedRegistry<ZanpakutoSpirit> one = new MappedRegistry<>(ZanpakutoSpirits.REGISTRY, Lifecycle.stable());
+        Registry.register(one, ZanpakutoSpirits.ZANGETSU, spirit(helper, ZanpakutoSpirits.ZANGETSU));
+        assertMeet(helper, one, data, ZanpakutoSpirits.ZANGETSU, 200, 200);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void questionAnswersAreShuffledOnTheServer(GameTestHelper helper) {
         int[] order = JinzenLogic.answerOrder(42L, 3);
@@ -802,7 +933,7 @@ public final class ZanpakutoTests {
         }
         helper.assertTrue(positions.size() >= 2, "the right answer was always shown at " + positions);
 
-        Player player = meetsZangetsu(helper);
+        Player player = meets(helper, ZanpakutoSpirits.ZANGETSU);
         SoulData data = SoulLogic.get(player);
         JinzenStep ribbons = stepOf(helper, JinzenLogic.open(player, data, NOW), "Jinzen did not open on Zangetsu's test");
         int session = data.jinzen().id();
@@ -824,7 +955,7 @@ public final class ZanpakutoTests {
 
     @GameTest(template = "empty")
     public static void learningTheNameBindsTheHeldBlade(GameTestHelper helper) {
-        Player player = meetsZangetsu(helper);
+        Player player = meets(helper, ZanpakutoSpirits.ZANGETSU);
         SoulData data = SoulLogic.get(player);
         JinzenPage last = passZangetsu(helper, player, data, NOW);
         ZanpakutoSpirit zangetsu = spirit(helper, ZanpakutoSpirits.ZANGETSU);

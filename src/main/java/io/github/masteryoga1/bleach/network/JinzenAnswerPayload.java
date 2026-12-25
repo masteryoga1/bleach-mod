@@ -16,9 +16,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * answers with the next page if the answer was for the step that is waiting.
  *
  * @param session the sitting the screen belongs to
- * @param step    the step being answered, from 0
+ * @param step    the step being answered, by its index
  * @param value   the ribbon taken, the position of the answer chosen on the screen, or 1 for a strike
- *                through the jaws (0 for a miss)
+ *                through the jaws (0 for a miss) or for a move where the soul should have kept still
  */
 public record JinzenAnswerPayload(int session, int step, int value) implements CustomPacketPayload {
     public static final Type<JinzenAnswerPayload> TYPE = new Type<>(BleachMod.id("jinzen_answer"));

@@ -202,14 +202,15 @@ public final class BankaiTests {
     private static BankaiRecord road() {
         return new BankaiRecord(NOW - 100L, Component.translatable("zanpakuto.bleach.zabimaru.bankai").withColor(0xE0483A),
                 NOW + 72_000L, Optional.of(GlobalPos.of(Level.OVERWORLD, new BlockPos(3, 64, -7))), 0.25F, 3, NOW - 50L,
-                12_345L);
+                12_345L, Optional.of(ZanpakutoSpirits.HYORINMARU.location()));
     }
 
     /**
      * The bond's Bankai record saves with the soul, through the soul's own codec, and goes whole to the owner's client.
      * Not begun, it saves no "bankai"; a soul saved before Bankai reads as not begun and keeps the rest of its bond; one
-     * unreadable field falls back alone, and a record that is no record at all falls back whole, keeping the bond. Odd
-     * numbers are held in range, and the bond made at the old arity has no road begun.
+     * unreadable field falls back alone, and a record that is no record at all falls back whole, keeping the bond. A
+     * record from before a spirit asked whether its name would be heard reads as not asked. Odd numbers are held in range,
+     * and the bond made at the old arity has no road begun.
      */
     @GameTest(template = "empty")
     public static void theBondsBankaiRecordSavesAndReadsLeniently(GameTestHelper helper) {
@@ -233,6 +234,11 @@ public final class BankaiTests {
         ZanpakutoBond before = SoulData.CODEC.parse(NbtOps.INSTANCE, older).getOrThrow().zanpakuto();
         helper.assertTrue(before.equals(bond.withBankai(BankaiRecord.NONE)),
                 "a bond saved before Bankai loaded as " + before);
+        CompoundTag unasked = tag.copy();
+        unasked.getCompound("zanpakuto").getCompound("bankai").remove("answered");
+        before = SoulData.CODEC.parse(NbtOps.INSTANCE, unasked).getOrThrow().zanpakuto();
+        helper.assertTrue(before.equals(bond.withBankai(road().withAnswered(Optional.empty()))),
+                "a record from before the question loaded as " + before);
         CompoundTag oneBad = tag.copy();
         oneBad.getCompound("zanpakuto").getCompound("bankai").putString("tries", "x");
         BankaiRecord mended = SoulData.CODEC.parse(NbtOps.INSTANCE, oneBad).getOrThrow().zanpakuto().bankai();
@@ -243,11 +249,12 @@ public final class BankaiTests {
         ZanpakutoBond kept = SoulData.CODEC.parse(NbtOps.INSTANCE, broken).getOrThrow().zanpakuto();
         helper.assertTrue(kept.bankai().equals(BankaiRecord.NONE) && kept.isFull(), "a broken record read as " + kept);
 
-        BankaiRecord odd = new BankaiRecord(NOW, Component.empty(), NOW, Optional.empty(), Float.NaN, -3, NOW, -9L);
+        BankaiRecord odd = new BankaiRecord(NOW, Component.empty(), NOW, Optional.empty(), Float.NaN, -3, NOW, -9L,
+                Optional.empty());
         helper.assertTrue(odd.spiritHealth() == 1.0F && odd.tries() == 0 && odd.shikaiTicks() == 0L,
                 "odd numbers were kept: " + odd);
-        helper.assertTrue(new BankaiRecord(NOW, Component.empty(), NOW, Optional.empty(), 5.0F, 0, NOW, 0L)
-                .spiritHealth() == 1.0F, "a share of health above whole was kept");
+        helper.assertTrue(new BankaiRecord(NOW, Component.empty(), NOW, Optional.empty(), 5.0F, 0, NOW, 0L,
+                Optional.empty()).spiritHealth() == 1.0F, "a share of health above whole was kept");
         ZanpakutoBond oldArity = new ZanpakutoBond(0, Map.of(), Optional.empty(), false, Component.empty(),
                 false, false, 0, ZanpakutoBond.NEVER, ZanpakutoBond.NEVER, 0, 0, 0, false, ZanpakutoBond.NEVER);
         helper.assertTrue(oldArity.equals(ZanpakutoBond.NONE), "the bond at the old arity is " + oldArity);
@@ -356,8 +363,10 @@ public final class BankaiTests {
      * {@code /bleach zanpakuto … bankai grant} by an operator gives a named Shinigami its spirit's Bankai, by name and in
      * its colour, now, and passes over, saying why, a Human without Shinigami power, a Shinigami who does not know its
      * zanpakutō's name, a soul that has Bankai already and one whose spirit the world lacks; {@code revoke} starts the
-     * whole road over and leaves the zanpakutō's name; a change of spirit takes the Bankai with it, and the same spirit
-     * again does not. A soul without operator rights reaches none of it: the command's root is not for it.
+     * whole road over and leaves the zanpakutō's name, and what a soul answered its spirit; a change of spirit takes the
+     * Bankai with it, and the same spirit again does not. A spirit the command gives a nameless soul counts as answered, so
+     * Jinzen does not ask about it, until a reset. A soul without operator rights reaches none of it: the command's root
+     * is not for it.
      */
     @GameTest(template = "empty")
     public static void grantAndRevokeSetAndClearBankaiForOperatorsOnly(GameTestHelper helper) {
@@ -365,7 +374,8 @@ public final class BankaiTests {
         ServerPlayer ichigo = join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), true,
                 "bleach_bankai_all", "bleach_bankai_ichigo");
         ServerPlayer human = join(helper, ZanpakutoTests.soul(SoulState.HUMAN, 500.0F), false, "bleach_bankai_all");
-        ServerPlayer nameless = join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false, "bleach_bankai_all");
+        ServerPlayer nameless = join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false,
+                "bleach_bankai_all", "bleach_bankai_nameless");
         String all = "bleach zanpakuto @a[tag=bleach_bankai_all] bankai ";
         String one = "bleach zanpakuto @a[tag=bleach_bankai_ichigo,limit=1] ";
         String granted = "commands.bleach.zanpakuto.bankai.grant";
@@ -399,8 +409,8 @@ public final class BankaiTests {
         soul.setZanpakuto(soul.zanpakuto().withBankai(road()));
         said = GateTests.run(level, one + "bankai revoke");
         helper.assertTrue(said.size() == 1 && GateTests.says(said.get(0), "commands.bleach.zanpakuto.bankai.revoke", -1)
-                        && soul.zanpakuto().bankai().equals(BankaiRecord.NONE) && soul.zanpakuto().named(),
-                "revoke left " + soul.zanpakuto());
+                        && soul.zanpakuto().bankai().equals(BankaiRecord.NONE.withAnswered(road().answered()))
+                        && soul.zanpakuto().named(), "revoke left " + soul.zanpakuto());
 
         GateTests.run(level, one + "bankai grant");
         GateTests.run(level, one + "spirit bleach:zangetsu");
@@ -413,6 +423,14 @@ public final class BankaiTests {
         said = GateTests.run(level, one + "bankai grant");
         helper.assertTrue(said.size() == 1 && refused(said.get(0), "commands.bleach.zanpakuto.bankai.none")
                 && !soul.zanpakuto().bankai().achieved(), "a spirit the world lacks gave a Bankai: " + said);
+
+        String other = "bleach zanpakuto @a[tag=bleach_bankai_nameless,limit=1] ";
+        GateTests.run(level, other + "spirit bleach:hyorinmaru");
+        ZanpakutoBond given = SoulLogic.get(nameless).zanpakuto();
+        helper.assertTrue(given.spirit().isPresent() && given.bankai().answered().equals(given.spirit()),
+                "a spirit given by command is still to be answered: " + given);
+        GateTests.run(level, other + "reset");
+        helper.assertTrue(SoulLogic.get(nameless).zanpakuto().equals(ZanpakutoBond.NONE), "a reset kept an answer");
         helper.succeed();
     }
 
