@@ -100,14 +100,14 @@ public final class Dances implements SpiritArt {
 
     /**
      * The first dance: a ring about this point of the ground, whose line runs round it until this game time, when all still
-     * inside freeze, once. It ends unclosed with his release, when he puts the blade away or leaves the world, and when its
-     * ground is dug out or built over; the wait has run since the press.
+     * inside freeze, once; its wait runs from the press. It ends unclosed if he seals her, puts her away or leaves the world,
+     * and if its ground, asked for down into a wall's own block, is dug out, or filled where the line runs.
      */
     record Ring(Vec3 at, long begunAt, long closesAt) implements SpiritArt.Cast {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             double radius = BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_RING_RADIUS);
-            if (!(ground(level, at, 0.6) instanceof Vec3 under) || at.y - under.y > 0.1) { // Down into a wall's own block.
+            if (!(ground(level, at.add(0.0, LIFT - 0.1, 0.0), 0.7) instanceof Vec3 under) || at.y - under.y > 0.1) {
                 Cloud.end(data, now, 0);
             } else if (now >= closesAt) {
                 Cloud.end(data, now, 0);
