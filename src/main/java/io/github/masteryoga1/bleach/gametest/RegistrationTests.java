@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.soul.Petals;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.Weights;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
 import java.util.List;
@@ -277,14 +278,15 @@ public final class RegistrationTests {
                 "the Getsuga Tenshō or Zabimaru's lash is registered under another name");
         List<ResourceKey<DamageType>> arts =
                 List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE,
-                        Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE);
+                        Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE,
+                        Weights.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
             helper.assertTrue(damage.isPresent(), art.location() + " did not load");
             helper.assertTrue(damage.get().is(BleachTags.PURIFIES), art.location() + " does not purify the Hollows it kills");
             helper.assertFalse(damage.get().is(DamageTypeTags.IS_PROJECTILE), art.location() + " counts as a projectile");
-            helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE).contains(art)
+            helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE, Weights.DAMAGE).contains(art)
                     || damage.get().is(DamageTypeTags.NO_KNOCKBACK), art.location() + " throws back");
             helper.assertTrue(art != Crests.DAMAGE || damage.get().is(DamageTypeTags.NO_IMPACT), "a sting undoes a push");
             helper.assertTrue(!List.of(Dances.DAMAGE, Aaroniero.NEJIBANA_DAMAGE).contains(art)
@@ -432,8 +434,9 @@ public final class RegistrationTests {
         helper.assertTrue(helper.getLevel().getRecipeManager().byKey(BleachMod.id("hollow_bait")).isPresent(),
                 "the Hollow Bait has no recipe");
         helper.assertTrue(MobEffects.MOVEMENT_SLOWDOWN.is(BleachTags.RANSOTENGAI_FREES)
+                        && ModEffects.WEIGHT.is(BleachTags.RANSOTENGAI_FREES)
                         && ModEffects.RIME.is(BleachTags.RANSOTENGAI_FREES),
-                "slowness or rime is not in #bleach:ransotengai_frees, so Ransōtengai would not free a slowed body");
+                "slowness, weight or rime is not in #bleach:ransotengai_frees, so Ransōtengai would not free a slowed body");
         helper.succeed();
     }
 

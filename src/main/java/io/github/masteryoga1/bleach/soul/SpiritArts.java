@@ -12,6 +12,9 @@ import net.minecraft.world.entity.player.Player;
 
 /** Which art each spirit's ability is, and what they share. */
 public final class SpiritArts {
+    /** The share of a swing past which vanilla has it sweep: hurried blows, which land more often, lay nothing. */
+    private static final float FULL_SWING = 0.9F;
+
     private SpiritArts() {
     }
 
@@ -24,6 +27,7 @@ public final class SpiritArts {
             case DANCES -> Dances.ART;
             case WHIRLING_WATER -> Whirl.ART;
             case ASH -> Ash.ART;
+            case WEIGHT -> Weights.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
@@ -34,7 +38,14 @@ public final class SpiritArts {
             Hyorinmaru.struck(wielder, target);
         } else if (ability == ZanpakutoSpirit.Ability.SAME_SIDE) {
             Crests.landed(wielder, target, harm);
+        } else if (ability == ZanpakutoSpirit.Ability.WEIGHT && touches(wielder, target)) {
+            WeightEffect.lay(target, wielder);
         }
+    }
+
+    /** Whether a blow of his leaves on this body what his blade leaves by touch, such as a coat of rime: if swung in full. */
+    static boolean touches(Player wielder, LivingEntity target) {
+        return target.isAlive() && wielder.getAttackStrengthScale(0.5F) > FULL_SWING;
     }
 
     /**

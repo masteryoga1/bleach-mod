@@ -46,6 +46,9 @@ public final class ZanpakutoSpirits {
     /** Rangiku Matsumoto's: a kidō type whose blade falls to ash. */
     public static final ResourceKey<ZanpakutoSpirit> HAINEKO = ResourceKey.create(REGISTRY, BleachMod.id("haineko"));
 
+    /** Izuru Kira's: a power type whose blade makes heavy what it touches. */
+    public static final ResourceKey<ZanpakutoSpirit> WABISUKE = ResourceKey.create(REGISTRY, BleachMod.id("wabisuke"));
+
     private ZanpakutoSpirits() {
     }
 

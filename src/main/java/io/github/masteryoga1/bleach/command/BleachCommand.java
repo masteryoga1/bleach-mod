@@ -156,7 +156,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
  * /bleach zanpakuto &lt;players&gt; bond &lt;0..1000&gt;   (the Asauchi bond, with no gates or multiplier)
  * /bleach zanpakuto &lt;players&gt; affinity &lt;power|kido|constant_release&gt; &lt;0..10000&gt;   (the hidden leaning)
- * /bleach zanpakuto &lt;players&gt; affinity &lt;fang|poise|hornet|frost|still|tide|ash&gt; &lt;0..10000&gt;   (by its ways)
+ * /bleach zanpakuto &lt;players&gt; affinity &lt;fang|poise|hornet|burden|frost|still|tide|ash&gt; &lt;0..10000&gt;   (ways)
  * /bleach zanpakuto &lt;players&gt; spirit &lt;id&gt;
  * /bleach zanpakuto &lt;players&gt; name    (as if the spirit's test was passed)
  * /bleach zanpakuto &lt;players&gt; seal    (a constant release can be released for the first time again)

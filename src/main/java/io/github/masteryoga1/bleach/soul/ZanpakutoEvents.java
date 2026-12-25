@@ -47,7 +47,7 @@ public final class ZanpakutoEvents {
     private static final int LEAN_TICKS = 200;
     private static final int HAKUDA_LEAN_COOLDOWN_TICKS = 10, FLANK_COOLDOWN_TICKS = 40;
     private static final int PURIFICATION_LEAN = 2;
-    private static final int UNTOUCHED_POISE = 2;
+    private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2;
     /** What a purification or a Jinzen stirs of the nature of its place. */
     private static final int PLACE_NATURE = 2;
     private static final long TICKS_PER_MINUTE = 1200L;
@@ -283,8 +283,8 @@ public final class ZanpakutoEvents {
 
     /**
      * A Hollow purified with a nameless Asauchi: a lean to power, or in rain, water, snow or heat twice as much to kidō
-     * instead, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, the nature of the
-     * place, then bond for the Hollow's reiatsu.
+     * instead, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, burden at half its
+     * health or less, the nature of the place, then bond for the Hollow's reiatsu.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
         if (!ZanpakutoLogic.isUnboundAsauchi(weapon)) {
@@ -303,6 +303,9 @@ public final class ZanpakutoEvents {
         }
         if (ZanpakutoLogic.untouched(data, now)) {
             stir(data, Nature.POISE, UNTOUCHED_POISE, now);
+        }
+        if (2.0F * killer.getHealth() <= killer.getMaxHealth()) {
+            stir(data, Nature.BURDEN, HURT_BURDEN, now);
         }
         ZanpakutoLogic.placeNature(killer).ifPresent(nature -> stir(data, nature, PLACE_NATURE, now));
         giveBond(killer, data, ZanpakutoLogic.purificationBond(hollow.soul().maxReiryoku()), now, true);

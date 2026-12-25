@@ -44,6 +44,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Vector3f;
@@ -101,7 +102,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST;
+        BOUND, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);
@@ -114,6 +115,7 @@ public final class ShikaiEvents {
     public static void register(IEventBus bus) {
         bus.addListener(ShikaiEvents::onPlayerTick);
         bus.addListener(ShikaiEvents::onDamaged);
+        bus.addListener(ShikaiEvents::onShieldBlock);
         bus.addListener(ShikaiEvents::onDeath);
         bus.addListener(ShikaiEvents::onLoggedOut);
         // What a soul has out in one world is lost with it: its place means nothing in another.
@@ -825,6 +827,15 @@ public final class ShikaiEvents {
         }
     }
 
+    /** A blow that a raised shield takes does no harm, so {@link #onDamaged} passes it over: the weight is laid here. */
+    private static void onShieldBlock(LivingShieldBlockEvent event) {
+        DamageSource source = event.getDamageSource();
+        if (event.getBlocked() && source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof Player player
+                && wields(player, ZanpakutoSpirit.Ability.WEIGHT)) {
+            Weights.blocked(player, event.getEntity(), event.shieldDamage());
+        }
+    }
+
     /** A soul that dies seals first, so its blades drop or are kept sealed. */
     private static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof Player player && !player.level().isClientSide()) {
@@ -850,6 +861,14 @@ public final class ShikaiEvents {
             return Optional.empty();
         }
         return ZanpakutoSpirits.get(player.level(), id);
+    }
+
+    /** Whether the soul holds its own released blade, and its spirit has this ability. */
+    static boolean wields(Player player, ZanpakutoSpirit.Ability ability) {
+        ItemStack held = player.getMainHandItem();
+        ZanpakutoBlade blade = ZanpakutoItem.blade(held);
+        return ZanpakutoLogic.isOwnBlade(held, player) && blade.released()
+                && spiritOf(player, SoulLogic.get(player), blade).filter(his -> his.ability() == ability).isPresent();
     }
 
     private static Component nameOf(ZanpakutoBond bond, ZanpakutoSpirit spirit) {
