@@ -246,7 +246,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Suzumebachi's crest: a sting marks that side of a body, and a second on it, once it has opened, goes deep. */
         SAME_SIDE("same_side"),
         /** Nejibana's water: a wave across his front, or a thrust; and a blow that is whole only at the trident's end. */
-        WHIRLING_WATER("whirling_water");
+        WHIRLING_WATER("whirling_water"),
+        /** Haineko's ash, harmless until a flick of the hilt, which cuts everyone it has settled on. */
+        ASH("ash");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

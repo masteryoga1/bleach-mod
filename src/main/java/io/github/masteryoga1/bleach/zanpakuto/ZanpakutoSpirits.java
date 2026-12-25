@@ -43,6 +43,9 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> NEJIBANA =
             ResourceKey.create(REGISTRY, BleachMod.id("nejibana"));
 
+    /** Rangiku Matsumoto's: a kidō type whose blade falls to ash. */
+    public static final ResourceKey<ZanpakutoSpirit> HAINEKO = ResourceKey.create(REGISTRY, BleachMod.id("haineko"));
+
     private ZanpakutoSpirits() {
     }
 

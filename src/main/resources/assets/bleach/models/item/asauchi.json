@@ -18,6 +18,8 @@
     {"predicate": {"custom_model_data": 12}, "model": "bleach:item/suzumebachi"},
     {"predicate": {"custom_model_data": 13}, "model": "bleach:item/suzumebachi_shikai"},
     {"predicate": {"custom_model_data": 14}, "model": "bleach:item/nejibana_sealed"},
-    {"predicate": {"custom_model_data": 15}, "model": "bleach:item/nejibana"}
+    {"predicate": {"custom_model_data": 15}, "model": "bleach:item/nejibana"},
+    {"predicate": {"custom_model_data": 16}, "model": "bleach:item/haineko"},
+    {"predicate": {"custom_model_data": 17}, "model": "bleach:item/haineko_shikai"}
   ]
 }

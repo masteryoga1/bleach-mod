@@ -28,10 +28,10 @@ import net.neoforged.neoforge.common.ModConfigSpec.DoubleValue;
  * What a scattered blade sends out: a box about one point, no entity, that flies straight to the creature its wielder looks
  * at, or to where his look meets stone or its reach ends, while he holds the technique key; and then home to his hilt.
  * Stone, and a Dankū that would hold his Getsuga Tenshō, hold it, and undo it on its way home. From one of its windows to
- * the next it keeps only its drag's share of its speed, so that who runs leaves it. Nobody within its ring of him is in it.
- * What it does to them, and its look, are its art's ({@link Petals}).
+ * the next it keeps only its drag's share of its speed, if it has a drag, so that who runs leaves it. Nobody within its ring
+ * of him is in it. What it does to them, and its look, are its art's ({@link Petals}, {@link Ash}).
  */
-public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleValue cost, double ring,
+public record Cloud(double reach, DoubleValue speed, @Nullable DoubleValue drag, DoubleValue cost, double ring,
                     BiConsumer<ServerLevel, Vec3> look, Window art) {
     /** Ticks it can be held out, between two of its windows, and until the next once it is home. */
     public static final int HELD_TICKS = 200, WINDOW_TICKS = 10, REST_TICKS = 20;
@@ -42,6 +42,14 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
 
     interface Window {
         void open(ServerLevel level, Player wielder, SoulData data, Vec3 at, List<LivingEntity> in);
+
+        /** Each tick of it while it is held. */
+        default void tick(ServerLevel level) {
+        }
+
+        /** The key comes up, the blade still able. If the art puts nothing in its place, it flies home. */
+        default void letGo(Player wielder, SoulData data) {
+        }
     }
 
     /** The one a soul has out: where its middle is, and when its next window may open, till when it is slow. */
@@ -49,6 +57,11 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             cloud.tick(level, wielder, data, now, this);
+        }
+
+        @Override
+        public void loose(Player wielder, SoulData data, long now) {
+            cloud.art().letGo(wielder, data);
         }
 
         @Override
@@ -131,7 +144,11 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
      */
     private void tick(ServerLevel level, Player wielder, SoulData data, long now, Cast cast) {
         boolean held = held(data, now);
-        double step = !held ? HOMEWARD : BleachConfig.get(speed) * (now <= cast.windowAt() ? BleachConfig.get(drag) : 1.0);
+        if (held) {
+            art.tick(level);
+        }
+        double slowed = drag != null && now <= cast.windowAt() ? BleachConfig.get(drag) : 1.0;
+        double step = held ? BleachConfig.get(speed) * slowed : HOMEWARD;
         Vec3 way = (held ? aim(wielder) : hilt(wielder)).subtract(cast.at());
         Vec3 to = cast.at().add(way.length() <= step ? way : way.normalize().scale(step));
         double away = cast.at().distanceTo(hilt(wielder));

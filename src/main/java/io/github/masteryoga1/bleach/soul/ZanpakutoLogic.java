@@ -286,11 +286,7 @@ public final class ZanpakutoLogic {
 
     /** Rain falling on the player, water around them, or a biome of snow or desert heat. */
     public static boolean isElementalPlace(Player player) {
-        if (player.isInWaterOrRain()) {
-            return true;
-        }
-        float temperature = baseTemperature(player);
-        return temperature <= COLD_TEMPERATURE || temperature >= HOT_TEMPERATURE;
+        return placeNature(player).isPresent();
     }
 
     /** The nature the place a player stands in stirs, if any. */
@@ -298,10 +294,10 @@ public final class ZanpakutoLogic {
         return natureOf(player.isInWaterOrRain(), baseTemperature(player));
     }
 
-    /** The nature of a place, wet before cold: a hot one has none yet. */
+    /** The nature of a place, wet before cold or hot. */
     public static Optional<Nature> natureOf(boolean wet, float temperature) {
-        return wet ? Optional.of(Nature.TIDE)
-                : temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST) : Optional.empty();
+        return wet ? Optional.of(Nature.TIDE) : temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST)
+                : temperature >= HOT_TEMPERATURE ? Optional.of(Nature.ASH) : Optional.empty();
     }
 
     /** Whether a soul that sits in Jinzen now is still: at night, where the sky's light falls unbroken. */

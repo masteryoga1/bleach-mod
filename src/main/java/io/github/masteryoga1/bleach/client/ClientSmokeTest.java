@@ -472,7 +472,7 @@ public final class ClientSmokeTest {
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
             PETALS_AT = STARRK_AT + WINDOW_TICKS, RUN_ENDS_AT = PETALS_AT + WINDOW_TICKS;
     /** Sealed Senbonzakura's model, its bare hilt's being the next, and the last of any blade, up to which the row goes. */
-    private static final int SENBONZAKURA = 6, LAST_BLADE = 15;
+    private static final int SENBONZAKURA = 6, LAST_BLADE = 17;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
