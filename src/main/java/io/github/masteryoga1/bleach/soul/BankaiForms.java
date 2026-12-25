@@ -24,7 +24,8 @@ import net.minecraft.world.item.ItemStack;
  * speed: its owner moves and swings faster, as transient modifiers on the player and never on the blade, and flash
  * steps further for less ({@link FlashStep#distanceFor}, {@link FlashStep#costFor}). Hihiō Zabimaru's is the serpent:
  * its owner reaches far further, except while the serpent draws back after a lash ({@code ShikaiEvents.lash}). Senbonzakura
- * Kageyoshi's gives the body nothing: it is in what the Technique key sends out ({@link Petals}). Each other art
+ * Kageyoshi's gives the body nothing: it is in what the Technique key sends out ({@link Petals}). Daiguren Hyōrinmaru's
+ * is the great cold: no fall harms its owner, and the rest is in the coats he lays ({@link RimeEffect#lay}). Each other art
  * puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit, so one
  * art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -35,11 +36,14 @@ public final class BankaiForms {
     public static final ResourceLocation ATTACK_SPEED_ID = BleachMod.id("bankai_attack_speed");
     /** The blocks a Bankai of the serpent adds to its owner's reach, while the serpent is not drawing back. */
     public static final ResourceLocation SERPENT_REACH_ID = BleachMod.id("bankai_serpent_reach");
+    /** What a Bankai of the great cold takes from the harm of a fall: all of it, whatever its height. */
+    public static final ResourceLocation COLD_FALL_ID = BleachMod.id("bankai_cold_fall");
 
     /** Every modifier an art puts on, with the attribute it is on. */
     private static final List<Worn> WORN = List.of(new Worn(Attributes.MOVEMENT_SPEED, SPEED_ID),
             new Worn(Attributes.ATTACK_SPEED, ATTACK_SPEED_ID),
-            new Worn(Attributes.ENTITY_INTERACTION_RANGE, SERPENT_REACH_ID));
+            new Worn(Attributes.ENTITY_INTERACTION_RANGE, SERPENT_REACH_ID),
+            new Worn(Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID));
 
     private BankaiForms() {
     }
@@ -83,6 +87,8 @@ public final class BankaiForms {
             case SERPENT -> HollowBody.setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, SERPENT_REACH_ID,
                     data.lashRetractUntil == ZanpakutoBond.NEVER ? BleachConfig.get(BleachConfig.BANKAI_SERPENT_REACH_BONUS)
                             : 0.0, AttributeModifier.Operation.ADD_VALUE);
+            case GREAT_COLD -> HollowBody.setModifier(player, Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID, -1.0,
+                    AttributeModifier.Operation.ADD_VALUE);
             default -> clear(player);
         }
     }
@@ -113,6 +119,11 @@ public final class BankaiForms {
     /** Whether the soul holds a Bankai whose petals are two clouds, as Senbonzakura Kageyoshi's are. */
     static boolean twoClouds(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.TWO_CLOUDS;
+    }
+
+    /** Whether the soul holds a Bankai of the great cold, as Daiguren Hyōrinmaru is. */
+    static boolean greatCold(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.GREAT_COLD;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

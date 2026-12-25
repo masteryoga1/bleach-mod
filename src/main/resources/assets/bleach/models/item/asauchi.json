@@ -23,6 +23,7 @@
     {"predicate": {"custom_model_data": 17}, "model": "bleach:item/haineko_shikai"},
     {"predicate": {"custom_model_data": 18}, "model": "bleach:item/wabisuke"},
     {"predicate": {"custom_model_data": 19}, "model": "bleach:item/wabisuke_shikai"},
-    {"predicate": {"custom_model_data": 20}, "model": "bleach:item/senbonzakura_kageyoshi"}
+    {"predicate": {"custom_model_data": 20}, "model": "bleach:item/senbonzakura_kageyoshi"},
+    {"predicate": {"custom_model_data": 21}, "model": "bleach:item/daiguren_hyorinmaru"}
   ]
 }

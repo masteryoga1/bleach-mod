@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.google.gson.JsonParser;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
@@ -14,6 +15,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
@@ -30,7 +32,9 @@ import io.github.masteryoga1.bleach.soul.SpiritArts;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
+import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -65,8 +69,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for the coats of rime that Hyōrinmaru's blows, dragon and chain lay on husks, which tick and never move, and for the
- * dragon he is when he is drawn out.
+ * Tests for the coats of rime that Hyōrinmaru's blows, dragon and chain lay on husks, which tick and never move, for the
+ * dragon he is when he is drawn out, and for his Bankai.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -613,5 +617,150 @@ public final class HyorinmaruTests {
                 && by.getHealth() == by.getMaxHealth() && RimeEffect.of(by) == 0, "his dragon left his wielder "
                 + toshiro.getHealth() + ", held for " + held(toshiro) + ", and a husk by " + by.getHealth() + " and "
                 + RimeEffect.of(by) + " coats")).thenExecute(() -> Materialisation.sendHome(his[0])).thenSucceed();
+    }
+
+    /**
+     * Daiguren Hyōrinmaru is his blade in the jaws of a dragon's head of ice, model 21, in the pack a client loads. It
+     * strikes half as hard again, and so does his dragon, which its key gathers as ever. Sealed, it is the sealed blade
+     * again. Kills: a model the client lacks; a Bankai whose key gathers nothing; Shikai's harm in Bankai.
+     */
+    @GameTest(template = "field")
+    public static void hisBankaiKeepsHisArtsAtItsOwnHarm(GameTestHelper helper) {
+        Player toshiro = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.HYORINMARU);
+        BankaiSpiritTests.stand(helper, toshiro, new Vec3(1.5, 2.0, 4.5));
+        SoulData data = SoulLogic.get(toshiro);
+        float shikai = Hyorinmaru.harm(toshiro, data, 1.0F);
+        BankaiReleaseTests.toBankai(helper, toshiro);
+        ItemStack blade = toshiro.getMainHandItem();
+        float bankai = Hyorinmaru.harm(toshiro, data, 1.0F);
+        ShikaiEvents.GatherResult gathers = ShikaiEvents.gather(toshiro);
+        helper.assertTrue(BankaiLook.worn(toshiro) == BankaiLook.DAIGUREN_HYORINMARU && ZanpakutoTests.model(blade) == 21
+                        && Math.abs(BankaiReleaseTests.damageOf(blade) - 8.0) < 0.001
+                        && Math.abs(bankai / shikai - 1.5F) < 0.001F && gathers == ShikaiEvents.GatherResult.GATHERING,
+                "in Bankai he shows " + BankaiLook.worn(toshiro) + ", adds " + BankaiReleaseTests.damageOf(blade)
+                        + ", and his dragon does " + bankai + " for " + shikai + ", " + gathers);
+        String drawn = JsonParser.parseString(new String(BankaiFormTests.asset(helper, "models/item/asauchi.json"),
+                StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("overrides").get(20).toString();
+        BankaiFormTests.asset(helper, "models/item/daiguren_hyorinmaru.json");
+        BankaiFormTests.asset(helper, "textures/item/daiguren_hyorinmaru.png");
+        helper.assertTrue(drawn.equals("{\"predicate\":{\"custom_model_data\":21},\"model\":\"bleach:item/"
+                + "daiguren_hyorinmaru\"}"), "it is drawn by " + drawn);
+        helper.assertTrue(ShikaiEvents.seal(toshiro) == ShikaiEvents.Result.SEALED && ZanpakutoTests.model(blade) == 8,
+                "sealed, his blade has model " + ZanpakutoTests.model(blade));
+        helper.succeed();
+    }
+
+    /**
+     * In his Bankai each touch lays two coats, so the first holds nobody and the second does: by his blows, and by his chain
+     * and his dragon on one that wore a coat of another's. The husk is then as wary as ever. Another's Hyōrinmaru, in
+     * Shikai, still lays one, and so does he with the blade out of his hand; a soul half again as strong still wears two,
+     * and one of ten times his reiatsu one. Kills: one coat from any of the three; three at once; a hold of the first touch,
+     * or none of the second; a wariness or a stronger soul passed over; a great cold in Shikai, or without the blade.
+     */
+    @GameTest(template = "field")
+    public static void inHisBankaiTheSecondTouchHolds(GameTestHelper helper) {
+        Player toshiro = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.HYORINMARU);
+        Player other = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        toshiro.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024.0); // Every swing of one that never ticks is full.
+        BankaiSpiritTests.stand(helper, toshiro, new Vec3(1.5, 2.0, 4.5));
+        QuincyArtsTests.face(toshiro, toshiro.getEyePosition().add(1.0, 0.0, 0.0));
+        BankaiReleaseTests.toBankai(helper, toshiro);
+        BankaiReleaseTests.released(helper, other, ShikaiEvents.Result.RELEASED, "the other's Shikai");
+        Husk struck = tough(helper, 9);
+        List<Integer> arts = new ArrayList<>();
+        for (int blow = 0; blow < 2; blow++) {
+            arts.addAll(List.of(swing(toshiro, struck), held(struck)));
+        }
+        struck.discard();
+        Husk chained = tough(helper, 9);
+        arts.addAll(thrown(helper, toshiro, false, chained).subList(3, 5));
+        RimeEffect.lay(chained, 1, other);
+        arts.addAll(thrown(helper, toshiro, false, chained).subList(3, 5));
+        chained.discard();
+        Husk met = tough(helper, 9);
+        Vec3 here = helper.absoluteVec(new Vec3(5.5, 3.0, 4.5));
+        arts.addAll(List.of(flown(helper, toshiro, here, false, met).get(2), held(met)));
+        RimeEffect.lay(met, 1, other);
+        arts.addAll(List.of(flown(helper, toshiro, here, false, met).get(2), held(met)));
+        helper.assertTrue(arts.equals(List.of(2, 0, 0, 30, 2, 0, 0, 30, 2, 0, 0, 30)), "after a blow and a second, his chain"
+                + " on a bare husk and on one in a coat, and his dragon on the same, they wore, and were held: " + arts);
+        Husk wary = MenosTests.husk(helper, 5, 10), others = MenosTests.husk(helper, 7, 10);
+        Husk away = MenosTests.husk(helper, 9, 10);
+        List<List<Integer>> log = new ArrayList<>(List.of(laid(wary, toshiro, toshiro, toshiro, toshiro),
+                laid(others, other, other), List.of(bears(helper, toshiro, 765.0F), bears(helper, toshiro, 5100.0F))));
+        toshiro.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        log.add(laid(away, toshiro));
+        helper.assertTrue(log.equals(List.of(List.of(2, 0, 2, 3, 30), List.of(1, 2, 0), List.of(2, 1), List.of(1, 0))),
+                "a husk he touched four times, one another touched twice, two stronger souls, and a husk he touched with no"
+                        + " blade in hand wore, and were held: " + log);
+        helper.succeed();
+    }
+
+    /**
+     * As his Bankai ends, every coat falls from whom he touched last in it, another's under his too. They stay on whom
+     * another touched after him, and on whom he touched before he called it; and while it lasts, all do. One who logs out in
+     * his Bankai leaves none behind. Kills: coats that outlast the seal, or him; that fall before it; one count kept by who
+     * began it; another's touch, or his Shikai's, lost with his Bankai's.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void hisCoatsFallAsHisBankaiEnds(GameTestHelper helper) {
+        ServerPlayer toshiro = BankaiReleaseTests.joined(helper, ZanpakutoSpirits.HYORINMARU, new Vec3(1.5, 2.0, 1.5));
+        ServerPlayer leaver = BankaiReleaseTests.joined(helper, ZanpakutoSpirits.HYORINMARU, new Vec3(3.5, 2.0, 1.5));
+        Player other = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        List<Husk> foes = IntStream.of(3, 5, 7, 9, 11).mapToObj(x -> MenosTests.husk(helper, x, 10)).toList();
+        // So that a third coat stays on, and holds nobody.
+        foes.forEach(foe -> KidoLogic.markWary(foe, RimeEffect.HOLD, helper.getLevel().getGameTime(), 200));
+        laid(foes.get(0), toshiro);
+        BankaiReleaseTests.toBankai(helper, toshiro);
+        BankaiReleaseTests.toBankai(helper, leaver);
+        laid(foes.get(1), toshiro);
+        laid(foes.get(2), other, toshiro);
+        laid(foes.get(3), toshiro, other);
+        laid(foes.get(4), leaver);
+        helper.startSequence().thenExecuteAfter(12, () -> {
+            coats(helper, foes, 1, 2, 3, 3, 2);
+            ShikaiEvents.seal(toshiro);
+            leaver.connection.disconnect(Component.literal("Logged out"));
+        }).thenWaitUntil(() -> coats(helper, foes, 1, 0, 0, 3, 0)).thenSucceed();
+    }
+
+    private static void coats(GameTestHelper helper, List<Husk> foes, Integer... each) {
+        List<Integer> worn = foes.stream().map(RimeEffect::of).toList();
+        helper.assertTrue(worn.equals(List.of(each)), "one touched before his Bankai, one in it, one after another, one"
+                + " before another, and one by a soul that logs out wear " + worn + ", not " + List.of(each));
+    }
+
+    /** What a fall of ten blocks takes from this soul, whole before it. */
+    private static float fallen(Player soul) {
+        soul.setHealth(soul.getMaxHealth());
+        soul.invulnerableTime = 0;
+        soul.causeFallDamage(10.0F, 1.0F, soul.damageSources().fall());
+        return soul.getMaxHealth() - soul.getHealth();
+    }
+
+    /**
+     * No fall harms him while he holds his Bankai, and one does in his Shikai, with the blade out of his hand, and once it
+     * is sealed. Kills: a fall that harms him; one that never does again, or that harms no soul in Shikai.
+     */
+    @GameTest(template = "field")
+    public static void noFallHarmsHimInHisBankai(GameTestHelper helper) {
+        Player toshiro = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.HYORINMARU);
+        SoulData data = SoulLogic.get(toshiro);
+        BankaiReleaseTests.released(helper, toshiro, ShikaiEvents.Result.RELEASED, "Hyōrinmaru's Shikai");
+        List<Float> lost = new ArrayList<>(List.of(fallen(toshiro)));
+        toshiro.tickCount += ShikaiEvents.SETTLE_TICKS;
+        BankaiReleaseTests.released(helper, toshiro, ShikaiEvents.Result.BANKAI, "Daiguren Hyōrinmaru");
+        lost.add(fallen(toshiro));
+        ItemStack blade = toshiro.getMainHandItem();
+        for (ItemStack held : List.of(ItemStack.EMPTY, blade)) {
+            toshiro.setItemInHand(InteractionHand.MAIN_HAND, held);
+            BankaiForms.keep(toshiro, data);
+            lost.add(fallen(toshiro));
+        }
+        ShikaiEvents.seal(toshiro);
+        lost.add(fallen(toshiro));
+        helper.assertTrue(lost.stream().map(harm -> harm > 0.0F).toList().equals(List.of(true, false, true, false, true)),
+                "in Shikai, in Bankai, with it out of hand, back in hand, and sealed, a fall took " + lost);
+        helper.succeed();
     }
 }

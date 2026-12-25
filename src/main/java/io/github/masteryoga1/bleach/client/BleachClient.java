@@ -371,6 +371,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new SayaLayer<>(playerRenderer,
                         player -> SheathLook.forModel(ClientSouls.appearance(player).sheathModel())));
                 playerRenderer.addLayer(new BankaiCoatLayer(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new IceWingsLayer(playerRenderer));
                 playerRenderer.addLayer(new BlutLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SanreiGloveLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new LetztStilLayer(playerRenderer));

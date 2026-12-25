@@ -142,8 +142,8 @@ public final class ZanpakutoKeys {
                 || model.value() == 20)) {
             return 1.0F - (held + partialTick) / FADE_TICKS;
         }
-        if (model != null && (model.value() == 9 && sneaked || model.value() == 11 || model.value() == 13
-                || model.value() == 19)) {
+        if (model != null && ((model.value() == 9 || model.value() == 21) && sneaked || model.value() == 11
+                || model.value() == 13 || model.value() == 19)) {
             return 0.0F;
         }
         float full = model == null || model.value() != 15 ? FULL_CHARGE_TICKS

@@ -324,7 +324,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Hihiō Zabimaru's: a vast serpent of bone segments, with a blast from its jaws. */
         SERPENT("serpent"),
         /** Senbonzakura Kageyoshi's: petals enough for two clouds, or for a wall all round. */
-        TWO_CLOUDS("two_clouds");
+        TWO_CLOUDS("two_clouds"),
+        /** Daiguren Hyōrinmaru's: a cold of which no touch lays less than two coats, and a fall that harms nobody. */
+        GREAT_COLD("great_cold");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 
