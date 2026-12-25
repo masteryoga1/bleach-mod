@@ -264,11 +264,12 @@ public final class BleachConfig {
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
-            HAINEKO_COST_PER_SECOND;
+            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
-            SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS;
+            SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS,
+            WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1892,6 +1893,16 @@ public final class BleachConfig {
                 .defineInRange("cost_per_second", 0.03, 0.0, 1.0);
         HAINEKO_WAIT_TICKS = builder.comment("Ticks from a cut until the ash can go out again.")
                 .defineInRange("wait_ticks", 60, 0, 1_200);
+        builder.pop();
+        builder.comment("Wabisuke's weights, and the hook that lifts them.").push("wabisuke");
+        WABISUKE_MOST = builder.comment("The most weights a body bears.").defineInRange("most", 4, 1, 10);
+        WABISUKE_LASTS_SECONDS = builder.comment("Seconds from the last touch until they all go at once.")
+                .defineInRange("lasts_seconds", 8, 1, 60);
+        WABISUKE_HOOK_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that the hook does for each weight on a body.")
+                .defineInRange("hook_share", 0.3, 0.0, 10.0);
+        WABISUKE_WAIT_TICKS = builder.comment("Ticks from the hook's landing until it can be raised again.")
+                .defineInRange("wait_ticks", 80, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

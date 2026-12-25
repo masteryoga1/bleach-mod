@@ -1,0 +1,26 @@
+{
+  "type": "power",
+  "name": {"translate": "zanpakuto.bleach.wabisuke"},
+  "command": {"translate": "zanpakuto.bleach.wabisuke.command"},
+  "colour": "#8A93A6",
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"burden": 1.0}},
+  "sealed": {"model": 18, "damage": 6.0, "speed": 1.6},
+  "shikai": {"model": 19, "damage": 6.0, "speed": 1.3},
+  "ability": "weight",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#8A93A6"},
+  "tests": [{
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.wabisuke.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.wabisuke.answer.up"}, {"translate": "zanpakuto.bleach.wabisuke.answer.good"}, {"translate": "zanpakuto.bleach.wabisuke.answer.nothing"}
+    ]
+  }, {"kind": "still", "seconds": 6, "prompt": {"translate": "zanpakuto.bleach.wabisuke.still"}}],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.wabisuke.intro.1"}, {"translate": "zanpakuto.bleach.wabisuke.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.wabisuke.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.wabisuke.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.wabisuke.visit.1"}]
+  }
+}

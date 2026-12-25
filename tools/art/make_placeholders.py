@@ -192,6 +192,9 @@ NEJIBANA_TASSEL = rgb(111, 199, 207)
 HAINEKO_WRAP = rgb(110, 34, 48)
 HAINEKO_GUARD = rgb(124, 122, 128)
 HAINEKO_ASH = [rgb(118, 115, 112), rgb(169, 166, 161), rgb(206, 203, 198)]
+# Wabisuke: a hilt of dark cord and a dark iron guard.
+WABISUKE_CORD = rgb(35, 38, 46)
+WABISUKE_KNOT = rgb(86, 91, 102)
 # The eyes and lips of the dead lieutenant's face Aaroniero takes, and the glass and small heads under it.
 AARONIERO_EYE = rgb(64, 150, 138)
 AARONIERO_LIP = rgb(188, 160, 148)
@@ -645,6 +648,21 @@ def haineko(released=False):
         for i, (x, y) in enumerate([(6, 10), (7, 9), (8, 9), (9, 8), (10, 7), (10, 6), (10, 5), (9, 4), (8, 4), (7, 5),
                                     (7, 6), (8, 7), (12, 4), (13, 6), (12, 1), (14, 3)]):
             c.put(x, y, HAINEKO_ASH[i % 3])
+    return c
+
+
+def wabisuke(released=False):
+    """Wabisuke: the Asauchi with a hilt of dark cord and an iron guard; released, its blade turns at the end, twice and
+    squarely, into a hook that points back at the hilt."""
+    c = recoloured(asauchi, {WRAP: WABISUKE_CORD, DIAMOND: WABISUKE_KNOT, GUARD: WABISUKE_KNOT})()
+    if released:
+        c.rect(9, 0, 16, 7, CLEAR)
+        line(c, 9, 5, 11, 3, SHADE)
+        line(c, 9, 6, 11, 4, STEEL)
+        line(c, 11, 2, 15, 6, STEEL)
+        line(c, 11, 3, 14, 6, SHADE)
+        line(c, 15, 7, 12, 10, EDGE)
+        line(c, 14, 7, 12, 9, STEEL)
     return c
 
 
@@ -3227,6 +3245,16 @@ def rime_icon():
     return c
 
 
+def weight_icon():
+    """The icon of Wabisuke's weight: a block of slate with a ring to lift it by."""
+    c = Canvas(18, 18)
+    c.rect(6, 1, 12, 7, SHADE)
+    c.rect(8, 3, 10, 7, CLEAR)
+    c.rect(3, 6, 15, 17, SHADE)
+    c.rect(3, 6, 5, 17, STEEL)
+    return c
+
+
 def sanrei_glove_layer():
     """The glove on the player's hand (SanreiGloveModel, one 4x6x4 box): white, with a blue cuff along
     the top row at the wrist, a line of knuckles low on the front, and a silver cross on the back."""
@@ -4146,6 +4174,8 @@ TEXTURES = {
     "item/nejibana_sealed.png": nejibana_sealed,
     "item/haineko.png": haineko,
     "item/haineko_shikai.png": lambda: haineko(True),
+    "item/wabisuke.png": wabisuke,
+    "item/wabisuke_shikai.png": lambda: wabisuke(True),
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,
@@ -4299,6 +4329,7 @@ TEXTURES = {
     "mob_effect/gritz.png": gritz_icon,
     "mob_effect/senescencia.png": senescencia_icon,
     "mob_effect/rime.png": rime_icon,
+    "mob_effect/weight.png": weight_icon,
     "entity/sanrei_glove.png": sanrei_glove_layer,
     "entity/letzt_stil.png": letzt_stil,
     "entity/letzt_pfeil.png": letzt_pfeil,

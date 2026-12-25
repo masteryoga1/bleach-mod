@@ -25,8 +25,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Hyorinmaru implements SpiritArt {
     static final SpiritArt ART = new Hyorinmaru();
-    /** The share of a swing past which vanilla has it sweep: hurried blows, which land more often, lay nothing. */
-    private static final float FULL_SWING = 0.9F;
     /** What a tap costs, of maximum reiryoku, and does, of a Getsuga Tenshō's base; and the charge that lays two coats. */
     private static final float LEAST_COST = 0.08F, LEAST_SHARE = 0.6F, COLDEST = 0.9F;
     /** Ticks his chain is whirled before it flies, and is seen after; and its reach, in blocks. */
@@ -41,7 +39,7 @@ public final class Hyorinmaru implements SpiritArt {
 
     /** A blow of his that did harm lays a coat, if swung in full, and so on each body that its sweep takes along. */
     static void struck(Player wielder, LivingEntity target) {
-        if (target.isAlive() && wielder.getAttackStrengthScale(0.5F) > FULL_SWING) {
+        if (SpiritArts.touches(wielder, target)) {
             RimeEffect.lay(target, 1, wielder);
         }
     }

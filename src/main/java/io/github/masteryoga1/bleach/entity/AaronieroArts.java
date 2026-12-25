@@ -151,7 +151,7 @@ public final class AaronieroArts {
     }
 
     /** As Grimmjow's claws: the art and not his hand is what a shield meets, a marker never added. */
-    static Marker standIn(ServerLevel server, Vec3 at) {
+    public static Marker standIn(ServerLevel server, Vec3 at) {
         Marker art = new Marker(EntityType.MARKER, server);
         art.setPos(at);
         return art;

@@ -31,7 +31,7 @@ public final class WhirlTests {
     }
 
     /** A mock so far along the floor, looking level to the east, this spirit's blade released. */
-    private static Player wielder(GameTestHelper helper, ResourceKey<ZanpakutoSpirit> spirit, double x) {
+    static Player wielder(GameTestHelper helper, ResourceKey<ZanpakutoSpirit> spirit, double x) {
         Player kaien = ZanpakutoTests.named(helper, spirit);
         BankaiSpiritTests.stand(helper, kaien, new Vec3(x, 2.0, 8.0));
         GrimmjowKitTests.face(kaien, -90.0F);

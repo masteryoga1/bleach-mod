@@ -3,16 +3,13 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AaronieroArts;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
-import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModSounds;
-import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -55,12 +52,8 @@ public final class Whirl implements SpiritArt {
      * rider's stirrup or at his feet is near; of a giant, to the part he struck.
      */
     public static float lostNear(Player wielder, Entity target, float damage) {
-        ItemStack held = wielder.getMainHandItem();
-        ZanpakutoBlade blade = ZanpakutoItem.blade(held);
         return target.getBoundingBox().distanceToSqr(wielder.getBoundingBox().getCenter()) <= NEAR * NEAR
-                && ZanpakutoLogic.isOwnBlade(held, wielder) && blade.released()
-                && ShikaiEvents.spiritOf(wielder, SoulLogic.get(wielder), blade)
-                .filter(his -> his.ability() == ZanpakutoSpirit.Ability.WHIRLING_WATER).isPresent()
+                && ShikaiEvents.wields(wielder, ZanpakutoSpirit.Ability.WHIRLING_WATER)
                 ? damage * (float) (BleachConfig.get(BleachConfig.NEJIBANA_NEAR_SHARE) - 1.0) : 0.0F;
     }
 

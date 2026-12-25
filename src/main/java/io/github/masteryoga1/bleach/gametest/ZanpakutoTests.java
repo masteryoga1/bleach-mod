@@ -352,6 +352,13 @@ public final class ZanpakutoTests {
         helper.assertTrue(bond.affinity(Nature.POISE) == 2 && bond.affinity(Nature.FANG) == 0
                 && !ZanpakutoLogic.untouched(data, now + 199L) && ZanpakutoLogic.untouched(data, now + 200L),
                 "a purification untouched and one just hurt made " + bond.affinity());
+        for (float health : new float[] {10.5F, 10.0F}) {
+            player.setHealth(health);
+            HollowEvents.onPurified(player, hollow, blade);
+            bond = data.zanpakuto();
+            helper.assertTrue(bond.affinity(Nature.BURDEN) == (health > 10.0F ? 0 : 2),
+                    "with " + health + " of 20 health a purification made " + bond.affinity());
+        }
 
         ItemStack own = asauchi();
         ZanpakutoItem.bind(own, player, ZanpakutoSpirits.ZABIMARU.location(), spirit(helper, ZanpakutoSpirits.ZABIMARU), false);
@@ -462,7 +469,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit haineko = spirit(helper, ZanpakutoSpirits.HAINEKO);
         helper.assertTrue(haineko.type() == ZanpakutoType.KIDO && haineko.shikai().equals(new ZanpakutoSpirit.Form(
                 17, 3.0F, 1.6F, 0.0F)) && haineko.ability() == ZanpakutoSpirit.Ability.ASH, "it is " + haineko);
-        helper.assertTrue(spirits.size() == 8 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit wabisuke = spirit(helper, ZanpakutoSpirits.WABISUKE);
+        helper.assertTrue(wabisuke.type() == ZanpakutoType.POWER && wabisuke.shikai().equals(new ZanpakutoSpirit.Form(
+                19, 6.0F, 1.3F, 0.0F)) && wabisuke.ability() == ZanpakutoSpirit.Ability.WEIGHT, "it is " + wabisuke);
+        helper.assertTrue(spirits.size() == 9 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -502,10 +512,12 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 20), ZanpakutoSpirits.SENBONZAKURA, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.HORNET, 20), ZanpakutoSpirits.SUZUMEBACHI, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.BURDEN, 20), ZanpakutoSpirits.WABISUKE, 200, 200);
         // With no habit, a hint of one, or two much alike, souls part.
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 40, 100);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 40, 100);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 40, 100);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.WABISUKE, 30, 70);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         // The kind comes first, whatever the habit.

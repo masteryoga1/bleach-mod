@@ -248,7 +248,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Nejibana's water: a wave across his front, or a thrust; and a blow that is whole only at the trident's end. */
         WHIRLING_WATER("whirling_water"),
         /** Haineko's ash, harmless until a flick of the hilt, which cuts everyone it has settled on. */
-        ASH("ash");
+        ASH("ash"),
+        /** Wabisuke's weight on whoever it touches, a raised shield or none, until its hook lifts the bowed head. */
+        WEIGHT("weight");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 
