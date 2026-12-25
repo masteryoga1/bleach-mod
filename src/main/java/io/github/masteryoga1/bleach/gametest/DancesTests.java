@@ -1,22 +1,35 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.google.gson.JsonParser;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.PersonSpirit;
+import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiLogic;
+import io.github.masteryoga1.bleach.soul.BankaiRecord;
+import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Dances;
+import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.SlowRoad;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -324,5 +337,92 @@ public final class DancesTests {
                     .equals(List.of(231, 0, 0)) && RimeEffect.of(foes.getFirst()) == 1 && DankuWall.artOf(
                     new CeroBeam.Kind(Dances.DAMAGE, true, 1)) == DankuWall.Art.GETSUGA, "her thrust took " + took(foes));
         }).thenSucceed();
+    }
+
+    /** By this road her spirit came, by the sword in its hand and its bar; beaten, it yields its soul her Bankai. */
+    private static void yieldsHerBankai(GameTestHelper helper, Player soul, String road) {
+        BankaiTrial.Trial trial = BankaiTrial.trial(soul.getUUID());
+        helper.assertTrue(trial != null && trial.spirit() instanceof PersonSpirit, "by the " + road + " came " + trial);
+        PersonSpirit spirit = (PersonSpirit) trial.spirit();
+        helper.assertTrue(spirit.shown().equals(Optional.of(ZanpakutoSpirits.SODE_NO_SHIRAYUKI.location()))
+                        && ZanpakutoTests.model(spirit.getMainHandItem()) == 10
+                        && BankaiTrialTests.clock(spirit, "zanpakuto.bleach.sode_no_shirayuki", BankaiTrial.boutSeconds()),
+                "by the " + road + " she is " + spirit.shown() + ", her bar " + spirit.bar().event().getName());
+        spirit.hurt(helper.getLevel().damageSources().playerAttack(soul), 10_000.0F);
+        Materialisation.upkeep(spirit);
+        BankaiRecord record = BankaiTrialTests.record(soul);
+        helper.assertTrue(record.achieved() && BankaiSpiritTests.gone(soul, spirit) && Optional.of(record.name()).equals(
+                BankaiLogic.nameOf(ZanpakutoTests.spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI)))
+                && GateTests.says(record.name(), "zanpakuto.bleach.sode_no_shirayuki.bankai", -1), "beaten by the " + road
+                + ", she left " + record);
+    }
+
+    /**
+     * Urahara sells her soul a Tenshintai, and by it, or past the slow road's gates, her spirit stands out with her sword
+     * sealed, in a skin of her own, for a plain bout. Beaten by either road she yields Hakka no Togame. Kills: the doll kept
+     * from her soul; another spirit's skin or bar; a test asked of her soul that she has not; a win that gives nothing.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void herSpiritStandsOutAndMayBeWon(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        Player rukia = ZanpakutoTests.named(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI);
+        Player sitter = ZanpakutoTests.named(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI);
+        BankaiSpiritTests.stand(helper, rukia, BankaiTrialTests.MIDDLE);
+        BankaiSpiritTests.stand(helper, sitter, BankaiTrialTests.FLOOR);
+        if (BankaiTrialTests.refusedOnPeaceful(helper, rukia, now)) {
+            return;
+        }
+        helper.assertTrue(UraharaCounter.waresFor(SoulLogic.get(rukia), now, helper.getLevel())
+                .contains(ModItems.TENSHINTAI.get()), "Urahara keeps his doll from Sode no Shirayuki's soul");
+        BankaiFormTests.asset(helper, "textures/entity/sode_no_shirayuki_spirit.png");
+        HihioZabimaruTests.clearingOnFailure(() -> SlowRoadTests.clear(rukia, sitter), () -> {
+            Tenshintai doll = TenshintaiTests.setDown(helper, rukia, TenshintaiTests.DOLL);
+            BankaiReleaseTests.released(helper, rukia, ShikaiEvents.Result.RELEASED, "Sode no Shirayuki's Shikai");
+            TenshintaiTests.struck(helper, rukia, doll);
+            yieldsHerBankai(helper, rukia, "doll");
+            SlowRoadTests.pass(SoulLogic.get(sitter), SlowRoad.hoursTicks());
+            sitter.setShiftKeyDown(true);
+            sitter.setOnGround(true);
+            SlowRoadTests.sit(sitter, now);
+            yieldsHerBankai(helper, sitter, "slow road");
+            SlowRoadTests.clear(rukia, sitter);
+        });
+        helper.succeed();
+    }
+
+    /**
+     * Hakka no Togame is her blade gone clear, model 22, in the pack a client loads, with a white robe for who holds it. It
+     * strikes half as hard again, 9, and her ring does so too, at Shikai's price and coats. Sealed, it is the sealed blade
+     * again. Kills: a model or a robe the client lacks; a Bankai whose key gives no dance; Shikai's harm in Bankai.
+     */
+    @GameTest(template = "field")
+    public static void herBankaiKeepsHerDancesAtItsOwnHarm(GameTestHelper helper) {
+        Husk foe = tough(husk(helper, 0.0, 0.0, 0.0));
+        Player rukia = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI);
+        BankaiSpiritTests.stand(helper, rukia, new Vec3(2.5, 2.0, 8.0));
+        BankaiReleaseTests.toBankai(helper, rukia);
+        SoulData data = SoulLogic.get(rukia);
+        ItemStack blade = rukia.getMainHandItem();
+        helper.assertTrue(BankaiLook.worn(rukia) == BankaiLook.HAKKA_NO_TOGAME && ZanpakutoTests.model(blade) == 22
+                && Math.abs(BankaiReleaseTests.damageOf(blade) - 8.0) < 0.001, "in Bankai she shows " + BankaiLook.worn(rukia)
+                + " on model " + ZanpakutoTests.model(blade) + ", and adds " + BankaiReleaseTests.damageOf(blade));
+        float had = data.reiryoku();
+        ShikaiEvents.GatherResult laid = dance(rukia, foe.getEyePosition());
+        float paid = had - data.reiryoku();
+        ticks(helper, rukia, helper.getLevel().getGameTime(), 24);
+        helper.assertTrue(laid == ShikaiEvents.GatherResult.GATHERING && Math.abs(paid - 40.8F) < 0.01F
+                && Math.round(1000.0F - 10.0F * foe.getHealth()) == 269 && RimeEffect.of(foe) == 2, "her ring in Bankai came"
+                + " to " + laid + " for " + paid + ", and left a husk of 100 " + foe.getHealth() + " and "
+                + RimeEffect.of(foe) + " coats");
+        String drawn = JsonParser.parseString(new String(BankaiFormTests.asset(helper, "models/item/asauchi.json"),
+                StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("overrides").get(21).toString();
+        for (String each : List.of("models/item/hakka_no_togame.json", "textures/item/hakka_no_togame.png",
+                "textures/entity/hakka_no_togame_robe.png")) {
+            BankaiFormTests.asset(helper, each);
+        }
+        helper.assertTrue(drawn.equals("{\"predicate\":{\"custom_model_data\":22},\"model\":\"bleach:item/hakka_no_togame\"}")
+                && ShikaiEvents.seal(rukia) == ShikaiEvents.Result.SEALED && ZanpakutoTests.model(blade) == 10,
+                "it is drawn by " + drawn + ", and sealed it has model " + ZanpakutoTests.model(blade));
+        helper.succeed();
     }
 }

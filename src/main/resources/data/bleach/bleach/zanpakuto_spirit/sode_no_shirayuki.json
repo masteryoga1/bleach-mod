@@ -22,5 +22,10 @@
     "reveal": [{"translate": "zanpakuto.bleach.sode_no_shirayuki.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.sode_no_shirayuki.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.sode_no_shirayuki.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.sode_no_shirayuki.bankai"},
+    "model": 22,
+    "entity": "bleach:person_spirit"
   }
 }

@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
  * A Bankai's long coat: the wearer's body, arms and legs a little larger than the garb and armour the game draws under
  * it, and its tails, hung from the back of the waist, which swing out behind as the legs stride. It reads a 64x64
  * texture on the armour layout the humanoid mesh has (one net for both arms, one for both legs), clear wherever the
- * coat is not (the head, the open front, the shins), with its tails' net below (see {@link BankaiCoatLayer}). The
+ * coat is not (Tensa Zangetsu's open front and shins), with its tails' net below (see {@link BankaiCoatLayer}). The
  * head is never drawn.
  */
 final class BankaiCoatModel<T extends LivingEntity> extends HumanoidModel<T> {
