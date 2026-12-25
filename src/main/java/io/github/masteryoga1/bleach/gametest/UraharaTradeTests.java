@@ -70,6 +70,7 @@ public final class UraharaTradeTests {
      */
     @GameTest(template = "empty")
     public static void uraharaSellsEachSoulWhatItCanUse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
         long now = helper.getLevel().getGameTime();
         Item pager = ModItems.DENREISHINKI.get();
         Item bait = ModItems.HOLLOW_BAIT.get();
@@ -95,11 +96,11 @@ public final class UraharaTradeTests {
         expected.put(visored, List.of(pager, bait));
         expected.forEach((soul, wares) -> {
             DialogueView view = KisukeUrahara.viewFor(soul);
-            List<Item> sold = UraharaCounter.waresFor(soul, now);
+            List<Item> sold = UraharaCounter.waresFor(soul, now, level);
             helper.assertTrue(sold.equals(wares), "Urahara sells " + sold + " to a soul in " + view + ", not " + wares);
             helper.assertTrue(NpcAction.offeredIn(view).contains(NpcAction.TRADE) == !wares.isEmpty()
-                    && KisukeUrahara.unreadyFor(soul, now).isEmpty(), view + " offers " + NpcAction.offeredIn(view)
-                    + ", greyed " + KisukeUrahara.unreadyFor(soul, now) + ", to a soul he sells " + wares);
+                    && KisukeUrahara.unreadyFor(soul, now, level).isEmpty(), view + " offers " + NpcAction.offeredIn(view)
+                    + ", greyed " + KisukeUrahara.unreadyFor(soul, now, level) + ", to a soul he sells " + wares);
         });
         MerchantOffers fresh = UraharaCounter.offersFor(List.of(pager, bait), false, false);
         MerchantOffers soldOut = UraharaCounter.offersFor(List.of(bait), true, false);
@@ -113,10 +114,10 @@ public final class UraharaTradeTests {
         // Set for these calls, in this one tick, and put back before any other test runs.
         BleachConfig.BAIT_ENABLED.set(false);
         try {
-            helper.assertTrue(UraharaCounter.waresFor(awareHuman(), now).isEmpty()
-                    && KisukeUrahara.unreadyFor(awareHuman(), now).equals(List.of(NpcAction.TRADE))
-                    && UraharaCounter.waresFor(ShinigamiTests.substitute(60.0F), now).equals(List.of(pager))
-                    && KisukeUrahara.unreadyFor(ShinigamiTests.substitute(60.0F), now).isEmpty(),
+            helper.assertTrue(UraharaCounter.waresFor(awareHuman(), now, level).isEmpty()
+                    && KisukeUrahara.unreadyFor(awareHuman(), now, level).equals(List.of(NpcAction.TRADE))
+                    && UraharaCounter.waresFor(ShinigamiTests.substitute(60.0F), now, level).equals(List.of(pager))
+                    && KisukeUrahara.unreadyFor(ShinigamiTests.substitute(60.0F), now, level).isEmpty(),
                     "with bait turned off he still sells it, leaves an aware Human's button live, or no longer sells a"
                             + " Substitute the Denreishinki");
         } finally {
@@ -248,6 +249,7 @@ public final class UraharaTradeTests {
      */
     @GameTest(template = "empty")
     public static void uraharaSellsOneTenshintaiAtATime(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
         long now = helper.getLevel().getGameTime();
         Item pager = ModItems.DENREISHINKI.get();
         Item bait = ModItems.HOLLOW_BAIT.get();
@@ -273,7 +275,7 @@ public final class UraharaTradeTests {
         // Named, but with no Shinigami's power to draw a spirit out with.
         expected.put(named(helper, awareHuman()), List.of(bait));
         expected.forEach((soul, wares) -> {
-            List<Item> sold = UraharaCounter.waresFor(soul, now);
+            List<Item> sold = UraharaCounter.waresFor(soul, now, level);
             helper.assertTrue(sold.equals(wares), "Urahara sells " + sold + " to a soul in "
                     + KisukeUrahara.viewFor(soul) + ", not " + wares);
         });

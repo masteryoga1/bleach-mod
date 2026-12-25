@@ -130,7 +130,7 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
             getLookControl().setLookAt(visitor, 30.0F, 30.0F);
             Component aside = Component.translatable("screen.bleach.dialogue." + dialogueKey() + "." + view.key()
                     + ".aside" + (1 + getRandom().nextInt(ASIDES)));
-            List<NpcAction> unready = new ArrayList<>(unreadyFor(soul, level().getGameTime()));
+            List<NpcAction> unready = new ArrayList<>(unreadyFor(soul, level().getGameTime(), level()));
             unready.addAll(UraharaGates.spent(visitor, level()));
             BleachNetwork.openDialogue(visitor, this, view, List.of(), unready, List.of(aside));
             return InteractionResult.SUCCESS;
@@ -142,8 +142,8 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
      * His trade button greyed for a soul whose view trades but that he sells nothing now: one he would sell only bait,
      * while the server keeps bait turned off.
      */
-    public static List<NpcAction> unreadyFor(SoulData soul, long now) {
-        return NpcAction.TRADE.allowedIn(viewFor(soul)) && UraharaCounter.waresFor(soul, now).isEmpty()
+    public static List<NpcAction> unreadyFor(SoulData soul, long now, Level level) {
+        return NpcAction.TRADE.allowedIn(viewFor(soul)) && UraharaCounter.waresFor(soul, now, level).isEmpty()
                 ? List.of(NpcAction.TRADE) : List.of();
     }
 

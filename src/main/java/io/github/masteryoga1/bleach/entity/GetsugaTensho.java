@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.KidoWard;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -93,6 +94,8 @@ public class GetsugaTensho extends Projectile {
      * path does. Zero on a crescent not launched.
      */
     private Vec3 facing = Vec3.ZERO;
+    /** How far this tick's sweep came: where it was stopped, or its path's end. */
+    private Vec3 reached = Vec3.ZERO;
     /** The creatures already cut, so each is struck once however many ticks it stays in the path. */
     private final IntOpenHashSet struck = new IntOpenHashSet();
 
@@ -292,7 +295,14 @@ public class GetsugaTensho extends Projectile {
         // Carved to just short of it, unless it lies between the root and where the crescent appeared. A path that ends
         // exactly on its face, or starts inside it, is stopped by the carve alone, with no fizzle: a single point.
         Vec3 end = stone == null ? to : stone.getLocation().subtract(motion.normalize().scale(STONE_GAP));
-        if (!sweep(owner, from, motion, start, stop) || (stop > start.distanceTo(from) && !carve(owner, from, end))) {
+        boolean flying = sweep(owner, from, motion, start, stop);
+        if (flying && stop > start.distanceTo(from)) {
+            flying = carve(owner, from, end);
+        }
+        // Arts out in its way are blown apart once it has struck, so a wall of petals is there for its harm.
+        Cloud.blownBy((ServerLevel) level(), owner, start, reached, halfWidthFor(charge()), halfHeightFor(charge()), damage,
+                DankuWall.Art.GETSUGA, box -> clearOfWielder(box, from, motion.normalize()));
+        if (!flying) {
             return;
         }
         if (stone == null) {
@@ -325,14 +335,11 @@ public class GetsugaTensho extends Projectile {
         // not cut through it; the first that holds is as far as it reaches (see DankuWall). Nothing shatters yet.
         DankuWall.Along wards = DankuWall.along(level(), start, from.add(motion));
         double reach = Math.min(wards.holdsAt(owner, DankuWall.Art.GETSUGA), stop);
+        reached = start.add(heading.scale(Math.min(reach, start.distanceTo(from.add(motion)))));
         Predicate<Entity> before = other -> other.getBoundingBox().getCenter().subtract(start).dot(heading) < reach;
-        Vec3 rear = root != null ? root : from;
-        // As far along the path from the root as the first sweep reaches: the swing itself.
-        double beside = SWING_REACH + SPEED + halfWidth * (Math.abs(heading.x) + Math.abs(heading.z))
-                + halfHeight * Math.abs(heading.y);
         for (Projectile projectile : level().getEntitiesOfClass(Projectile.class, path,
                 other -> other != this && !(other instanceof GetsugaTensho) && other.getOwner() != owner
-                        && clearOfWielder(other, rear, heading, beside) && before.test(other))) {
+                        && clearOfWielder(other.getBoundingBox(), from, heading) && before.test(other))) {
             // An arrow or trident someone could have picked up is knocked down, not destroyed.
             if (projectile instanceof AbstractArrow arrow && arrow.pickup == AbstractArrow.Pickup.ALLOWED) {
                 arrow.spawnAtLocation(arrow.getPickupItemStackOrigin().copy(), 0.1F);
@@ -342,7 +349,7 @@ public class GetsugaTensho extends Projectile {
         // A giant counts by its parts too, however far below the path it stands.
         List<LivingEntity> targets = SpiritProjectiles.creaturesIn(level(), path,
                 target -> !struck.contains(target.getId()) && affects(target)
-                        && clearOfWielder(target, rear, heading, beside) && before.test(target));
+                        && clearOfWielder(target.getBoundingBox(), from, heading) && before.test(target));
         if (targets.isEmpty()) {
             return flies(wards, owner, stop);
         }
@@ -357,7 +364,9 @@ public class GetsugaTensho extends Projectile {
             pierceLeft--;
             if ((!hurt && (target.isBlocking() || warded)) || pierceLeft <= 0) {
                 // The walls it passed to reach this creature, each outweighed, shatter; none beyond it does.
-                wards.upTo(target.getBoundingBox().getCenter().subtract(start).dot(heading), owner, DankuWall.Art.GETSUGA);
+                double depth = target.getBoundingBox().getCenter().subtract(start).dot(heading);
+                wards.upTo(depth, owner, DankuWall.Art.GETSUGA);
+                reached = start.add(heading.scale(depth));
                 discard();
                 return false;
             }
@@ -378,7 +387,7 @@ public class GetsugaTensho extends Projectile {
     }
 
     /**
-     * Whether the entity is clear of the wielder's back. Some part of it must lie on or in front of
+     * Whether this box, a body's or an art's, is clear of the wielder's back. Some part of it must lie on or in front of
      * the plane through where the swing started ({@code rear}) square to the path. While it is still
      * beside the wielder, reaching back to within {@code beside} of {@code rear} along the path (as far
      * as the first sweep goes, which takes in the wielder's body and the ground about their feet), some
@@ -386,8 +395,11 @@ public class GetsugaTensho extends Projectile {
      * swing aimed up or down does not tilt "behind" through the wielder's body or what stands at their
      * heels. Out along the path beyond that, only the first plane counts.
      */
-    private boolean clearOfWielder(Entity entity, Vec3 rear, Vec3 heading, double beside) {
-        AABB box = entity.getBoundingBox();
+    private boolean clearOfWielder(AABB box, Vec3 from, Vec3 heading) {
+        Vec3 rear = root != null ? root : from;
+        // As far along the path from the root as the first sweep reaches: the swing itself.
+        double beside = SWING_REACH + SPEED + halfWidthFor(charge()) * (Math.abs(heading.x) + Math.abs(heading.z))
+                + halfHeightFor(charge()) * Math.abs(heading.y);
         Vec3 offset = box.getCenter().subtract(rear);
         double depth = offset.dot(heading);
         double reach = halfDepth(box, heading);
@@ -433,6 +445,7 @@ public class GetsugaTensho extends Projectile {
                     level.destroyBlock(pos, true, this);
                     blocksLeft--;
                 } else if (up == 0 && !state.getCollisionShape(level, pos).isEmpty()) {
+                    reached = from.add(motion.scale((double) i / steps));
                     discard();
                     return false;
                 }

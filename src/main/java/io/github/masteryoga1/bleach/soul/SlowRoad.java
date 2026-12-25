@@ -2,7 +2,6 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
-import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import javax.annotation.Nullable;
@@ -32,8 +31,8 @@ public final class SlowRoad {
     private static final int WRITE_TICKS = 20;
     private static final long MINUTE_TICKS = HOUR_TICKS / 60L;
 
-    /** Whether the road opens now: OPEN, closed to this soul (OFF), or the first gate it has still to pass. */
-    public enum Gate { OPEN, OFF, HOURS, WEAK, RESTING }
+    /** Whether the road opens now: OPEN, closed to this soul (OFF, NO_BANKAI), or the first gate it has still to pass. */
+    public enum Gate { OPEN, OFF, NO_BANKAI, HOURS, WEAK, RESTING }
 
     private SlowRoad() {
     }
@@ -73,15 +72,18 @@ public final class SlowRoad {
 
     /**
      * The road for this soul now, in this order: OFF once Bankai is reached, below a full bond, with its power not its
-     * own or with a spirit that has no Bankai in this world; HOURS short of its hours; WEAK below the maximum reiryoku;
+     * own or its spirit lost; NO_BANKAI with one that gives none; HOURS short of its hours; WEAK below the maximum reiryoku;
      * RESTING within a game day of the last bout's start, by any road (a last bout after now, from a save carried to a
      * younger world, holds nothing back); else OPEN.
      */
     public static Gate gate(Level level, SoulData data, long now) {
         ZanpakutoBond bond = data.zanpakuto();
         if (bond.bankai().achieved() || !bond.isFull() || !Materialisation.mayCall(data, now)
-                || ZanpakutoSpirits.get(level, bond.spirit()).flatMap(ZanpakutoSpirit::bankai).isEmpty()) {
+                || ZanpakutoSpirits.get(level, bond.spirit()).isEmpty()) {
             return Gate.OFF;
+        }
+        if (ZanpakutoSpirits.givesNoBankai(level, bond.spirit())) {
+            return Gate.NO_BANKAI;
         }
         if (ticks(data) < hoursTicks()) {
             return Gate.HOURS;
@@ -105,7 +107,7 @@ public final class SlowRoad {
     /**
      * The visit's last line, for the gate the hand-over read and what came of its bout: why the bout was refused, in the
      * words the trial's command uses, or what the first gate short of which the soul stands still asks; null when the
-     * road is closed to the soul, or its bout began.
+     * road is OFF, or its bout began.
      */
     @Nullable
     public static Component pageLine(Player player, SoulData data, long now, Gate gate, @Nullable BankaiTrial.Start start) {
@@ -115,6 +117,7 @@ public final class SlowRoad {
             return Component.translatable("jinzen.bleach.road.held", refused);
         }
         return switch (gate) {
+            case NO_BANKAI -> Component.translatable("jinzen.bleach.road.no_bankai");
             case HOURS -> {
                 long minutes = Math.ceilDiv(hoursTicks() - ticks(data), MINUTE_TICKS);
                 yield Component.translatable("jinzen.bleach.road.hours", minutes / 60L, minutes % 60L);

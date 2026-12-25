@@ -189,9 +189,12 @@ public final class KidoWard {
             return false;
         }
         Shield shield = SoulLogic.get(target).kidoShield;
-        if (shield == null || target.level().getGameTime() >= shield.endsAt()) {
-            return false;
-        }
+        return shield != null && target.level().getGameTime() < shield.endsAt()
+                && meets(target, source, shield.spell().effect().angle());
+    }
+
+    /** What {@link #covers} asks of the blow, for whatever of reiryoku its target holds before it, across this arc. */
+    static boolean meets(LivingEntity target, DamageSource source, float angle) {
         if (source.is(DamageTypeTags.BYPASSES_SHIELD) || source.is(BleachTags.PASSES_WARDS)) {
             return false;
         }
@@ -199,7 +202,7 @@ public final class KidoWard {
         if (from == null || source.getEntity() instanceof InnerHollow || BakudoEffect.bound(target)) {
             return false;
         }
-        return faces(target, from, shield.spell().effect().angle());
+        return faces(target, from, angle);
     }
 
     /**

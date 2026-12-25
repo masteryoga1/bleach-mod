@@ -36,7 +36,8 @@ import net.minecraft.world.item.ItemStack;
  * The reiryoku bar: a thin vertical gauge just right of the hotbar, moved further out when the
  * offhand slot or the hotbar attack indicator is on that side. It gets a white outline while
  * reiatsu is released, and a wider one in the blade's colour while the player holds their own
- * released zanpakutō, with a small bar above it that fills while a technique gathers. A Hollow from
+ * released zanpakutō, with a small bar above it that fills while a technique gathers
+ * (Senbonzakura's empties from full). A Hollow from
  * Gillian up, and a masked Visored, gets the same bar in a Menos's red while it gathers a Cero,
  * white once full, in the technique's place. A Plus gets a second gauge beside it for the Chain of
  * Fate, which turns red once Encroachment sets in, and is outlined red while the Plus gnaws at it
@@ -159,7 +160,8 @@ public final class ReiryokuHud {
             for (int ring = 2; ring < 2 + SHIKAI_OUTLINE; ring++) {
                 graphics.renderOutline(x - ring, y - ring, WIDTH + 2 * ring, HEIGHT + 2 * ring, colour);
             }
-            float gather = cero > 0.0F ? 0.0F : ZanpakutoKeys.gatherProgress(deltaTracker.getGameTimeDeltaPartialTick(false));
+            float gather = cero > 0.0F ? 0.0F
+                    : ZanpakutoKeys.gatherProgress(held, deltaTracker.getGameTimeDeltaPartialTick(false));
             if (gather > 0.0F) {
                 drawGather(graphics, x, y - GATHER_GAP - GATHER_HEIGHT, gather, gather >= 1.0F ? GATHER_FULL : colour);
             }
