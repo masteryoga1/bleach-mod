@@ -133,7 +133,8 @@ public final class ZanpakutoLogic {
     /**
      * The leaning with the soul's training and reiryoku added: Zanjutsu and Hakuda lean to power,
      * Reiatsu Control to kidō, and raw reiryoku without the control to hold it to constant release, up to a point.
-     * A Substitute leans to constant release more. Never shown to players.
+     * The strongest nature of kidō, which is where a soul hunts, counts twice towards it, or training in the blade would
+     * outweigh the place. A Substitute leans to constant release more. Never shown to players.
      */
     public static Map<ZanpakutoType, Integer> effectiveAffinity(SoulData data) {
         ZanpakutoBond bond = data.zanpakuto();
@@ -141,7 +142,9 @@ public final class ZanpakutoLogic {
         Map<ZanpakutoType, Integer> effective = new EnumMap<>(ZanpakutoType.class);
         effective.put(ZanpakutoType.POWER, bond.affinity(ZanpakutoType.POWER)
                 + 2 * data.level(Stat.ZANJUTSU) + data.level(Stat.HAKUDA));
-        effective.put(ZanpakutoType.KIDO, bond.affinity(ZanpakutoType.KIDO) + 2 * control);
+        int place = Arrays.stream(Nature.values()).filter(nature -> nature.kind() == ZanpakutoType.KIDO)
+                .mapToInt(bond::affinity).max().orElse(0);
+        effective.put(ZanpakutoType.KIDO, bond.affinity(ZanpakutoType.KIDO) + 2 * control + 2 * place);
         int constant = bond.affinity(ZanpakutoType.CONSTANT_RELEASE)
                 + Mth.clamp(Mth.floor(data.maxReiryoku() / 10.0F) - 2 * control, 0, RAW_REIRYOKU_LEAN_MOST);
         if (ShinigamiLogic.isSubstitute(data)) {
@@ -282,8 +285,22 @@ public final class ZanpakutoLogic {
         if (player.isInWaterOrRain()) {
             return true;
         }
-        float temperature = player.level().getBiome(player.blockPosition()).value().getBaseTemperature();
+        float temperature = baseTemperature(player);
         return temperature <= COLD_TEMPERATURE || temperature >= HOT_TEMPERATURE;
+    }
+
+    /** The nature the place a player stands in stirs, if any. */
+    public static Optional<Nature> placeNature(Player player) {
+        return natureOf(player.isInWaterOrRain(), baseTemperature(player));
+    }
+
+    /** The nature of a place, wet before cold: a wet one has none yet, nor has a hot one. */
+    public static Optional<Nature> natureOf(boolean wet, float temperature) {
+        return !wet && temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST) : Optional.empty();
+    }
+
+    private static float baseTemperature(Player player) {
+        return player.level().getBiome(player.blockPosition()).value().getBaseTemperature();
     }
 
     // ---- Shikai and Getsuga Tenshō ----

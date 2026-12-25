@@ -22,6 +22,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook ZABIMARU = new SheathLook(false, 0x5A1418, 0xAA783C, 0x962424, 0.72F, 0.09F);
     /** Senbonzakura, sealed or a bare hilt put away: a white saya, bronze fittings and a lavender hilt. */
     public static final SheathLook SENBONZAKURA = new SheathLook(false, 0xE9E7EC, 0xA8763E, 0x9A8CBE, 0.70F, 0.09F);
+    /** Hyōrinmaru, sealed or released: a dark blue saya, bronze fittings and a light blue hilt. */
+    public static final SheathLook HYORINMARU = new SheathLook(false, 0x1E2C52, 0xAA783C, 0x82B9DC, 0.74F, 0.09F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -37,6 +39,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             // Out of hand it is back in Shikai within a second, and has no sheath until then.
             case 4, 5 -> null;
             case 6, 7 -> SENBONZAKURA;
+            case 8, 9 -> HYORINMARU;
             default -> ASAUCHI;
         };
     }

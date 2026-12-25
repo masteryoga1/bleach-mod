@@ -27,6 +27,10 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> SENBONZAKURA =
             ResourceKey.create(REGISTRY, BleachMod.id("senbonzakura"));
 
+    /** Tōshirō Hitsugaya's: a kidō type whose blade is ice. */
+    public static final ResourceKey<ZanpakutoSpirit> HYORINMARU =
+            ResourceKey.create(REGISTRY, BleachMod.id("hyorinmaru"));
+
     private ZanpakutoSpirits() {
     }
 

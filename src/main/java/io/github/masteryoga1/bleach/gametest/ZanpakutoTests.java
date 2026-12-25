@@ -66,6 +66,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -424,8 +425,10 @@ public final class ZanpakutoTests {
         helper.assertTrue(zabimaru.tests().size() == 2 && zabimaru.tests().get(0).kind() == JinzenStepKind.QUESTION
                         && zabimaru.tests().get(1).kind() == JinzenStepKind.FANGS,
                 "Zabimaru's test is not a question and then the fangs");
-        helper.assertTrue(spirits.size() == 3 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER,
-                "Senbonzakura is no power spirit, or not the third of " + spirits.keySet());
+        ZanpakutoSpirit hyorinmaru = spirit(helper, ZanpakutoSpirits.HYORINMARU);
+        helper.assertTrue(spirits.size() == 4 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+                && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS,
+                "Senbonzakura is no power spirit, Hyōrinmaru no kidō one of the fangs, or more ship: " + spirits.keySet());
         helper.succeed();
     }
 
@@ -434,6 +437,12 @@ public final class ZanpakutoTests {
         data.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.POWER, power).withAffinity(ZanpakutoType.KIDO, kido)
                 .withAffinity(ZanpakutoType.CONSTANT_RELEASE, constant).withAffinity(Nature.FANG, fang)
                 .withAffinity(Nature.POISE, poise));
+        return data;
+    }
+
+    /** The same, with these points of one nature of any kind and none of the rest. */
+    private static SoulData past(SoulData data, int power, int kido, int constant, Nature nature, int points) {
+        past(data, power, kido, constant, 0, 0).setZanpakuto(data.zanpakuto().withAffinity(nature, points));
         return data;
     }
 
@@ -457,9 +466,9 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 60, 140);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
-        // The kind comes first, whatever the habit; no kidō spirit ships, so the next kind answers for it.
+        // The kind comes first, whatever the habit.
         assertMeet(helper, spirits, past(data, 40, 0, 100, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
-        assertMeet(helper, spirits, past(data, 40, 100, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 100, 0, 20, 0), ZanpakutoSpirits.HYORINMARU, 200, 200);
         // The sum itself: another would deal every soul with no spirit yet a new one.
         double bent = ZanpakutoLogic.mark(new UUID(3L, 5L), ZanpakutoSpirits.ZABIMARU.location());
         helper.assertTrue(Math.abs(bent - 0.11055045850606221) < 1.0E-12, "a soul's own bent changed to " + bent);
@@ -489,6 +498,45 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits(helper), past(strong, 26, 0, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
         assertMeet(helper, spirits(helper), past(strong, 26, 0, 40, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
         assertMeet(helper, spirits(helper), past(substitute, 26, 0, 0, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
+        helper.succeed();
+    }
+
+    /**
+     * Only a cold place that is not wet stirs frost. A Hollow purified in water leans 4 to kidō and none to power, and stirs
+     * nothing of the place. Kills: frost in the wet, the heat or a mild place; 2 and 2 as before; the 4 beside the 2.
+     */
+    @GameTest(template = "field")
+    public static void huntingInTheSnowLeadsToIce(GameTestHelper helper) {
+        helper.assertTrue(ZanpakutoLogic.natureOf(false, 0.15F).equals(Optional.of(Nature.FROST))
+                && ZanpakutoLogic.natureOf(false, 0.16F).isEmpty() && ZanpakutoLogic.natureOf(false, 2.0F).isEmpty()
+                && ZanpakutoLogic.natureOf(true, 0.0F).isEmpty(), "a place stirs what it should not, or snow does not");
+        SoulData data = soul(SoulState.SHINIGAMI, 40.0F);
+        Player player = mock(helper, data);
+        player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
+        helper.setBlock(1, 2, 1, Blocks.WATER);
+        BankaiSpiritTests.stand(helper, player, new Vec3(1.5, 2.0, 1.5));
+        player.baseTick();
+        SpiderHollow hollow = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), 8, 2, 8);
+        HollowEvents.onPurified(player, hollow, player.getMainHandItem());
+        hollow.discard();
+        helper.assertTrue(data.zanpakuto().affinity().equals(past(soul(SoulState.SHINIGAMI, 40.0F), 0, 4, 0, 0, 2)
+                .zanpakuto().affinity()), "a purification in water made " + data.zanpakuto().affinity());
+        assertMeet(helper, spirits(helper), past(data, 0, 20, 0, Nature.FROST, 10), ZanpakutoSpirits.HYORINMARU, 200, 200);
+        assertMeet(helper, spirits(helper), past(data, 20, 0, 0, 0, 0), ZanpakutoSpirits.HYORINMARU, 0, 0);
+        helper.succeed();
+    }
+
+    /**
+     * Against 40 to power by training, 10 points of frost lift a kidō of 21 over it and 9 do not, and no fang lifts power.
+     * Kills: no lift; one of 1 or 3 a point; one for the natures of power.
+     */
+    @GameTest(template = "empty")
+    public static void whereASoulHuntsCountsTwiceTowardsKido(GameTestHelper helper) {
+        SoulData data = soul(SoulState.SHINIGAMI, 40.0F);
+        data.setLevel(Stat.ZANJUTSU, 20);
+        assertMeet(helper, spirits(helper), past(data, 0, 21, 0, Nature.FROST, 10), ZanpakutoSpirits.HYORINMARU, 200, 200);
+        assertMeet(helper, spirits(helper), past(data, 0, 21, 0, Nature.FROST, 9), ZanpakutoSpirits.HYORINMARU, 0, 0);
+        assertMeet(helper, spirits(helper), past(data, 0, 41, 0, Nature.FANG, 20), ZanpakutoSpirits.HYORINMARU, 200, 200);
         helper.succeed();
     }
 
@@ -543,11 +591,11 @@ public final class ZanpakutoTests {
     public static void jinzenShowsTheStrongestNature(GameTestHelper helper) {
         Player player = mock(helper, soul(SoulState.SHINIGAMI, 200.0F));
         player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
-        int[][] points = {{9, 4}, {10, 4}, {10, 12}};
-        Nature[] shown = {null, Nature.FANG, Nature.POISE};
+        int[][] points = {{9, 4, 0}, {10, 4, 0}, {10, 12, 0}, {10, 12, 13}};
+        Nature[] shown = {null, Nature.FANG, Nature.POISE, Nature.FROST};
         for (int i = 0; i < points.length; i++) {
             SoulData data = past(SoulLogic.get(player), 0, 0, 50, points[i][0], points[i][1]);
-            data.setZanpakuto(data.zanpakuto().withBond(300));
+            data.setZanpakuto(data.zanpakuto().withAffinity(Nature.FROST, points[i][2]).withBond(300));
             JinzenPage page = JinzenLogic.open(player, data, NOW);
             for (Nature nature : Nature.values()) {
                 String key = "jinzen.bleach.nature." + nature.getSerializedName();

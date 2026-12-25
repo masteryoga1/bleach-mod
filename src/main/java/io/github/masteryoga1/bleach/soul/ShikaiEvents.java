@@ -41,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -790,12 +791,19 @@ public final class ShikaiEvents {
         }
     }
 
-    /** Zabimaru's lash, on a melee blow that landed. */
+    /** On a melee blow that landed: Zabimaru's lash and, if it did harm, what the released blade's art adds to it. */
     private static void onDamaged(LivingDamageEvent.Post event) {
         DamageSource source = event.getSource();
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getEntity() instanceof Player player
                 && source.getDirectEntity() == player && event.getEntity() != player && !player.level().isClientSide()) {
-            lash(player, event.getEntity(), player.getMainHandItem());
+            ItemStack held = player.getMainHandItem();
+            lash(player, event.getEntity(), held);
+            ZanpakutoBlade blade = ZanpakutoItem.blade(held);
+            if (ZanpakutoLogic.isOwnBlade(held, player) && blade.released() && (event.getNewDamage() > 0.0F
+                    || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F)) {
+                spiritOf(player, SoulLogic.get(player), blade)
+                        .ifPresent(his -> SpiritArts.struck(his.ability(), player, event.getEntity()));
+            }
         }
     }
 

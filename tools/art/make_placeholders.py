@@ -101,6 +101,11 @@ ZABI_WRAP = rgb(150, 36, 36)
 ZABI_WRAP_DARK = rgb(96, 20, 24)
 BRONZE = rgb(170, 120, 60)
 SENBONZAKURA_WRAP = rgb(154, 140, 190)
+# Hyōrinmaru: a light blue hilt, a steel-blue blade once released, and the ice of his crescent and of his rime.
+HYORIN_WRAP = rgb(130, 185, 220)
+HYORIN_WRAP_DARK = rgb(84, 136, 178)
+HYORIN_STEEL = rgb(128, 164, 200)
+ICE = rgb(206, 238, 250)
 TOOTH = rgb(240, 236, 226)
 # Hihiō Zabimaru: great bone segments, shaded along their backs, red mane at each joint, a dark gum under the fangs.
 HIHIO_BONE = rgb(226, 218, 196)
@@ -532,6 +537,28 @@ def senbonzakura(released=False):
             c.put(x, y, rgb(250, 240, 246))
     c.put(3, 11, CLEAR)
     c.put(5, 11, CLEAR)
+    return c
+
+
+def hyorinmaru(released=False):
+    """Hyōrinmaru: the Asauchi with a light blue hilt, its guard a bronze star of four points; released, a longer blade of
+    steel-blue, and from the end of the grip a chain to a crescent of ice."""
+    if released:
+        c = Canvas(32, 32)
+        for x0, y0, x1, y1, colour in [
+                (10, 20, 30, 0, HYORIN_WRAP_DARK), (11, 20, 31, 0, HYORIN_STEEL), (11, 21, 30, 2, ICE),
+                (3, 28, 8, 23, HYORIN_WRAP), (4, 28, 9, 23, HYORIN_WRAP_DARK), (3, 29, 6, 31, CHAIN),
+                (7, 31, 17, 25, CHAIN_LIGHT), (18, 21, 20, 24, ICE), (20, 24, 17, 28, ICE), (17, 21, 19, 24, HYORIN_STEEL),
+                (19, 24, 16, 28, HYORIN_STEEL)]:
+            line(c, x0, y0, x1, y1, colour)
+        x, y, long = 9, 22, 3
+    else:
+        c = recoloured(asauchi, {WRAP: HYORIN_WRAP, DIAMOND: HYORIN_WRAP_DARK, GUARD: CLEAR})()
+        c.put(0, 15, BRONZE)
+        x, y, long = 4, 11, 2
+    line(c, x - long, y, x + long, y, BRONZE)
+    line(c, x, y - long, x, y + long, BRONZE)
+    c.put(x, y, EDGE)
     return c
 
 
@@ -3110,6 +3137,16 @@ def senescencia_icon():
     return c
 
 
+def rime_icon():
+    """The icon of Hyōrinmaru's rime: a flake of six arms, each forked."""
+    c = Canvas(18, 18)
+    for x0, y0, x1, y1 in [(2, 5, 14, 12), (2, 12, 14, 5), (4, 3, 4, 6), (12, 3, 12, 6), (4, 11, 4, 14), (12, 11, 12, 14)]:
+        line(c, x0, y0, x1, y1, HYORIN_WRAP)
+    for x0, y0, x1, y1 in [(8, 1, 8, 16), (6, 2, 8, 4), (10, 2, 8, 4), (6, 15, 8, 13), (10, 15, 8, 13)]:
+        line(c, x0, y0, x1, y1, ICE)
+    return c
+
+
 def sanrei_glove_layer():
     """The glove on the player's hand (SanreiGloveModel, one 4x6x4 box): white, with a blue cuff along
     the top row at the wrist, a line of knuckles low on the front, and a silver cross on the back."""
@@ -4022,6 +4059,8 @@ TEXTURES = {
     "item/hihio_zabimaru.png": hihio_zabimaru,
     "item/senbonzakura.png": senbonzakura,
     "item/senbonzakura_shikai.png": lambda: senbonzakura(True),
+    "item/hyorinmaru.png": hyorinmaru,
+    "item/hyorinmaru_shikai.png": lambda: hyorinmaru(True),
     "item/shihakusho_kosode.png": kosode_icon,
     "item/shihakusho_hakama.png": hakama_icon,
     "item/waraji.png": waraji_icon,
@@ -4171,6 +4210,7 @@ TEXTURES = {
     "item/ginrei_kojaku_pulling_2.png": ginrei_kojaku(2),
     "mob_effect/gritz.png": gritz_icon,
     "mob_effect/senescencia.png": senescencia_icon,
+    "mob_effect/rime.png": rime_icon,
     "entity/sanrei_glove.png": sanrei_glove_layer,
     "entity/letzt_stil.png": letzt_stil,
     "entity/letzt_pfeil.png": letzt_pfeil,

@@ -47,6 +47,8 @@ public final class ZanpakutoEvents {
     private static final int HAKUDA_LEAN_COOLDOWN_TICKS = 10;
     private static final int PURIFICATION_LEAN = 2;
     private static final int UNTOUCHED_POISE = 2;
+    /** What a purification or a Jinzen stirs of the nature of its place. */
+    private static final int PLACE_NATURE = 2;
     private static final long TICKS_PER_MINUTE = 1200L;
 
     private ZanpakutoEvents() {
@@ -279,9 +281,9 @@ public final class ZanpakutoEvents {
     }
 
     /**
-     * A Hollow purified with a nameless Asauchi: a lean to power, to kidō in rain, water, snow or
-     * heat, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, then bond for the
-     * Hollow's reiatsu.
+     * A Hollow purified with a nameless Asauchi: a lean to power, or in rain, water, snow or heat twice as much to kidō
+     * instead, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, the nature of the
+     * place, then bond for the Hollow's reiatsu.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
         if (!ZanpakutoLogic.isUnboundAsauchi(weapon)) {
@@ -290,9 +292,10 @@ public final class ZanpakutoEvents {
         // The blade that did it is carried, wherever it is now.
         SoulData data = SoulLogic.get(killer);
         long now = killer.level().getGameTime();
-        lean(data, ZanpakutoType.POWER, PURIFICATION_LEAN, now, true);
         if (ZanpakutoLogic.isElementalPlace(killer)) {
-            lean(data, ZanpakutoType.KIDO, PURIFICATION_LEAN, now, true);
+            lean(data, ZanpakutoType.KIDO, 2 * PURIFICATION_LEAN, now, true);
+        } else {
+            lean(data, ZanpakutoType.POWER, PURIFICATION_LEAN, now, true);
         }
         if (data.isReiatsuReleased()) {
             lean(data, ZanpakutoType.CONSTANT_RELEASE, PURIFICATION_LEAN, now, true);
@@ -300,6 +303,7 @@ public final class ZanpakutoEvents {
         if (ZanpakutoLogic.untouched(data, now)) {
             stir(data, Nature.POISE, UNTOUCHED_POISE, now);
         }
+        ZanpakutoLogic.placeNature(killer).ifPresent(nature -> stir(data, nature, PLACE_NATURE, now));
         giveBond(killer, data, ZanpakutoLogic.purificationBond(hollow.soul().maxReiryoku()), now, true);
     }
 
@@ -326,13 +330,14 @@ public final class ZanpakutoEvents {
         stir(data, Nature.FANG, 1, now);
     }
 
-    /** Opening Jinzen bonds, at most once per cooldown, and each time it does it leans to kidō. */
+    /** Opening Jinzen bonds, at most once per cooldown, and then it leans to kidō and stirs the place's nature. */
     public static void creditJinzen(Player player, SoulData data, long now) {
         long cooldown = Math.round(BleachConfig.get(BleachConfig.JINZEN_BOND_COOLDOWN_SECONDS) * 20.0);
         if (now - data.zanpakuto().lastJinzenBondAt() < cooldown || !mayBond(player, data, now)) {
             return;
         }
         lean(player, data, ZanpakutoType.KIDO, 1, now);
+        ZanpakutoLogic.placeNature(player).ifPresent(nature -> stir(data, nature, PLACE_NATURE, now));
         data.setZanpakuto(data.zanpakuto().withLastJinzenBondAt(now));
         giveBond(player, data, BleachConfig.get(BleachConfig.BOND_PER_JINZEN), now);
     }
