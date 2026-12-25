@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
  * to it late, it grows out of that place.
  */
 final class IceDragonRenderer {
-    private static final RenderType ICE = RenderType.entityTranslucentEmissive(Dart.Kind.ICE_DRAGON.texture());
+    static final RenderType ICE = RenderType.entityTranslucentEmissive(Dart.Kind.ICE_DRAGON.texture());
     /** Skull, muzzle, hanging jaw and two horns: the middle of each, half its width, height and length, and its tilt down. */
     private static final float[][] HEAD = {{0.0F, 0.0F, 0.0F, 0.3F, 0.24F, 0.3F, 0.0F},
             {0.0F, -0.02F, 0.5F, 0.19F, 0.1F, 0.26F, 0.0F}, {0.0F, -0.22F, 0.42F, 0.15F, 0.05F, 0.28F, 14.0F},
@@ -28,9 +28,8 @@ final class IceDragonRenderer {
     private IceDragonRenderer() {
     }
 
-    /** Draws it at the pose's origin, where its head is, its flight along local +z. */
-    static void draw(Dart dragon, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int light) {
-        VertexConsumer ice = buffer.getBuffer(ICE);
+    /** His head round the pose's origin, along local +z. */
+    static void head(VertexConsumer ice, PoseStack poseStack, int light) {
         for (float[] box : HEAD) {
             poseStack.pushPose();
             poseStack.translate(box[0], box[1], box[2]);
@@ -38,6 +37,12 @@ final class IceDragonRenderer {
             ZabimaruLashRenderer.segment(ice, poseStack.last(), light, box[3], box[4], box[5]);
             poseStack.popPose();
         }
+    }
+
+    /** Draws it at the pose's origin, where its head is, its flight along local +z. */
+    static void draw(Dart dragon, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int light) {
+        VertexConsumer ice = buffer.getBuffer(ICE);
+        head(ice, poseStack, light);
         float flown = Math.max(0.0F, dragon.tickCount - 1 + partialTick) * dragon.kind().flight().speed();
         for (int i = 1; i <= SEGMENTS && i * SPACING <= flown; i++) {
             // By its place on the way, not by time: the curve hangs still in the air and the body runs along it.

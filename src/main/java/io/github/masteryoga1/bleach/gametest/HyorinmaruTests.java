@@ -5,14 +5,24 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
+import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.IceDragon;
+import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiLogic;
+import io.github.masteryoga1.bleach.soul.BankaiRecord;
+import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Hyorinmaru;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.SlowRoad;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -54,7 +64,10 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for the coats of rime that Hyōrinmaru's blows, dragon and chain lay on husks, which tick and never move. */
+/**
+ * Tests for the coats of rime that Hyōrinmaru's blows, dragon and chain lay on husks, which tick and never move, and for the
+ * dragon he is when he is drawn out.
+ */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HyorinmaruTests {
@@ -469,5 +482,136 @@ public final class HyorinmaruTests {
                         ShikaiEvents.GatherResult.COOLDOWN, ShikaiEvents.GatherResult.GATHERING,
                         ShikaiEvents.GatherResult.COOLDOWN, ShikaiEvents.GatherResult.GATHERING)), "sneaking at once, 39 and"
                         + " 40 ticks on, and sneaking 59 and 60 on, his key gave " + log)).thenSucceed();
+    }
+
+    /** By this road Hyōrinmaru came, over the ground his soul strikes him from; beaten, he yields his Bankai. */
+    private static void yieldsHisBankai(GameTestHelper helper, Player soul, String road) {
+        BankaiTrial.Trial trial = BankaiTrial.trial(soul.getUUID());
+        helper.assertTrue(trial != null && trial.spirit() instanceof DragonSpirit, "by the " + road + " came " + trial);
+        MaterialisedSpirit dragon = trial.spirit();
+        // As the server asks of a blow: how far the eye is from the body's nearest point.
+        double far = Math.sqrt(dragon.getBoundingBox().distanceToSqr(soul.getEyePosition()));
+        soul.attack(dragon);
+        helper.assertTrue(far < 3.0 && dragon.getY() - soul.getY() == DragonSpirit.LIFT
+                        && RimeEffect.lay(dragon, 2, soul) == 0 && dragon.getHealth() < dragon.getMaxHealth()
+                        && BankaiTrialTests.clock(dragon, "bossbar.bleach.hyorinmaru_spirit", BankaiTrial.boutSeconds()),
+                "by the " + road + " he hangs at " + dragon.position() + " before " + soul.position() + ", " + far
+                        + " from its eye, has " + dragon.getHealth() + " health and wears " + RimeEffect.of(dragon));
+        dragon.hurt(helper.getLevel().damageSources().playerAttack(soul), 10_000.0F);
+        Materialisation.upkeep(dragon);
+        BankaiRecord record = BankaiTrialTests.record(soul);
+        helper.assertTrue(record.achieved() && BankaiSpiritTests.gone(soul, dragon)
+                && record.name().equals(BankaiLogic.nameOf(ZanpakutoTests.spirit(helper, ZanpakutoSpirits.HYORINMARU))
+                        .orElseThrow()), "beaten by the " + road + ", he left " + record);
+    }
+
+    /**
+     * Urahara sells his soul a Tenshintai, and by it, or past the slow road's gates, Hyōrinmaru himself comes out: a dragon a
+     * block and a half off the ground, whom a blade swung from there reaches and hurts, and on whom no rime lies. Beaten by
+     * either road he yields Daiguren Hyōrinmaru. Kills: a body on the ground, or out of a sword's reach; rime on him; the
+     * doll kept from his soul; a bar with no name of its own.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void hisDragonIsFoughtFromTheGroundAndWon(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        Player toshiro = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        Player sitter = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        BankaiSpiritTests.stand(helper, toshiro, BankaiTrialTests.MIDDLE);
+        BankaiSpiritTests.stand(helper, sitter, BankaiTrialTests.FLOOR);
+        if (BankaiTrialTests.refusedOnPeaceful(helper, toshiro, now)) {
+            return;
+        }
+        helper.assertTrue(UraharaCounter.waresFor(SoulLogic.get(toshiro), now, helper.getLevel())
+                .contains(ModItems.TENSHINTAI.get()), "Urahara keeps his doll from Hyōrinmaru's soul");
+        HihioZabimaruTests.clearingOnFailure(() -> SlowRoadTests.clear(toshiro, sitter), () -> {
+            Tenshintai doll = TenshintaiTests.setDown(helper, toshiro, TenshintaiTests.DOLL);
+            BankaiReleaseTests.released(helper, toshiro, ShikaiEvents.Result.RELEASED, "Hyōrinmaru's Shikai");
+            TenshintaiTests.struck(helper, toshiro, doll);
+            yieldsHisBankai(helper, toshiro, "doll");
+            SlowRoadTests.pass(SoulLogic.get(sitter), SlowRoad.hoursTicks());
+            sitter.setShiftKeyDown(true);
+            sitter.setOnGround(true);
+            SlowRoadTests.sit(sitter, now);
+            yieldsHisBankai(helper, sitter, "slow road");
+            SlowRoadTests.clear(toshiro, sitter);
+        });
+        helper.succeed();
+    }
+
+    /**
+     * Under a roof five blocks up he has no room, as he hangs over the ground, nor over a layer of stone where he would hang,
+     * and under a roof six up he has. Kills: room asked for his box on the ground alone, or where he hangs and not under it;
+     * a dragon drawn out into a roof.
+     */
+    @GameTest(template = "field")
+    public static void aLowRoofLeavesHimNoRoom(GameTestHelper helper) {
+        Player toshiro = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        BankaiSpiritTests.stand(helper, toshiro, BankaiTrialTests.MIDDLE);
+        if (HollowPlayerTests.peaceful(helper)) {
+            helper.succeed();
+            return;
+        }
+        List<Materialisation.Call> calls = new ArrayList<>();
+        for (int stone : new int[] {7, 2, 8}) {
+            for (int cell = 0; cell < 13 * 13; cell++) {
+                for (int y : new int[] {2, 7, 8}) {
+                    helper.setBlock(2 + cell % 13, y, 2 + cell / 13, y == stone ? Blocks.STONE : Blocks.AIR);
+                }
+            }
+            calls.add(Materialisation.callOut(toshiro));
+        }
+        MaterialisedSpirit dragon = Materialisation.of(toshiro.getUUID());
+        boolean clear = dragon != null && helper.getLevel().noCollision(dragon);
+        if (dragon != null) {
+            Materialisation.sendHome(dragon);
+        }
+        helper.assertTrue(calls.equals(List.of(Materialisation.Call.NO_ROOM, Materialisation.Call.NO_ROOM,
+                Materialisation.Call.CALLED)) && clear, "under a roof five blocks up, over a layer of stone and under a"
+                + " roof six up he came to " + calls + ", and was clear of it: " + clear);
+        helper.succeed();
+    }
+
+    /**
+     * Left to himself he comes on through the air, still a block and a half over his wielder's feet, and his bites lay a coat
+     * each. In all three his wielder has two thirds of its pace, but is not held, and strikes him. His dragon then harms his
+     * wielder, and neither harms nor chills the husk within its burst. Kills: a dragon that sinks, walks, or never bites; a
+     * hold by a spirit's cold; an ice dragon that strikes whoever is by.
+     */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void hisColdSlowsHisWielderAndHoldsNobody(GameTestHelper helper) {
+        if (HollowPlayerTests.peaceful(helper)) {
+            helper.succeed();
+            return;
+        }
+        ServerPlayer toshiro = BankaiReleaseTests.joined(helper, ZanpakutoSpirits.HYORINMARU, BankaiTrialTests.MIDDLE);
+        toshiro.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1_000.0);
+        toshiro.setHealth(1_000.0F);
+        Husk by = MenosTests.husk(helper, 9, 8);
+        DragonSpirit[] his = new DragonSpirit[1];
+        double[] pace = new double[1];
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, toshiro.tickCount > 61, "newly come"))
+                .thenExecute(() -> {
+            pace[0] = toshiro.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            his[0] = (DragonSpirit) BankaiSpiritTests.drawOut(helper, toshiro);
+        }).thenWaitUntil(() -> helper.assertTrue(RimeEffect.of(toshiro) == RimeEffect.MOST, "in "
+                + RimeEffect.of(toshiro) + " coats, he at " + his[0].position())).thenExecute(() -> {
+            double over = his[0].getY() - toshiro.getY();
+            double left = toshiro.getAttributeValue(Attributes.MOVEMENT_SPEED) / pace[0];
+            float whole = his[0].getHealth();
+            toshiro.attack(his[0]);
+            helper.assertTrue(Math.abs(over - DragonSpirit.LIFT) < 0.3 && Math.abs(left - 0.64) < 0.001
+                    && held(toshiro) == 0 && his[0].getHealth() < whole, "he hangs " + over + " up, his wielder keeps "
+                    + left + " of its pace, is held for " + held(toshiro) + ", and left him " + his[0].getHealth() + " of "
+                    + whole);
+            his[0].setNoAi(true);
+            toshiro.setHealth(1_000.0F);
+            toshiro.invulnerableTime = 0;
+            by.setHealth(by.getMaxHealth()); // The blow's sweep may have met it.
+            by.invulnerableTime = 0;
+            his[0].looseAt(helper.getLevel(), toshiro.getBoundingBox().getCenter());
+        }).thenExecuteAfter(12, () -> helper.assertTrue(toshiro.getHealth() < 1_000.0F && held(toshiro) == 0
+                && by.getHealth() == by.getMaxHealth() && RimeEffect.of(by) == 0, "his dragon left his wielder "
+                + toshiro.getHealth() + ", held for " + held(toshiro) + ", and a husk by " + by.getHealth() + " and "
+                + RimeEffect.of(by) + " coats")).thenExecute(() -> Materialisation.sendHome(his[0])).thenSucceed();
     }
 }

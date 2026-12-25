@@ -34,7 +34,9 @@ public final class IceDragon {
                 chilled.add(met);
             }
             chilled.removeIf(each -> !each.isAlive());
-            chilled.forEach(each -> RimeEffect.lay(each, each == met ? coats : 1, wielder));
+            if (!wielder.isRemoved()) { // As a drawn-out dragon is once this very blow has won it the fight.
+                chilled.forEach(each -> RimeEffect.lay(each, each == met ? coats : 1, wielder));
+            }
             SpiritSenses.particles(level, ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 48, 0.5, 0.5, 0.5, 0.1);
             SpiritSenses.play(level, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.3F, false);
         };

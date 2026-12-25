@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
+import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.FishboneD;
@@ -616,6 +617,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("zabimaru_spirit").toString()));
 
+    /** Hyōrinmaru drawn out: his ice dragon, coiled in the air (see DragonSpirit). As Zangetsu, never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<DragonSpirit>> HYORINMARU_SPIRIT =
+            ENTITY_TYPES.register("hyorinmaru_spirit", () -> EntityType.Builder
+                    .<DragonSpirit>of(DragonSpirit::new, MobCategory.MONSTER)
+                    .sized(DragonSpirit.WIDTH, DragonSpirit.HEIGHT)
+                    .eyeHeight(DragonSpirit.HEAD)
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("hyorinmaru_spirit").toString()));
+
     /** Any spirit of a person's shape drawn out, one type for them all (see PersonSpirit). As Zangetsu, never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<PersonSpirit>> PERSON_SPIRIT =
             ENTITY_TYPES.register("person_spirit", () -> EntityType.Builder
@@ -932,6 +943,7 @@ public final class ModEntities {
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(ZABIMARU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
+        event.put(HYORINMARU_SPIRIT.get(), DragonSpirit.createAttributes().build());
         event.put(PERSON_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(PLUS.get(), PlusSpirit.createAttributes().build());
         event.put(KISUKE_URAHARA.get(), KisukeUrahara.createAttributes().build());

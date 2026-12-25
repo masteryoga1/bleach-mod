@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaCreature;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
@@ -472,7 +473,7 @@ public final class ClientSmokeTest {
             YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS,
-            RUN_ENDS_AT = KAGEYOSHI_AT + WINDOW_TICKS;
+            HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS, RUN_ENDS_AT = HYORINMARU_AT + WINDOW_TICKS / 2;
     /** Sealed Senbonzakura's model, its bare hilt's being the next, and the last of any Shikai, up to which the row goes. */
     private static final int SENBONZAKURA = 6, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1024,6 +1025,7 @@ public final class ClientSmokeTest {
         checkImage(minecraft);
         checkPetals(minecraft, player);
         checkKageyoshi(minecraft, player);
+        checkHyorinmaru(minecraft);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2490,6 +2492,23 @@ public final class ClientSmokeTest {
                 command(minecraft, "effect clear @s minecraft:resistance");
             }
             case KAGEYOSHI_AT + 119 -> command(minecraft, "clear @s bleach:asauchi");
+            // In half a beat, Hyōrinmaru himself hangs before the soul, in air cleared for him, and goes.
+            case HYORINMARU_AT -> {
+                spiritsDrawn = DragonSpiritRenderer.drawn;
+                command(minecraft, "fill ~-4 ~ ~-7 ~4 ~8 ~-1 air");
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:asauchi");
+                command(minecraft, "bleach zanpakuto @s spirit bleach:hyorinmaru");
+                command(minecraft, "bleach zanpakuto @s bond 1000");
+                command(minecraft, "bleach zanpakuto @s name");
+                command(minecraft, "effect give @s minecraft:resistance 30 4 true");
+                command(minecraft, "tp @s ~ ~ ~ 180 -25");
+                command(minecraft, "bleach zanpakuto @s bankai spirit");
+            }
+            case HYORINMARU_AT + 42 -> {
+                command(minecraft, "bleach zanpakuto @s reset");
+                command(minecraft, "effect clear @s minecraft:resistance");
+            }
+            case HYORINMARU_AT + 43 -> command(minecraft, "clear @s bleach:asauchi");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3572,6 +3591,21 @@ public final class ClientSmokeTest {
                 && modelOf(player.getMainHandItem()) == SENBONZAKURA, "the seal key never sealed Senbonzakura Kageyoshi");
     }
 
+    /** The checks of Hyōrinmaru's beat: his dragon out, drawn, and gone. */
+    private static void checkHyorinmaru(Minecraft minecraft) {
+        if (expectWithin(minecraft, HYORINMARU_AT + 2, HYORINMARU_AT + 40, () -> dragonOut(minecraft),
+                "Hyōrinmaru himself never came out on the client, or was never drawn")) {
+            shot(minecraft, "hyorinmaru_spirit");
+        }
+        expectWithin(minecraft, HYORINMARU_AT + 43, HYORINMARU_AT + 58, () -> spiritGone(minecraft, DragonSpirit.class),
+                "Hyōrinmaru's dragon still hung on the client after he had gone");
+    }
+
+    private static boolean dragonOut(Minecraft minecraft) {
+        return nearest(minecraft, DragonSpirit.class, 16.0, spirit -> true) != null
+                && DragonSpiritRenderer.drawn > spiritsDrawn;
+    }
+
     /** Whether his spirit stands near, drawn since it came out, in a texture the client has, its sword sealed. */
     private static boolean warriorOut(Minecraft minecraft) {
         PersonSpirit warrior = nearest(minecraft, PersonSpirit.class, 16.0, spirit -> true);
@@ -4545,6 +4579,7 @@ public final class ClientSmokeTest {
                 && !inKageyoshi(minecraft, player)
                 || ticksInWorld == KAGEYOSHI_AT + 108 && !windowsPassed.contains(KAGEYOSHI_AT + 97)
                 && !cloudsFly(minecraft, player)
+                || ticksInWorld == HYORINMARU_AT + 39 && !windowsPassed.contains(HYORINMARU_AT + 2) && !dragonOut(minecraft)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

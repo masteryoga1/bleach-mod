@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * arrives; with nothing wanted it eases to a hover. Whatever cuts its walking speed (a mask blow's reel, a Bakudō's hold,
  * Gritz) cuts its flight by the same share, and what takes its flying speed stops it. It faces its prey when it has one
  * and its way when it has not. It never moves through blocks: the body moves as any mob's does, against what it meets.
- * Gravity is the flyer's own to switch (see {@link Shrieker#tick}).
+ * Gravity is the flyer's own to switch (see {@link Shrieker#tick}). Hyōrinmaru drawn out flies by it too.
  */
 final class ShriekerMoveControl extends MoveControl {
     /** The share of the gap between its motion and the motion wanted that it closes each tick. */

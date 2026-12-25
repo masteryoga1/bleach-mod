@@ -127,6 +127,11 @@ public abstract class MaterialisedSpirit extends Monster implements BossFloor.Fl
         }
     }
 
+    /** How far over the ground it is drawn out and hangs, in blocks: on its feet, unless its kind says otherwise. */
+    public float lift() {
+        return 0.0F;
+    }
+
     /** What it holds in its main hand: nothing, unless its kind says otherwise. */
     protected ItemStack held(ZanpakutoSpirit spirit) {
         return ItemStack.EMPTY;

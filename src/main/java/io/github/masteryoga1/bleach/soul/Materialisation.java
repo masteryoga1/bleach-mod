@@ -20,9 +20,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
@@ -154,7 +154,7 @@ public final class Materialisation {
         if (!adding) {
             return Call.CALLED;
         }
-        Vec3 spot = spot(level, wielder, body.getType());
+        Vec3 spot = spot(level, wielder, body);
         if (spot == null) {
             return Call.NO_ROOM;
         }
@@ -259,15 +259,17 @@ public final class Materialisation {
 
     /**
      * Where the spirit steps out: the first of eight points {@link #CALL_DISTANCE} blocks from its wielder, starting
-     * straight ahead and turning by 45°, with room for its body and footing within two blocks below; null with none.
+     * straight ahead and turning by 45°, with footing within two blocks below and room from there to the top of its body,
+     * which hangs {@link MaterialisedSpirit#lift} over that; null with none.
      */
     @Nullable
-    static Vec3 spot(ServerLevel level, Player wielder, EntityType<?> type) {
+    private static Vec3 spot(ServerLevel level, Player wielder, MaterialisedSpirit body) {
         for (int i = 0; i < SPOT_TRIES; i++) {
             Vec3 ahead = Vec3.directionFromRotation(0.0F, wielder.getYRot() + i * SPOT_TURN_DEGREES);
             Vec3 spot = wielder.position().add(ahead.x * CALL_DISTANCE, 0.0, ahead.z * CALL_DISTANCE);
-            if (level.noCollision(type.getSpawnAABB(spot.x, spot.y, spot.z)) && hasFooting(level, spot)) {
-                return spot;
+            AABB room = body.getType().getSpawnAABB(spot.x, spot.y, spot.z).expandTowards(0.0, body.lift(), 0.0);
+            if (level.noCollision(room) && hasFooting(level, spot)) {
+                return spot.add(0.0, body.lift(), 0.0);
             }
         }
         return null;

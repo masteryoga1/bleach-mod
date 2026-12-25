@@ -274,6 +274,7 @@ public final class BleachClient {
                 });
         event.registerEntityRenderer(ModEntities.ZANGETSU_SPIRIT.get(), ZangetsuSpiritRenderer::new);
         event.registerEntityRenderer(ModEntities.ZABIMARU_SPIRIT.get(), ZabimaruSpiritRenderer::new);
+        event.registerEntityRenderer(ModEntities.HYORINMARU_SPIRIT.get(), DragonSpiritRenderer::new);
         event.registerEntityRenderer(ModEntities.PERSON_SPIRIT.get(), PersonSpiritRenderer::new);
         event.registerEntityRenderer(ModEntities.TRIAL_BLADE.get(), TrialBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.TENSHINTAI.get(), TenshintaiRenderer::new);
