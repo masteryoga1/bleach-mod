@@ -8,7 +8,7 @@ import net.minecraft.world.phys.AABB;
 interface SpiritArt {
     boolean affords(SoulData data);
 
-    /** Game time from which this press is answered: an art that does another thing for one who sneaks has a wait for each. */
+    /** Game time from which this press is answered. An art whose two presses wait apart gives the wait of the one asked. */
     default long readyAt(Player wielder, SoulData data) {
         return data.artReadyAt;
     }
