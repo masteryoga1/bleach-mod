@@ -595,6 +595,22 @@ def hyorinmaru(released=False):
     return c
 
 
+def daiguren_hyorinmaru():
+    """Daiguren Hyōrinmaru: the released blade out of the open jaws of a dragon's head of ice, over its guard and grip."""
+    c = hyorinmaru(True)
+    for y in range(32):
+        for x in range(32):
+            along, off = x + 31 - y, x - 31 + y  # from the end of the grip to the point, and below the blade or above it
+            top, far = (6, 36) if off < 0 else (5, 32)
+            deep = top if along < 24 else top - (along - 24) // 3
+            if 10 <= along <= far and abs(off) <= deep and (along < 24 or abs(off) > 1):
+                c.put(x, y, HYORIN_STEEL if abs(off) == deep or along < 12 else ICE)
+    line(c, 7, 17, 2, 14, HYORIN_WRAP_DARK)  # Two horns, swept back, and an eye.
+    line(c, 10, 14, 5, 9, HYORIN_WRAP_DARK)
+    c.put(9, 17, HYORIN_WRAP_DARK)
+    return c
+
+
 def sode_no_shirayuki(released=False):
     """Sode no Shirayuki: the Asauchi, its hilt red-brown, its guard square; released, white, a ring and a long ribbon."""
     if not released:
@@ -4234,6 +4250,7 @@ TEXTURES = {
     "item/senbonzakura_kageyoshi.png": senbonzakura_kageyoshi,
     "item/hyorinmaru.png": hyorinmaru,
     "item/hyorinmaru_shikai.png": lambda: hyorinmaru(True),
+    "item/daiguren_hyorinmaru.png": daiguren_hyorinmaru,
     "item/sode_no_shirayuki.png": sode_no_shirayuki,
     "item/sode_no_shirayuki_shikai.png": lambda: sode_no_shirayuki(True),
     "item/nejibana_sealed.png": nejibana_sealed,

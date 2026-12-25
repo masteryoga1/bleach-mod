@@ -26,6 +26,8 @@
   },
   "bankai": {
     "name": {"translate": "zanpakuto.bleach.hyorinmaru.bankai"},
+    "model": 21,
+    "ability": "great_cold",
     "entity": "bleach:hyorinmaru_spirit"
   }
 }

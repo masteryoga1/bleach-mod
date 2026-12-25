@@ -90,6 +90,7 @@ import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -474,8 +475,8 @@ public final class ClientSmokeTest {
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS, RUN_ENDS_AT = HYORINMARU_AT + WINDOW_TICKS / 2;
-    /** Sealed Senbonzakura's model, its bare hilt's being the next, and the last of any Shikai, up to which the row goes. */
-    private static final int SENBONZAKURA = 6, LAST_BLADE = 19;
+    /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's; the last of any Shikai. */
+    private static final int SENBONZAKURA = 6, HYORINMARU = 8, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -1025,7 +1026,7 @@ public final class ClientSmokeTest {
         checkImage(minecraft);
         checkPetals(minecraft, player);
         checkKageyoshi(minecraft, player);
-        checkHyorinmaru(minecraft);
+        checkHyorinmaru(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2492,7 +2493,8 @@ public final class ClientSmokeTest {
                 command(minecraft, "effect clear @s minecraft:resistance");
             }
             case KAGEYOSHI_AT + 119 -> command(minecraft, "clear @s bleach:asauchi");
-            // In half a beat, Hyōrinmaru himself hangs before the soul, in air cleared for him, and goes.
+            // In half a beat, Hyōrinmaru himself hangs before the soul, in air cleared for him, and goes; then his Bankai is
+            // called and seen from behind, the settle before each release over at once (see release).
             case HYORINMARU_AT -> {
                 spiritsDrawn = DragonSpiritRenderer.drawn;
                 command(minecraft, "fill ~-4 ~ ~-7 ~4 ~8 ~-1 air");
@@ -2500,15 +2502,27 @@ public final class ClientSmokeTest {
                 command(minecraft, "bleach zanpakuto @s spirit bleach:hyorinmaru");
                 command(minecraft, "bleach zanpakuto @s bond 1000");
                 command(minecraft, "bleach zanpakuto @s name");
+                command(minecraft, "bleach zanpakuto @s bankai grant");
+                command(minecraft, "bleach reiryoku @s 800 800");
                 command(minecraft, "effect give @s minecraft:resistance 30 4 true");
                 command(minecraft, "tp @s ~ ~ ~ 180 -25");
                 command(minecraft, "bleach zanpakuto @s bankai spirit");
             }
-            case HYORINMARU_AT + 42 -> {
+            case HYORINMARU_AT + 26 -> command(minecraft, "kill @e[type=bleach:hyorinmaru_spirit]");
+            case HYORINMARU_AT + 27 -> release(minecraft);
+            case HYORINMARU_AT + 31 -> {
+                release(minecraft);
+                command(minecraft, "tp @s ~ ~ ~ 180 10");
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case HYORINMARU_AT + 46 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
+            case HYORINMARU_AT + 57 -> {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                command(minecraft, "bleach zanpakuto @s bankai revoke");
                 command(minecraft, "bleach zanpakuto @s reset");
                 command(minecraft, "effect clear @s minecraft:resistance");
             }
-            case HYORINMARU_AT + 43 -> command(minecraft, "clear @s bleach:asauchi");
+            case HYORINMARU_AT + 59 -> command(minecraft, "clear @s bleach:asauchi");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3591,19 +3605,37 @@ public final class ClientSmokeTest {
                 && modelOf(player.getMainHandItem()) == SENBONZAKURA, "the seal key never sealed Senbonzakura Kageyoshi");
     }
 
-    /** The checks of Hyōrinmaru's beat: his dragon out, drawn, and gone. */
-    private static void checkHyorinmaru(Minecraft minecraft) {
-        if (expectWithin(minecraft, HYORINMARU_AT + 2, HYORINMARU_AT + 40, () -> dragonOut(minecraft),
+    /** The checks of Hyōrinmaru's beat: his dragon out, drawn, and gone; his Bankai in the soul's hand; and sealed. */
+    private static void checkHyorinmaru(Minecraft minecraft, LocalPlayer player) {
+        if (expectWithin(minecraft, HYORINMARU_AT + 2, HYORINMARU_AT + 25, () -> dragonOut(minecraft),
                 "Hyōrinmaru himself never came out on the client, or was never drawn")) {
             shot(minecraft, "hyorinmaru_spirit");
         }
-        expectWithin(minecraft, HYORINMARU_AT + 43, HYORINMARU_AT + 58, () -> spiritGone(minecraft, DragonSpirit.class),
-                "Hyōrinmaru's dragon still hung on the client after he had gone");
+        if (expectWithin(minecraft, HYORINMARU_AT + 33, HYORINMARU_AT + 45, () -> inDaiguren(player),
+                "Daiguren Hyōrinmaru never reached the client: the blade in Bankai in its own model, and the wings drawn")) {
+            shot(minecraft, "daiguren_hyorinmaru");
+        }
+        expectWithin(minecraft, HYORINMARU_AT + 47, HYORINMARU_AT + 56, () -> spiritGone(minecraft, DragonSpirit.class)
+                        && windowsPassed.contains(HYORINMARU_AT + 33) && modelOf(player.getMainHandItem()) == HYORINMARU,
+                "Hyōrinmaru's dragon still hung on the client, or the seal key never sealed his Bankai");
     }
 
     private static boolean dragonOut(Minecraft minecraft) {
         return nearest(minecraft, DragonSpirit.class, 16.0, spirit -> true) != null
                 && DragonSpiritRenderer.drawn > spiritsDrawn;
+    }
+
+    /** Whether the soul holds Daiguren Hyōrinmaru, its wings drawn, which only the camera behind it lets them be. */
+    private static boolean inDaiguren(LocalPlayer player) {
+        return BankaiLook.worn(player) == BankaiLook.DAIGUREN_HYORINMARU && IceWingsLayer.drawn > 0;
+    }
+
+    /** Asks for a release, the soul's blade settled at once: on the server it is as old as if its time had gone by. */
+    private static void release(Minecraft minecraft) {
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        server.execute(() -> server.getPlayerList().getPlayers()
+                .forEach(each -> each.tickCount += ShikaiEvents.SETTLE_TICKS));
+        BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
     }
 
     /** Whether his spirit stands near, drawn since it came out, in a texture the client has, its sword sealed. */
@@ -4579,7 +4611,8 @@ public final class ClientSmokeTest {
                 && !inKageyoshi(minecraft, player)
                 || ticksInWorld == KAGEYOSHI_AT + 108 && !windowsPassed.contains(KAGEYOSHI_AT + 97)
                 && !cloudsFly(minecraft, player)
-                || ticksInWorld == HYORINMARU_AT + 39 && !windowsPassed.contains(HYORINMARU_AT + 2) && !dragonOut(minecraft)
+                || ticksInWorld == HYORINMARU_AT + 24 && !windowsPassed.contains(HYORINMARU_AT + 2) && !dragonOut(minecraft)
+                || ticksInWorld == HYORINMARU_AT + 44 && !windowsPassed.contains(HYORINMARU_AT + 33) && !inDaiguren(player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

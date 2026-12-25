@@ -71,7 +71,7 @@ public final class BankaiCoatLayer extends RenderLayer<AbstractClientPlayer, Pla
         return switch (look) {
             case TENSA_ZANGETSU -> TENSA_ZANGETSU_COAT;
             case HIHIO_ZABIMARU -> HIHIO_ZABIMARU_PELT;
-            case SENBONZAKURA_KAGEYOSHI, NONE -> null;
+            case SENBONZAKURA_KAGEYOSHI, DAIGUREN_HYORINMARU, NONE -> null;
         };
     }
 
