@@ -159,6 +159,11 @@ public final class SoulData {
     long lastGetsugaAt = NEVER;
     /** Game time Zabimaru's blade, lashed out, has drawn back together, or {@link #NEVER}. */
     long lashRetractUntil = NEVER;
+    /** The art this soul has out in the world, or null. Not saved. */
+    @Nullable
+    Cloud.Cast cast;
+    /** Game time it can send another out: apart from {@link #lastGetsugaAt}, on which a Visored's takeover hangs. */
+    long artReadyAt = NEVER;
     /** Tick of the last Hakuda blow on a Hollow that counted towards the power leaning. */
     int lastAffinityHitTick = -1000;
     /** Client side, for one click: sneak-use with the Asauchi gave way to a full off hand. */
@@ -672,7 +677,7 @@ public final class SoulData {
         return resurreccionActive;
     }
 
-    /** Whether a Getsuga Tenshō is gathering. Server side only. */
+    /** Whether a Getsuga Tenshō is gathering, or petals held out. Server side only. */
     public boolean isGathering() {
         return gatherStartedAt != NEVER;
     }

@@ -135,6 +135,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -166,6 +167,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -467,7 +469,9 @@ public final class ClientSmokeTest {
             NNOITRA_AT = ZOMMARI_AT + WINDOW_TICKS, ULQUIORRA_AT = NNOITRA_AT + WINDOW_TICKS,
             YAMMY_AT = ULQUIORRA_AT + WINDOW_TICKS, HARRIBEL_AT = YAMMY_AT + WINDOW_TICKS,
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
-            RUN_ENDS_AT = STARRK_AT + WINDOW_TICKS;
+            PETALS_AT = STARRK_AT + WINDOW_TICKS, RUN_ENDS_AT = PETALS_AT + WINDOW_TICKS;
+    /** Sealed Senbonzakura's model, its bare hilt's being the next, and the last of any blade, up to which the row goes. */
+    private static final int SENBONZAKURA = 6, LAST_BLADE = 7;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -1015,6 +1019,7 @@ public final class ClientSmokeTest {
         checkFurnishings(minecraft);
         checkCopy(minecraft);
         checkImage(minecraft);
+        checkPetals(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2420,6 +2425,29 @@ public final class ClientSmokeTest {
             // His darts in flight, a few blocks past him, before their 15 ticks are up, his blades gone, his hands raised.
             case LINE_UP_AT + 47 -> shot(minecraft, "grimmjow_arts");
             case LINE_UP_AT + 60 -> shot(minecraft, "grimmjow_behind");
+            // The blades' beat, no row of the table, for no Espada sits in it. In the air Starrk's cleared, a row of armour
+            // stands with a blade each; and the soul, bound to Senbonzakura, looking out over them.
+            case PETALS_AT -> {
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:asauchi");
+                command(minecraft, "bleach zanpakuto @s spirit bleach:senbonzakura");
+                command(minecraft, "bleach zanpakuto @s bond 1000");
+                command(minecraft, "bleach zanpakuto @s name");
+                command(minecraft, "bleach reiryoku @s 800 800");
+                command(minecraft, "tp @s ~ ~ ~ 180 -15");
+                for (int model = SENBONZAKURA; model <= LAST_BLADE; model++) {
+                    command(minecraft, "summon minecraft:armor_stand ~" + (model - (SENBONZAKURA + LAST_BLADE) / 2.0)
+                            + " ~ ~-9 {ShowArms:1b,Tags:[\"bleach_smoke_blades\"],HandItems:[{id:\"bleach:asauchi\","
+                            + "count:1,components:{\"minecraft:custom_model_data\":" + model + "}}]}");
+                }
+            }
+            // Released; the petals held out over the row, and let go; sealed, the stands gone (see checkPetals).
+            case PETALS_AT + 5 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
+            case PETALS_AT + 20 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
+            case PETALS_AT + 60 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_RELEASE);
+            case PETALS_AT + 82 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
+            case PETALS_AT + 83 -> command(minecraft, "kill @e[type=minecraft:armor_stand,tag=bleach_smoke_blades]");
+            case PETALS_AT + 118 -> command(minecraft, "bleach zanpakuto @s reset");
+            case PETALS_AT + 119 -> command(minecraft, "clear @s bleach:asauchi");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3462,6 +3490,32 @@ public final class ClientSmokeTest {
                 "Zabimaru still stood on the client after it had gone");
     }
 
+    /** The checks of the blades' beat: its row stands; the petals fly, the client thick with them; and all is put away. */
+    private static void checkPetals(Minecraft minecraft, LocalPlayer player) {
+        expectWithin(minecraft, PETALS_AT + 2, PETALS_AT + 59, () -> rowStands(minecraft),
+                "the row of blades never stood on the client, each drawn in a picture of its own");
+        if (expectWithin(minecraft, PETALS_AT + 36, PETALS_AT + 58, () -> petalsFly(minecraft, player),
+                "Senbonzakura's petals never flew on the client from a bare hilt in the soul's hand")) {
+            shot(minecraft, "blades");
+        }
+        expectWithin(minecraft, PETALS_AT + 84, PETALS_AT + 117, () -> count(minecraft, ArmorStand.class, 32.0) == 0
+                        && modelOf(player.getMainHandItem()) == SENBONZAKURA,
+                "the seal key never sealed Senbonzakura on the client, the row of blades gone");
+    }
+
+    private static boolean rowStands(Minecraft minecraft) {
+        Set<ResourceLocation> drawn = new HashSet<>(Set.of(MissingTextureAtlasSprite.getLocation()));
+        return minecraft.level.getEntitiesOfClass(ArmorStand.class, minecraft.player.getBoundingBox().inflate(32.0),
+                stand -> drawn.add(minecraft.getItemRenderer().getModel(stand.getMainHandItem(), minecraft.level, stand, 0)
+                        .getParticleIcon().contents().name())).size() == LAST_BLADE - SENBONZAKURA + 1
+                && drawn.contains(BleachMod.id("item/senbonzakura"));
+    }
+
+    private static boolean petalsFly(Minecraft minecraft, LocalPlayer player) {
+        return modelOf(player.getMainHandItem()) == SENBONZAKURA + 1
+                && Integer.parseInt(minecraft.particleEngine.countParticles()) > 120;
+    }
+
     /** The checks of the trial's beat: its blades stand about the soul on the client, drawn, and are gone once it ends. */
     private static void checkBlades(Minecraft minecraft) {
         if (expectWithin(minecraft, BLADES_AT + 2, BLADES_AT + 50, () -> bladesStand(minecraft),
@@ -4394,6 +4448,7 @@ public final class ClientSmokeTest {
                 && !TiburonWaterRenderer.wallDrawn
                 || ticksInWorld == STARRK_AT + 37 && !windowsPassed.contains(STARRK_AT + 5) && !lilynetteDucks(minecraft)
                 || ticksInWorld == STARRK_AT + 36 && !windowsPassed.contains(STARRK_AT + 6) && PackWolfRenderer.drawn == 0
+                || ticksInWorld == PETALS_AT + 57 && !windowsPassed.contains(PETALS_AT + 36) && !petalsFly(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

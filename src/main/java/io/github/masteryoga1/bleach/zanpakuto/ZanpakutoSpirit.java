@@ -21,7 +21,7 @@ import net.minecraft.util.StringRepresentable;
  * <p>A spirit file that breaks a rule below fails to load with an error naming the field. Fields
  * with a default may be left out.
  *
- * @param command     the words that release it, such as "Howl"; only a constant release may have none
+ * @param command     the words that release it, such as "Hoero"; only a constant release may have none
  * @param colour      its RGB colour, written as {@code "#RRGGBB"}
  * @param weights     how well it fits each leaning, which picks among spirits of the same kind
  * @param releaseCost the share of maximum reiryoku a release costs, from 0 to 1 (default 0.05)
@@ -220,7 +220,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Zangetsu's crescent of reiatsu, gathered on the Technique key and loosed with a swing. */
         GETSUGA_TENSHO("getsuga_tensho"),
         /** Zabimaru's blade lashing out in segments at a foe beyond arm's length. */
-        SEGMENT_LASH("segment_lash");
+        SEGMENT_LASH("segment_lash"),
+        /** Senbonzakura's blade in petals, steered by the eyes while the Technique key is held. */
+        PETALS("petals");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

@@ -100,6 +100,7 @@ CLOTH_SHADE = rgb(190, 184, 170)
 ZABI_WRAP = rgb(150, 36, 36)
 ZABI_WRAP_DARK = rgb(96, 20, 24)
 BRONZE = rgb(170, 120, 60)
+SENBONZAKURA_WRAP = rgb(154, 140, 190)
 TOOTH = rgb(240, 236, 226)
 # Hihiō Zabimaru: great bone segments, shaded along their backs, red mane at each joint, a dark gum under the fangs.
 HIHIO_BONE = rgb(226, 218, 196)
@@ -519,6 +520,18 @@ def zabimaru_shikai():
         c.put(px, 32 - px, ZABI_WRAP_DARK if px % 2 else ZABI_WRAP)
     for x, y in [(4, 23), (5, 24), (7, 26), (8, 27)]:
         c.put(x, y, BRONZE)
+    return c
+
+
+def senbonzakura(released=False):
+    """Senbonzakura: the Asauchi with a lavender hilt and an open bronze guard; released, that hilt and a few petals."""
+    c = recoloured(asauchi, {WRAP: SENBONZAKURA_WRAP, GUARD: BRONZE})()
+    if released:
+        c = recoloured(lambda: c, {STEEL: CLEAR, SHADE: CLEAR, EDGE: CLEAR}, "hilt")()
+        for x, y in [(6, 9), (9, 9), (8, 6), (11, 7), (12, 3), (14, 5)]:
+            c.put(x, y, rgb(250, 240, 246))
+    c.put(3, 11, CLEAR)
+    c.put(5, 11, CLEAR)
     return c
 
 
@@ -4007,6 +4020,8 @@ TEXTURES = {
     "item/zabimaru_shikai.png": zabimaru_shikai,
     "item/tensa_zangetsu.png": tensa_zangetsu,
     "item/hihio_zabimaru.png": hihio_zabimaru,
+    "item/senbonzakura.png": senbonzakura,
+    "item/senbonzakura_shikai.png": lambda: senbonzakura(True),
     "item/shihakusho_kosode.png": kosode_icon,
     "item/shihakusho_hakama.png": hakama_icon,
     "item/waraji.png": waraji_icon,

@@ -26,6 +26,7 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModWorldgen;
 import io.github.masteryoga1.bleach.soul.HikotsuTaiho;
+import io.github.masteryoga1.bleach.soul.Petals;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -254,7 +255,7 @@ public final class RegistrationTests {
 
     /**
      * The Asauchi as a zanpakutō, its blade data, the Shikai's two entities, the damage of Getsuga Tenshō, of Hihiō
-     * Zabimaru's passage and of Hikotsu Taihō, and the new sounds.
+     * Zabimaru's passage, of Hikotsu Taihō and of Senbonzakura's petals, and the new sounds.
      */
     @GameTest(template = "empty")
     public static void zanpakutoPartsAreRegistered(GameTestHelper helper) {
@@ -272,13 +273,14 @@ public final class RegistrationTests {
                         && ModEntities.ZABIMARU_LASH.get() == BuiltInRegistries.ENTITY_TYPE.get(BleachMod.id("zabimaru_lash")),
                 "the Getsuga Tenshō or Zabimaru's lash is registered under another name");
         List<ResourceKey<DamageType>> arts =
-                List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE);
+                List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
             helper.assertTrue(damage.isPresent(), art.location() + " did not load");
             helper.assertTrue(damage.get().is(BleachTags.PURIFIES), art.location() + " does not purify the Hollows it kills");
             helper.assertFalse(damage.get().is(DamageTypeTags.IS_PROJECTILE), art.location() + " counts as a projectile");
+            helper.assertTrue(art != Petals.DAMAGE || damage.get().is(DamageTypeTags.NO_KNOCKBACK), "petals throw back");
         }
         for (String name : List.of("item.zanpakuto.whisper", "item.zanpakuto.jinzen", "item.zanpakuto.release",
                 "item.zanpakuto.seal", "item.zabimaru.lash", "entity.getsuga_tensho.gather", "entity.getsuga_tensho.fire")) {

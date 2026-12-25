@@ -185,11 +185,11 @@ public final class HihioZabimaruTests {
                     String asauchi =
                             new String(BankaiFormTests.asset(helper, "models/item/asauchi.json"), StandardCharsets.UTF_8);
                     JsonArray overrides = JsonParser.parseString(asauchi).getAsJsonObject().getAsJsonArray("overrides");
-                    JsonObject last = overrides.get(overrides.size() - 1).getAsJsonObject();
+                    JsonObject last = overrides.get(hihio - 1).getAsJsonObject();
                     int model = last.getAsJsonObject("predicate").get("custom_model_data").getAsInt();
                     helper.assertTrue(hihio == 5 && model == hihio
                                     && "bleach:item/hihio_zabimaru".equals(last.get("model").getAsString()),
-                            "Zabimaru's Bankai has model " + hihio + " and the Asauchi's last override is " + last);
+                            "Zabimaru's Bankai has model " + hihio + " and the Asauchi's override in its place is " + last);
                     BankaiFormTests.asset(helper, "models/item/hihio_zabimaru.json");
                     BankaiFormTests.asset(helper, "textures/item/hihio_zabimaru.png");
                     lash.discard();

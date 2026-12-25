@@ -259,6 +259,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GETSUGA_MAX_HARDNESS;
     public static final ModConfigSpec.IntValue GETSUGA_BLOCK_BUDGET;
 
+    public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
+            SENBONZAKURA_SPEED, SENBONZAKURA_DRAG;
+
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE_PER_LEVEL;
@@ -1796,6 +1799,17 @@ public final class BleachConfig {
                 .comment("Most blocks one can cut through.")
                 .defineInRange("block_budget", 24, 0, 256);
         builder.pop();
+
+        builder.comment("Senbonzakura's petals, held out with the Technique key.").push("zanpakuto_arts.senbonzakura");
+        SENBONZAKURA_HARM_SHARE = builder.comment("Share of a Getsuga Tenshō's damage before its charge each cut does.")
+                .defineInRange("harm_share", 0.2, 0.0, 10.0);
+        SENBONZAKURA_COST_PER_SECOND = builder.comment("Share of maximum reiryoku each second they are held out costs.")
+                .defineInRange("cost_per_second", 0.04, 0.0, 1.0);
+        SENBONZAKURA_SPEED = builder.comment("Blocks they fly in a tick, out or following the wielder's look.")
+                .defineInRange("speed", 0.3, 0.1, 1.0);
+        SENBONZAKURA_DRAG = builder.comment("Share of that speed they keep for half a second after each cut.")
+                .defineInRange("drag", 0.4, 0.0, 1.0);
+        builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"
                         + " a world loads (not on /reload).")
