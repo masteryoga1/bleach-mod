@@ -852,7 +852,10 @@ public final class ZanpakutoTests {
         }
         Player soi = meets(helper, ZanpakutoSpirits.SUZUMEBACHI);
         SoulData hers = SoulLogic.get(soi);
-        say(soi, hers, stepOf(helper, JinzenLogic.open(soi, hers, NOW), "Suzumebachi set no test"), 0, NOW);
+        JinzenStep asked = stepOf(helper, JinzenLogic.open(soi, hers, NOW), "Suzumebachi set no test");
+        int right = JinzenLogic.correctPosition(JinzenLogic.answerOrder(hers.jinzen().seed(), asked.answers().size()));
+        JinzenStep last = stepOf(helper, say(soi, hers, asked, right, NOW), "the right answer led to no step");
+        helper.assertTrue(last.kind() == JinzenStepKind.STILL && last.ticks() == 100, "the right answer led to " + last);
         JinzenLogic.tick(soi, hers, soi.getMainHandItem(), 0, NOW + 99L);
         boolean early = hers.zanpakuto().named();
         JinzenLogic.tick(soi, hers, soi.getMainHandItem(), 0, NOW + 100L);
