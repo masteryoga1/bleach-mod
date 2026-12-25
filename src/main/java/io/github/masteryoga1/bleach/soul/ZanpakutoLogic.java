@@ -299,7 +299,7 @@ public final class ZanpakutoLogic {
         return !wet && temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST) : Optional.empty();
     }
 
-    /** Whether a soul that sits in Jinzen now is still: at night, with only the sky over it. */
+    /** Whether a soul that sits in Jinzen now is still: at night, where the sky's light falls unbroken. */
     public static boolean stillAt(boolean openSky, boolean night) {
         return openSky && night;
     }

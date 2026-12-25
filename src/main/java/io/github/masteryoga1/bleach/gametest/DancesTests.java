@@ -93,7 +93,7 @@ public final class DancesTests {
             long now = helper.getLevel().getGameTime();
             ticks(helper, rukia, now, 19);
             foes.get(4).setPos(middle.add(0.0, 0.0, 3.5));
-            BankaiSpiritTests.stand(helper, rukia, new Vec3(14.0, 2.0, 14.0));
+            BankaiSpiritTests.stand(helper, rukia, new Vec3(2.0, 2.0, 14.0));
             ticks(helper, rukia, now + 19, 4);
             List<Integer> before = took(foes);
             ticks(helper, rukia, now + 23, 1);
@@ -105,15 +105,16 @@ public final class DancesTests {
     }
 
     /**
-     * No ring lies on Sekkiseki, more than 12 blocks off or under a husk 3.5 up, and asking costs nothing. Under one 2 up it
-     * does, for 8% of maximum, which must be there. The next can be laid once the wait has run from its closing, and comes to
-     * nothing if its ground is dug out. Kills: any of the three allowed, or paid for; a ring where the husk is and not under
-     * it; another price; a wait from the press alone, or none; a ring that closes on air.
+     * No ring lies on Sekkiseki, more than 12 blocks off or under a husk 3.5 over a wall, and asking costs nothing. On the
+     * wall under one 2 over it, it does, for 8% of maximum, which must be there. The next can be laid once the wait has run
+     * from its closing, and ends if the wall is dug out. Kills: any of the three allowed, or paid for; a ring where the husk
+     * is, or that no wall, a block and a half high, can bear; another price; a wait from the press alone, or none.
      */
     @GameTest(template = "field")
     public static void aRingNeedsGroundAPriceAndAWait(GameTestHelper helper) {
         helper.setBlock(5, 1, 8, ModBlocks.SEKKISEKI.get());
-        Husk foe = husk(helper, 0.5, 3.5, 0.5);
+        helper.setBlock(8, 2, 8, Blocks.COBBLESTONE_WALL);
+        Husk foe = husk(helper, 0.5, 5.0, 0.5);
         Player rukia = wielder(helper);
         SoulData data = SoulLogic.get(rukia);
         data.setReiryoku(500.0F);
@@ -138,13 +139,13 @@ public final class DancesTests {
             log.add(dance(rukia, foe.getEyePosition()));
             foe.setHealth(20.0F);
             foe.invulnerableTime = 0;
-            helper.setBlock(8, 1, 8, Blocks.AIR);
+            helper.setBlock(8, 2, 8, Blocks.AIR);
             ticks(helper, rukia, now + 7, 24);
             log.add(foe.getHealth());
             ShikaiEvents.GatherResult no = ShikaiEvents.GatherResult.NO_GROUND, yes = ShikaiEvents.GatherResult.GATHERING;
             helper.assertTrue(log.equals(List.of(no, no, no, 500, ShikaiEvents.GatherResult.TOO_WEAK, yes, 12, 180, 2,
-                    ShikaiEvents.GatherResult.COOLDOWN, yes, 20.0F)), "on Sekkiseki, 12.5 blocks off, under a husk 3.5 up and"
-                    + " one 2 up, then 6 and 7 ticks on, and with its ground dug out, her rings gave " + log);
+                    ShikaiEvents.GatherResult.COOLDOWN, yes, 20.0F)), "on Sekkiseki, 12.5 blocks off, 3.5 under a husk and"
+                    + " 2 under it, then 6 and 7 ticks on, and with its ground dug out, her rings gave " + log);
         }).thenSucceed();
     }
 }

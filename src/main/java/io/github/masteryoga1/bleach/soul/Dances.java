@@ -107,7 +107,7 @@ public final class Dances implements SpiritArt {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             double radius = BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_RING_RADIUS);
-            if (ground(level, at, 0.1) == null) {
+            if (!(ground(level, at, 0.6) instanceof Vec3 under) || at.y - under.y > 0.1) { // Down into a wall's own block.
                 Cloud.end(data, now, 0);
             } else if (now >= closesAt) {
                 Cloud.end(data, now, 0);
