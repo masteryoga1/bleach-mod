@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
+import io.github.masteryoga1.bleach.zanpakuto.JinzenBackdrop;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenScene;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStep;
@@ -427,8 +428,9 @@ public final class ZanpakutoTests {
                 "Zabimaru's test is not a question and then the fangs");
         ZanpakutoSpirit hyorinmaru = spirit(helper, ZanpakutoSpirits.HYORINMARU);
         helper.assertTrue(spirits.size() == 4 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
-                && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS,
-                "Senbonzakura is no power spirit, Hyōrinmaru no kidō one of the fangs, or more ship: " + spirits.keySet());
+                && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
+                && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD,
+                "Senbonzakura is no power spirit, Hyōrinmaru not kidō, fangs and snow, or more ship: " + spirits.keySet());
         helper.succeed();
     }
 

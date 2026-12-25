@@ -498,7 +498,7 @@ public final class ShikaiEvents {
         if (!ZanpakutoLogic.canWield(data) || spirit.isEmpty() || VisoredLogic.takenOver(data)) {
             return GatherResult.SILENT;
         }
-        if (art != null ? data.cast != null || now < data.artReadyAt
+        if (art != null ? data.cast != null || now < art.readyAt(player, data)
                 : now - data.lastGetsugaAt < BleachConfig.get(BleachConfig.GETSUGA_COOLDOWN_TICKS)) {
             return GatherResult.COOLDOWN;
         }

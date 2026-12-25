@@ -258,7 +258,7 @@ public class DankuWall extends Entity {
     /**
      * The art of a shot through the Cero's engine, by its damage: a Hadō, a Bala, as each line of Starrk's Cero Metralleta
      * and his wolves' bursts are, a Gran Rey Cero, as Ulquiorra's Cero Oscuras and Lanza del Relámpago are, a Getsuga Tenshō,
-     * as the burst of Hyōrinmaru's dragon is, or else a Cero.
+     * as the burst of Hyōrinmaru's dragon and his chain are, or else a Cero.
      */
     public static Art artOf(CeroBeam.Kind kind) {
         ResourceKey<DamageType> damage = kind.damage();

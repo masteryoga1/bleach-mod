@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 public final class IceDragon {
     /** How far about its end it bursts, in blocks. */
     private static final float BURST = 1.5F;
-    private static final CeroBeam.Kind KIND = new CeroBeam.Kind(Dart.Kind.ICE_DRAGON.damage(), true, 1);
+    /** His ice, for a shot of one creature: his chain's too. */
+    public static final CeroBeam.Kind KIND = new CeroBeam.Kind(Dart.Kind.ICE_DRAGON.damage(), true, 1);
 
     private IceDragon() {
     }

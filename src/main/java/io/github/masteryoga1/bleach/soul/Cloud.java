@@ -75,9 +75,9 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
     /** Ends what this soul has out, if anything, where it is, and the hold with it. */
     static void end(SoulData data, long now, int rest) {
         if (data.cast != null) {
+            data.artReadyAt = data.cast.rests() ? now + rest : data.artReadyAt;
             data.cast = null;
             data.gatherStartedAt = SoulData.NEVER;
-            data.artReadyAt = now + rest;
         }
     }
 
@@ -102,9 +102,9 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
             Vec3 at = grown.contains(from) ? from : grown.clip(from, to).orElse(null);
             if (at != null && touches.test(box) && CeroBeam.inTheOpen(level, at, box)
                     && !DankuWall.shelters(level, at, box.getCenter(), shooter, blast)) {
-                end(data, level.getGameTime(), 20 * BleachConfig.get(BleachConfig.ZANPAKUTO_ARTS_SCATTERED_SECONDS));
-                wielder.displayClientMessage(Component.translatable("message.bleach.art.scattered")
+                wielder.displayClientMessage(Component.translatable(data.cast.scattered())
                         .withStyle(ChatFormatting.GRAY), true);
+                end(data, level.getGameTime(), 20 * BleachConfig.get(BleachConfig.ZANPAKUTO_ARTS_SCATTERED_SECONDS));
             }
         }
     }

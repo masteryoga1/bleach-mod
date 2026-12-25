@@ -21,7 +21,9 @@ public enum JinzenBackdrop implements StringRepresentable {
     /** A city lying on its side under a pale sky, as Zangetsu's world is. */
     SIDEWAYS_CITY("sideways_city"),
     /** Thick jungle, as Zabimaru's world is. */
-    JUNGLE("jungle");
+    JUNGLE("jungle"),
+    /** A plain of snow under a black sky, as Hyōrinmaru's world is. */
+    SNOWFIELD("snowfield");
 
     public static final Codec<JinzenBackdrop> CODEC = StringRepresentable.fromEnum(JinzenBackdrop::values);
     private static final IntFunction<JinzenBackdrop> BY_ID =

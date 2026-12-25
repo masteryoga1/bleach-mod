@@ -10,11 +10,13 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.Hyorinmaru;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.SpiritArts;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
@@ -22,14 +24,19 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Husk;
@@ -47,7 +54,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for the coats of rime that Hyōrinmaru's blows, and his dragon, lay on husks, which tick and never move. */
+/** Tests for the coats of rime that Hyōrinmaru's blows, dragon and chain lay on husks, which tick and never move. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HyorinmaruTests {
@@ -73,15 +80,16 @@ public final class HyorinmaruTests {
     /**
      * A joined soul's own swings, so that its blade's speed counts. Sealed, he lays nothing. Released, a full swing lays a
      * coat on the husk it meets and on the one beside it that it sweeps, and one swung at once after it none, though it
-     * harms. They last 5 seconds each. A fourth blow adds none but has all three last again, by then a second each, and they
-     * go one by one, all the pace back with the last; neither milk nor a totem lifts one. Kills: a coat from a sealed blade,
-     * or a hurried blow; none by a sweep; a fourth; a cure; coats that all go at once, or that a blow does not hold; a time
-     * not the config's; pace taken on land alone, or not given back.
+     * harms. They last 5 seconds each. A third stays on, as the husk is wary of its hold; a fourth blow adds none but has all
+     * three last again, by then a second each, and they go one by one, all the pace back with the last; neither milk nor a
+     * totem lifts one. Kills: a coat from a sealed blade, or a hurried blow; none by a sweep; a fourth; a cure; coats that
+     * all go at once, or that a blow does not hold; a time not the config's; pace taken on land alone, or not given back.
      */
     @GameTest(template = "field", timeoutTicks = 240)
     public static void coldBuildsAndFallsAwayCoatByCoat(GameTestHelper helper) {
         Husk foe = MenosTests.husk(helper, 9, 4), beside = MenosTests.husk(helper, 9, 5);
         double pace = foe.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        KidoLogic.markWary(foe, RimeEffect.HOLD, helper.getLevel().getGameTime(), 240);
         ServerPlayer toshiro = BankaiTests.join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false);
         toshiro.setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
         ZanpakutoEvents.learnName(toshiro, SoulLogic.get(toshiro), ZanpakutoSpirits.HYORINMARU.location(),
@@ -127,6 +135,7 @@ public final class HyorinmaruTests {
         BankaiSpiritTests.stand(helper, toshiro, new Vec3(7.5, 2.0, 4.5));
         BankaiReleaseTests.released(helper, toshiro, ShikaiEvents.Result.RELEASED, "Hyōrinmaru's Shikai");
         Husk foe = MenosTests.husk(helper, 9, 4), cold = MenosTests.husk(helper, 5, 10);
+        KidoLogic.markWary(cold, RimeEffect.HOLD, helper.getLevel().getGameTime(), 1);
         Player weak = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 5.0F));
         List<Integer> worn = new ArrayList<>(List.of(bears(helper, toshiro, 765.0F), bears(helper, toshiro, 5100.0F),
                 RimeEffect.lay(cold, 3, toshiro), RimeEffect.lay(cold, 1, weak)));
@@ -151,6 +160,56 @@ public final class HyorinmaruTests {
             helper.assertTrue(swing(toshiro, foe) == 1, "with its shield down it wears " + RimeEffect.of(foe));
             helper.succeed();
         });
+    }
+
+    /** For how many ticks more this body is held. */
+    private static int held(LivingEntity body) {
+        MobEffectInstance on = body.getEffect(ModEffects.BAKUDO_HELD);
+        return on == null ? 0 : on.getDuration();
+    }
+
+    /** What this husk wears each time, as these souls in turn lay it a coat, and then for how long it is held. */
+    private static List<Integer> laid(Husk foe, Player... souls) {
+        List<Integer> log = new ArrayList<>();
+        for (Player soul : souls) {
+            log.add(RimeEffect.lay(foe, 1, soul));
+        }
+        log.add(held(foe));
+        return log;
+    }
+
+    /**
+     * The third coat holds for 30 ticks and comes off with the others, whoever laid them. Until 60 ticks from then a body
+     * bears three and no hold takes, his or another's; then the next touch holds it. One in a longer bind keeps its three,
+     * and is held at the first touch once that is off. Asked of the hold itself, a soul half again as strong is held 20 ticks
+     * and one past twice as strong not at all. Kills: no wariness, one for each wielder, or one not twice the hold; the coats
+     * kept, or lost to a hold that failed; the ratio left out of the hold.
+     */
+    @GameTest(template = "field")
+    public static void theThirdCoatHoldsOnceAndThenHeIsWary(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player toshiro = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        Player other = ZanpakutoTests.named(helper, ZanpakutoSpirits.HYORINMARU);
+        Husk foe = MenosTests.husk(helper, 9, 4), bound = MenosTests.husk(helper, 5, 10);
+        long now = level.getGameTime();
+        List<List<Integer>> log = new ArrayList<>(List.of(laid(foe, toshiro, toshiro, other)));
+        bound.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 31, 0, false, false, false));
+        log.add(laid(bound, toshiro, toshiro, toshiro));
+        bound.removeEffect(ModEffects.BAKUDO_HELD);
+        log.add(laid(bound, toshiro));
+        for (float reiryoku : new float[] {765.0F, 1_030.0F}) {
+            Player soul = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, reiryoku));
+            log.add(List.of(SpiritArts.hold(toshiro, soul, "test", 1.5, 0) ? 1 : 0, held(soul)));
+        }
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= now + 40, "too soon"))
+                .thenExecute(() -> log.add(laid(foe, other, other, toshiro)))
+                .thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= now + 59, "too soon"))
+                .thenExecute(() -> log.add(laid(foe, other)))
+                .thenExecuteAfter(1, () -> log.add(laid(foe, toshiro)))
+                .thenExecute(() -> helper.assertTrue(log.equals(List.of(List.of(1, 2, 0, 30), List.of(1, 2, 3, 31),
+                        List.of(0, 30), List.of(1, 20), List.of(0, 0), List.of(1, 2, 3, 0), List.of(3, 0), List.of(0, 30))),
+                        "a husk; one in a longer bind, and out of it; a stronger soul and one far stronger; and the first"
+                                + " husk 40, 59 and 60 ticks on wore, and were held: " + log)).thenSucceed();
     }
 
     /** A mock at the floor's west side, Hyōrinmaru released, looking level along the row of cells to the east of it. */
@@ -193,6 +252,103 @@ public final class HyorinmaruTests {
             foe.removeEffect(ModEffects.RIME);
         }
         return log;
+    }
+
+    /**
+     * Throws the chain, with no wait, from a key let go at once, and with the blade out of his hand in its 4th tick if
+     * parted: the tick it harmed the first of these on, or 9, its cost, in tenths, and then what each lost, in tenths, its
+     * coats, and for how long it is held. Each is whole after it.
+     */
+    private static List<Integer> thrown(GameTestHelper helper, Player toshiro, boolean parted, Husk... foes) {
+        SoulData data = SoulLogic.get(toshiro);
+        ItemStack blade = toshiro.getMainHandItem();
+        data.setReiryoku(100.0F);
+        toshiro.setShiftKeyDown(true);
+        KidoTests.withConfig(BleachConfig.HYORINMARU_CHAIN_WAIT_SECONDS, 0, () -> ShikaiEvents.gather(toshiro));
+        ShikaiEvents.fire(toshiro);
+        int tick = 0;
+        while (tick < 9 && foes[0].getHealth() == 100.0F) {
+            tick++;
+            toshiro.setItemInHand(InteractionHand.MAIN_HAND, parted && tick == 4 ? ItemStack.EMPTY : blade);
+            ShikaiEvents.tickArt(helper.getLevel(), toshiro, data, helper.getLevel().getGameTime() + tick);
+        }
+        List<Integer> log = new ArrayList<>(List.of(tick, Math.round(10.0F * (100.0F - data.reiryoku()))));
+        for (Husk foe : foes) {
+            log.addAll(List.of(Math.round(10.0F * (100.0F - foe.getHealth())), RimeEffect.of(foe), held(foe)));
+            foe.setHealth(100.0F);
+            foe.invulnerableTime = 0;
+            foe.removeEffect(ModEffects.RIME);
+        }
+        return log;
+    }
+
+    /**
+     * Sneaking, the key throws the chain on its 8th tick, though let go, for 8% of maximum: a quarter of a Getsuga Tenshō's
+     * base and two coats on the first husk, and nothing on the next; no more coats with snow at its feet, so it holds nobody
+     * by itself, but one that wore a coat is held. It reaches 12 blocks, and a raised shield takes it whole. With the blade
+     * out of his hand as it whirls it is never thrown. Kills: another whirl, reach, price or harm; piercing; a hold from one
+     * touch, or none from the third; coats on an unhurt body; a throw that nothing stops.
+     */
+    @GameTest(template = "field")
+    public static void theChainLaysTwoCoatsAndHoldsWhoWoreOne(GameTestHelper helper) {
+        Husk foe = tough(helper, 9), next = tough(helper, 11);
+        GrimmjowKitTests.face(foe, 90.0F);
+        foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+        foe.startUsingItem(InteractionHand.MAIN_HAND);
+        Player toshiro = wielder(helper);
+        Vec3 spot = foe.position();
+        helper.runAfterDelay(8, () -> {
+            boolean blocking = foe.isBlocking();
+            List<List<Integer>> log = new ArrayList<>(List.of(thrown(helper, toshiro, false, foe, next)));
+            foe.stopUsingItem();
+            log.add(thrown(helper, toshiro, false, foe, next));
+            next.discard();
+            helper.setBlock(9, 2, 4, Blocks.SNOW);
+            foe.baseTick();
+            log.add(thrown(helper, toshiro, false, foe));
+            log.add(thrown(helper, toshiro, true, foe));
+            for (double on : new double[] {5.0, 5.4}) {
+                foe.setPos(spot.add(on, 0.0, 0.0));
+                log.add(thrown(helper, toshiro, false, foe));
+            }
+            foe.setPos(spot);
+            // By one too weak to lay the second that the snow gives.
+            RimeEffect.lay(foe, 1, ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 5.0F)));
+            log.add(thrown(helper, toshiro, false, foe));
+            helper.assertTrue(blocking && log.equals(List.of(List.of(9, 408, 0, 0, 0, 0, 0, 0),
+                    List.of(8, 408, 64, 2, 0, 0, 0, 0), List.of(8, 408, 64, 2, 0), List.of(9, 408, 0, 0, 0),
+                    List.of(8, 408, 64, 2, 0), List.of(9, 408, 0, 0, 0), List.of(8, 408, 64, 0, 30))), "at a shield, past it,"
+                    + " in snow, out of hand, 13 and 13.4 blocks off, and at one that wore a coat, his chain did " + log);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A blast of 8 harm through him as he whirls it stops the chain. He is told so, and its wait runs, but the dragon can be
+     * gathered at once. Kills: a chain that no blast stops, or one thrown again; the petals' line, or their 3 seconds.
+     */
+    @GameTest(template = "field")
+    public static void aBlastStopsTheWhirlAndNotTheDragon(GameTestHelper helper) {
+        ServerPlayer toshiro = BankaiTests.join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false);
+        toshiro.setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
+        ZanpakutoEvents.learnName(toshiro, SoulLogic.get(toshiro), ZanpakutoSpirits.HYORINMARU.location(),
+                ZanpakutoTests.spirit(helper, ZanpakutoSpirits.HYORINMARU), toshiro.getMainHandItem());
+        BankaiSpiritTests.stand(helper, toshiro, new Vec3(7.5, 2.0, 4.5));
+        BankaiReleaseTests.released(helper, toshiro, ShikaiEvents.Result.RELEASED, "Hyōrinmaru's Shikai");
+        toshiro.setShiftKeyDown(true);
+        List<ShikaiEvents.GatherResult> log = new ArrayList<>(List.of(ShikaiEvents.gather(toshiro)));
+        CeroBeam.fire(helper.getLevel(), ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU), null,
+                toshiro.position().add(4.0, 1.0, 0.0), new Vec3(-1.0, 0.0, 0.0),
+                new CeroBeam.Spec(8.0F, 8.0, 0.5F, 0.0F, 0.0F, 0, 0.0F, 0, 1, 0, false));
+        log.add(ShikaiEvents.gather(toshiro));
+        toshiro.setShiftKeyDown(false);
+        log.add(ShikaiEvents.gather(toshiro));
+        String said = "message.bleach.art.chain_stopped";
+        helper.assertTrue(log.equals(List.of(ShikaiEvents.GatherResult.GATHERING, ShikaiEvents.GatherResult.COOLDOWN,
+                ShikaiEvents.GatherResult.GATHERING)) && Language.getInstance().has(said) && TestPlayers.actionBar(toshiro)
+                .contains(Component.translatable(said).withStyle(ChatFormatting.GRAY)), "his chain, and it again and the"
+                + " dragon after a blast through him, gave " + log + ", or he was not told");
+        helper.succeed();
     }
 
     /**
@@ -264,9 +420,11 @@ public final class HyorinmaruTests {
 
     /**
      * A tap lays one coat for 8% of maximum, and with less there is no dragon, and no wait, whether it lacked as the key went
-     * down or as it came up. The next gathers 40 ticks on. Behind a mask it does half as much again, and at the edge of death
-     * calls no Hollow; in the Nether, three quarters. Kills: two coats at any charge; a Getsuga Tenshō's 6%; the price not
-     * asked as it goes; no wait, or that one's; a mask left out, or losing control; the heat left out.
+     * down or as it came up. The next gathers 40 ticks on, the chain thrown in between or not, and that has a wait of its
+     * own, here 3 seconds, and asks for none of the dragon's. Behind a mask it does half as much again, and at the edge of
+     * death calls no Hollow; in the Nether, three quarters. Kills: two coats at any charge; a Getsuga Tenshō's 6%; the price
+     * not asked as it goes; no wait, that one's, one for both, or one the chain cuts short; a mask left out, or losing
+     * control; the heat left out.
      */
     @GameTest(template = "field")
     public static void theDragonHasItsPriceAndItsWait(GameTestHelper helper) {
@@ -292,10 +450,24 @@ public final class HyorinmaruTests {
                 410, ShikaiEvents.GatherResult.GATHERING, 12, 9, 231, 1)) && Math.abs(heat - 0.75F) < 0.01F
                 && !VisoredLogic.takenOver(data), "masked taps went " + log + ", or called his Hollow; heat leaves " + heat);
         data.setReiryoku(100.0F);
+        toshiro.setShiftKeyDown(true);
+        KidoTests.withConfig(BleachConfig.HYORINMARU_CHAIN_WAIT_SECONDS, 3, () -> log.add(ShikaiEvents.gather(toshiro)));
+        for (int tick = 1; tick <= 8; tick++) {
+            ShikaiEvents.tickArt(level, toshiro, data, now + tick);
+        }
+        toshiro.setShiftKeyDown(false);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= now + 39, "too soon"))
                 .thenExecute(() -> log.add(ShikaiEvents.gather(toshiro)))
+                .thenExecuteAfter(1, () -> {
+                    log.add(ShikaiEvents.gather(toshiro));
+                    ShikaiEvents.cancelGather(toshiro, data);
+                    toshiro.setShiftKeyDown(true);
+                }).thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= now + 59, "too soon"))
+                .thenExecute(() -> log.add(ShikaiEvents.gather(toshiro)))
                 .thenExecuteAfter(1, () -> log.add(ShikaiEvents.gather(toshiro)))
-                .thenExecute(() -> helper.assertTrue(log.subList(9, 11).equals(List.of(ShikaiEvents.GatherResult.COOLDOWN,
-                        ShikaiEvents.GatherResult.GATHERING)), "39 and 40 ticks on his key gave " + log)).thenSucceed();
+                .thenExecute(() -> helper.assertTrue(log.subList(9, 14).equals(List.of(ShikaiEvents.GatherResult.GATHERING,
+                        ShikaiEvents.GatherResult.COOLDOWN, ShikaiEvents.GatherResult.GATHERING,
+                        ShikaiEvents.GatherResult.COOLDOWN, ShikaiEvents.GatherResult.GATHERING)), "sneaking at once, 39 and"
+                        + " 40 ticks on, and sneaking 59 and 60 on, his key gave " + log)).thenSucceed();
     }
 }

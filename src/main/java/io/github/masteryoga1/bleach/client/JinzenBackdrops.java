@@ -7,8 +7,9 @@ import net.minecraft.util.Mth;
 /**
  * The inner worlds behind the Jinzen screen, built from plain rectangles in the spirit's tint so no
  * art is needed: an empty dark for a blade with nothing to show, drifting mist, a city of towers
- * lying on their sides under a pale sky, or a jungle of trunks and swaying vines. Every shape comes
- * from a fixed hash, so a world looks the same each time it opens; only the drift and the sway move.
+ * lying on their sides under a pale sky, a jungle of trunks and swaying vines, or snow under a black
+ * sky. Every shape comes from a fixed hash, so a world looks the same each time it opens; only the
+ * drift, the sway and the snowfall move.
  */
 public final class JinzenBackdrops {
     private static final int WHITE = 0xFFFFFF;
@@ -25,6 +26,7 @@ public final class JinzenBackdrops {
                 case MIST -> mist(graphics, tint, width, height, time);
                 case SIDEWAYS_CITY -> sidewaysCity(graphics, tint, width, height, time);
                 case JUNGLE -> jungle(graphics, tint, width, height, time);
+                case SNOWFIELD -> snowfield(graphics, tint, width, height, time);
                 default -> emptyDark(graphics, tint, width, height, time);
             }
         });
@@ -149,6 +151,24 @@ public final class JinzenBackdrops {
                     graphics.fill(right ? x + 1 : x - 4, s + 1, right ? x + 4 : x - 1, s + 3, leaf);
                 }
             }
+        }
+    }
+
+    /** A plain of snow, paling to a low white line under a black sky with two still lights in it, and slow flakes. */
+    private static void snowfield(GuiGraphics graphics, int tint, int width, int height, float time) {
+        int ground = Math.round(height * 0.74F), line = opaque(mix(tint, WHITE, 0.85F));
+        graphics.fillGradient(0, 0, width, ground, opaque(shade(tint, 0.05F)), opaque(shade(tint, 0.24F)));
+        graphics.fillGradient(0, ground, width, height, opaque(mix(tint, WHITE, 0.4F)), opaque(shade(tint, 0.42F)));
+        graphics.fill(0, ground, width, ground + 1, line);
+        int eyes = Math.round(width * 0.62F), high = Math.round(height * 0.12F);
+        graphics.fill(eyes, high, eyes + 2, high + 1, line);
+        graphics.fill(eyes + 12, high + 2, eyes + 14, high + 3, line);
+        for (int i = 0; i < 48; i++) {
+            float sway = 5.0F * Mth.sin(time * 0.03F + hash(i, 71) * Mth.TWO_PI);
+            int x = Math.round(wrap(hash(i, 72) * width + sway, width));
+            int y = Math.round(wrap(time * (0.25F + 0.35F * hash(i, 73)) + hash(i, 74) * height, height));
+            int size = hash(i, 75) < 0.3F ? 2 : 1;
+            graphics.fill(x, y, x + size, y + size, argb(90 + Math.round(110 * hash(i, 76)), WHITE));
         }
     }
 

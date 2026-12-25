@@ -1,12 +1,17 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
+import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /** Which art each spirit's ability is, and what they share. */
-final class SpiritArts {
+public final class SpiritArts {
     private SpiritArts() {
     }
 
@@ -32,7 +37,28 @@ final class SpiritArts {
      * as strong, less the more its reiatsu outweighs his, by the ratio Kidō's binds go by, and never less than one.
      */
     static int grip(LivingEntity from, LivingEntity on, int most) {
-        float ratio = KidoLogic.bindRatio(SoulLogic.reiatsu(from) * QuincyLogic.reiatsuFactor(from), on);
-        return Math.max(1, Math.round(most * Math.min(1.0F, ratio)));
+        return Math.max(1, Math.round(most * Math.min(1.0F, ratio(from, on))));
+    }
+
+    private static float ratio(LivingEntity from, LivingEntity on) {
+        return KidoLogic.bindRatio(SoulLogic.reiatsu(from) * QuincyLogic.reiatsuFactor(from), on);
+    }
+
+    /**
+     * Holds a body fast as a Bakudō does ({@link KidoEvents#bindOne}), by the wielder's bare reiatsu: for these seconds, or
+     * the share of them that ratio leaves. It fails, and changes nothing, on whom no Bakudō would hold, on one a longer bind
+     * holds already, and on one still wary of this key: an art's own, and the same whoever wields it.
+     */
+    public static boolean hold(Player from, LivingEntity on, String key, double seconds, int colour) {
+        long now = on.level().getGameTime();
+        int ticks = KidoLogic.bindTicks((float) seconds, ratio(from, on));
+        if (ticks == 0 || on instanceof InnerHollow || !KidoLogic.mayBind(from, on) || KidoLogic.wary(on, key, now)
+                || !on.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, ticks, 0, false, false, false), from)) {
+            return false;
+        }
+        KidoLogic.markWary(on, key, now, ticks);
+        BakudoEffect.markLook(on, true, new KidoSpell.Look(colour, Optional.empty(), 1.0F, Optional.empty(),
+                KidoSpell.BindStyle.GLOW));
+        return true;
     }
 }
