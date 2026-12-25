@@ -10,8 +10,8 @@ import net.minecraft.world.item.component.CustomModelData;
  * What a soul wears for its Bankai, as everyone who sees it draws it: read from the blade in its main hand alone (its
  * owner, its stage and its model number, which every client is sent with the held stack), never from a payload or the
  * spirit's file, which no client is sent. A look belongs to a Bankai's model number, as a sheath does to a sealed or
- * Shikai blade's: Tensa Zangetsu's coat, Hihiō Zabimaru's pelt, Senbonzakura Kageyoshi's empty hand, and Daiguren
- * Hyōrinmaru's wings.
+ * Shikai blade's: Tensa Zangetsu's coat, Hihiō Zabimaru's pelt, Senbonzakura Kageyoshi's empty hand, Daiguren
+ * Hyōrinmaru's wings, and Hakka no Togame's robe.
  */
 public enum BankaiLook {
     /** Nothing: no blade of one's own in Bankai in hand, or a Bankai with no look of its own. */
@@ -23,7 +23,9 @@ public enum BankaiLook {
     /** Senbonzakura Kageyoshi's empty hand: nothing is worn, and nobody, its owner included, sees a blade in it. */
     SENBONZAKURA_KAGEYOSHI(20),
     /** Daiguren Hyōrinmaru's two wings and tail of ice, by the model Hyōrinmaru's file gives its Bankai. */
-    DAIGUREN_HYORINMARU(21);
+    DAIGUREN_HYORINMARU(21),
+    /** Hakka no Togame's white robe, closed from collar to foot, by the model Sode no Shirayuki's file gives its Bankai. */
+    HAKKA_NO_TOGAME(22);
 
     private final int model;
 

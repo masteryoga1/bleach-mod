@@ -17,8 +17,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * Any spirit of a person's shape drawn out, one type for all whose files name it: Senbonzakura's masked warrior in full
- * armour. It holds its own zanpakutō sealed, a plain sword, and its bar bears its own name. Which spirit it is, a client,
- * which knows no spirits, reads from that sword, and draws it in the skin of that name (see the client's renderer).
+ * armour, and Sode no Shirayuki's woman of the snow in her white kimono. It holds its own zanpakutō sealed, a plain sword,
+ * and its bar bears its own name. Which spirit it is, a client, which knows no spirits, reads from that sword, and draws it
+ * in the skin of that name (see the client's renderer).
  */
 public class PersonSpirit extends MaterialisedSpirit {
     public PersonSpirit(EntityType<? extends PersonSpirit> type, Level level) {

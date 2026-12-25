@@ -118,6 +118,10 @@ SHIRAYUKI_WRAP = rgb(140, 78, 62)
 SHIRAYUKI_WRAP_DARK = rgb(96, 50, 42)
 SHIRAYUKI_GUARD = rgb(66, 64, 72)
 SNOW = rgb(252, 254, 255)
+# Her spirit: her skin, her very pale hair, and the folds of her kimono and of her Bankai's robe.
+SHIRAYUKI_SKIN = rgb(240, 230, 232)
+SHIRAYUKI_HAIR = rgb(206, 210, 230)
+SHIRAYUKI_FOLD = rgb(182, 204, 226)
 # Suzumebachi: a hornet's amber and black, on the hilt and then on the fitting of the hand.
 HORNET = rgb(226, 185, 59)
 HORNET_DARK = rgb(158, 112, 28)
@@ -629,6 +633,17 @@ def sode_no_shirayuki(released=False):
     return c
 
 
+def hakka_no_togame():
+    """Hakka no Togame: her blade gone clear as ice between two bright edges, its guard a star of frost, and no ribbon."""
+    c = Canvas(32, 32)
+    for x0, y0, x1, y1, colour in [
+            (10, 20, 30, 0, SNOW), (11, 20, 31, 0, ICE[:3] + (120,)), (11, 21, 31, 1, ICE[:3] + (120,)),
+            (12, 21, 31, 2, SHIRAYUKI_FOLD), (3, 28, 8, 23, SNOW), (4, 28, 9, 23, ICE), (6, 19, 13, 26, SHIRAYUKI_FOLD),
+            (9, 18, 9, 27, SNOW), (5, 22, 14, 22, SNOW)]:
+        line(c, x0, y0, x1, y1, colour)
+    return c
+
+
 def suzumebachi(released=False):
     """Suzumebachi: a short blade with an amber hilt and a black guard; released, a fitting striped black and gold over the
     back of the hand, and one long sting."""
@@ -772,6 +787,41 @@ def tensa_zangetsu_coat():
     c.rect(0, 43, 22, 44, CLEAR)
     ragged(c, 12, 22, 42, COAT, every=4)
     ragged(c, 1, 11, 42, COAT_LINING, every=4)
+    return c
+
+
+def kimono(c, body, arms, legs):
+    """A white kimono on these nets of a person's shape, each arm's and each leg's or one for both: crossed at the collar,
+    a broad pale sash, sleeves to the knuckles, and closed all round to the floor."""
+    u, v = body
+    box(c, u, v, 8, 12, 4, SNOW)
+    line(c, u + 5, v + 4, u + 7, v + 6, SHIRAYUKI_FOLD)
+    line(c, u + 10, v + 4, u + 5, v + 9, SHIRAYUKI_FOLD)
+    c.rect(u, v + 10, u + 24, v + 14, SHIRAYUKI_FOLD)
+    c.rect(u, v + 12, u + 24, v + 13, SNOW)
+    for u, v in arms:
+        box(c, u, v, 4, 12, 4, SNOW)
+        c.rect(u + 1, v + 6, u + 2, v + 14, SHIRAYUKI_FOLD)
+        c.rect(u, v + 14, u + 16, v + 15, SHIRAYUKI_FOLD)
+        c.rect(u, v + 15, u + 16, v + 16, CLEAR)
+        c.rect(u + 8, v, u + 12, v + 4, CLEAR)
+    for u, v in legs:
+        box(c, u, v, 4, 12, 4, SNOW)
+        for x in (u + 2, u + 6, u + 9, u + 13):
+            c.rect(x, v + 6, x + 1, v + 16, SHIRAYUKI_FOLD)
+        c.rect(u, v + 15, u + 16, v + 16, SHIRAYUKI_FOLD)
+
+
+def hakka_no_togame_robe():
+    """Hakka no Togame's white robe, on Tensa Zangetsu's coat's layout: her spirit's own kimono, with the long ends of its
+    sash where the coat has its tails. The head stays clear, so the white of the hair is left out."""
+    c = Canvas(64, 64)
+    kimono(c, (16, 16), [(40, 16)], [(0, 16)])
+    box(c, 0, 32, 10, 11, 1, SNOW)
+    for u in (1, 12):               # the two ends, apart from the knot down, on both faces
+        for x in (u, u + 3, u + 6, u + 9):
+            c.rect(x, 34, x + 1, 44, SHIRAYUKI_FOLD)
+        c.rect(u + 4, 36, u + 6, 44, CLEAR)
     return c
 
 
@@ -3787,6 +3837,35 @@ def senbonzakura_spirit():
     return c
 
 
+def sode_no_shirayuki_spirit():
+    """Sode no Shirayuki drawn out, in the player skin layout with wide arms, the figure the anime alone gives her: a pale
+    woman, her very long pale hair down her back and past her shoulders, in a white kimono from her collar to the floor."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, SHIRAYUKI_HAIR)
+    c.rect(9, 10, 15, 16, SHIRAYUKI_SKIN)       # her face between two falls of hair, parted over the brow
+    c.rect(11, 9, 13, 10, SHIRAYUKI_SKIN)
+    for x in (10, 13):
+        c.put(x, 11, SHIRAYUKI_FOLD)
+        c.put(x, 12, HYORIN_WRAP_DARK)
+    c.rect(11, 14, 13, 15, rgb(206, 158, 170))
+    c.rect(16, 0, 24, 8, SHIRAYUKI_SKIN)        # under the chin
+    for u, v, w in ((16, 16, 8), (40, 16, 4), (32, 48, 4), (0, 16, 4), (16, 48, 4)):
+        box(c, u, v, w, 12, 4, SNOW)
+    for u, v in ((40, 16), (32, 48)):           # her hands
+        c.rect(u, v + 14, u + 16, v + 16, SHIRAYUKI_SKIN)
+        c.rect(u + 8, v, u + 12, v + 4, SHIRAYUKI_SKIN)
+    kimono(c, (16, 32), [(40, 32), (48, 48)], [(0, 32), (0, 48)])
+    box(c, 32, 0, 8, 8, 8, SHIRAYUKI_HAIR)      # the hair again, standing out about her face and down her back
+    c.rect(41, 9, 47, 16, CLEAR)
+    c.rect(48, 0, 56, 8, CLEAR)
+    c.rect(32, 36, 40, 48, SHIRAYUKI_HAIR)
+    for x, top, foot in ((34, 10, 16), (52, 10, 16), (57, 9, 16), (61, 11, 16), (33, 38, 47), (36, 37, 48), (38, 40, 46)):
+        c.rect(x, top, x + 1, foot, SHIRAYUKI_FOLD)
+    for x in (20, 27):
+        c.rect(x, 36, x + 1, 41, SHIRAYUKI_HAIR)
+    return c
+
+
 def zabimaru_spirit():
     """Zabimaru drawn out, on its model's 128x64 layout: red fur, in Hihiō Zabimaru's mane colour streaked with its gum,
     over the legs (a 5x12x5 box at 0, 0) and the long arms (5x25x5 at 0, 17), with dark palms and soles, the body
@@ -4253,6 +4332,7 @@ TEXTURES = {
     "item/daiguren_hyorinmaru.png": daiguren_hyorinmaru,
     "item/sode_no_shirayuki.png": sode_no_shirayuki,
     "item/sode_no_shirayuki_shikai.png": lambda: sode_no_shirayuki(True),
+    "item/hakka_no_togame.png": hakka_no_togame,
     "item/nejibana_sealed.png": nejibana_sealed,
     "item/haineko.png": haineko,
     "item/haineko_shikai.png": lambda: haineko(True),
@@ -4396,6 +4476,7 @@ TEXTURES = {
     "entity/blut_vene.png": blut_vene,
     "entity/tensa_zangetsu_coat.png": tensa_zangetsu_coat,
     "entity/hihio_zabimaru_pelt.png": hihio_zabimaru_pelt,
+    "entity/hakka_no_togame_robe.png": hakka_no_togame_robe,
     "item/sanrei_glove.png": sanrei_glove_icon,
     "item/seele_schneider.png": seele_schneider_icon,
     "item/seele_schneider_formed.png": seele_schneider_formed_icon,
@@ -4472,6 +4553,7 @@ TEXTURES = {
     "entity/zangetsu_spirit.png": zangetsu_spirit,
     "entity/zabimaru_spirit.png": zabimaru_spirit,
     "entity/senbonzakura_spirit.png": senbonzakura_spirit,
+    "entity/sode_no_shirayuki_spirit.png": sode_no_shirayuki_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,
