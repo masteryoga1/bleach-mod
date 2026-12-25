@@ -264,12 +264,13 @@ public final class BleachConfig {
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
-            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED;
+            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
             SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS,
-            WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS;
+            WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS, SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS,
+            SODE_NO_SHIRAYUKI_THAW_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1852,6 +1853,8 @@ public final class BleachConfig {
                 .defineInRange("second_share", 0.6, 0.0, 10.0);
         SODE_NO_SHIRAYUKI_THIRD_SHARE = builder.comment("The same of the third dance's thrust.")
                 .defineInRange("third_share", 0.9, 0.0, 10.0);
+        SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE = builder.comment("The same of the white-out her Bankai begins with.")
+                .defineInRange("white_out_share", 1.2, 0.0, 10.0);
         SODE_NO_SHIRAYUKI_RING_TICKS = builder.comment("Ticks its line takes to run round, in which one can step out of it.")
                 .defineInRange("ring_ticks", 24, 2, 200);
         SODE_NO_SHIRAYUKI_RING_RADIUS = builder.comment("How far from its middle it lies, in blocks.")
@@ -1861,6 +1864,10 @@ public final class BleachConfig {
                 .defineInRange("beat_ticks", 60, 10, 1_200);
         SODE_NO_SHIRAYUKI_WAIT_TICKS = builder.comment("Ticks from the landing of the third dance to the next first.")
                 .defineInRange("wait_ticks", 100, 0, 1_200);
+        SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS = builder.comment("Ticks from her Bankai's call to it, in which one can step out.")
+                .defineInRange("white_out_ticks", 40, 2, 200);
+        SODE_NO_SHIRAYUKI_THAW_TICKS = builder.comment("Ticks its wielder goes at half pace after it, with no dance.")
+                .defineInRange("thaw_ticks", 160, 0, 1_200);
         builder.pop();
         builder.comment("Suzumebachi's crests.").push("suzumebachi");
         SUZUMEBACHI_SECOND_STING_SHARE = builder

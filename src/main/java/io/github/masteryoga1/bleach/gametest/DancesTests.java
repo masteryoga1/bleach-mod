@@ -11,8 +11,10 @@ import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
@@ -21,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -30,10 +33,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
@@ -41,8 +50,12 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -403,6 +416,9 @@ public final class DancesTests {
         BankaiReleaseTests.toBankai(helper, rukia);
         SoulData data = SoulLogic.get(rukia);
         ItemStack blade = rukia.getMainHandItem();
+        rukia.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // No white-out, whose thaw takes the dances away.
+        ticks(helper, rukia, helper.getLevel().getGameTime(), 1);
+        rukia.setItemInHand(InteractionHand.MAIN_HAND, blade);
         helper.assertTrue(BankaiLook.worn(rukia) == BankaiLook.HAKKA_NO_TOGAME && ZanpakutoTests.model(blade) == 22
                 && Math.abs(BankaiReleaseTests.damageOf(blade) - 8.0) < 0.001, "in Bankai she shows " + BankaiLook.worn(rukia)
                 + " on model " + ZanpakutoTests.model(blade) + ", and adds " + BankaiReleaseTests.damageOf(blade));
@@ -423,6 +439,159 @@ public final class DancesTests {
         helper.assertTrue(drawn.equals("{\"predicate\":{\"custom_model_data\":22},\"model\":\"bleach:item/hakka_no_togame\"}")
                 && ShikaiEvents.seal(rukia) == ShikaiEvents.Result.SEALED && ZanpakutoTests.model(blade) == 10,
                 "it is drawn by " + drawn + ", and sealed it has model " + ZanpakutoTests.model(blade));
+        helper.succeed();
+    }
+
+    /** A mock at the floor's west side, facing east, who can call Hakka no Togame. */
+    private static Player reached(GameTestHelper helper) {
+        Player rukia = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI);
+        BankaiSpiritTests.stand(helper, rukia, new Vec3(2.5, 2.0, 8.0));
+        QuincyArtsTests.face(rukia, rukia.getEyePosition().add(1.0, 0.0, 0.0));
+        return rukia;
+    }
+
+    /** What each of these with 100 health has lost, in tenths, its coats, and whether it is held. */
+    private static List<String> frozen(List<Husk> foes) {
+        return foes.stream().map(foe -> Math.round(1000.0F - 10.0F * foe.getHealth()) + " " + RimeEffect.of(foe)
+                + (foe.hasEffect(ModEffects.BAKUDO_HELD) ? " held" : "")).toList();
+    }
+
+    /** His pace a tick later, in thousandths: 100 if nothing slows him. */
+    private static long pace(Player rukia) {
+        BankaiForms.keep(rukia, SoulLogic.get(rukia));
+        return Math.round(1000.0 * rukia.getAttributeValue(Attributes.MOVEMENT_SPEED));
+    }
+
+    /**
+     * As he calls her Bankai two lines run out from him over the ground, 30 degrees to either side, which stay as he turns
+     * and goes. On the 40th tick all between them freeze and are held: one 5 off, one partly over the line, one 11.8 off and
+     * one that came in on the 39th. One gone by then, one past the line, one behind him, one 12.4 off, one behind stone, one
+     * with its shield up towards where he stood and his own wolf are spared. He has half his pace, and the key gives nothing,
+     * until 160 ticks later; then it gives the ring, and no white-out. Kills: one given again by the key; no price, or one
+     * that is over a tick early or late; one that strikes behind him, farther, through stone or past a shield, or his own;
+     * no warning, or lines that lie elsewhere than it falls; one that goes with him, or whose struck are picked as he calls.
+     */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theGreatColdComesOnceAndIsPaidFor(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        helper.setBlock(7, 2, 9, Blocks.STONE);
+        helper.setBlock(7, 3, 9, Blocks.STONE);
+        List<Husk> foes = Stream.of(husk(helper, -0.5, 0.0, 0.0), husk(helper, 0.5, 0.0, 3.6), husk(helper, 6.3, 0.0, 0.0),
+                husk(helper, -7.0, 0.0, -4.0), husk(helper, -2.5, 0.0, 0.9), husk(helper, 0.5, 0.0, -3.95),
+                husk(helper, -7.0, 0.0, 0.0), husk(helper, 6.9, 0.0, -1.5), husk(helper, 2.5, 0.0, 2.0),
+                husk(helper, -1.5, 0.0, -1.5)).map(DancesTests::tough).toList();
+        Husk shield = foes.getLast();
+        GrimmjowKitTests.face(shield, 90.0F);
+        shield.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+        shield.startUsingItem(InteractionHand.MAIN_HAND);
+        Player rukia = reached(helper);
+        SoulData data = SoulLogic.get(rukia);
+        Wolf wolf = QuincyTests.still(helper.spawnWithNoFreeWill(EntityType.WOLF, 6, 2, 9));
+        wolf.tame(rukia);
+        ServerPlayer seer = TestPlayers.join(helper, GameType.CREATIVE, new Vec3(12.0, 2.0, 14.5));
+        seer.setData(SoulAttachments.SOUL, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F));
+        Vec3 here = rukia.position(), away = helper.absoluteVec(new Vec3(4.0, 2.0, 14.0));
+        long[] falls = new long[1];
+        helper.startSequence().thenExecuteAfter(8, () -> {
+            long now = level.getGameTime();
+            falls[0] = now + 40;
+            TestPlayers.watchEffects(seer);
+            BankaiReleaseTests.toBankai(helper, rukia);
+            ticks(helper, rukia, now, 20);
+            BankaiSpiritTests.stand(helper, rukia, new Vec3(2.0, 2.0, 14.0));
+            QuincyArtsTests.face(rukia, away);
+            ticks(helper, rukia, now + 20, 19);
+            List<Vec3> lines = TestPlayers.takeEffects(seer).stream().filter(sent -> sent
+                    instanceof ClientboundLevelParticlesPacket light && light.getParticle() == ParticleTypes.END_ROD)
+                    .map(ClientboundLevelParticlesPacket.class::cast)
+                    .map(light -> new Vec3(light.getX(), light.getY(), light.getZ()).subtract(here)).toList();
+            List<Long> ways = lines.stream().map(at -> Math.round(Math.toDegrees(Math.atan2(at.z, at.x)))).distinct().sorted()
+                    .toList();
+            double far = lines.stream().mapToDouble(Vec3::horizontalDistance).max().orElse(0.0);
+            helper.assertTrue(lines.size() == 4 * 46 && ways.equals(List.of(-30L, 30L)) && Math.abs(far - 12.0) < 0.01,
+                    "in 39 ticks " + lines.size() + " lights lay at " + ways + " degrees, the farthest " + far + " off");
+            foes.get(3).setPos(helper.absoluteVec(new Vec3(10.5, 2.0, 6.0)));
+            foes.get(4).setPos(helper.absoluteVec(new Vec3(1.0, 2.0, 12.0)));
+            List<String> before = frozen(foes);
+            ticks(helper, rukia, now + 39, 1);
+            helper.assertTrue(shield.isBlocking() && before.stream().allMatch("0 0"::equals) && frozen(foes).equals(List.of(
+                    "462 0 held", "462 0 held", "462 0 held", "462 0 held", "0 0", "0 0", "0 0", "0 0", "0 0", "0 0"))
+                    && wolf.getHealth() == wolf.getMaxHealth(), "a tick before it fell they had lost and wore " + before
+                    + ", then " + frozen(foes) + ", his wolf " + wolf.getHealth());
+            helper.assertTrue(Math.abs(rukia.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.05) < 1.0E-4, "as it fell his"
+                    + " pace went to " + rukia.getAttributeValue(Attributes.MOVEMENT_SPEED));
+        }).thenWaitUntil(() -> helper.assertTrue(level.getGameTime() >= falls[0] + 159, "too soon")).thenExecute(() -> {
+            long pace = pace(rukia);
+            ShikaiEvents.GatherResult given = dance(rukia, away);
+            helper.assertTrue(level.getGameTime() == falls[0] + 159 && pace == 50
+                    && given == ShikaiEvents.GatherResult.COOLDOWN, "a tick before he had thawed his pace was " + pace
+                    + ", and the key gave " + given);
+        }).thenExecuteAfter(1, () -> {
+            long pace = pace(rukia), now = level.getGameTime();
+            ShikaiEvents.GatherResult given = dance(rukia, away);
+            ticks(helper, rukia, now, 60);
+            helper.assertTrue(pace == 100 && given == ShikaiEvents.GatherResult.GATHERING && data.isBankaiActive()
+                    && frozen(foes).subList(0, 4).stream().allMatch("462 0"::equals) && frozen(foes).subList(4, 10).stream()
+                    .allMatch("0 0"::equals), "thawed, his pace was " + pace + " and the key gave " + given
+                    + "; at the end they had lost and wore " + frozen(foes));
+        }).thenSucceed();
+    }
+
+    /**
+     * On the 38th tick he seals her, has his arms bound or his blade hand taken, puts her out of his hand or goes to another
+     * world: nothing falls, nothing is given back, and he has his pace and, but for the seal, his dances at once. If only
+     * his feet are held it falls. So it does with a Dankū raised before where he stood, which keeps it off the husk though he
+     * is past it himself by then. Sealed, he has his pace again, but no dance from his Shikai, and called again so soon she
+     * slows him at once. Kills: any of the five that lets it fall, or takes the price; held feet that stop it; a Dankū
+     * weighed from where he is; a pace that stays halved with her sealed, or a seal that thaws him.
+     */
+    @GameTest(template = "field")
+    public static void theWhiteOutIsUndoneWithHerBladeOrHand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        Vec3 aside = helper.absoluteVec(new Vec3(5.5, 2.0, 12.5));
+        Husk foe = tough(husk(helper, -0.5, 0.0, 0.0));
+        Player ward = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 2_000.0F));
+        BankaiSpiritTests.stand(helper, ward, new Vec3(7.0, 2.0, 8.0));
+        GrimmjowKitTests.face(ward, 90.0F);
+        List<Consumer<Player>> ends = List.of(ShikaiEvents::seal,
+                his -> his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100)),
+                his -> his.addEffect(new MobEffectInstance(ModEffects.AMOR_ARM, 100)),
+                his -> his.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY),
+                his -> NeoForge.EVENT_BUS.post(
+                        new PlayerEvent.PlayerChangedDimensionEvent(his, Level.OVERWORLD, Level.NETHER)),
+                his -> his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 100)),
+                his -> {
+                    DankuWall.raise(level, ward, KidoTests.spells(helper).getOrThrow(KidoSpell.DANKU), 1.0F, now);
+                    BankaiSpiritTests.stand(helper, his, new Vec3(6.0, 2.0, 8.0));
+                });
+        List<Object> log = new ArrayList<>();
+        Player last = null;
+        for (Consumer<Player> end : ends) {
+            Player rukia = last = reached(helper);
+            BankaiReleaseTests.toBankai(helper, rukia);
+            ItemStack blade = rukia.getMainHandItem();
+            ticks(helper, rukia, now, 37);
+            end.accept(rukia);
+            ticks(helper, rukia, now + 37, 5);
+            rukia.removeAllEffects();
+            rukia.setItemInHand(InteractionHand.MAIN_HAND, blade);
+            log.add(Math.round(1000.0F - 10.0F * foe.getHealth()) + " " + Math.round(SoulLogic.get(rukia).reiryoku()) + " "
+                    + pace(rukia) + " " + dance(rukia, aside));
+            foe.setHealth(100.0F);
+            foe.invulnerableTime = 0;
+        }
+        level.getEntitiesOfClass(DankuWall.class, foe.getBoundingBox().inflate(4.0)).forEach(DankuWall::discard);
+        log.addAll(List.of(ShikaiEvents.seal(last), pace(last)));
+        last.tickCount += ShikaiEvents.SETTLE_TICKS;
+        log.addAll(List.of(ShikaiEvents.release(last), dance(last, aside)));
+        last.tickCount += ShikaiEvents.SETTLE_TICKS;
+        log.addAll(List.of(ShikaiEvents.release(last), pace(last)));
+        helper.assertTrue(log.equals(List.of("0 361 100 NOT_RELEASED", "0 361 100 GATHERING", "0 361 100 GATHERING",
+                "0 361 100 GATHERING", "0 361 100 GATHERING", "462 361 50 COOLDOWN", "0 361 50 COOLDOWN",
+                ShikaiEvents.Result.SEALED, 100L, ShikaiEvents.Result.RELEASED, ShikaiEvents.GatherResult.COOLDOWN,
+                ShikaiEvents.Result.BANKAI, 50L)), "the husk's loss, his reiryoku, his pace and what the key gave: sealed,"
+                + " bound, taken, put away, gone, held by the feet and past a Dankū; then sealed and called again: " + log);
         helper.succeed();
     }
 }

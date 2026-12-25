@@ -94,7 +94,8 @@ public final class RimeEffect extends MobEffect {
      * great cold, each to last its time from now. No more than it bears from him ({@link SpiritArts#grip}), who takes none
      * away that a stronger one laid. None in the Nether. One that then wears three is held by this wielder, if he can
      * ({@link SpiritArts#hold}), and they come off it; if he cannot, they stay on, and the next touch tries again. So no one
-     * touch, of two at most, holds a body that wore none.
+     * touch, of two at most, holds a body that wore none, but for the one of three: Hakka no Togame's, once a release
+     * ({@link Dances.WhiteOut}).
      *
      * @return how many it wears then
      */
