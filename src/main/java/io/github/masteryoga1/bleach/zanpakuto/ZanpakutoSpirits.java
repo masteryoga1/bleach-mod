@@ -31,6 +31,10 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> HYORINMARU =
             ResourceKey.create(REGISTRY, BleachMod.id("hyorinmaru"));
 
+    /** Rukia Kuchiki's: a kidō type whose blade dances, and leaves ice. */
+    public static final ResourceKey<ZanpakutoSpirit> SODE_NO_SHIRAYUKI =
+            ResourceKey.create(REGISTRY, BleachMod.id("sode_no_shirayuki"));
+
     private ZanpakutoSpirits() {
     }
 

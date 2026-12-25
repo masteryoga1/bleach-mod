@@ -133,8 +133,8 @@ public final class ZanpakutoLogic {
     /**
      * The leaning with the soul's training and reiryoku added: Zanjutsu and Hakuda lean to power,
      * Reiatsu Control to kidō, and raw reiryoku without the control to hold it to constant release, up to a point.
-     * The strongest nature of kidō, which is where a soul hunts, counts twice towards it, or training in the blade would
-     * outweigh the place. A Substitute leans to constant release more. Never shown to players.
+     * The strongest nature of kidō, which is where a soul hunts and sits, counts twice towards it, or training in the blade
+     * would outweigh the place. A Substitute leans to constant release more. Never shown to players.
      */
     public static Map<ZanpakutoType, Integer> effectiveAffinity(SoulData data) {
         ZanpakutoBond bond = data.zanpakuto();
@@ -297,6 +297,11 @@ public final class ZanpakutoLogic {
     /** The nature of a place, wet before cold: a wet one has none yet, nor has a hot one. */
     public static Optional<Nature> natureOf(boolean wet, float temperature) {
         return !wet && temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST) : Optional.empty();
+    }
+
+    /** Whether a soul that sits in Jinzen now is still: at night, with only the sky over it. */
+    public static boolean stillAt(boolean openSky, boolean night) {
+        return openSky && night;
     }
 
     private static float baseTemperature(Player player) {

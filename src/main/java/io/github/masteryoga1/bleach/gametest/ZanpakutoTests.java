@@ -427,10 +427,12 @@ public final class ZanpakutoTests {
                         && zabimaru.tests().get(1).kind() == JinzenStepKind.FANGS,
                 "Zabimaru's test is not a question and then the fangs");
         ZanpakutoSpirit hyorinmaru = spirit(helper, ZanpakutoSpirits.HYORINMARU);
-        helper.assertTrue(spirits.size() == 4 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        helper.assertTrue(spirits.size() == 5 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
-                && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD,
-                "Senbonzakura is no power spirit, Hyōrinmaru not kidō, fangs and snow, or more ship: " + spirits.keySet());
+                && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
+                && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS,
+                "Senbonzakura is no power spirit, Hyōrinmaru not kidō, fangs and snow, Sode no Shirayuki's test not first the"
+                        + " ribbons, or more ship: " + spirits.keySet());
         helper.succeed();
     }
 
@@ -470,7 +472,7 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         // The kind comes first, whatever the habit.
         assertMeet(helper, spirits, past(data, 40, 0, 100, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
-        assertMeet(helper, spirits, past(data, 40, 100, 0, 20, 0), ZanpakutoSpirits.HYORINMARU, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 100, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 0, 0);
         // The sum itself: another would deal every soul with no spirit yet a new one.
         double bent = ZanpakutoLogic.mark(new UUID(3L, 5L), ZanpakutoSpirits.ZABIMARU.location());
         helper.assertTrue(Math.abs(bent - 0.11055045850606221) < 1.0E-12, "a soul's own bent changed to " + bent);
@@ -529,6 +531,30 @@ public final class ZanpakutoTests {
     }
 
     /**
+     * Only a sitting by night with the sky open is still, and only a credited one stirs it. Souls that lean to kidō meet Sode
+     * no Shirayuki with 20 points of it, Hyōrinmaru with 20 of frost, and part by their own bent with neither. Kills: a still
+     * day or roof; points at every look into Jinzen, or at any hour; her frost read as 1; one of the two never met.
+     */
+    @GameTest(template = "empty")
+    public static void sittingStillLeadsToHer(GameTestHelper helper) {
+        helper.assertTrue(ZanpakutoLogic.stillAt(true, true) && !ZanpakutoLogic.stillAt(true, false)
+                && !ZanpakutoLogic.stillAt(false, true), "it is still by day or under a roof, or not by night under the sky");
+        SoulData data = soul(SoulState.SHINIGAMI, 40.0F);
+        Player player = mock(helper, data);
+        player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
+        ZanpakutoEvents.creditJinzen(player, data, NOW, true);
+        ZanpakutoEvents.creditJinzen(player, data, NOW + 100L, true);
+        ZanpakutoEvents.creditJinzen(player, data, NOW + 6000L, false);
+        helper.assertTrue(data.zanpakuto().affinity(Nature.STILL) == 2, "a night's sitting, one within its wait and one by"
+                + " day made " + data.zanpakuto().affinity());
+        Registry<ZanpakutoSpirit> spirits = spirits(helper);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.STILL, 20), ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.FROST, 20), ZanpakutoSpirits.HYORINMARU, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 60, 140);
+        helper.succeed();
+    }
+
+    /**
      * Against 40 to power by training, 10 points of frost lift a kidō of 21 over it and 9 do not, and no fang lifts power.
      * Kills: no lift; one of 1 or 3 a point; one for the natures of power.
      */
@@ -538,7 +564,7 @@ public final class ZanpakutoTests {
         data.setLevel(Stat.ZANJUTSU, 20);
         assertMeet(helper, spirits(helper), past(data, 0, 21, 0, Nature.FROST, 10), ZanpakutoSpirits.HYORINMARU, 200, 200);
         assertMeet(helper, spirits(helper), past(data, 0, 21, 0, Nature.FROST, 9), ZanpakutoSpirits.HYORINMARU, 0, 0);
-        assertMeet(helper, spirits(helper), past(data, 0, 41, 0, Nature.FANG, 20), ZanpakutoSpirits.HYORINMARU, 200, 200);
+        assertMeet(helper, spirits(helper), past(data, 0, 41, 0, Nature.FANG, 20), ZanpakutoSpirits.ZABIMARU, 0, 0);
         helper.succeed();
     }
 

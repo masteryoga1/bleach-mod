@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModWorldgen;
+import io.github.masteryoga1.bleach.soul.Dances;
 import io.github.masteryoga1.bleach.soul.HikotsuTaiho;
 import io.github.masteryoga1.bleach.soul.Petals;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
@@ -274,14 +275,16 @@ public final class RegistrationTests {
                 "the Getsuga Tenshō or Zabimaru's lash is registered under another name");
         List<ResourceKey<DamageType>> arts =
                 List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE,
-                        Dart.Kind.ICE_DRAGON.damage());
+                        Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
             helper.assertTrue(damage.isPresent(), art.location() + " did not load");
             helper.assertTrue(damage.get().is(BleachTags.PURIFIES), art.location() + " does not purify the Hollows it kills");
             helper.assertFalse(damage.get().is(DamageTypeTags.IS_PROJECTILE), art.location() + " counts as a projectile");
-            helper.assertTrue(art != Petals.DAMAGE || damage.get().is(DamageTypeTags.NO_KNOCKBACK), "petals throw back");
+            helper.assertTrue(art != Petals.DAMAGE && art != Dances.DAMAGE || damage.get().is(DamageTypeTags.NO_KNOCKBACK),
+                    art.location() + " throws back");
+            helper.assertTrue(art != Dances.DAMAGE || damage.get().is(BleachTags.SOAKS), "her ice does not soak Runuganga");
         }
         for (String name : List.of("item.zanpakuto.whisper", "item.zanpakuto.jinzen", "item.zanpakuto.release",
                 "item.zanpakuto.seal", "item.zabimaru.lash", "entity.getsuga_tensho.gather", "entity.getsuga_tensho.fire")) {

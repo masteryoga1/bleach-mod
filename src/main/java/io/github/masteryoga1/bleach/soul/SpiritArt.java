@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -11,6 +12,11 @@ interface SpiritArt {
     /** Game time from which this press is answered. An art whose two presses wait apart gives the wait of the one asked. */
     default long readyAt(Player wielder, SoulData data) {
         return data.artReadyAt;
+    }
+
+    /** Whether there is ground for it where he looks, if it asks for any. Asked last, and nothing is paid without. */
+    default boolean hasGround(Player wielder, SoulData data) {
+        return true;
     }
 
     /** The key goes down: what the soul has out from now on, if anything, is its {@link SoulData#cast}. */
@@ -25,8 +31,11 @@ interface SpiritArt {
     interface Cast {
         void tick(ServerLevel level, Player wielder, SoulData data, long now);
 
-        /** The box a blast must pass through to scatter it ({@link Cloud#blownBy}). */
-        AABB box(Player wielder);
+        /** The box a blast must pass through to scatter it ({@link Cloud#blownBy}), or null for what no blast does. */
+        @Nullable
+        default AABB box(Player wielder) {
+            return null;
+        }
 
         /** What its wielder is told when one does. */
         default String scattered() {

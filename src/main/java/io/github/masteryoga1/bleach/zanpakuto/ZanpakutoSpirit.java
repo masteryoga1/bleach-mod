@@ -240,7 +240,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Senbonzakura's blade in petals, steered by the eyes while the Technique key is held. */
         PETALS("petals"),
         /** Hyōrinmaru's cold: his blows, his dragon of ice and his chain lay coats of rime, which slow; the third holds. */
-        ICE_DRAGON("ice_dragon");
+        ICE_DRAGON("ice_dragon"),
+        /** Sode no Shirayuki's dances: a ring drawn on the ground, which freezes who stays in it. */
+        DANCES("dances");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 
