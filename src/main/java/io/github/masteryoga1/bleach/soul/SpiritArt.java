@@ -7,7 +7,8 @@ import net.minecraft.world.phys.AABB;
 
 /** What the Technique key does with a spirit's released blade, past all that {@link ShikaiEvents#gather} refuses. */
 interface SpiritArt {
-    boolean affords(SoulData data);
+    /** Whether the soul can pay for this press, or, asked again as the key comes up, for what it let go. */
+    boolean affords(Player wielder, SoulData data);
 
     /** Game time from which this press is answered. An art whose two presses wait apart gives the wait of the one asked. */
     default long readyAt(Player wielder, SoulData data) {
@@ -36,6 +37,10 @@ interface SpiritArt {
     /** What an art has out in the world, one a soul, never saved nor sent, until {@link Cloud#end}. */
     interface Cast {
         void tick(ServerLevel level, Player wielder, SoulData data, long now);
+
+        /** The key comes up with it out, the blade still able: for an art that is held first and let go then. */
+        default void loose(Player wielder, SoulData data, long now) {
+        }
 
         /** The box a blast must pass through to scatter it ({@link Cloud#blownBy}), or null for what no blast does. */
         @Nullable

@@ -298,9 +298,10 @@ public final class ZanpakutoLogic {
         return natureOf(player.isInWaterOrRain(), baseTemperature(player));
     }
 
-    /** The nature of a place, wet before cold: a wet one has none yet, nor has a hot one. */
+    /** The nature of a place, wet before cold: a hot one has none yet. */
     public static Optional<Nature> natureOf(boolean wet, float temperature) {
-        return !wet && temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST) : Optional.empty();
+        return wet ? Optional.of(Nature.TIDE)
+                : temperature <= COLD_TEMPERATURE ? Optional.of(Nature.FROST) : Optional.empty();
     }
 
     /** Whether a soul that sits in Jinzen now is still: at night, where the sky's light falls unbroken. */

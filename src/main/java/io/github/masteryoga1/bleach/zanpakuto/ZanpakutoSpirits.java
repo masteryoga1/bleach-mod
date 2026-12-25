@@ -39,6 +39,10 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> SUZUMEBACHI =
             ResourceKey.create(REGISTRY, BleachMod.id("suzumebachi"));
 
+    /** Kaien Shiba's: a kidō type whose blade is a trident, and brings water. */
+    public static final ResourceKey<ZanpakutoSpirit> NEJIBANA =
+            ResourceKey.create(REGISTRY, BleachMod.id("nejibana"));
+
     private ZanpakutoSpirits() {
     }
 

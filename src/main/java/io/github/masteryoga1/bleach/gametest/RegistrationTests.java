@@ -276,7 +276,7 @@ public final class RegistrationTests {
                 "the Getsuga Tenshō or Zabimaru's lash is registered under another name");
         List<ResourceKey<DamageType>> arts =
                 List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE,
-                        Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE);
+                        Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
@@ -286,7 +286,8 @@ public final class RegistrationTests {
             helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE).contains(art)
                     || damage.get().is(DamageTypeTags.NO_KNOCKBACK), art.location() + " throws back");
             helper.assertTrue(art != Crests.DAMAGE || damage.get().is(DamageTypeTags.NO_IMPACT), "a sting undoes a push");
-            helper.assertTrue(art != Dances.DAMAGE || damage.get().is(BleachTags.SOAKS), "her ice does not soak Runuganga");
+            helper.assertTrue(!List.of(Dances.DAMAGE, Aaroniero.NEJIBANA_DAMAGE).contains(art)
+                    || damage.get().is(BleachTags.SOAKS), art.location() + " does not soak Runuganga");
         }
         for (String name : List.of("item.zanpakuto.whisper", "item.zanpakuto.jinzen", "item.zanpakuto.release",
                 "item.zanpakuto.seal", "item.zabimaru.lash", "entity.getsuga_tensho.gather", "entity.getsuga_tensho.fire")) {

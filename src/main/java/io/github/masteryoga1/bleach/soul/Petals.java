@@ -41,7 +41,7 @@ public final class Petals implements SpiritArt {
     }
 
     @Override
-    public boolean affords(SoulData data) {
+    public boolean affords(Player wielder, SoulData data) {
         return CLOUD.affords(data);
     }
 

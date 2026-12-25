@@ -504,7 +504,7 @@ public final class ShikaiEvents {
         if (wait != null) {
             return wait;
         }
-        if (art != null ? !art.affords(data) : ZanpakutoLogic.affordableCharge(data, 0.0F) < 0.0F) {
+        if (art != null ? !art.affords(player, data) : ZanpakutoLogic.affordableCharge(data, 0.0F) < 0.0F) {
             return GatherResult.TOO_WEAK;
         }
         // One art at a time: a Cero gathering at the mask holds the soul's reiatsu as a Getsuga Tenshō would.
@@ -543,14 +543,18 @@ public final class ShikaiEvents {
         long started = data.gatherStartedAt;
         cancelGather(player, data);
         ItemStack stack = player.getMainHandItem();
-        if (data.cast != null || !hasArt(player, data, stack, now)) {
+        if (!hasArt(player, data, stack, now)) {
+            return null;
+        }
+        if (data.cast != null) {
+            data.cast.loose(player, data, now);
             return null;
         }
         float charge = Math.min(1.0F, (now - started) / (float) BleachConfig.get(BleachConfig.GETSUGA_FULL_CHARGE_TICKS));
         charge = ZanpakutoLogic.affordableCharge(data, charge);
         SpiritArt art = spiritOf(player, data, ZanpakutoItem.blade(stack))
                 .map(his -> SpiritArts.of(his.ability())).orElse(null);
-        if (charge < 0.0F || art != null && !art.affords(data)) {
+        if (charge < 0.0F || art != null && !art.affords(player, data)) {
             tell(player, GatherResult.TOO_WEAK.messageKey());
             return null;
         }
@@ -840,7 +844,7 @@ public final class ShikaiEvents {
      * one. Empty for a nameless blade or soul, a blade still holding a spirit the soul no longer has,
      * or a spirit missing from the registry.
      */
-    private static Optional<ZanpakutoSpirit> spiritOf(Player player, SoulData data, ZanpakutoBlade blade) {
+    static Optional<ZanpakutoSpirit> spiritOf(Player player, SoulData data, ZanpakutoBlade blade) {
         Optional<ResourceLocation> id = data.zanpakuto().spirit();
         if (!data.zanpakuto().named() || id.isEmpty() || !blade.spirit().equals(id)) {
             return Optional.empty();
