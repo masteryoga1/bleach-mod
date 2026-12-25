@@ -94,10 +94,10 @@ public record Cloud(double reach, DoubleValue speed, DoubleValue drag, DoubleVal
         }
         for (ServerPlayer wielder : level.players()) {
             SoulData data = SoulLogic.get(wielder);
-            if (data.cast == null || !CeroBeam.mayStrike(shooter, wielder)) {
+            AABB box = data.cast == null ? null : data.cast.box(wielder);
+            if (box == null || !CeroBeam.mayStrike(shooter, wielder)) {
                 continue;
             }
-            AABB box = data.cast.box(wielder);
             AABB grown = box.inflate(wide + GRAZE, high + GRAZE, wide + GRAZE);
             Vec3 at = grown.contains(from) ? from : grown.clip(from, to).orElse(null);
             if (at != null && touches.test(box) && CeroBeam.inTheOpen(level, at, box)

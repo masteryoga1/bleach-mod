@@ -101,7 +101,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND, TAKEN;
+        BOUND, TAKEN, NO_GROUND;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);
@@ -508,6 +508,9 @@ public final class ShikaiEvents {
         // One art at a time: a Cero gathering at the mask holds the soul's reiatsu as a Getsuga Tenshō would.
         if (data.isGathering() || HollowCero.charging(data)) {
             return GatherResult.ALREADY_GATHERING;
+        }
+        if (art != null && !art.hasGround(player, data)) {
+            return GatherResult.NO_GROUND;
         }
         data.gatherStartedAt = now;
         if (art != null) {

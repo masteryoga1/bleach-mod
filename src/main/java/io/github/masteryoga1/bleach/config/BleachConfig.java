@@ -261,9 +261,10 @@ public final class BleachConfig {
 
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE, HYORINMARU_DRAGON_SHARE, HYORINMARU_HEAT_SHARE,
-            HYORINMARU_HOLD_SECONDS;
+            HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
-            HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS;
+            HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
+            SODE_NO_SHIRAYUKI_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1831,10 +1832,21 @@ public final class BleachConfig {
                 .defineInRange("dragon_share", 1.1, 0.0, 10.0);
         HYORINMARU_DRAGON_WAIT_TICKS = builder.comment("Ticks from one dragon to the next gather.")
                 .defineInRange("dragon_wait_ticks", 40, 0, 1_200);
-        HYORINMARU_HEAT_SHARE = builder.comment("Share of its harm his ice keeps in the Nether, where no rime holds either.")
+        HYORINMARU_HEAT_SHARE = builder.comment("Share of its harm any ice keeps in the Nether, where no rime holds either.")
                 .defineInRange("heat_share", 0.75, 0.0, 1.0);
         HYORINMARU_CHAIN_WAIT_SECONDS = builder.comment("Seconds from one throw of his chain to the next.")
                 .defineInRange("chain_wait_seconds", 8, 0, 600);
+        builder.pop();
+        builder.comment("Sode no Shirayuki's dances.").push("sode_no_shirayuki");
+        SODE_NO_SHIRAYUKI_FIRST_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that the first dance's ring does.")
+                .defineInRange("first_share", 0.7, 0.0, 10.0);
+        SODE_NO_SHIRAYUKI_RING_TICKS = builder.comment("Ticks its line takes to run round, in which one can step out of it.")
+                .defineInRange("ring_ticks", 24, 2, 200);
+        SODE_NO_SHIRAYUKI_RING_RADIUS = builder.comment("How far from its middle it lies, in blocks.")
+                .defineInRange("ring_radius", 2.5, 0.5, 8.0);
+        SODE_NO_SHIRAYUKI_WAIT_TICKS = builder.comment("Ticks from the closing of one ring to the next.")
+                .defineInRange("wait_ticks", 100, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

@@ -21,6 +21,7 @@ public final class SpiritArts {
         return switch (ability) {
             case PETALS -> Petals.ART;
             case ICE_DRAGON -> Hyorinmaru.ART;
+            case DANCES -> Dances.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH -> null;
         };
     }

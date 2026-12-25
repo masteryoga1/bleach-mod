@@ -106,6 +106,11 @@ HYORIN_WRAP = rgb(130, 185, 220)
 HYORIN_WRAP_DARK = rgb(84, 136, 178)
 HYORIN_STEEL = rgb(128, 164, 200)
 ICE = rgb(206, 238, 250)
+# Sode no Shirayuki: a red-brown hilt and a dark guard; released, white all over, with a shade to show it by.
+SHIRAYUKI_WRAP = rgb(140, 78, 62)
+SHIRAYUKI_WRAP_DARK = rgb(96, 50, 42)
+SHIRAYUKI_GUARD = rgb(66, 64, 72)
+SNOW = rgb(252, 254, 255)
 TOOTH = rgb(240, 236, 226)
 # Hihiō Zabimaru: great bone segments, shaded along their backs, red mane at each joint, a dark gum under the fangs.
 HIHIO_BONE = rgb(226, 218, 196)
@@ -559,6 +564,24 @@ def hyorinmaru(released=False):
     line(c, x - long, y, x + long, y, BRONZE)
     line(c, x, y - long, x, y + long, BRONZE)
     c.put(x, y, EDGE)
+    return c
+
+
+def sode_no_shirayuki(released=False):
+    """Sode no Shirayuki: the Asauchi, its hilt red-brown, its guard square; released, white, a ring and a long ribbon."""
+    if not released:
+        c = recoloured(asauchi, {WRAP: SHIRAYUKI_WRAP, DIAMOND: SHIRAYUKI_WRAP_DARK, GUARD: SHIRAYUKI_GUARD})()
+        c.put(3, 9, SHIRAYUKI_GUARD)
+        c.put(6, 12, SHIRAYUKI_GUARD)
+        return c
+    c = Canvas(32, 32)
+    for x0, y0, x1, y1, colour in [
+            (11, 20, 31, 0, SNOW), (11, 21, 30, 2, ICE), (3, 28, 8, 23, SNOW),
+            (4, 28, 9, 23, ICE), (3, 29, 6, 31, SNOW), (7, 31, 11, 29, ICE), (12, 28, 15, 29, SNOW),
+            (16, 30, 20, 30, ICE), (21, 29, 24, 26, SNOW), (25, 26, 28, 27, ICE)]:
+        line(c, x0, y0, x1, y1, colour)
+    for x, y in [(8, 19), (9, 19), (10, 20), (7, 20), (7, 21), (11, 21), (12, 22), (12, 23), (11, 24), (10, 24), (9, 23)]:
+        c.put(x, y, SNOW if x + y < 31 else ICE)
     return c
 
 
@@ -4070,6 +4093,8 @@ TEXTURES = {
     "item/senbonzakura_shikai.png": lambda: senbonzakura(True),
     "item/hyorinmaru.png": hyorinmaru,
     "item/hyorinmaru_shikai.png": lambda: hyorinmaru(True),
+    "item/sode_no_shirayuki.png": sode_no_shirayuki,
+    "item/sode_no_shirayuki_shikai.png": lambda: sode_no_shirayuki(True),
     "item/shihakusho_kosode.png": kosode_icon,
     "item/shihakusho_hakama.png": hakama_icon,
     "item/waraji.png": waraji_icon,

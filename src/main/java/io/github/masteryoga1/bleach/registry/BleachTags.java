@@ -59,8 +59,8 @@ public final class BleachTags {
     public static final TagKey<DamageType> PASSES_WARDS = TagKey.create(Registries.DAMAGE_TYPE, BleachMod.id("passes_wards"));
 
     /**
-     * Damage that soaks Runuganga as it lands, as water does: Hyōrinmaru's ice, as Rukia's ice brought him down. Sode no
-     * Shirayuki's is to join it with her preset.
+     * Damage that soaks Runuganga as it lands, as water does: Hyōrinmaru's ice, and Sode no Shirayuki's, as Rukia's brought
+     * him down.
      */
     public static final TagKey<DamageType> SOAKS = TagKey.create(Registries.DAMAGE_TYPE, BleachMod.id("soaks"));
 

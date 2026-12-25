@@ -12,6 +12,8 @@
     {"predicate": {"custom_model_data": 6}, "model": "bleach:item/senbonzakura"},
     {"predicate": {"custom_model_data": 7}, "model": "bleach:item/senbonzakura_shikai"},
     {"predicate": {"custom_model_data": 8}, "model": "bleach:item/hyorinmaru"},
-    {"predicate": {"custom_model_data": 9}, "model": "bleach:item/hyorinmaru_shikai"}
+    {"predicate": {"custom_model_data": 9}, "model": "bleach:item/hyorinmaru_shikai"},
+    {"predicate": {"custom_model_data": 10}, "model": "bleach:item/sode_no_shirayuki"},
+    {"predicate": {"custom_model_data": 11}, "model": "bleach:item/sode_no_shirayuki_shikai"}
   ]
 }

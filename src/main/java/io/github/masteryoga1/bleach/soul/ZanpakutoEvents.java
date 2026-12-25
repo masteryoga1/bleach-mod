@@ -16,6 +16,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -330,14 +331,26 @@ public final class ZanpakutoEvents {
         stir(data, Nature.FANG, 1, now);
     }
 
-    /** Opening Jinzen bonds, at most once per cooldown, and then it leans to kidō and stirs the place's nature. */
+    /**
+     * Opening Jinzen bonds, at most once per cooldown, and then it leans to kidō and stirs the place's nature, and by night
+     * under the open sky stillness. It is never night where time stands, as in Hueco Mundo, or all there would be still.
+     */
     public static void creditJinzen(Player player, SoulData data, long now) {
+        boolean openSky = player.level().canSeeSky(BlockPos.containing(player.getEyePosition()));
+        creditJinzen(player, data, now, ZanpakutoLogic.stillAt(openSky, player.level().isNight()));
+    }
+
+    /** The same for a soul known to be still, or not. */
+    public static void creditJinzen(Player player, SoulData data, long now, boolean still) {
         long cooldown = Math.round(BleachConfig.get(BleachConfig.JINZEN_BOND_COOLDOWN_SECONDS) * 20.0);
         if (now - data.zanpakuto().lastJinzenBondAt() < cooldown || !mayBond(player, data, now)) {
             return;
         }
         lean(player, data, ZanpakutoType.KIDO, 1, now);
         ZanpakutoLogic.placeNature(player).ifPresent(nature -> stir(data, nature, PLACE_NATURE, now));
+        if (still) {
+            stir(data, Nature.STILL, PLACE_NATURE, now);
+        }
         data.setZanpakuto(data.zanpakuto().withLastJinzenBondAt(now));
         giveBond(player, data, BleachConfig.get(BleachConfig.BOND_PER_JINZEN), now);
     }
