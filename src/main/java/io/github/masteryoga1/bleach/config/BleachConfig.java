@@ -260,7 +260,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue GETSUGA_BLOCK_BUDGET;
 
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
-            SENBONZAKURA_SPEED, SENBONZAKURA_DRAG;
+            SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE;
+    public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1800,7 +1801,11 @@ public final class BleachConfig {
                 .defineInRange("block_budget", 24, 0, 256);
         builder.pop();
 
-        builder.comment("Senbonzakura's petals, held out with the Technique key.").push("zanpakuto_arts.senbonzakura");
+        builder.push("zanpakuto_arts");
+        ZANPAKUTO_ARTS_SCATTERED_SECONDS = builder
+                .comment("Seconds until petals blown apart, or undone by Sekkiseki, can go out again.")
+                .defineInRange("scattered_seconds", 3, 0, 60);
+        builder.comment("Senbonzakura's petals, held out with the Technique key.").push("senbonzakura");
         SENBONZAKURA_HARM_SHARE = builder.comment("Share of a Getsuga Tenshō's damage before its charge each cut does.")
                 .defineInRange("harm_share", 0.2, 0.0, 10.0);
         SENBONZAKURA_COST_PER_SECOND = builder.comment("Share of maximum reiryoku each second they are held out costs.")
@@ -1809,6 +1814,8 @@ public final class BleachConfig {
                 .defineInRange("speed", 0.3, 0.1, 1.0);
         SENBONZAKURA_DRAG = builder.comment("Share of that speed they keep for half a second after each cut.")
                 .defineInRange("drag", 0.4, 0.0, 1.0);
+        SENBONZAKURA_WALL_SHARE = builder.comment("Share of a blow from the front that passes them held as a wall.")
+                .defineInRange("wall_share", 0.4, 0.0, 1.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

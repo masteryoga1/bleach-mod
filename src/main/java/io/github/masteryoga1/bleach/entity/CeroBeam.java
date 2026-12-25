@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.KidoWard;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -630,6 +631,7 @@ public class CeroBeam extends Entity {
             SpiritSenses.play(level, from.x, from.y, from.z, ModSounds.CERO_FIRE.get(), category, FIRE_VOLUME, 1.0F,
                     false);
         }
+        Cloud.blownBy(level, shooter, from, to, radius, radius, spec.damage(), art, box -> true);
         return new Shot(from, to, hitBlock, blocked, struck, broken, negated, shield);
     }
 

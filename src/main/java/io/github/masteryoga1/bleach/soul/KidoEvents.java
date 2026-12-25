@@ -48,6 +48,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.ServerChatEvent;
@@ -187,6 +188,8 @@ public final class KidoEvents {
         bus.addListener(KidoEvents::onChangedDimension);
         BakudoEffect.register(bus);
         KidoWard.register(bus);
+        // At the shield's priority and after it: petals cut what a shield before them lets by.
+        bus.addListener(EventPriority.LOWEST, Petals::onIncomingDamage);
     }
 
     // ---- The key ----

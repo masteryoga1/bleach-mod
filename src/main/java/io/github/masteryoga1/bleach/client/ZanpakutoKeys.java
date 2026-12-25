@@ -6,6 +6,9 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
@@ -122,12 +125,16 @@ public final class ZanpakutoKeys {
 
     /**
      * How full the gather is, from 0 to 1, while the Technique key is held; 0 when nothing is
-     * gathering, or once a gather held this long would have faded.
+     * gathering, or once a gather held this long would have faded. Senbonzakura's, by its models, empties from full.
      */
-    static float gatherProgress(float partialTick) {
+    static float gatherProgress(ItemStack blade, float partialTick) {
         long held = ticks - gatherStartedAt;
         if (!gathering || held >= FADE_TICKS) {
             return 0.0F;
+        }
+        CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
+        if (model != null && (model.value() == 6 || model.value() == 7)) {
+            return 1.0F - (held + partialTick) / FADE_TICKS;
         }
         return Math.min(1.0F, (held + partialTick) / FULL_CHARGE_TICKS);
     }

@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -69,7 +70,7 @@ public final class UraharaCounter extends Marker implements Merchant {
 
     /** Opens the merchant screen on his wares for this soul, if he sells it any. Server side, once the press is checked. */
     static void open(KisukeUrahara keeper, ServerPlayer customer) {
-        List<Item> wares = waresFor(SoulLogic.get(customer), keeper.level().getGameTime());
+        List<Item> wares = waresFor(SoulLogic.get(customer), keeper.level().getGameTime(), keeper.level());
         if (!wares.isEmpty()) {
             new UraharaCounter(keeper, customer, wares).openTradingScreen(customer, Component.translatable(TITLE), 0);
         }
@@ -79,9 +80,9 @@ public final class UraharaCounter extends Marker implements Merchant {
      * What he sells this soul, cheaper first: a Denreishinki to a soul it answers to; while the server allows bait,
      * Hollow Bait to one that could crush it somewhere, some day (aware, and no Hollow or Arrancar: its first refusals);
      * and a Tenshintai to one whose spirit could be drawn out to be fought for its Bankai ({@link Materialisation#mayCall}:
-     * it knows the name and its power is its own), short of Bankai, with no doll on its record.
+     * it knows the name and its power is its own), short of a Bankai that its spirit gives, with no doll on its record.
      */
-    public static List<Item> waresFor(SoulData soul, long now) {
+    public static List<Item> waresFor(SoulData soul, long now, Level level) {
         List<Item> wares = new ArrayList<>(3);
         if (DenreishinkiItem.canRead(soul, now)) {
             wares.add(ModItems.DENREISHINKI.get());
@@ -91,7 +92,8 @@ public final class UraharaCounter extends Marker implements Merchant {
             wares.add(ModItems.HOLLOW_BAIT.get());
         }
         BankaiRecord bankai = soul.zanpakuto().bankai();
-        if (Materialisation.mayCall(soul, now) && !bankai.achieved() && bankai.doll().isEmpty()) {
+        if (Materialisation.mayCall(soul, now) && !bankai.achieved() && bankai.doll().isEmpty()
+                && !ZanpakutoSpirits.givesNoBankai(level, soul.zanpakuto().spirit())) {
             wares.add(ModItems.TENSHINTAI.get());
         }
         return wares;
@@ -142,7 +144,7 @@ public final class UraharaCounter extends Marker implements Merchant {
     @Override
     public Player getTradingPlayer() {
         return keeper.serves(customer)
-                && waresFor(SoulLogic.get(customer), keeper.level().getGameTime()).equals(wares) ? customer : null;
+                && waresFor(SoulLogic.get(customer), level().getGameTime(), level()).equals(wares) ? customer : null;
     }
 
     /** Ignored: the soul at the counter is set once, as it is made, and nothing asks the counter once its screen shuts. */

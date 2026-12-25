@@ -161,7 +161,7 @@ public final class SoulData {
     long lashRetractUntil = NEVER;
     /** The art this soul has out in the world, or null. Not saved. */
     @Nullable
-    Cloud.Cast cast;
+    SpiritArt.Cast cast;
     /** Game time it can send another out: apart from {@link #lastGetsugaAt}, on which a Visored's takeover hangs. */
     long artReadyAt = NEVER;
     /** Tick of the last Hakuda blow on a Hollow that counted towards the power leaning. */

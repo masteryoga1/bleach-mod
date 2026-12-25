@@ -463,7 +463,7 @@ public final class ShikaiEvents {
     /**
      * Starts gathering reiatsu into the released blade for a Getsuga Tenshō. The first check that fails wins, and
      * the first of all is arms a Bakudō binds, or a blade hand an eye of Zommari's has taken, which swing no blade.
-     * Senbonzakura's petals are out from here for as long as the key is held ({@link Cloud}); their wait is their own.
+     * A spirit's own art ({@link SpiritArts}) is out from here for as long as the key is held; its wait is its own.
      */
     public static GatherResult gather(Player player) {
         SoulData data = SoulLogic.get(player);
@@ -483,9 +483,9 @@ public final class ShikaiEvents {
             return GatherResult.NOT_YOURS;
         }
         Optional<ZanpakutoSpirit> spirit = spiritOf(player, data, blade);
-        boolean petals = spirit.filter(his -> his.ability() == ZanpakutoSpirit.Ability.PETALS).isPresent();
+        SpiritArt art = spirit.map(his -> SpiritArts.of(his.ability())).orElse(null);
         if (!blade.isBound() || (spirit.isPresent() && spirit.get().ability() != ZanpakutoSpirit.Ability.GETSUGA_TENSHO
-                && !petals && !BankaiForms.serpentine(player, data))) {
+                && art == null && !BankaiForms.serpentine(player, data))) {
             return GatherResult.NO_TECHNIQUE;
         }
         if (!blade.released()) {
@@ -497,11 +497,11 @@ public final class ShikaiEvents {
         if (!ZanpakutoLogic.canWield(data) || spirit.isEmpty() || VisoredLogic.takenOver(data)) {
             return GatherResult.SILENT;
         }
-        if (petals ? data.cast != null || now < data.artReadyAt
+        if (art != null ? data.cast != null || now < data.artReadyAt
                 : now - data.lastGetsugaAt < BleachConfig.get(BleachConfig.GETSUGA_COOLDOWN_TICKS)) {
             return GatherResult.COOLDOWN;
         }
-        if (petals ? !Petals.CLOUD.affords(data) : ZanpakutoLogic.affordableCharge(data, 0.0F) < 0.0F) {
+        if (art != null ? !art.affords(data) : ZanpakutoLogic.affordableCharge(data, 0.0F) < 0.0F) {
             return GatherResult.TOO_WEAK;
         }
         // One art at a time: a Cero gathering at the mask holds the soul's reiatsu as a Getsuga Tenshō would.
@@ -509,10 +509,11 @@ public final class ShikaiEvents {
             return GatherResult.ALREADY_GATHERING;
         }
         data.gatherStartedAt = now;
-        if (petals) {
-            Petals.CLOUD.begin(player, data, now);
+        if (art != null) {
+            art.press(player, data, now);
         }
-        SpiritSenses.play(player, ModSounds.GETSUGA_GATHER.get(), SoundSource.PLAYERS, 1.0F, petals ? 1.5F : 1.0F, false);
+        float pitch = art != null ? 1.5F : 1.0F;
+        SpiritSenses.play(player, ModSounds.GETSUGA_GATHER.get(), SoundSource.PLAYERS, 1.0F, pitch, false);
         return GatherResult.GATHERING;
     }
 
@@ -524,7 +525,7 @@ public final class ShikaiEvents {
      * take the body ({@link VisoredLogic#losesControl}); a Bankai's black alone does not. Held in Hihiō Zabimaru, the
      * gathered reiatsu goes out instead as Hikotsu Taihō from the serpent's jaws ({@link HikotsuTaiho#fire}), at the
      * Getsuga Tenshō's cost and cooldown, and counts towards no name. Null, firing no crescent, if nothing was
-     * gathering, the blade can no longer do it, or it was Hikotsu Taihō, or petals, which turn home.
+     * gathering, the blade can no longer do it, or it was Hikotsu Taihō, or another art, which ends by its own ticks.
      */
     @Nullable
     public static GetsugaTensho fire(Player player) {
@@ -625,7 +626,7 @@ public final class ShikaiEvents {
             cancelGather(player, data);
             Cloud.end(data, now, Cloud.REST_TICKS);
         } else if (data.cast != null) {
-            data.cast.cloud().tick(level, player, data, now);
+            data.cast.tick(level, player, data, now);
         } else if (now - data.gatherStartedAt >= BleachConfig.get(BleachConfig.GETSUGA_GATHER_FADE_TICKS)) {
             cancelGather(player, data);
             tell(player, "message.bleach.getsuga.faded");
@@ -647,7 +648,7 @@ public final class ShikaiEvents {
         ZanpakutoBlade blade = ZanpakutoItem.blade(stack);
         return blade.released() && (spiritOf(player, data, blade)
                 .filter(spirit -> spirit.ability() == ZanpakutoSpirit.Ability.GETSUGA_TENSHO
-                        || spirit.ability() == ZanpakutoSpirit.Ability.PETALS).isPresent()
+                        || SpiritArts.of(spirit.ability()) != null).isPresent()
                 || BankaiForms.serpentine(player, data));
     }
 

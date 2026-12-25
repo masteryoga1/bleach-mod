@@ -49,4 +49,9 @@ public final class ZanpakutoSpirits {
     public static Optional<ZanpakutoSpirit> get(Level level, Optional<ResourceLocation> id) {
         return id.flatMap(found -> get(level, found));
     }
+
+    /** Whether the world has the spirit with this id, and it gives no Bankai: not asked of one the world has lost. */
+    public static boolean givesNoBankai(Level level, Optional<ResourceLocation> id) {
+        return get(level, id).filter(spirit -> spirit.bankai().isEmpty()).isPresent();
+    }
 }
