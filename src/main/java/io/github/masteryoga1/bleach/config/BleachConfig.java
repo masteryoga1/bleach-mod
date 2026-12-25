@@ -262,10 +262,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE, HYORINMARU_DRAGON_SHARE, HYORINMARU_HEAT_SHARE,
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
-            SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS;
+            SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
-            SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS;
+            SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
+            SUZUMEBACHI_SIDE_REST_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1855,6 +1856,17 @@ public final class BleachConfig {
                 .defineInRange("beat_ticks", 60, 10, 1_200);
         SODE_NO_SHIRAYUKI_WAIT_TICKS = builder.comment("Ticks from the landing of the third dance to the next first.")
                 .defineInRange("wait_ticks", 100, 0, 1_200);
+        builder.pop();
+        builder.comment("Suzumebachi's crests.").push("suzumebachi");
+        SUZUMEBACHI_SECOND_STING_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that Nigeki Kessatsu does on top of the blow.")
+                .defineInRange("second_sting_share", 0.9, 0.0, 10.0);
+        SUZUMEBACHI_OPENS_TICKS = builder.comment("Ticks from a sting to the soonest that can follow it on the same side.")
+                .defineInRange("opens_ticks", 20, 1, 1_200);
+        SUZUMEBACHI_LASTS_SECONDS = builder.comment("Seconds a crest stays on a body from the last sting in it.")
+                .defineInRange("lasts_seconds", 10, 1, 600);
+        SUZUMEBACHI_SIDE_REST_SECONDS = builder.comment("Seconds a side bears no new crest after Nigeki Kessatsu there.")
+                .defineInRange("side_rest_seconds", 8, 0, 600);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

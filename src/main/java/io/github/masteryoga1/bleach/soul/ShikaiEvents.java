@@ -755,6 +755,9 @@ public final class ShikaiEvents {
         if ((data.isGathering() || data.cast != null) && player.level() instanceof ServerLevel level) {
             tickArt(level, player, data, now);
         }
+        if (data.crest != null && player.level() instanceof ServerLevel level) {
+            Crests.tick(level, data, now);
+        }
     }
 
     /**
@@ -810,10 +813,10 @@ public final class ShikaiEvents {
             ItemStack held = player.getMainHandItem();
             lash(player, event.getEntity(), held);
             ZanpakutoBlade blade = ZanpakutoItem.blade(held);
-            if (ZanpakutoLogic.isOwnBlade(held, player) && blade.released() && (event.getNewDamage() > 0.0F
-                    || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F)) {
+            float harm = event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION);
+            if (ZanpakutoLogic.isOwnBlade(held, player) && blade.released() && harm > 0.0F) {
                 spiritOf(player, SoulLogic.get(player), blade)
-                        .ifPresent(his -> SpiritArts.struck(his.ability(), player, event.getEntity()));
+                        .ifPresent(his -> SpiritArts.struck(his.ability(), player, event.getEntity(), harm));
             }
         }
     }

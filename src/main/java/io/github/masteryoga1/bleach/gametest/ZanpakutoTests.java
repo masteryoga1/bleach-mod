@@ -452,7 +452,11 @@ public final class ZanpakutoTests {
                         && zabimaru.tests().get(1).kind() == JinzenStepKind.FANGS,
                 "Zabimaru's test is not a question and then the fangs");
         ZanpakutoSpirit hyorinmaru = spirit(helper, ZanpakutoSpirits.HYORINMARU);
-        helper.assertTrue(spirits.size() == 5 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit suzumebachi = spirit(helper, ZanpakutoSpirits.SUZUMEBACHI);
+        helper.assertTrue(suzumebachi.type() == ZanpakutoType.POWER && suzumebachi.shikai().model() == 13
+                && suzumebachi.ability() == ZanpakutoSpirit.Ability.SAME_SIDE && !suzumebachi.isConstant()
+                && suzumebachi.innerWorld().backdrop() == JinzenBackdrop.JUNGLE, "Suzumebachi is " + suzumebachi);
+        helper.assertTrue(spirits.size() == 6 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -492,8 +496,9 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 20), ZanpakutoSpirits.SENBONZAKURA, 200, 200);
         // With no habit, a hint of one, or two much alike, souls part.
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 60, 140);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 60, 140);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 40, 100);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 40, 100);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 40, 100);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         // The kind comes first, whatever the habit.
@@ -845,6 +850,13 @@ public final class ZanpakutoTests {
                     && say(player, data, still, 1, at + 121L) == null && data.zanpakuto().testFailures() == 2,
                     "a soul that kept still was asked " + next + ", with " + data.zanpakuto().testFailures() + " failures");
         }
+        Player soi = meets(helper, ZanpakutoSpirits.SUZUMEBACHI);
+        SoulData hers = SoulLogic.get(soi);
+        say(soi, hers, stepOf(helper, JinzenLogic.open(soi, hers, NOW), "Suzumebachi set no test"), 0, NOW);
+        JinzenLogic.tick(soi, hers, soi.getMainHandItem(), 0, NOW + 99L);
+        boolean early = hers.zanpakuto().named();
+        JinzenLogic.tick(soi, hers, soi.getMainHandItem(), 0, NOW + 100L);
+        helper.assertTrue(!early && hers.zanpakuto().named(), "a stillness that ends a test gave no name, or gave it early");
         helper.succeed();
     }
 
@@ -883,8 +895,9 @@ public final class ZanpakutoTests {
         ZanpakutoEvents.giveBond(player, data, 250, NOW);
         JinzenStep test = stepOf(helper, JinzenLogic.open(player, data, NOW), "the next spirit set no test");
         Optional<ResourceLocation> second = data.zanpakuto().spirit();
-        helper.assertTrue(test.index() == 0 && second.equals(Optional.of(ZanpakutoSpirits.ZABIMARU.location())),
-                "after Senbonzakura came " + second + ", with " + test);
+        helper.assertTrue(test.index() == 0 && !second.equals(first) && second.map(spirits(helper)::get)
+                .filter(his -> his.type() == ZanpakutoType.POWER).isPresent(), "after Senbonzakura came " + second + ", with "
+                + test);
 
         for (int no = 0; no <= 1; no++) {
             data.setZanpakuto(met);

@@ -26,6 +26,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook HYORINMARU = new SheathLook(false, 0x1E2C52, 0xAA783C, 0x82B9DC, 0.74F, 0.09F);
     /** Sode no Shirayuki, sealed or released: a black saya, iron fittings and a red-brown hilt. */
     public static final SheathLook SODE_NO_SHIRAYUKI = new SheathLook(false, 0x1B1A20, 0x6C6A76, 0x8C4E3E, 0.72F, 0.09F);
+    /** Suzumebachi, sealed or released: a short black saya, gold fittings and an amber hilt. */
+    public static final SheathLook SUZUMEBACHI = new SheathLook(false, 0x17161A, 0xC49C3A, 0xD9A92F, 0.44F, 0.08F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -43,6 +45,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 6, 7 -> SENBONZAKURA;
             case 8, 9 -> HYORINMARU;
             case 10, 11 -> SODE_NO_SHIRAYUKI;
+            case 12, 13 -> SUZUMEBACHI;
             default -> ASAUCHI;
         };
     }

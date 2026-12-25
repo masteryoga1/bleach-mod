@@ -35,6 +35,10 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> SODE_NO_SHIRAYUKI =
             ResourceKey.create(REGISTRY, BleachMod.id("sode_no_shirayuki"));
 
+    /** Soi Fon's: a power type whose sting must meet the same side twice. */
+    public static final ResourceKey<ZanpakutoSpirit> SUZUMEBACHI =
+            ResourceKey.create(REGISTRY, BleachMod.id("suzumebachi"));
+
     private ZanpakutoSpirits() {
     }
 

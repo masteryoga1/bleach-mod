@@ -1,0 +1,27 @@
+{
+  "type": "power",
+  "name": {"translate": "zanpakuto.bleach.suzumebachi"},
+  "command": {"translate": "zanpakuto.bleach.suzumebachi.command"},
+  "colour": "#E2B93B",
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0},
+  "sealed": {"model": 12, "damage": 6.0, "speed": 1.6},
+  "shikai": {"model": 13, "damage": 4.0, "speed": 2.4},
+  "ability": "same_side",
+  "release_cost": 0.06,
+  "drain": 0.004,
+  "inner_world": {"backdrop": "jungle", "tint": "#E2B93B"},
+  "tests": [{
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.suzumebachi.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.suzumebachi.answer.twice"}, {"translate": "zanpakuto.bleach.suzumebachi.answer.run"},
+      {"translate": "zanpakuto.bleach.suzumebachi.answer.shout"}
+    ]
+  }, {"kind": "still", "seconds": 5, "prompt": {"translate": "zanpakuto.bleach.suzumebachi.still"}}],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.suzumebachi.intro.1"}, {"translate": "zanpakuto.bleach.suzumebachi.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.suzumebachi.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.suzumebachi.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.suzumebachi.visit.1"}]
+  }
+}

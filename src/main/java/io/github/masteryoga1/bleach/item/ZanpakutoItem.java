@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.item;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModComponents;
+import io.github.masteryoga1.bleach.soul.Crests;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -17,6 +18,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -220,7 +222,16 @@ public final class ZanpakutoItem extends SwordItem {
         }
     }
 
-    // ---- On the ground and in the tooltip ----
+    // ---- In the fight, on the ground and in the tooltip ----
+
+    /** Vanilla asks this once for each attack that landed, of the body it was aimed at and of none that its sweep took. */
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (attacker instanceof Player player && player.level() instanceof ServerLevel level) {
+            Crests.sting(level, player, target, level.getGameTime());
+        }
+        return super.hurtEnemy(stack, target, attacker);
+    }
 
     /**
      * A released blade that can seal does so on the ground, however it got there: tossed, dropped on

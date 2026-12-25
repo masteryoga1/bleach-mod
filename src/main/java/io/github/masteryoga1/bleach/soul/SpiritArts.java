@@ -22,14 +22,16 @@ public final class SpiritArts {
             case PETALS -> Petals.ART;
             case ICE_DRAGON -> Hyorinmaru.ART;
             case DANCES -> Dances.ART;
-            case NONE, GETSUGA_TENSHO, SEGMENT_LASH -> null;
+            case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
 
-    /** What a melee blow of this ability's released blade does past its harm, once it has done some. */
-    static void struck(ZanpakutoSpirit.Ability ability, Player wielder, LivingEntity target) {
+    /** What a melee blow of this ability's released blade does past its harm, once it has done this much. */
+    static void struck(ZanpakutoSpirit.Ability ability, Player wielder, LivingEntity target, float harm) {
         if (ability == ZanpakutoSpirit.Ability.ICE_DRAGON) {
             Hyorinmaru.struck(wielder, target);
+        } else if (ability == ZanpakutoSpirit.Ability.SAME_SIDE) {
+            Crests.landed(wielder, target, harm);
         }
     }
 
