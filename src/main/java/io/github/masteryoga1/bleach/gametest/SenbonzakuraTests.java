@@ -1,24 +1,35 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
+import io.github.masteryoga1.bleach.entity.PersonSpirit;
+import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BankaiLogic;
+import io.github.masteryoga1.bleach.soul.BankaiRecord;
+import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
+import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,9 +42,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -270,28 +283,122 @@ public final class SenbonzakuraTests {
         }).thenSucceed();
     }
 
+    /** This spirit is the masked warrior, by the sword in its hand and its bar; beaten, it yields its soul his Bankai. */
+    private static void yieldsHisBankai(GameTestHelper helper, Player soul, String road) {
+        BankaiTrial.Trial trial = BankaiTrial.trial(soul.getUUID());
+        helper.assertTrue(trial != null && trial.spirit() instanceof PersonSpirit, "by the " + road + " came " + trial);
+        PersonSpirit spirit = (PersonSpirit) trial.spirit();
+        ItemStack sword = spirit.getMainHandItem();
+        helper.assertTrue(spirit.shown().equals(Optional.of(ZanpakutoSpirits.SENBONZAKURA.location()))
+                        && ZanpakutoTests.model(sword) == 6 && Double.isNaN(BankaiReleaseTests.damageOf(sword))
+                        && BankaiTrialTests.clock(spirit, "zanpakuto.bleach.senbonzakura", BankaiTrial.boutSeconds()),
+                "by the " + road + " he is " + spirit.shown() + " with " + sword + ", his bar "
+                        + spirit.bar().event().getName());
+        spirit.hurt(helper.getLevel().damageSources().playerAttack(soul), 10_000.0F);
+        Materialisation.upkeep(spirit);
+        BankaiRecord record = BankaiTrialTests.record(soul);
+        helper.assertTrue(record.achieved() && BankaiSpiritTests.gone(soul, spirit)
+                && Optional.of(record.name()).equals(BankaiLogic.nameOf(
+                        ZanpakutoTests.spirit(helper, ZanpakutoSpirits.SENBONZAKURA))),
+                "beaten by the " + road + ", he left " + record);
+    }
+
     /**
-     * Urahara sells no Tenshintai to a soul whose spirit gives no Bankai; Zangetsu's he sells one. In Jinzen the slow road
-     * is closed to it, and the visit ends on that; its time in Shikai is counted all the same. Kills: the doll kept from
-     * all, or from none; a silent visit; the hours stopped.
+     * Drawn out by the Tenshintai Urahara sells his soul, or stepping out of the blade past the slow road's gates, his spirit
+     * is a warrior with a plain sword that adds nothing to its blow, and fights a plain bout. Beaten by either road it yields
+     * Senbonzakura Kageyoshi. Kills: Zangetsu's body for all; a body that does not say whose it is, so another's skin; a bar
+     * with no name of its own; a sword's harm on top of its blow; a test asked of his soul that he has not.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void hisSpiritStandsOutAndMayBeWon(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        Player byakuya = ZanpakutoTests.named(helper, ZanpakutoSpirits.SENBONZAKURA);
+        Player sitter = ZanpakutoTests.named(helper, ZanpakutoSpirits.SENBONZAKURA);
+        BankaiSpiritTests.stand(helper, byakuya, BankaiTrialTests.MIDDLE);
+        BankaiSpiritTests.stand(helper, sitter, BankaiTrialTests.FLOOR);
+        if (BankaiTrialTests.refusedOnPeaceful(helper, byakuya, now)) {
+            return;
+        }
+        BankaiFormTests.asset(helper, "textures/entity/senbonzakura_spirit.png");
+        HihioZabimaruTests.clearingOnFailure(() -> SlowRoadTests.clear(byakuya, sitter), () -> {
+            Tenshintai doll = TenshintaiTests.setDown(helper, byakuya, TenshintaiTests.DOLL);
+            BankaiReleaseTests.released(helper, byakuya, ShikaiEvents.Result.RELEASED, "Senbonzakura's Shikai");
+            TenshintaiTests.struck(helper, byakuya, doll);
+            yieldsHisBankai(helper, byakuya, "doll");
+            SlowRoadTests.pass(SoulLogic.get(sitter), SlowRoad.hoursTicks());
+            sitter.setShiftKeyDown(true);
+            sitter.setOnGround(true);
+            SlowRoadTests.sit(sitter, now);
+            yieldsHisBankai(helper, sitter, "slow road");
+            SlowRoadTests.clear(byakuya, sitter);
+        });
+        helper.succeed();
+    }
+
+    /**
+     * In Senbonzakura Kageyoshi his hand is empty: the blade has model 20, which is drawn at no size in a hand, with petals
+     * in its slot, and he wears nothing for it. His blow is 4.5 all the same, at Shikai's speed, and a cut of his petals is
+     * half again Shikai's: 7.820, of which a husk's armour lets 7.694 by. Sealed, it is the sealed blade again. Kills: a hilt
+     * in the hand; a model the client lacks; empty hands that hit as a bare one does; Shikai's harm in Bankai.
+     */
+    @GameTest(template = "field")
+    public static void hisBankaiEmptiesHisHand(GameTestHelper helper) {
+        Husk foe = MenosTests.husk(helper, 9, 4);
+        Player byakuya = BankaiReleaseTests.reached(helper, ZanpakutoSpirits.SENBONZAKURA);
+        BankaiSpiritTests.stand(helper, byakuya, new Vec3(1.5, 3.0, 4.5));
+        QuincyArtsTests.face(byakuya, foe.getBoundingBox().getCenter());
+        BankaiReleaseTests.toBankai(helper, byakuya);
+        ItemStack blade = byakuya.getMainHandItem();
+        double speed = BankaiReleaseTests.modifier(blade, Attributes.ATTACK_SPEED, Item.BASE_ATTACK_SPEED_ID);
+        helper.assertTrue(BankaiLook.worn(byakuya) == BankaiLook.SENBONZAKURA_KAGEYOSHI
+                        && ZanpakutoTests.model(blade) == BankaiLook.SENBONZAKURA_KAGEYOSHI.model()
+                        && Math.abs(BankaiReleaseTests.damageOf(blade) - 3.5) < 0.001 && Math.abs(speed + 2.4) < 0.001,
+                "his hand shows " + BankaiLook.worn(byakuya) + ", and adds " + BankaiReleaseTests.damageOf(blade) + " and "
+                        + speed);
+        String models = "models/item/", petals = "senbonzakura_kageyoshi";
+        JsonObject drawn = JsonParser.parseString(new String(BankaiFormTests.asset(helper, models + "asauchi.json"),
+                StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("overrides").get(19).getAsJsonObject();
+        String shown = new String(BankaiFormTests.asset(helper, models + petals + ".json"), StandardCharsets.UTF_8);
+        BankaiFormTests.asset(helper, "textures/item/" + petals + ".png");
+        helper.assertTrue(drawn.toString().equals("{\"predicate\":{\"custom_model_data\":20},\"model\":\"bleach:item/"
+                + petals + "\"}") && shown.contains("\"thirdperson_righthand\": {\"scale\": [0, 0, 0]}")
+                && shown.contains("\"thirdperson_lefthand\": {\"scale\": [0, 0, 0]}"), "it is drawn by " + drawn + shown);
+
+        SoulData data = SoulLogic.get(byakuya);
+        helper.assertTrue(ShikaiEvents.gather(byakuya) == ShikaiEvents.GatherResult.GATHERING, "no petals came in Bankai");
+        for (int tick = 1; tick <= 25 && foe.getHealth() == 20.0F; tick++) {
+            ShikaiEvents.tickArt(helper.getLevel(), byakuya, data, helper.getLevel().getGameTime() + tick);
+        }
+        helper.assertTrue(Math.abs(foe.getHealth() - 12.306F) < 0.01F, "a cut in Bankai left a husk " + foe.getHealth());
+        helper.assertTrue(ShikaiEvents.seal(byakuya) == ShikaiEvents.Result.SEALED && ZanpakutoTests.model(blade) == 6
+                && Cloud.placeOf(data) == null, "sealed, his blade has model " + ZanpakutoTests.model(blade));
+        helper.succeed();
+    }
+
+    /**
+     * Urahara sells no Tenshintai to a soul whose spirit gives no Bankai; Senbonzakura's he sells one. In Jinzen the slow
+     * road is closed to it, and the visit ends on that; its time in Shikai is counted all the same. Senbonzakura's road asks
+     * his soul for its hours. Kills: the doll kept from all, or from none; a silent visit; the hours stopped.
      */
     @GameTest(template = "empty")
     public static void aSpiritWithNoBankaiIsToldSo(GameTestHelper helper) {
-        long now = helper.getLevel().getGameTime();
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
         Player byakuya = ZanpakutoTests.named(helper, ZanpakutoSpirits.SENBONZAKURA);
-        Player ichigo = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU);
-        SoulData data = SoulLogic.get(byakuya);
-        helper.assertTrue(!UraharaCounter.waresFor(data, now, helper.getLevel()).contains(ModItems.TENSHINTAI.get())
-                && UraharaCounter.waresFor(SoulLogic.get(ichigo), now, helper.getLevel()).contains(ModItems.TENSHINTAI.get()),
-                "Urahara sells Senbonzakura's soul a doll, or Zangetsu's none");
-        byakuya.setShiftKeyDown(true);
-        JinzenLogic.begin(byakuya, data, now);
-        JinzenLogic.tick(byakuya, data, byakuya.getMainHandItem(), JinzenLogic.SETTLE_TICKS, now);
+        Player soiFon = ZanpakutoTests.named(helper, ZanpakutoSpirits.SUZUMEBACHI);
+        SoulData data = SoulLogic.get(soiFon), his = SoulLogic.get(byakuya);
+        helper.assertTrue(!UraharaCounter.waresFor(data, now, level).contains(ModItems.TENSHINTAI.get())
+                && UraharaCounter.waresFor(his, now, level).contains(ModItems.TENSHINTAI.get())
+                && SlowRoad.gate(level, his, now) == SlowRoad.Gate.HOURS, "Urahara sells Suzumebachi's soul a doll, or"
+                + " Senbonzakura's none, or his road is " + SlowRoad.gate(level, his, now));
+        soiFon.setShiftKeyDown(true);
+        JinzenLogic.begin(soiFon, data, now);
+        JinzenLogic.tick(soiFon, data, soiFon.getMainHandItem(), JinzenLogic.SETTLE_TICKS, now);
         List<Component> page = data.jinzen().page().lines();
-        JinzenLogic.end(byakuya, data);
-        BankaiReleaseTests.released(helper, byakuya, ShikaiEvents.Result.RELEASED, "Senbonzakura's Shikai");
+        JinzenLogic.end(soiFon, data);
+        BankaiReleaseTests.released(helper, soiFon, ShikaiEvents.Result.RELEASED, "Suzumebachi's Shikai");
         for (int tick = 0; tick < 20; tick++) {
-            SlowRoad.count(byakuya, data, now);
+            SlowRoad.count(soiFon, data, now);
         }
         String said = "jinzen.bleach.road.no_bankai";
         helper.assertTrue(page.getLast().equals(Component.translatable(said)) && Language.getInstance().has(said)

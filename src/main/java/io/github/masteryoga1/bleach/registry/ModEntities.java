@@ -37,6 +37,7 @@ import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.PackWolf;
+import io.github.masteryoga1.bleach.entity.PersonSpirit;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
@@ -615,6 +616,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("zabimaru_spirit").toString()));
 
+    /** Any spirit of a person's shape drawn out, one type for them all (see PersonSpirit). As Zangetsu, never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PersonSpirit>> PERSON_SPIRIT =
+            ENTITY_TYPES.register("person_spirit", () -> EntityType.Builder
+                    .<PersonSpirit>of(PersonSpirit::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("person_spirit").toString()));
+
     /**
      * A blade risen in a Bankai trial (see TrialBlade): never saved or summoned, and never moving, so once it is there
      * only its synced data goes out as it changes.
@@ -921,6 +932,7 @@ public final class ModEntities {
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(ZABIMARU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
+        event.put(PERSON_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(PLUS.get(), PlusSpirit.createAttributes().build());
         event.put(KISUKE_URAHARA.get(), KisukeUrahara.createAttributes().build());
     }

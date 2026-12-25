@@ -46,8 +46,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
         return switch (model) {
             case 1 -> ZANGETSU;
             case 2, 3 -> ZABIMARU;
-            // Out of hand it is back in Shikai within a second, and has no sheath until then.
-            case 4, 5 -> null;
+            // Out of hand its Bankai is over within a second, and it has no sheath until then.
+            case 4, 5, 20 -> null;
             case 6, 7 -> SENBONZAKURA;
             case 8, 9 -> HYORINMARU;
             case 10, 11 -> SODE_NO_SHIRAYUKI;

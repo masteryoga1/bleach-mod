@@ -10,7 +10,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * What a soul wears for its Bankai, as everyone who sees it draws it: read from the blade in its main hand alone (its
  * owner, its stage and its model number, which every client is sent with the held stack), never from a payload or the
  * spirit's file, which no client is sent. A look belongs to a Bankai's model number, as a sheath does to a sealed or
- * Shikai blade's: Tensa Zangetsu's coat, and Hihiō Zabimaru's pelt.
+ * Shikai blade's: Tensa Zangetsu's coat, Hihiō Zabimaru's pelt, and Senbonzakura Kageyoshi's empty hand.
  */
 public enum BankaiLook {
     /** Nothing: no blade of one's own in Bankai in hand, or a Bankai with no look of its own. */
@@ -18,7 +18,9 @@ public enum BankaiLook {
     /** Tensa Zangetsu's long black coat, its hem in tatters, by the model Zangetsu's file gives its Bankai. */
     TENSA_ZANGETSU(4),
     /** Hihiō Zabimaru's baboon pelt over the shoulders, mane and back, by the model Zabimaru's file gives its Bankai. */
-    HIHIO_ZABIMARU(5);
+    HIHIO_ZABIMARU(5),
+    /** Senbonzakura Kageyoshi's empty hand: nothing is worn, and nobody, its owner included, sees a blade in it. */
+    SENBONZAKURA_KAGEYOSHI(20);
 
     private final int model;
 
@@ -41,6 +43,12 @@ public enum BankaiLook {
         return NONE;
     }
 
+    /** The look of this blade if it is in Bankai, whoever holds it, or {@link #NONE}. */
+    public static BankaiLook of(ItemStack blade) {
+        CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
+        return model == null || ZanpakutoItem.blade(blade).stage() != ZanpakutoStage.BANKAI ? NONE : forModel(model.value());
+    }
+
     /**
      * What this player wears for its Bankai: the look of its own blade in Bankai in its main hand, or {@link #NONE}
      * with no blade there, another's blade, a blade in Shikai or one only in the off hand. The same on the server and
@@ -48,12 +56,6 @@ public enum BankaiLook {
      */
     public static BankaiLook worn(Player player) {
         ItemStack held = player.getMainHandItem();
-        ZanpakutoBlade blade = ZanpakutoItem.blade(held);
-        if (!(held.getItem() instanceof ZanpakutoItem) || !blade.isOwnedBy(player.getUUID())
-                || blade.stage() != ZanpakutoStage.BANKAI) {
-            return NONE;
-        }
-        CustomModelData model = held.get(DataComponents.CUSTOM_MODEL_DATA);
-        return model == null ? NONE : forModel(model.value());
+        return held.getItem() instanceof ZanpakutoItem && ZanpakutoItem.isOwnedBy(held, player.getUUID()) ? of(held) : NONE;
     }
 }

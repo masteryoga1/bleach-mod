@@ -101,6 +101,13 @@ ZABI_WRAP = rgb(150, 36, 36)
 ZABI_WRAP_DARK = rgb(96, 20, 24)
 BRONZE = rgb(170, 120, 60)
 SENBONZAKURA_WRAP = rgb(154, 140, 190)
+# His spirit's armour: plates of dark violet, their lit edges and their pale lacing, and the dull steel of his mask.
+WARRIOR_CLOTH = rgb(30, 26, 38)
+WARRIOR_PLATE = rgb(66, 54, 88)
+WARRIOR_EDGE = rgb(98, 84, 126)
+WARRIOR_LACE = rgb(214, 204, 226)
+WARRIOR_MASK = rgb(136, 134, 146)
+WARRIOR_MASK_DARK = rgb(88, 86, 98)
 # Hyōrinmaru: a light blue hilt, a steel-blue blade once released, and the ice of his crescent and of his rime.
 HYORIN_WRAP = rgb(130, 185, 220)
 HYORIN_WRAP_DARK = rgb(84, 136, 178)
@@ -554,6 +561,15 @@ def senbonzakura(released=False):
             c.put(x, y, rgb(250, 240, 246))
     c.put(3, 11, CLEAR)
     c.put(5, 11, CLEAR)
+    return c
+
+
+def senbonzakura_kageyoshi():
+    """Senbonzakura Kageyoshi, whose blade no hand holds: a crescent of petals turning in the air, for its slot alone."""
+    c = Canvas(16, 16)
+    for i, (x, y) in enumerate([(9, 1), (6, 2), (12, 3), (4, 4), (7, 5), (2, 7), (5, 8), (3, 10), (8, 10), (5, 12),
+                                (8, 13), (11, 12), (13, 10), (11, 14)]):
+        line(c, x, y, x + 1, y + i % 2, SENBONZAKURA_WRAP if i % 5 == 4 else rgb(250, 240, 246))
     return c
 
 
@@ -3707,6 +3723,54 @@ def zangetsu_spirit():
     return c
 
 
+def senbonzakura_spirit():
+    """Senbonzakura drawn out, in the player skin layout with wide arms: a warrior in full armour, no skin of him showing.
+    Under it dark cloth, gauntlets and boots; over his face a mask of dull steel, two dark slits for his eyes. On the
+    overlays the armour itself, in dark violet plates laced with pale cord: a helmet, its brow crested in bronze and its
+    guard down to his collar, open before the mask; a cuirass; shoulder plates and bracers; and a skirt of plates down to
+    the knee, with greaves below it."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, WARRIOR_CLOTH)
+    c.rect(8, 9, 16, 16, WARRIOR_MASK)
+    for x0, x1 in ((9, 11), (13, 15)):
+        c.rect(x0, 12, x1, 13, VOID)            # his eyes, in shadow under the mask's brow
+        c.rect(x0, 11, x1, 12, WARRIOR_MASK_DARK)
+    c.rect(10, 14, 14, 15, WARRIOR_MASK_DARK)   # the mask's mouth
+    c.rect(8, 15, 16, 16, WARRIOR_MASK_DARK)
+    for u, v, w in ((16, 16, 8), (40, 16, 4), (32, 48, 4), (0, 16, 4), (16, 48, 4)):
+        box(c, u, v, w, 12, 4, WARRIOR_CLOTH)
+    for u, v in ((40, 16), (32, 48), (0, 16), (16, 48)):    # gauntlets, and boots
+        c.rect(u, v + 13, u + 16, v + 16, WARRIOR_PLATE)
+        c.rect(u + 8, v, u + 12, v + 4, WARRIOR_PLATE)
+
+    def plates(x0, x1, y0, y1):
+        """Rows of plates, each three pixels high: a lit edge, the plate, and the cord that ties it to the next."""
+        for y in range(y0, y1):
+            c.rect(x0, y, x1, y + 1, WARRIOR_EDGE if (y - y0) % 3 == 0 else WARRIOR_PLATE)
+            for x in range(x0, x1):
+                if (y - y0) % 3 == 2 and x % 2 == 0:
+                    c.put(x, y, WARRIOR_LACE)
+
+    c.rect(40, 0, 48, 8, WARRIOR_PLATE)         # the helmet's bowl, ridged from brow to nape
+    c.rect(43, 0, 45, 8, WARRIOR_EDGE)
+    plates(32, 40, 8, 16)
+    plates(48, 64, 8, 16)
+    c.rect(40, 8, 48, 10, WARRIOR_EDGE)
+    for x, y in ((41, 8), (42, 9), (43, 10), (44, 10), (45, 9), (46, 8)):
+        c.put(x, y, BRONZE)
+    plates(16, 40, 36, 46)                      # the cuirass, and its belt
+    c.rect(16, 46, 40, 48, BRONZE)
+    c.rect(20, 32, 28, 36, WARRIOR_PLATE)
+    for u, v in ((40, 32), (48, 48)):           # the shoulder plates, standing out over the arm, and the bracers
+        c.rect(u + 4, v, u + 8, v + 4, WARRIOR_EDGE)
+        plates(u, u + 16, v + 4, v + 9)
+        c.rect(u, v + 11, u + 16, v + 14, WARRIOR_MASK_DARK)
+    for u, v in ((0, 32), (0, 48)):             # the skirt, and the greaves on his shins
+        plates(u, u + 16, v + 4, v + 10)
+        c.rect(u + 4, v + 11, u + 8, v + 16, WARRIOR_MASK_DARK)
+    return c
+
+
 def zabimaru_spirit():
     """Zabimaru drawn out, on its model's 128x64 layout: red fur, in Hihiō Zabimaru's mane colour streaked with its gum,
     over the legs (a 5x12x5 box at 0, 0) and the long arms (5x25x5 at 0, 17), with dark palms and soles, the body
@@ -4167,6 +4231,7 @@ TEXTURES = {
     "item/hihio_zabimaru.png": hihio_zabimaru,
     "item/senbonzakura.png": senbonzakura,
     "item/senbonzakura_shikai.png": lambda: senbonzakura(True),
+    "item/senbonzakura_kageyoshi.png": senbonzakura_kageyoshi,
     "item/hyorinmaru.png": hyorinmaru,
     "item/hyorinmaru_shikai.png": lambda: hyorinmaru(True),
     "item/sode_no_shirayuki.png": sode_no_shirayuki,
@@ -4389,6 +4454,7 @@ TEXTURES = {
     "entity/inner_hollow.png": inner_hollow,
     "entity/zangetsu_spirit.png": zangetsu_spirit,
     "entity/zabimaru_spirit.png": zabimaru_spirit,
+    "entity/senbonzakura_spirit.png": senbonzakura_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,
