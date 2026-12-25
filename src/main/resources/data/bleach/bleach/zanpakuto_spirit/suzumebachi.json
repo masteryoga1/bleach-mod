@@ -3,7 +3,7 @@
   "name": {"translate": "zanpakuto.bleach.suzumebachi"},
   "command": {"translate": "zanpakuto.bleach.suzumebachi.command"},
   "colour": "#E2B93B",
-  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0},
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"hornet": 1.0}},
   "sealed": {"model": 12, "damage": 6.0, "speed": 1.6},
   "shikai": {"model": 13, "damage": 4.0, "speed": 2.0},
   "ability": "same_side",

@@ -6,13 +6,26 @@ import io.github.masteryoga1.bleach.soul.Crests.Side;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Stream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -163,5 +176,57 @@ public final class SuzumebachiTests {
             blows(helper, he, foes, now, new int[] {20, 0, 0, RIGHT, SURE});
             helper.succeed();
         });
+    }
+
+    /**
+     * A joined soul stung in the back is sent the mark there. As the crest opens it hears one click and is told, once, on
+     * which side it lies. Kills: no word; one as it is laid, or at every tick; another side; a mark elsewhere.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theMarkedIsToldOnWhichSide(GameTestHelper helper) {
+        ServerPlayer marked = BankaiTests.join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false);
+        BankaiSpiritTests.stand(helper, marked, new Vec3(8.0, 2.0, 8.0));
+        Player soi = wielder(helper);
+        SoulData data = SoulLogic.get(soi);
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, marked.tickCount > 61, "it cannot be hurt yet"))
+                .thenExecute(() -> {
+                    ServerLevel level = helper.getLevel();
+                    long now = level.getGameTime();
+                    boolean pvp = level.getServer().isPvpAllowed();
+                    level.getServer().setPvpAllowed(true);
+                    TestPlayers.watchEffects(marked);
+                    blow(soi, marked, BACK, 2.0F, now);
+                    level.getServer().setPvpAllowed(pvp);
+                    List<Long> told = new ArrayList<>();
+                    for (int tick = 0; tick < 40; tick++) {
+                        if (tick == 20) {
+                            told.add(told(marked));
+                        }
+                        Crests.tick(level, data, now + tick);
+                    }
+                    told.add(told(marked));
+                    Set<Side> seen = new HashSet<>();
+                    long clicks = 0;
+                    for (Packet<?> sent : TestPlayers.takeEffects(marked)) {
+                        if (sent instanceof ClientboundLevelParticlesPacket dust) {
+                            seen.add(Side.of(marked, new Vec3(dust.getX(), dust.getY(), dust.getZ())));
+                        } else if (sent instanceof ClientboundSoundPacket heard
+                                && heard.getSound().value() == SoundEvents.TRIPWIRE_CLICK_ON) {
+                            clicks++;
+                        }
+                    }
+                    boolean words = Arrays.stream(Side.values()).allMatch(side -> Language.getInstance().has(
+                            "message.bleach.crest." + side.name().toLowerCase(Locale.ROOT)));
+                    helper.assertTrue(told.equals(List.of(0L, 1L)) && clicks == 1L && seen.equals(Set.of(Side.BACK)) && words,
+                            "told, before and after, " + told + " times, by " + clicks + " clicks, it saw marks at " + seen
+                                    + ", and every side has words: " + words);
+                }).thenSucceed();
+    }
+
+    /** How often this soul has been told that a crest lies open on its back. */
+    private static long told(ServerPlayer marked) {
+        return TestPlayers.actionBar(marked).stream().filter(Component.translatable("message.bleach.crest.back")
+                .withStyle(ChatFormatting.GOLD)::equals).count();
     }
 }

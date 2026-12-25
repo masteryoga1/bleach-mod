@@ -13,6 +13,8 @@ public enum Nature implements StringRepresentable {
     FANG("fang", ZanpakutoType.POWER),
     /** It comes away untouched. */
     POISE("poise", ZanpakutoType.POWER),
+    /** It gets round its foe, and strikes from behind. */
+    HORNET("hornet", ZanpakutoType.POWER),
     /** It hunts, and sits in Jinzen, in the cold. */
     FROST("frost", ZanpakutoType.KIDO),
     /** It sits in Jinzen by night, where the sky's light falls unbroken. */
