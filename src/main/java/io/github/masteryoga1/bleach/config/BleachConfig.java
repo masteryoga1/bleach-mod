@@ -263,11 +263,12 @@ public final class BleachConfig {
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE, HYORINMARU_DRAGON_SHARE, HYORINMARU_HEAT_SHARE,
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
-            NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE;
+            NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
+            HAINEKO_COST_PER_SECOND;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
-            SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS;
+            SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -1809,7 +1810,7 @@ public final class BleachConfig {
 
         builder.push("zanpakuto_arts");
         ZANPAKUTO_ARTS_SCATTERED_SECONDS = builder
-                .comment("Seconds until petals blown apart, or undone by Sekkiseki, can go out again.")
+                .comment("Seconds until petals or ash blown apart, or undone by Sekkiseki, can go out again.")
                 .defineInRange("scattered_seconds", 3, 0, 60);
         builder.comment("Senbonzakura's petals, held out with the Technique key.").push("senbonzakura");
         SENBONZAKURA_HARM_SHARE = builder.comment("Share of a Getsuga Tenshō's damage before its charge each cut does.")
@@ -1876,6 +1877,20 @@ public final class BleachConfig {
         NEJIBANA_NEAR_SHARE = builder.comment("Share of a plain blow it does within two blocks of its wielder.")
                 .defineInRange("near_share", 0.6, 0.0, 1.0);
         NEJIBANA_WAIT_TICKS = builder.comment("Ticks from a wave or a thrust to the next gather.")
+                .defineInRange("wait_ticks", 60, 0, 1_200);
+        builder.pop();
+        builder.comment("Haineko's ash, held out with the Technique key and let go to cut.").push("haineko");
+        HAINEKO_CUT_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that the cut does for each dusting on a body.")
+                .defineInRange("cut_share", 0.3, 0.0, 10.0);
+        HAINEKO_MOST = builder.comment("The most dustings a body bears.").defineInRange("most", 3, 1, 20);
+        HAINEKO_LASTS_SECONDS = builder.comment("Seconds from the last dusting on a body until they all fall off it.")
+                .defineInRange("lasts_seconds", 8, 1, 60);
+        HAINEKO_SPEED = builder.comment("Blocks the ash drifts in a tick, out or following the wielder's look.")
+                .defineInRange("speed", 0.2, 0.1, 1.0);
+        HAINEKO_COST_PER_SECOND = builder.comment("Share of maximum reiryoku each second it is held out costs.")
+                .defineInRange("cost_per_second", 0.03, 0.0, 1.0);
+        HAINEKO_WAIT_TICKS = builder.comment("Ticks from a cut until the ash can go out again.")
                 .defineInRange("wait_ticks", 60, 0, 1_200);
         builder.pop(2);
 

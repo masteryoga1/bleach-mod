@@ -459,7 +459,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit nejibana = spirit(helper, ZanpakutoSpirits.NEJIBANA);
         helper.assertTrue(nejibana.type() == ZanpakutoType.KIDO && nejibana.shikai().equals(new ZanpakutoSpirit.Form(
                 15, 7.5F, 1.2F, 1.5F)) && nejibana.ability() == ZanpakutoSpirit.Ability.WHIRLING_WATER, "it is " + nejibana);
-        helper.assertTrue(spirits.size() == 7 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit haineko = spirit(helper, ZanpakutoSpirits.HAINEKO);
+        helper.assertTrue(haineko.type() == ZanpakutoType.KIDO && haineko.shikai().equals(new ZanpakutoSpirit.Form(
+                17, 3.0F, 1.6F, 0.0F)) && haineko.ability() == ZanpakutoSpirit.Ability.ASH, "it is " + haineko);
+        helper.assertTrue(spirits.size() == 8 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -541,16 +544,17 @@ public final class ZanpakutoTests {
     }
 
     /**
-     * A wet place stirs the tide, however cold or hot, and only a cold one that is not wet frost. A Hollow purified in water
+     * A wet place stirs the tide, however cold or hot, and a dry one frost, ash or nothing. A Hollow purified in water
      * leans 4 to kidō and none to power, and stirs 2 of the tide, which leads to Nejibana as frost does to Hyōrinmaru. Kills:
-     * frost in the wet, the heat or a mild place; no tide; 2 and 2 as before; the 4 beside the 2.
+     * frost or ash in the wet or a mild place; no tide or ash; 2 and 2 as before; the 4 beside the 2.
      */
     @GameTest(template = "field")
     public static void huntingInTheSnowLeadsToIce(GameTestHelper helper) {
         helper.assertTrue(ZanpakutoLogic.natureOf(false, 0.15F).equals(Optional.of(Nature.FROST))
-                && ZanpakutoLogic.natureOf(false, 0.16F).isEmpty() && ZanpakutoLogic.natureOf(false, 2.0F).isEmpty()
+                && ZanpakutoLogic.natureOf(false, 0.16F).isEmpty() && ZanpakutoLogic.natureOf(false, 1.49F).isEmpty()
+                && ZanpakutoLogic.natureOf(false, 1.5F).equals(Optional.of(Nature.ASH))
                 && List.of(0.0F, 0.8F, 2.0F).stream().allMatch(warmth -> ZanpakutoLogic.natureOf(true, warmth)
-                .equals(Optional.of(Nature.TIDE))), "a place stirs what it should not, or snow does not");
+                .equals(Optional.of(Nature.TIDE))), "a place stirs what it should not, or snow or heat does not");
         SoulData data = soul(SoulState.SHINIGAMI, 40.0F);
         Player player = mock(helper, data);
         player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
@@ -564,6 +568,7 @@ public final class ZanpakutoTests {
                 .zanpakuto().withAffinity(Nature.TIDE, 2).affinity()), "a fall in water made " + data.zanpakuto().affinity());
         assertMeet(helper, spirits(helper), past(data, 0, 20, 0, Nature.FROST, 10), ZanpakutoSpirits.HYORINMARU, 200, 200);
         assertMeet(helper, spirits(helper), past(data, 0, 20, 0, Nature.TIDE, 10), ZanpakutoSpirits.NEJIBANA, 200, 200);
+        assertMeet(helper, spirits(helper), past(data, 0, 20, 0, Nature.ASH, 10), ZanpakutoSpirits.HAINEKO, 200, 200);
         assertMeet(helper, spirits(helper), past(data, 20, 0, 0, 0, 0), ZanpakutoSpirits.HYORINMARU, 0, 0);
         helper.succeed();
     }
@@ -571,7 +576,7 @@ public final class ZanpakutoTests {
     /**
      * Only a sitting by night with the sky open is still, and only a credited one stirs it. Souls that lean to kidō meet Sode
      * no Shirayuki with 20 points of it, Hyōrinmaru with 20 of frost, and part by their own bent with neither. Kills: a still
-     * day or roof; points at every look into Jinzen, or at any hour; her frost read as 1; one of the three never met.
+     * day or roof; points at every look into Jinzen, or at any hour; her frost read as 1; one of the four never met.
      */
     @GameTest(template = "empty")
     public static void sittingStillLeadsToHer(GameTestHelper helper) {
@@ -588,8 +593,9 @@ public final class ZanpakutoTests {
         Registry<ZanpakutoSpirit> spirits = spirits(helper);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.STILL, 20), ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.FROST, 20), ZanpakutoSpirits.HYORINMARU, 200, 200);
-        List.of(ZanpakutoSpirits.SODE_NO_SHIRAYUKI, ZanpakutoSpirits.HYORINMARU, ZanpakutoSpirits.NEJIBANA)
-                .forEach(each -> assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), each, 40, 100));
+        List.of(ZanpakutoSpirits.SODE_NO_SHIRAYUKI, ZanpakutoSpirits.HYORINMARU, ZanpakutoSpirits.NEJIBANA,
+                        ZanpakutoSpirits.HAINEKO)
+                .forEach(each -> assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), each, 30, 80));
         helper.succeed();
     }
 

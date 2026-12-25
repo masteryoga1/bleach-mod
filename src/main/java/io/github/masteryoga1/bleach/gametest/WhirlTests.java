@@ -40,7 +40,7 @@ public final class WhirlTests {
     }
 
     /** A still husk here with no armour and 100 health. */
-    private static Husk husk(GameTestHelper helper, double x, double z) {
+    static Husk husk(GameTestHelper helper, double x, double z) {
         Husk foe = MenosTests.husk(helper, 8, 8);
         foe.setPos(helper.absoluteVec(new Vec3(x, 2.0, z)));
         foe.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
@@ -59,7 +59,7 @@ public final class WhirlTests {
     }
 
     /** What this husk has lost, in tenths. It is whole after it, and can be hurt again at once. */
-    private static int lost(Husk foe) {
+    static int lost(Husk foe) {
         int lost = Math.round(1000.0F - 10.0F * foe.getHealth());
         foe.setHealth(100.0F);
         foe.invulnerableTime = 0;

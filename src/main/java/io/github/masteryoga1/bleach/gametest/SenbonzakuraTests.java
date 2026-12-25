@@ -149,8 +149,8 @@ public final class SenbonzakuraTests {
     }
 
     /** On which of its first 5 ticks a crescent, flying south from so far aside and past these petals, scatters them. */
-    private static int blown(GameTestHelper helper, SoulData data, Player shooter, double aside, double past, float charge,
-                             float harm) {
+    static int blown(GameTestHelper helper, SoulData data, Player shooter, double aside, double past, float charge,
+                     float harm) {
         GetsugaTensho crescent = GetsugaTensho.launch(helper.getLevel(), shooter, Cloud.placeOf(data).add(aside, 0.0, past),
                 new Vec3(0.0, 0.0, 1.0), charge, harm, 25, ItemStack.EMPTY, 0);
         int gone = 0;

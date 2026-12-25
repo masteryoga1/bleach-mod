@@ -23,6 +23,7 @@ public final class SpiritArts {
             case ICE_DRAGON -> Hyorinmaru.ART;
             case DANCES -> Dances.ART;
             case WHIRLING_WATER -> Whirl.ART;
+            case ASH -> Ash.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

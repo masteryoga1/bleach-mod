@@ -129,8 +129,8 @@ public final class ZanpakutoKeys {
 
     /**
      * How full the gather is, from 0 to 1, while the Technique key is held; 0 when nothing is
-     * gathering, or once a gather held this long would have faded. Senbonzakura's, by its models, empties from full, and
-     * Hyōrinmaru's shows none for his chain, nor do Sode no Shirayuki's and Suzumebachi's, which gather nothing.
+     * gathering, or once a gather held this long would have faded. Senbonzakura's and Haineko's, by their models, empty from
+     * full, and Hyōrinmaru's shows none for his chain, nor do Sode no Shirayuki's and Suzumebachi's, which gather nothing.
      */
     static float gatherProgress(ItemStack blade, float partialTick) {
         long held = ticks - gatherStartedAt;
@@ -138,7 +138,7 @@ public final class ZanpakutoKeys {
             return 0.0F;
         }
         CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
-        if (model != null && (model.value() == 6 || model.value() == 7)) {
+        if (model != null && (model.value() == 6 || model.value() == 7 || model.value() == 16 || model.value() == 17)) {
             return 1.0F - (held + partialTick) / FADE_TICKS;
         }
         if (model != null && (model.value() == 9 && sneaked || model.value() == 11 || model.value() == 13)) {

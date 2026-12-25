@@ -188,6 +188,10 @@ NEJIBANA_WRAP = rgb(63, 156, 142)
 NEJIBANA_SHAFT = rgb(66, 84, 126)
 NEJIBANA_SHAFT_SHADE = rgb(44, 56, 88)
 NEJIBANA_TASSEL = rgb(111, 199, 207)
+# Haineko: a dark red hilt and a plain iron guard; released, three greys of ash.
+HAINEKO_WRAP = rgb(110, 34, 48)
+HAINEKO_GUARD = rgb(124, 122, 128)
+HAINEKO_ASH = [rgb(118, 115, 112), rgb(169, 166, 161), rgb(206, 203, 198)]
 # The eyes and lips of the dead lieutenant's face Aaroniero takes, and the glass and small heads under it.
 AARONIERO_EYE = rgb(64, 150, 138)
 AARONIERO_LIP = rgb(188, 160, 148)
@@ -630,6 +634,17 @@ def nejibana():
         line(c, x, y, x + long - 1, y - long + 1, EDGE)
     for x, y in [(16, 14), (15, 14), (15, 13), (14, 12), (14, 11), (13, 10), (17, 16), (18, 17)]:
         c.put(x, y, NEJIBANA_TASSEL)
+    return c
+
+
+def haineko(released=False):
+    """Haineko: the Asauchi with a dark red hilt and a round iron guard; released, that hilt and a curl of ash off it."""
+    c = recoloured(asauchi, {WRAP: HAINEKO_WRAP, GUARD: HAINEKO_GUARD})()
+    if released:
+        c = recoloured(lambda: c, {STEEL: CLEAR, SHADE: CLEAR, EDGE: CLEAR}, "hilt")()
+        for i, (x, y) in enumerate([(6, 10), (7, 9), (8, 9), (9, 8), (10, 7), (10, 6), (10, 5), (9, 4), (8, 4), (7, 5),
+                                    (7, 6), (8, 7), (12, 4), (13, 6), (12, 1), (14, 3)]):
+            c.put(x, y, HAINEKO_ASH[i % 3])
     return c
 
 
@@ -4129,6 +4144,8 @@ TEXTURES = {
     "item/sode_no_shirayuki.png": sode_no_shirayuki,
     "item/sode_no_shirayuki_shikai.png": lambda: sode_no_shirayuki(True),
     "item/nejibana_sealed.png": nejibana_sealed,
+    "item/haineko.png": haineko,
+    "item/haineko_shikai.png": lambda: haineko(True),
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,

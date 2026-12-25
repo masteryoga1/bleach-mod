@@ -1,0 +1,26 @@
+{
+  "type": "kido",
+  "name": {"translate": "zanpakuto.bleach.haineko"},
+  "command": {"translate": "zanpakuto.bleach.haineko.command"},
+  "colour": "#A9A6A1",
+  "weights": {"power": 0.2, "kido": 1.0, "constant_release": 0.0, "natures": {"ash": 1.0}},
+  "sealed": {"model": 16, "damage": 6.0, "speed": 1.6},
+  "shikai": {"model": 17, "damage": 3.0, "speed": 1.6},
+  "ability": "ash",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "mist", "tint": "#A9A6A1"},
+  "tests": [{"kind": "still", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.haineko.still"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.haineko.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.haineko.answer.wait"}, {"translate": "zanpakuto.bleach.haineko.answer.louder"}, {"translate": "zanpakuto.bleach.haineko.answer.door"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.haineko.intro.1"}, {"translate": "zanpakuto.bleach.haineko.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.haineko.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.haineko.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.haineko.visit.1"}]
+  }
+}
