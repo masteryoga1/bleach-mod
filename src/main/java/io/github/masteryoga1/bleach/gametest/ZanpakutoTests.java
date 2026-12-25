@@ -1,7 +1,9 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.Lifecycle;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
@@ -25,6 +27,7 @@ import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenScene;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStep;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStepKind;
+import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -40,18 +43,20 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
+import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -307,6 +312,7 @@ public final class ZanpakutoTests {
                 "purifying leaned " + bond.affinity(ZanpakutoType.POWER) + " to power and "
                         + bond.affinity(ZanpakutoType.CONSTANT_RELEASE) + " to constant release");
 
+        player.hurt(player.damageSources().generic(), 1.0F);
         data.setReiatsuReleased(true);
         HollowEvents.onPurified(player, hollow, blade);
         bond = data.zanpakuto();
@@ -314,6 +320,11 @@ public final class ZanpakutoTests {
         helper.assertTrue(bond.affinity(ZanpakutoType.POWER) == 4 && bond.affinity(ZanpakutoType.CONSTANT_RELEASE) == 2,
                 "purifying with reiatsu released leaned " + bond.affinity(ZanpakutoType.POWER) + " to power and "
                         + bond.affinity(ZanpakutoType.CONSTANT_RELEASE) + " to constant release");
+        // Only the first came with nothing having hurt the soul for ten seconds.
+        long now = helper.getLevel().getGameTime();
+        helper.assertTrue(bond.affinity(Nature.POISE) == 2 && bond.affinity(Nature.FANG) == 0
+                && !ZanpakutoLogic.untouched(data, now + 199L) && ZanpakutoLogic.untouched(data, now + 200L),
+                "a purification untouched and one just hurt made " + bond.affinity());
 
         ItemStack own = asauchi();
         ZanpakutoItem.bind(own, player, ZanpakutoSpirits.ZABIMARU.location(), spirit(helper, ZanpakutoSpirits.ZABIMARU), false);
@@ -418,54 +429,134 @@ public final class ZanpakutoTests {
         helper.succeed();
     }
 
+    /** This soul with these raw leanings to power, kidō and constant release, and these points of fang and poise. */
+    private static SoulData past(SoulData data, int power, int kido, int constant, int fang, int poise) {
+        data.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.POWER, power).withAffinity(ZanpakutoType.KIDO, kido)
+                .withAffinity(ZanpakutoType.CONSTANT_RELEASE, constant).withAffinity(Nature.FANG, fang)
+                .withAffinity(Nature.POISE, poise));
+        return data;
+    }
+
+    /** Of 200 souls with this past, the same 200 each time, at least {@code least} and at most {@code most} meet it. */
+    private static void assertMeet(GameTestHelper helper, Registry<ZanpakutoSpirit> spirits, SoulData data,
+                                   ResourceKey<ZanpakutoSpirit> spirit, int least, int most) {
+        long met = IntStream.range(0, 200).mapToObj(i -> ZanpakutoLogic.chooseSpirit(data, new UUID(i, 7L * i), spirits))
+                .filter(Optional.of(spirit.location())::equals).count();
+        helper.assertTrue(met >= least && met <= most, met + " of 200 souls of " + data.zanpakuto().affinity() + ", in all "
+                + ZanpakutoLogic.effectiveAffinity(data) + ", met " + spirit.location());
+    }
+
     @GameTest(template = "empty")
-    public static void spiritChoiceFollowsTheLeaning(GameTestHelper helper) {
+    public static void theWayOneFightsChoosesTheSpirit(GameTestHelper helper) {
         Registry<ZanpakutoSpirit> spirits = spirits(helper);
-        UUID id = new UUID(3L, 5L);
-        ResourceLocation zangetsu = ZanpakutoSpirits.ZANGETSU.location();
+        SoulData data = soul(SoulState.SHINIGAMI, 40.0F);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 20), ZanpakutoSpirits.SENBONZAKURA, 200, 200);
+        // With no habit, a hint of one, or two much alike, souls part.
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 60, 140);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 60, 140);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
+        // The kind comes first, whatever the habit; no kidō spirit ships, so the next kind answers for it.
+        assertMeet(helper, spirits, past(data, 40, 0, 100, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 100, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
+        // The sum itself: another would deal every soul with no spirit yet a new one.
+        double bent = ZanpakutoLogic.mark(new UUID(3L, 5L), ZanpakutoSpirits.ZABIMARU.location());
+        helper.assertTrue(Math.abs(bent - 0.11055045850606221) < 1.0E-12, "a soul's own bent changed to " + bent);
 
-        SoulData power = soul(SoulState.SHINIGAMI, 40.0F);
-        power.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.POWER, 100));
-        helper.assertTrue(spirits.get(ZanpakutoLogic.chooseSpirit(power, id, spirits).get()).type() == ZanpakutoType.POWER,
-                "a leaning to power chose " + ZanpakutoLogic.chooseSpirit(power, id, spirits));
+        // A pack's spirit that names no nature is met, and never before one whose habit the soul has.
+        JsonObject file = BankaiTests.shippedFile(helper, "zabimaru");
+        file.getAsJsonObject("weights").getAsJsonObject("natures").addProperty("nobody", 1.0F);
+        helper.assertTrue(BankaiTests.parse(helper, file).isEmpty(), "a spirit of a nature there is not has loaded");
+        file.getAsJsonObject("weights").remove("natures");
+        ResourceKey<ZanpakutoSpirit> third = ResourceKey.create(ZanpakutoSpirits.REGISTRY, BleachMod.id("third"));
+        MappedRegistry<ZanpakutoSpirit> more = new MappedRegistry<>(ZanpakutoSpirits.REGISTRY, Lifecycle.stable());
+        spirits.entrySet().forEach(shipped -> Registry.register(more, shipped.getKey(), shipped.getValue()));
+        Registry.register(more, third, BankaiTests.parse(helper, file).orElseThrow());
+        assertMeet(helper, more, past(data, 40, 0, 0, 0, 0), third, 30, 110);
+        assertMeet(helper, more, past(data, 40, 0, 0, 20, 0), third, 0, 0);
+        assertMeet(helper, more, past(data, 40, 0, 0, 0, 20), third, 0, 0);
+        helper.succeed();
+    }
 
-        SoulData constant = soul(SoulState.SHINIGAMI, 40.0F);
-        constant.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.CONSTANT_RELEASE, 100));
-        helper.assertTrue(ZanpakutoLogic.chooseSpirit(constant, id, spirits).equals(Optional.of(zangetsu)),
-                "a leaning to constant release chose " + ZanpakutoLogic.chooseSpirit(constant, id, spirits));
-
-        // No kidō spirit ships, so the next leaning answers.
-        SoulData kido = soul(SoulState.SHINIGAMI, 40.0F);
-        kido.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.KIDO, 100).withAffinity(ZanpakutoType.POWER, 50));
-        helper.assertTrue(spirits.get(ZanpakutoLogic.chooseSpirit(kido, id, spirits).get()).type() == ZanpakutoType.POWER,
-                "a leaning to kidō, then power, chose " + ZanpakutoLogic.chooseSpirit(kido, id, spirits));
-
-        SoulData substitute = ShinigamiTests.substitute(40.0F);
-        helper.assertTrue(ZanpakutoLogic.chooseSpirit(substitute, id, spirits).equals(Optional.of(zangetsu)),
-                "a Substitute with no leaning chose " + ZanpakutoLogic.chooseSpirit(substitute, id, spirits));
+    /** Raw reiryoku leans to constant release by 30 at most; released reiatsu and a Substitute's lean are not held to it. */
+    @GameTest(template = "empty")
+    public static void aStrongSoulGoesByHowItFought(GameTestHelper helper) {
+        SoulData strong = soul(SoulState.SHINIGAMI, 1000.0F);
+        SoulData substitute = ShinigamiTests.substitute(1000.0F);
+        strong.setLevel(Stat.ZANJUTSU, 5);
+        substitute.setLevel(Stat.ZANJUTSU, 5);
+        assertMeet(helper, spirits(helper), past(strong, 26, 0, 0, 20, 0), ZanpakutoSpirits.ZABIMARU, 200, 200);
+        assertMeet(helper, spirits(helper), past(strong, 26, 0, 40, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
+        assertMeet(helper, spirits(helper), past(substitute, 26, 0, 0, 20, 0), ZanpakutoSpirits.ZANGETSU, 200, 200);
         helper.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void spiritChoiceIsStableForOneSoul(GameTestHelper helper) {
-        Registry<ZanpakutoSpirit> spirits = spirits(helper);
-        UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
-        SoulData data = soul(SoulState.SHINIGAMI, 120.0F);
-        data.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.POWER, 7).withAffinity(ZanpakutoType.KIDO, 3));
-        Optional<ResourceLocation> first = ZanpakutoLogic.chooseSpirit(data, id, spirits);
-        Optional<ResourceLocation> second = ZanpakutoLogic.chooseSpirit(data, id, spirits);
-        helper.assertTrue(first.isPresent() && first.equals(second), "the same soul chose " + first + " and then " + second);
+    public static void masksAndFistsStirFangUntilASpiritIsChosen(GameTestHelper helper) {
+        SoulData data = soul(SoulState.SHINIGAMI, 200.0F);
+        Player player = mock(helper, data);
+        player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
+        ZanpakutoEvents.onMaskStrike(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(9, asauchi());
+        ZanpakutoEvents.onHollowStruck(player, player.damageSources().playerAttack(player));
+        ZanpakutoEvents.onHollowStruck(player, player.damageSources().playerAttack(player));
+        helper.assertTrue(data.zanpakuto().equals(past(soul(SoulState.SHINIGAMI, 200.0F), 2, 0, 0, 2, 0).zanpakuto()),
+                "a mask and two blows within half a second made " + data.zanpakuto().affinity());
 
-        for (UUID soul : List.of(new UUID(0L, 0L), new UUID(1L, 2L), new UUID(-1L, -1L), id,
-                new UUID(Long.MIN_VALUE, 7L))) {
-            int index = ZanpakutoLogic.tieBreakIndex(soul, 3);
-            helper.assertTrue(index >= 0 && index < 3 && index == Math.floorMod(soul.hashCode(), 3),
-                    "the tie break for " + soul + " was " + index);
-        }
+        ZanpakutoBond settled = past(data, 40, 0, 0, 40, 0).zanpakuto().withBond(ZanpakutoBond.FULL)
+                .withSpirit(Optional.of(ZanpakutoSpirits.SENBONZAKURA.location()));
+        data.setZanpakuto(settled);
+        player.tickCount += 20;
+        ZanpakutoEvents.onHollowStruck(player, player.damageSources().playerAttack(player));
+        player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
+        ZanpakutoEvents.onMaskStrike(player);
+        ZanpakutoEvents.ensureSpirit(player, data);
+        helper.assertTrue(data.zanpakuto().equals(settled), "a soul that had its spirit became " + data.zanpakuto());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void naturesAreSavedBesideTheLeaning(GameTestHelper helper) {
+        SoulData data = past(soul(SoulState.SHINIGAMI, 200.0F), 40, 0, 0, 7, 3);
+        CompoundTag tag = (CompoundTag) SoulData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        CompoundTag affinity = tag.getCompound("zanpakuto").getCompound("affinity");
+        helper.assertTrue(affinity.getInt("power") == 40 && affinity.getInt("fang") == 7, "it was saved as " + affinity);
+        // A nature of a later version is passed over, and takes nothing with it.
+        affinity.putInt("nobody", 5);
+        ZanpakutoBond loaded = SoulData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().zanpakuto();
+        helper.assertTrue(loaded.equals(data.zanpakuto()), "saved " + data.zanpakuto() + " but loaded " + loaded);
+        List.of("nobody", "fang", "poise").forEach(affinity::remove);
+        ZanpakutoBond older = SoulData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().zanpakuto();
+        helper.assertTrue(older.equals(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.POWER, 40)),
+                "a soul saved before natures loaded as " + older);
+        helper.assertTrue(data.forClient().zanpakuto().equals(ZanpakutoBond.NONE),
+                "the owner's client was sent " + data.forClient().zanpakuto().affinity());
         helper.succeed();
     }
 
     // ---- Jinzen ----
+
+    /** Jinzen shows what stirs whatever kind the soul leans to, here constant release. */
+    @GameTest(template = "empty")
+    public static void jinzenShowsTheStrongestNature(GameTestHelper helper) {
+        Player player = mock(helper, soul(SoulState.SHINIGAMI, 200.0F));
+        player.setItemInHand(InteractionHand.MAIN_HAND, asauchi());
+        int[][] points = {{9, 4}, {10, 4}, {10, 12}};
+        Nature[] shown = {null, Nature.FANG, Nature.POISE};
+        for (int i = 0; i < points.length; i++) {
+            SoulData data = past(SoulLogic.get(player), 0, 0, 50, points[i][0], points[i][1]);
+            data.setZanpakuto(data.zanpakuto().withBond(300));
+            JinzenPage page = JinzenLogic.open(player, data, NOW);
+            for (Nature nature : Nature.values()) {
+                String key = "jinzen.bleach.nature." + nature.getSerializedName();
+                helper.assertTrue(Language.getInstance().has(key) && hasLine(page, key) == (nature == shown[i]),
+                        "with " + data.zanpakuto().affinity() + " what Jinzen says of " + nature + " is in " + page.lines());
+            }
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "empty")
     public static void jinzenScenesFollowTheBond(GameTestHelper helper) {

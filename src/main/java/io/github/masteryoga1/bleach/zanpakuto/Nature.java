@@ -1,0 +1,36 @@
+package io.github.masteryoga1.bleach.zanpakuto;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * What a soul's way of fighting stirs in its nameless Asauchi. The leaning ({@link ZanpakutoType}) says what kind of
+ * spirit it meets; these say which one of that kind, by the natures the spirit's file names. Never shown but as a feeling
+ * in Jinzen. Saved by name beside the leaning, so none may take the name of a kind.
+ */
+public enum Nature implements StringRepresentable {
+    /** It goes in with its teeth: for the mask, and with its bare fists. */
+    FANG("fang", ZanpakutoType.POWER),
+    /** It comes away untouched. */
+    POISE("poise", ZanpakutoType.POWER);
+
+    public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
+
+    private final String name;
+    private final ZanpakutoType kind;
+
+    Nature(String name, ZanpakutoType kind) {
+        this.name = name;
+        this.kind = kind;
+    }
+
+    /** The kind whose spirits answer to it when their file names no nature of its own. */
+    public ZanpakutoType kind() {
+        return kind;
+    }
+
+    @Override
+    public String getSerializedName() {
+        return name;
+    }
+}

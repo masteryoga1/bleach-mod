@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -45,6 +46,7 @@ public final class ZanpakutoEvents {
     private static final int LEAN_TICKS = 200;
     private static final int HAKUDA_LEAN_COOLDOWN_TICKS = 10;
     private static final int PURIFICATION_LEAN = 2;
+    private static final int UNTOUCHED_POISE = 2;
     private static final long TICKS_PER_MINUTE = 1200L;
 
     private ZanpakutoEvents() {
@@ -130,6 +132,14 @@ public final class ZanpakutoEvents {
         ZanpakutoBond bond = data.zanpakuto();
         long value = Math.min(ZanpakutoBond.MAX_AFFINITY, (long) bond.affinity(type) + amount);
         data.setZanpakuto(bond.withAffinity(type, (int) value));
+    }
+
+    /** Stirs a nature in the nameless Asauchi this soul fights with, for as long as {@link #lean} counts and no longer. */
+    private static void stir(SoulData data, Nature nature, int amount, long now) {
+        ZanpakutoBond bond = data.zanpakuto();
+        if (mayBond(data, now, true) && bond.spirit().isEmpty()) {
+            data.setZanpakuto(bond.withAffinity(nature, bond.affinity(nature) + amount));
+        }
     }
 
     /**
@@ -270,7 +280,8 @@ public final class ZanpakutoEvents {
 
     /**
      * A Hollow purified with a nameless Asauchi: a lean to power, to kidō in rain, water, snow or
-     * heat, and to constant release with reiatsu released, then bond for the Hollow's reiatsu.
+     * heat, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, then bond for the
+     * Hollow's reiatsu.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
         if (!ZanpakutoLogic.isUnboundAsauchi(weapon)) {
@@ -286,17 +297,21 @@ public final class ZanpakutoEvents {
         if (data.isReiatsuReleased()) {
             lean(data, ZanpakutoType.CONSTANT_RELEASE, PURIFICATION_LEAN, now, true);
         }
+        if (ZanpakutoLogic.untouched(data, now)) {
+            stir(data, Nature.POISE, UNTOUCHED_POISE, now);
+        }
         giveBond(killer, data, ZanpakutoLogic.purificationBond(hollow.soul().maxReiryoku()), now, true);
     }
 
-    /** A fresh blow to a Hollow's mask with a nameless Asauchi in hand leans to power. */
+    /** A fresh blow to a Hollow's mask with a nameless Asauchi in hand leans to power, and stirs its fang. */
     public static void onMaskStrike(Player player) {
         if (ZanpakutoLogic.isUnboundAsauchi(player.getMainHandItem())) {
             lean(SoulLogic.get(player), ZanpakutoType.POWER, 1, player.level().getGameTime(), true);
+            stir(SoulLogic.get(player), Nature.FANG, 1, player.level().getGameTime());
         }
     }
 
-    /** A bare-handed blow that lands on a Hollow leans to power, at most once every half second. */
+    /** A bare-handed blow that lands on a Hollow leans to power and stirs fang, at most once every half second. */
     public static void onHollowStruck(Player player, DamageSource source) {
         if (!player.getMainHandItem().isEmpty() || source.getDirectEntity() != player || !source.is(DamageTypes.PLAYER_ATTACK)) {
             return;
@@ -308,6 +323,7 @@ public final class ZanpakutoEvents {
         }
         data.lastAffinityHitTick = player.tickCount;
         lean(player, data, ZanpakutoType.POWER, 1, now);
+        stir(data, Nature.FANG, 1, now);
     }
 
     /** Opening Jinzen bonds, at most once per cooldown, and each time it does it leans to kidō. */
@@ -429,10 +445,11 @@ public final class ZanpakutoEvents {
         onFullNightsSleep(player, SoulLogic.get(player), player.level().getGameTime());
     }
 
-    /** Any hurt breaks Jinzen: letting go of the blade ends it and closes the screen. */
+    /** Any hurt is remembered for a while, and breaks Jinzen: letting go of the blade ends it and closes the screen. */
     private static void onDamaged(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof Player player && !player.level().isClientSide() && event.getNewDamage() > 0.0F) {
             SoulData data = SoulLogic.get(player);
+            data.lastHurtAt = player.level().getGameTime();
             if (data.jinzen != null) {
                 player.stopUsingItem();
                 JinzenLogic.end(player, data);

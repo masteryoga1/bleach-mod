@@ -2,8 +2,8 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoType;
-import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.network.chat.CommonComponents;
@@ -20,7 +20,8 @@ import net.minecraft.util.Mth;
  * it never happened.
  *
  * @param bond             how far the bond has grown, from 0 to {@link #FULL}
- * @param affinity         the raw leaning towards each kind of spirit, each up to {@link #MAX_AFFINITY}
+ * @param affinity         the raw leaning towards each kind of spirit and the points of each nature, each up to
+ *                         {@link #MAX_AFFINITY}
  * @param spirit           the spirit the blade will become, locked in once the bond is full
  * @param named            whether the soul has learned its zanpakutō's name
  * @param name             that name, in the spirit's colour (empty until then)
@@ -37,7 +38,7 @@ import net.minecraft.util.Mth;
  * @param bankai           the road to Bankai and, once it is reached, its name (see {@link BankaiRecord}); this is the
  *                         record's sixteenth field, the most a record codec takes, so anything more goes in there
  */
-public record ZanpakutoBond(int bond, Map<ZanpakutoType, Integer> affinity, Optional<ResourceLocation> spirit,
+public record ZanpakutoBond(int bond, Leaning affinity, Optional<ResourceLocation> spirit,
                             boolean named, Component name, boolean constant, boolean firstReleaseDone, int jinzens,
                             long lastJinzenBondAt, long testFailedAt, int testFailures, int whispered,
                             int getsugaFired, boolean getsugaNamed, long lastSleepBondAt, BankaiRecord bankai) {
@@ -47,18 +48,14 @@ public record ZanpakutoBond(int bond, Map<ZanpakutoType, Integer> affinity, Opti
     /** Far enough in the past that {@code now - NEVER} cannot overflow, as {@link ShinigamiProgress#NEVER}. */
     public static final long NEVER = Long.MIN_VALUE / 2;
 
-    public static final ZanpakutoBond NONE = new ZanpakutoBond(0, Map.of(), Optional.empty(), false,
+    public static final ZanpakutoBond NONE = new ZanpakutoBond(0, Leaning.NONE, Optional.empty(), false,
             CommonComponents.EMPTY, false, false, 0, NEVER, NEVER, 0, 0, 0, false, NEVER, BankaiRecord.NONE);
-
-    // Built on first use, so loading this class never starts SoulData's static set-up halfway through its own.
-    private static final Codec<Map<ZanpakutoType, Integer>> AFFINITY_CODEC = Codec.lazyInitialized(
-            () -> SoulData.enumKeyedMap(ZanpakutoType.class, ZanpakutoType.values()));
 
     // Every field is read leniently, so one bad value falls back to its default on its own; a save from before Bankai
     // has no "bankai" and reads as not having reached it.
     public static final Codec<ZanpakutoBond> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.lenientOptionalFieldOf("bond", 0).forGetter(ZanpakutoBond::bond),
-            AFFINITY_CODEC.lenientOptionalFieldOf("affinity", Map.of()).forGetter(ZanpakutoBond::affinity),
+            Leaning.CODEC.lenientOptionalFieldOf("affinity", Leaning.NONE).forGetter(ZanpakutoBond::affinity),
             ResourceLocation.CODEC.lenientOptionalFieldOf("spirit").forGetter(ZanpakutoBond::spirit),
             Codec.BOOL.lenientOptionalFieldOf("named", false).forGetter(ZanpakutoBond::named),
             ComponentSerialization.FLAT_CODEC.lenientOptionalFieldOf("name", CommonComponents.EMPTY)
@@ -76,7 +73,7 @@ public record ZanpakutoBond(int bond, Map<ZanpakutoType, Integer> affinity, Opti
             BankaiRecord.CODEC.lenientOptionalFieldOf("bankai", BankaiRecord.NONE).forGetter(ZanpakutoBond::bankai)
     ).apply(instance, ZanpakutoBond::new));
 
-    /** Keeps every number in range, and drops leanings of nothing so equal bonds compare equal. */
+    /** Keeps every number in range. */
     public ZanpakutoBond {
         bond = Mth.clamp(bond, 0, FULL);
         whispered = Mth.clamp(whispered, 0, 4);
@@ -86,15 +83,7 @@ public record ZanpakutoBond(int bond, Map<ZanpakutoType, Integer> affinity, Opti
         spirit = spirit == null ? Optional.empty() : spirit;
         name = name == null ? CommonComponents.EMPTY : name;
         bankai = bankai == null ? BankaiRecord.NONE : bankai;
-        EnumMap<ZanpakutoType, Integer> clamped = new EnumMap<>(ZanpakutoType.class);
-        if (affinity != null) {
-            affinity.forEach((type, value) -> {
-                if (type != null && value != null && value > 0) {
-                    clamped.put(type, Math.min(value, MAX_AFFINITY));
-                }
-            });
-        }
-        affinity = Map.copyOf(clamped);
+        affinity = affinity == null ? Leaning.NONE : affinity;
     }
 
     /** The bond as it was before Bankai: no road to it begun. */
@@ -102,13 +91,19 @@ public record ZanpakutoBond(int bond, Map<ZanpakutoType, Integer> affinity, Opti
                          boolean named, Component name, boolean constant, boolean firstReleaseDone, int jinzens,
                          long lastJinzenBondAt, long testFailedAt, int testFailures, int whispered,
                          int getsugaFired, boolean getsugaNamed, long lastSleepBondAt) {
-        this(bond, affinity, spirit, named, name, constant, firstReleaseDone, jinzens, lastJinzenBondAt, testFailedAt,
-                testFailures, whispered, getsugaFired, getsugaNamed, lastSleepBondAt, BankaiRecord.NONE);
+        this(bond, new Leaning(affinity, Map.of()), spirit, named, name, constant, firstReleaseDone, jinzens,
+                lastJinzenBondAt, testFailedAt, testFailures, whispered, getsugaFired, getsugaNamed, lastSleepBondAt,
+                BankaiRecord.NONE);
     }
 
     /** The raw leaning towards one kind of spirit. */
     public int affinity(ZanpakutoType type) {
-        return affinity.getOrDefault(type, 0);
+        return affinity.kinds().getOrDefault(type, 0);
+    }
+
+    /** The points this soul has of one nature. */
+    public int affinity(Nature nature) {
+        return affinity.natures().getOrDefault(nature, 0);
     }
 
     public boolean isFull() {
@@ -122,19 +117,22 @@ public record ZanpakutoBond(int bond, Map<ZanpakutoType, Integer> affinity, Opti
     }
 
     public ZanpakutoBond withAffinity(ZanpakutoType type, int value) {
-        EnumMap<ZanpakutoType, Integer> changed = new EnumMap<>(ZanpakutoType.class);
-        changed.putAll(affinity);
-        changed.put(type, value);
-        return new ZanpakutoBond(bond, changed, spirit, named, name, constant, firstReleaseDone, jinzens,
+        return withAffinity(affinity.with(type, value));
+    }
+
+    public ZanpakutoBond withAffinity(Nature nature, int value) {
+        return withAffinity(affinity.with(nature, value));
+    }
+
+    private ZanpakutoBond withAffinity(Leaning value) {
+        return new ZanpakutoBond(bond, value, spirit, named, name, constant, firstReleaseDone, jinzens,
                 lastJinzenBondAt, testFailedAt, testFailures, whispered, getsugaFired, getsugaNamed, lastSleepBondAt,
                 bankai);
     }
 
     /** The bond without the hidden leaning, for the owner's client. */
     public ZanpakutoBond withoutAffinity() {
-        return new ZanpakutoBond(bond, Map.of(), spirit, named, name, constant, firstReleaseDone, jinzens,
-                lastJinzenBondAt, testFailedAt, testFailures, whispered, getsugaFired, getsugaNamed, lastSleepBondAt,
-                bankai);
+        return withAffinity(Leaning.NONE);
     }
 
     public ZanpakutoBond withSpirit(Optional<ResourceLocation> value) {

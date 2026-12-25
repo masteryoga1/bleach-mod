@@ -10,7 +10,8 @@
   "weights": {
     "power": 1.0,
     "kido": 0.2,
-    "constant_release": 0.0
+    "constant_release": 0.0,
+    "natures": {"fang": 1.0}
   },
   "sealed": {
     "model": 2,

@@ -3,7 +3,7 @@
   "name": {"translate": "zanpakuto.bleach.senbonzakura"},
   "command": {"translate": "zanpakuto.bleach.senbonzakura.command"},
   "colour": "#F3D9E4",
-  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0},
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"poise": 1.0}},
   "sealed": {"model": 6, "damage": 6.0, "speed": 1.6},
   "shikai": {"model": 7, "damage": 3.0, "speed": 1.6},
   "ability": "petals",
