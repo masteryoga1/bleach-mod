@@ -1063,7 +1063,7 @@ public class CeroBeam extends Entity {
     }
 
     /** Whether nothing solid stands between this point and the nearest point of the box. */
-    private static boolean inTheOpen(Level level, Vec3 at, AABB box) {
+    public static boolean inTheOpen(Level level, Vec3 at, AABB box) {
         Vec3 nearest = new Vec3(Mth.clamp(at.x, box.minX, box.maxX), Mth.clamp(at.y, box.minY, box.maxY),
                 Mth.clamp(at.z, box.minZ, box.maxZ));
         return nearest.distanceToSqr(at) < 1.0E-6 || SpiritClip.clip(level, new ClipContext(at, nearest,

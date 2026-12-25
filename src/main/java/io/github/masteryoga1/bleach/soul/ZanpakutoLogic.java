@@ -350,6 +350,12 @@ public final class ZanpakutoLogic {
                 * BleachConfig.get(BleachConfig.BANKAI_SERPENT_BLAST_MULTIPLIER) * VisoredLogic.getsugaFactor(data));
     }
 
+    /** What an art does: this share of a Getsuga Tenshō's base, made stronger by a mask and by Bankai as that is. */
+    static float artDamage(SoulData data, double strength, boolean bankai) {
+        return (float) (getsugaBase(data) * strength * VisoredLogic.getsugaFactor(data)
+                * (bankai ? BleachConfig.get(BleachConfig.BANKAI_BLACK_GETSUGA_MULTIPLIER) : 1.0));
+    }
+
     /** A full-strength Getsuga Tenshō's base: it grows with the root of maximum reiryoku, up to the cap. */
     private static double getsugaBase(SoulData data) {
         return Math.min(BleachConfig.get(BleachConfig.GETSUGA_MAX_DAMAGE), BleachConfig.get(BleachConfig.GETSUGA_BASE_DAMAGE)

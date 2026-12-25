@@ -413,6 +413,8 @@ public final class ZanpakutoTests {
         helper.assertTrue(zabimaru.tests().size() == 2 && zabimaru.tests().get(0).kind() == JinzenStepKind.QUESTION
                         && zabimaru.tests().get(1).kind() == JinzenStepKind.FANGS,
                 "Zabimaru's test is not a question and then the fangs");
+        helper.assertTrue(spirits.size() == 3 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER,
+                "Senbonzakura is no power spirit, or not the third of " + spirits.keySet());
         helper.succeed();
     }
 
@@ -421,11 +423,10 @@ public final class ZanpakutoTests {
         Registry<ZanpakutoSpirit> spirits = spirits(helper);
         UUID id = new UUID(3L, 5L);
         ResourceLocation zangetsu = ZanpakutoSpirits.ZANGETSU.location();
-        ResourceLocation zabimaru = ZanpakutoSpirits.ZABIMARU.location();
 
         SoulData power = soul(SoulState.SHINIGAMI, 40.0F);
         power.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.POWER, 100));
-        helper.assertTrue(ZanpakutoLogic.chooseSpirit(power, id, spirits).equals(Optional.of(zabimaru)),
+        helper.assertTrue(spirits.get(ZanpakutoLogic.chooseSpirit(power, id, spirits).get()).type() == ZanpakutoType.POWER,
                 "a leaning to power chose " + ZanpakutoLogic.chooseSpirit(power, id, spirits));
 
         SoulData constant = soul(SoulState.SHINIGAMI, 40.0F);
@@ -436,7 +437,7 @@ public final class ZanpakutoTests {
         // No kidō spirit ships, so the next leaning answers.
         SoulData kido = soul(SoulState.SHINIGAMI, 40.0F);
         kido.setZanpakuto(ZanpakutoBond.NONE.withAffinity(ZanpakutoType.KIDO, 100).withAffinity(ZanpakutoType.POWER, 50));
-        helper.assertTrue(ZanpakutoLogic.chooseSpirit(kido, id, spirits).equals(Optional.of(zabimaru)),
+        helper.assertTrue(spirits.get(ZanpakutoLogic.chooseSpirit(kido, id, spirits).get()).type() == ZanpakutoType.POWER,
                 "a leaning to kidō, then power, chose " + ZanpakutoLogic.chooseSpirit(kido, id, spirits));
 
         SoulData substitute = ShinigamiTests.substitute(40.0F);

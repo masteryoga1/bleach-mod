@@ -23,6 +23,10 @@ public final class ZanpakutoSpirits {
     /** Renji's: a power type whose blade lashes out in segments. */
     public static final ResourceKey<ZanpakutoSpirit> ZABIMARU = ResourceKey.create(REGISTRY, BleachMod.id("zabimaru"));
 
+    /** Byakuya's: a power type whose blade scatters into petals. */
+    public static final ResourceKey<ZanpakutoSpirit> SENBONZAKURA =
+            ResourceKey.create(REGISTRY, BleachMod.id("senbonzakura"));
+
     private ZanpakutoSpirits() {
     }
 

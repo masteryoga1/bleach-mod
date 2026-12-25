@@ -8,6 +8,8 @@
     {"predicate": {"custom_model_data": 2}, "model": "bleach:item/zabimaru"},
     {"predicate": {"custom_model_data": 3}, "model": "bleach:item/zabimaru_shikai"},
     {"predicate": {"custom_model_data": 4}, "model": "bleach:item/tensa_zangetsu"},
-    {"predicate": {"custom_model_data": 5}, "model": "bleach:item/hihio_zabimaru"}
+    {"predicate": {"custom_model_data": 5}, "model": "bleach:item/hihio_zabimaru"},
+    {"predicate": {"custom_model_data": 6}, "model": "bleach:item/senbonzakura"},
+    {"predicate": {"custom_model_data": 7}, "model": "bleach:item/senbonzakura_shikai"}
   ]
 }

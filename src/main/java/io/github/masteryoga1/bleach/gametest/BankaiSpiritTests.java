@@ -478,7 +478,7 @@ public final class BankaiSpiritTests {
     }
 
     /**
-     * T6. Every shipped spirit file names a body. Zabimaru's, drawn out for a Shinigami who knows its name, is the
+     * T6. Every shipped spirit with a Bankai has a body. Zabimaru's, drawn out for a Shinigami who knows its name, is the
      * baboon, set up from its wielder with empty hands, and its snake is a part of it from before its first tick, its id
      * the next after the body's, at the baboon's back, where the world finds it. A bystander's blow on the snake is
      * refused and marks nothing; the wielder's lowers the body's health and is the snake's while the blow's events run,
@@ -488,7 +488,8 @@ public final class BankaiSpiritTests {
     public static void zabimarusSnakeIsAPartThatMarksTheHalfStruck(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         for (ZanpakutoSpirit shipped : ZanpakutoTests.spirits(helper)) {
-            helper.assertTrue(Materialisation.create(level, shipped) != null, shipped.name().getString() + " has no body");
+            helper.assertTrue(shipped.bankai().isEmpty() || Materialisation.create(level, shipped) != null,
+                    shipped.name().getString() + " has no body");
         }
         Player renji = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZABIMARU);
         stand(helper, renji, FLOOR);
