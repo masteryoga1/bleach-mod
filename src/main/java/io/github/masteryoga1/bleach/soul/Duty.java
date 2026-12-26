@@ -100,8 +100,8 @@ public enum Duty implements Orders.Task {
 
     /**
      * How a Hollow fell to a member: all a duty may ask of it, at the moment it falls. Only what the member itself dealt
-     * comes here ({@link Orders#felled}). A Hollow that burns to death, falls from a height it was pushed off or withers
-     * under a soul's reiatsu has nobody's blow for its last, and is nobody's.
+     * comes here ({@link Orders#felled}). A Hollow that dies of a fall it was pushed into or withers under a soul's reiatsu
+     * has nobody's blow for its last, and is nobody's. None burns: no fire harms a Hollow.
      *
      * @param blow  the last blow
      * @param night whether it is night in the Hollow's world

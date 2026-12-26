@@ -259,8 +259,8 @@ public final class DutyOfDivisionTests {
 
     /**
      * A joined member's own deeds reach its duty by the real door. For the Fifth a Hollow counts that a Kidō brings down, but
-     * not one that falls to the sword, which it is told of once, nor one that burns. The Sixth, the Tenth and the Thirteenth
-     * count by their own rules. While the ranks are off nothing is said.
+     * not one that the sword brings down, which it is told of once, nor one that dies of a fall. The Sixth, the Tenth and the
+     * Thirteenth count by their own rules. While the ranks are off nothing is said.
      */
     @GameTest(template = "field")
     public static void aRealFallReachesItsDuty(GameTestHelper helper) {
@@ -282,7 +282,7 @@ public final class DutyOfDivisionTests {
                     KidoLogic.Form.NAME, level.getGameTime(), 1.0);
             helper.assertTrue(refusal == null, "Byakurai was refused: " + refusal);
         }, 1, 1);
-        assertFells(helper, player, "by fire", hollow -> hollow.hurt(level.damageSources().onFire(), 1000.0F), 1, 1);
+        assertFells(helper, player, "by a fall", hollow -> hollow.hurt(level.damageSources().fall(), 1000.0F), 1, 1);
 
         giveDuty(helper, player, Division.SIXTH);
         assertFells(helper, player, "by a sealed sword", sword, 1, 1);

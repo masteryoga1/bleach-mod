@@ -816,7 +816,7 @@
   "order.bleach.duty_third": "bring down %s Hollows while unhurt",
   "order.bleach.duty_third.rule": "Nothing may have hurt you for ten seconds when the Hollow falls.",
   "order.bleach.duty_fifth": "bring down %s Hollows by Kidō",
-  "order.bleach.duty_fifth.rule": "The last blow must be a Kidō's. A Hollow that burns to death after one does not count.",
+  "order.bleach.duty_fifth.rule": "The last blow must be a Kidō's.",
   "order.bleach.duty_sixth": "bring down %s Hollows with a sealed sword",
   "order.bleach.duty_sixth.rule": "The last blow must be your zanpakutō's own, with the blade still sealed: no art, and no Kidō. One that is always released counts as sealed, but not in its Bankai.",
   "order.bleach.duty_seventh": "bring down %s Hollows in others' defence",
