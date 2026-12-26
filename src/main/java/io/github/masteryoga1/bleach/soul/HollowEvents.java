@@ -217,6 +217,10 @@ public final class HollowEvents {
                     QuincyEvents.onSoulDestroyed(killer, hollow);
                 }
             }
+            if (SoulLogic.hasSoul(killer)) {
+                // Last, as it writes over what the Hollow's end put on the action bar.
+                Orders.felled(killer, hollow, source);
+            }
         }
         if (hollow instanceof FishboneD fishbone) {
             settleFirstHollow(fishbone);

@@ -382,6 +382,7 @@ public final class ShinigamiEvents {
             Milestones.grant(serverPlayer, Milestones.KONSO);
             Milestones.check(serverPlayer, data);
         }
+        Orders.deed(performer, Orders.Deed.SENT_ON, 1);
     }
 
     /**

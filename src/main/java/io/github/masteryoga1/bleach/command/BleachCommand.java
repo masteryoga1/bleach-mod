@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.command;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -50,6 +51,7 @@ import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
+import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
@@ -97,6 +99,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -108,6 +111,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.ClickEvent;
@@ -160,6 +164,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach gotei leave &lt;players&gt;   (each is out of its division, its post too, and nothing of its service is kept)
  * /bleach gotei list [division]   (who holds the posts, online or not; of one division, both its posts, held or not)
  * /bleach gotei vacate &lt;division&gt; &lt;lieutenant|captain&gt;   (its holder, online or not, is a Third Seat then)
+ * /bleach gotei order &lt;players&gt; &lt;hunt|konso|done|drop&gt;   (each member gets that order, over any it has, or
+ *                                    the one it has ends, finished or taken back)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
  * /bleach bait list
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
@@ -364,7 +370,8 @@ public final class BleachCommand {
                                         .then(Commands.literal("lieutenant").executes(context ->
                                                 vacateGotei(context, ShinigamiProgress.Gotei.LIEUTENANT)))
                                         .then(Commands.literal("captain").executes(context ->
-                                                vacateGotei(context, ShinigamiProgress.Gotei.CAPTAIN))))))
+                                                vacateGotei(context, ShinigamiProgress.Gotei.CAPTAIN)))))
+                        .then(Commands.literal("order").then(goteiOrders())))
                 .then(Commands.literal("bait")
                         .then(Commands.literal("list")
                                 .executes(context -> baitList(context.getSource())))
@@ -1162,7 +1169,48 @@ public final class BleachCommand {
         return 1;
     }
 
-    /** Refuses a command about the posts while the ranks are off, or of a division there is not. */
+    /** What follows {@code /bleach gotei order}: the players, then a kind of order, {@code done} or {@code drop}. */
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> goteiOrders() {
+        RequiredArgumentBuilder<CommandSourceStack, EntitySelector> players =
+                Commands.argument("players", EntityArgument.players());
+        for (Orders.Kind kind : Orders.Kind.values()) {
+            players.then(Commands.literal(kind.getSerializedName()).executes(context ->
+                    orderGotei(context, "given", "no_member", (player, data) -> Orders.give(player, data, kind))));
+        }
+        return players.then(Commands.literal("done").executes(context ->
+                        orderGotei(context, "done", "order.none", Orders::finish)))
+                .then(Commands.literal("drop").executes(context ->
+                        orderGotei(context, "drop", "order.none", (player, data) -> Orders.drop(data))));
+    }
+
+    /**
+     * Does this to the orders of these players: gives each member one, over any it has out, or ends those that are out, as
+     * finished or as if never given. If it reaches none of them, the command fails, saying why.
+     */
+    private static int orderGotei(CommandContext<CommandSourceStack> context, String success, String failure,
+                                  BiPredicate<Player, SoulData> change) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        if (refusesGotei(source, null)) {
+            return 0;
+        }
+        int changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (change.test(player, data)) {
+                BleachNetwork.syncSoul(player, data);
+                changed++;
+            }
+        }
+        if (changed == 0) {
+            source.sendFailure(Component.translatable("commands.bleach.gotei." + failure));
+            return 0;
+        }
+        int count = changed;
+        source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.order." + success, count), true);
+        return count;
+    }
+
+    /** Refuses a command about the posts or orders while the ranks are off, or of a division there is not. */
     private static boolean refusesGotei(CommandSourceStack source, @Nullable String division) {
         Component refusal = !Gotei.enabled() ? Component.translatable("commands.bleach.gotei.off")
                 : division != null && Division.named(division) == null
