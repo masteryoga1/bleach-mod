@@ -144,12 +144,16 @@ public final class YammyFistTests extends NamedEspadaSupport {
         Goal fist = goal(his, YammyFistGoal.class);
         fist.start();
         fist.stop();
+        // On his feet from the first, so his walk begins at once: in the air he finds no path, looks for one again only a
+        // second on, and may stroll off meanwhile, far enough from his foe to throw it a Bala.
+        his.setOnGround(true);
         his.setNoAi(false);
         helper.assertFalse(his.sonido(new Vec3(0, 0, 1), 3.0, 1.0), "he stepped by Sonído");
         helper.startSequence().thenExecuteAfter(60, () -> {
             his.setNoAi(true);
             double off = his.distanceTo(foe);
-            helper.assertTrue(lost(foe) == 0.0F && off > 1.5 && off <= 2.5, "60 ticks on he is " + off + " off, or struck");
+            helper.assertTrue(lost(foe) == 0.0F && off > 1.5 && off <= 2.5,
+                    "60 ticks on he is " + off + " off, and his foe lost " + lost(foe));
             helper.assertTrue(his.fireBala(foe) && helper.getLevel().getEntitiesOfClass(CeroBeam.class, his.getBoundingBox()
                     .inflate(2.0)).get(0).position().distanceTo(his.hand(HumanoidArm.RIGHT, 1.0F)) < 0.01,
                     "his Bala is not from his fist");
