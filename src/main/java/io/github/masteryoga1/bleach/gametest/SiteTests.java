@@ -380,7 +380,8 @@ public final class SiteTests {
     /**
      * Test E. A site whose check found its chunks not loaded is looked at again by the sweep once they are, though no load
      * is heard: a stamp of the test's own, of one far chunk of the Overworld and told of no load, its guard noting each ask
-     * and refusing. Once asked it waits no more, so the sweep does not ask its guard again.
+     * and refusing. Once asked it waits no more, so the sweep does not ask its guard again. The far chunks are made full
+     * at once when they are loaded, so the test does not depend on how fast the machine generates them.
      */
     @GameTest(template = "empty", timeoutTicks = 1200)
     public static void aSiteLoadedUnheardIsLookedAtAgain(GameTestHelper helper) {
@@ -404,8 +405,11 @@ public final class SiteTests {
                 .thenWaitUntil(() -> helper.assertTrue(stamp.waits(0), "the site does not wait for its chunks"))
                 .thenExecute(() -> {
                     helper.assertTrue(asked.isEmpty(), "the guard was asked before the chunks loaded: " + asked);
-                    // The chunk made full, and those beside it, with no load told to the stamp.
+                    // The chunk made full, and those beside it, with no load told to the stamp. They are made full here
+                    // and now: the test server never waits between ticks, so on a busy machine the world's own loading
+                    // may not finish them within the test's time.
                     level.getChunkSource().addRegionTicket(TicketType.FORCED, FAR, 1, FAR);
+                    ChunkPos.rangeClosed(FAR, 1).forEach(pos -> level.getChunk(pos.x, pos.z));
                 })
                 .thenWaitUntil(() -> GateTests.patiently(helper, !asked.isEmpty(),
                         "the sweep did not look at the site again once its chunks loaded"))
