@@ -66,9 +66,13 @@ public final class Gotei {
         return seat == ShinigamiProgress.Gotei.CAPTAIN || seat == ShinigamiProgress.Gotei.LIEUTENANT;
     }
 
-    /** Whether no player may hold this post: the First's captain, as the Captain-Commander keeps his own. */
+    /**
+     * Whether no player may hold this post: the First's captain, as the Captain-Commander keeps his own, and under
+     * {@code [gotei] canon_posts} each post that canon fills ({@link Division#vacant}).
+     */
     public static boolean closed(DivisionPosts.Post post) {
-        return post.division() == Division.FIRST && post.seat() == ShinigamiProgress.Gotei.CAPTAIN;
+        return post.division() == Division.FIRST && post.seat() == ShinigamiProgress.Gotei.CAPTAIN
+                || BleachConfig.get(BleachConfig.CANON_POSTS) && !post.division().vacant(post.seat());
     }
 
     /**
@@ -100,6 +104,13 @@ public final class Gotei {
         }
     }
 
+    /** Notes that a real player served its division now, as by an order finished: it keeps the post it holds, if any. */
+    public static void served(Player player) {
+        if (player instanceof ServerPlayer real && !(player instanceof FakePlayer)) {
+            DivisionPosts.get(real.server).served(real.getUUID(), BossLedger.now(real.server));
+        }
+    }
+
     /**
      * The same by this register, for any player. Each change is told once, as nothing is left to change at the next look.
      * <ul>
@@ -107,7 +118,7 @@ public final class Gotei {
      *     a Shinigami; one torn apart comes back Human, and is out.</li>
      * <li>A post the register has as this soul's is its post, whatever its record says.</li>
      * <li>A post only the record has is entered in the register while nobody holds it there, so a lost file fills again as
-     *     its holders come back. Held by another, or closed, it leaves this soul a Third Seat.</li>
+     *     its holders come back. Held by another, or closed, or if this soul was struck, it leaves a Third Seat.</li>
      * </ul>
      */
     public static void keep(Player player, SoulData data, DivisionPosts posts, long now) {
@@ -127,17 +138,19 @@ public final class Gotei {
         DivisionPosts.Post claimed = isPost(record.seat()) ? new DivisionPosts.Post(division, record.seat()) : null;
         DivisionPosts.Post held = posts.postOf(id);
         if (held != null && !closed(held)) {
+            posts.rename(id, player.getGameProfile().getName());
             if (!held.equals(claimed)) {
                 setRecord(data, record.at(held.division(), held.seat()));
                 tell(player, "message.bleach.gotei.post.restored", label(held.division(), held.seat()), ChatFormatting.GOLD);
             }
             return;
         }
-        posts.release(id);
+        // A strike has done its work at this look, whatever the record names.
+        boolean struck = posts.release(id);
         if (claimed == null) {
             return;
         }
-        if (!closed(claimed) && posts.holder(claimed) == null) {
+        if (!struck && !closed(claimed) && posts.holder(claimed) == null) {
             posts.take(claimed, id, player.getGameProfile().getName(), now);
             return;
         }

@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -18,6 +20,7 @@ import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -27,10 +30,12 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -227,6 +232,62 @@ public final class GoteiTests {
         helper.succeed();
     }
 
+    /**
+     * {@code /bleach gotei list} names the holder of each post and says which lie open; of one division it lists both posts.
+     * One long unserved is not said to be open where canon keeps it from every player. {@code vacate} empties the post of a
+     * soul that is here or away. Both refuse a division there is not and rest with the ranks off, and {@code seat} refuses a
+     * post that canon's holder keeps. A real player's service reaches the server's own register.
+     */
+    @GameTest(template = "empty")
+    public static void theCommandListsAndVacates(GameTestHelper helper) {
+        SoulData soul = member(ShinigamiProgress.Gotei.NONE);
+        ServerPlayer player = join(helper, soul, "bleach_gotei_holder");
+        DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.SIXTH, 2);
+        long now = BossLedger.now(helper.getLevel().getServer()), old = now - 168L * ArrancarRoster.TICKS_PER_HOUR - 1L;
+        UUID absent = UUID.randomUUID();
+        String seat = "seat @a[tag=bleach_gotei_holder] sixth ", lieutenant = "Lieutenant of the Sixth Division: test-player";
+        try {
+            assertSays(helper, "list", "gotei.list.empty");
+            assertSays(helper, seat + "2", "gotei.seat.success");
+            posts.take(new DivisionPosts.Post(Division.NINTH, 1), absent, "someone", old);
+            assertLists(helper, "list", lieutenant,
+                    "Captain of the Ninth Division: someone (unserved for over 168 hours, so open to another)");
+            assertLists(helper, "list 6", "Captain of the Sixth Division: nobody", lieutenant);
+            posts.take(post, player.getUUID(), "test-player", old);
+            KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> {
+                assertSays(helper, seat + "1", "gotei.closed");
+                assertLists(helper, "list sixth", "Captain of the Sixth Division: its own holder, and no player", lieutenant);
+            });
+            posts.take(post, player.getUUID(), "test-player", now - 5L);
+            Gotei.served(player);
+            helper.assertTrue(posts.holder(post).servedAt() == now, "a player's service was noted as " + posts.holder(post));
+
+            for (String command : List.of("list", "list sixth", "vacate sixth lieutenant")) {
+                KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> assertSays(helper, command, "gotei.off"));
+            }
+            assertSays(helper, "list 14", "unknown_division");
+            assertSays(helper, "vacate 14 captain", "unknown_division");
+            assertSays(helper, "vacate ninth captain", "gotei.vacate.success");
+            assertSays(helper, "vacate ninth captain", "gotei.vacate.empty");
+            assertSays(helper, "vacate sixth lieutenant", "gotei.vacate.success");
+            Gotei.keep(player, soul);
+            assertPlaces(helper, List.of(soul), 603);
+            assertSays(helper, "list", "gotei.list.empty");
+        } finally {
+            posts.release(player.getUUID());
+            posts.release(absent);
+        }
+        helper.succeed();
+    }
+
+    /** Asserts that {@code /bleach gotei} said these lines and no other, in this order. */
+    private static void assertLists(GameTestHelper helper, String command, String... lines) {
+        List<String> said = GateTests.run(helper.getLevel(), "bleach gotei " + command).stream().map(Component::getString)
+                .toList();
+        helper.assertTrue(said.equals(List.of(lines)), command + " said " + said);
+    }
+
     /** A joined player with this soul and this tag. */
     private static ServerPlayer join(GameTestHelper helper, SoulData soul, String tag) {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 1.0, 1.5));
@@ -405,6 +466,98 @@ public final class GoteiTests {
         look(posts, soul);
         assertHolds(helper, posts, soul, 0, "ended");
         helper.succeed();
+    }
+
+    /**
+     * One put out of a post while it is away, by another who takes it or by an operator, is a Third Seat on its return and
+     * told so once, though the post is empty by then and the server was stopped in between.
+     */
+    @GameTest(template = "empty")
+    public static void oneStruckStaysOutOfItsPost(GameTestHelper helper) {
+        HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        DivisionPosts posts = new DivisionPosts();
+        Mock replaced = mock(helper, Division.SIXTH, 1), vacated = mock(helper, Division.NINTH, 2);
+        Mock next = mock(helper, Division.SIXTH, 9);
+        look(posts, replaced, vacated);
+        Gotei.place(next.player(), next.soul(), posts, Division.SIXTH, 1, NOW);
+        Gotei.leave(next.player(), next.soul(), posts);
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.NINTH, 2);
+        helper.assertTrue(posts.vacate(post).id().equals(vacated.id()) && posts.vacate(post) == null,
+                "a post was not vacated, or was twice");
+        CompoundTag saved = posts.save(new CompoundTag(), registries);
+        saved.getList("struck", Tag.TAG_INT_ARRAY).add(new IntArrayTag(new int[3]));
+        DivisionPosts later = DivisionPosts.load(saved, registries);
+        look(later, replaced, vacated);
+        assertHolds(helper, later, replaced, 603, "post.lost");
+        assertHolds(helper, later, vacated, 903, "post.lost");
+        helper.succeed();
+    }
+
+    /**
+     * A post is open while nobody holds it, or once its holder has not served for more than {@code post_hours}, whatever
+     * times a damaged file or another world's clock gave. It stays its holder's all the same. Coming back does not count as
+     * service, though the holder's name is noted, and serving does.
+     */
+    @GameTest(template = "empty")
+    public static void aPostIsKeptByServing(GameTestHelper helper) {
+        DivisionPosts posts = new DivisionPosts();
+        Mock soul = mock(helper, Division.SIXTH, 2);
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.SIXTH, 2);
+        helper.assertTrue(posts.open(post, NOW), "a post nobody holds is not open");
+        long hour = ArrancarRoster.TICKS_PER_HOUR, week = 168L * hour, end = Long.MAX_VALUE - 1L;
+        // The hours a post is kept, when its holder last served, the time now, and 1 if it is open then.
+        long[][] table = {{168, NOW, NOW + week, 0}, {168, NOW, NOW + week + 1L, 1}, {1, NOW, NOW + hour, 0},
+                {1, NOW, NOW + hour + 1L, 1}, {0, NOW, end, 0}, {168, end - 1L, end, 0}, {168, Long.MIN_VALUE, NOW, 1},
+                {168, NOW + week, NOW, 0}, {168, NOW + week + 1L, NOW, 1}, {168, Long.MAX_VALUE, NOW, 1}};
+        for (long[] row : table) {
+            KidoTests.withConfig(BleachConfig.POST_HOURS, (int) row[0], () -> {
+                posts.take(post, soul.id(), "an old name", row[1]);
+                helper.assertTrue(posts.open(post, row[2]) == (row[3] == 1L) && posts.postOf(soul.id()) != null,
+                        "wrongly open, shut or emptied: " + Arrays.toString(row));
+            });
+        }
+        posts.take(post, soul.id(), "an old name", NOW);
+        long later = NOW + week + hour;
+        Gotei.keep(soul.player(), soul.soul(), posts, later);
+        helper.assertTrue(posts.holder(post).equals(new DivisionPosts.Holder(soul.id(), "test-mock-player", NOW))
+                && posts.open(post, later), "its holder came back, and the register has " + posts.holder(post));
+        posts.served(soul.id(), later);
+        assertHolds(helper, posts, soul, 602);
+        helper.assertFalse(posts.open(post, later), "a post is open though its holder has just served");
+        posts.setDirty(false);
+        posts.served(UUID.randomUUID(), later);
+        helper.assertFalse(posts.isDirty(), "the service of one without a post left the register to be saved");
+        helper.succeed();
+    }
+
+    /**
+     * A player may hold every post but the First's captaincy. Under {@code canon_posts} only the four that canon leaves empty
+     * are left to players, and one who holds another is a Third Seat at the next look, told so once. One that only its record
+     * gives a closed post is never entered in the register.
+     */
+    @GameTest(template = "empty")
+    public static void canonsHoldersMayKeepTheirPosts(GameTestHelper helper) {
+        DivisionPosts posts = new DivisionPosts();
+        Mock sixth = mock(helper, Division.SIXTH, 1), ninth = mock(helper, Division.NINTH, 1);
+        look(posts, sixth, ninth);
+        helper.assertTrue(free().size() == 25 && !free().contains(101), "a player may hold " + free());
+        KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> {
+            helper.assertTrue(free().equals(List.of(301, 501, 901, 1302)), "canon leaves players " + free());
+            look(posts, sixth, ninth);
+        });
+        assertHolds(helper, posts, sixth, 603, "post.lost");
+        assertHolds(helper, posts, ninth, 901);
+        Mock first = mock(helper, Division.FIRST, 1);
+        Gotei.keep(first.player(), first.soul(), posts, NOW);
+        assertHolds(helper, posts, first, 103, "post.lost");
+        helper.succeed();
+    }
+
+    /** The posts a player may hold now, each as its division's number times 100 and its seat. */
+    private static List<Integer> free() {
+        return Stream.of(Division.values()).flatMap(division -> Stream.of(1, 2)
+                .filter(seat -> !Gotei.closed(new DivisionPosts.Post(division, seat)))
+                .map(seat -> division.number() * 100 + seat)).toList();
     }
 
     // ---- Who may serve, and until when ----
