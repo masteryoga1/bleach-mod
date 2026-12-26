@@ -48,8 +48,9 @@ public final class BleachNetwork {
      * 33: their OFFICER_OWN and OFFICER_OTHER views, and {@code NpcAction.LEAVE_DIVISION}.
      * 34: the post in the Gotei 13 in SoulAppearance.
      * 35: the Captain-Commander's COMMANDER view.
+     * 36: {@code NpcAction.RANK_BOUT}, a member's bout with its division's officer.
      */
-    private static final String VERSION = "35";
+    private static final String VERSION = "36";
 
     private BleachNetwork() {
     }

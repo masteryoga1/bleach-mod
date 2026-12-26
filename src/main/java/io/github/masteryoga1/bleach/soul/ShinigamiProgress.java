@@ -385,6 +385,11 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
             return new Gotei(division, seat, served, order, day, taken, movedDay, boutDay, lastCommon, dutyNext);
         }
 
+        /** This record with this day's try for a seat used up. */
+        public Gotei boutOn(long day) {
+            return new Gotei(division, seat, served, order, this.day, taken, movedDay, day, lastCommon, dutyNext);
+        }
+
         /** How many orders were taken on this day. */
         public int takenOn(long day) {
             return day == this.day ? taken : 0;

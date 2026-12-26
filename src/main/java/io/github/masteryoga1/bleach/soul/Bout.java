@@ -38,6 +38,9 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * shows none. The two take their marks, five seconds are counted, and it runs until one of its {@link End}s. Nobody dies of
  * it: he yields at his floor, and the blow that would bring the asker down does nothing. No wall stands about it, but nobody
  * else harms either of the two. It hangs on the asker's own tick, and {@link DivisionOfficer} does the fighting.
+ *
+ * <p>One that a member asks its own hall's officer for ({@link #beginForSeat}) is for the Third Seat, once a day. One that
+ * an operator begins ({@link #begin}) wins nothing, and takes no day's try.
  */
 public final class Bout {
     private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
@@ -52,13 +55,23 @@ public final class Bout {
     /** Every bout under way, by its asker's UUID. Server thread only. */
     private static final Map<UUID, Bout> BOUTS = new HashMap<>();
 
-    /** What came of asking for a bout: it began, or why it did not, each of those with the reason a command gives. */
+    /**
+     * What came of asking for a bout: it began, or why it did not. From STRANGER on, the reasons are what a member lacks for
+     * one that wins a seat, which no command is ever answered with.
+     */
     public enum Start {
         STARTED, OFF, PEACEFUL, WATCHING, ALREADY, BANKAI_TRIAL, FIELD_TRIAL, INNER_HOLLOW, JINZEN, UNFIT, NO_OFFICER,
-        TAKEN;
+        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE;
 
+        /** The reason a command gives. */
         public String key() {
             return REFUSED + name().toLowerCase(Locale.ROOT);
+        }
+
+        /** The reason an officer gives, as his words' key ends: whatever else has the asker, he has one line for. */
+        public String said() {
+            return "bout." + (compareTo(ALREADY) >= 0 && compareTo(JINZEN) <= 0 || this == NO_OFFICER ? "busy"
+                    : name().toLowerCase(Locale.ROOT));
         }
     }
 
@@ -85,6 +98,9 @@ public final class Bout {
     private final DivisionOfficer officer;
     private final Vec3 middle;
     private final long startsAt, endsAt;
+    /** The seat it is for, or 0 for none, and the day it was asked for on. */
+    private final int seat;
+    private final long day;
     /** What the asker still owes besides beating him down: nothing, in a bout such as this one. */
     private final Set<String> owed = new HashSet<>();
     private boolean running;
@@ -93,10 +109,12 @@ public final class Bout {
     @Nullable
     private End end;
 
-    private Bout(Player asker, DivisionOfficer officer, Vec3 middle, long now) {
+    private Bout(Player asker, DivisionOfficer officer, Vec3 middle, int seat, long day, long now) {
         this.asker = asker;
         this.officer = officer;
         this.middle = middle;
+        this.seat = seat;
+        this.day = day;
         this.startsAt = now + COUNT_TICKS;
         this.endsAt = startsAt + BleachConfig.get(BleachConfig.BOUT_SECONDS) * (long) SECOND_TICKS;
         this.nearAt = now;
@@ -164,14 +182,39 @@ public final class Bout {
     }
 
     /**
-     * Begins this soul's bout with this officer, or says why not ({@link #refusal}). Each is set on its mark in his yard,
-     * facing the other, or stays where it is if there is none for both.
+     * Why this soul may have no bout with this officer for the Third Seat on this day (the lesson's, {@link
+     * KidoLogic#lessonDay}), or null when it may: first what it lacks itself, then the same as for any bout. Changes nothing.
      */
+    @Nullable
+    public static Start seatRefusal(Player asker, DivisionOfficer officer, long day, long now) {
+        SoulData data = SoulLogic.get(asker);
+        int seat = Gotei.record(data).seat();
+        return !Gotei.enabled() ? Start.OFF
+                : Gotei.division(data) != officer.division() ? Start.STRANGER
+                : seat == 0 || seat > Orders.HIGHEST_SEAT ? Start.LOW_SEAT
+                : seat < Orders.HIGHEST_SEAT ? Start.HIGH_SEAT
+                : Orders.leftForBout(data) > 0 ? Start.ORDERS
+                : Gotei.record(data).boutDay() == day ? Start.DAY_SPENT
+                : !KidoLogic.bladeAtHand(asker) ? Start.NO_BLADE : refusal(asker, officer, now);
+    }
+
+    /** Begins this soul's bout with this officer, for nothing but itself, or says why not ({@link #refusal}). */
     public static Start begin(Player asker, @Nullable DivisionOfficer officer, long now) {
         Start refusal = refusal(asker, officer, now);
-        if (refusal != null) {
-            return refusal;
-        }
+        return refusal != null ? refusal : begin(asker, officer, 0, ShinigamiProgress.NEVER, now);
+    }
+
+    /**
+     * Begins this member's bout for the Third Seat, or says why not ({@link #seatRefusal}). The day's try is taken when it
+     * ends, and not before: so one that a stop or a crash of the server cuts short has cost nothing.
+     */
+    public static Start beginForSeat(Player asker, DivisionOfficer officer, long day, long now) {
+        Start refusal = seatRefusal(asker, officer, day, now);
+        return refusal != null ? refusal : begin(asker, officer, ShinigamiProgress.Gotei.THIRD_SEAT, day, now);
+    }
+
+    /** Sets each on its mark in his yard, facing the other, or leaves both where they are if there is none for both. */
+    private static Start begin(Player asker, DivisionOfficer officer, int seat, long day, long now) {
         List<Vec3> marks = OfficerKeeper.openMarks(officer);
         Vec3 his = marks.isEmpty() ? officer.position() : marks.get(0);
         Vec3 theirs = marks.isEmpty() ? asker.position() : marks.get(1);
@@ -181,12 +224,16 @@ public final class Bout {
             officer.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
         }
-        Bout bout = new Bout(asker, officer, his.lerp(theirs, 0.5), now);
+        Bout bout = new Bout(asker, officer, his.lerp(theirs, 0.5), seat, day, now);
         BOUTS.put(asker.getUUID(), bout);
         bout.showTime(bout.startsAt);
         bout.tell("count", bout.startsAt, now);
         asker.sendSystemMessage(Component.translatable(WORDS + "begun", officer.getDisplayName(),
                 VisoredLogic.secondsUntil(bout.endsAt, bout.startsAt)).withStyle(ChatFormatting.GRAY));
+        // Where a fight of one against one is loved best.
+        if (seat != 0 && officer.division() == Division.ELEVENTH) {
+            bout.say("eleventh");
+        }
         return Start.STARTED;
     }
 
@@ -206,7 +253,7 @@ public final class Bout {
         bout.nearAt = away ? bout.nearAt : now;
         End due = bout.due(player, data, away, now);
         if (due != null) {
-            bout.end(due);
+            bout.end(data, due);
         } else if (now < bout.startsAt) {
             if ((bout.startsAt - now) % SECOND_TICKS == 0) {
                 bout.tell("count", bout.startsAt, now);
@@ -218,7 +265,8 @@ public final class Bout {
 
     /**
      * The end this tick brings, or null: the asker's own come before the officer's, so that one who goes so far that his
-     * chunk is dropped has strayed, and has not lost him.
+     * chunk is dropped has strayed, and has not lost him. A member that an operator moves from the place it asked in has
+     * nothing left to win.
      */
     @Nullable
     private End due(Player player, SoulData data, boolean away, long now) {
@@ -227,6 +275,8 @@ public final class Bout {
                 ? End.LEFT
                 : VisoredLogic.takenOver(data) ? End.TAKEN_OVER
                 : !Gotei.mayServe(data, now) ? End.UNFIT
+                : seat != 0 && (Gotei.division(data) != officer.division()
+                        || Gotei.record(data).seat() != Orders.HIGHEST_SEAT) ? End.CALLED_OFF
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
                 : !officer.isAlive() ? End.GONE
@@ -259,15 +309,40 @@ public final class Bout {
                 .withStyle(ChatFormatting.YELLOW), true);
     }
 
+    /** A line of the officer's to the asker in chat, under his name, as a player's own words are shown. */
+    private void say(String last) {
+        asker.sendSystemMessage(Component.translatable("chat.type.text", officer.getDisplayName(),
+                Component.translatable(WORDS + "says." + last)));
+    }
+
     // ---- Its ends ----
 
-    /** Ends it, once: off the table first, then the officer as he was, then the asker's line. */
-    private void end(End how) {
+    /** Ends it, once: off the table first, then the officer as he was, the asker's line, and what a seat's bout brings. */
+    private void end(SoulData data, End how) {
         if (BOUTS.remove(asker.getUUID(), this)) {
             end = how;
             officer.standDown();
             asker.sendSystemMessage(Component.translatable(how.key(), officer.getDisplayName())
                     .withStyle(how == End.WON ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+            if (seat != 0) {
+                settle(data, how);
+            }
+        }
+    }
+
+    /**
+     * The day's try, if this end uses it up, the officer's word on a bout fought to its end, and the seat of a winner. The
+     * data is the soul's as it is now, which may have another player object since.
+     */
+    private void settle(SoulData data, End how) {
+        if (how.spent()) {
+            Gotei.setRecord(data, Gotei.record(data).boutOn(day));
+        }
+        if (!how.brokenOff()) {
+            say(how.name().toLowerCase(Locale.ROOT));
+        }
+        if (how == End.WON) {
+            Orders.raise(asker, data, seat);
         }
     }
 
@@ -275,7 +350,7 @@ public final class Bout {
     public static boolean end(Player asker, End how) {
         Bout bout = BOUTS.get(asker.getUUID());
         if (bout != null) {
-            bout.end(how);
+            bout.end(SoulLogic.get(asker), how);
         }
         return bout != null;
     }
@@ -320,7 +395,7 @@ public final class Bout {
         if (bout != null && event.getSource().getEntity() == bout.officer && event.getNewDamage() > 0.0F && body.getHealth()
                 - Math.max(0.0F, event.getNewDamage() - body.getAbsorptionAmount()) <= LOSS_HEALTH) {
             event.setNewDamage(0.0F);
-            bout.end(End.LOST);
+            bout.end(SoulLogic.get(body), End.LOST);
         }
     }
 
@@ -341,6 +416,6 @@ public final class Bout {
 
     /** Calls every bout off; public for the tests. */
     public static void callOffAll() {
-        List.copyOf(BOUTS.values()).forEach(bout -> bout.end(End.CALLED_OFF));
+        List.copyOf(BOUTS.values()).forEach(bout -> bout.end(SoulLogic.get(bout.asker), End.CALLED_OFF));
     }
 }

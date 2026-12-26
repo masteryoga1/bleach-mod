@@ -52,7 +52,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
-    private static final int NAMED_SEAT = 10, HIGHEST_SEAT = 4;
+    static final int NAMED_SEAT = 10, HIGHEST_SEAT = 4;
+    /** The orders a member finishes in that highest seat before its hall's officer gives it a bout for the next. */
+    private static final int BOUT_ORDERS = 2;
     /** The seat from which an order for a Menos may bring an Adjuchas. */
     private static final int ADJUCHAS_SEAT = 5;
     /** How many names there are for a marked Hollow ({@code order.bleach.marked.0} and on). */
@@ -649,17 +651,28 @@ public final class Orders {
         int seat = record.seat(), next = seat == 0 ? ShinigamiProgress.Gotei.LOWEST_SEAT : seat - 1;
         if (asks(seat) == 0) {
             if (seat == HIGHEST_SEAT) {
-                tell(player, false, ChatFormatting.GRAY, "top");
+                tell(player, false, ChatFormatting.GRAY, leftForBout(data) > 0 ? "top.more" : "top");
             }
         } else if (record.served() < asks(seat)) {
             tell(player, false, ChatFormatting.GRAY, "more", Gotei.seatName(next));
         } else if (next == NAMED_SEAT && !data.zanpakuto().named()) {
             tell(player, false, ChatFormatting.GRAY, "nameless");
         } else {
-            Division division = Gotei.division(data);
-            Gotei.setRecord(data, record.at(division, next));
-            tell(player, false, ChatFormatting.GOLD, "risen", Gotei.label(division, next));
+            raise(player, data, next);
         }
+    }
+
+    /** Raises a member to this seat in its division, with nothing served there yet, and tells it so. An order out stays. */
+    static void raise(Player player, SoulData data, int seat) {
+        ShinigamiProgress.Gotei record = Gotei.record(data);
+        Division division = Gotei.division(data);
+        Gotei.setRecord(data, record.at(division, seat).withOrder(record.order()));
+        tell(player, false, ChatFormatting.GOLD, "risen", Gotei.label(division, seat));
+    }
+
+    /** How many orders a member in the highest seat they lead to still has to finish for its bout ({@link Bout}). */
+    public static int leftForBout(SoulData data) {
+        return Math.max(0, BOUT_ORDERS - Gotei.record(data).served());
     }
 
     /** The soul screen's row for the order this soul has out, or null for none. */

@@ -48,6 +48,8 @@ public final class Milestones {
     public static final String REISHI_FOOTING = "reishi_footing";
     /** Holding a seat in a division of the Gotei 13, or a post. */
     public static final String SEATED = "seated";
+    /** Holding the Third Seat of a division, or a post, which stands above it. */
+    public static final String THIRD_SEAT = "third_seat";
     /** Saw a Garganta open. Granted when it happens, as are the three below. */
     public static final String GARGANTA = "garganta";
     /** Lived through the first Hollow, Fishbone D. */
@@ -245,8 +247,12 @@ public final class Milestones {
             trigger.trigger(player, SUBSTITUTE);
         }
         // Read from the record, so a seat an operator gave counts too.
-        if (data.shinigami().gotei().seat() > 0) {
+        int seat = data.shinigami().gotei().seat();
+        if (seat > 0) {
             trigger.trigger(player, SEATED);
+            if (seat <= ShinigamiProgress.Gotei.THIRD_SEAT) {
+                trigger.trigger(player, THIRD_SEAT);
+            }
         }
         if (ShihakushoItem.isFullSet(player)) {
             trigger.trigger(player, SHIHAKUSHO);

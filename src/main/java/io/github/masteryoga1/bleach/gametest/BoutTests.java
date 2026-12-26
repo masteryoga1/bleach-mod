@@ -8,10 +8,15 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.FieldTrial;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
@@ -20,9 +25,11 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -58,12 +65,14 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for a bout with a division's officer, and for him set to fight a soul. */
+/** Tests for a bout with a division's officer, for one that wins the Third Seat, and for him set to fight a soul. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class BoutTests {
     private static final Vec3 MIDDLE = new Vec3(8.5, 2.0, 8.5), NEAR_IT = new Vec3(9.5, 2.0, 8.5);
     private static final String WORDS = "message.bleach.gotei.bout.";
+    /** The day a member asks for its bout on. */
+    private static final long DAY = 7L;
 
     private BoutTests() {
     }
@@ -101,7 +110,10 @@ public final class BoutTests {
 
     /** Begins this soul's bout with this officer five seconds ago, or fails saying why not, so that it runs from now on. */
     private static Bout running(GameTestHelper helper, Player asker, DivisionOfficer officer, long now) {
-        Bout.Start start = Bout.begin(asker, officer, now - 100L);
+        return running(helper, asker, officer, now, Bout.begin(asker, officer, now - 100L));
+    }
+
+    private static Bout running(GameTestHelper helper, Player asker, DivisionOfficer officer, long now, Bout.Start start) {
         Bout bout = Bout.of(asker);
         helper.assertTrue(start == Bout.Start.STARTED && bout != null, "the bout did not begin: " + start);
         for (long at = now - 99L; at < now; at++) {
@@ -491,8 +503,194 @@ public final class BoutTests {
         onPeaceful(helper.getLevel(), () -> helper.assertTrue(
                 Bout.begin(asker(helper, new ArrayList<>()), officer, now) == Bout.Start.PEACEFUL
                         && told(List.of(), Bout.Start.PEACEFUL.key()) == 0, "a bout began on Peaceful"));
-        helper.assertTrue(causes.size() == Bout.Start.values().length - 3, "a refusal is missing");
+        helper.assertTrue(causes.size() == Bout.Start.STRANGER.ordinal() - 3, "a refusal is missing");
         officer.discard();
+        helper.succeed();
+    }
+
+    /** The record of a member in this seat of this division, with this many orders served there and no bout yet. */
+    private static ShinigamiProgress.Gotei record(Division division, int seat, int served) {
+        return new ShinigamiProgress.Gotei(division.number(), seat, served, ShinigamiProgress.Gotei.Order.NONE,
+                ShinigamiProgress.NEVER, 0, ShinigamiProgress.NEVER, ShinigamiProgress.NEVER, "", true);
+    }
+
+    /** An asker with this record, whose blade is in the last slot of its hotbar. */
+    private static Player member(GameTestHelper helper, ShinigamiProgress.Gotei record, List<Component> told) {
+        Player member = asker(helper, told);
+        Gotei.setRecord(SoulLogic.get(member), record);
+        member.getInventory().setItem(8, ZanpakutoTests.asauchi());
+        return member;
+    }
+
+    private static DivisionOfficer officerOf(GameTestHelper helper, Division division) {
+        DivisionOfficer officer = officer(helper, MIDDLE, false);
+        officer.setDivision(division);
+        return officer;
+    }
+
+    /** How often the officer says this line in chat, or -1 for one without words. */
+    private static long spoken(List<Component> lines, String last) {
+        String key = WORDS + "says." + last;
+        return Language.getInstance().has(key) ? NamedEspadaSupport.said(lines, key) : -1L;
+    }
+
+    /** One who asks the Sixth's officer for a bout: its record, what is amiss with it, and his answer, null for a yes. */
+    private record Ask(ShinigamiProgress.Gotei record, Consumer<Player> cause, @Nullable Bout.Start answer) {
+    }
+
+    /**
+     * A Fourth Seat with two orders done there may ask its own division's officer for a bout, once a day, with a blade on
+     * its hotbar or in its off hand. Whoever may not has the reason, what it lacks itself before what else is in the way, and
+     * each reason has the officer's words. Being told so changes nothing. The soul screen says to ask, to one whose seat and
+     * orders are what he wants.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void whoMayAskForABout(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        DivisionOfficer officer = officerOf(helper, Division.SIXTH);
+        ShinigamiProgress.Gotei ready = record(Division.SIXTH, 4, 2);
+        Consumer<Player> nothing = asker -> { };
+        Consumer<Player> onTrial = asker -> asker.setData(SoulAttachments.FIELD_TRIAL, FieldTrial.NONE.begun(now));
+        Consumer<Player> packed = asker -> asker.getInventory().setItem(9, asker.getInventory().removeItemNoUpdate(8));
+        List<Ask> asks = List.of(
+                new Ask(ready, nothing, null),
+                new Ask(record(Division.SIXTH, 4, 5), nothing, null),
+                new Ask(record(Division.SIXTH, 4, 1), nothing, Bout.Start.ORDERS),
+                new Ask(record(Division.SIXTH, 4, 1).boutOn(DAY), nothing, Bout.Start.ORDERS),
+                new Ask(record(Division.SIXTH, 5, 2), nothing, Bout.Start.LOW_SEAT),
+                new Ask(record(Division.SIXTH, 0, 2), nothing, Bout.Start.LOW_SEAT),
+                new Ask(record(Division.SIXTH, 9, 2), onTrial, Bout.Start.LOW_SEAT),
+                new Ask(record(Division.SIXTH, 3, 2), nothing, Bout.Start.HIGH_SEAT),
+                new Ask(ready.boutOn(DAY), nothing, Bout.Start.DAY_SPENT),
+                new Ask(ready.boutOn(DAY), packed, Bout.Start.DAY_SPENT),
+                new Ask(ready.boutOn(DAY - 1L), nothing, null),
+                new Ask(record(Division.SECOND, 4, 2), nothing, Bout.Start.STRANGER),
+                new Ask(ready.resigned(), nothing, Bout.Start.STRANGER),
+                new Ask(ready, packed, Bout.Start.NO_BLADE),
+                new Ask(ready, packed.andThen(onTrial), Bout.Start.NO_BLADE),
+                new Ask(ready, asker -> asker.setItemInHand(InteractionHand.OFF_HAND,
+                        asker.getInventory().removeItemNoUpdate(8)), null),
+                new Ask(ready, asker -> ShinigamiLogic.lend(SoulLogic.get(asker), now), Bout.Start.UNFIT),
+                new Ask(ready, asker -> asker.setHealth(0.0F), Bout.Start.WATCHING),
+                new Ask(ready, onTrial, Bout.Start.FIELD_TRIAL),
+                new Ask(ready, asker -> officer.takeUp(asker(helper, new ArrayList<>())), Bout.Start.TAKEN));
+        asks.forEach(ask -> assertAnswered(helper, officer, ask, now));
+        KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false,
+                () -> assertAnswered(helper, officer, new Ask(ready, nothing, Bout.Start.OFF), now));
+        onPeaceful(helper.getLevel(),
+                () -> assertAnswered(helper, officer, new Ask(ready, nothing, Bout.Start.PEACEFUL), now));
+        for (Bout.Start start : Bout.Start.values()) {
+            helper.assertTrue(start == Bout.Start.STARTED || told(List.of(), "screen.bleach.dialogue.officer." + start.said())
+                    == 0, "the officer has no words for " + start);
+        }
+        officer.discard();
+        helper.succeed();
+    }
+
+    private static void assertAnswered(GameTestHelper helper, DivisionOfficer officer, Ask ask, long now) {
+        Player asker = member(helper, ask.record(), new ArrayList<>());
+        SoulData data = SoulLogic.get(asker);
+        ask.cause().accept(asker);
+        Bout.Start answer = Bout.seatRefusal(asker, officer, DAY, now);
+        String who = ask.record() + ", who should be answered " + ask.answer() + ", ";
+        helper.assertTrue(answer == ask.answer() && (answer == null || Bout.beginForSeat(asker, officer, DAY, now) == answer)
+                && Bout.of(asker) == null && Gotei.record(data).equals(ask.record()), who + "is answered " + answer);
+        Component row = Gotei.boutLine(data);
+        boolean ready = Gotei.enabled() && ask.record().seat() == 4 && ask.record().served() >= 2;
+        helper.assertTrue(ready ? row != null && told(List.of(row), "screen.bleach.soul.gotei.bout") == 1 : row == null,
+                who + "reads " + row);
+        officer.standDown();
+    }
+
+    /** What a member's bout came to: its end, the record it left, and what the member was told. */
+    private record Fought(Bout.End end, ShinigamiProgress.Gotei left, List<Component> told) {
+    }
+
+    /** A member with this record in a bout with its own hall's officer, for the seat or an operator's, until this ends it. */
+    private static Fought fight(GameTestHelper helper, ShinigamiProgress.Gotei record, boolean forSeat,
+                                BiConsumer<Player, DivisionOfficer> cause) {
+        long now = HollowPlayerTests.now(helper);
+        DivisionOfficer officer = officerOf(helper, Division.of(record.division()));
+        List<Component> told = new ArrayList<>();
+        Player member = member(helper, record, told);
+        try {
+            Bout bout = running(helper, member, officer, now, forSeat ? Bout.beginForSeat(member, officer, DAY, now - 100L)
+                    : Bout.begin(member, officer, now - 100L));
+            helper.assertTrue(Gotei.record(SoulLogic.get(member)).equals(record), "a bout took its try before its end");
+            cause.accept(member, officer);
+            tick(member, now + 1L);
+            return new Fought(bout.end(), Gotei.record(SoulLogic.get(member)), told);
+        } finally {
+            Bout.end(member, Bout.End.CALLED_OFF);
+            officer.discard();
+        }
+    }
+
+    /**
+     * A member that beats its own hall's officer is in the Third Seat, with its orders counted from none again, its day's
+     * try used up and the order it has out still out. The officer has a line for it, and in the Eleventh one more as they
+     * begin. A bout that an operator begins wins a Ninth Seat nothing, nor a Fourth with its orders done, and takes no try.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void theThirdSeatIsWonOnce(GameTestHelper helper) {
+        BiConsumer<Player, DivisionOfficer> beats = (member, officer) ->
+                officer.hurt(helper.getLevel().damageSources().playerAttack(member), 10_000.0F);
+        ShinigamiProgress.Gotei.Order out = new ShinigamiProgress.Gotei.Order("hunt", 4, 3, 0);
+        for (Division division : List.of(Division.SIXTH, Division.ELEVENTH)) {
+            Fought won = fight(helper, record(division, 4, 2).withOrder(out), true, beats);
+            helper.assertTrue(won.end() == Bout.End.WON
+                            && won.left().equals(record(division, 3, 0).withOrder(out).boutOn(DAY))
+                            && told(won.told(), "message.bleach.order.risen") == 1 && spoken(won.told(), "won") == 1
+                            && spoken(won.told(), "eleventh") == (division == Division.ELEVENTH ? 1 : 0),
+                    "a bout in the " + division + " came to " + won);
+        }
+        for (int seat : new int[] {9, 4}) {
+            Fought idle = fight(helper, record(Division.SIXTH, seat, 2), false, beats);
+            helper.assertTrue(idle.end() == Bout.End.WON && idle.left().equals(record(Division.SIXTH, seat, 2))
+                    && told(idle.told(), "chat.type.text") == 0, "an operator's bout came to " + idle);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A bout for the seat takes the try of the day it was asked for on, and only as it ends: lost, out of time or left, there
+     * is no other until the next day, and if it was fought to its end the officer has a kind word. Once he is gone, or it is
+     * called off, the member may ask again at once. None of them costs it its seat or its orders. One that comes back as
+     * another player object has used up its try too, and one that an operator reseats wins nothing, though it has beaten him.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void aLostBoutWaitsForTheNextDay(GameTestHelper helper) {
+        DamageSources sources = helper.getLevel().damageSources();
+        long now = HollowPlayerTests.now(helper);
+        ShinigamiProgress.Gotei ready = record(Division.SIXTH, 4, 2), ninth = record(Division.SIXTH, 9, 0);
+        DivisionOfficer next = officerOf(helper, Division.SIXTH);
+        for (Way way : List.of(
+                new Way(Bout.End.LOST, true, false, (member, officer) -> member.hurt(sources.mobAttack(officer), 100.0F)),
+                new Way(Bout.End.OVER, true, false, (member, officer) -> endsAt(helper, member, now + 6_000L)),
+                new Way(Bout.End.LEFT, true, true,
+                        (member, officer) -> NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(member))),
+                new Way(Bout.End.LEFT, true, true, (member, officer) -> {
+                    Player back = member(helper, ready, new ArrayList<>());
+                    back.setUUID(member.getUUID());
+                    tick(back, now + 1L);
+                    Gotei.setRecord(SoulLogic.get(member), Gotei.record(SoulLogic.get(back)));
+                }),
+                new Way(Bout.End.GONE, false, true,
+                        (member, officer) -> officer.hurt(sources.genericKill(), Float.MAX_VALUE)),
+                new Way(Bout.End.CALLED_OFF, false, true, (member, officer) -> Bout.end(member, Bout.End.CALLED_OFF)))) {
+            Fought done = fight(helper, ready, true, way.cause());
+            helper.assertTrue(done.end() == way.end() && done.left().equals(way.spent() ? ready.boutOn(DAY) : ready)
+                            && told(done.told(), "chat.type.text") == (way.brokenOff() ? 0 : 1) && (way.brokenOff()
+                            || spoken(done.told(), way.end().name().toLowerCase(Locale.ROOT)) == 1),
+                    way.end() + " came to " + done);
+            assertAnswered(helper, next, new Ask(done.left(), asker -> { }, way.spent() ? Bout.Start.DAY_SPENT : null), now);
+        }
+        Fought reseated = fight(helper, ready, true, (member, officer) -> {
+            officer.hurt(sources.playerAttack(member), 10_000.0F);
+            Gotei.setRecord(SoulLogic.get(member), ninth);
+        });
+        helper.assertTrue(reseated.end() == Bout.End.CALLED_OFF && reseated.left().equals(ninth), "reseated: " + reseated);
+        next.discard();
         helper.succeed();
     }
 

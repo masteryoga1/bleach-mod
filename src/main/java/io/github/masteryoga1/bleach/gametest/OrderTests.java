@@ -122,6 +122,7 @@ public final class OrderTests {
                 serve(helper, player, told, seat, "risen");
                 helper.assertTrue(Gotei.record(soul).served() == 0, "the " + seat + ". seat began with orders served");
             }
+            serve(helper, player, told, 4, "top.more");
             serve(helper, player, told, 4, "top");
             for (int seat = 3; seat >= 1; seat--) {
                 Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, seat));
@@ -384,6 +385,13 @@ public final class OrderTests {
             helper.assertTrue(HellGateTests.done(player, "seated"), "a lieutenant has no advancement for its place");
         } finally {
             posts.release(player.getUUID());
+        }
+        for (int seat = 4; seat >= 3; seat--) {
+            SoulData risen = GoteiTests.member(ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, seat));
+            ServerPlayer member = GoteiTests.join(helper, risen, "bleach_order_risen");
+            Milestones.check(member, risen);
+            helper.assertTrue(HellGateTests.done(member, "third_seat") == (seat == 3), "the Third Seat's advancement and the "
+                    + seat + ". seat do not agree");
         }
         helper.succeed();
     }

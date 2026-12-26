@@ -730,6 +730,7 @@ public final class QuincyNpcTests {
         ordinals.put(NpcAction.GARGANTA, 14);
         ordinals.put(NpcAction.JOIN_DIVISION, 15);
         ordinals.put(NpcAction.LEAVE_DIVISION, 16);
+        ordinals.put(NpcAction.RANK_BOUT, 17);
         ordinals.forEach((value, ordinal) -> helper.assertTrue(value.ordinal() == ordinal,
                 value + " is number " + value.ordinal() + ", not " + ordinal));
         List<NpcAction> teach = NpcAction.offeredIn(DialogueView.ELDER_TEACH);

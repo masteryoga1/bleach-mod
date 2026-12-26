@@ -100,7 +100,7 @@ public enum DialogueView {
     OFFICER,
     /** A division's officer greets a Shinigami of no division, which may join his. */
     OFFICER_JOIN,
-    /** A division's officer greets a member of his own, which may leave it. */
+    /** A division's officer greets a member of his own, which may ask him for a bout, or leave. */
     OFFICER_OWN,
     /** A division's officer greets a member of another, which may move to his. */
     OFFICER_OTHER,

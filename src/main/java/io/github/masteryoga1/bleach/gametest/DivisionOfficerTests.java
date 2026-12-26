@@ -192,7 +192,7 @@ public final class DivisionOfficerTests {
     }
 
     /**
-     * He greets each soul by what it is, a member by whether it is one of his division's, and with the ranks off as any other
+     * He greets each soul by what it is, a member by its division, his Third Seat by it, and with the ranks off as any other
      * Shinigami, whom he then offers nothing. Only a Shinigami whose power and body are its own may join or move, a Visored
      * too, and only his own member may leave, which one asking does not do. Nothing else they ask for is done: a Plus gets no
      * Konsō, a Rukongai soul no place at the Academy, a student no lesson, a Shinigami no Asauchi, a Hollow no cleansing.
@@ -218,6 +218,8 @@ public final class DivisionOfficerTests {
                         DialogueView.OFFICER_JOIN, 600),
                 new Visitor(seized(helper, now), "shinigami", nothing, 0),
                 new Visitor(own, "own", DialogueView.OFFICER_OWN, 609),
+                new Visitor(member(Division.SIXTH, 3), "third", DialogueView.OFFICER_OWN, 603),
+                new Visitor(member(Division.SECOND, 3), "other", DialogueView.OFFICER_OTHER, 603),
                 new Visitor(lender, "own", nothing, 609),
                 new Visitor(member(Division.SECOND), "other", DialogueView.OFFICER_OTHER, 609),
                 new Visitor(ShinigamiTests.soul(SoulState.HOLLOW, 40.0F), "hollow", nothing, 0),
@@ -425,6 +427,44 @@ public final class DivisionOfficerTests {
                     "the lieutenant that moved has its post still, or was not told");
             officer.discard();
         })).thenSucceed();
+    }
+
+    /**
+     * Asked for a bout he crosses blades with a member that may have one, and opens no dialogue for it. Any other he tells
+     * in his dialogue what it lacks, and how many orders are still to do, in the view it has now: one, too, that was moved to
+     * another division since he offered it. The Captain-Commander, asked the same, does not answer.
+     */
+    @GameTest(template = "empty")
+    public static void heCrossesBladesOrSaysWhyNot(GameTestHelper helper) {
+        DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), SPOT);
+        officer.setDivision(Division.SIXTH);
+        SoulData soul = member(Division.SIXTH, 4);
+        ServerPlayer visitor = visitor(helper, soul);
+        long day = KidoLogic.lessonDay(helper.getLevel().getGameTime(), helper.getLevel().getDayTime());
+        try {
+            for (int left = 2; left > 0; left--) {
+                String told = assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.orders");
+                helper.assertTrue(told.contains(" " + left + " more "), "one with " + left + " orders to do is told " + told);
+                Gotei.setRecord(soul, Gotei.record(soul).withServed());
+            }
+            assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.no_blade");
+            visitor.setItemInHand(InteractionHand.OFF_HAND, ZanpakutoTests.asauchi());
+            int before = TestPlayers.dialogues(visitor).size();
+            officer.perform(visitor, NpcAction.RANK_BOUT);
+            helper.assertTrue(officer.foe() == visitor && TestPlayers.dialogues(visitor).size() == before
+                    && Bout.end(visitor, Bout.End.LOST) && Gotei.record(soul).boutDay() == day,
+                    "he did not cross blades with a member that may ask, or not for today");
+            assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.day_spent");
+            Gotei.setRecord(soul, Gotei.record(soul).at(Division.SECOND, 4));
+            assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.stranger");
+            officer.setPerson(Person.YAMAMOTO);
+            officer.perform(visitor, NpcAction.RANK_BOUT);
+            helper.assertTrue(TestPlayers.dialogues(visitor).size() == before + 2, "the Captain-Commander answered for him");
+        } finally {
+            Bout.end(visitor, Bout.End.CALLED_OFF);
+            officer.discard();
+        }
+        helper.succeed();
     }
 
     /**

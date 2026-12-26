@@ -205,7 +205,9 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
             return;
         }
         SoulData data = SoulLogic.get(visitor);
-        if (!SoulLogic.isAware(data) || !action.allowedIn(viewFor(visitor, data, level().getGameTime()))) {
+        // A bout is answered whether it is offered still or not, as an officer says himself what is lacking for it.
+        if (!SoulLogic.isAware(data) || action != NpcAction.RANK_BOUT
+                && !action.allowedIn(viewFor(visitor, data, level().getGameTime()))) {
             return;
         }
         switch (action) {
@@ -230,6 +232,11 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
             case LEAVE_DIVISION -> {
                 if (this instanceof DivisionOfficer officer) {
                     officer.letGo(visitor, data);
+                }
+            }
+            case RANK_BOUT -> {
+                if (this instanceof DivisionOfficer officer) {
+                    officer.crossBlades(visitor);
                 }
             }
         }
