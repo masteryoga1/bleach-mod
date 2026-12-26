@@ -10,9 +10,10 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
- * Service in the Gotei 13: who may serve, how a soul joins a division, who holds a post, when a service ends, and what a
- * seat is called. A member's record ({@link ShinigamiProgress.Gotei}) travels with the soul, so whatever only reads it
- * answers on its owner's client too. A post is the server's as well, one soul's alone ({@link DivisionPosts}).
+ * Service in the Gotei 13: who may serve, how a soul joins a division, moves to another and leaves, who holds a post, when
+ * a service ends, and what a seat is called. A member's record ({@link ShinigamiProgress.Gotei}) travels with the soul, so
+ * whatever only reads it answers on its owner's client too. A post is the server's as well, one soul's alone
+ * ({@link DivisionPosts}).
  *
  * <p>With {@code [gotei] enabled} off every record and post rests as it is: no service ends, and the soul screen says
  * nothing of it.
@@ -103,6 +104,40 @@ public final class Gotei {
     public static void join(Player player, SoulData data, DivisionPosts posts, Division division, long now) {
         place(player, data, posts, division, 0, now);
         tell(player, "message.bleach.gotei.joined", division.displayName(), ChatFormatting.GOLD);
+    }
+
+    /**
+     * Moves a member to this division on this day (the lesson's, {@link KidoLogic#lessonDay}), with the seat it had, and
+     * tells it so. A post stays behind, empty, and its holder comes as a Third Seat. An order still out is the old
+     * division's and ends, and so does the count towards the next seat. Whether it may is asked before, by
+     * {@link #mayServe} and {@link #moveWait}.
+     */
+    public static void move(Player player, SoulData data, DivisionPosts posts, Division division, long day, long now) {
+        int seat = record(data).seat();
+        place(player, data, posts, division, isPost(seat) ? ShinigamiProgress.Gotei.THIRD_SEAT : seat, now);
+        setRecord(data, record(data).movedOn(day));
+        tell(player, "message.bleach.gotei.moved", label(division, record(data).seat()), ChatFormatting.GOLD);
+    }
+
+    /**
+     * The days left before this member may move to another division again, 0 if it may now: {@code [gotei] move_days} from
+     * the last move. The first division a soul joins is no move. A day ahead of today, as after the clock was set back, is
+     * waited out no longer.
+     */
+    public static long moveWait(SoulData data, long day) {
+        long since = day - record(data).movedDay();
+        return since < 0L ? 0L : Math.max(0L, BleachConfig.get(BleachConfig.MOVE_DAYS) - since);
+    }
+
+    /**
+     * Takes a member out of its division as it asked, and tells it so. Unlike {@link #leave} this keeps the days its record
+     * counts by, so whoever leaves and joins again has no day's turn twice.
+     */
+    public static void resign(Player player, SoulData data, DivisionPosts posts) {
+        ShinigamiProgress.Gotei record = record(data);
+        leave(player, data, posts);
+        setRecord(data, record.resigned());
+        tell(player, "message.bleach.gotei.left", Division.of(record.division()).displayName(), ChatFormatting.GRAY);
     }
 
     /**

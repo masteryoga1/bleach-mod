@@ -67,6 +67,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GOTEI_ENABLED;
     public static final ModConfigSpec.BooleanValue CANON_POSTS;
     public static final ModConfigSpec.IntValue POST_HOURS;
+    public static final ModConfigSpec.IntValue MOVE_DAYS;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1195,6 +1196,10 @@ public final class BleachConfig {
                         + " open to another player who is fit for it and asks. Until one does, it stays its holder's. 0"
                         + " opens none.")
                 .defineInRange("post_hours", 168, 0, 8760);
+        MOVE_DAYS = builder
+                .comment("Days before a member who moved to another division may move again (a new day comes each morning, or"
+                        + " every 20 minutes of play). 0 lets it move at any time.")
+                .defineInRange("move_days", 10, 0, 1_000);
         builder.pop();
 
         builder.push("konso");

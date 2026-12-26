@@ -370,6 +370,16 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
             return new Gotei(division.number(), seat, 0, Order.NONE, day, taken, movedDay, boutDay, lastCommon, dutyNext);
         }
 
+        /** This record moved to another division on this day, which its next move is counted from. */
+        public Gotei movedOn(long day) {
+            return new Gotei(division, seat, served, order, this.day, taken, day, boutDay, lastCommon, dutyNext);
+        }
+
+        /** This record out of its division, with nothing kept but the days it counts by and what was taken on one. */
+        public Gotei resigned() {
+            return new Gotei(0, 0, 0, Order.NONE, day, taken, movedDay, boutDay, "", true);
+        }
+
         /**
          * An order out. Its kind is saved by name, so kinds may come and go without one being read as another.
          *

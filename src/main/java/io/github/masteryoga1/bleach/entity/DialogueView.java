@@ -94,12 +94,16 @@ public enum DialogueView {
     /** Kisuke Urahara greets a Visored, who has beaten the Hollow inside. */
     SHOP_VISORED,
     /**
-     * A division's officer greets one he has nothing to offer. In this view and the one after it his words are chosen by the
-     * soul ({@link DivisionOfficer#speechKey}), not here.
+     * A division's officer greets one he has nothing to offer. In this view and the three after it his words are chosen by
+     * the soul ({@link DivisionOfficer#speechKey}), not here.
      */
     OFFICER,
     /** A division's officer greets a Shinigami of no division, which may join his. */
-    OFFICER_JOIN;
+    OFFICER_JOIN,
+    /** A division's officer greets a member of his own, which may leave it. */
+    OFFICER_OWN,
+    /** A division's officer greets a member of another, which may move to his. */
+    OFFICER_OTHER;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

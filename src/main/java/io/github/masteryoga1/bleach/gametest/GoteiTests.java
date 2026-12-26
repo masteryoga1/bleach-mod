@@ -55,7 +55,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for service in the Gotei 13: a member's record, who may hold one and until when, the register of posts, and
+ * Tests for service in the Gotei 13: a member's record, moving, who may hold one and until when, the register of posts, and
  * the operator's command. A register is each test's own, but for the command's, which is the server's.
  */
 @GameTestHolder(BleachMod.MODID)
@@ -564,7 +564,46 @@ public final class GoteiTests {
                 .map(seat -> division.number() * 100 + seat)).toList();
     }
 
-    // ---- One in no division ----
+    // ---- Joining, moving and leaving ----
+
+    /**
+     * A member moves with its seat; a post stays behind, empty, and its holder comes as a Third Seat. An order still out ends
+     * there, and {@code move_days} are counted from that day, though not past a clock set back. One that never moved may at
+     * any time. Whoever leaves keeps the days its record counts by, that one too, and nothing else. Each is told once.
+     */
+    @GameTest(template = "empty")
+    public static void aMoveKeepsTheSeatButNotThePost(GameTestHelper helper) {
+        DivisionPosts posts = new DivisionPosts();
+        Mock seated = mock(helper, Division.SIXTH, 9), holder = mock(helper, Division.SIXTH, 2);
+        SoulData graduate = member(ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 0));
+        Gotei.setRecord(seated.soul(), FULL);
+        look(posts, seated, holder);
+        for (Mock each : List.of(seated, holder)) {
+            Gotei.move(each.player(), each.soul(), posts, Division.TENTH, 50L, NOW);
+        }
+        look(posts, seated, holder);
+        assertHolds(helper, posts, seated, 1009, "moved");
+        assertHolds(helper, posts, holder, 1003, "moved");
+        helper.assertTrue(rows(helper, posts).isEmpty() && Gotei.record(seated.soul()).equals(new ShinigamiProgress.Gotei(
+                10, 9, 0, Order.NONE, 41L, 3, 50L, 40L, "hunt", false)), "a move left " + Gotei.record(seated.soul()));
+        // move_days, the day it is, and the days left to wait.
+        for (int[] row : new int[][] {{10, 50, 10}, {10, 59, 1}, {10, 60, 0}, {10, 49, 0}, {0, 50, 0}}) {
+            KidoTests.withConfig(BleachConfig.MOVE_DAYS, row[0], () -> helper.assertTrue(
+                    Gotei.moveWait(seated.soul(), row[1]) == row[2] && Gotei.moveWait(graduate, row[1]) == 0L,
+                    "of " + Arrays.toString(row) + " it waits " + Gotei.moveWait(seated.soul(), row[1])));
+        }
+        Gotei.place(holder.player(), holder.soul(), posts, Division.TENTH, 2, NOW);
+        for (Mock each : List.of(seated, holder)) {
+            Gotei.resign(each.player(), each.soul(), posts);
+            look(posts, each);
+            assertHolds(helper, posts, each, 0, "moved", "left");
+        }
+        helper.assertTrue(Gotei.record(seated.soul()).equals(new ShinigamiProgress.Gotei(
+                0, 0, 0, Order.NONE, 41L, 3, 50L, 40L, "", true)), "leaving left " + Gotei.record(seated.soul()));
+        Gotei.join(seated.player(), seated.soul(), posts, Division.SIXTH, NOW);
+        helper.assertTrue(Gotei.moveWait(seated.soul(), 52L) == 8L, "leaving and joining again took the wait away");
+        helper.succeed();
+    }
 
     /**
      * A Shinigami of no division, one whose power is lent away too, has a row on its soul screen that sends it to the halls,
