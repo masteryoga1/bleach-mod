@@ -8,7 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Where a soul stands on the road to becoming a Shinigami: Academy enrolment, the Asauchi it was
  * issued, power lent to or taken from a Shinigami, Konsō performed, the Hollow a Visored carries
- * inside, its Kidō, and the passes it won from the gates' keepers. Saved with the soul and sent to its owner's client.
+ * inside, its Kidō, the passes it won from the gates' keepers, and its place in the Gotei 13. Saved with the soul and
+ * sent to its owner's client.
  * Times are game times in ticks; {@link #NEVER} means it never happened.
  *
  * @param enrolled        whether a Rukongai soul is studying at the Academy
@@ -23,20 +24,23 @@ import net.minecraft.resources.ResourceLocation;
  *                        {@link VisoredLogic}); it belongs to the soul's Shinigami power, so it is kept here
  * @param kido            the Kidō spell this soul chose and the day of its last lesson (see {@link KidoLogic})
  * @param gates           the game time each gate's pass won from its keeper lapses (see {@link GateLogic#holdsPass})
+ * @param gotei           its division, its seat and its service there (see {@link Gotei})
  */
 public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long powerLentUntil, float lentReiryoku,
                                 long gavePowerAt, long woundedMetAt, long konsoDay, int konsoRewards,
-                                Visored visored, Kido kido, Gates gates) {
+                                Visored visored, Kido kido, Gates gates, Gotei gotei) {
     /** Far enough in the past that {@code now - NEVER} cannot overflow. */
     public static final long NEVER = Long.MIN_VALUE / 2;
 
     public static final ShinigamiProgress NONE =
-            new ShinigamiProgress(false, NEVER, 0L, 0.0F, NEVER, NEVER, -1L, 0, Visored.NONE, Kido.NONE, Gates.NONE);
+            new ShinigamiProgress(false, NEVER, 0L, 0.0F, NEVER, NEVER, -1L, 0, Visored.NONE, Kido.NONE, Gates.NONE,
+                    Gotei.NONE);
 
     // Every field is read leniently, so one bad value falls back to its default on its own, a save from before
     // the Visored has no "visored" at all and reads as having no Hollow inside, and a save from before Kidō has no
     // "kido" and reads as no spell chosen and no lesson given. A save from before 7d3 holds an "academy_pos", which is
-    // read past, and a save from before the gates' passes has no "gates" and holds none.
+    // read past, a save from before the gates' passes has no "gates" and holds none, and one from before the divisions
+    // has no "gotei" and belongs to none.
     public static final Codec<ShinigamiProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.lenientOptionalFieldOf("enrolled", false).forGetter(ShinigamiProgress::enrolled),
             Codec.LONG.lenientOptionalFieldOf("asauchi_issued_at", NEVER).forGetter(ShinigamiProgress::asauchiIssuedAt),
@@ -48,76 +52,83 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
             Codec.INT.lenientOptionalFieldOf("konso_rewards", 0).forGetter(ShinigamiProgress::konsoRewards),
             Visored.CODEC.lenientOptionalFieldOf("visored", Visored.NONE).forGetter(ShinigamiProgress::visored),
             Kido.CODEC.lenientOptionalFieldOf("kido", Kido.NONE).forGetter(ShinigamiProgress::kido),
-            Gates.CODEC.lenientOptionalFieldOf("gates", Gates.NONE).forGetter(ShinigamiProgress::gates)
+            Gates.CODEC.lenientOptionalFieldOf("gates", Gates.NONE).forGetter(ShinigamiProgress::gates),
+            Gotei.CODEC.lenientOptionalFieldOf("gotei", Gotei.NONE).forGetter(ShinigamiProgress::gotei)
     ).apply(instance, ShinigamiProgress::new));
 
-    /** A missing Visored record is no Hollow inside, a missing Kidō record no spell chosen, and missing passes none. */
+    /** A missing record is an empty one: no Hollow inside, no spell chosen, no pass, no division. */
     public ShinigamiProgress {
         visored = visored == null ? Visored.NONE : visored;
         kido = kido == null ? Kido.NONE : kido;
         gates = gates == null ? Gates.NONE : gates;
+        gotei = gotei == null ? Gotei.NONE : gotei;
     }
 
-    /** The record of 5i, less the Academy it once remembered, with no Hollow inside, no Kidō spell chosen and no pass. */
+    /** The record of 5i, less the Academy it once remembered, with each record added since empty. */
     public ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long powerLentUntil, float lentReiryoku,
                              long gavePowerAt, long woundedMetAt, long konsoDay, int konsoRewards) {
         this(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt, woundedMetAt, konsoDay,
-                konsoRewards, Visored.NONE, Kido.NONE, Gates.NONE);
+                konsoRewards, Visored.NONE, Kido.NONE, Gates.NONE, Gotei.NONE);
     }
 
     public ShinigamiProgress withEnrolled(boolean value) {
         return new ShinigamiProgress(value, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withAsauchiIssuedAt(long value) {
         return new ShinigamiProgress(enrolled, value, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withPowerLentUntil(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, value, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withLentReiryoku(float value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, value, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withGavePowerAt(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, value,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withWoundedMetAt(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                value, konsoDay, konsoRewards, visored, kido, gates);
+                value, konsoDay, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withKonsoDay(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, value, konsoRewards, visored, kido, gates);
+                woundedMetAt, value, konsoRewards, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withKonsoRewards(int value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, value, visored, kido, gates);
+                woundedMetAt, konsoDay, value, visored, kido, gates, gotei);
     }
 
     public ShinigamiProgress withVisored(Visored value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, value, kido, gates);
+                woundedMetAt, konsoDay, konsoRewards, value, kido, gates, gotei);
     }
 
     public ShinigamiProgress withKido(Kido value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, value, gates);
+                woundedMetAt, konsoDay, konsoRewards, visored, value, gates, gotei);
     }
 
     public ShinigamiProgress withGates(Gates value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, value);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, value, gotei);
+    }
+
+    public ShinigamiProgress withGotei(Gotei value) {
+        return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, value);
     }
 
     /**
@@ -301,6 +312,87 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
         public Gates withUntil(int gate, long value) {
             return new Gates(gate == 0 ? value : shoryumon, gate == 1 ? value : shuwaimon,
                     gate == 2 ? value : hakutomon, gate == 3 ? value : kokuryomon);
+        }
+    }
+
+    /**
+     * A soul's place in the Gotei 13: its division, its seat, the order it has out and what a day still allows it. Saved
+     * with the rest and read leniently key by key, so a save from before the divisions reads as {@link #NONE}. The rules
+     * are in the class of the same name.
+     *
+     * @param division   the number of its {@link Division}, 1 to 13, or 0 for none
+     * @param seat       its seat, 20 up to 3, or 0 for a member without one
+     * @param served     orders finished since its last step up
+     * @param order      the order it has out, if any
+     * @param day        the day its orders were counted on
+     * @param taken      how many orders it took on that day
+     * @param movedDay   the day it last changed division
+     * @param boutDay    the day of its last bout for a seat
+     * @param lastCommon the kind of the last order that any division might have given it, or empty before the first
+     * @param dutyNext   whether its next order is its own division's duty, as the first is
+     */
+    public record Gotei(int division, int seat, int served, Order order, long day, int taken, long movedDay, long boutDay,
+                        String lastCommon, boolean dutyNext) {
+        /** The highest and the lowest seat: a lower number is the higher seat. */
+        public static final int HIGHEST_SEAT = 3, LOWEST_SEAT = 20;
+
+        public static final Gotei NONE = new Gotei(0, 0, 0, Order.NONE, NEVER, 0, NEVER, NEVER, "", true);
+
+        public static final Codec<Gotei> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.lenientOptionalFieldOf("division", 0).forGetter(Gotei::division),
+                Codec.INT.lenientOptionalFieldOf("seat", 0).forGetter(Gotei::seat),
+                Codec.INT.lenientOptionalFieldOf("served", 0).forGetter(Gotei::served),
+                Order.CODEC.lenientOptionalFieldOf("order", Order.NONE).forGetter(Gotei::order),
+                Codec.LONG.lenientOptionalFieldOf("day", NEVER).forGetter(Gotei::day),
+                Codec.INT.lenientOptionalFieldOf("taken", 0).forGetter(Gotei::taken),
+                Codec.LONG.lenientOptionalFieldOf("moved_day", NEVER).forGetter(Gotei::movedDay),
+                Codec.LONG.lenientOptionalFieldOf("bout_day", NEVER).forGetter(Gotei::boutDay),
+                Codec.STRING.lenientOptionalFieldOf("last_common", "").forGetter(Gotei::lastCommon),
+                Codec.BOOL.lenientOptionalFieldOf("duty_next", true).forGetter(Gotei::dutyNext)
+        ).apply(instance, Gotei::new));
+
+        /** A division or a seat that is none reads as none, and outside a division there is no seat, service or order. */
+        public Gotei {
+            boolean member = Division.of(division) != null;
+            division = member ? division : 0;
+            seat = member && seat >= HIGHEST_SEAT && seat <= LOWEST_SEAT ? seat : 0;
+            served = member ? Math.max(0, served) : 0;
+            order = member && order != null ? order : Order.NONE;
+            taken = Math.max(0, taken);
+            lastCommon = lastCommon == null ? "" : lastCommon;
+        }
+
+        /** This record in that division and seat, with nothing served there yet and no order out. */
+        public Gotei at(Division division, int seat) {
+            return new Gotei(division.number(), seat, 0, Order.NONE, day, taken, movedDay, boutDay, lastCommon, dutyNext);
+        }
+
+        /**
+         * An order out. Its kind is saved by name, so kinds may come and go without one being read as another.
+         *
+         * @param kind  the kind's name, or empty for no order
+         * @param need  how many it asks for
+         * @param done  how many of them are done
+         * @param state what more its kind has to remember, one number of its own
+         */
+        public record Order(String kind, int need, int done, int state) {
+            public static final Order NONE = new Order("", 0, 0, 0);
+
+            public static final Codec<Order> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.lenientOptionalFieldOf("kind", "").forGetter(Order::kind),
+                    Codec.INT.lenientOptionalFieldOf("need", 0).forGetter(Order::need),
+                    Codec.INT.lenientOptionalFieldOf("done", 0).forGetter(Order::done),
+                    Codec.INT.lenientOptionalFieldOf("state", 0).forGetter(Order::state)
+            ).apply(instance, Order::new));
+
+            /** One of no kind, or that asks for nothing, is none, and no more is done than it asks. */
+            public Order {
+                boolean out = kind != null && !kind.isBlank() && need > 0;
+                kind = out ? kind : "";
+                need = out ? need : 0;
+                done = out ? Math.max(0, Math.min(need, done)) : 0;
+                state = out ? state : 0;
+            }
         }
     }
 }

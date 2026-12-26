@@ -35,8 +35,10 @@ import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Boss;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
+import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
@@ -151,6 +153,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach rank list   (every Arrancar on the server's roster, with its rank and maximum reiryoku)
  * /bleach rank &lt;players&gt; espada &lt;1..10&gt;   (one Arrancar, in an open seat; each is a named Espada's now)
  * /bleach rank &lt;players&gt; clear   (each is a Número again: any seat it won, was given or lost is forgotten)
+ * /bleach gotei seat &lt;players&gt; &lt;division&gt; &lt;seat&gt;   (sixth or 6; a seat from 20 up to 3, or 0 for a member
+ *                                    without one; Shinigami only)
+ * /bleach gotei leave &lt;players&gt;   (each is out of its division, and nothing of its service is kept)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
  * /bleach bait list
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
@@ -199,6 +204,7 @@ public final class BleachCommand {
     private static final String PRIVARON = "privaron";
     private static final SuggestionProvider<CommandSourceStack> STATES = suggest(SoulState.values());
     private static final SuggestionProvider<CommandSourceStack> STATS = suggest(Stat.values());
+    private static final SuggestionProvider<CommandSourceStack> DIVISIONS = suggest(Division.values());
     private static final SuggestionProvider<CommandSourceStack> PATHS = suggest(PowerPath.values());
     /** What a Garganta can bring: the Hollow kinds that come by tear, and the Arrancar. */
     private static final SuggestionProvider<CommandSourceStack> GARGANTA_KINDS = (context, builder) ->
@@ -331,6 +337,17 @@ public final class BleachCommand {
                                                 .executes(BleachCommand::seatEspada)))
                                 .then(Commands.literal("clear")
                                         .executes(BleachCommand::clearRank))))
+                .then(Commands.literal("gotei")
+                        .then(Commands.literal("seat")
+                                .then(Commands.argument("players", EntityArgument.players())
+                                        .then(Commands.argument("division", StringArgumentType.word())
+                                                .suggests(DIVISIONS)
+                                                .then(Commands.argument("seat", IntegerArgumentType.integer(0,
+                                                                ShinigamiProgress.Gotei.LOWEST_SEAT))
+                                                        .executes(BleachCommand::seatGotei)))))
+                        .then(Commands.literal("leave")
+                                .then(Commands.argument("players", EntityArgument.players())
+                                        .executes(BleachCommand::leaveGotei))))
                 .then(Commands.literal("bait")
                         .then(Commands.literal("list")
                                 .executes(context -> baitList(context.getSource())))
@@ -993,6 +1010,70 @@ public final class BleachCommand {
         }
         int count = cleared;
         source.sendSuccess(() -> Component.translatable("commands.bleach.rank.clear.success", count), true);
+        return count;
+    }
+
+    // ---- /bleach gotei ----
+
+    /**
+     * Gives each Shinigami among these players this seat in this division, over any place it held, with no order served
+     * towards the next. One whose power is lent away or whose Hollow holds its body is seated all the same, as a member in
+     * that plight stays one; any other soul is refused, saying why.
+     */
+    private static int seatGotei(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        String name = StringArgumentType.getString(context, "division");
+        Division division = Division.named(name);
+        int seat = IntegerArgumentType.getInteger(context, "seat");
+        Component refusal = division == null ? Component.translatable("commands.bleach.unknown_division", name)
+                : seat > 0 && seat < ShinigamiProgress.Gotei.HIGHEST_SEAT
+                ? Component.translatable("commands.bleach.gotei.no_seat", seat) : null;
+        if (refusal != null) {
+            source.sendFailure(refusal);
+            return 0;
+        }
+        int seated = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            String outsider = Gotei.outsider(data);
+            if (outsider != null) {
+                source.sendFailure(Component.translatable("commands.bleach.gotei." + outsider, player.getDisplayName()));
+                continue;
+            }
+            Gotei.setRecord(data, Gotei.record(data).at(division, seat));
+            BleachNetwork.syncSoul(player, data);
+            seated++;
+        }
+        int count = seated;
+        if (count > 0) {
+            source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.seat.success",
+                    Gotei.label(division, seat), count), true);
+        }
+        return count;
+    }
+
+    /**
+     * Takes each member among these players out of its division, its seat and its service with it. Anyone in none is left
+     * alone, and if no one is in one, the command fails.
+     */
+    private static int leaveGotei(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        int left = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (Gotei.division(data) == null) {
+                continue;
+            }
+            Gotei.setRecord(data, ShinigamiProgress.Gotei.NONE);
+            BleachNetwork.syncSoul(player, data);
+            left++;
+        }
+        if (left == 0) {
+            source.sendFailure(Component.translatable("commands.bleach.gotei.no_member"));
+            return 0;
+        }
+        int count = left;
+        source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.leave.success", count), true);
         return count;
     }
 

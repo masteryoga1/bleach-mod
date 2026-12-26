@@ -1,0 +1,45 @@
+package io.github.masteryoga1.bleach.soul;
+
+import java.util.Locale;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * The thirteen divisions of the Gotei 13, in order. A command takes one by its number or by its id ("sixth"), and a soul's
+ * record saves the number. The three others that fly a banner are none of the thirteen, and nobody holds a seat in them.
+ */
+public enum Division implements StringRepresentable {
+    FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH, NINTH, TENTH, ELEVENTH, TWELFTH, THIRTEENTH;
+
+    /** The division of this number, 1 to 13, or null for any other. */
+    @Nullable
+    public static Division of(int number) {
+        return number >= 1 && number <= values().length ? values()[number - 1] : null;
+    }
+
+    /** The division this names by id or by number, or null. */
+    @Nullable
+    public static Division named(String name) {
+        for (Division division : values()) {
+            if (division.getSerializedName().equalsIgnoreCase(name) || Integer.toString(division.number()).equals(name)) {
+                return division;
+            }
+        }
+        return null;
+    }
+
+    public int number() {
+        return ordinal() + 1;
+    }
+
+    @Override
+    public String getSerializedName() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** Its name, "Sixth Division": the one its banner bears. */
+    public Component displayName() {
+        return Component.translatable("block.bleach.division_banner." + getSerializedName());
+    }
+}
