@@ -1790,6 +1790,7 @@
   "message.bleach.fullbring.released": "The soul of your %s answers: Fullbring",
   "message.bleach.fullbring.sealed": "The soul of your %s sleeps again",
   "message.bleach.fullbring.spent": "Your reiryoku runs out, and your Fullbring fades",
+  "message.bleach.fullbring.away": "Set aside too long, your Fullbring fades",
   "message.bleach.fullbring.no_object": "Hold or wear what you cherish to draw out its soul",
   "message.bleach.fullbring.already": "Your Fullbring is already drawn out",
   "message.bleach.fullbring.too_weak": "Your reiryoku is too low to draw out your Fullbring",

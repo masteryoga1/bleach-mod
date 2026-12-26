@@ -201,6 +201,7 @@ public final class SoulEvents {
         return !data.isReiatsuReleased() && !ReiatsuEvents.isSettling(player, data) && !footingOnReiryoku
                 && !data.isShikaiActive() && !data.isBankaiActive() && !QuincyRansotengai.isWoven(data)
                 && !ArrancarLogic.released(data) && !VisoredLogic.isMasked(data) && !FullbringLogic.isDrawnOut(player, data)
+                && !FullbringEvents.hasRelease(player)
                 && data.kidoHeal == null
                 && now >= data.kidoHealRestUntil && !data.enclosed;
     }
