@@ -24,8 +24,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * The Denreishinki, the soul pager every Shinigami carries. Wherever it is in its holder's
- * inventory, it beeps when a Garganta tears open nearby or a Plus turns Hollow, with which way and
- * roughly how far (see {@code GargantaEvents.pingPagers}). Used, it points to the nearest Hollow.
+ * inventory, it beeps when a Garganta tears open nearby, a Plus turns Hollow or its holder's order
+ * brings a Plus, with which way and roughly how far (see {@code GargantaEvents.pingPagers}). Used, it
+ * points to the nearest Hollow.
  * It answers only to a Shinigami's power or an Academy student; to anyone else it is static.
  * A member of a division takes its orders on it, used while sneaking ({@link Orders#ask}).
  */

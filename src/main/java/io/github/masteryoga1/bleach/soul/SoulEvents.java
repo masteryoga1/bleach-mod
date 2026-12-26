@@ -89,6 +89,7 @@ public final class SoulEvents {
         bus.addListener(RunugangaComing::onServerStopped);
         bus.addListener(RunugangaWater::onInteract);
         PlusEvents.register(bus);
+        Orders.register(bus);
         ZanpakutoEvents.register(bus);
         ShikaiEvents.register(bus);
         VisoredEvents.register(bus);
