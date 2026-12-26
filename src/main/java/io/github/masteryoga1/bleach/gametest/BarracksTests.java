@@ -511,8 +511,9 @@ public final class BarracksTests {
      * Each of the thirteen posts lies on its own compound's main hall, as the template lays its tatami and worldgen turns
      * it: a floor of 18 by 7, the First's 26 by 11, where a quarter's is 9 by 3. Nothing the halls are furnished with stands
      * there. The first block past the floor the way he faces is a door, but that the First's officer stands four blocks to
-     * the side of it, out from before the Captain-Commander, and the gate's banners face that way too. No two officers share
-     * an id. The yard's two marks are 8 blocks apart, both on open calcite before that door.
+     * the side of it, out from before the Captain-Commander, and the gate's banners face that way too. Twelve steps from
+     * before that door, on the path just inside the gate, is where a member's Senkaimon home comes out. No two officers
+     * share an id. The yard's two marks are 8 blocks apart, both on open calcite before that door.
      */
     @GameTest(template = "empty")
     public static void everyHallHasAnOfficersPost(GameTestHelper helper) {
@@ -541,6 +542,10 @@ public final class BarracksTests {
                             && banners(template, corner, site.rotation()).stream()
                             .allMatch(banner -> banner.state().getValue(DivisionBannerBlock.FACING) == ahead),
                     "the " + division + "'s officer faces " + ahead + ", with no door there or not to the gate");
+            BlockPos home = BlockPos.containing(division.yard());
+            helper.assertTrue(home.equals(before.relative(ahead, 12)) && spots(template, corner, site.rotation(),
+                    Blocks.STONE_BRICKS).contains(home.below()), "a gate home to the " + division + " comes out at "
+                    + home.toShortString() + ", not on its path");
             helper.assertTrue(ids.add(OfficerKeeper.id(division)), "the " + division + "'s officer has another's id");
             List<Vec3> marks = OfficerKeeper.marks(division);
             Set<BlockPos> yard = spots(template, corner, site.rotation(), Blocks.CALCITE);

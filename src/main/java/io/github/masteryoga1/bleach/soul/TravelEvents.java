@@ -209,7 +209,7 @@ public final class TravelEvents {
         if (target == null) {
             return null;
         }
-        Vec3 spot = to == BleachWorlds.SOUL_SOCIETY ? landing(passer, target, TravelLogic.COURT) : homeward(passer, target);
+        Vec3 spot = to == BleachWorlds.SOUL_SOCIETY ? inward(gate, passer, target) : homeward(passer, target);
         if (spot == null) {
             passer.displayClientMessage(Component.translatable(NO_LANDING_KEY).withStyle(ChatFormatting.GRAY), true);
             return null;
@@ -217,6 +217,19 @@ public final class TravelEvents {
         GlobalPos left = GlobalPos.of(passer.level().dimension(), passer.blockPosition());
         return new DimensionTransition(target, spot, Vec3.ZERO, passer.getYRot(), passer.getXRot(),
                 entity -> arrived(entity, left));
+    }
+
+    /**
+     * Where in Soul Society a guided soul comes out: a member that turned this gate itself in its division's yard, once its
+     * seat is high enough ({@link Gotei#home}), and anyone else on the court, as from another's gate or Urahara's. A yard
+     * that will not hold it, built over as it may be, leaves the court too.
+     */
+    @Nullable
+    private static Vec3 inward(Senkaimon gate, ServerPlayer passer, ServerLevel target) {
+        Vec3 yard = passer.getUUID().equals(gate.opener())
+                ? Gotei.home(SoulLogic.get(passer), passer.level().getGameTime()) : null;
+        Vec3 spot = yard == null ? null : landing(passer, target, yard);
+        return spot != null ? spot : landing(passer, target, TravelLogic.COURT);
     }
 
     /**

@@ -15,11 +15,14 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
+import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -36,6 +39,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,6 +69,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -487,6 +492,61 @@ public final class TravelTests {
             discard(spawned.toArray(new Entity[0]));
             helper.succeed();
         }));
+    }
+
+    /**
+     * From the Tenth Seat up a member's own Senkaimon comes out in its division's yard: on the path or, where no compound
+     * stands, on the lawn a block lower, and on top of what is built there. With a lower seat, none or the ranks off, by
+     * another's gate, or while its power is lent away, it comes out at the court as anyone does. A field trial's gate stays
+     * its student's alone.
+     */
+    @GameTest(template = "empty")
+    public static void homeToOnesOwnYard(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel(), soul = SiteTests.soul(helper);
+        long now = level.getGameTime();
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, SPOT);
+        SoulData data = shinigami();
+        player.setData(SoulAttachments.SOUL, data);
+        HellButterflyItem.give(player);
+        Vec3 yard = Division.SIXTH.yard();
+        BlockPos in = BlockPos.containing(yard);
+        Vec3 ground = soul.getBlockState(in.below()).isAir() ? yard.subtract(0.0, 1.0, 0.0) : yard;
+        Senkaimon own = Senkaimon.open(level, player, now);
+        // Turned by nobody, as Urahara's is.
+        Senkaimon other = Senkaimon.open(level, mock(helper, GameType.SURVIVAL, shinigami()), null, now);
+        try {
+            helper.assertTrue(own != null && other != null, "no gate opened");
+            assertComesOut(helper, own, player, 10, ground, "in the Tenth Seat");
+            assertComesOut(helper, own, player, ShinigamiProgress.Gotei.CAPTAIN, ground, "as a captain");
+            assertComesOut(helper, own, player, 11, TravelLogic.COURT, "in the Eleventh Seat");
+            assertComesOut(helper, own, player, 0, TravelLogic.COURT, "without a seat");
+            assertComesOut(helper, other, player, 10, TravelLogic.COURT, "by another's gate");
+            KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> assertComesOut(helper, own, player, 10,
+                    TravelLogic.COURT, "with the ranks off"));
+            soul.setBlockAndUpdate(in, Blocks.STONE.defaultBlockState());
+            soul.setBlockAndUpdate(in.above(), Blocks.STONE.defaultBlockState());
+            assertComesOut(helper, own, player, 10, yard.add(0.0, 2.0, 0.0), "in a yard built over");
+            own.forTrial(UUID.randomUUID());
+            helper.assertTrue(TravelEvents.destination(own, player) == null, "another's trial gate took a Tenth Seat home");
+            own.forTrial(null);
+            ShinigamiLogic.lend(data, now);
+            assertComesOut(helper, own, player, 10, TravelLogic.COURT, "with its power lent");
+        } finally {
+            soul.setBlockAndUpdate(in.above(), Blocks.AIR.defaultBlockState());
+            soul.setBlockAndUpdate(in, Blocks.AIR.defaultBlockState());
+            discard(own, other);
+        }
+        helper.succeed();
+    }
+
+    /** Asserts that this gate would set this soul down here in Soul Society, were it in this seat of the Sixth. */
+    private static void assertComesOut(GameTestHelper helper, Senkaimon gate, ServerPlayer player, int seat, Vec3 at,
+                                       String when) {
+        Gotei.setRecord(SoulLogic.get(player), ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, seat));
+        DimensionTransition way = TravelEvents.destination(gate, player);
+        helper.assertTrue(way != null && way.newLevel().dimension() == BleachWorlds.SOUL_SOCIETY
+                && way.pos().distanceTo(at) < SAME, when + " a member comes out at " + (way == null ? "no place"
+                : way.pos() + " in " + way.newLevel().dimension().location()) + ", not " + at);
     }
 
     // ---- The turn and the gate ----

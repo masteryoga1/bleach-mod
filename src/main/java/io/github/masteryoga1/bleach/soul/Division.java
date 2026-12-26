@@ -3,8 +3,10 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.Locale;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The thirteen divisions of the Gotei 13, in order. A command takes one by its number or by its id ("sixth"), and a soul's
@@ -12,6 +14,9 @@ import net.minecraft.util.StringRepresentable;
  */
 public enum Division implements StringRepresentable {
     FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH, NINTH, TENTH, ELEVENTH, TWELFTH, THIRTEENTH;
+
+    /** In every compound's template, before its turn: on the path, two steps in from under the gate's roof. */
+    private static final BlockPos YARD = new BlockPos(16, 1, 4);
 
     /** The division of this number, 1 to 13, or null for any other. */
     @Nullable
@@ -63,5 +68,12 @@ public enum Division implements StringRepresentable {
     /** Where it lives: its barracks, in Seireitei's own plan. */
     public SeireiteiPlan.Site site() {
         return SeireiteiPlan.sites("barracks").get(ordinal());
+    }
+
+    /** The spot in its yard, just inside the gate, where a member's Senkaimon home comes out ({@link Gotei#home}). */
+    public Vec3 yard() {
+        SeireiteiPlan.Site site = site();
+        return Vec3.atBottomCenterOf(new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z())
+                .offset(YARD.rotate(site.rotation())));
     }
 }
