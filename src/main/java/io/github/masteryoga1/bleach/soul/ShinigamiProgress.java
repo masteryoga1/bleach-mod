@@ -390,9 +390,14 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
             return day == this.day ? taken : 0;
         }
 
-        /** This record with one more order taken on this day, of this kind. */
+        /** This record with one more order taken on this day, of this kind that any division gives. A duty is next. */
         public Gotei withTaken(long day, String kind) {
-            return new Gotei(division, seat, served, order, day, takenOn(day) + 1, movedDay, boutDay, kind, dutyNext);
+            return new Gotei(division, seat, served, order, day, takenOn(day) + 1, movedDay, boutDay, kind, true);
+        }
+
+        /** This record with one more order taken on this day, its division's duty. One that any division gives is next. */
+        public Gotei withDuty(long day) {
+            return new Gotei(division, seat, served, order, day, takenOn(day) + 1, movedDay, boutDay, lastCommon, false);
         }
 
         /** This record with its order done: none out, and one more towards the next seat. */

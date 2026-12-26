@@ -166,7 +166,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach gotei leave &lt;players&gt;   (each is out of its division, its post too, and nothing of its service is kept)
  * /bleach gotei list [division]   (who holds the posts, online or not; of one division, both its posts, held or not)
  * /bleach gotei vacate &lt;division&gt; &lt;lieutenant|captain&gt;   (its holder, online or not, is a Third Seat then)
- * /bleach gotei order &lt;players&gt; &lt;hunt|konso|marked|menos|hueco_mundo|done|drop&gt;   (each member gets that
+ * /bleach gotei order &lt;players&gt; &lt;hunt|konso|marked|menos|hueco_mundo|duty|done|drop&gt;   (each member gets that
  *                                    order, over any it has, or the one it has ends, finished or taken back)
  * /bleach gotei bout &lt;player&gt; [stop]   (a bout with the nearest division's officer, within 16 blocks, or its end)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
@@ -1176,7 +1176,7 @@ public final class BleachCommand {
         return 1;
     }
 
-    /** What follows {@code /bleach gotei order}: the players, then a kind of order, {@code done} or {@code drop}. */
+    /** What follows {@code /bleach gotei order}: the players, then a kind of order, a duty, or a way to end what is out. */
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> goteiOrders() {
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> players =
                 Commands.argument("players", EntityArgument.players());
@@ -1184,7 +1184,9 @@ public final class BleachCommand {
             players.then(Commands.literal(kind.getSerializedName()).executes(context ->
                     orderGotei(context, "given", "no_member", (player, data) -> Orders.give(player, data, kind))));
         }
-        return players.then(Commands.literal("done").executes(context ->
+        return players.then(Commands.literal("duty").executes(context ->
+                        orderGotei(context, "given", "order.no_duty", Orders::giveDuty)))
+                .then(Commands.literal("done").executes(context ->
                         orderGotei(context, "done", "order.none", Orders::finish)))
                 .then(Commands.literal("drop").executes(context ->
                         orderGotei(context, "drop", "order.none", (player, data) -> Orders.drop(data))));

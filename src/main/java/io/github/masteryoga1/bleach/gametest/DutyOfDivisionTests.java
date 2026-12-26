@@ -1,23 +1,42 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Duty;
+import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.KidoEvents;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.Orders;
+import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,12 +49,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for the divisions' duties: which falls of a Hollow each counts. */
+/**
+ * Tests for the divisions' duties: which falls of a Hollow each counts, how often one comes, what a joined member's own
+ * deeds bring it, and when it is sent Hollows for one. {@link OrderTests} has what every order shares.
+ */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class DutyOfDivisionTests {
@@ -145,5 +168,184 @@ public final class DutyOfDivisionTests {
     private static void assertNear(GameTestHelper helper, Duty.Fall fall, Entity one, double off, Duty... duties) {
         one.setPos(fall.hollow().position().add(0.0, off, 0.0));
         assertCounts(helper, off + " blocks from " + one, fall, duties);
+    }
+
+    /**
+     * A member's first order is its division's duty, and so is every second one after it, whether the last was done or taken
+     * back. Those between are never of one kind twice running. A division with no duty gives the common ones alone, and so
+     * does the Tenth while the clock is stopped by day: its duty comes once a night can.
+     */
+    @GameTest(template = "empty")
+    public static void theDutyComesEverySecondTime(GameTestHelper helper) {
+        assertTakes(helper, Division.FIRST, null, 0, null);
+        assertTakes(helper, Division.SECOND, Orders.Deed.FELLED, 3, Stat.HAKUDA);
+        assertTakes(helper, Division.THIRD, Orders.Deed.FELLED, 3, Stat.ZANJUTSU);
+        assertTakes(helper, Division.FOURTH, null, 0, null);
+        assertTakes(helper, Division.FIFTH, Orders.Deed.FELLED, 3, Stat.KIDO);
+        assertTakes(helper, Division.SIXTH, Orders.Deed.FELLED, 3, Stat.ZANJUTSU);
+        assertTakes(helper, Division.SEVENTH, Orders.Deed.FELLED, 3, Stat.HAKUDA);
+        assertTakes(helper, Division.EIGHTH, null, 0, null);
+        assertTakes(helper, Division.NINTH, null, 0, null);
+        assertTakes(helper, Division.TENTH, Orders.Deed.FELLED, 3, Stat.ZANJUTSU);
+        assertTakes(helper, Division.ELEVENTH, Orders.Deed.FELLED, 4, Stat.ZANJUTSU);
+        assertTakes(helper, Division.TWELFTH, null, 0, null);
+        assertTakes(helper, Division.THIRTEENTH, Orders.Deed.SENT_ON, 4, Stat.HOHO);
+
+        ServerLevel level = helper.getLevel();
+        Player player = member(helper, Division.TENTH, new ArrayList<>());
+        SoulData soul = SoulLogic.get(player);
+        GameRules.BooleanValue clock = level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
+        boolean was = clock.get();
+        try {
+            clock.set(false, level.getServer());
+            Orders.ask(player, 1L, 100L);
+            boolean given = Gotei.record(soul).order().kind().equals("duty_tenth");
+            helper.assertTrue(given == level.isNight(), "with the clock stopped the Tenth's " + Gotei.record(soul));
+            Orders.drop(soul);
+            clock.set(true, level.getServer());
+            Orders.ask(player, 2L, 200L);
+            // The next one, whichever hour this runs at: its duty at last, or the one after it.
+            helper.assertTrue(given != Gotei.record(soul).order().kind().equals("duty_tenth"),
+                    "with the clock running the Tenth's " + Gotei.record(soul));
+        } finally {
+            clock.set(was, level.getServer());
+        }
+        helper.succeed();
+    }
+
+    /** A new mock member of this division, with no seat, which keeps what it is told. */
+    private static Player member(GameTestHelper helper, Division division, List<Component> told) {
+        Player player = NamedEspadaSupport.soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 200.0F,
+                helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)), told);
+        Gotei.setRecord(SoulLogic.get(player), ShinigamiProgress.Gotei.NONE.at(division, 0));
+        return player;
+    }
+
+    /**
+     * Has a new member of this division take an order on each of eight days, and asserts what each is: this many of its
+     * duty's deeds and the art that trains, or 0 and none for a division without one. A duty's whole rule comes with it.
+     */
+    private static void assertTakes(GameTestHelper helper, Division division, @Nullable Orders.Deed deed, int need,
+                                    @Nullable Stat art) {
+        List<Component> told = new ArrayList<>();
+        Player player = member(helper, division, told);
+        SoulData soul = SoulLogic.get(player);
+        String id = "duty_" + division.getSerializedName(), common = "";
+        for (int day = 0; day < 8; day++) {
+            told.clear();
+            Orders.ask(player, day, day * 100L);
+            Order order = Gotei.record(soul).order();
+            String said = told.get(0).getString();
+            if (need > 0 && day % 2 == 0) {
+                String rule = Component.translatable("order.bleach." + id + ".rule").getString();
+                helper.assertTrue(order.equals(new Order(id, need, 0, 0)) && told.size() == 1 && said.endsWith(rule),
+                        "on day " + day + " a member of " + division + " takes " + order + ", told " + said);
+            } else {
+                // With no seat there are the hunt and Konsō alone, so each comes after the other.
+                helper.assertTrue(List.of("hunt", "konso").contains(order.kind()) && !order.kind().equals(common),
+                        "on day " + day + " a member of " + division + " takes " + order + " after " + common);
+                common = order.kind();
+            }
+            helper.assertFalse(said.contains("bleach."), "an order has no words: " + said);
+            if (day == 0) {
+                helper.assertTrue(deed == null || Duty.of(division).deed() == deed, division + "'s duty is another deed's");
+                Orders.finish(player, soul);
+                helper.assertTrue(art == null || soul.level(art) == 1, division + "'s duty left " + art + " as it was");
+            } else {
+                Orders.drop(soul);
+            }
+        }
+    }
+
+    /**
+     * A joined member's own deeds reach its duty by the real door. For the Fifth a Hollow counts that a Kidō brings down, but
+     * not one that falls to the sword, which it is told of once, nor one that burns. The Sixth, the Tenth and the Thirteenth
+     * count by their own rules. While the ranks are off nothing is said.
+     */
+    @GameTest(template = "field")
+    public static void aRealFallReachesItsDuty(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 8.5));
+        SoulData soul = KidoTests.shinigami(400.0F, 3);
+        player.setData(SoulAttachments.SOUL, soul);
+        Consumer<SpiderHollow> sword = hollow -> hollow.hurt(level.damageSources().playerAttack(player), 1000.0F);
+        HollowTests.arm(player, ModItems.ASAUCHI.get());
+
+        giveDuty(helper, player, Division.FIFTH);
+        KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false,
+                () -> assertFells(helper, player, "with the ranks off", sword, 0, 0));
+        assertFells(helper, player, "by the sword", sword, 0, 1);
+        assertFells(helper, player, "by the sword again", sword, 0, 1);
+        assertFells(helper, player, "by Byakurai", hollow -> {
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, hollow.getBoundingBox().getCenter());
+            KidoLogic.Refusal refusal = KidoEvents.cast(player, KidoTests.spells(helper).get(KidoSpell.BYAKURAI),
+                    KidoLogic.Form.NAME, level.getGameTime(), 1.0);
+            helper.assertTrue(refusal == null, "Byakurai was refused: " + refusal);
+        }, 1, 1);
+        assertFells(helper, player, "by fire", hollow -> hollow.hurt(level.damageSources().onFire(), 1000.0F), 1, 1);
+
+        giveDuty(helper, player, Division.SIXTH);
+        assertFells(helper, player, "by a sealed sword", sword, 1, 1);
+        HollowTests.arm(player, Items.IRON_SWORD);
+        assertFells(helper, player, "by an iron one", sword, 1, 2);
+        giveDuty(helper, player, Division.TENTH);
+        int night = level.isNight() ? 1 : 0;
+        assertFells(helper, player, "at this hour", sword, night, 3 - night);
+        giveDuty(helper, player, Division.THIRTEENTH);
+        assertFells(helper, player, "for the Thirteenth", sword, 0, 3 - night);
+        ShinigamiEvents.konsoPlus(player, HollowPlayerTests.placed(helper, ModEntities.PLUS.get(), 4, 8));
+        helper.assertTrue(Gotei.record(soul).order().done() == 1, "a Plus sent on left " + Gotei.record(soul));
+        helper.succeed();
+    }
+
+    /** Puts this player in the Ninth Seat of that division with its duty out. */
+    private static void giveDuty(GameTestHelper helper, ServerPlayer player, Division division) {
+        SoulData soul = SoulLogic.get(player);
+        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(division, 9));
+        helper.assertTrue(Orders.giveDuty(player, soul), division + " has no duty");
+    }
+
+    /**
+     * Has a Spider Hollow brought down so, near death already. Asserts how many the member's duty counts then, and how often
+     * the member has been told in all why a Hollow did not.
+     */
+    private static void assertFells(GameTestHelper helper, ServerPlayer player, String how, Consumer<SpiderHollow> blow,
+                                    int done, int told) {
+        SpiderHollow spider = HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 4, 8);
+        spider.setHealth(0.1F);
+        blow.accept(spider);
+        Order order = Gotei.record(SoulLogic.get(player)).order();
+        int said = DutyTests.said(player, "message.bleach.order.not_so").size();
+        helper.assertTrue(spider.isDeadOrDying() && order.done() == done && said == told, "a Hollow brought down " + how
+                + " left " + order + ", not " + done + " done, with " + said + " told why not, not " + told);
+        spider.discard();
+    }
+
+    /** A duty brings its Hollows as a hunt does, at any hour, but the Tenth's by night alone: by day it says to wait. */
+    @GameTest(template = "field", batch = "order_duty", timeoutTicks = 400)
+    public static void theTenthsHollowsComeByNight(GameTestHelper helper) {
+        // No Quincy Hunter follows a tear, and is left about.
+        OrderTests.onHeldGround(helper, player -> ShriekerComingTests.inPlay(helper.getLevel(),
+                () -> KidoTests.withConfig(BleachConfig.HUNTER_ENABLED, false, () -> {
+                    long now = helper.getLevel().getGameTime();
+                    giveDuty(helper, player, Division.TENTH);
+                    boolean came = comes(player, now, false);
+                    List<String> said = OrderTests.keys(TestPlayers.actionBar(player));
+                    helper.assertTrue(!came && said.stream().filter("message.bleach.order.night"::equals).count() == 1L,
+                            "by day the Tenth's duty brought " + (came ? "Hollows" : "nothing") + " and said " + said);
+                    helper.assertTrue(comes(player, now, true), "by night the Tenth's duty brought nothing");
+                    OrderTests.clearAway(player);
+                    giveDuty(helper, player, Division.SIXTH);
+                    helper.assertTrue(comes(player, now + 1_200L, false), "by day the Sixth's duty brought nothing");
+                })));
+    }
+
+    /** Whether this member's order brings it something at this hour, in a few tries as open ground is sought at random. */
+    private static boolean comes(ServerPlayer player, long now, boolean night) {
+        boolean came = false;
+        for (int i = 0; i < 5 && !came; i++) {
+            came = Orders.call(player, SoulLogic.get(player), now, night);
+        }
+        return came;
     }
 }
