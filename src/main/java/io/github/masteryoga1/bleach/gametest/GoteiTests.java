@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
@@ -25,9 +26,12 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -35,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -42,6 +47,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -54,9 +60,12 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -73,6 +82,9 @@ public final class GoteiTests {
     /** A record with every field set, and set to what no other field has. */
     private static final ShinigamiProgress.Gotei FULL = new ShinigamiProgress.Gotei(6, 9, 1,
             new Order("quarry", 5, 2, 7), 41L, 3, 37L, 40L, "hunt", false);
+    /** The Bankai that put no coat on their owner, whom a post's token stays on. */
+    private static final Set<BankaiLook> COATLESS =
+            Set.of(BankaiLook.NONE, BankaiLook.SENBONZAKURA_KAGEYOSHI, BankaiLook.DAIGUREN_HYORINMARU);
     /** When the first look at a mock is taken. */
     private static final long NOW = 1_000_000_000L;
 
@@ -772,9 +784,8 @@ public final class GoteiTests {
         ItemStack top = new ItemStack(ModItems.SHIHAKUSHO_KOSODE.get());
         DivisionPosts.Post post = new DivisionPosts.Post(Division.SIXTH, 2);
         int number = GoteiLook.number(post);
-        Set<BankaiLook> bare = Set.of(BankaiLook.NONE, BankaiLook.SENBONZAKURA_KAGEYOSHI, BankaiLook.DAIGUREN_HYORINMARU);
         for (BankaiLook look : BankaiLook.values()) {
-            helper.assertTrue(Objects.equals(GoteiLook.token(number, top, look), bare.contains(look) ? post : null),
+            helper.assertTrue(Objects.equals(GoteiLook.token(number, top, look), COATLESS.contains(look) ? post : null),
                     "in " + look + " the token is " + GoteiLook.token(number, top, look));
         }
         for (ItemStack other : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE),
@@ -782,6 +793,48 @@ public final class GoteiTests {
             helper.assertTrue(GoteiLook.token(number, other, BankaiLook.NONE) == null, "the token shows over " + other);
         }
         helper.assertTrue(GoteiLook.token(0, top, BankaiLook.NONE) == null, "a soul with no post has a token");
+        helper.succeed();
+    }
+
+    /**
+     * A captain's haori makes room for the coat, pelt or robe of the Bankai in his sword hand, and is back once the blade is
+     * out of it. In a Bankai that puts nothing there he keeps it. An elytra in the top's place puts it away.
+     */
+    @GameTest(template = "empty")
+    public static void theHaoriHidesUnderABankaisCoat(GameTestHelper helper) {
+        SoulData soul = member(FULL.at(Division.TENTH, 1));
+        Player captain = ZanpakutoTests.mock(helper, soul);
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.TENTH, 1);
+        int number = SoulAppearance.of(captain, soul).goteiLook();
+        captain.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.SHIHAKUSHO_KOSODE.get()));
+        for (BankaiLook look : BankaiLook.values()) {
+            ItemStack blade = ZanpakutoTests.asauchi();
+            blade.set(ModComponents.ZANPAKUTO_BLADE.get(), new ZanpakutoBlade(Optional.of(captain.getUUID()), "",
+                    Optional.empty(), ZanpakutoStage.BANKAI, false, 0));
+            blade.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(look.model()));
+            captain.setItemInHand(InteractionHand.MAIN_HAND, blade);
+            captain.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            DivisionPosts.Post shown = GoteiLook.token(number, captain);
+            helper.assertTrue(BankaiLook.worn(captain) == look
+                    && Objects.equals(shown, COATLESS.contains(look) ? post : null), "in " + look + " the haori is " + shown);
+            captain.setItemInHand(InteractionHand.OFF_HAND, blade);
+            captain.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            helper.assertTrue(post.equals(GoteiLook.token(number, captain)), look + " out of hand keeps the haori off");
+        }
+        captain.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+        helper.assertTrue(GoteiLook.token(number, captain) == null, "the haori shows with an elytra in the top's place");
+        helper.succeed();
+    }
+
+    /** Every division's captain has a haori of his own to wear, shipped with the mod: thirteen, and no two alike. */
+    @GameTest(template = "empty")
+    public static void thirteenCoatsThirteenNumbers(GameTestHelper helper) {
+        Set<ByteBuffer> coats = new HashSet<>();
+        for (Division division : Division.values()) {
+            helper.assertTrue(coats.add(ByteBuffer.wrap(BankaiFormTests.asset(helper, GoteiLook.haori(division).getPath()))),
+                    "the " + division + "'s haori is another division's");
+        }
+        helper.assertTrue(coats.size() == 13, coats.size() + " haori");
         helper.succeed();
     }
 

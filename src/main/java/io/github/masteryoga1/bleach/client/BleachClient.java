@@ -360,7 +360,7 @@ public final class BleachClient {
 
     /**
      * Adds a Hollow's body (the hole, dark forearms and claws, and a Vasto Lorde's bone), the chain and mask layer, an
-     * Arrancar's number tattoo, the sheathed blade, a Bankai's coat, a lieutenant's badge, Blut Vene's veins and the
+     * Arrancar's number tattoo, the sheathed blade, a Bankai's coat, a Gotei post's token, Blut Vene's veins and the
      * Quincy arts (the Sanrei Glove, Letzt Stil's burning lines, and Vollständig's wings and halo) to both player
      * models (wide and slim arms). The body goes under the mask, and the tattoo over a released Arrancar's body. The
      * sheath takes the look of the blade the player carries, the coat the look of the blade in its hand, and the arts

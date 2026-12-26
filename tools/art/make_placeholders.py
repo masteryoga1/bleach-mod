@@ -386,6 +386,10 @@ BADGE_GRAIN = rgb(212, 184, 134)
 BADGE_EDGE = rgb(158, 124, 80)
 BADGE_BAND = rgb(222, 216, 200)
 BADGE_FOLD = rgb(172, 164, 146)
+# A captain's haori: white, its emblem in the banners' ink, and lined plain grey for all, as no source gives us colours.
+HAORI_WHITE = rgb(244, 243, 240)
+HAORI_FOLD = rgb(208, 208, 212)
+HAORI_LINING = rgb(142, 142, 148)
 # The great gates, faced in Sekkiseki and banded in dark iron.
 GATE_IRON = rgb(50, 50, 56)
 GATE_STUD = rgb(98, 98, 106)
@@ -4354,6 +4358,46 @@ def lieutenant_badges():
     return c
 
 
+def captain_haori(name):
+    """A division's captain's haori as HaoriModel wears it, four pixels to one of the model's: the body, open in front, the
+    net of both sleeves, which end short of the garb's cuffs, and the skirt's back and sides, white and then lined. On the
+    back, in the Gotei's rhombus, is the glyph of the division's banner, half as large again and two pixels thick."""
+    def draw():
+        c = Canvas(256, 256)
+        top, _, right, front, left, back = faces(64, 64, 32, 48, 16)
+        for x0, y0, x1, y1 in (top, right, front, left, back):
+            c.rect(x0, y0, x1, y1, HAORI_WHITE)
+        x0, y0, x1, y1 = front
+        for y in range(y0, y1):  # the collar's two edges, drawing apart down to the chest
+            half = min(10, 4 + (y - y0) // 3)
+            c.rect(x0 + 14 - half, y, x1 - 14 + half, y + 1, HAORI_FOLD)
+            c.rect(x0 + 16 - half, y, x1 - 16 + half, y + 1, CLEAR)
+        c.rect(176, 64, 192, 80, HAORI_WHITE)
+        c.rect(160, 80, 224, 116, HAORI_WHITE)
+        c.rect(160, 114, 224, 116, HAORI_FOLD)
+        for u, cloth, fold in ((0, HAORI_WHITE, HAORI_FOLD), (96, HAORI_LINING, HAORI_LINING)):
+            _, _, right, _, left, tail = faces(u, 128, 32, 24, 16)
+            for x0, y0, x1, y1 in (right, left, tail):
+                c.rect(x0, y0, x1, y1, cloth)
+                c.rect(x0, y1 - 2, x1, y1, fold)
+                for x in range(x0 + 7, x1, 9):
+                    c.rect(x, y0 + 6, x + 1, y1, fold)
+        x0, y0, x1, _ = back
+        for ax, ay, bx, by in ((15, 3, 0, 24), (0, 25, 15, 46)):  # the rhombus's left edges, and their likeness
+            for x in (0, 1):
+                line(c, x0 + ax + x, y0 + ay, x0 + bx + x, y0 + by, BANNER_INK)
+                line(c, x1 - 1 - ax - x, y0 + ay, x1 - 1 - bx - x, y0 + by, BANNER_INK)
+        ends = [y for stroke in DIVISION_GLYPHS[name] for y in stroke[1::2]]
+        x0, y0 = x0 + 9, y0 + 23 - 3 * (min(ends) + max(ends)) // 4
+        for ax, ay, bx, by in DIVISION_GLYPHS[name]:
+            for x, y in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                line(c, x0 + x + (3 * ax + 1) // 2, y0 + y + (3 * ay + 1) // 2,
+                     x0 + x + (3 * bx + 1) // 2, y0 + y + (3 * by + 1) // 2, BANNER_INK)
+        return c
+    draw.__name__ = "captain_haori_" + name
+    return draw
+
+
 TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
@@ -4526,6 +4570,7 @@ TEXTURES = {
     "entity/hihio_zabimaru_pelt.png": hihio_zabimaru_pelt,
     "entity/hakka_no_togame_robe.png": hakka_no_togame_robe,
     "entity/lieutenant_badges.png": lieutenant_badges,
+    **{"entity/haori_%s.png" % name: captain_haori(name) for name in list(DIVISION_GLYPHS)[:13]},
     "item/sanrei_glove.png": sanrei_glove_icon,
     "item/seele_schneider.png": seele_schneider_icon,
     "item/seele_schneider_formed.png": seele_schneider_formed_icon,
