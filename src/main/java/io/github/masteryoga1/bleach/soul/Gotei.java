@@ -1,16 +1,21 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
- * Service in the Gotei 13: who may serve, when a service ends, and what a seat is called. A member's record
- * ({@link ShinigamiProgress.Gotei}) travels with the soul, so whatever only reads it answers on its owner's client too.
+ * Service in the Gotei 13: who may serve, who holds a post, when a service ends, and what a seat is called. A member's
+ * record ({@link ShinigamiProgress.Gotei}) travels with the soul, so whatever only reads it answers on its owner's client
+ * too. A post is the server's as well, one soul's alone ({@link DivisionPosts}).
  *
- * <p>With {@code [gotei] enabled} off every record rests as it is: no service ends, and the soul screen says nothing of it.
+ * <p>With {@code [gotei] enabled} off every record and post rests as it is: no service ends, and the soul screen says
+ * nothing of it.
  */
 public final class Gotei {
     private Gotei() {
@@ -56,28 +61,104 @@ public final class Gotei {
         return outsider(data) == null && !ShinigamiLogic.isPowerLent(data, now) && !VisoredLogic.takenOver(data);
     }
 
-    /**
-     * Ends the service of a member who is no Shinigami any more, and tells it so, once: the record goes with it. Asked once a
-     * second. Dying ends nothing for a soul that comes back a Shinigami; one torn apart comes back Human, and is out.
-     */
-    public static void keep(Player player, SoulData data) {
-        Division division = division(data);
-        if (division == null || outsider(data) == null || !enabled()) {
-            return;
-        }
-        setRecord(data, ShinigamiProgress.Gotei.NONE);
-        player.displayClientMessage(Component.translatable("message.bleach.gotei.ended", division.displayName())
-                .withStyle(ChatFormatting.GRAY), false);
+    /** Whether this seat is a post, a captain's or a lieutenant's, which one soul a division holds. */
+    public static boolean isPost(int seat) {
+        return seat == ShinigamiProgress.Gotei.CAPTAIN || seat == ShinigamiProgress.Gotei.LIEUTENANT;
     }
 
-    /** The words for a seat: 20 to 3, or 0 for a member without one. */
+    /** Whether no player may hold this post: the First's captain, as the Captain-Commander keeps his own. */
+    public static boolean closed(DivisionPosts.Post post) {
+        return post.division() == Division.FIRST && post.seat() == ShinigamiProgress.Gotei.CAPTAIN;
+    }
+
+    /**
+     * Gives this soul this place, with nothing served there yet, and enters a post in the register. A post it held before is
+     * given up. Whoever held the new one learns of it at the next look at them ({@link #keep}).
+     */
+    public static void place(Player player, SoulData data, DivisionPosts posts, Division division, int seat, long now) {
+        if (isPost(seat)) {
+            posts.take(new DivisionPosts.Post(division, seat), player.getUUID(), player.getGameProfile().getName(), now);
+        } else {
+            posts.release(player.getUUID());
+        }
+        setRecord(data, record(data).at(division, seat));
+    }
+
+    /** Takes this soul out of its division: its record goes, and with it any post it held. */
+    public static void leave(Player player, SoulData data, DivisionPosts posts) {
+        posts.release(player.getUUID());
+        setRecord(data, ShinigamiProgress.Gotei.NONE);
+    }
+
+    /**
+     * Keeps a real player's place right, once a second. A game test's mock and another mod's fake player never reach the
+     * server's register, so neither holds a post there.
+     */
+    public static void keep(Player player, SoulData data) {
+        if (player instanceof ServerPlayer real && !(player instanceof FakePlayer)) {
+            keep(player, data, DivisionPosts.get(real.server), BossLedger.now(real.server));
+        }
+    }
+
+    /**
+     * The same by this register, for any player. Each change is told once, as nothing is left to change at the next look.
+     * <ul>
+     * <li>A member who is no Shinigami any more loses its record and its post. Dying ends nothing for a soul that comes back
+     *     a Shinigami; one torn apart comes back Human, and is out.</li>
+     * <li>A post the register has as this soul's is its post, whatever its record says.</li>
+     * <li>A post only the record has is entered in the register while nobody holds it there, so a lost file fills again as
+     *     its holders come back. Held by another, or closed, it leaves this soul a Third Seat.</li>
+     * </ul>
+     */
+    public static void keep(Player player, SoulData data, DivisionPosts posts, long now) {
+        if (!enabled()) {
+            return;
+        }
+        UUID id = player.getUUID();
+        Division division = division(data);
+        if (outsider(data) != null) {
+            leave(player, data, posts);
+            if (division != null) {
+                tell(player, "message.bleach.gotei.ended", division.displayName(), ChatFormatting.GRAY);
+            }
+            return;
+        }
+        ShinigamiProgress.Gotei record = record(data);
+        DivisionPosts.Post claimed = isPost(record.seat()) ? new DivisionPosts.Post(division, record.seat()) : null;
+        DivisionPosts.Post held = posts.postOf(id);
+        if (held != null && !closed(held)) {
+            if (!held.equals(claimed)) {
+                setRecord(data, record.at(held.division(), held.seat()));
+                tell(player, "message.bleach.gotei.post.restored", label(held.division(), held.seat()), ChatFormatting.GOLD);
+            }
+            return;
+        }
+        posts.release(id);
+        if (claimed == null) {
+            return;
+        }
+        if (!closed(claimed) && posts.holder(claimed) == null) {
+            posts.take(claimed, id, player.getGameProfile().getName(), now);
+            return;
+        }
+        setRecord(data, record.at(division, ShinigamiProgress.Gotei.THIRD_SEAT));
+        tell(player, "message.bleach.gotei.post.lost", label(division, claimed.seat()), ChatFormatting.GRAY);
+    }
+
+    /** One line in chat, about this division or this place. */
+    private static void tell(Player player, String key, Component what, ChatFormatting colour) {
+        player.displayClientMessage(Component.translatable(key, what).withStyle(colour), false);
+    }
+
+    /** The words for a seat: 20 to 3, 2 for a lieutenant and 1 for a captain, or 0 for a member without one. */
     public static Component seatName(int seat) {
         return Component.translatable("rank.bleach.gotei.seat." + seat);
     }
 
-    /** A place in the Gotei 13 as it is said, "Sixth Division, Ninth Seat". */
+    /** A place in the Gotei 13 as it is said: "Sixth Division, Ninth Seat", but "Captain of the Sixth Division". */
     public static Component label(Division division, int seat) {
-        return Component.translatable("rank.bleach.gotei", division.displayName(), seatName(seat));
+        return isPost(seat) ? Component.translatable("rank.bleach.gotei.post", seatName(seat), division.displayName())
+                : Component.translatable("rank.bleach.gotei", division.displayName(), seatName(seat));
     }
 
     /** The soul screen's row for this soul, or null for none. */

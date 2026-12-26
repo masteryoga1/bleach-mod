@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.mojang.authlib.GameProfile;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -15,10 +17,12 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -28,6 +32,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
@@ -36,16 +41,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for service in the Gotei 13: a member's record, who may hold one and until when, and the operator's command. */
+/**
+ * Tests for service in the Gotei 13: a member's record, who may hold one and until when, the register of its posts, and
+ * the operator's command. A register is each test's own, but for the command's, which is the server's.
+ */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class GoteiTests {
     /** A record with every field set, and set to what no other field has. */
     private static final ShinigamiProgress.Gotei FULL = new ShinigamiProgress.Gotei(6, 9, 1,
             new Order("quarry", 5, 2, 7), 41L, 3, 37L, 40L, "hunt", false);
+    /** When the first look at a mock is taken. */
+    private static final long NOW = 1_000_000_000L;
 
     private GoteiTests() {
     }
@@ -81,8 +92,8 @@ public final class GoteiTests {
         for (Tag bad : List.of(IntTag.valueOf(-1), IntTag.valueOf(0), IntTag.valueOf(14), StringTag.valueOf("sixth"))) {
             assertReads(helper, saved, "division", bad, with(0, 0, 0, none));
         }
-        for (int bad : new int[] {-1, 1, 2, 21}) {
-            assertReads(helper, saved, "seat", IntTag.valueOf(bad), with(6, 0, 1, FULL.order()));
+        for (int seat : new int[] {-1, 21, 1, 2}) {
+            assertReads(helper, saved, "seat", IntTag.valueOf(seat), with(6, Gotei.isPost(seat) ? seat : 0, 1, FULL.order()));
         }
         assertReads(helper, saved, "served", IntTag.valueOf(-1), with(6, 9, 0, FULL.order()));
         assertReads(helper, saved, "order", StringTag.valueOf("quarry"), with(6, 9, 1, none));
@@ -132,13 +143,14 @@ public final class GoteiTests {
                             && Division.named(Integer.toString(division.number())) == division
                             && division.site().template().getPath().equals("barracks/" + id),
                     id + " is not found by its number or its id, or lives at " + division.site());
-            IntStream.concat(IntStream.of(0), IntStream.rangeClosed(3, 20)).forEach(seat -> {
+            IntStream.rangeClosed(0, 20).forEach(seat -> {
                 String words = Gotei.label(division, seat).getString();
                 helper.assertTrue(!words.contains("bleach") && places.add(words), id + " " + seat + " is called " + words);
             });
         }
         helper.assertTrue(Division.of(0) == null && Division.of(14) == null && Division.named("zero") == null
-                && places.contains("Sixth Division, Ninth Seat"), "a fourteenth division, or no such seat in " + places);
+                && places.containsAll(Set.of("Sixth Division, Ninth Seat", "Lieutenant of the Sixth Division",
+                "Captain of the Sixth Division")), "a fourteenth division, or no such seat in " + places);
         helper.succeed();
     }
 
@@ -160,8 +172,8 @@ public final class GoteiTests {
         String[] said = {"gotei.seat.success", "gotei.hollow", "gotei.student", "gotei.substitute", "gotei.not_shinigami"};
         assertSays(helper, "seat" + all + " sixth 9", said);
         assertPlaces(helper, souls, 609, 609, 0, 0, 0, 0);
-        assertSays(helper, "seat" + all + " sixth 2", "gotei.no_seat");
-        assertSays(helper, "seat" + all + " sixth 1", "gotei.no_seat");
+        assertSays(helper, "seat" + all + " sixth 2", "gotei.one_player");
+        assertSays(helper, "seat" + all + " sixth 1", "gotei.one_player");
         assertSays(helper, "seat" + all + " 14 9", "unknown_division");
         assertPlaces(helper, souls, 609, 609, 0, 0, 0, 0);
         String told = assertSays(helper, "seat" + all + " 13 0", said).stream().map(Component::getString)
@@ -172,6 +184,46 @@ public final class GoteiTests {
         assertSays(helper, "leave" + all, "gotei.leave.success");
         assertPlaces(helper, souls, 0, 0, 0, 0, 0, 0);
         assertSays(helper, "leave" + all, "gotei.no_member");
+        helper.succeed();
+    }
+
+    /**
+     * {@code /bleach gotei seat} gives a post to one soul, on the server's own register, and names whoever held it, who is a
+     * Third Seat at the next look. The First's captaincy is refused to all, and {@code leave} empties the post. A mock and
+     * another mod's fake player never reach that register, whatever their records say.
+     */
+    @GameTest(template = "empty")
+    public static void theCommandGivesAPost(GameTestHelper helper) {
+        List<SoulData> souls = List.of(member(ShinigamiProgress.Gotei.NONE), member(ShinigamiProgress.Gotei.NONE));
+        ServerPlayer first = join(helper, souls.get(0), "bleach_gotei_first");
+        ServerPlayer next = join(helper, souls.get(1), "bleach_gotei_next");
+        String seatFirst = "seat @a[tag=bleach_gotei_first] ", seatNext = "seat @a[tag=bleach_gotei_next] ";
+        DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
+        try {
+            assertSays(helper, seatFirst + "sixth 2", "gotei.seat.success");
+            // Given it again, nobody is put out of it.
+            assertSays(helper, seatFirst + "sixth 2", "gotei.seat.success");
+            helper.assertTrue(posts.postOf(first.getUUID()).equals(new DivisionPosts.Post(Division.SIXTH, 2))
+                    && Gotei.screenLine(souls.get(0)).getString().equals("Lieutenant of the Sixth Division"),
+                    "the register has " + posts.postOf(first.getUUID()) + ", the screen " + Gotei.screenLine(souls.get(0)));
+            assertSays(helper, seatNext + "sixth 2", "gotei.seat.success", "gotei.seat.before");
+            Gotei.keep(first, souls.get(0));
+            assertPlaces(helper, souls, 603, 602);
+            helper.assertTrue(DutyTests.said(first, "message.bleach.gotei.post.lost").size() == 1
+                    && posts.postOf(first.getUUID()) == null, "the one put out of the post was not told, or holds it still");
+            assertSays(helper, seatNext + "first 1", "gotei.closed");
+            assertPlaces(helper, souls, 603, 602);
+            assertSays(helper, "leave @a[tag=bleach_gotei_next]", "gotei.leave.success");
+            helper.assertTrue(posts.postOf(next.getUUID()) == null, "one who left its division holds its post still");
+            ServerPlayer machine = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "machine"));
+            for (Player each : List.of(machine, helper.makeMockPlayer(GameType.SURVIVAL))) {
+                Gotei.keep(each, member(FULL.at(Division.SIXTH, 2)));
+                helper.assertTrue(posts.postOf(each.getUUID()) == null, each + " has a post on the server's register");
+            }
+        } finally {
+            posts.release(first.getUUID());
+            posts.release(next.getUUID());
+        }
         helper.succeed();
     }
 
@@ -196,6 +248,163 @@ public final class GoteiTests {
     private static void assertPlaces(GameTestHelper helper, List<SoulData> souls, Integer... places) {
         List<Integer> held = souls.stream().map(Gotei::record).map(each -> each.division() * 100 + each.seat()).toList();
         helper.assertTrue(held.equals(List.of(places)), "the souls hold " + held + ", not " + List.of(places));
+    }
+
+    // ---- The posts ----
+
+    /** A mock Shinigami, which only a test's own register ever has, and what it was told. */
+    private record Mock(Player player, UUID id, SoulData soul, List<Component> told) {
+    }
+
+    /** A mock Shinigami with this place in its record. */
+    private static Mock mock(GameTestHelper helper, Division division, int seat) {
+        List<Component> told = new ArrayList<>();
+        Player player = NamedEspadaSupport.soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 200.0F,
+                helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)), told);
+        Gotei.setRecord(SoulLogic.get(player), FULL.at(division, seat));
+        return new Mock(player, player.getUUID(), SoulLogic.get(player), told);
+    }
+
+    /** Three looks at each of these, in this order, by this register. */
+    private static void look(DivisionPosts posts, Mock... mocks) {
+        for (int i = 0; i < 3; i++) {
+            for (Mock mock : mocks) {
+                Gotei.keep(mock.player(), mock.soul(), posts, NOW + 20L * i);
+            }
+        }
+    }
+
+    /**
+     * Asserts this soul's place, as its division's number times 100 and its seat, that the register has it as that post, or
+     * in none, and every line it was ever told, each once and in this order.
+     */
+    private static void assertHolds(GameTestHelper helper, DivisionPosts posts, Mock mock, int place, String... told) {
+        assertPlaces(helper, List.of(mock.soul()), place);
+        DivisionPosts.Post post = Gotei.isPost(place % 100)
+                ? new DivisionPosts.Post(Division.of(place / 100), place % 100) : null;
+        helper.assertTrue(Objects.equals(posts.postOf(mock.id()), post)
+                        && (post == null || posts.holder(post).id().equals(mock.id())),
+                "the register has " + posts.postOf(mock.id()) + " as the post of one in " + place);
+        List<String> lines = mock.told().stream().map(Component::getString).toList();
+        helper.assertTrue(lines.size() == told.length && IntStream.range(0, told.length).allMatch(i ->
+                        !lines.get(i).contains("bleach")
+                                && GateTests.says(mock.told().get(i), "message.bleach.gotei." + told[i], -1)),
+                "one in " + place + " was told " + lines + ", not " + List.of(told));
+    }
+
+    /** The register's posts as it saves them. */
+    private static ListTag rows(GameTestHelper helper, DivisionPosts posts) {
+        return posts.save(new CompoundTag(), helper.getLevel().registryAccess()).getList("posts", Tag.TAG_COMPOUND);
+    }
+
+    /** A register read from a save of these posts. */
+    private static DivisionPosts read(GameTestHelper helper, ListTag rows) {
+        CompoundTag saved = new CompoundTag();
+        saved.put("posts", rows);
+        return DivisionPosts.load(saved, helper.getLevel().registryAccess());
+    }
+
+    /**
+     * A division has one lieutenant and one captain. Of two souls whose records claim one post the first looked at holds it,
+     * and the other is a Third Seat of that division, told so once. Looks that change nothing leave nothing to save.
+     */
+    @GameTest(template = "empty")
+    public static void aPostHasOneHolder(GameTestHelper helper) {
+        DivisionPosts posts = new DivisionPosts();
+        Mock first = mock(helper, Division.SIXTH, 2), second = mock(helper, Division.SIXTH, 2);
+        Mock captain = mock(helper, Division.SIXTH, 1), ninth = mock(helper, Division.NINTH, 2);
+        Mock seated = mock(helper, Division.SIXTH, 9);
+        Mock[] all = {first, second, captain, ninth, seated};
+        look(posts, all);
+        helper.assertTrue(posts.isDirty(), "three posts taken left nothing to be saved");
+        posts.setDirty(false);
+        look(posts, all);
+        helper.assertFalse(posts.isDirty(), "looks that changed nothing left the register to be saved");
+        assertHolds(helper, posts, first, 602);
+        assertHolds(helper, posts, second, 603, "post.lost");
+        assertHolds(helper, posts, captain, 601);
+        assertHolds(helper, posts, ninth, 902);
+        assertHolds(helper, posts, seated, 609);
+        helper.assertTrue(second.told().get(0).getString().contains(" Lieutenant of the Sixth Division"),
+                "the second was told " + second.told());
+        helper.succeed();
+    }
+
+    /**
+     * The register comes back from its save as it was. A row that cannot be read, or is there twice, is an empty post, and
+     * its holder's record fills it again. A row that stands puts its holder's record right, whatever that says, and tells it
+     * once. The First's captaincy is nobody's, by the record or by a row.
+     */
+    @GameTest(template = "empty")
+    public static void thePostsHeal(GameTestHelper helper) {
+        DivisionPosts posts = new DivisionPosts();
+        Mock captain = mock(helper, Division.SIXTH, 1), lieutenant = mock(helper, Division.SIXTH, 2);
+        Mock ninth = mock(helper, Division.NINTH, 2), tenth = mock(helper, Division.TENTH, 1);
+        look(posts, captain, lieutenant, ninth, tenth);
+        ListTag rows = rows(helper, posts);
+        DivisionPosts loaded = read(helper, rows.copy());
+        for (Mock each : List.of(captain, lieutenant, ninth, tenth)) {
+            DivisionPosts.Holder holder = loaded.holder(posts.postOf(each.id()));
+            helper.assertTrue(new DivisionPosts.Holder(each.id(), "test-mock-player", NOW).equals(holder),
+                    "a post came back from its save as " + holder);
+        }
+
+        Mock commander = mock(helper, Division.FIRST, 1);
+        rows.addAll(List.of(row(ninth.id(), 8, 1), row(UUID.randomUUID(), 9, 2), row(UUID.randomUUID(), 9, 3),
+                row(commander.id(), 1, 1)));
+        rows.getCompound(0).putString("id", "x");
+        rows.getCompound(1).putInt("division", 14);
+        DivisionPosts damaged = read(helper, rows);
+        helper.assertTrue(rows(helper, damaged).size() == 3 && !damaged.isDirty(),
+                "the damaged file read as " + rows(helper, damaged));
+        Gotei.setRecord(ninth.soul(), ShinigamiProgress.Gotei.NONE);
+        Gotei.setRecord(tenth.soul(), FULL);
+        look(damaged, captain, lieutenant, ninth, tenth, commander);
+        assertHolds(helper, damaged, captain, 601);
+        assertHolds(helper, damaged, lieutenant, 602);
+        assertHolds(helper, damaged, ninth, 902, "post.restored");
+        assertHolds(helper, damaged, tenth, 1001, "post.restored");
+        assertHolds(helper, damaged, commander, 103, "post.lost");
+        helper.succeed();
+    }
+
+    /** One post as the register saves it. */
+    private static CompoundTag row(UUID id, int division, int seat) {
+        CompoundTag row = new CompoundTag();
+        row.putUUID("id", id);
+        row.putInt("division", division);
+        row.putInt("seat", seat);
+        return row;
+    }
+
+    /**
+     * A post is given up with the place: by one who takes another post, a seat below, or leaves the division, and by one who
+     * is no Shinigami any more, who loses its record too, is told once and has neither back once a blade has freed it.
+     */
+    @GameTest(template = "empty")
+    public static void aPostGoesWithItsHolder(GameTestHelper helper) {
+        DivisionPosts posts = new DivisionPosts();
+        Mock soul = mock(helper, Division.SIXTH, 9);
+        int[][] places = {{6, 1}, {10, 2}, {10, 9}, {10, 1}, {6, 0}, {6, 2}};
+        for (int[] place : places) {
+            Gotei.place(soul.player(), soul.soul(), posts, Division.of(place[0]), place[1], NOW);
+            look(posts, soul);
+            assertHolds(helper, posts, soul, place[0] * 100 + place[1]);
+            helper.assertTrue(rows(helper, posts).size() == (Gotei.isPost(place[1]) ? 1 : 0),
+                    "a post was left behind on the way to " + place[0] + " " + place[1]);
+        }
+        Gotei.leave(soul.player(), soul.soul(), posts);
+        look(posts, soul);
+        assertHolds(helper, posts, soul, 0);
+        Gotei.place(soul.player(), soul.soul(), posts, Division.SIXTH, 2, NOW);
+        SoulLogic.changeState(soul.soul(), SoulState.HOLLOW);
+        look(posts, soul);
+        assertHolds(helper, posts, soul, 0, "ended");
+        HollowBody.purify(soul.soul());
+        SoulLogic.changeState(soul.soul(), SoulState.SHINIGAMI);
+        look(posts, soul);
+        assertHolds(helper, posts, soul, 0, "ended");
+        helper.succeed();
     }
 
     // ---- Who may serve, and until when ----
@@ -278,7 +487,7 @@ public final class GoteiTests {
         Player mock = ZanpakutoTests.mock(helper, hollow);
         List<SoulData> souls = List.of(seated, unseated, none, hollow);
         KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> {
-            Gotei.keep(mock, hollow);
+            Gotei.keep(mock, hollow, new DivisionPosts(), NOW);
             assertSays(helper, "seat @a[tag=bleach_gotei_off] first 0", "gotei.off");
             assertSays(helper, "leave @a[tag=bleach_gotei_off]", "gotei.off");
             assertPlaces(helper, souls, 609, 100, 0, 609);
