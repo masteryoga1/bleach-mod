@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -41,5 +42,10 @@ public enum Division implements StringRepresentable {
     /** Its name, "Sixth Division": the one its banner bears. */
     public Component displayName() {
         return Component.translatable("block.bleach.division_banner." + getSerializedName());
+    }
+
+    /** Where it lives: its barracks, in Seireitei's own plan. */
+    public SeireiteiPlan.Site site() {
+        return SeireiteiPlan.sites("barracks").get(ordinal());
     }
 }

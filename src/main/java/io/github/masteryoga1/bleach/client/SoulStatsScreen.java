@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BaitRecord;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.Hierro;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -57,8 +58,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The soul screen: state, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger, the zanpakutō (or
- * until it has a name, the Asauchi bond; for an Arrancar, its own blade and whether it is released), a
+ * The soul screen: state, a member's division and seat, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger,
+ * the zanpakutō (or until it has a name, the Asauchi bond; for an Arrancar, its own blade and whether it is released), a
  * Visored's Hollow mask and how near it is to the masked Cero, whether a Hollow rooted in the soul has its
  * body or may seize it (and, when a server lets lost fights make a Hollow, how many it has won), Hollows
  * purified and slain and Pluses sent on, Hollow Bait crushed and contests with the Quincy Hunter, the souls
@@ -162,7 +163,8 @@ public final class SoulStatsScreen extends Screen {
      * road ({@link SlowRoad#screenLine}); a Tenshintai set down has its rows there ({@link BankaiLogic#dollLines},
      * by the client's game time, the clock its window runs on). A Visored, while the server has the path on, says so
      * on its state row and gets two rows of its own after those (see {@link #visoredRows}), and a soul with a Hollow
-     * rooted in it gets the rows of {@link #takeoverRows}.
+     * rooted in it gets the rows of {@link #takeoverRows}. A member of the Gotei 13 has its place under its state
+     * ({@link Gotei#screenLine}).
      *
      * @return where the next step starts
      */
@@ -185,6 +187,11 @@ public final class SoulStatsScreen extends Screen {
                 : ShinigamiLogic.isStudent(data) ? "screen.bleach.soul.state.student" : "screen.bleach.soul.state";
         text(graphics, Component.translatable(stateKey, data.state().displayName()), left, y, WHITE);
         y += line;
+        Component place = Gotei.screenLine(data);
+        if (place != null) {
+            text(graphics, place, left, y, WHITE);
+            y += line;
+        }
         text(graphics, Component.translatable("screen.bleach.soul.reiryoku",
                 (int) Math.floor(data.reiryoku()), (int) Math.floor(data.maxReiryoku())), left, y, REIRYOKU);
         y += line;

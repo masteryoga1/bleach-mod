@@ -161,6 +161,7 @@ public final class ShinigamiEvents {
                 player.sendSystemMessage(Component.translatable("message.bleach.power.returned").withStyle(ChatFormatting.AQUA));
             }
             expireOffer(player, data, now);
+            Gotei.keep(player, data);
         }
         if (player.tickCount % ENCOUNTER_INTERVAL_TICKS == 0 && player.isAlive()) {
             tryEncounter(player, data, now);
