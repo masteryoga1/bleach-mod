@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.world.AcademySite;
+import io.github.masteryoga1.bleach.world.BarracksSite;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.GateHouses;
 import io.github.masteryoga1.bleach.world.GateState;
@@ -104,6 +105,12 @@ public final class ShinigamiEvents {
         // Sōkyoku Hill's works likewise; a soul they are built over is moved out beside them.
         bus.addListener(HillWorks::onChunkLoad);
         bus.addListener(HillWorks::onServerTick);
+        // The barracks likewise, only on a lawn as the world made it, and never in a world made with structures off; a soul
+        // that left where a compound stands since is moved out as it comes back.
+        bus.addListener(BarracksSite::onChunkLoad);
+        bus.addListener(BarracksSite::onServerTick);
+        bus.addListener(BarracksSite::onLoggedIn);
+        bus.addListener(BarracksSite::onServerStopped);
         // The Urahara Shop likewise in the Overworld, unless players have lived where it would stand or its land will not
         // hold it; forgotten as a server stops, so the next world is planned afresh.
         bus.addListener(UraharaShop::onChunkLoad);

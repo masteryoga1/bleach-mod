@@ -11,7 +11,7 @@ import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
-import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.BarracksSite;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import io.github.masteryoga1.bleach.world.SiteStamp;
@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -36,13 +37,19 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -56,14 +63,14 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for the Gotei 13's barracks: the plan's thirteen sites and its reserves, the templates and their banners, turned
- * and not, and one compound laid in the real Soul Society, whose chunks, made with structures off as a world's made
- * before the barracks were, keep their lawn until a test's own stamp lays it, in a batch of its own; and the officers kept
- * in the halls.
+ * and not, and two compounds stamped in the real Soul Society, in a batch of their own, whose chunks, made with structures
+ * off, keep their lawn until a test asks the stamp by hand; and the officers kept in the halls.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -80,6 +87,8 @@ public final class BarracksTests {
     private static final int LAWN_X = 16, LAWN_Z = SeireiteiPlan.SEIREITEI_RADIUS - 40;
     /** The Tenth's, the site the real-world test lays: turned clockwise, with no bed, water or entity. */
     private static final int TENTH = 9;
+    /** The Sixth's, unturned, whose lawn a test changes. */
+    private static final int SIXTH = 5;
 
     private BarracksTests() {
     }
@@ -118,6 +127,28 @@ public final class BarracksTests {
         DivisionOfficer kept = OfficerKeeper.keep(soul, officer.division());
         helper.assertTrue(kept == officer && !officer.isRemoved() && officer.position().distanceTo(at) < 1.0E-4,
                 when + ", a look left " + kept + ", with the officer at " + officer.position() + ", not " + at);
+    }
+
+    /** Asserts that this body stands on the lawn clear of the compound, with no block in it. */
+    private static void assertOut(GameTestHelper helper, Entity body, SiteStamp stamp) {
+        helper.assertTrue(body.getY() == SeireiteiPlan.PLATEAU_Y && body.level().noCollision(body)
+                        && !body.getBoundingBox().intersects(AABB.of(BarracksSite.box(stamp))),
+                body + " is not out on the lawn beside " + BarracksSite.box(stamp));
+    }
+
+    /** The corner this compound is set at, on the lawn. */
+    private static BlockPos corner(SiteStamp stamp) {
+        return new BlockPos(stamp.sites().get(0).x(), SeireiteiPlan.PLATEAU_Y, stamp.sites().get(0).z());
+    }
+
+    /** Whether the whole compound, or else none of it, is laid: its start, its four chunks' references, its markers. */
+    private static boolean lies(ServerLevel soul, Structure structure, SiteStamp stamp, boolean whole) {
+        ChunkPos home = stamp.startChunk(0);
+        StructureStart start = soul.getChunk(home.x, home.z).getStartForStructure(structure);
+        return whole == (start != null && start.isValid()) && stamp.covered(0).size() == 4 && stamp.covered(0).stream()
+                .allMatch(pos -> soul.getChunk(pos.x, pos.z).getReferencesForStructure(structure).contains(home.toLong())
+                        == whole) && BarracksSite.MARKERS.stream().allMatch(marker -> soul.getBlockState(
+                                stamp.markerAt(0, marker, corner(stamp))).is(marker.block().get()) == whole);
     }
 
     /** The compass way out of a compound at this centre toward the centre column: the larger part, z on a tie. */
@@ -227,8 +258,9 @@ public final class BarracksTests {
     /**
      * The barracks' set is placed by the plan, in Soul Society only, at each site's chunk and none about it, and lays out
      * each site's template at its corner and turn on the lawn over its footprint, both gate posts hung with its own
-     * division's banner facing out. Every site's template, the Academy's and the gate house's too, is as wide and deep as
-     * the plan's row says.
+     * division's banner facing out. Each stamp's box is its template's there, and each of its four chunks holds two of the
+     * markers it is known by. Every site's template, the Academy's and the gate house's too, is as wide and deep as the
+     * plan's row says.
      */
     @GameTest(template = "empty")
     public static void eachBarracksHangsItsOwnBanner(GameTestHelper helper) {
@@ -268,6 +300,20 @@ public final class BarracksTests {
                     && banners.stream().allMatch(banner -> banner.state().getValue(DivisionBannerBlock.DIVISION) == division
                     && banner.state().getValue(DivisionBannerBlock.FACING) == Direction.NORTH),
                     site.template() + " hangs " + banners + ", not the " + division + "'s on its gate posts");
+            SiteStamp stamp = BarracksSite.STAMPS.get(i);
+            BlockPos corner = corner(stamp);
+            helper.assertTrue(stamp.sites().equals(List.of(site)) && BarracksSite.box(stamp).equals(template(helper, soul,
+                    site).getBoundingBox(new StructurePlaceSettings().setRotation(site.rotation()), corner)),
+                    site.template() + "'s stamp is for " + stamp.sites() + " over " + BarracksSite.box(stamp));
+            for (SiteStamp.Marker marker : BarracksSite.MARKERS) {
+                helper.assertTrue(spots(template(helper, soul, site), corner, site.rotation(), marker.block().get())
+                        .contains(stamp.markerAt(0, marker, corner)), site.template() + " has no " + marker.block().get()
+                        + " at " + marker.at().toShortString());
+            }
+            for (ChunkPos pos : stamp.covered(0)) {
+                helper.assertTrue(BarracksSite.MARKERS.stream().filter(marker -> pos.equals(new ChunkPos(
+                        stamp.markerAt(0, marker, corner)))).count() == 2, site.template() + " is not known in " + pos);
+            }
         }
         for (SeireiteiPlan.Site site : SeireiteiPlan.SITES) {
             Vec3i size = template(helper, soul, site).getSize();
@@ -309,46 +355,150 @@ public final class BarracksTests {
     // ---- In the world ----
 
     /**
-     * The test server makes no structures, so the Tenth's chunks keep their lawn and no stamp builds it, as in a world
-     * made before the barracks. A stamp of the test's own then lays it in the real Soul Society by the same piece that
-     * worldgen and the stamps use, turned clockwise with both banners at its east gate facing out, and takes its blocks,
-     * start and references away when the test ends, however it ends.
+     * The test server makes no structures, so the Tenth's chunks keep their lawn and its stamp is never asked, as in any
+     * world made with them off. Asked by hand, as a chunk's load asks it in a world made before the barracks, it lays the
+     * compound in the real Soul Society, turned clockwise with both banners at its east gate facing out. A cow, a
+     * soul and the officer it buries are moved out onto the lawn, and his keeper's next look has him on the hall's floor; a
+     * soul that left on that lawn is moved out as it logs in, and not while no compound stands there. All is taken away when
+     * the test ends, however it ends.
      */
-    @GameTest(template = "empty", batch = "barracks", timeoutTicks = 100)
+    @GameTest(template = "empty", batch = "barracks", timeoutTicks = 400)
     public static void aCompoundStandsAtItsSite(GameTestHelper helper) {
-        SeireiteiPlan.Site site = SeireiteiPlan.sites("barracks").get(TENTH);
-        ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, site.chunk().x, site.chunk().z);
+        SiteStamp stamp = BarracksSite.STAMPS.get(TENTH);
+        Vec3 post = OfficerKeeper.post(Division.TENTH);
+        // His post's chunk, so that he is kept there.
+        ChunkPos hall = new ChunkPos(BlockPos.containing(post));
+        ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, hall.x, hall.z);
         ServerLevel soul = held.soul;
         Structure structure = soul.registryAccess().registryOrThrow(Registries.STRUCTURE).get(STRUCTURE);
         helper.assertTrue(structure != null, "the structure " + STRUCTURE.location() + " did not load");
-        StructureTemplate template = template(helper, soul, site);
-        SiteStamp stamp = new SiteStamp(BleachWorlds.SOUL_SOCIETY, STRUCTURE, "A test's barracks", List.of(site),
-                template.getSize(), List.of(), SiteStamp.Placed.NOTHING);
-        BlockPos corner = new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z());
-        List<StructureBlockInfo> banners = banners(template, corner, site.rotation());
-        held.atEnd(() -> clear(soul, structure, stamp));
-        ChunkPos home = site.chunk();
-        // Any stamp check the loads queued runs within a tick or two.
+        BlockPos corner = corner(stamp);
+        List<StructureBlockInfo> banners = banners(template(helper, soul, stamp.sites().get(0)), corner,
+                stamp.sites().get(0).rotation());
+        held.atEnd(() -> clear(soul, structure, stamp, stamp.covered(0)));
+        held.atEnd(() -> TravelTests.discard(soul.getEntity(OfficerKeeper.id(Division.TENTH))));
+        DivisionOfficer[] officer = new DivisionOfficer[1];
         helper.startSequence()
+                .thenWaitUntil(() -> {
+                    officer[0] = OfficerKeeper.keep(soul, Division.TENTH);
+                    GateTests.patiently(helper, officer[0] != null && stamp.covered(0).stream()
+                            .allMatch(pos -> soul.areEntitiesLoaded(pos.toLong())), "the Tenth's lawn is not loaded yet");
+                })
+                // Any stamp check the loads queued runs within a tick or two.
                 .thenIdle(3)
                 .thenExecute(() -> {
-                    StructureStart none = soul.getChunk(home.x, home.z).getStartForStructure(structure);
-                    helper.assertTrue((none == null || !none.isValid()) && stamp.covered(0).stream()
-                            .allMatch(pos -> soul.getChunk(pos.x, pos.z).getReferencesForStructure(structure).isEmpty())
-                            && banners.stream().allMatch(banner -> soul.getBlockState(banner.pos()).isAir()),
+                    helper.assertTrue(lies(soul, structure, stamp, false),
                             "the Tenth's barracks stands in chunks made with structures off");
-                    helper.assertTrue(stamp.ensureBuilt(soul, 0), "the test's stamp built nothing of the Tenth's");
-                    StructureStart start = soul.getChunk(home.x, home.z).getStartForStructure(structure);
-                    helper.assertTrue(start != null && start.isValid() && stamp.covered(0).size() == 4
-                                    && stamp.covered(0).stream().allMatch(pos -> soul.getChunk(pos.x, pos.z)
-                                    .getReferencesForStructure(structure).contains(home.toLong())),
-                            "the Tenth's barracks has no valid start, or a chunk of its four no reference");
+                    Vec3 bed = Vec3.atBottomCenterOf(stamp.turned(0, new BlockPos(20, 0, 22), corner));
+                    ServerPlayer under = ShakonmakuTests.soulAt(helper, soul, GameType.SURVIVAL, bed);
+                    BlockPos beam = under.blockPosition().above();
+                    soul.setBlockAndUpdate(beam, Blocks.OAK_PLANKS.defaultBlockState());
+                    BarracksSite.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(under));
+                    helper.assertTrue(!soul.noCollision(under) && under.position().distanceTo(bed) < 1.0E-4,
+                            "with no compound there, a soul that left under its own beam is moved to " + under.position());
+                    soul.setBlockAndUpdate(beam, Blocks.AIR.defaultBlockState());
+                    Cow cow = EntityType.COW.create(soul);
+                    cow.setNoAi(true);
+                    cow.moveTo(Vec3.atBottomCenterOf(stamp.turned(0, new BlockPos(10, 0, 7), corner)));
+                    held.add(cow);
+                    helper.assertTrue(stamp.ensureBuilt(soul, 0), "the stamp built nothing of the Tenth's");
+                    helper.assertTrue(lies(soul, structure, stamp, true),
+                            "the Tenth's barracks has no valid start, or a chunk of its four no reference or markers");
                     for (StructureBlockInfo banner : banners) {
                         helper.assertTrue(soul.getBlockState(banner.pos()).equals(banner.state())
                                         && banner.state().getValue(DivisionBannerBlock.FACING) == Direction.EAST,
                                 "the Tenth's banner at " + banner.pos().toShortString() + " is "
                                         + soul.getBlockState(banner.pos()) + ", not " + banner.state());
                     }
+                    assertOut(helper, cow, stamp);
+                    assertOut(helper, under, stamp);
+                    assertOut(helper, officer[0], stamp);
+                    assertKept(helper, soul, officer[0], post, "with the hall laid over his lawn");
+                    ServerPlayer back = ShakonmakuTests.soulAt(helper, soul, GameType.SURVIVAL, bed);
+                    helper.assertFalse(soul.noCollision(back), "the returning soul is in no block: " + back.position());
+                    BarracksSite.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(back));
+                    assertOut(helper, back, stamp);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Any one change to the Sixth's lawn keeps its compound off, with no start or reference left: a block on it in its last
+     * column, four columns off or far overhead, turf dug or paved, a sapling, or a boat, a frame or an armour stand set
+     * down. Flowers, snow and a soul's footing do not, nor a wall five columns off. Where one of its chunks stands, a chest
+     * on the lawn of another keeps the rest off, and the log is told once what is where; the chest gone, the rest is laid,
+     * and what stood, changed since, is left as it is. One whose chunks have lost their references, as a /place leaves them,
+     * gains them and nothing else.
+     */
+    @GameTest(template = "empty", batch = "barracks", timeoutTicks = 400)
+    public static void aCompoundSparesWhatIsBuilt(GameTestHelper helper) {
+        SiteStamp stamp = BarracksSite.STAMPS.get(SIXTH);
+        SeireiteiPlan.Site site = stamp.sites().get(0);
+        ChunkPos home = stamp.startChunk(0);
+        ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, home.x, home.z);
+        ServerLevel soul = held.soul;
+        Structure structure = soul.registryAccess().registryOrThrow(Registries.STRUCTURE).get(STRUCTURE);
+        BlockPos corner = corner(stamp), spot = corner.offset(9, 0, 9), wall = corner.offset(-5, 0, 6);
+        // Places from the corner, each on the lawn, in its turf (y -1) or in the air.
+        Map<BlockPos, Block> changes = Map.of(new BlockPos(31, 0, 31), Blocks.CHEST, new BlockPos(-4, 0, 6), Blocks.CHEST,
+                new BlockPos(16, 128, 16), Blocks.OAK_PLANKS, new BlockPos(6, -1, 26), Blocks.OAK_PLANKS,
+                new BlockPos(2, -1, 4), Blocks.STONE_BRICKS, new BlockPos(8, 0, 8), Blocks.OAK_SAPLING);
+        Consumer<BlockPos> restore = at -> soul.setBlockAndUpdate(corner.offset(at),
+                (at.getY() < 0 ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState());
+        held.atEnd(() -> clear(soul, structure, stamp, stamp.covered(0)));
+        held.atEnd(() -> changes.keySet().forEach(restore));
+        held.atEnd(() -> soul.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState()));
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, stamp.covered(0).stream()
+                        .allMatch(pos -> soul.areEntitiesLoaded(pos.toLong())), "the Sixth's lawn is not loaded yet"))
+                .thenExecute(() -> {
+                    changes.forEach((at, block) -> {
+                        soul.setBlockAndUpdate(corner.offset(at), block.defaultBlockState());
+                        helper.assertTrue(!stamp.ensureBuilt(soul, 0) && lies(soul, structure, stamp, false),
+                                "the Sixth's compound was laid with " + block + " at " + at.toShortString() + " of it");
+                        restore.accept(at);
+                    });
+                    Vec3 on = Vec3.atBottomCenterOf(spot);
+                    for (Entity thing : List.of(new Boat(soul, on.x, on.y, on.z), new ItemFrame(soul, spot, Direction.UP),
+                            new ArmorStand(soul, on.x, on.y, on.z))) {
+                        held.add(thing);
+                        helper.assertTrue(!stamp.ensureBuilt(soul, 0) && lies(soul, structure, stamp, false),
+                                "the Sixth's compound was laid over " + thing);
+                        thing.discard();
+                    }
+                    soul.setBlockAndUpdate(corner.offset(1, 0, 1), Blocks.POPPY.defaultBlockState());
+                    DoublePlantBlock.placeAt(soul, Blocks.SUNFLOWER.defaultBlockState(), corner.offset(18, 0, 2),
+                            Block.UPDATE_ALL);
+                    soul.setBlockAndUpdate(corner.offset(4, 0, 26), Blocks.SNOW.defaultBlockState());
+                    soul.setBlockAndUpdate(spot.above(), ModBlocks.REISHI_FOOTING.get().defaultBlockState());
+                    soul.setBlockAndUpdate(wall, Blocks.OAK_PLANKS.defaultBlockState());
+                    helper.assertTrue(stamp.ensureBuilt(soul, 0) && lies(soul, structure, stamp, true)
+                            && soul.getBlockState(corner.offset(18, 1, 2)).isAir(),
+                            "flowers, snow, a footing or a wall five columns off kept the Sixth's compound off");
+                })
+                .thenExecute(() -> {
+                    List<ChunkPos> rest = stamp.covered(0).stream().filter(pos -> !pos.equals(home)).toList();
+                    BlockPos gold = corner.offset(13, 1, 6), chest = corner.offset(20, 0, 20);
+                    soul.setBlockAndUpdate(gold, Blocks.GOLD_BLOCK.defaultBlockState());
+                    clear(soul, structure, stamp, rest);
+                    soul.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+                    helper.assertTrue(!stamp.ensureBuilt(soul, 0) && soul.getBlockState(chest).is(Blocks.CHEST),
+                            "the rest of the Sixth's compound was laid over a chest");
+                    Set<SeireiteiPlan.Site> told = new HashSet<>();
+                    List<String> lines = new ArrayList<>();
+                    List<LevelChunk> bare = rest.stream().map(pos -> soul.getChunk(pos.x, pos.z)).toList();
+                    helper.assertTrue(!BarracksSite.mayBuild(soul, site, bare, told, lines::add)
+                            && !BarracksSite.mayBuild(soul, site, bare, told, lines::add) && lines.size() == 1
+                            && lines.get(0).contains("minecraft:chest is at " + chest.toShortString()),
+                            "asked twice, the log was told " + lines);
+                    soul.setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
+                    helper.assertTrue(stamp.ensureBuilt(soul, 0) && lies(soul, structure, stamp, true)
+                            && soul.getBlockState(gold).is(Blocks.GOLD_BLOCK),
+                            "the Sixth's compound was not completed about the chunk of it that stood");
+                    forget(soul, structure, stamp.covered(0));
+                    helper.assertTrue(!stamp.ensureBuilt(soul, 0) && lies(soul, structure, stamp, true)
+                            && soul.getBlockState(gold).is(Blocks.GOLD_BLOCK),
+                            "standing with no references, the Sixth's compound was laid again, or gained none");
                 })
                 .thenSucceed();
     }
@@ -504,21 +654,30 @@ public final class BarracksTests {
     }
 
     /**
-     * Sets every block of the stamp's compound to air, telling no neighbour, so neither half of a door drops it, and
-     * takes away its start and its chunks' references.
+     * Sets every block of the stamp's compound in these chunks of it to air, telling no neighbour, so neither half of a door
+     * drops it, and takes away the chunks' references, and its start if the chunk that keeps it is among them.
      */
-    private static void clear(ServerLevel soul, Structure structure, SiteStamp stamp) {
-        BoundingBox box = stamp.box(0, SeireiteiPlan.PLATEAU_Y);
+    private static void clear(ServerLevel soul, Structure structure, SiteStamp stamp, List<ChunkPos> chunks) {
+        BoundingBox box = BarracksSite.box(stamp);
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-            soul.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (chunks.contains(new ChunkPos(pos))) {
+                soul.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
         }
-        for (ChunkPos pos : stamp.covered(0)) {
+        forget(soul, structure, chunks);
+        ChunkPos home = stamp.startChunk(0);
+        if (chunks.contains(home)) {
+            soul.getChunk(home.x, home.z).setStartForStructure(structure, StructureStart.INVALID_START);
+        }
+    }
+
+    /** Takes these chunks' references to this structure away. */
+    private static void forget(ServerLevel soul, Structure structure, List<ChunkPos> chunks) {
+        for (ChunkPos pos : chunks) {
             LevelChunk chunk = soul.getChunk(pos.x, pos.z);
             Map<Structure, LongSet> others = new HashMap<>(chunk.getAllReferences());
             others.remove(structure);
             chunk.setAllReferences(others);
         }
-        ChunkPos home = stamp.startChunk(0);
-        soul.getChunk(home.x, home.z).setStartForStructure(structure, StructureStart.INVALID_START);
     }
 }

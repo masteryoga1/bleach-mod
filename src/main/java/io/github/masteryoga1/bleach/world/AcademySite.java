@@ -118,8 +118,8 @@ public final class AcademySite {
     }
 
     /**
-     * Moves each soul or creature a work of the grounds now buries in this part, with what it rides, out past the work's
-     * nearer north or south side onto the lawn, clear of it by half the width of the stack; its dummies stand as set.
+     * Moves each soul or creature a work of the grounds now buries in this part out of it (see {@link #moveOut}); its
+     * dummies stand as set.
      * Every work is looked at, as HillWorks' hook does, so a stamp may move a soul out of a neighbouring work's footprint
      * before that work is built.
      */
@@ -131,18 +131,29 @@ public final class AcademySite {
             }
             AABB inside = AABB.of(part).intersect(AABB.of(work));
             for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, inside)) {
-                if (!(living instanceof TrainingDummy) && !living.isRemoved() && !level.noCollision(living)) {
-                    Entity moved = living.getRootVehicle();
-                    AABB body = moved.getBoundingBox();
-                    for (Entity rider : moved.getIndirectPassengers()) {
-                        body = body.minmax(rider.getBoundingBox());
-                    }
-                    double half = Math.max(0.5, Math.max(body.getXsize(), body.getZsize()) / 2.0 + 0.01);
-                    double z = moved.getZ() < work.getCenter().getZ() ? work.minZ() - half : work.maxZ() + 1 + half;
-                    moved.teleportTo(moved.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                            Mth.floor(moved.getX()), Mth.floor(z)), z);
+                if (!(living instanceof TrainingDummy)) {
+                    moveOut(level, living, work);
                 }
             }
         }
+    }
+
+    /**
+     * Moves this soul or creature, if a work now buries it, with what it rides, out past the work's nearer north or south
+     * side onto the ground, clear of it by half the width of the stack.
+     */
+    static void moveOut(ServerLevel level, LivingEntity living, BoundingBox work) {
+        if (living.isRemoved() || level.noCollision(living)) {
+            return;
+        }
+        Entity moved = living.getRootVehicle();
+        AABB body = moved.getBoundingBox();
+        for (Entity rider : moved.getIndirectPassengers()) {
+            body = body.minmax(rider.getBoundingBox());
+        }
+        double half = Math.max(0.5, Math.max(body.getXsize(), body.getZsize()) / 2.0 + 0.01);
+        double z = moved.getZ() < work.getCenter().getZ() ? work.minZ() - half : work.maxZ() + 1 + half;
+        moved.teleportTo(moved.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Mth.floor(moved.getX()), Mth.floor(z)), z);
     }
 }
