@@ -21,7 +21,8 @@ public final class ClientSouls {
      * How an entity's soul looks: the local player's from its own data, others' from what the server sent.
      * The local player's Hollow jaw (and how long its hold is), cracked mask and the half mask its inner Hollow
      * forms when it seizes the body come from the server too, which alone knows them, and so does an Arrancar's
-     * Resurrección, with the Vasto Lorde's bone it brings back to one that rose from a Vasto Lorde.
+     * Resurrección, with the Vasto Lorde's bone it brings back to one that rose from a Vasto Lorde. A post in the
+     * Gotei 13 is all the server's to tell.
      */
     public static SoulAppearance appearance(Entity entity) {
         LocalPlayer self = Minecraft.getInstance().player;
@@ -36,10 +37,9 @@ public final class ClientSouls {
             if (own.state() == SoulState.ARRANCAR) {
                 fromServer |= HollowPlayerLogic.LOOK_RESURRECCION | HollowPlayerLogic.LOOK_VASTO_LORDE;
             }
-            int sent = self.hasData(SoulAttachments.APPEARANCE)
-                    ? self.getData(SoulAttachments.APPEARANCE).hollowLook() & fromServer
-                    : 0;
-            return sent == 0 ? own : own.withHollowLook(own.hollowLook() | sent);
+            SoulAppearance sent = self.hasData(SoulAttachments.APPEARANCE)
+                    ? self.getData(SoulAttachments.APPEARANCE) : SoulAppearance.NONE;
+            return own.withHollowLook(own.hollowLook() | (sent.hollowLook() & fromServer)).withGoteiLook(sent.goteiLook());
         }
         return entity.hasData(SoulAttachments.APPEARANCE)
                 ? entity.getData(SoulAttachments.APPEARANCE)

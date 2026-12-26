@@ -478,7 +478,8 @@ public final class ClientSmokeTest {
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
-            GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, RUN_ENDS_AT = OFFICER_AT + 45;
+            GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
+            RUN_ENDS_AT = BADGE_AT + 30;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -747,6 +748,10 @@ public final class ClientSmokeTest {
     private static int purifiedBefore = -1;
     /** How many coats and pelts had been drawn as a Bankai's first window opened, then as its last window last looked. */
     private static int coatsDrawn;
+    /** How many badges had been drawn as the soul was made a lieutenant, then as its last window last looked. */
+    private static int badgesDrawn;
+    /** What the soul had on its chest before the badge's beat put the Shihakushō's top there, by its id. */
+    private static String chestBefore;
     /** How many serpents had been drawn as Hihiō Zabimaru's lash went out. */
     private static int serpentsDrawn;
     /** The player as the death beat killed it, to tell it from the one that wakes in its place, or null before then. */
@@ -1034,6 +1039,7 @@ public final class ClientSmokeTest {
         checkShirayuki(minecraft, player);
         checkGotei(minecraft, player);
         checkOfficer(minecraft, player);
+        checkBadge(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2530,6 +2536,26 @@ public final class ClientSmokeTest {
                 minecraft.setScreen(null);
                 command(minecraft, "kill @e[type=bleach:division_officer]");
             }
+            // The Sixth's lieutenant in the Shihakushō's top, seen from the front in air cleared on its left: it looks that
+            // way and its body follows only so far, so its left arm is towards the camera.
+            case BADGE_AT -> {
+                badgesDrawn = GoteiLayer.drawnFrames();
+                chestBefore = BuiltInRegistries.ITEM.getKey(player.getItemBySlot(EquipmentSlot.CHEST).getItem()).toString();
+                command(minecraft, "bleach gotei seat @s sixth 2");
+                command(minecraft, "item replace entity @s armor.chest with bleach:shihakusho_kosode");
+                command(minecraft, "fill ~-5 ~ ~-1 ~-1 ~3 ~1 air");
+                command(minecraft, "tp @s ~ ~ ~ ~-100 ~");
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+            case BADGE_AT + 16 -> {
+                shot(minecraft, "lieutenant_badge");
+                command(minecraft, "bleach gotei leave @s");
+            }
+            case BADGE_AT + 28 -> {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                command(minecraft, "tp @s ~ ~ ~ ~100 ~");
+                command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3674,6 +3700,24 @@ public final class ClientSmokeTest {
                 "the officer killed by command still stood on the client");
     }
 
+    /** The checks of a lieutenant's badge: drawn on the soul's own arm, and drawn no more once it has left its division. */
+    private static void checkBadge(Minecraft minecraft, LocalPlayer player) {
+        expectWithin(minecraft, BADGE_AT + 2, BADGE_AT + 14, () -> badgeShows(minecraft, player),
+                "the Sixth Division's lieutenant never saw the badge drawn on its own arm");
+        // Another frame may still have it as the look goes, so it is asked whether one was drawn since the last tick.
+        expectWithin(minecraft, BADGE_AT + 18, BADGE_AT + 27, () -> {
+            int before = badgesDrawn;
+            badgesDrawn = GoteiLayer.drawnFrames();
+            return badgesDrawn == before && ClientSouls.appearance(player).goteiLook() == 0;
+        }, "a soul that left its division was still drawn with its badge");
+    }
+
+    /** Whether the soul's client was told of its post, and has drawn its badge since then in a texture the game has. */
+    private static boolean badgeShows(Minecraft minecraft, LocalPlayer player) {
+        return ClientSouls.appearance(player).goteiLook() != 0 && GoteiLayer.drawnFrames() > badgesDrawn
+                && minecraft.getResourceManager().getResource(GoteiLayer.BADGES).isPresent();
+    }
+
     /** Whether the client has the Sixth's officer near, and last drew him, in a skin the game has. */
     private static boolean officerDrawn(Minecraft minecraft) {
         DivisionOfficer officer = nearest(minecraft, DivisionOfficer.class, 6.0, each -> each.division() == Division.SIXTH);
@@ -4635,8 +4679,8 @@ public final class ClientSmokeTest {
      * let settle; and before the last tick of each of the spirits' windows, for a
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
-     * bosses likewise, and for the seat in the Gotei 13, given and given up, and the officer, come, answering and gone.
-     * Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
+     * bosses likewise, and for the seat in the Gotei 13, given and given up, the officer, come, answering and gone, and the
+     * badge, on and off. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -4733,6 +4777,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == OFFICER_AT + 13 && !windowsPassed.contains(OFFICER_AT + 2) && !officerDrawn(minecraft)
                 || ticksInWorld == OFFICER_AT + 25 && !officerGreets(minecraft)
                 || ticksInWorld == OFFICER_AT + 43 && !spiritGone(minecraft, DivisionOfficer.class)
+                || ticksInWorld == BADGE_AT + 13 && !badgeShows(minecraft, player)
+                || ticksInWorld == BADGE_AT + 26 && ClientSouls.appearance(player).goteiLook() != 0
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

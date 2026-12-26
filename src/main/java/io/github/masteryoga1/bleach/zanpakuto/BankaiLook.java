@@ -38,6 +38,14 @@ public enum BankaiLook {
         return model;
     }
 
+    /** Whether this look is a coat, a pelt or a robe over body and arms, which covers what its wearer has on. */
+    public boolean coat() {
+        return switch (this) {
+            case TENSA_ZANGETSU, HIHIO_ZABIMARU, HAKKA_NO_TOGAME -> true;
+            case SENBONZAKURA_KAGEYOSHI, DAIGUREN_HYORINMARU, NONE -> false;
+        };
+    }
+
     /** The look of a blade of this model number in Bankai, or {@link #NONE}. */
     public static BankaiLook forModel(int model) {
         for (BankaiLook look : values()) {

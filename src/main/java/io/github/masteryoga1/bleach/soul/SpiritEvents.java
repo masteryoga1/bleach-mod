@@ -148,7 +148,7 @@ public final class SpiritEvents {
         }
     }
 
-    /** Tells trackers when this player's appearance changes: state, chain length, released reiatsu or sheathed blade. */
+    /** Tells trackers when this player's appearance changes, as its state, chain length, sheathed blade or post does. */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !SoulLogic.hasSoul(player)) {
             return;

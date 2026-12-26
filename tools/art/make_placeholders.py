@@ -380,6 +380,12 @@ TATAMI_EDGE = rgb(40, 44, 42)
 BANNER_CLOTH = rgb(242, 240, 234)
 BANNER_INK = rgb(26, 24, 28)
 BANNER_ROD = rgb(62, 46, 34)
+# A lieutenant's badge: a plate of pale wood, its number in the banners' ink, on a band of undyed cloth.
+BADGE_WOOD = rgb(226, 202, 156)
+BADGE_GRAIN = rgb(212, 184, 134)
+BADGE_EDGE = rgb(158, 124, 80)
+BADGE_BAND = rgb(222, 216, 200)
+BADGE_FOLD = rgb(172, 164, 146)
 # The great gates, faced in Sekkiseki and banded in dark iron.
 GATE_IRON = rgb(50, 50, 56)
 GATE_STUD = rgb(98, 98, 106)
@@ -4323,6 +4329,31 @@ def division_banner(name):
     return draw
 
 
+def lieutenant_badges():
+    """The badges GoteiLayer draws, four pixels to one of the model's: the nets of thirteen plates 13 wide and 16 high, nine
+    to a row, each with its division's glyph on the outer face, and after them the net of the band, knotted in front."""
+    c = Canvas(256, 64)
+    plates = set()
+    for i, glyph in enumerate(list(DIVISION_GLYPHS.values())[:13]):
+        u, v = 28 * (i % 9), 32 * (i // 9)
+        box(c, u, v, 1, 16, 13, BADGE_EDGE)
+        x0, y0, x1, y1 = faces(u, v, 1, 16, 13)[4]
+        c.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, BADGE_WOOD)
+        for x in (x0 + 3, x0 + 8, x0 + 11):
+            c.rect(x, y0 + 1, x + 1, y1 - 1, BADGE_GRAIN)
+        for ax, ay, bx, by in glyph:
+            line(c, x0 + 2 + ax, y0 + 2 + ay, x0 + 2 + bx, y0 + 2 + by, BANNER_INK)
+        plates.add(tuple(tuple(row[x0:x1]) for row in c.rows[y0:y1]))
+    assert len(plates) == 13, "two divisions' plates are alike"
+    box(c, 112, 32, 16, 8, 16, BADGE_BAND)
+    c.rect(112, 51, 176, 52, BADGE_FOLD)
+    x0, y0, x1, y1 = faces(112, 32, 16, 8, 16)[3]
+    c.rect(x0 + 6, y0 + 2, x0 + 10, y0 + 6, BADGE_FOLD)
+    for dx in (5, 10):  # the knot's two ends
+        line(c, x0 + dx, y0 + 5, x0 + dx + (dx - 7) // 2, y1 - 1, BADGE_FOLD)
+    return c
+
+
 TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
@@ -4494,6 +4525,7 @@ TEXTURES = {
     "entity/tensa_zangetsu_coat.png": tensa_zangetsu_coat,
     "entity/hihio_zabimaru_pelt.png": hihio_zabimaru_pelt,
     "entity/hakka_no_togame_robe.png": hakka_no_togame_robe,
+    "entity/lieutenant_badges.png": lieutenant_badges,
     "item/sanrei_glove.png": sanrei_glove_icon,
     "item/seele_schneider.png": seele_schneider_icon,
     "item/seele_schneider_formed.png": seele_schneider_formed_icon,
