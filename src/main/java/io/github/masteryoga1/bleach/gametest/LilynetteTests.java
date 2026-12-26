@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.GameType;
@@ -114,6 +115,8 @@ public final class LilynetteTests extends NamedEspadaSupport {
         int[] down = new int[1], ducks = new int[1];
         CeroBeam[] last = new CeroBeam[1];
         his.setNoAi(false);
+        // No blow lifts him: off the ground he begins no Cero, so one as she ducks would have her up, and down anew.
+        his.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
         for (int tick = 140; tick < 940; tick += 200) {
             helper.runAfterDelay(tick, () -> StarrkSealedTests.struckBy(his, foe));
         }
