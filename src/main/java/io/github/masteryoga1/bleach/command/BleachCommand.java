@@ -41,6 +41,7 @@ import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
@@ -548,6 +549,11 @@ public final class BleachCommand {
                         ? "commands.bleach.info.quincy.chosen" : "commands.bleach.info.quincy.undecided"),
                 quincy.training(), format(quincy.reishi()), format(QuincyLogic.maxReishi(data)),
                 format(quincy.poison()), quincy.blut().displayName(), quincy.destroyed()));
+        line.accept(Component.translatable("commands.bleach.info.fullbring",
+                Component.translatable(FullbringLogic.isBorn(data)
+                        ? "commands.bleach.info.fullbring.born" : "commands.bleach.info.fullbring.not_born"),
+                Component.translatable(data.fullbring().cherished().isPresent()
+                        ? "commands.bleach.info.fullbring.cherishing" : "commands.bleach.info.fullbring.nothing")));
         QuincyArts arts = quincy.arts();
         SanreiProgress glove = arts.glove();
         line.accept(Component.translatable("commands.bleach.info.quincy_arts", arts.stage().getSerializedName(),

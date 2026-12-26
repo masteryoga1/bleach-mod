@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:clock",
+    "minecraft:compass",
+    "minecraft:recovery_compass",
+    "minecraft:spyglass",
+    "minecraft:book",
+    "minecraft:writable_book",
+    "minecraft:goat_horn",
+    "minecraft:name_tag",
+    "minecraft:nautilus_shell",
+    "minecraft:heart_of_the_sea"
+  ]
+}
