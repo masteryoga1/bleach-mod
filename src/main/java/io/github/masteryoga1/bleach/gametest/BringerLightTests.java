@@ -222,9 +222,9 @@ public final class BringerLightTests {
     }
 
     /**
-     * Bringer Light, not Shunpo, for a Substitute Fullbringer who could flash step, with no Hohō gained; Bringer Light
-     * for a Quincy Fullbringer whose power Letzt Stil sealed; a shorter step under Slowness; and no step on reishi
-     * footing, nor for a body its inner Hollow holds, which is told why.
+     * Shunpo kept by a Substitute Fullbringer who can flash step, with Hohō gained, and Bringer Light for one who has
+     * not learnt Shunpo yet; Bringer Light for a Quincy Fullbringer whose power Letzt Stil sealed; a shorter step under
+     * Slowness; and no step on reishi footing, nor for a body its inner Hollow holds, which is told why.
      */
     @GameTest(template = "field", batch = "bringer_light")
     public static void whoElseSteps(GameTestHelper helper) {
@@ -234,8 +234,15 @@ public final class BringerLightTests {
         substituteData.setTier(PowerPath.SHINIGAMI, 1);
         substituteData.setLevel(Stat.HOHO, BleachConfig.get(BleachConfig.SHUNPO_MIN_HOHO_LEVEL));
         int hoho = substituteData.xp(Stat.HOHO);
-        assertStep(helper, substitute, 6.0, 97.0F, "a Substitute Fullbringer who could flash step");
-        helper.assertTrue(substituteData.xp(Stat.HOHO) == hoho, "the Substitute's step trained Hohō as a Shunpo would");
+        // Shunpo at the fifth Hohō level: 6 blocks and 0.2 for each level, for 5%.
+        assertStep(helper, substitute, 7.0, 95.0F, "a Substitute Fullbringer who can flash step");
+        helper.assertTrue(substituteData.xp(Stat.HOHO) > hoho, "the Substitute's Shunpo trained no Hohō");
+
+        ServerPlayer novice = awakened(helper, 11.5);
+        SoulData noviceData = SoulLogic.get(novice);
+        noviceData.setTier(PowerPath.SHINIGAMI, 1);
+        noviceData.setLevel(Stat.HOHO, BleachConfig.get(BleachConfig.SHUNPO_MIN_HOHO_LEVEL) - 1);
+        assertStep(helper, novice, 6.0, 97.0F, "a Substitute Fullbringer who has not learnt Shunpo");
 
         ServerPlayer sealed = awakened(helper, 3.5);
         SoulData sealedData = SoulLogic.get(sealed);
@@ -277,7 +284,8 @@ public final class BringerLightTests {
 
     /**
      * A Quincy Fullbringer who can also flash step takes Hirenkyaku with the Cross in hand, paid in reishi; with the
-     * hand emptied at once, Bringer Light waits out the same cooldown, and steps once it has passed.
+     * hand emptied at once it keeps Shunpo, not Bringer Light: Shunpo waits out the same cooldown and steps once it has
+     * passed.
      */
     @GameTest(template = "field", batch = "bringer_light")
     public static void hirenkyakuWithTheCross(GameTestHelper helper) {
@@ -296,14 +304,15 @@ public final class BringerLightTests {
                 "with the Cross in hand the step cost " + (100.0F - data.reiryoku()) + " reiryoku and "
                         + (reishi - QuincyLogic.reishi(data)) + " reishi");
         player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-        assertStep(helper, player, 0.0, 100.0F, "Bringer Light pressed at once after Hirenkyaku");
+        assertStep(helper, player, 0.0, 100.0F, "Shunpo pressed at once after Hirenkyaku");
         helper.runAfterDelay(31, () -> {
             Vec3 start = player.position();
             player.setOnGround(true);
             FlashStep.perform(player, 1.0F, 0.0F);
-            helper.assertTrue(Math.abs(data.reiryoku() - 97.0F) < 0.01F && player.position().distanceTo(start) > 1.0,
-                    "Bringer Light after the cooldown left " + data.reiryoku() + " reiryoku and moved "
-                            + player.position().distanceTo(start) + " blocks");
+            double moved = Math.hypot(player.getX() - start.x, player.getZ() - start.z);
+            helper.assertTrue(Math.abs(data.reiryoku() - 95.0F) < 0.01F && Math.abs(moved - 7.0) < 0.3,
+                    "Shunpo after the cooldown left " + data.reiryoku() + " reiryoku and moved " + moved
+                            + " blocks, not 95 and 7");
             helper.succeed();
         });
     }

@@ -16,9 +16,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Bringer Light, the Fullbringer's step: an awakened Fullbringer in its own body pushes off the soul of the ground
- * under its feet and is carried a few blocks along it in an instant. It shares the flash step key and the moment its
- * cooldown counts from with Shunpo and Hirenkyaku, and the way Shunpo finds its path and lands (see
+ * Bringer Light, the Fullbringer's step: an awakened Fullbringer in its own body who cannot flash step pushes off the
+ * soul of the ground under its feet and is carried a few blocks along it in an instant. It shares the flash step key
+ * and the moment its cooldown counts from with Shunpo and Hirenkyaku, and the way Shunpo finds its path and lands (see
  * {@link FlashStep}), but only along the ground, and it is paid in reiryoku at a fixed share. The ground it pushes off
  * bursts under the feet where it began, and again where it ends. Each step masters the Fullbring a little more.
  */
@@ -30,8 +30,9 @@ public final class BringerLight {
     }
 
     /**
-     * Whether the flash step key is Bringer Light for this soul: an awakened Fullbringer in its own body, where Shunpo
-     * is a soul's step and not the body's.
+     * Whether this soul is one Bringer Light may answer: an awakened Fullbringer in its own body. The flash step key
+     * gives it to such a soul only if it cannot flash step (see {@link FlashStep#perform}), so one who has trained
+     * Shunpo keeps it.
      */
     public static boolean answers(SoulData data) {
         return FullbringLogic.canRelease(data);
@@ -54,8 +55,8 @@ public final class BringerLight {
 
     /**
      * The player pressed the flash step key while steering this way (each from -1 to 1, as the movement keys give
-     * them), and {@link #answers} chose Bringer Light. During the cooldown nothing happens; otherwise the player is
-     * told why it cannot happen, or it does.
+     * them), and {@link FlashStep#perform} chose Bringer Light. During the cooldown nothing happens; otherwise the
+     * player is told why it cannot happen, or it does.
      */
     public static void perform(ServerPlayer player, SoulData data, float forward, float left) {
         ServerLevel level = player.serverLevel();
