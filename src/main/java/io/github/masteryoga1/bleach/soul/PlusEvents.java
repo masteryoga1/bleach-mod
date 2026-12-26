@@ -237,30 +237,42 @@ public final class PlusEvents {
      * not stop them; there, their chain only holds at its last link.
      */
     public static void tryAmbientPlus(ServerPlayer player, SoulData data) {
+        if (!(player.server instanceof GameTestServer) && mayWander(player, data) && player.getRandom().nextDouble()
+                < HollowLogic.plusChancePerCheck(player.serverLevel().isVillage(player.blockPosition()))) {
+            wanderIn(player);
+        }
+    }
+
+    /** Whether the world and this soul allow a wandering Plus near it now, the chance and the game tests' refusal aside. */
+    static boolean mayWander(ServerPlayer player, SoulData data) {
         ServerLevel level = player.serverLevel();
-        if (!BleachConfig.get(BleachConfig.AMBIENT_PLUSES) || level.dimension() != Level.OVERWORLD
-                || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || player.server instanceof GameTestServer
-                || !player.isAlive() || !player.gameMode.isSurvival() || !SoulLogic.isAware(data)) {
-            return;
-        }
-        double range = HollowLogic.PLUS_NEARBY_RANGE;
-        int nearby = level.getEntitiesOfClass(PlusSpirit.class, player.getBoundingBox().inflate(range),
+        return BleachConfig.get(BleachConfig.AMBIENT_PLUSES) && level.dimension() == Level.OVERWORLD
+                && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
+                && player.isAlive() && player.gameMode.isSurvival() && SoulLogic.isAware(data)
+                && plusesNear(player, HollowLogic.PLUS_NEARBY_RANGE) < BleachConfig.get(BleachConfig.MAX_NEARBY_PLUSES);
+    }
+
+    /** The Pluses within this many blocks of a player. */
+    static int plusesNear(ServerPlayer player, double range) {
+        return player.serverLevel().getEntitiesOfClass(PlusSpirit.class, player.getBoundingBox().inflate(range),
                 plus -> plus.distanceToSqr(player) <= range * range).size();
-        if (nearby >= BleachConfig.get(BleachConfig.MAX_NEARBY_PLUSES)
-                || player.getRandom().nextDouble() >= HollowLogic.plusChancePerCheck(level.isVillage(player.blockPosition()))) {
-            return;
-        }
+    }
+
+    /** A Plus wanders in near this player, with part of its chain worn. Null if there was no open ground for it. */
+    @Nullable
+    static PlusSpirit wanderIn(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
         Vec3 spot = SpawnSpots.openGround(level, player, ModEntities.PLUS.get(), WANDER_MIN_DISTANCE, WANDER_MAX_DISTANCE,
                 WANDER_TRIES, WANDER_MAX_RISE);
         PlusSpirit plus = spot != null ? ModEntities.PLUS.get().create(level) : null;
         if (plus == null) {
-            return;
+            return null;
         }
         plus.moveTo(spot.x, spot.y, spot.z, level.getRandom().nextFloat() * 360.0F, 0.0F);
         EventHooks.finalizeMobSpawn(plus, level, level.getCurrentDifficultyAt(plus.blockPosition()), MobSpawnType.EVENT, null);
         plus.startChain(Mth.nextFloat(level.getRandom(), WANDER_MIN_CHAIN, 1.0F));
         plus.setAmbient(true);
-        level.addFreshEntity(plus);
+        return level.addFreshEntity(plus) ? plus : null;
     }
 
     /**

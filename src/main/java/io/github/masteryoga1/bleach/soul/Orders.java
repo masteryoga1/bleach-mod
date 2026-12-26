@@ -1,18 +1,25 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
 import java.util.List;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * A division's orders: what a member is told to do, the count of it, and the seats that orders raise it to. A member asks
@@ -21,6 +28,9 @@ import net.minecraft.world.entity.player.Player;
  * undone with the place it was given to: when its member leaves, moves, turns Hollow or has its seat or post set anew. While
  * a member may not serve ({@link Gotei#mayServe}), or with {@code [gotei] enabled} off, it waits and nothing counts towards
  * it.
+ *
+ * <p>In the Human World an order brings what it asks for near the member, Hollows or Pluses ({@link #call}), so none waits
+ * on the chance that brings the natural ones.
  */
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
@@ -31,7 +41,30 @@ public final class Orders {
      */
     private static final int HELD_TICKS = 20, GIVE_UP_TICKS = 60;
 
+    /** How far about a member what its order asks for already stands near enough: no more is called while that will do. */
+    static final double CALL_RANGE = 32.0;
+    /** Ticks between two looks at what an order calls, and between two times its member hears what the place still lacks. */
+    private static final int LOOK_TICKS = 200, LACK_TICKS = 1_200;
+    /**
+     * Where in that cycle each soul is looked at: after a natural tear at its start has dropped its Hollows ({@link
+     * GargantaRift#DROP_AGE}), and long enough before the next could open that this one's have dropped. So each counts the
+     * other's.
+     */
+    private static final int LOOK_OFFSET = 50;
+
     private Orders() {
+    }
+
+    public static void register(IEventBus bus) {
+        bus.addListener(Orders::onPlayerTickPre);
+    }
+
+    /** Before the player moves, as {@link GargantaEvents} does, but not on the game-test server: a test calls for itself. */
+    private static void onPlayerTickPre(PlayerTickEvent.Pre event) {
+        if (event.getEntity() instanceof ServerPlayer player && !(player.server instanceof GameTestServer)
+                && (player.tickCount + player.getId()) % LOOK_TICKS == LOOK_OFFSET && SoulLogic.hasSoul(player)) {
+            call(player, SoulLogic.get(player), player.level().getGameTime());
+        }
     }
 
     /** What an order can count. */
@@ -142,6 +175,66 @@ public final class Orders {
         boolean out = !Gotei.record(data).order().kind().isEmpty();
         Gotei.setRecord(data, Gotei.record(data).withOrder(Order.NONE));
         return out;
+    }
+
+    /**
+     * The order this soul has out brings it more of what it asks for, if that is due: a tear with Hollows, or a Plus. Each
+     * comes by the natural ones' own door and under their rules of world and place, their chance and cooldown aside. One
+     * comes at the first look that may bring it, but not within {@code [gotei] order_tear_seconds} of the last, whatever
+     * became of that one or of its order, and none while as many stand within {@link #CALL_RANGE} as the order has left.
+     * The tear starts the natural ones' cooldown over as any does, so for a hunt's few minutes its Hollows come in their
+     * stead. A soul outside the Human World, or with no open ground near, is told which it lacks.
+     *
+     * @return whether one came
+     */
+    public static boolean call(ServerPlayer player, SoulData data, long now) {
+        Order order = Gotei.record(data).order();
+        Kind kind = Kind.named(order.kind());
+        long wait = BleachConfig.get(BleachConfig.ORDER_TEAR_SECONDS) * 20L;
+        if (kind == null || wait == 0L || now - data.orderCalledAt < wait || !Gotei.enabled() || !Gotei.mayServe(data, now)
+                || !player.isAlive() || !player.gameMode.isSurvival()) {
+            return false;
+        }
+        if (player.level().dimension() != Level.OVERWORLD) {
+            tellLack(player, data, "human_world", now);
+            return false;
+        }
+        int left = order.need() - order.done();
+        boolean may = switch (kind.deed) {
+            case FELLED -> GargantaEvents.mayOpenForOrder(player, data, left, now);
+            case SENT_ON -> PlusEvents.mayWander(player, data) && PlusEvents.plusesNear(player, CALL_RANGE) < left;
+        };
+        if (!may) {
+            return false;
+        }
+        boolean came = switch (kind.deed) {
+            case FELLED -> GargantaEvents.openArrival(player, data, null, now, false);
+            case SENT_ON -> bringPlus(player);
+        };
+        if (came) {
+            data.orderCalledAt = now;
+        } else {
+            tellLack(player, data, "open_ground", now);
+        }
+        return came;
+    }
+
+    /** Tells this member what the place lacks for its order to bring anything: at once, and each minute it goes on. */
+    private static void tellLack(ServerPlayer player, SoulData data, String lack, long now) {
+        if (!lack.equals(data.orderLack) || now - data.orderLackAt >= LACK_TICKS) {
+            data.orderLack = lack;
+            data.orderLackAt = now;
+            tell(player, true, ChatFormatting.GRAY, lack);
+        }
+    }
+
+    /** A Plus wanders in for this member, whose Denreishinki says where: no tear announces it. Whether one came. */
+    private static boolean bringPlus(ServerPlayer player) {
+        PlusSpirit plus = PlusEvents.wanderIn(player);
+        if (plus != null) {
+            GargantaEvents.pingPager(player, plus.position(), "message.bleach.denreishinki.plus");
+        }
+        return plus != null;
     }
 
     /**

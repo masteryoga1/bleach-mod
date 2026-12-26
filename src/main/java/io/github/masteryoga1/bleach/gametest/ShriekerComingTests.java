@@ -61,7 +61,7 @@ public final class ShriekerComingTests {
     }
 
     /** Runs this with mob spawning on and no instructor's shelter, within one call, as game rules are the server's. */
-    private static void inPlay(ServerLevel level, Runnable body) {
+    static void inPlay(ServerLevel level, Runnable body) {
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         boolean was = spawning.get();
         try {

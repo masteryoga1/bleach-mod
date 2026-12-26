@@ -114,6 +114,11 @@ public final class SoulData {
     long orderAskedAt = NEVER;
     /** Game time this member gave an order up, or last asked for the next too soon after that. */
     long orderGivenUpAt = NEVER;
+    /** Game time an order of this soul's last brought it a tear or a Plus ({@link Orders#call}). Death and log-out end it. */
+    long orderCalledAt = NEVER;
+    /** What this soul was last told a place lacks for its order to bring anything, and the game time of it. */
+    String orderLack = "";
+    long orderLackAt = NEVER;
     /** Game time of this soul's last offer, so offers cannot be spammed. */
     long lastOfferAt = NEVER;
     /** Game time of this soul's last flash step, for the cooldown. */

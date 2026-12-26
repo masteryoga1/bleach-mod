@@ -90,7 +90,7 @@ public final class GargantaEvents {
             return;
         }
         ServerLevel level = player.serverLevel();
-        int nearby = hollowsNear(level, player.position());
+        int nearby = hollowsNear(level, player.position(), HollowLogic.NEARBY_HOLLOW_RANGE);
         int cap = BleachConfig.get(BleachConfig.MAX_NEARBY_HOLLOWS);
         if (nearby >= cap) {
             return;
@@ -151,6 +151,18 @@ public final class GargantaEvents {
         return !shelteredByInstructor(player);
     }
 
+    /**
+     * Whether an order that still asks this many Hollows may open a tear near this soul now ({@link Orders#call}): where
+     * and while a natural one might, its chance and its cooldown aside, and only while fewer than that stand close by.
+     */
+    static boolean mayOpenForOrder(ServerPlayer player, SoulData data, int left, long now) {
+        ServerLevel level = player.serverLevel();
+        Vec3 at = player.position();
+        return mayArriveInPlay(player, data, now) && !BaitEvents.insideActiveSite(level, at)
+                && hollowsNear(level, at, HollowLogic.NEARBY_HOLLOW_RANGE) < BleachConfig.get(BleachConfig.MAX_NEARBY_HOLLOWS)
+                && hollowsNear(level, at, Orders.CALL_RANGE) < left;
+    }
+
     /** Whether an Academy instructor stands within {@code [garganta] academy_safe_radius} of this soul: no tear opens. */
     static boolean shelteredByInstructor(ServerPlayer player) {
         double safe = BleachConfig.get(BleachConfig.ACADEMY_SAFE_RADIUS);
@@ -180,7 +192,8 @@ public final class GargantaEvents {
             return false;
         }
         int room = byCommand ? Integer.MAX_VALUE
-                : BleachConfig.get(BleachConfig.MAX_NEARBY_HOLLOWS) - hollowsNear(level, player.position());
+                : BleachConfig.get(BleachConfig.MAX_NEARBY_HOLLOWS)
+                        - hollowsNear(level, player.position(), HollowLogic.NEARBY_HOLLOW_RANGE);
         if (kind.isMenos()) {
             return openMenosArrival(player, data, kind, room, now, byCommand);
         }
@@ -414,18 +427,20 @@ public final class GargantaEvents {
      * is, with which way and roughly how far the trouble is.
      */
     public static void pingPagers(ServerLevel level, Vec3 at, String messageKey) {
-        long now = level.getGameTime();
-        for (ServerPlayer player : level.players()) {
-            if (!player.isAlive() || player.isSpectator() || !pagerReaches(player, at, now)) {
-                continue;
-            }
-            double dx = at.x - player.getX();
-            double dz = at.z - player.getZ();
-            player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-            player.displayClientMessage(Component.translatable(messageKey,
-                    Component.translatable(ShinigamiLogic.compassKey(dx, dz)),
-                    ShinigamiLogic.roundedDistance(Math.sqrt(dx * dx + dz * dz), 5L)), true);
+        level.players().forEach(player -> pingPager(player, at, messageKey));
+    }
+
+    /** The same for this player's Denreishinki alone. */
+    static void pingPager(ServerPlayer player, Vec3 at, String messageKey) {
+        if (!player.isAlive() || player.isSpectator() || !pagerReaches(player, at, player.level().getGameTime())) {
+            return;
         }
+        double dx = at.x - player.getX();
+        double dz = at.z - player.getZ();
+        player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.displayClientMessage(Component.translatable(messageKey,
+                Component.translatable(ShinigamiLogic.compassKey(dx, dz)),
+                ShinigamiLogic.roundedDistance(Math.sqrt(dx * dx + dz * dz), 5L)), true);
     }
 
     /** Whether trouble here beeps this player's Denreishinki: they carry one they can read, and are in range. */
@@ -440,8 +455,7 @@ public final class GargantaEvents {
         return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
     }
 
-    private static int hollowsNear(ServerLevel level, Vec3 at) {
-        double range = HollowLogic.NEARBY_HOLLOW_RANGE;
+    private static int hollowsNear(ServerLevel level, Vec3 at, double range) {
         return level.getEntitiesOfClass(Hollow.class, new AABB(at, at).inflate(range),
                 hollow -> hollow.isAlive() && hollow.distanceToSqr(at) <= range * range).size();
     }
