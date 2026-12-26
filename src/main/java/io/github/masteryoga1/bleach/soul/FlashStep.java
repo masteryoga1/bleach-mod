@@ -31,8 +31,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * time, and carries on level across a gap rather than following a cliff down. In the air or on
  * reishi footing it follows the player's gaze (at most 45° up or down) when they steer straight
  * ahead. It stops short of walls, lava, anything harmful and the world border. Distance, cost and
- * cooldown come from Hohō (see {@link ShinigamiLogic#flashStepDistance}). A Quincy's Hirenkyaku
- * shares the key, and the way the path is found and the landing (see {@link Hirenkyaku}).
+ * cooldown come from Hohō (see {@link ShinigamiLogic#flashStepDistance}). A Quincy's Hirenkyaku shares
+ * the key, and the way the path is found and the landing (see {@link Hirenkyaku}). An awakened
+ * Fullbringer in its own body takes Bringer Light instead (see {@link BringerLight}).
  */
 public final class FlashStep {
     /** How finely the path is checked. */
@@ -59,7 +60,8 @@ public final class FlashStep {
     /**
      * The player pressed the flash step key while steering this way (each from -1 to 1, as the
      * movement keys give them). An Arrancar uses Sonído instead (see {@link Sonido}), and a Quincy may
-     * Hirenkyaku (see {@link QuincyLogic#movementFor}). A soul held by a Bakudō cannot flash step at all.
+     * Hirenkyaku (see {@link QuincyLogic#movementFor}). An awakened Fullbringer in its own body takes
+     * Bringer Light (see {@link BringerLight#answers}). A soul held by a Bakudō cannot flash step at all.
      */
     public static void perform(ServerPlayer player, float forward, float left) {
         if (!SoulLogic.hasSoul(player) || !player.isAlive() || player.isSpectator() || player.isPassenger()
@@ -87,8 +89,15 @@ public final class FlashStep {
             Sonido.perform(player, data, forward, left, now);
             return;
         }
-        if (QuincyLogic.movementFor(data, QuincyLogic.holdsCross(player), now) == QuincyLogic.Movement.HIRENKYAKU) {
+        // A Quincy Fullbringer with no Hirenkyaku yet, or none left, takes Bringer Light rather than a refusal.
+        if (QuincyLogic.movementFor(data, QuincyLogic.holdsCross(player), now) == QuincyLogic.Movement.HIRENKYAKU
+                && (QuincyLogic.knowsHirenkyaku(data) || !BringerLight.answers(data))) {
             Hirenkyaku.perform(player, data, forward, left);
+            return;
+        }
+        // An awakened Fullbringer in its own body pushes off the soul of the ground instead (see BringerLight).
+        if (BringerLight.answers(data)) {
+            BringerLight.perform(player, data, forward, left);
             return;
         }
         if (now - data.lastFlashStepAt < ShinigamiLogic.flashStepCooldownTicks(data)) {
