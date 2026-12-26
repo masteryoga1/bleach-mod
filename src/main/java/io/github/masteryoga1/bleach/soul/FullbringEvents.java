@@ -31,8 +31,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -54,6 +57,8 @@ public final class FullbringEvents {
      * away from the hand. Public for tests.
      */
     public static final int AWAY_TICKS = 20;
+    /** How far from its thrower a drawn-out trident is looked for: farther than one flies in a second. */
+    private static final double THROW_REACH = 64.0;
     /** How often a drawn-out Fullbring is mastered a little more: once a second. */
     private static final int MASTERY_TICKS = 20;
     /** Mastery a Bringer Light step adds. */
@@ -326,9 +331,10 @@ public final class FullbringEvents {
     /**
      * Every tick: a released Fullbring is paid for, and its gifts kept, while its object stays held or worn where it
      * counts. Set aside, the gifts go at once but the drain goes on, and the release ends unless the object is back
-     * within a second; an object drawn out before and found at hand again is sealed, so a release is always paid for;
-     * a soul asleep or a spectator lets go, and its object is sealed; and a soul run dry has its object sealed. Each
-     * second it is kept at hand masters it a little more (see {@link #train}). Public so tests can call it.
+     * within a second; one no longer the soul's, broken or put down, ends it at once; an object drawn out before and
+     * found at hand again is sealed, so a release is always paid for; a soul asleep or a spectator lets go, and its
+     * object is sealed; and a soul run dry has its object sealed. Each second it is kept at hand masters it a little
+     * more (see {@link #train}). Public so tests can call it.
      */
     public static void keep(ServerPlayer player, SoulData data) {
         ItemStack held = FullbringLogic.canRelease(data) ? FullbringLogic.atHand(player, data) : ItemStack.EMPTY;
@@ -337,8 +343,10 @@ public final class FullbringEvents {
         if (held.isEmpty() || !FullbringLogic.isReleased(held)) {
             takeGifts(player);
             // Set aside a moment, as when the hotbar is scrolled past it, the object stays drawn out and is paid for,
-            // as a Shikai's blade away from the hand is, but gives nothing; after a second its soul sleeps again.
-            if (mine && FullbringLogic.canRelease(data) && !player.isSleeping() && !player.isSpectator()) {
+            // as a Shikai's blade away from the hand is, but gives nothing; after a second its soul sleeps again. An
+            // object that is no longer the soul's, broken or put down, ends the release at once, with no word.
+            if (mine && FullbringLogic.canRelease(data) && !player.isSleeping() && !player.isSpectator()
+                    && stillTheirs(player, drawn)) {
                 if (drawn.away() + 1 >= AWAY_TICKS) {
                     ShikaiEvents.tell(player, "message.bleach.fullbring.away");
                 } else if (!SoulLogic.drain(player, data, FullbringLogic.releaseDrainPerTick(data))) {
@@ -397,22 +405,63 @@ public final class FullbringEvents {
         }
     }
 
+    /** Whether this stack is the released object of this entry. */
+    private static boolean isDrawnObject(ItemStack stack, DrawnOut drawn) {
+        return FullbringLogic.isReleased(stack)
+                && FullbringLogic.bond(stack).filter(bond -> bond.id().equals(drawn.bond())).isPresent();
+    }
+
     /**
-     * Seals the object this entry drew out, wherever it lies in the player's inventory, and ends the release; returns
-     * the object, or an empty stack if it is not there (carried on the cursor, it is sealed once it is put down).
+     * The object this entry drew out, wherever it is with the player: on its cursor, anywhere in its inventory (worn
+     * and in the off hand too) or in its crafting grid; or an empty stack once it has left the player, as when it
+     * broke in use or was put in an item frame or a container.
      */
-    private static ItemStack sealSetAside(ServerPlayer player, DrawnOut drawn) {
-        DRAWN_OUT.remove(player.getUUID());
+    private static ItemStack drawnObject(ServerPlayer player, DrawnOut drawn) {
+        ItemStack carried = player.containerMenu.getCarried();
+        if (isDrawnObject(carried, drawn)) {
+            return carried;
+        }
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (FullbringLogic.isReleased(stack)
-                    && FullbringLogic.bond(stack).filter(bond -> bond.id().equals(drawn.bond())).isPresent()) {
-                seal(stack);
-                return stack;
+            if (isDrawnObject(inventory.getItem(slot), drawn)) {
+                return inventory.getItem(slot);
+            }
+        }
+        CraftingContainer grid = player.inventoryMenu.getCraftSlots();
+        for (int slot = 0; slot < grid.getContainerSize(); slot++) {
+            if (isDrawnObject(grid.getItem(slot), drawn)) {
+                return grid.getItem(slot);
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    /**
+     * Whether the object this entry drew out is still the player's: with it (see {@link #drawnObject}), or thrown by it
+     * as a trident, in flight or where it fell, which may come back. In creative mode the cursor is the client's alone,
+     * so an object picked up there cannot be seen, and a creative player's object is taken to be its own still.
+     */
+    private static boolean stillTheirs(ServerPlayer player, DrawnOut drawn) {
+        if (player.hasInfiniteMaterials() || !drawnObject(player, drawn).isEmpty()) {
+            return true;
+        }
+        AABB reach = player.getBoundingBox().inflate(THROW_REACH);
+        return !player.serverLevel().getEntitiesOfClass(ThrownTrident.class, reach,
+                trident -> trident.getOwner() == player && isDrawnObject(trident.getPickupItemStackOrigin(), drawn))
+                .isEmpty();
+    }
+
+    /**
+     * Seals the object this entry drew out, wherever it is with the player (see {@link #drawnObject}), and ends the
+     * release; returns the object, or an empty stack if it has left the player.
+     */
+    private static ItemStack sealSetAside(ServerPlayer player, DrawnOut drawn) {
+        DRAWN_OUT.remove(player.getUUID());
+        ItemStack stack = drawnObject(player, drawn);
+        if (!stack.isEmpty()) {
+            seal(stack);
+        }
+        return stack;
     }
 
     /**
