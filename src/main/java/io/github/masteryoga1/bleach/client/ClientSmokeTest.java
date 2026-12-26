@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaCreature;
@@ -83,6 +84,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
+import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -476,7 +478,7 @@ public final class ClientSmokeTest {
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
-            GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, RUN_ENDS_AT = GOTEI_AT + 15;
+            GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, RUN_ENDS_AT = OFFICER_AT + 45;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1031,6 +1033,7 @@ public final class ClientSmokeTest {
         checkHyorinmaru(minecraft, player);
         checkShirayuki(minecraft, player);
         checkGotei(minecraft, player);
+        checkOfficer(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2520,6 +2523,13 @@ public final class ClientSmokeTest {
                 minecraft.setScreen(null);
                 command(minecraft, "bleach gotei leave @s");
             }
+            // An officer of the Sixth Division stands before the soul, answers it, and is gone.
+            case OFFICER_AT -> command(minecraft, "summon bleach:division_officer ~ ~ ~-3 {Division:6}");
+            case OFFICER_AT + 30 -> shot(minecraft, "officer_dialogue");
+            case OFFICER_AT + 31 -> {
+                minecraft.setScreen(null);
+                command(minecraft, "kill @e[type=bleach:division_officer]");
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3646,6 +3656,28 @@ public final class ClientSmokeTest {
                 "a soul that left its division still had its row on the soul screen");
     }
 
+    /** The checks of a division's officer: drawn, then spoken to by the soul, his dialogue on its screen, then gone. */
+    private static void checkOfficer(Minecraft minecraft, LocalPlayer player) {
+        if (expectWithin(minecraft, OFFICER_AT + 2, OFFICER_AT + 14, () -> officerDrawn(minecraft),
+                "the Sixth Division's officer never reached the client, or was not drawn in a skin of his own")) {
+            shot(minecraft, "division_officer");
+            minecraft.gameMode.interact(player, nearest(minecraft, DivisionOfficer.class, 6.0, Entity::isAlive),
+                    InteractionHand.MAIN_HAND);
+        }
+        expectWithin(minecraft, OFFICER_AT + 15, OFFICER_AT + 26, () -> minecraft.screen instanceof NpcDialogueScreen,
+                "talking to the officer did not open his dialogue");
+        expectWithin(minecraft, OFFICER_AT + 33, OFFICER_AT + 44, () -> spiritGone(minecraft, DivisionOfficer.class),
+                "the officer killed by command still stood on the client");
+    }
+
+    /** Whether the client has the Sixth's officer near, and last drew him, in a skin the game has. */
+    private static boolean officerDrawn(Minecraft minecraft) {
+        DivisionOfficer officer = nearest(minecraft, DivisionOfficer.class, 6.0, each -> each.division() == Division.SIXTH);
+        return officer != null && ShinigamiNpcRenderer.lastDrawn == officer.getId() && minecraft.getResourceManager()
+                .getResource(minecraft.getEntityRenderDispatcher().getRenderer(officer).getTextureLocation(officer))
+                .isPresent();
+    }
+
     /** The soul screen's row for the soul's place in the Gotei 13, as its client reads it, or empty for none. */
     private static String place(LocalPlayer player) {
         Component line = Gotei.screenLine(player.getData(SoulAttachments.SOUL));
@@ -4593,8 +4625,8 @@ public final class ClientSmokeTest {
      * let settle; and before the last tick of each of the spirits' windows, for a
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
-     * bosses likewise, and for the seat in the Gotei 13, given and given up. Past {@link #SERVER_WAIT_TICKS} it goes on,
-     * and the check fails as before.
+     * bosses likewise, and for the seat in the Gotei 13, given and given up, and the officer, come, answering and gone.
+     * Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -4688,6 +4720,9 @@ public final class ClientSmokeTest {
                 || ticksInWorld == SHIRAYUKI_AT + 85 && !windowsPassed.contains(SHIRAYUKI_AT + 82) && thaws(player)
                 || ticksInWorld == GOTEI_AT + 5 && place(player).isEmpty()
                 || ticksInWorld == GOTEI_AT + 13 && !place(player).isEmpty()
+                || ticksInWorld == OFFICER_AT + 13 && !windowsPassed.contains(OFFICER_AT + 2) && !officerDrawn(minecraft)
+                || ticksInWorld == OFFICER_AT + 25 && !(minecraft.screen instanceof NpcDialogueScreen)
+                || ticksInWorld == OFFICER_AT + 43 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

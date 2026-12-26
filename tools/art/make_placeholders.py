@@ -280,6 +280,9 @@ LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(15
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
+# The four faces of the divisions' officers: fair skin and black hair, brown and brown, tan and grey, pale and auburn.
+OFFICER_SKINS = [rgb(236, 204, 176), rgb(164, 118, 84), rgb(204, 160, 122), rgb(240, 214, 194)]
+OFFICER_HAIR = [rgb(26, 24, 30), rgb(58, 38, 26), rgb(136, 136, 140), rgb(118, 58, 36)]
 # Kisuke Urahara: fair skin, pale hair, a dark green coat over a darker robe, wooden sandals, and the green and white
 # striped bucket hat the reference notes give him.
 URAHARA_SKIN = rgb(232, 200, 170)
@@ -3584,6 +3587,20 @@ def duty_shinigami():
     return c
 
 
+def division_officer(face, *hair):
+    """A skin a division's officer wears under his Shihakushō, one of four: the Shinigami on duty's in another skin and hair
+    colour, with this more hair on its face, each a rectangle in its hair's colour."""
+    base = recoloured(duty_shinigami, {DUTY_SKIN: OFFICER_SKINS[face], DUTY_HAIR: OFFICER_HAIR[face]})
+
+    def draw():
+        c = base()
+        for rect in hair:
+            c.rect(*rect, OFFICER_HAIR[face])
+        return c
+    draw.__name__ = "division_officer(%d)" % face
+    return draw
+
+
 def kisuke_urahara():
     """Kisuke Urahara's placeholder, in the player skin layout with wide arms: a dark robe on the body and legs under a
     dark green coat open down the front, its sleeves to the wrist, bare hands, wooden sandals, pale hair over a fair
@@ -4545,6 +4562,10 @@ TEXTURES = {
     "entity/pack_wolf.png": recoloured(hound, {HOLLOW_BLACK: (108, 134, 176, 130), HOLLOW_SHADE: (164, 188, 222, 160),
                                                VOID: (108, 134, 176, 130)}, "pack_wolf"),
     "entity/duty_shinigami.png": duty_shinigami,
+    "entity/division_officer_1.png": division_officer(0),
+    "entity/division_officer_2.png": division_officer(1, (8, 10, 9, 14), (15, 10, 16, 14)),  # a lock down each cheek
+    "entity/division_officer_3.png": division_officer(2, (8, 14, 16, 16)),                   # a beard
+    "entity/division_officer_4.png": division_officer(3, (12, 10, 16, 12), (15, 12, 16, 15)),  # a fringe swept to one side
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
     "entity/tenshintai.png": tenshintai,

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Gillian;
@@ -31,6 +32,8 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModMenus;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
+import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -181,10 +184,11 @@ public final class BleachClient {
 
     /**
      * The Academy's instructor, the wounded Shinigami, the Quincy Elder and the Quincy Hunter wear four of the game's
-     * default player skins until the mod has its own, no two alike, and a Shinigami on duty and Kisuke Urahara the mod's
-     * own placeholder skins. An Arrancar wears the mod's own placeholder skin under its uniform, and a Visored's inner
-     * Hollow another of the mod's, holding the copy of its host's blade out as an Arrancar holds its own. Hollows use the
-     * vanilla spider and wolf models or simple ones of the mod's, and a Plus looks like a villager.
+     * default player skins until the mod has its own, no two alike, and a Shinigami on duty, Kisuke Urahara and the
+     * divisions' officers, one of four by division, the mod's own placeholder skins. An Arrancar wears the mod's own
+     * placeholder skin under its uniform, and a Visored's inner Hollow another of the mod's, holding the copy of its
+     * host's blade out as an Arrancar holds its own. Hollows use the vanilla spider and wolf models or simple ones of the
+     * mod's, and a Plus looks like a villager.
      * Zanpakutō techniques and Gintō spells are drawn from plain shapes and the mod's placeholder
      * textures, the Heilig Pfeil, the fired Seele Schneider and the Letzt Pfeil as vanilla arrows
      * in the mod's own textures, and a Cero as the vanilla beacon beam in its own colour (Negación's light and the
@@ -195,12 +199,16 @@ public final class BleachClient {
         ResourceLocation instructor = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/kai.png");
         ResourceLocation wounded = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/noor.png");
         event.registerEntityRenderer(ModEntities.ACADEMY_INSTRUCTOR.get(),
-                context -> new ShinigamiNpcRenderer<AcademyInstructor>(context, instructor));
+                context -> new ShinigamiNpcRenderer<AcademyInstructor>(context, npc -> instructor));
         event.registerEntityRenderer(ModEntities.WOUNDED_SHINIGAMI.get(),
-                context -> new ShinigamiNpcRenderer<WoundedShinigami>(context, wounded));
+                context -> new ShinigamiNpcRenderer<WoundedShinigami>(context, npc -> wounded));
         ResourceLocation duty = BleachMod.id("textures/entity/duty_shinigami.png");
         event.registerEntityRenderer(ModEntities.DUTY_SHINIGAMI.get(),
-                context -> new ShinigamiNpcRenderer<DutyShinigami>(context, duty));
+                context -> new ShinigamiNpcRenderer<DutyShinigami>(context, npc -> duty));
+        List<ResourceLocation> officers = IntStream.rangeClosed(1, 4)
+                .mapToObj(face -> BleachMod.id("textures/entity/division_officer_" + face + ".png")).toList();
+        event.registerEntityRenderer(ModEntities.DIVISION_OFFICER.get(), context -> new ShinigamiNpcRenderer<DivisionOfficer>(
+                context, officer -> officers.get(officer.division().ordinal() % officers.size())));
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
         // Kisuke Urahara in his gigai: a player's model in the placeholder skin, his striped hat on its hat layer.
         ResourceLocation urahara = BleachMod.id("textures/entity/kisuke_urahara.png");

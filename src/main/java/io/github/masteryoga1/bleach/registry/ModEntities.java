@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
@@ -136,6 +137,16 @@ public final class ModEntities {
                     .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .build(BleachMod.id("duty_shinigami").toString()));
+
+    /** An officer of one of the thirteen divisions, brought by {@code /summon}. He cannot be hurt and is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<DivisionOfficer>> DIVISION_OFFICER =
+            ENTITY_TYPES.register("division_officer", () -> EntityType.Builder
+                    .<DivisionOfficer>of(DivisionOfficer::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("division_officer").toString()));
 
     // ---- Living Quincy (see QuincyNpc): seen by everyone, and seeing spirits themselves ----
 
@@ -908,6 +919,7 @@ public final class ModEntities {
         event.put(WOUNDED_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), TrainingDummy.createAttributes().build());
         event.put(DUTY_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
+        event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());

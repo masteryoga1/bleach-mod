@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -30,7 +31,10 @@ public final class DutyEvents {
     /** The check falls half a minute off the wounded Shinigami's, so two never come down in one tick. */
     private static final int CHECK_INTERVAL_TICKS = 1200;
     private static final int CHECK_OFFSET_TICKS = 600;
-    /** No Shinigami on duty comes while any Shinigami NPC is this close. Public for game tests. */
+    /**
+     * No Shinigami on duty comes while another Shinigami NPC is this close, but for a division's officer, who performs no
+     * Konsō. Public for game tests.
+     */
     public static final double EXCLUSION_RANGE = 128.0;
     /** Open ground 8 to 16 blocks away in 12 tries, as the wounded Shinigami's, at most 16 above or below the Plus. */
     private static final double MIN_DISTANCE = 8.0;
@@ -139,8 +143,8 @@ public final class DutyEvents {
                 && BleachWorlds.level(player.server, BleachWorlds.SOUL_SOCIETY) != null;
         if (player.isCreative() || player.isSpectator() || FieldTrialEvents.running(player)
                 || !homeward && !due(data, last, now)
-                || !player.serverLevel().getEntitiesOfClass(ShinigamiNpc.class,
-                        player.getBoundingBox().inflate(EXCLUSION_RANGE)).isEmpty()) {
+                || !player.serverLevel().getEntitiesOfClass(ShinigamiNpc.class, player.getBoundingBox()
+                        .inflate(EXCLUSION_RANGE), npc -> !(npc instanceof DivisionOfficer)).isEmpty()) {
             return false;
         }
         ResourceKey<Level> world = player.level().dimension();
