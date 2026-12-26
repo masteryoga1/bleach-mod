@@ -7,6 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
@@ -19,6 +20,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * nothing of it.
  */
 public final class Gotei {
+    /** The seat from which a member's own Senkaimon comes out in its division's yard. */
+    private static final int YARD_SEAT = 10;
+
     private Gotei() {
     }
 
@@ -60,6 +64,18 @@ public final class Gotei {
      */
     public static boolean mayServe(SoulData data, long now) {
         return outsider(data) == null && !ShinigamiLogic.isPowerLent(data, now) && !VisoredLogic.takenOver(data);
+    }
+
+    /**
+     * Where in Soul Society this member's own Senkaimon brings it: its division's yard ({@link Division#yard}) from the Tenth
+     * Seat up, posts too. Null for anyone else, and for a member that may not serve.
+     */
+    @Nullable
+    public static Vec3 home(SoulData data, long now) {
+        int seat = record(data).seat();
+        Division division = division(data);
+        return division != null && seat != 0 && seat <= YARD_SEAT && enabled() && mayServe(data, now)
+                ? division.yard() : null;
     }
 
     /** Whether this soul is a Shinigami in no division yet, while the server keeps ranks: one to be told where to join. */
