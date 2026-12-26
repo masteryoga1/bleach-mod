@@ -321,7 +321,7 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
      * are in the class of the same name.
      *
      * @param division   the number of its {@link Division}, 1 to 13, or 0 for none
-     * @param seat       its seat, 20 up to 3, or 0 for a member without one
+     * @param seat       its seat, 20 up to 3, or 2 for its lieutenant and 1 for its captain, or 0 for a member without one
      * @param served     orders finished since its last step up
      * @param order      the order it has out, if any
      * @param day        the day its orders were counted on
@@ -333,8 +333,11 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
      */
     public record Gotei(int division, int seat, int served, Order order, long day, int taken, long movedDay, long boutDay,
                         String lastCommon, boolean dutyNext) {
-        /** The highest and the lowest seat: a lower number is the higher seat. */
-        public static final int HIGHEST_SEAT = 3, LOWEST_SEAT = 20;
+        /**
+         * A lower number is the higher seat. The two posts have numbers in saves and in the operator's command alone:
+         * nobody is called First or Second Seat, but captain or lieutenant.
+         */
+        public static final int CAPTAIN = 1, LIEUTENANT = 2, THIRD_SEAT = 3, LOWEST_SEAT = 20;
 
         public static final Gotei NONE = new Gotei(0, 0, 0, Order.NONE, NEVER, 0, NEVER, NEVER, "", true);
 
@@ -355,7 +358,7 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
         public Gotei {
             boolean member = Division.of(division) != null;
             division = member ? division : 0;
-            seat = member && seat >= HIGHEST_SEAT && seat <= LOWEST_SEAT ? seat : 0;
+            seat = member && seat >= CAPTAIN && seat <= LOWEST_SEAT ? seat : 0;
             served = member ? Math.max(0, served) : 0;
             order = member && order != null ? order : Order.NONE;
             taken = Math.max(0, taken);
