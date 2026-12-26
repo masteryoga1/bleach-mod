@@ -11,7 +11,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * The mod's own entity model layers. The Spider Hollow and the Hexapodus borrow the vanilla spider's
  * layer and the Plus the villager's, so only the Hollows with models of their own are here, with
  * what the Quincy arts put on a player: the Sanrei Glove, Vollständig's wings and halo, and the
- * shell Blut Vene's veins are drawn on over armour; a Hollow player's mask; and a Bankai's coat.
+ * shell Blut Vene's veins are drawn on over armour; a Hollow player's mask; a Bankai's coat; and a
+ * lieutenant's badge.
  */
 public final class BleachModelLayers {
     public static final ModelLayerLocation HOUND_HOLLOW = layer("hound_hollow");
@@ -66,6 +67,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation BANKAI_COAT = layer("bankai_coat");
     /** Hihiō Zabimaru's pelt, worn as the coat is (see {@link BankaiPeltModel}). */
     public static final ModelLayerLocation BANKAI_PELT = layer("bankai_pelt");
+    /** A lieutenant's badge, over the Shihakushō's left sleeve (see {@link GoteiLayer}). */
+    public static final ModelLayerLocation LIEUTENANT_BADGE = layer("lieutenant_badge");
     /** Zabimaru drawn out, the baboon and its snake tail (see {@link ZabimaruSpiritModel}). */
     public static final ModelLayerLocation ZABIMARU_SPIRIT = layer("zabimaru_spirit");
 
@@ -110,6 +113,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(HOLLOW_PLAYER_MASK, HollowMaskModel::createLayer);
         event.registerLayerDefinition(BANKAI_COAT, BankaiCoatModel::createLayer);
         event.registerLayerDefinition(BANKAI_PELT, BankaiPeltModel::createLayer);
+        event.registerLayerDefinition(LIEUTENANT_BADGE, GoteiLayer::createBadge);
         event.registerLayerDefinition(ZABIMARU_SPIRIT, ZabimaruSpiritModel::createLayer);
     }
 }

@@ -4,23 +4,30 @@ import com.mojang.authlib.GameProfile;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
+import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
+import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -48,6 +55,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -638,7 +647,8 @@ public final class GoteiTests {
 
     /**
      * Only a Shinigami serves, a Visored among them, and only while its power is its own: one that lent it away serves again
-     * once it is back, and one whose Hollow holds its body once it lets go. Every other soul is told what it is.
+     * once it is back, and one whose Hollow holds its body once it lets go. Every other soul is told what it is. A
+     * lieutenant's post shows on whoever may serve now, and on nobody else, its record there all the while.
      */
     @GameTest(template = "empty")
     public static void onlyAShinigamiServes(GameTestHelper helper) {
@@ -671,6 +681,9 @@ public final class GoteiTests {
     private static void assertServes(GameTestHelper helper, SoulData soul, long now, boolean may, @Nullable String outsider) {
         helper.assertTrue(Gotei.mayServe(soul, now) == may && Objects.equals(Gotei.outsider(soul), outsider), "a "
                 + soul.state() + " that should " + (may ? "" : "not ") + "serve is kept out as " + Gotei.outsider(soul));
+        Gotei.setRecord(soul, FULL.at(Division.SIXTH, 2));
+        helper.assertTrue(GoteiLook.of(soul, now) == (may ? 62 : 0), "a " + soul.state() + " that may " + (may ? "" : "not ")
+                + "serve shows its post as " + GoteiLook.of(soul, now));
     }
 
     /**
@@ -699,6 +712,77 @@ public final class GoteiTests {
     /** How many times this player has been told that its service ended. */
     private static int ended(ServerPlayer player) {
         return DutyTests.said(player, "message.bleach.gotei.ended").size();
+    }
+
+    // ---- What others see of a post ----
+
+    /**
+     * Whoever sees a soul is sent its post, and nothing of a lesser seat, or of any place while the ranks are off. What the
+     * soul's data alone tells has no post, as only the server knows whether it may show.
+     */
+    @GameTest(template = "empty")
+    public static void onlyAPostShows(GameTestHelper helper) {
+        for (int seat = 0; seat <= 20; seat++) {
+            SoulData soul = member(FULL.at(Division.SIXTH, seat));
+            Player player = ZanpakutoTests.mock(helper, soul);
+            DivisionPosts.Post post = Gotei.isPost(seat) ? new DivisionPosts.Post(Division.SIXTH, seat) : null;
+            DivisionPosts.Post shown = GoteiLook.post(SoulAppearance.of(player, soul).goteiLook());
+            helper.assertTrue(Objects.equals(shown, post) && SoulAppearance.of(soul).goteiLook() == 0,
+                    "a soul in seat " + seat + " shows " + shown + ", or a post by its data alone");
+            KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
+                    SoulAppearance.of(player, soul).goteiLook() == 0, "a soul shows a post with the ranks off"));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Each of the 26 posts goes to other clients as a number of its own, beside the rest of the look, and comes back as that
+     * post. No other number is a post, so one that is none draws nothing.
+     */
+    @GameTest(template = "empty")
+    public static void everyPostHasItsNumber(GameTestHelper helper) {
+        SoulAppearance plain = new SoulAppearance(SoulState.SHINIGAMI, 0.5F, true, 3, BlutMode.OFF, 5, 6);
+        helper.assertTrue(plain.goteiLook() == 0 && GoteiLook.post(0) == null, "a look made without a post has one");
+        for (Division division : Division.values()) {
+            for (int seat = 1; seat <= 2; seat++) {
+                DivisionPosts.Post post = new DivisionPosts.Post(division, seat);
+                SoulAppearance sent = plain.withGoteiLook(GoteiLook.number(post));
+                ByteBuf buffer = Unpooled.buffer();
+                try {
+                    SoulAppearance.STREAM_CODEC.encode(buffer, sent);
+                    SoulAppearance read = SoulAppearance.STREAM_CODEC.decode(buffer);
+                    helper.assertTrue(read.equals(sent) && post.equals(GoteiLook.post(read.goteiLook()))
+                            && read.withHollowLook(9).goteiLook() == sent.goteiLook(), post + " came back as " + read);
+                } finally {
+                    buffer.release();
+                }
+            }
+        }
+        helper.assertTrue(IntStream.range(-200, 2_000).filter(number -> GoteiLook.post(number) != null).count() == 26,
+                "a number that is no post's is one");
+        helper.succeed();
+    }
+
+    /**
+     * A post's token is on view over the Shihakushō's top alone, whatever else its holder puts on its chest, and never under
+     * a Bankai's coat, pelt or robe. A Bankai that wears nothing there leaves it.
+     */
+    @GameTest(template = "empty")
+    public static void aTokenGoesOverTheGarbAlone(GameTestHelper helper) {
+        ItemStack top = new ItemStack(ModItems.SHIHAKUSHO_KOSODE.get());
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.SIXTH, 2);
+        int number = GoteiLook.number(post);
+        Set<BankaiLook> bare = Set.of(BankaiLook.NONE, BankaiLook.SENBONZAKURA_KAGEYOSHI, BankaiLook.DAIGUREN_HYORINMARU);
+        for (BankaiLook look : BankaiLook.values()) {
+            helper.assertTrue(Objects.equals(GoteiLook.token(number, top, look), bare.contains(look) ? post : null),
+                    "in " + look + " the token is " + GoteiLook.token(number, top, look));
+        }
+        for (ItemStack other : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE),
+                new ItemStack(ModItems.ACADEMY_KOSODE.get()), new ItemStack(ModItems.QUINCY_TUNIC.get()))) {
+            helper.assertTrue(GoteiLook.token(number, other, BankaiLook.NONE) == null, "the token shows over " + other);
+        }
+        helper.assertTrue(GoteiLook.token(0, top, BankaiLook.NONE) == null, "a soul with no post has a token");
+        helper.succeed();
     }
 
     /**
