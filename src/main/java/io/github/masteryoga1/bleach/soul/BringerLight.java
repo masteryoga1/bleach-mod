@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -19,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * under its feet and is carried a few blocks along it in an instant. It shares the flash step key and the moment its
  * cooldown counts from with Shunpo and Hirenkyaku, and the way Shunpo finds its path and lands (see
  * {@link FlashStep}), but only along the ground, and it is paid in reiryoku at a fixed share. The ground it pushes off
- * bursts under the feet where it began, and again where it ends.
+ * bursts under the feet where it began, and again where it ends. Each step masters the Fullbring a little more.
  */
 public final class BringerLight {
     /** How many motes of the ground burst at each end of a step. */
@@ -95,6 +96,8 @@ public final class BringerLight {
         BlockState ground = level.getBlockState(player.getOnPos());
         SoulLogic.trySpend(player, data, cost);
         data.lastFlashStepAt = now;
+        FullbringEvents.train(player, data, FullbringEvents.BRINGER_LIGHT_MASTERY);
+        Milestones.grant(player, Milestones.BRINGER_LIGHT);
         effects(level, ground, start);
         effects(level, ground, path.end());
         level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.8F,

@@ -322,6 +322,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BRINGER_LIGHT_DISTANCE;
     public static final ModConfigSpec.DoubleValue BRINGER_LIGHT_COST;
     public static final ModConfigSpec.IntValue BRINGER_LIGHT_COOLDOWN_TICKS;
+    public static final ModConfigSpec.IntValue FULLBRING_COMPLETE_MASTERY;
+    public static final ModConfigSpec.DoubleValue FULLBRING_COMPLETE_GROWTH;
+    public static final ModConfigSpec.DoubleValue FULLBRING_COMPLETE_GIFT_FACTOR;
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
@@ -2638,6 +2641,16 @@ public final class BleachConfig {
         BRINGER_LIGHT_COOLDOWN_TICKS = builder
                 .comment("Ticks between Bringer Light steps.")
                 .defineInRange("bringer_light_cooldown_ticks", 30, 5, 200);
+        FULLBRING_COMPLETE_MASTERY = builder
+                .comment("Mastery a Fullbringer needs for Complete Fullbring: one for each second its Fullbring is drawn out,"
+                        + " and two for each Bringer Light step.")
+                .defineInRange("complete_mastery", 900, 1, 100000);
+        FULLBRING_COMPLETE_GROWTH = builder
+                .comment("Maximum reiryoku gained on reaching Complete Fullbring.")
+                .defineInRange("complete_growth", 20.0, 0.0, 10000.0);
+        FULLBRING_COMPLETE_GIFT_FACTOR = builder
+                .comment("How much stronger the gifts of a released object are in Complete Fullbring.")
+                .defineInRange("complete_gift_factor", 1.5, 1.0, 5.0);
         builder.pop();
 
         builder.push("hollow_bait");

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:fullbring",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": {
+      "translate": "advancements.bleach.bringer_light.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.bringer_light.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "bringer_light": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "bringer_light"
+      }
+    }
+  }
+}

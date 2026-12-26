@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:fullbring",
+  "display": {
+    "icon": {
+      "id": "minecraft:heart_of_the_sea"
+    },
+    "title": {
+      "translate": "advancements.bleach.complete_fullbring.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.complete_fullbring.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "complete_fullbring": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "complete_fullbring"
+      }
+    }
+  }
+}
