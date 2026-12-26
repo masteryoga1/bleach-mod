@@ -6,11 +6,14 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -25,12 +28,14 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -43,7 +48,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * it.
  *
  * <p>In the Human World an order brings what it asks for near the member, Hollows or Pluses ({@link #call}), so none waits
- * on the chance that brings the natural ones. One that sends its member to Hueco Mundo brings nothing.
+ * on the chance that brings the natural ones. One that sends its member to Hueco Mundo, or asks for neither, brings nothing.
  */
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
@@ -68,6 +73,9 @@ public final class Orders {
      * other's.
      */
     private static final int LOOK_OFFSET = 50;
+    /** Ticks between two looks at whether a member on its rounds has come to a gate, and how near it must come, in blocks. */
+    private static final int ROUND_TICKS = 20;
+    private static final double NEAR_GATE = 24.0;
 
     private Orders() {
     }
@@ -78,9 +86,16 @@ public final class Orders {
 
     /** Before the player moves, as {@link GargantaEvents} does, but not on the game-test server: a test calls for itself. */
     private static void onPlayerTickPre(PlayerTickEvent.Pre event) {
-        if (event.getEntity() instanceof ServerPlayer player && !(player.server instanceof GameTestServer)
-                && (player.tickCount + player.getId()) % LOOK_TICKS == LOOK_OFFSET && SoulLogic.hasSoul(player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.server instanceof GameTestServer
+                || !SoulLogic.hasSoul(player)) {
+            return;
+        }
+        int tick = player.tickCount + player.getId();
+        if (tick % LOOK_TICKS == LOOK_OFFSET) {
             call(player, SoulLogic.get(player), player.level().getGameTime());
+        }
+        if (tick % ROUND_TICKS == 0) {
+            rounds(player);
         }
     }
 
@@ -95,7 +110,17 @@ public final class Orders {
         /** A Gillian or an Adjuchas brought down, in any world. */
         MENOS,
         /** An Arrancar or an Adjuchas brought down in Hueco Mundo ({@link #felledThere}). */
-        HUECO_MUNDO
+        HUECO_MUNDO,
+        /** Another division's officer spoken with ({@link #spoken}). */
+        SPOKEN,
+        /** One health given back by Kaidō ({@link #mended}). */
+        MENDED,
+        /** One long sitting in Jinzen under the open sky ({@link JinzenLogic}). */
+        RESTED,
+        /** One of Seireitei's four great gates come to ({@link #rounds}). */
+        GATE,
+        /** A Hollow's mask cracked for the first time, by this soul ({@link MaskFragments}). */
+        CRACKED
     }
 
     /** What an order asks: a common {@link Kind}, or a division's own {@link Duty}. It is saved by its name. */
@@ -106,8 +131,8 @@ public final class Orders {
         /** How many of them. */
         int need();
 
-        /** The art a finished one trains. */
-        Stat art();
+        /** The art a finished one trains in this soul. */
+        Stat art(SoulData data);
 
         /** The one of this name, or null for none, as for no order and for one from a later version. */
         @Nullable
@@ -163,14 +188,14 @@ public final class Orders {
         }
 
         @Override
-        public Stat art() {
+        public Stat art(SoulData data) {
             return art;
         }
     }
 
     /**
      * This soul asks its Denreishinki for an order, on this day (the lesson's, {@link KidoLogic#lessonDay}). A member with
-     * none out gets one while the day has any left: its division's duty first and every second time, if that has one, and
+     * none out gets one while the day has any left: its division's duty first and every second time, if that can be done, and
      * in between one that any division gives, never of the kind it had last. One with an order out hears what that is, and
      * gives it up by asking again. Anyone else hears why there is none.
      */
@@ -197,7 +222,7 @@ public final class Orders {
             return;
         }
         Duty duty = record.dutyNext() ? Duty.of(Gotei.division(data)) : null;
-        if (duty != null && canBeDone(duty, player)) {
+        if (duty != null && canBeDone(duty, player, data)) {
             Gotei.setRecord(data, record.withDuty(day));
             give(player, data, duty);
         } else {
@@ -248,10 +273,21 @@ public final class Orders {
         };
     }
 
-    /** The same of a duty: where the clock is stopped by day the Tenth's waits, and its members are given other orders. */
-    private static boolean canBeDone(Duty duty, Player player) {
-        return duty != Duty.TENTH || player.level() instanceof ServerLevel level && (level.getServer().overworld().isNight()
-                || level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT));
+    /**
+     * The same of a duty, whose members are given other orders until it can be done. No hall and no gate need stand for one:
+     * an officer keeps his post on the lawn too, or on what is built there, and the rounds ask only for the places.
+     */
+    private static boolean canBeDone(Duty duty, Player player, SoulData data) {
+        return player.level() instanceof ServerLevel level && switch (duty) {
+            case FIRST, NINTH -> BleachWorlds.level(level.getServer(), BleachWorlds.SOUL_SOCIETY) != null;
+            // Only one who knows Kaidō can give anything back.
+            case FOURTH -> KidoSpell.registry(level).flatMap(spells -> KidoLogic.knownSpell(data, spells,
+                    Optional.of(KidoSpell.KAIDO.location()))).isPresent();
+            // No night comes where the clock is stopped by day.
+            case TENTH -> level.getServer().overworld().isNight()
+                    || level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+            default -> true;
+        };
     }
 
     /**
@@ -300,7 +336,7 @@ public final class Orders {
         return true;
     }
 
-    /** Gives a member its division's duty in the same way. False for a soul whose division has none. */
+    /** Gives a member its division's duty in the same way. False for a soul in no division. */
     public static boolean giveDuty(Player player, SoulData data) {
         Duty duty = Duty.of(Gotei.division(data));
         return duty != null && give(player, data, duty);
@@ -323,8 +359,8 @@ public final class Orders {
      *
      * <p>The marked Hollow comes alone, and again only once the last is gone from the loaded world, whoever slew it, or
      * lost with its chunk. A Menos comes alone too, where and while a natural one might, and otherwise the order waits. An
-     * order in Hueco Mundo brings nothing, and nothing is said. The Tenth's duty brings nothing by day, as no Hollow of that
-     * hour would count, and says so.
+     * order in Hueco Mundo brings nothing, and nothing is said, nor for a duty that asks for no Hollow and no Plus. The
+     * Tenth's duty brings nothing by day, as no Hollow of that hour would count, and says so.
      *
      * @return whether one came
      */
@@ -341,32 +377,39 @@ public final class Orders {
                 || !player.isAlive() || !player.gameMode.isSurvival()) {
             return false;
         }
-        boolean abroad = task.deed() != Deed.HUECO_MUNDO && player.level().dimension() != Level.OVERWORLD;
+        boolean brings = switch (task.deed()) {
+            case FELLED, SENT_ON, MARKED, MENOS, CRACKED -> true;
+            case HUECO_MUNDO, SPOKEN, MENDED, RESTED, GATE -> false;
+        };
+        if (!brings) {
+            return false;
+        }
+        boolean abroad = player.level().dimension() != Level.OVERWORLD;
         if (abroad || task == Duty.TENTH && !night) {
             tellLack(player, data, abroad ? "human_world" : "night", now);
             return false;
         }
         int left = order.need() - order.done();
         boolean may = switch (task.deed()) {
-            case FELLED -> GargantaEvents.mayOpenForOrder(player, data, left, now);
+            case FELLED, CRACKED -> GargantaEvents.mayOpenForOrder(player, data, left, now);
             case SENT_ON -> PlusEvents.mayWander(player, data) && PlusEvents.plusesNear(player, CALL_RANGE) < left;
             // However many others stand close by: none of them is what these ask for.
             case MARKED -> GargantaEvents.mayOpenForOrder(player, data, Integer.MAX_VALUE, now)
                     && !markedStands(player, order);
             case MENOS -> GargantaEvents.mayOpenForOrder(player, data, Integer.MAX_VALUE, now)
                     && menosFor(data, 1.0) != null && Menos.mayArrive(player.serverLevel(), player.position());
-            case HUECO_MUNDO -> false;
+            default -> false;
         };
         if (!may) {
             return false;
         }
         boolean came = switch (task.deed()) {
-            case FELLED -> GargantaEvents.openArrival(player, data, null, now, false);
+            case FELLED, CRACKED -> GargantaEvents.openArrival(player, data, null, now, false);
             case SENT_ON -> bringPlus(player);
             case MARKED -> bringMarked(player, data, order, now);
             case MENOS -> GargantaEvents.openMenosArrival(player, data, menosFor(data, player.getRandom().nextDouble()), 1,
                     now, false);
-            case HUECO_MUNDO -> false;
+            default -> false;
         };
         if (came) {
             data.orderCalledAt = now;
@@ -451,10 +494,15 @@ public final class Orders {
      */
     private static void tellWhyNot(Player player, Order order, Duty duty) {
         SoulData data = SoulLogic.get(player);
-        if (order.state() == 0 && Gotei.enabled() && Gotei.mayServe(data, player.level().getGameTime())) {
-            Gotei.setRecord(data, Gotei.record(data).withOrder(new Order(order.kind(), order.need(), order.done(), 1)));
+        if (order.state() == 0 && wants(data, duty.deed(), player.level().getGameTime())) {
+            remember(data, order, 1);
             tell(player, false, ChatFormatting.GRAY, "not_so", duty.rule());
         }
+    }
+
+    /** Has the order this soul has out remember this number. */
+    private static void remember(SoulData data, Order order, int state) {
+        Gotei.setRecord(data, Gotei.record(data).withOrder(new Order(order.kind(), order.need(), order.done(), state)));
     }
 
     /** This soul brought down an Adjuchas or an Arrancar NPC: a deed for an order if in Hueco Mundo. */
@@ -464,15 +512,79 @@ public final class Orders {
         }
     }
 
+    /** This member spoke with this division's officer: a deed for the First's duty, but not of its own officer. */
+    public static void spoken(Player player, Division with) {
+        if (with != Gotei.division(SoulLogic.get(player))) {
+            cameTo(player, Deed.SPOKEN, with.ordinal());
+        }
+    }
+
+    /**
+     * A look at where this player stands, for the Ninth's duty: by a great gate, inside Seireitei's wall or out, and at any
+     * height. It goes by the plan alone and reads no block, so a gate that is built over, or was never built, still counts.
+     * Public for game tests.
+     */
+    public static void rounds(Player player) {
+        if (player.level().dimension() != BleachWorlds.SOUL_SOCIETY) {
+            return;
+        }
+        List<SeireiteiPlan.Site> gates = SeireiteiPlan.sites("gate");
+        for (int gate = 0; gate < gates.size(); gate++) {
+            Vec3 middle = Vec3.atCenterOf(gates.get(gate).footprint().getCenter());
+            if (player.position().subtract(middle).horizontalDistanceSqr() < NEAR_GATE * NEAR_GATE) {
+                cameTo(player, Deed.GATE, gate);
+            }
+        }
+    }
+
+    /** A deed for each hall or gate that an order sends its member to, but once: its number has a bit for each it came to. */
+    private static void cameTo(Player player, Deed deed, int place) {
+        SoulData data = SoulLogic.get(player);
+        Order order = Gotei.record(data).order();
+        int been = order.state() | 1 << place;
+        if (been != order.state() && wants(data, deed, player.level().getGameTime())) {
+            remember(data, order, been);
+            deed(player, deed, 1);
+        }
+    }
+
+    /**
+     * Kaidō gave this patient this much health back: a deed for the Fourth's duty by the whole point, what is over kept in
+     * the order's number by the hundredth. Its own wounds count by half, and those of the body it struck last not at all, so
+     * that nobody is wounded to be healed.
+     */
+    static void mended(Player healer, LivingEntity patient, float health) {
+        SoulData data = SoulLogic.get(healer);
+        if (health <= 0.0F || patient == healer.getLastHurtMob()
+                || !wants(data, Deed.MENDED, healer.level().getGameTime())) {
+            return;
+        }
+        Order order = Gotei.record(data).order();
+        int hundredths = order.state() + Math.round(health * (patient == healer ? 50.0F : 100.0F));
+        remember(data, order, hundredths % 100);
+        if (hundredths >= 100) {
+            deed(healer, Deed.MENDED, hundredths / 100);
+        }
+    }
+
+    /** Tells a member that settles into Jinzen for the Eighth's duty, but not under the open sky, that this will not do. */
+    static void shutIn(Player player) {
+        tell(player, false, ChatFormatting.GRAY, "open_sky");
+    }
+
+    /** Whether this soul has an order out that counts this deed, and may serve. */
+    static boolean wants(SoulData data, Deed deed, long now) {
+        Task task = Task.named(Gotei.record(data).order().kind());
+        return task != null && task.deed() == deed && Gotei.enabled() && Gotei.mayServe(data, now);
+    }
+
     /** Counts this many deeds of a soul towards the order it has out, if that asks for them. The last one ends the order. */
     public static void deed(Player player, Deed deed, int amount) {
         SoulData data = SoulLogic.get(player);
-        Order order = Gotei.record(data).order();
-        Task task = Task.named(order.kind());
-        if (task == null || task.deed() != deed || !Gotei.enabled()
-                || !Gotei.mayServe(data, player.level().getGameTime())) {
+        if (!wants(data, deed, player.level().getGameTime())) {
             return;
         }
+        Order order = Gotei.record(data).order();
         Order counted = new Order(order.kind(), order.need(), order.done() + amount, order.state());
         if (counted.done() >= counted.need()) {
             finish(player, data);
@@ -493,13 +605,14 @@ public final class Orders {
             return false;
         }
         int xp = BleachConfig.get(BleachConfig.ORDER_XP);
+        Stat art = task.art(data);
         Gotei.setRecord(data, Gotei.record(data).withServed());
         Gotei.served(player);
-        tell(player, false, ChatFormatting.GOLD, "finished", what(order), xp, task.art().displayName());
+        tell(player, false, ChatFormatting.GOLD, "finished", what(order), xp, art.displayName());
         if (BleachConfig.get(BleachConfig.ORDER_PAY)) {
             pay(player, Gotei.record(data).seat());
         }
-        SoulLogic.addStatXp(player, data, task.art(), xp);
+        SoulLogic.addStatXp(player, data, art, xp);
         climb(player, data);
         return true;
     }

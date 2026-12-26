@@ -1185,7 +1185,7 @@ public final class BleachCommand {
                     orderGotei(context, "given", "no_member", (player, data) -> Orders.give(player, data, kind))));
         }
         return players.then(Commands.literal("duty").executes(context ->
-                        orderGotei(context, "given", "order.no_duty", Orders::giveDuty)))
+                        orderGotei(context, "given", "no_member", Orders::giveDuty)))
                 .then(Commands.literal("done").executes(context ->
                         orderGotei(context, "done", "order.none", Orders::finish)))
                 .then(Commands.literal("drop").executes(context ->

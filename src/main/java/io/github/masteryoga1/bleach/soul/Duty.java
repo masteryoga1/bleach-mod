@@ -2,10 +2,12 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.soul.Orders.Deed;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
+import java.util.Comparator;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -18,23 +20,32 @@ import net.minecraft.world.level.Level;
 /**
  * The duties of the divisions: an order of a division's own, which a member's first order is, and every second one after it
  * ({@link Orders#ask}). Its duty is all that sets one division apart from another: none makes its members any stronger. By
- * our notes, at second hand, canon ties the Second to the Stealth Force and has the Eleventh fight by the sword alone; the
- * deeds asked here are the mod's own, and so are the other six duties. The First, Fourth, Eighth, Ninth and Twelfth have
- * none yet.
+ * our notes, at second hand, in canon the First leads, the Second is tied to the Stealth Force, the Fourth heals, the Ninth
+ * guards Seireitei, the Eleventh fights by the sword alone and the Twelfth does research; the deeds asked here are the
+ * mod's own, and so are the other seven duties.
  */
 public enum Duty implements Orders.Task {
+    /** The Captain-Commander's word carried to two other halls. It trains whichever art its member is weakest in. */
+    FIRST(Division.FIRST, Deed.SPOKEN, 2, null),
     /** With the bare hand, or by any blow at all from behind. */
     SECOND(Division.SECOND, 3, Stat.HAKUDA, fall -> fall.byHand() || fall.fromBehind()),
     THIRD(Division.THIRD, 3, Stat.ZANJUTSU, Fall::unhurt),
+    /** Two of them are a heart. */
+    FOURTH(Division.FOURTH, Deed.MENDED, 40, Stat.KIDO),
     FIFTH(Division.FIFTH, 3, Stat.KIDO, fall -> fall.blow().is(KidoEvents.HADO)),
     /** After a proud house, which does not draw for little. */
     SIXTH(Division.SIXTH, 3, Stat.ZANJUTSU, fall -> fall.byBlade() && fall.sealed()),
     SEVENTH(Division.SEVENTH, 3, Stat.HAKUDA, Fall::guards),
+    /** One sitting of {@link JinzenLogic#REST_TICKS}, after a captain who takes his ease. */
+    EIGHTH(Division.EIGHTH, Deed.RESTED, 1, Stat.ZANJUTSU),
+    /** The rounds are a long way to walk, so they train the step. */
+    NINTH(Division.NINTH, Deed.GATE, 4, Stat.HOHO),
     TENTH(Division.TENTH, 3, Stat.ZANJUTSU, fall -> fall.night() && fall.hollow().level().dimension() == Level.OVERWORLD),
     /** The blade's own blow, sealed or released, but none of its arts. */
     ELEVENTH(Division.ELEVENTH, 4, Stat.ZANJUTSU, Fall::byBlade),
-    /** Souls sent on by Konsō, so no Hollow is its deed, however it fell. */
-    THIRTEENTH(Division.THIRTEENTH, Deed.SENT_ON, 4, Stat.HOHO, fall -> false);
+    /** Masks for the laboratory. What becomes of the Hollow is nothing to it. */
+    TWELFTH(Division.TWELFTH, Deed.CRACKED, 3, Stat.KIDO),
+    THIRTEENTH(Division.THIRTEENTH, Deed.SENT_ON, 4, Stat.HOHO);
 
     /** How near a Hollow somebody must stand, as it falls, to have been guarded from it. */
     private static final double GUARDED = 16.0;
@@ -42,6 +53,8 @@ public enum Duty implements Orders.Task {
     private final Division division;
     private final Deed deed;
     private final int need;
+    /** Null for whichever art the member is weakest in. */
+    @Nullable
     private final Stat art;
     private final Predicate<Fall> counts;
 
@@ -49,7 +62,12 @@ public enum Duty implements Orders.Task {
         this(division, Deed.FELLED, need, art, counts);
     }
 
-    Duty(Division division, Deed deed, int need, Stat art, Predicate<Fall> counts) {
+    /** One that no Hollow's fall is a deed for, however it fell. */
+    Duty(Division division, Deed deed, int need, @Nullable Stat art) {
+        this(division, deed, need, art, fall -> false);
+    }
+
+    Duty(Division division, Deed deed, int need, @Nullable Stat art, Predicate<Fall> counts) {
         this.division = division;
         this.deed = deed;
         this.need = need;
@@ -57,7 +75,7 @@ public enum Duty implements Orders.Task {
         this.counts = counts;
     }
 
-    /** This division's duty, or null for one that has none yet, and for no division. */
+    /** This division's duty: each has one. Null for no division. */
     @Nullable
     public static Duty of(@Nullable Division division) {
         for (Duty duty : values()) {
@@ -93,9 +111,11 @@ public enum Duty implements Orders.Task {
         return need;
     }
 
+    /** For a duty with none of its own, the lowest, by level and then by xp, of the four arts the Academy examines. */
     @Override
-    public Stat art() {
-        return art;
+    public Stat art(SoulData data) {
+        return art != null ? art : ShinigamiNpc.EXAMINED_ARTS.stream()
+                .min(Comparator.<Stat>comparingInt(data::level).thenComparingInt(data::xp)).orElseThrow();
     }
 
     /**

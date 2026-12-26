@@ -209,9 +209,11 @@ public final class KidoHeal {
         }
         data.kidoHeal = new Channel(spell, channel.patient(), now + PULSE_TICKS);
         LivingEntity patient = channel.patient() == null ? healer : channel.patient();
+        float before = patient.getHealth();
         if (!mends(patient, channel.patient() == null, data.level(Stat.KIDO), cost, now)) {
             return;
         }
+        Orders.mended(healer, patient, patient.getHealth() - before);
         // The healer's own reiryoku rests for the second after, so tapping the key gains nothing over holding it.
         data.kidoHealRestUntil = now + PULSE_TICKS;
         if (!creative) {
