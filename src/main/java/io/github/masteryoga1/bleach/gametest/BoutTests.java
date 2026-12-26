@@ -6,17 +6,23 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FieldTrial;
+import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,16 +30,22 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -365,5 +377,165 @@ public final class BoutTests {
         helper.assertTrue(told(List.of(), WORDS + "away") == 0 && told(List.of(), "bossbar.bleach.gotei_bout") == 0,
                 "the clock, or the call back to the bout, has no words");
         helper.succeed();
+    }
+
+    /**
+     * Neither of the two harms the other before the bout runs, nor once he is beaten. While it does, both do, and nobody
+     * else's blow, arrow or potion harms the asker, nor a creature's, nor fire, though a fall does; nor does the asker harm
+     * anyone else. No harmful effect of another's takes hold of it, thrown or not, but a kind one does, and one of the
+     * officer's or of nobody's. Once it is over a stranger's blow lands again.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void nobodyElseJoinsIn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        DamageSources sources = level.damageSources();
+        long now = HollowPlayerTests.now(helper);
+        DivisionOfficer officer = officer(helper, MIDDLE, false);
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, 3, 2, 12);
+        Player asker = asker(helper, new ArrayList<>()), other = asker(helper, new ArrayList<>());
+        Arrow arrow = new Arrow(EntityType.ARROW, level);
+        ThrownPotion thrown = new ThrownPotion(level, other);
+        AreaEffectCloud cloud = new AreaEffectCloud(level, asker.getX(), asker.getY(), asker.getZ());
+        cloud.setOwner(other);
+        Runnable clear = () -> {
+            Bout.end(asker, Bout.End.CALLED_OFF);
+            husk.discard();
+            officer.discard();
+        };
+        HihioZabimaruTests.clearingOnFailure(clear, () -> {
+            Bout.begin(asker, officer, now - 100L);
+            helper.assertFalse(lands(asker, sources.mobAttack(officer)) || lands(officer, sources.playerAttack(asker)),
+                    "one of the two harmed the other before the bout ran");
+            tick(asker, now);
+            helper.assertTrue(lands(asker, sources.mobAttack(officer)) && lands(officer, sources.playerAttack(asker)),
+                    "one of the two did not harm the other in the bout");
+            for (DamageSource source : List.of(sources.playerAttack(other), sources.arrow(arrow, other),
+                    sources.mobAttack(husk), sources.indirectMagic(thrown, other), sources.onFire(), sources.lava())) {
+                helper.assertFalse(lands(asker, source) || lands(officer, source), source.getMsgId() + " from "
+                        + source.getEntity() + " harmed one of the two");
+            }
+            for (DamageSource source : List.of(sources.playerAttack(asker), sources.arrow(arrow, asker),
+                    BankaiSpiritTests.getsuga(level, arrow, asker))) {
+                helper.assertFalse(lands(husk, source) || lands(other, source), "the asker's " + source.getMsgId()
+                        + " harmed another in its bout");
+            }
+            helper.assertTrue(lands(asker, sources.fall()), "a fall did not hurt the asker");
+            for (Entity from : List.of(other, husk, thrown, cloud)) {
+                helper.assertTrue(!asker.addEffect(new MobEffectInstance(MobEffects.POISON, 100), from)
+                                && asker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100), from),
+                        "a poison of " + from + " took hold of the asker, or a cure did not");
+                asker.removeAllEffects();
+            }
+            helper.assertTrue(asker.addEffect(new MobEffectInstance(MobEffects.POISON, 100), officer)
+                            && asker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100)),
+                    "an effect of the officer's, or one of nobody's, did not take hold of the asker");
+            officer.invulnerableTime = 0;
+            officer.hurt(sources.playerAttack(asker), 10_000.0F);
+            helper.assertFalse(lands(asker, sources.mobAttack(officer)), "beaten, he struck on");
+            tick(asker, now + 1L);
+            helper.assertTrue(lands(asker, sources.playerAttack(other)) && lands(husk, sources.playerAttack(asker)),
+                    "the bout over, it still kept others out");
+        });
+        clear.run();
+        helper.succeed();
+    }
+
+    /** Whether a small blow of this source lands on this creature, past the last one's immunity. */
+    private static boolean lands(LivingEntity body, DamageSource source) {
+        body.invulnerableTime = 0;
+        return body.hurt(source, 1.0F);
+    }
+
+    /**
+     * Each thing that keeps a soul from a bout does, with a reason of its own that has words, and nothing is begun. Its batch
+     * is its own, as the rings of other tests' fights with an inner Hollow might leave this one's no room.
+     */
+    @GameTest(template = "field", batch = "bout", timeoutTicks = 20)
+    public static void aBoutIsRefused(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        DivisionOfficer officer = officer(helper, MIDDLE, false);
+        Map<Bout.Start, Consumer<Player>> causes = new EnumMap<>(Bout.Start.class);
+        causes.put(Bout.Start.WATCHING, asker -> asker.setHealth(0.0F));
+        causes.put(Bout.Start.ALREADY, asker -> Bout.begin(asker, officer, now));
+        causes.put(Bout.Start.BANKAI_TRIAL, asker -> BankaiTrial.begin(asker, now));
+        causes.put(Bout.Start.FIELD_TRIAL, asker -> asker.setData(SoulAttachments.FIELD_TRIAL, FieldTrial.NONE.begun(now)));
+        causes.put(Bout.Start.INNER_HOLLOW, asker -> VisoredEvents.beginDuel(asker, SoulLogic.get(asker), now, true));
+        causes.put(Bout.Start.JINZEN, asker -> {
+            asker.startUsingItem(InteractionHand.MAIN_HAND);
+            JinzenLogic.begin(asker, SoulLogic.get(asker), now);
+            JinzenLogic.open(asker, SoulLogic.get(asker), now);
+        });
+        causes.put(Bout.Start.UNFIT, asker -> SoulLogic.changeState(SoulLogic.get(asker), SoulState.HOLLOW));
+        causes.put(Bout.Start.NO_OFFICER, asker -> asker.setPos(asker.position().add(0.0, 40.0, 0.0)));
+        causes.put(Bout.Start.TAKEN, asker -> officer.takeUp(asker(helper, new ArrayList<>())));
+        causes.forEach((refusal, cause) -> {
+            Player asker = BankaiSpiritTests.wielder(helper, NEAR_IT);
+            Runnable clear = () -> {
+                Bout.end(asker, Bout.End.CALLED_OFF);
+                officer.standDown();
+                BankaiTrialTests.clear(asker);
+                BankaiSpiritTests.end(now, asker);
+            };
+            KidoTests.withConfig(BleachConfig.BANKAI_TRIAL_SPIRIT_TESTS, false,
+                    () -> HihioZabimaruTests.clearingOnFailure(clear, () -> {
+                cause.accept(asker);
+                Bout.Start start = Bout.begin(asker, Bout.officerNear(asker), now);
+                helper.assertTrue(start == refusal && told(List.of(), refusal.key()) == 0
+                        && (refusal == Bout.Start.ALREADY || Bout.of(asker) == null), refusal + " came to " + start);
+            }));
+            clear.run();
+        });
+        KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
+                Bout.begin(asker(helper, new ArrayList<>()), officer, now) == Bout.Start.OFF
+                        && told(List.of(), Bout.Start.OFF.key()) == 0, "a bout began with the ranks off"));
+        onPeaceful(helper.getLevel(), () -> helper.assertTrue(
+                Bout.begin(asker(helper, new ArrayList<>()), officer, now) == Bout.Start.PEACEFUL
+                        && told(List.of(), Bout.Start.PEACEFUL.key()) == 0, "a bout began on Peaceful"));
+        helper.assertTrue(causes.size() == Bout.Start.values().length - 3, "a refusal is missing");
+        officer.discard();
+        helper.succeed();
+    }
+
+    /**
+     * An operator's command begins a joined soul's bout with the officer near it. The world's own ticks count it down, and
+     * the soul alone sees his bar. {@code stop} calls it off and takes the bar away, and says so where there is none. A soul
+     * that goes to another world has left. In a batch of its own, as {@link #everyWayABoutEnds} calls every bout off.
+     */
+    @GameTest(template = "field", batch = "bout", timeoutTicks = 200)
+    public static void anOperatorBeginsAndStopsABout(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        String command = "bleach gotei bout @a[tag=bleach_bout,limit=1]";
+        ServerPlayer asker = BankaiTests.join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false, "bleach_bout");
+        // Another who sees spirits, and might see the bar.
+        BankaiTests.join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false);
+        BankaiSpiritTests.stand(helper, asker, NEAR_IT);
+        DivisionOfficer officer = officer(helper, MIDDLE, false);
+        Runnable clear = () -> {
+            Bout.end(asker, Bout.End.CALLED_OFF);
+            officer.discard();
+        };
+        helper.startSequence().thenIdle(2).thenExecute(() -> HihioZabimaruTests.clearingOnFailure(clear, () -> {
+            List<Component> said = GateTests.run(level, command);
+            helper.assertTrue(said.size() == 1 && told(said, "commands.bleach.gotei.bout.success") == 1
+                    && Bout.of(asker) != null && officer.foe() == asker, "the command said " + said);
+        })).thenIdle(45).thenExecute(() -> HihioZabimaruTests.clearingOnFailure(clear, () -> {
+            helper.assertTrue(told(TestPlayers.actionBar(asker), WORDS + "count") >= 3
+                            && List.copyOf(officer.bar().players()).equals(List.of(asker)), "45 ticks in, the asker was"
+                            + " shown " + TestPlayers.actionBar(asker) + ", and " + officer.bar().players() + " his bar");
+            List<Component> stopped = GateTests.run(level, command + " stop");
+            List<Component> again = GateTests.run(level, command + " stop");
+            helper.assertTrue(told(stopped, "commands.bleach.gotei.bout.stopped") == 1 && again.size() == 1
+                            && BankaiTests.refused(again.get(0), "commands.bleach.gotei.bout.none")
+                            && told(List.of(), "commands.bleach.gotei.bout.none") == 0 && Bout.of(asker) == null
+                            && told(TestPlayers.chat(asker), Bout.End.CALLED_OFF.key()) == 1
+                            && officer.bar().players().isEmpty(),
+                    "a stop said " + stopped + ", another " + again + ", and the bar is left to " + officer.bar().players());
+            Bout.begin(asker, officer, level.getGameTime());
+            Bout bout = Bout.of(asker);
+            asker.setServerLevel(level.getServer().getLevel(BleachWorlds.SOUL_SOCIETY));
+            tick(asker, level.getGameTime());
+            asker.setServerLevel(level);
+            helper.assertTrue(bout.end() == Bout.End.LEFT, "gone to another world, its bout came to " + bout.end());
+        })).thenExecute(clear).thenSucceed();
     }
 }

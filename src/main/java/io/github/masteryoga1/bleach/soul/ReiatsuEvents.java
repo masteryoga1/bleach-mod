@@ -236,8 +236,8 @@ public final class ReiatsuEvents {
     /**
      * Who the aura reaches: not the releaser, what they ride or carry, or their own pets; nothing that
      * cannot be hurt (an Academy instructor, the Quincy Elder) or a training dummy; not players in
-     * creative or spectator mode; and not players they could not hurt (PvP off, or a team with friendly
-     * fire off).
+     * creative or spectator mode; not players they could not hurt (PvP off, or a team with friendly
+     * fire off); and, while either of two players is in a {@link Bout}, not the other.
      */
     private static boolean isAffected(ServerPlayer releaser, LivingEntity entity) {
         if (entity.isInvulnerable() || entity instanceof TrainingDummy
@@ -248,7 +248,8 @@ public final class ReiatsuEvents {
             return false;
         }
         if (entity instanceof Player other) {
-            return !other.isCreative() && !other.isSpectator() && releaser.canHarmPlayer(other);
+            return !other.isCreative() && !other.isSpectator() && releaser.canHarmPlayer(other)
+                    && Bout.of(other) == Bout.of(releaser);
         }
         return true;
     }

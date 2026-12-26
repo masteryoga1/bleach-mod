@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
@@ -33,6 +34,7 @@ import io.github.masteryoga1.bleach.soul.BaitSites;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
+import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Boss;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
@@ -166,6 +168,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach gotei vacate &lt;division&gt; &lt;lieutenant|captain&gt;   (its holder, online or not, is a Third Seat then)
  * /bleach gotei order &lt;players&gt; &lt;hunt|konso|marked|menos|hueco_mundo|done|drop&gt;   (each member gets that
  *                                    order, over any it has, or the one it has ends, finished or taken back)
+ * /bleach gotei bout &lt;player&gt; [stop]   (a bout with the nearest division's officer, within 16 blocks, or its end)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
  * /bleach bait list
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
@@ -371,7 +374,11 @@ public final class BleachCommand {
                                                 vacateGotei(context, ShinigamiProgress.Gotei.LIEUTENANT)))
                                         .then(Commands.literal("captain").executes(context ->
                                                 vacateGotei(context, ShinigamiProgress.Gotei.CAPTAIN)))))
-                        .then(Commands.literal("order").then(goteiOrders())))
+                        .then(Commands.literal("order").then(goteiOrders()))
+                        .then(Commands.literal("bout")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(BleachCommand::beginBout)
+                                        .then(Commands.literal("stop").executes(BleachCommand::stopBout)))))
                 .then(Commands.literal("bait")
                         .then(Commands.literal("list")
                                 .executes(context -> baitList(context.getSource())))
@@ -1208,6 +1215,32 @@ public final class BleachCommand {
         int count = changed;
         source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.order." + success, count), true);
         return count;
+    }
+
+    /** Begins this soul's bout with the division's officer nearest it ({@link Bout#begin}), or says why it may have none. */
+    private static int beginBout(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(context, "player");
+        DivisionOfficer officer = Bout.officerNear(player);
+        Bout.Start start = Bout.begin(player, officer, player.level().getGameTime());
+        if (start != Bout.Start.STARTED) {
+            refuseArts(context.getSource(), player, Component.translatable(start.key()));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.gotei.bout.success",
+                player.getDisplayName(), officer.getDisplayName()), true);
+        return 1;
+    }
+
+    /** Calls this soul's bout off, which costs it no try. */
+    private static int stopBout(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(context, "player");
+        if (!Bout.end(player, Bout.End.CALLED_OFF)) {
+            refuseArts(context.getSource(), player, Component.translatable("commands.bleach.gotei.bout.none"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.gotei.bout.stopped",
+                player.getDisplayName()), true);
+        return 1;
     }
 
     /** Refuses a command about the posts or orders while the ranks are off, or of a division there is not. */
