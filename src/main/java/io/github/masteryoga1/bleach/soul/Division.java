@@ -44,6 +44,15 @@ public enum Division implements StringRepresentable {
         return Component.translatable("block.bleach.division_banner." + getSerializedName());
     }
 
+    /**
+     * Whether canon leaves this post empty in the war with the Arrancar, the moment the mod is set in. By our notes, which
+     * have it at second hand, Aizen and two more captains have left theirs, and nobody has followed the Thirteenth's dead
+     * lieutenant.
+     */
+    public boolean vacant(int seat) {
+        return seat == ShinigamiProgress.Gotei.CAPTAIN ? this == THIRD || this == FIFTH || this == NINTH : this == THIRTEENTH;
+    }
+
     /** Where it lives: its barracks, in Seireitei's own plan. */
     public SeireiteiPlan.Site site() {
         return SeireiteiPlan.sites("barracks").get(ordinal());

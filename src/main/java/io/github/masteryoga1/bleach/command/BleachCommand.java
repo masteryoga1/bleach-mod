@@ -158,6 +158,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    without one, or a post, 2 its lieutenant and 1 its captain, for one player, over
  *                                    whoever holds it; never the First's captain; Shinigami only)
  * /bleach gotei leave &lt;players&gt;   (each is out of its division, its post too, and nothing of its service is kept)
+ * /bleach gotei list [division]   (who holds the posts, online or not; of one division, both its posts, held or not)
+ * /bleach gotei vacate &lt;division&gt; &lt;lieutenant|captain&gt;   (its holder, online or not, is a Third Seat then)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
  * /bleach bait list
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)
@@ -349,7 +351,20 @@ public final class BleachCommand {
                                                         .executes(BleachCommand::seatGotei)))))
                         .then(Commands.literal("leave")
                                 .then(Commands.argument("players", EntityArgument.players())
-                                        .executes(BleachCommand::leaveGotei))))
+                                        .executes(BleachCommand::leaveGotei)))
+                        .then(Commands.literal("list")
+                                .executes(context -> listGotei(context.getSource(), null))
+                                .then(Commands.argument("division", StringArgumentType.word())
+                                        .suggests(DIVISIONS)
+                                        .executes(context -> listGotei(context.getSource(),
+                                                StringArgumentType.getString(context, "division")))))
+                        .then(Commands.literal("vacate")
+                                .then(Commands.argument("division", StringArgumentType.word())
+                                        .suggests(DIVISIONS)
+                                        .then(Commands.literal("lieutenant").executes(context ->
+                                                vacateGotei(context, ShinigamiProgress.Gotei.LIEUTENANT)))
+                                        .then(Commands.literal("captain").executes(context ->
+                                                vacateGotei(context, ShinigamiProgress.Gotei.CAPTAIN))))))
                 .then(Commands.literal("bait")
                         .then(Commands.literal("list")
                                 .executes(context -> baitList(context.getSource())))
@@ -1093,6 +1108,69 @@ public final class BleachCommand {
         int count = left;
         source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.leave.success", count), true);
         return count;
+    }
+
+    /**
+     * Lists the posts that players hold, each with its holder's name when last seen, online or not, and whether the post lies
+     * open for want of service. Of one division it lists both, held or not. Only the one who asked sees it.
+     */
+    private static int listGotei(CommandSourceStack source, @Nullable String name) {
+        if (refusesGotei(source, name)) {
+            return 0;
+        }
+        DivisionPosts posts = DivisionPosts.get(source.getServer());
+        long now = BossLedger.now(source.getServer());
+        int hours = BleachConfig.get(BleachConfig.POST_HOURS), held = 0;
+        for (Division division : name == null ? Division.values() : new Division[] {Division.named(name)}) {
+            for (int seat = ShinigamiProgress.Gotei.CAPTAIN; seat <= ShinigamiProgress.Gotei.LIEUTENANT; seat++) {
+                DivisionPosts.Post post = new DivisionPosts.Post(division, seat);
+                DivisionPosts.Holder holder = posts.holder(post);
+                if (holder == null && name == null) {
+                    continue;
+                }
+                boolean open = posts.open(post, now) && !Gotei.closed(post);
+                Component who = holder != null && !open ? Component.literal(holder.name())
+                        : holder != null ? Component.translatable("commands.bleach.gotei.list.open", holder.name(), hours)
+                        : Component.translatable(Gotei.closed(post) ? "commands.bleach.gotei.list.canon"
+                        : "commands.bleach.gotei.list.none");
+                Component line = Component.translatable("commands.bleach.gotei.list.entry", Gotei.label(division, seat), who);
+                source.sendSuccess(() -> line, false);
+                held += holder == null ? 0 : 1;
+            }
+        }
+        if (held == 0 && name == null) {
+            source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.list.empty"), false);
+        }
+        return held;
+    }
+
+    /** Empties a division's post and strikes its holder, here or away, who is a Third Seat at the next look at them. */
+    private static int vacateGotei(CommandContext<CommandSourceStack> context, int seat) {
+        CommandSourceStack source = context.getSource();
+        String name = StringArgumentType.getString(context, "division");
+        if (refusesGotei(source, name)) {
+            return 0;
+        }
+        Component post = Gotei.label(Division.named(name), seat);
+        DivisionPosts.Holder holder = DivisionPosts.get(source.getServer())
+                .vacate(new DivisionPosts.Post(Division.named(name), seat));
+        if (holder == null) {
+            source.sendFailure(Component.translatable("commands.bleach.gotei.vacate.empty", post));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("commands.bleach.gotei.vacate.success", holder.name(), post), true);
+        return 1;
+    }
+
+    /** Refuses a command about the posts while the ranks are off, or of a division there is not. */
+    private static boolean refusesGotei(CommandSourceStack source, @Nullable String division) {
+        Component refusal = !Gotei.enabled() ? Component.translatable("commands.bleach.gotei.off")
+                : division != null && Division.named(division) == null
+                ? Component.translatable("commands.bleach.unknown_division", division) : null;
+        if (refusal != null) {
+            source.sendFailure(refusal);
+        }
+        return refusal != null;
     }
 
     // ---- /bleach bait ----

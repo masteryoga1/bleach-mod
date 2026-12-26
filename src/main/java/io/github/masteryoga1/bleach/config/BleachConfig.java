@@ -65,6 +65,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue FIELD_TRIAL;
     public static final ModConfigSpec.DoubleValue FIELD_TRIAL_BREAK_IN_CHANCE;
     public static final ModConfigSpec.BooleanValue GOTEI_ENABLED;
+    public static final ModConfigSpec.BooleanValue CANON_POSTS;
+    public static final ModConfigSpec.IntValue POST_HOURS;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1182,6 +1184,17 @@ public final class BleachConfig {
                         + " every member's rank and refuses /bleach gotei. Each keeps the place it had, for when this is"
                         + " true again.")
                 .define("enabled", true);
+        CANON_POSTS = builder
+                .comment("Whether canon's own captains and lieutenants keep their posts. True leaves players the four that"
+                        + " stand empty in the war with the Arrancar: captain of the Third, the Fifth and the Ninth"
+                        + " Division, and lieutenant of the Thirteenth. A player who holds any other becomes a Third Seat."
+                        + " False leaves them every post but the First's captaincy.")
+                .define("canon_posts", false);
+        POST_HOURS = builder
+                .comment("Hours of the server running a captain or a lieutenant may go without serving before the post is"
+                        + " open to another player who is fit for it and asks. Until one does, it stays its holder's. 0"
+                        + " opens none.")
+                .defineInRange("post_hours", 168, 0, 8760);
         builder.pop();
 
         builder.push("konso");
