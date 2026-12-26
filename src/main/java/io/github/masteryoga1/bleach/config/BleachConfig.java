@@ -319,6 +319,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue FULLBRING_WEAPON_DAMAGE;
     public static final ModConfigSpec.DoubleValue FULLBRING_FOOTWEAR_SPEED;
     public static final ModConfigSpec.DoubleValue FULLBRING_KEEPSAKE_ARMOR;
+    public static final ModConfigSpec.DoubleValue BRINGER_LIGHT_DISTANCE;
+    public static final ModConfigSpec.DoubleValue BRINGER_LIGHT_COST;
+    public static final ModConfigSpec.IntValue BRINGER_LIGHT_COOLDOWN_TICKS;
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
@@ -2626,6 +2629,15 @@ public final class BleachConfig {
         FULLBRING_KEEPSAKE_ARMOR = builder
                 .comment("Armour a released keepsake gives, like the cloak of Ichigo's first Fullbring.")
                 .defineInRange("keepsake_armor", 6.0, 0.0, 30.0);
+        BRINGER_LIGHT_DISTANCE = builder
+                .comment("Blocks a Bringer Light step carries a Fullbringer along the ground.")
+                .defineInRange("bringer_light_distance", 6.0, 1.0, 16.0);
+        BRINGER_LIGHT_COST = builder
+                .comment("Share of maximum reiryoku a Bringer Light step costs.")
+                .defineInRange("bringer_light_cost", 0.03, 0.0, 1.0);
+        BRINGER_LIGHT_COOLDOWN_TICKS = builder
+                .comment("Ticks between Bringer Light steps.")
+                .defineInRange("bringer_light_cooldown_ticks", 30, 5, 200);
         builder.pop();
 
         builder.push("hollow_bait");

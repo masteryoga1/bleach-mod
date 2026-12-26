@@ -1793,6 +1793,8 @@
   "message.bleach.fullbring.no_object": "Hold or wear what you cherish to draw out its soul",
   "message.bleach.fullbring.already": "Your Fullbring is already drawn out",
   "message.bleach.fullbring.too_weak": "Your reiryoku is too low to draw out your Fullbring",
+  "message.bleach.bringer_light.ground": "Bringer Light needs ground under your feet",
+  "message.bleach.bringer_light.too_weak": "Your reiryoku is too low for Bringer Light",
   "message.bleach.bloodline.stirs": "Something old stirs in your blood",
   "message.bleach.bloodline.cross": "A Quincy Cross has been handed down to you",
   "message.bleach.quincy_cross.no_blood": "The Cross is only silver to you. There is no Quincy blood in you",
