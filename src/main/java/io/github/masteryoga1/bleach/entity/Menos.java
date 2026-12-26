@@ -212,8 +212,9 @@ public abstract class Menos extends Hollow implements CeroBeam.Caster {
 
     /**
      * Whether a Menos may come here by chance: the server has fewer alive than it allows, and none is
-     * within the spacing in this world. It looks through every entity, so it is asked only after the
-     * rare roll for a Menos has passed.
+     * within the spacing in this world. It looks through every entity, so a natural arrival asks it
+     * only after the rare roll for a Menos has passed; an order for one asks as it is drawn and every ten seconds
+     * while it waits.
      */
     public static boolean mayArrive(ServerLevel level, Vec3 at) {
         if (aliveCount(level.getServer()) >= BleachConfig.get(BleachConfig.MENOS_MAX_ALIVE)) {

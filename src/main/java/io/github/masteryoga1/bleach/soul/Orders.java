@@ -3,7 +3,10 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
 import java.util.List;
@@ -12,12 +15,16 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -35,6 +42,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
     private static final int NAMED_SEAT = 10, HIGHEST_SEAT = 4;
+    /** The seat from which an order for a Menos may bring an Adjuchas. */
+    private static final int ADJUCHAS_SEAT = 5;
+    /** How many names there are for a marked Hollow ({@code order.bleach.marked.0} and on). */
+    private static final int MARKED_NAMES = 8;
     /**
      * How soon and how late after hearing how its order stands a soul gives it up by asking again. Sooner is a key held down,
      * which asks about every 12 ticks, and each answer starts the wait anew. Nor does a key still held then take another.
@@ -72,26 +83,39 @@ public final class Orders {
         /** A Hollow brought down ({@link #felled}). */
         FELLED,
         /** A soul sent on by Konsō, a Plus or a player. */
-        SENT_ON
+        SENT_ON,
+        /** The very Hollow this order marked brought down ({@link Hollow#isMarkedFor}). */
+        MARKED,
+        /** A Gillian or an Adjuchas brought down, in any world. */
+        MENOS
     }
 
-    /** A kind of order: its name in saves and commands, the deed it counts, how many, and the art a finished one trains. */
+    /**
+     * A kind of order: its name in saves and commands, the deed it counts, how many, the art a finished one trains, and the
+     * lowest seat that is given one, 0 for a member without a seat.
+     */
     public enum Kind implements StringRepresentable {
         /** Trains what purifying a Hollow does. */
-        HUNT("hunt", Deed.FELLED, 4, Stat.ZANJUTSU),
+        HUNT("hunt", Deed.FELLED, 4, Stat.ZANJUTSU, 0),
         /** Trains the step: the stamp takes a moment, and the way from soul to soul is the work. */
-        KONSO("konso", Deed.SENT_ON, 3, Stat.HOHO);
+        KONSO("konso", Deed.SENT_ON, 3, Stat.HOHO, 0),
+        /** One Hollow of double health with a name of its own, both picked by the order's number ({@link Order#state}). */
+        MARKED("marked", Deed.MARKED, 1, Stat.ZANJUTSU, 15),
+        /** Whichever of the two comes, or is met anywhere else. */
+        MENOS("menos", Deed.MENOS, 1, Stat.ZANJUTSU, 10);
 
         private final String id;
         private final Deed deed;
         private final int need;
         private final Stat art;
+        private final int from;
 
-        Kind(String id, Deed deed, int need, Stat art) {
+        Kind(String id, Deed deed, int need, Stat art, int from) {
             this.id = id;
             this.deed = deed;
             this.need = need;
             this.art = art;
+            this.from = from;
         }
 
         /** The kind of this name, or null for none, as for no order and for one from a later version. */
@@ -138,11 +162,53 @@ public final class Orders {
             data.orderGivenUpAt = now;
             return;
         }
-        List<Kind> kinds = Stream.of(Kind.values()).filter(kind -> !kind.id.equals(record.lastCommon())).toList();
+        List<Kind> kinds = open(player, data);
         Kind kind = kinds.get(player.getRandom().nextInt(kinds.size()));
         Gotei.setRecord(data, record.withTaken(day, kind.id));
         give(player, data, kind);
         player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+    }
+
+    /**
+     * The kinds of order this member may be given here and now, always one at least: those its seat is given, but for the
+     * kind it took last, and for any that could not be done.
+     */
+    public static List<Kind> open(Player player, SoulData data) {
+        ShinigamiProgress.Gotei record = Gotei.record(data);
+        return Stream.of(Kind.values()).filter(kind -> reaches(record.seat(), kind.from)
+                && !kind.id.equals(record.lastCommon()) && canBeDone(kind, player, data)).toList();
+    }
+
+    /** Whether this seat is this one or a higher one. A higher seat has a lower number, but for 0, no seat, the lowest. */
+    private static boolean reaches(int seat, int from) {
+        return from == 0 || seat != 0 && seat <= from;
+    }
+
+    /**
+     * Whether the server, and for a Menos this soul's reiryoku and the Menos about, let an order of this kind be done. A
+     * hunt and Konsō are always given, as a member must have something to do and either can wait for what comes by itself.
+     */
+    private static boolean canBeDone(Kind kind, Player player, SoulData data) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        boolean tears = BleachConfig.get(BleachConfig.ORDER_TEAR_SECONDS) > 0 && HollowLogic.worldAllowsArrivals(
+                level.getDifficulty(), level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING), true);
+        return switch (kind) {
+            case HUNT, KONSO -> true;
+            case MARKED -> tears;
+            case MENOS -> tears && menosFor(data, 1.0) != null && Menos.mayArrive(level, player.position());
+        };
+    }
+
+    /**
+     * The Menos an order brings this soul on this roll, as a natural one comes ({@link Menos#arrivalKind}) but not by
+     * chance, and an Adjuchas only from the Fifth Seat up. Null for a soul too weak, or where none come.
+     */
+    @Nullable
+    private static HollowKind menosFor(SoulData data, double adjuchasRoll) {
+        return Menos.arrivalKind(data.maxReiryoku(), 0.0,
+                reaches(Gotei.record(data).seat(), ADJUCHAS_SEAT) ? adjuchasRoll : 1.0);
     }
 
     /** Says how the order out stands, or gives it up if that was said just before. It still counts for the day. */
@@ -163,7 +229,8 @@ public final class Orders {
         if (Gotei.division(data) == null) {
             return false;
         }
-        Order order = new Order(kind.id, kind.need, 0, 0);
+        // The number that a marked Hollow bears, so that no other order's is taken for it.
+        Order order = new Order(kind.id, kind.need, 0, kind == Kind.MARKED ? player.getRandom().nextInt() : 0);
         Gotei.setRecord(data, Gotei.record(data).withOrder(order));
         data.orderAskedAt = SoulData.NEVER;
         tell(player, false, ChatFormatting.GOLD, "taken", what(order));
@@ -185,6 +252,9 @@ public final class Orders {
      * The tear starts the natural ones' cooldown over as any does, so for a hunt's few minutes its Hollows come in their
      * stead. A soul outside the Human World, or with no open ground near, is told which it lacks.
      *
+     * <p>The marked Hollow comes alone, and again only once the last is gone from the loaded world, whoever slew it, or
+     * lost with its chunk. A Menos comes alone too, where and while a natural one might, and otherwise the order waits.
+     *
      * @return whether one came
      */
     public static boolean call(ServerPlayer player, SoulData data, long now) {
@@ -203,6 +273,11 @@ public final class Orders {
         boolean may = switch (kind.deed) {
             case FELLED -> GargantaEvents.mayOpenForOrder(player, data, left, now);
             case SENT_ON -> PlusEvents.mayWander(player, data) && PlusEvents.plusesNear(player, CALL_RANGE) < left;
+            // However many others stand close by: none of them is what these ask for.
+            case MARKED -> GargantaEvents.mayOpenForOrder(player, data, Integer.MAX_VALUE, now)
+                    && !markedStands(player, order);
+            case MENOS -> GargantaEvents.mayOpenForOrder(player, data, Integer.MAX_VALUE, now)
+                    && menosFor(data, 1.0) != null && Menos.mayArrive(player.serverLevel(), player.position());
         };
         if (!may) {
             return false;
@@ -210,6 +285,9 @@ public final class Orders {
         boolean came = switch (kind.deed) {
             case FELLED -> GargantaEvents.openArrival(player, data, null, now, false);
             case SENT_ON -> bringPlus(player);
+            case MARKED -> bringMarked(player, data, order, now);
+            case MENOS -> GargantaEvents.openMenosArrival(player, data, menosFor(data, player.getRandom().nextDouble()), 1,
+                    now, false);
         };
         if (came) {
             data.orderCalledAt = now;
@@ -237,6 +315,29 @@ public final class Orders {
         return plus != null;
     }
 
+    /** The Hollow marked for this order comes through a tear, of a kind that comes for so strong a soul. Whether it came. */
+    private static boolean bringMarked(ServerPlayer player, SoulData data, Order order, long now) {
+        List<HollowKind> pool = HollowLogic.arrivalPool(data.maxReiryoku());
+        HollowKind kind = pool.get(Math.floorMod(order.state(), pool.size()));
+        Hollow hollow = ModEntities.hollowType(kind).create(player.serverLevel());
+        if (hollow == null) {
+            return false;
+        }
+        hollow.markFor(player.getUUID(), order.state(), markedName(order).withStyle(ChatFormatting.GOLD));
+        return GargantaEvents.openFor(player, data, hollow, now);
+    }
+
+    /** Whether the Hollow marked for this order stands anywhere in what is loaded of this member's world. */
+    private static boolean markedStands(ServerPlayer player, Order order) {
+        return !player.serverLevel().getEntities(EntityTypeTest.forClass(Hollow.class),
+                hollow -> hollow.isAlive() && hollow.isMarkedFor(player.getUUID(), order.state())).isEmpty();
+    }
+
+    /** The name of the Hollow marked for this order, one of a few, by the order's number. */
+    private static MutableComponent markedName(Order order) {
+        return Component.translatable("order.bleach.marked." + Math.floorMod(order.state(), MARKED_NAMES));
+    }
+
     /**
      * This soul brought down a Hollow: it dealt the last blow, by the blade, an art or a Kidō. Every Hollow that lives as one
      * counts, a boss too, whether it was purified, slain or dragged to Hell. A devoured one does not, nor a practice Hollow,
@@ -246,7 +347,14 @@ public final class Orders {
      * @param source the last blow, for an order that asks how the Hollow fell. None does yet
      */
     static void felled(Player player, Hollow hollow, DamageSource source) {
+        // One Hollow may be several deeds, but an order counts one kind alone, and the next is not given in between.
         deed(player, Deed.FELLED, 1);
+        if (hollow.isMarkedFor(player.getUUID(), Gotei.record(SoulLogic.get(player)).order().state())) {
+            deed(player, Deed.MARKED, 1);
+        }
+        if (hollow.kind().isMenos()) {
+            deed(player, Deed.MENOS, 1);
+        }
     }
 
     /** Counts this many deeds of a soul towards the order it has out, if that asks for them. The last one ends the order. */
@@ -323,7 +431,8 @@ public final class Orders {
 
     /** What this order asks, as it is said in a line about it. */
     private static Component what(Order order) {
-        return Component.translatable("order.bleach." + order.kind(), order.need());
+        return Component.translatable("order.bleach." + order.kind(),
+                order.kind().equals(Kind.MARKED.id) ? markedName(order) : order.need());
     }
 
     private static void tell(Player player, boolean actionBar, ChatFormatting colour, String key, Object... about) {

@@ -164,8 +164,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach gotei leave &lt;players&gt;   (each is out of its division, its post too, and nothing of its service is kept)
  * /bleach gotei list [division]   (who holds the posts, online or not; of one division, both its posts, held or not)
  * /bleach gotei vacate &lt;division&gt; &lt;lieutenant|captain&gt;   (its holder, online or not, is a Third Seat then)
- * /bleach gotei order &lt;players&gt; &lt;hunt|konso|done|drop&gt;   (each member gets that order, over any it has, or
- *                                    the one it has ends, finished or taken back)
+ * /bleach gotei order &lt;players&gt; &lt;hunt|konso|marked|menos|done|drop&gt;   (each member gets that order, over any
+ *                                    it has, or the one it has ends, finished or taken back)
  * /bleach bait &lt;players&gt; &lt;start|stop|wave|finale|status&gt;   (start skips every refusal but the world and Peaceful, and counts as a crush)
  * /bleach bait list
  * /bleach npc &lt;players&gt; &lt;elder|hunter&gt;   (a visit now, with no gates, chance or cooldown)

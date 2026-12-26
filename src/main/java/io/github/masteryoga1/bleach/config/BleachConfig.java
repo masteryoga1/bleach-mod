@@ -1208,14 +1208,14 @@ public final class BleachConfig {
                         + " each morning, or every 20 minutes of play). One given up counts. 0 gives none.")
                 .defineInRange("orders_a_day", 3, 0, 24);
         ORDER_XP = builder
-                .comment("Xp a member's finished order gives, in Zanjutsu for Hollows brought down and in Hohō for souls sent"
-                        + " on. 0 finishes it without xp.")
+                .comment("Xp a member's finished order gives, in Hohō for souls sent on and in Zanjutsu for every other."
+                        + " 0 finishes it without xp.")
                 .defineInRange("order_xp", 40, 0, 1_000);
         ORDER_TEAR_SECONDS = builder
                 .comment("Seconds at least between two tears an order to bring down Hollows opens near its member, and"
                         + " between two Pluses an order for Konsō brings, looked at every 10 seconds. Only where and while"
-                        + " [garganta] and [pluses] let them come at all, their chances and cooldown aside. 0: no order"
-                        + " brings either.")
+                        + " [garganta], [menos] and [pluses] let them come at all, their chances and cooldown aside. 0: no"
+                        + " order brings either, and none asks for a marked Hollow or a Menos.")
                 .defineInRange("order_tear_seconds", 60, 0, 3_600);
         builder.pop();
 

@@ -165,7 +165,8 @@ public final class SoulStatsScreen extends Screen {
      * by the client's game time, the clock its window runs on). A Visored, while the server has the path on, says so
      * on its state row and gets two rows of its own after those (see {@link #visoredRows}), and a soul with a Hollow
      * rooted in it gets the rows of {@link #takeoverRows}. A member of the Gotei 13 has its place under its state, and a
-     * Shinigami in no division where to ask for one ({@link Gotei#screenLine}). A member's order is on the row below.
+     * Shinigami in no division where to ask for one ({@link Gotei#screenLine}). A member's order is under that, on two
+     * rows if it is too long for one.
      *
      * @return where the next step starts
      */
@@ -195,8 +196,12 @@ public final class SoulStatsScreen extends Screen {
         }
         Component order = Orders.screenLine(data);
         if (order != null) {
-            text(graphics, order, left, y, GREY);
-            y += line;
+            for (FormattedCharSequence part : font.split(order, PANEL_WIDTH)) {
+                if (graphics != null) {
+                    graphics.drawString(font, part, left, y, GREY);
+                }
+                y += line;
+            }
         }
         text(graphics, Component.translatable("screen.bleach.soul.reiryoku",
                 (int) Math.floor(data.reiryoku()), (int) Math.floor(data.maxReiryoku())), left, y, REIRYOKU);
