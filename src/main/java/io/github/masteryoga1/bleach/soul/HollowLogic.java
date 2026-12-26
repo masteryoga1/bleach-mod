@@ -16,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -336,9 +335,19 @@ public final class HollowLogic {
         if (source.is(BleachTags.PURIFIES)) {
             return true;
         }
+        return byBlade(source);
+    }
+
+    /** Whether this is a melee swing of its dealer's own: a sweep is, and nothing thrown or fired is, nor any art. */
+    static boolean swung(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PLAYER_ATTACK) && source.getEntity() != null
+                && source.getDirectEntity() == source.getEntity();
+    }
+
+    /** Whether this is a swing of the zanpakutō in its dealer's own hand, whichever form that is in. */
+    static boolean byBlade(DamageSource source) {
         ItemStack weapon = source.getWeaponItem();
-        return weapon != null && weapon.is(BleachTags.ZANPAKUTO) && source.is(DamageTypeTags.IS_PLAYER_ATTACK)
-                && source.getEntity() != null && source.getDirectEntity() == source.getEntity();
+        return weapon != null && weapon.is(BleachTags.ZANPAKUTO) && swung(source);
     }
 
     /**
@@ -350,9 +359,7 @@ public final class HollowLogic {
         if (source.is(BleachTags.DESTROYS_SOULS)) {
             return true;
         }
-        Entity cause = source.getEntity();
-        return cause != null && source.getDirectEntity() == cause && source.is(DamageTypeTags.IS_PLAYER_ATTACK)
-                && SeeleSchneiderItem.isFormed(source.getWeaponItem());
+        return swung(source) && SeeleSchneiderItem.isFormed(source.getWeaponItem());
     }
 
     /**
