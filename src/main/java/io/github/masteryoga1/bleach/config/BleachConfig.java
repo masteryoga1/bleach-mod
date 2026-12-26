@@ -68,6 +68,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue CANON_POSTS;
     public static final ModConfigSpec.IntValue POST_HOURS;
     public static final ModConfigSpec.IntValue MOVE_DAYS;
+    public static final ModConfigSpec.IntValue ORDERS_A_DAY;
     public static final ModConfigSpec.IntValue ORDER_XP;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
@@ -1201,6 +1202,10 @@ public final class BleachConfig {
                 .comment("Days before a member who moved to another division may move again (a new day comes each morning, or"
                         + " every 20 minutes of play). 0 lets it move at any time.")
                 .defineInRange("move_days", 10, 0, 1_000);
+        ORDERS_A_DAY = builder
+                .comment("How many orders a member of a division may take in a day with the Denreishinki (a new day comes"
+                        + " each morning, or every 20 minutes of play). One given up counts. 0 gives none.")
+                .defineInRange("orders_a_day", 3, 0, 24);
         ORDER_XP = builder
                 .comment("Xp a member's finished order gives, in Zanjutsu for Hollows brought down and in Hohō for souls sent"
                         + " on. 0 finishes it without xp.")

@@ -229,11 +229,12 @@ public final class DivisionOfficerTests {
                 }
                 assertPlace(helper, soul, each.place());
                 if (NpcAction.JOIN_DIVISION.allowedIn(view)) {
-                    // The rest of it must be as it was.
+                    // The rest of it must be as it was. Only a new member is handed anything, its Denreishinki.
                     Gotei.setRecord(soul, record);
                 }
                 helper.assertTrue(SoulData.CODEC.encodeStart(NbtOps.INSTANCE, soul).getOrThrow().equals(before)
-                        && visitor.getInventory().isEmpty(), "he did something for " + who);
+                        && visitor.getInventory().isEmpty() != (view == DialogueView.OFFICER_JOIN),
+                        "he did something for " + who);
             });
             KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
                     officer.greeting(own).equals("shinigami") && officer.viewFor(own, now) == nothing,

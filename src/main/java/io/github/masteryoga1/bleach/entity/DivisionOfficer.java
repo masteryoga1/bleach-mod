@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Division;
@@ -9,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -180,10 +182,16 @@ public final class DivisionOfficer extends ShinigamiNpc {
         return DivisionPosts.get(level().getServer());
     }
 
-    /** Each talk begins anew: what this visitor asked him in the last one no longer counts. */
+    /**
+     * Each talk begins anew: what this visitor asked him in the last one no longer counts. A member without a Denreishinki,
+     * which its orders come on, is handed one.
+     */
     @Override
     protected void onDialogueOpened(ServerPlayer visitor) {
         asked.remove(visitor.getUUID());
+        if (Gotei.enabled() && Gotei.division(SoulLogic.get(visitor)) != null) {
+            DenreishinkiItem.giveIfMissing(visitor);
+        }
     }
 
     /**
@@ -196,6 +204,7 @@ public final class DivisionOfficer extends ShinigamiNpc {
         Division theirs = Gotei.division(data);
         if (theirs == null) {
             Gotei.join(visitor, data, posts(), division(), now);
+            DenreishinkiItem.giveIfMissing(visitor);
             return;
         }
         long day = KidoLogic.lessonDay(level().getGameTime(), level().getDayTime());

@@ -46,6 +46,8 @@ public final class Milestones {
     public static final String SHUNPO = "shunpo";
     /** Stood on hardened reishi in mid-air. */
     public static final String REISHI_FOOTING = "reishi_footing";
+    /** Holding a seat in a division of the Gotei 13, or a post. */
+    public static final String SEATED = "seated";
     /** Saw a Garganta open. Granted when it happens, as are the three below. */
     public static final String GARGANTA = "garganta";
     /** Lived through the first Hollow, Fishbone D. */
@@ -241,6 +243,10 @@ public final class Milestones {
         }
         if (ShinigamiLogic.isSubstitute(data)) {
             trigger.trigger(player, SUBSTITUTE);
+        }
+        // Read from the record, so a seat an operator gave counts too.
+        if (data.shinigami().gotei().seat() > 0) {
+            trigger.trigger(player, SEATED);
         }
         if (ShihakushoItem.isFullSet(player)) {
             trigger.trigger(player, SHIHAKUSHO);

@@ -4,6 +4,9 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -24,9 +27,12 @@ import net.minecraft.world.level.Level;
  * inventory, it beeps when a Garganta tears open nearby or a Plus turns Hollow, with which way and
  * roughly how far (see {@code GargantaEvents.pingPagers}). Used, it points to the nearest Hollow.
  * It answers only to a Shinigami's power or an Academy student; to anyone else it is static.
+ * A member of a division takes its orders on it, used while sneaking ({@link Orders#ask}).
  */
 public final class DenreishinkiItem extends Item {
     public static final int USE_COOLDOWN_TICKS = 20;
+    /** Short enough that a key held down asks {@link Orders} again too soon to give an order up. */
+    private static final int ORDER_COOLDOWN_TICKS = 10;
     /** The beep of a pager that will not answer, an octave below its usual one. */
     private static final float STATIC_PITCH = 0.5F;
     /** Distances are rounded to the nearest five blocks, a pager's rough sense of them. */
@@ -39,19 +45,23 @@ public final class DenreishinkiItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide()) {
+        boolean asks = asksForOrder(player);
+        if (asks && !level.isClientSide()) {
+            Orders.ask(player, KidoLogic.lessonDay(level.getGameTime(), level.getDayTime()), level.getGameTime());
+        } else if (!level.isClientSide()) {
             if (!readable(player)) {
                 player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, STATIC_PITCH);
             }
             player.displayClientMessage(reading(player), true);
         }
-        player.getCooldowns().addCooldown(this, USE_COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(this, asks ? ORDER_COOLDOWN_TICKS : USE_COOLDOWN_TICKS);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.bleach.denreishinki").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.bleach.denreishinki.order").withStyle(ChatFormatting.GRAY));
     }
 
     /**
@@ -114,6 +124,12 @@ public final class DenreishinkiItem extends Item {
         }
         player.sendSystemMessage(Component.translatable("message.bleach.denreishinki.received")
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+    }
+
+    /** Whether this use is about orders: sneaking, by anyone it answers, and by a member whose power is lent away. */
+    private static boolean asksForOrder(Player player) {
+        return player.isShiftKeyDown() && SoulLogic.hasSoul(player)
+                && (readable(player) || Gotei.division(SoulLogic.get(player)) != null);
     }
 
     private static boolean readable(Player player) {

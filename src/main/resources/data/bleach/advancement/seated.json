@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:graduated",
+  "display": {
+    "icon": {
+      "id": "bleach:denreishinki"
+    },
+    "title": {
+      "translate": "advancements.bleach.seated.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.seated.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "seated": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "seated"
+      }
+    }
+  }
+}

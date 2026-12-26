@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
+import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
@@ -58,7 +59,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The soul screen: state, a member's division and seat, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger,
+ * The soul screen: state, a member's division, seat and order, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger,
  * the zanpakutō (or until it has a name, the Asauchi bond; for an Arrancar, its own blade and whether it is released), a
  * Visored's Hollow mask and how near it is to the masked Cero, whether a Hollow rooted in the soul has its
  * body or may seize it (and, when a server lets lost fights make a Hollow, how many it has won), Hollows
@@ -164,7 +165,7 @@ public final class SoulStatsScreen extends Screen {
      * by the client's game time, the clock its window runs on). A Visored, while the server has the path on, says so
      * on its state row and gets two rows of its own after those (see {@link #visoredRows}), and a soul with a Hollow
      * rooted in it gets the rows of {@link #takeoverRows}. A member of the Gotei 13 has its place under its state, and a
-     * Shinigami in no division where to ask for one ({@link Gotei#screenLine}).
+     * Shinigami in no division where to ask for one ({@link Gotei#screenLine}). A member's order is on the row below.
      *
      * @return where the next step starts
      */
@@ -190,6 +191,11 @@ public final class SoulStatsScreen extends Screen {
         Component place = Gotei.screenLine(data);
         if (place != null) {
             text(graphics, place, left, y, WHITE);
+            y += line;
+        }
+        Component order = Orders.screenLine(data);
+        if (order != null) {
+            text(graphics, order, left, y, GREY);
             y += line;
         }
         text(graphics, Component.translatable("screen.bleach.soul.reiryoku",

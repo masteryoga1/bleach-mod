@@ -1,7 +1,9 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -9,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -26,15 +29,20 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for a division's orders: what counts towards one, what ending it brings, and how far orders raise a member. */
+/**
+ * Tests for a division's orders: what counts towards one, what ending it brings, how far orders raise a member, and what the
+ * Denreishinki answers whoever asks it for one.
+ */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class OrderTests {
@@ -121,8 +129,8 @@ public final class OrderTests {
         ShinigamiProgress.Gotei.Order unknown = new ShinigamiProgress.Gotei.Order("quarry", 1, 0, 0);
         Gotei.setRecord(soul, Gotei.record(soul).withOrder(unknown));
         Stream.of(Orders.Deed.values()).forEach(deed -> Orders.deed(player, deed, 1));
-        helper.assertTrue(!Orders.finish(player, soul) && Gotei.record(soul).order().equals(unknown),
-                "an order of no known kind left " + Gotei.record(soul));
+        helper.assertTrue(!Orders.finish(player, soul) && Gotei.record(soul).order().equals(unknown)
+                && Orders.screenLine(soul) == null, "an order of no known kind left " + Gotei.record(soul));
 
         Orders.give(player, soul, Orders.Kind.HUNT);
         Orders.deed(player, Orders.Deed.FELLED, 1);
@@ -130,6 +138,8 @@ public final class OrderTests {
         ShinigamiLogic.lend(soul, helper.getLevel().getGameTime());
         Orders.deed(player, Orders.Deed.FELLED, 1);
         helper.assertTrue(Gotei.record(soul).order().done() == 1, "an order that should wait is " + Gotei.record(soul));
+        String line = Orders.screenLine(soul).getString();
+        helper.assertTrue(line.equals("Order: bring down 4 Hollows (3 to go)"), "the soul screen says " + line);
         helper.succeed();
     }
 
@@ -160,12 +170,14 @@ public final class OrderTests {
 
     /**
      * What a player really does counts: a Hollow it purifies, one it slays and a Plus it sends on, but no practice Hollow.
-     * The order it finishes keeps its post served.
+     * The order it finishes keeps its post served. Whoever has a seat or a post has its advancement.
      */
     @GameTest(template = "empty")
     public static void whatAPlayerDoesCounts(GameTestHelper helper) {
         SoulData soul = GoteiTests.member(ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 0));
         ServerPlayer player = GoteiTests.join(helper, soul, "bleach_order_deeds");
+        Milestones.check(player, soul);
+        helper.assertFalse(HellGateTests.done(player, "seated"), "a member with no seat is seated");
         DivisionPosts posts = DivisionPosts.get(player.server);
         DivisionPosts.Post post = new DivisionPosts.Post(Division.SIXTH, ShinigamiProgress.Gotei.LIEUTENANT);
         long now = BossLedger.now(player.server);
@@ -184,6 +196,8 @@ public final class OrderTests {
             Orders.give(player, soul, Orders.Kind.KONSO);
             boolean sent = ShinigamiEvents.konsoPlus(player, HollowPlayerTests.placed(helper, ModEntities.PLUS.get(), 1, 1));
             helper.assertTrue(sent && Gotei.record(soul).order().done() == 1, "a Plus sent on left " + Gotei.record(soul));
+            Milestones.check(player, soul);
+            helper.assertTrue(HellGateTests.done(player, "seated"), "a lieutenant has no advancement for its place");
         } finally {
             posts.release(player.getUUID());
         }
@@ -230,6 +244,150 @@ public final class OrderTests {
         GoteiTests.assertSays(helper, order + "done", "gotei.order.done");
         helper.assertTrue(Gotei.record(soul).order().kind().isEmpty() && Gotei.record(soul).served() == 1,
                 "an order ended as finished left " + Gotei.record(soul));
+        helper.succeed();
+    }
+
+    // ---- The pager ----
+
+    /** Asserts that this member's asking, on this day and at this time, is answered with the line of this key alone. */
+    private static void assertAnswers(GameTestHelper helper, Player player, List<Component> told, long day, long now,
+                                      String key) {
+        told.clear();
+        Orders.ask(player, day, now);
+        helper.assertTrue(keys(told).equals(List.of("message.bleach.order." + key)), "asked on day " + day + " at " + now
+                + " the pager says " + keys(told) + ", not " + key + ", with " + Gotei.record(SoulLogic.get(player)));
+    }
+
+    /**
+     * A member takes three orders a day and never one kind twice running. One given up is spent, and a new day brings three
+     * more. A server that gives none a day says so.
+     */
+    @GameTest(template = "empty")
+    public static void theDaysOrdersRunOut(GameTestHelper helper) {
+        List<Component> told = new ArrayList<>();
+        Player player = member(helper, 9, told);
+        SoulData soul = SoulLogic.get(player);
+        String last = "";
+        long now = 0L;
+        for (long day = 7L; day < 9L; day++) {
+            for (int order = 0; order < 3; order++, now += 100L) {
+                assertAnswers(helper, player, told, day, now, "taken");
+                String kind = Gotei.record(soul).order().kind();
+                helper.assertTrue(!kind.equals(last), "on day " + day + " " + kind + " came twice running");
+                last = kind;
+                assertAnswers(helper, player, told, day, now + 10L, "running");
+                if (order == 1) {
+                    assertAnswers(helper, player, told, day, now + 40L, "given_up");
+                } else {
+                    Orders.finish(player, soul);
+                }
+            }
+            assertAnswers(helper, player, told, day, now, "day_spent");
+        }
+        KidoTests.withConfig(BleachConfig.ORDERS_A_DAY, 0, () -> assertAnswers(helper, player, told, 9L, 0L, "off"));
+        helper.succeed();
+    }
+
+    /**
+     * Asking again within three seconds of hearing how an order stands gives it up. A key held down, which asks every 12
+     * ticks, never does, nor does asking later, or about a new order when it was the last one that was heard of. Nor does a
+     * key still held once an order is given up take the next.
+     */
+    @GameTest(template = "empty")
+    public static void askingAgainGivesItUp(GameTestHelper helper) {
+        List<Component> told = new ArrayList<>();
+        Player player = member(helper, 9, told);
+        assertAnswers(helper, player, told, 1L, 100L, "taken");
+        for (long now = 112L; now < 200L; now += 12L) {
+            assertAnswers(helper, player, told, 1L, now, "running");
+        }
+        // The last of those was at 196.
+        assertAnswers(helper, player, told, 1L, 257L, "running");
+        assertAnswers(helper, player, told, 1L, 317L, "given_up");
+        told.clear();
+        for (long now = 329L; now < 360L; now += 12L) {
+            Orders.ask(player, 1L, now);
+        }
+        helper.assertTrue(told.isEmpty() && Gotei.record(SoulLogic.get(player)).takenOn(1L) == 1,
+                "the key that gave an order up, still held, is told " + keys(told));
+        // The last of those was at 353.
+        assertAnswers(helper, player, told, 1L, 373L, "taken");
+        assertAnswers(helper, player, told, 1L, 383L, "running");
+        Orders.finish(player, SoulLogic.get(player));
+        assertAnswers(helper, player, told, 1L, 393L, "taken");
+        assertAnswers(helper, player, told, 1L, 413L, "running");
+        assertAnswers(helper, player, told, 1L, 433L, "given_up");
+        helper.succeed();
+    }
+
+    /**
+     * Used while sneaking, the pager gives a member an order, and tells one whose power is lent away, a soul in no division
+     * and anyone while the ranks are off why there is none. To a Human it is static, and used without sneaking it is what it
+     * was.
+     */
+    @GameTest(template = "empty")
+    public static void thePagerAnswersWhoeverAsks(GameTestHelper helper) {
+        List<Component> told = new ArrayList<>();
+        Player member = member(helper, 9, told), lender = member(helper, 9, told), stranger = member(helper, 9, told);
+        ShinigamiLogic.lend(SoulLogic.get(lender), helper.getLevel().getGameTime());
+        Gotei.setRecord(SoulLogic.get(stranger), ShinigamiProgress.Gotei.NONE);
+        Player human = NamedEspadaSupport.soul(helper.getLevel(), GameType.SURVIVAL, SoulState.HUMAN, 20.0F,
+                stranger.position(), told);
+        String order = "message.bleach.order.";
+        helper.assertFalse(press(member, told, false).startsWith(order), "the pager gave an order unasked");
+        KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> assertPress(helper, member, told, order + "off"));
+        assertPress(helper, member, told, order + "taken");
+        assertPress(helper, lender, told, order + "asleep");
+        assertPress(helper, stranger, told, order + "no_division");
+        assertPress(helper, human, told, "message.bleach.denreishinki.static");
+        helper.succeed();
+    }
+
+    private static void assertPress(GameTestHelper helper, Player player, List<Component> told, String key) {
+        String said = press(player, told, true);
+        helper.assertTrue(said.equals(key), "a sneaking press said " + said + ", not " + key);
+    }
+
+    /** Uses a pager in this player's hand, sneaking or not, and gives the keys of what it says. */
+    private static String press(Player player, List<Component> told, boolean sneaks) {
+        told.clear();
+        player.setShiftKeyDown(sneaks);
+        HollowTests.arm(player, ModItems.DENREISHINKI.get());
+        player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+        return String.join(", ", keys(told));
+    }
+
+    /**
+     * Any division's officer hands a member that has no pager one, and only one, but none to a Shinigami of no division. A
+     * real player's sneaking press on it gives an order of that day's, and a second at once does nothing.
+     */
+    @GameTest(template = "empty")
+    public static void anOfficerHandsAMemberItsPager(GameTestHelper helper) {
+        SoulData soul = GoteiTests.member(ShinigamiProgress.Gotei.NONE);
+        ServerPlayer player = GoteiTests.join(helper, soul, "bleach_order_pager");
+        DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), new Vec3(1.5, 1.0, 0.5));
+        officer.setDivision(Division.SECOND);
+        try {
+            officer.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getInventory().isEmpty(), "he handed something to a soul in no division");
+            Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 9));
+            officer.interact(player, InteractionHand.MAIN_HAND);
+            officer.interact(player, InteractionHand.MAIN_HAND);
+        } finally {
+            officer.discard();
+        }
+        ItemStack pager = player.getMainHandItem();
+        helper.assertTrue(pager.is(ModItems.DENREISHINKI.get())
+                        && player.getInventory().countItem(ModItems.DENREISHINKI.get()) == 1,
+                "a member that has no pager was handed " + player.getInventory().items);
+        player.setShiftKeyDown(true);
+        player.gameMode.useItem(player, helper.getLevel(), pager, InteractionHand.MAIN_HAND);
+        player.gameMode.useItem(player, helper.getLevel(), pager, InteractionHand.MAIN_HAND);
+        long day = KidoLogic.lessonDay(helper.getLevel().getGameTime(), helper.getLevel().getDayTime());
+        helper.assertTrue(Gotei.record(soul).takenOn(day) == 1
+                        && DutyTests.said(player, "message.bleach.order.taken").size() == 1
+                        && !keys(TestPlayers.actionBar(player)).contains("message.bleach.order.running"),
+                "two presses at once said " + keys(TestPlayers.chat(player)) + " and " + keys(TestPlayers.actionBar(player)));
         helper.succeed();
     }
 }
