@@ -95,6 +95,7 @@ public final class SoulEvents {
         VisoredEvents.register(bus);
         Materialisation.register(bus);
         BankaiTrial.register(bus);
+        Bout.register(bus);
         Tenshintai.register(bus);
         KidoEvents.register(bus);
         TravelEvents.register(bus);
@@ -167,6 +168,7 @@ public final class SoulEvents {
         QuincyEvents.tick(player, data, meditating);
         VisoredEvents.tick(player, data, player.level().getGameTime());
         BankaiTrial.tick(player, data, player.level().getGameTime());
+        Bout.tick(player, data, player.level().getGameTime());
         if (player.tickCount % Tenshintai.KEEP_TICKS == 0) {
             Tenshintai.keep(player, data);
         }

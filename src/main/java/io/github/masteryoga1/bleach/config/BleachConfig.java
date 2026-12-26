@@ -72,6 +72,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ORDER_XP;
     public static final ModConfigSpec.IntValue ORDER_TEAR_SECONDS;
     public static final ModConfigSpec.BooleanValue ORDER_PAY;
+    public static final ModConfigSpec.IntValue BOUT_SECONDS;
     public static final ModConfigSpec.DoubleValue BOUT_HEALTH;
     public static final ModConfigSpec.DoubleValue BOUT_BLOW;
 
@@ -1225,6 +1226,9 @@ public final class BleachConfig {
                         + " Twentieth to the Eleventh, 2 from the Tenth to the Fourth, 3 in the Third, 4 a lieutenant and 5"
                         + " a captain.")
                 .define("pay", true);
+        BOUT_SECONDS = builder
+                .comment("Seconds a soul has to beat a division's officer in a bout, before it ends with neither beaten.")
+                .defineInRange("bout_seconds", 300, 30, 1_800);
         BOUT_HEALTH = builder
                 .comment("A division's officer's health in a bout with a soul, as a share of what that soul's zanpakutō"
                         + " spirit has when it is drawn out ([bankai.spirit]).")

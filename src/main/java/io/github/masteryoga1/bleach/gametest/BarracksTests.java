@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
@@ -18,6 +19,7 @@ import io.github.masteryoga1.bleach.world.gen.SitePiece;
 import io.github.masteryoga1.bleach.world.gen.SitePlacement;
 import io.github.masteryoga1.bleach.world.gen.SiteStructure;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -35,8 +37,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -400,8 +404,8 @@ public final class BarracksTests {
      * ranks off, he goes, and an operator's own stays. He is put back from where a command has sent him. Lava at his feet
      * moves him nowhere, nor does a boat in a hall. A hall's floor laid where he stands lifts him onto it, and a block set
      * in him onto that, lava there or not. Where the only footing left would burn a soul nobody stands, until it is clear
-     * again. Set to fight, he is let be wherever he goes, and is back once it is over; his marks are on the lawn too, but
-     * none is with stone on one, nor for the operator's own.
+     * again. In a bout he and its asker face each other from his marks, on the lawn too, he is let be there, and is back
+     * once it is over; with stone on a mark each stays where it is, as an operator's own would.
      */
     @GameTest(template = "empty", batch = "barracks", timeoutTicks = 400)
     public static void anOfficerIsKeptAtHisPost(GameTestHelper helper) {
@@ -455,15 +459,27 @@ public final class BarracksTests {
                     helper.assertTrue(marks.size() == 2 && marks.get(1).add(0.0, 1.0, 0.0)
                                     .distanceTo(OfficerKeeper.marks(division).get(1)) < 1.0E-4
                             && OfficerKeeper.openMarks(summoned).isEmpty(), "his marks on the lawn are " + marks);
+                    Player asker = NamedEspadaSupport.soul(soul, GameType.SURVIVAL, SoulState.SHINIGAMI, 400.0F, lawn,
+                            new ArrayList<>());
                     BlockPos mark = BlockPos.containing(OfficerKeeper.marks(division).get(1));
-                    held.atEnd(() -> soul.setBlockAndUpdate(mark, Blocks.AIR.defaultBlockState()));
+                    held.atEnd(() -> {
+                        Bout.end(asker, Bout.End.CALLED_OFF);
+                        soul.setBlockAndUpdate(mark, Blocks.AIR.defaultBlockState());
+                    });
+                    Bout.begin(asker, officer, soul.getGameTime());
+                    assertKept(helper, soul, officer, marks.get(0), "in a bout");
+                    Vec3 across = marks.get(1).subtract(marks.get(0)).normalize();
+                    helper.assertTrue(asker.position().equals(marks.get(1)) && officer.getLookAngle().dot(across) > 0.999
+                                    && asker.getLookAngle().dot(across) < -0.999,
+                            "the asker is at " + asker.position() + ", or the two do not face each other");
+                    Bout.end(asker, Bout.End.CALLED_OFF);
+                    assertKept(helper, soul, officer, lawn, "his bout over");
                     soul.setBlockAndUpdate(mark, Blocks.STONE.defaultBlockState());
-                    helper.assertTrue(OfficerKeeper.openMarks(officer).isEmpty(), "he has marks with one built over");
-                    officer.takeUp(ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 400.0F)));
-                    officer.moveTo(marks.get(0));
-                    assertKept(helper, soul, officer, marks.get(0), "set to fight");
-                    officer.standDown();
-                    assertKept(helper, soul, officer, lawn, "his fight over");
+                    Bout.begin(asker, officer, soul.getGameTime());
+                    helper.assertTrue(OfficerKeeper.openMarks(officer).isEmpty() && asker.position().equals(marks.get(1))
+                            && officer.foe() == asker, "he has marks with one built over, or no bout");
+                    assertKept(helper, soul, officer, lawn, "in a bout with a mark built over");
+                    Bout.end(asker, Bout.End.CALLED_OFF);
                     soul.setBlockAndUpdate(feet.below(), Blocks.LAVA.defaultBlockState());
                     assertKept(helper, soul, officer, lawn, "with lava at his feet");
                     soul.setBlockAndUpdate(feet.below(), ModBlocks.TATAMI.get().defaultBlockState());
