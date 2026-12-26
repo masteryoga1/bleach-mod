@@ -6,14 +6,26 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.FieldTrial;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -22,17 +34,24 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for a division's officer set to fight a soul. */
+/** Tests for a bout with a division's officer, and for him set to fight a soul. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class BoutTests {
     private static final Vec3 MIDDLE = new Vec3(8.5, 2.0, 8.5), NEAR_IT = new Vec3(9.5, 2.0, 8.5);
+    private static final String WORDS = "message.bleach.gotei.bout.";
 
     private BoutTests() {
     }
@@ -49,6 +68,42 @@ public final class BoutTests {
         Player soul = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, reiryoku));
         soul.setPos(helper.absoluteVec(at));
         return soul;
+    }
+
+    /** A soul in survival beside the middle, whose chat and action bar are kept here. */
+    private static Player asker(GameTestHelper helper, List<Component> told) {
+        return NamedEspadaSupport.soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 500.0F,
+                helper.absoluteVec(NEAR_IT), told);
+    }
+
+    private static void tick(Player asker, long now) {
+        Bout.tick(asker, SoulLogic.get(asker), now);
+    }
+
+    /** Ticks this soul's bout here, where it ends, and a tick sooner, where it does not yet. */
+    private static void endsAt(GameTestHelper helper, Player asker, long at) {
+        tick(asker, at - 1L);
+        helper.assertTrue(Bout.of(asker) != null, "the bout ended by the tick before " + at);
+        tick(asker, at);
+    }
+
+    /** Begins this soul's bout with this officer five seconds ago, or fails saying why not, so that it runs from now on. */
+    private static Bout running(GameTestHelper helper, Player asker, DivisionOfficer officer, long now) {
+        Bout.Start start = Bout.begin(asker, officer, now - 100L);
+        Bout bout = Bout.of(asker);
+        helper.assertTrue(start == Bout.Start.STARTED && bout != null, "the bout did not begin: " + start);
+        for (long at = now - 99L; at < now; at++) {
+            tick(asker, at);
+        }
+        helper.assertFalse(bout.running() || officer.fights(asker), "the bout ran before its five seconds were out");
+        tick(asker, now);
+        helper.assertTrue(bout.running() && officer.fights(asker), "the bout did not run once they were");
+        return bout;
+    }
+
+    /** How often these lines say this, or -1 for a key without words. */
+    private static long told(List<Component> lines, String key) {
+        return Language.getInstance().has(key) ? lines.stream().filter(line -> GateTests.says(line, key, -1)).count() : -1L;
     }
 
     private static boolean near(double value, double expected) {
@@ -182,5 +237,133 @@ public final class BoutTests {
     private static void assertHurt(GameTestHelper helper, List<Player> foes, List<Boolean> struck) {
         List<Boolean> hurt = foes.stream().map(foe -> foe.getHealth() < foe.getMaxHealth()).toList();
         helper.assertTrue(hurt.equals(struck), "walked to, on a ledge, on air, held off: struck " + hurt);
+    }
+
+    /**
+     * The officer's blow that would leave the asker at 2 health or less does nothing, and loses it the bout: its health, its
+     * absorption and its totem stay as they were, and the Hollow in it, here sure to wake at a blow near death, sleeps on.
+     * One that absorption takes, or that leaves it more, ends nothing, whatever the difficulty but Peaceful makes of it.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void theAskerIsSpared(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        DivisionOfficer officer = officer(helper, MIDDLE, false);
+        // Its health, its absorption, the blow, and whether that loses the bout.
+        float[][] rows = {{20, 0, 100, 1}, {20, 4, 4, 0}, {3, 4, 2, 0}, {3, 0, 1, 1}};
+        KidoTests.withConfig(BleachConfig.VISORED_TAKEOVER_CHANCE, 1.0, () -> {
+            for (float[] row : rows) {
+                Player asker = asker(helper, new ArrayList<>());
+                BankaiSpiritTests.ready(SoulLogic.get(asker), now);
+                HihioZabimaruTests.clearingOnFailure(() -> Bout.end(asker, Bout.End.CALLED_OFF), () -> {
+                    Bout bout = running(helper, asker, officer, now);
+                    asker.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(row[1]);
+                    asker.setAbsorptionAmount(row[1]);
+                    asker.setHealth(row[0]);
+                    asker.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+                    asker.hurt(helper.getLevel().damageSources().mobAttack(officer), row[2]);
+                    boolean lost = row[3] > 0.0F;
+                    helper.assertTrue(bout.end() == (lost ? Bout.End.LOST : null)
+                                    && lost == (asker.getHealth() + asker.getAbsorptionAmount() == row[0] + row[1])
+                                    && asker.getOffhandItem().is(Items.TOTEM_OF_UNDYING)
+                                    && !VisoredLogic.takenOver(SoulLogic.get(asker)),
+                            "a blow of " + row[2] + " on " + row[0] + " health and " + row[1] + " absorption left "
+                                    + asker.getHealth() + " and " + asker.getAbsorptionAmount() + ", the end " + bout.end());
+                });
+                Bout.end(asker, Bout.End.CALLED_OFF);
+            }
+        });
+        officer.discard();
+        helper.succeed();
+    }
+
+    /** One way for a bout to end: how it is known, whether that uses up the day's try and breaks it off, and its cause. */
+    private record Way(Bout.End end, boolean spent, boolean brokenOff, BiConsumer<Player, DivisionOfficer> cause) {
+    }
+
+    /** Runs this on Peaceful, within this one call, so that no tick sees it. */
+    private static void onPeaceful(ServerLevel level, Runnable what) {
+        MinecraftServer server = level.getServer();
+        Difficulty difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(Difficulty.PEACEFUL, true);
+        try {
+            what.run();
+        } finally {
+            server.setDifficulty(difficulty, true);
+        }
+    }
+
+    /**
+     * Every way a bout ends, each once, on the tick after its cause at the latest, with its one line and nothing left: no
+     * bout, and the officer whole, held and back where he stood. The asker may be 19 blocks off for as long as it likes, and
+     * 21 for three seconds; it has five minutes from the end of the count, which it saw in five lines. An officer killed is
+     * no loss of the asker's. The server's stop is its own call here, as posting one would stop everything.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void everyWayABoutEnds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        DamageSources sources = level.damageSources();
+        long now = HollowPlayerTests.now(helper);
+        List<Way> ways = List.of(
+                new Way(Bout.End.WON, true, false, (asker, officer) -> officer.hurt(sources.playerAttack(asker), 10_000.0F)),
+                new Way(Bout.End.LOST, true, false, (asker, officer) -> asker.hurt(sources.mobAttack(officer), 100.0F)),
+                new Way(Bout.End.OVER, true, false, (asker, officer) -> endsAt(helper, asker, now + 6_000L)),
+                new Way(Bout.End.STRAYED, true, true, (asker, officer) -> {
+                    Vec3 stood = asker.position();
+                    asker.setPos(stood.add(0.0, 19.0, 0.0));
+                    tick(asker, now + 100L);
+                    asker.setPos(stood.add(0.0, 21.0, 0.0));
+                    endsAt(helper, asker, now + 160L);
+                }),
+                new Way(Bout.End.LEFT, true, true,
+                        (asker, officer) -> NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(asker))),
+                new Way(Bout.End.LEFT, true, true, (asker, officer) -> {
+                    Player respawned = asker(helper, new ArrayList<>());
+                    respawned.setUUID(asker.getUUID());
+                    tick(respawned, now + 1L);
+                }),
+                new Way(Bout.End.DIED, true, true, (asker, officer) -> {
+                    asker.setHealth(0.0F);
+                    NeoForge.EVENT_BUS.post(new LivingDeathEvent(asker, sources.generic()));
+                }),
+                new Way(Bout.End.UNFIT, true, true,
+                        (asker, officer) -> SoulLogic.changeState(SoulLogic.get(asker), SoulState.HOLLOW)),
+                new Way(Bout.End.TAKEN_OVER, true, true, (asker, officer) -> {
+                    BankaiSpiritTests.ready(SoulLogic.get(asker), now);
+                    helper.assertTrue(VisoredEvents.startTakeover(asker, SoulLogic.get(asker), false, now), "no Hollow woke");
+                }),
+                new Way(Bout.End.ELSEWHERE, true, true,
+                        (asker, officer) -> asker.setData(SoulAttachments.FIELD_TRIAL, FieldTrial.NONE.begun(now))),
+                new Way(Bout.End.GONE, false, true, (asker, officer) -> officer.hurt(sources.genericKill(), Float.MAX_VALUE)),
+                new Way(Bout.End.CALLED_OFF, false, true, (asker, officer) -> KidoTests.withConfig(BleachConfig.GOTEI_ENABLED,
+                        false, () -> tick(asker, now + 1L))),
+                new Way(Bout.End.CALLED_OFF, false, true, (asker, officer) -> onPeaceful(level, () -> tick(asker, now + 1L))),
+                new Way(Bout.End.CALLED_OFF, false, true, (asker, officer) -> Bout.callOffAll()));
+        for (Way way : ways) {
+            DivisionOfficer officer = officer(helper, MIDDLE, false);
+            Vec3 home = officer.position();
+            List<Component> told = new ArrayList<>();
+            Player asker = asker(helper, told);
+            HihioZabimaruTests.clearingOnFailure(() -> Bout.end(asker, Bout.End.CALLED_OFF), () -> {
+                Bout bout = running(helper, asker, officer, now);
+                way.cause().accept(asker, officer);
+                tick(asker, now + 1L);
+                String line = way.end().key();
+                helper.assertTrue(bout.end() == way.end() && Bout.of(asker) == null && !Bout.end(asker, Bout.End.WON)
+                                && way.end().spent() == way.spent() && way.end().brokenOff() == way.brokenOff()
+                                && told(told, line) == 1,
+                        way.end() + " came to " + bout.end() + ", and said " + told);
+                helper.assertTrue(told(told, WORDS + "begun") == 1 && told(told, WORDS + "count") == 5
+                        && told(told, WORDS + "start") == 1, "a bout begins with " + told);
+                helper.assertTrue(officer.foe() == null && (!officer.isAlive() || officer.position().equals(home)
+                        && officer.getHealth() == 40.0F && !officer.hurt(sources.playerAttack(asker), 1.0F)),
+                        way.end() + " left the officer at " + officer.position() + ", " + officer.getHealth() + " health");
+            });
+            VisoredEvents.endAll(asker, SoulLogic.get(asker), now);
+            officer.discard();
+        }
+        helper.assertTrue(ways.stream().map(Way::end).distinct().count() == Bout.End.values().length, "an end is missing");
+        helper.assertTrue(told(List.of(), WORDS + "away") == 0 && told(List.of(), "bossbar.bleach.gotei_bout") == 0,
+                "the clock, or the call back to the bout, has no words");
+        helper.succeed();
     }
 }
