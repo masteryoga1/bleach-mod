@@ -2,24 +2,34 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
+import java.util.List;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * A division's orders: what a member is told to do, the count of it, and the seats that orders raise it to. The one out is in
- * the member's record ({@link Order}), so it outlives death and log-out. It has no time to run out in, and nothing fails it.
- * It ends undone with the place it was given to: when its member leaves, moves, turns Hollow or has its seat or post set
- * anew. While a member may not serve ({@link Gotei#mayServe}), or with {@code [gotei] enabled} off, it waits and nothing
- * counts towards it.
+ * A division's orders: what a member is told to do, the count of it, and the seats that orders raise it to. A member asks
+ * its Denreishinki for one, up to {@code [gotei] orders_a_day} times a day ({@link #ask}). The one out is in the member's
+ * record ({@link Order}), so it outlives death and log-out. It has no time to run out in, and nothing fails it. It ends
+ * undone with the place it was given to: when its member leaves, moves, turns Hollow or has its seat or post set anew. While
+ * a member may not serve ({@link Gotei#mayServe}), or with {@code [gotei] enabled} off, it waits and nothing counts towards
+ * it.
  */
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
     private static final int NAMED_SEAT = 10, HIGHEST_SEAT = 4;
+    /**
+     * How soon and how late after hearing how its order stands a soul gives it up by asking again. Sooner is a key held down,
+     * which asks about every 12 ticks, and each answer starts the wait anew. Nor does a key still held then take another.
+     */
+    private static final int HELD_TICKS = 20, GIVE_UP_TICKS = 60;
 
     private Orders() {
     }
@@ -68,6 +78,53 @@ public final class Orders {
         }
     }
 
+    /**
+     * This soul asks its Denreishinki for an order, on this day (the lesson's, {@link KidoLogic#lessonDay}). A member with
+     * none out gets one, never of the kind it took last, while the day has any left. One with an order out hears what that
+     * is, and gives it up by asking again. Anyone else hears why there is none.
+     */
+    public static void ask(Player player, long day, long now) {
+        SoulData data = SoulLogic.get(player);
+        ShinigamiProgress.Gotei record = Gotei.record(data);
+        String refusal = !Gotei.enabled() ? "off" : Gotei.division(data) == null ? "no_division"
+                : Gotei.mayServe(data, now) ? null : "asleep";
+        if (refusal == null && Kind.named(record.order().kind()) != null) {
+            askAgain(player, data, record.order(), now);
+            return;
+        }
+        int daily = BleachConfig.get(BleachConfig.ORDERS_A_DAY);
+        if (refusal == null && record.takenOn(day) >= daily) {
+            refusal = daily == 0 ? "off" : "day_spent";
+        }
+        if (refusal != null) {
+            tell(player, true, ChatFormatting.GRAY, refusal);
+            return;
+        }
+        if (now - data.orderGivenUpAt < HELD_TICKS) {
+            // The key that gave the last one up is still held down.
+            data.orderGivenUpAt = now;
+            return;
+        }
+        List<Kind> kinds = Stream.of(Kind.values()).filter(kind -> !kind.id.equals(record.lastCommon())).toList();
+        Kind kind = kinds.get(player.getRandom().nextInt(kinds.size()));
+        Gotei.setRecord(data, record.withTaken(day, kind.id));
+        give(player, data, kind);
+        player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+    }
+
+    /** Says how the order out stands, or gives it up if that was said just before. It still counts for the day. */
+    private static void askAgain(Player player, SoulData data, Order order, long now) {
+        long since = now - data.orderAskedAt;
+        if (since >= HELD_TICKS && since <= GIVE_UP_TICKS) {
+            drop(data);
+            data.orderGivenUpAt = now;
+            tell(player, false, ChatFormatting.GRAY, "given_up", what(order));
+        } else {
+            data.orderAskedAt = now;
+            tell(player, true, ChatFormatting.GOLD, "running", what(order), order.need() - order.done());
+        }
+    }
+
     /** Gives a member this order, in place of any it had, and tells it so. False for a soul in no division: it gets none. */
     public static boolean give(Player player, SoulData data, Kind kind) {
         if (Gotei.division(data) == null) {
@@ -75,6 +132,7 @@ public final class Orders {
         }
         Order order = new Order(kind.id, kind.need, 0, 0);
         Gotei.setRecord(data, Gotei.record(data).withOrder(order));
+        data.orderAskedAt = SoulData.NEVER;
         tell(player, false, ChatFormatting.GOLD, "taken", what(order));
         return true;
     }
@@ -160,6 +218,14 @@ public final class Orders {
             Gotei.setRecord(data, record.at(division, next));
             tell(player, false, ChatFormatting.GOLD, "risen", Gotei.label(division, next));
         }
+    }
+
+    /** The soul screen's row for the order this soul has out, or null for none. */
+    @Nullable
+    public static Component screenLine(SoulData data) {
+        Order order = Gotei.record(data).order();
+        return Gotei.enabled() && Kind.named(order.kind()) != null ? Component.translatable("message.bleach.order.counted",
+                what(order), order.need() - order.done()) : null;
     }
 
     /** What this order asks, as it is said in a line about it. */

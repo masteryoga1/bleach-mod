@@ -110,6 +110,10 @@ public final class SoulData {
     /** The Human this Shinigami is using their blade on, asking to lend them power, and when they last did. */
     UUID powerConfirmTarget;
     long powerConfirmAt = NEVER;
+    /** Game time this member was last told how its order stands: asking again soon after gives it up. */
+    long orderAskedAt = NEVER;
+    /** Game time this member gave an order up, or last asked for the next too soon after that. */
+    long orderGivenUpAt = NEVER;
     /** Game time of this soul's last offer, so offers cannot be spammed. */
     long lastOfferAt = NEVER;
     /** Game time of this soul's last flash step, for the cooldown. */
