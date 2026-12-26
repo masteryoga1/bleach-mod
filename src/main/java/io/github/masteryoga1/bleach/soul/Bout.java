@@ -51,9 +51,12 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * else harms either of the two. It hangs on the asker's own tick, and {@link DivisionOfficer} does the fighting.
  *
  * <p>One that a member asks its own hall's officer for ({@link #beginForSeat}) is for the seat above its own, once a day: a
- * Fourth Seat's for the Third, and a Third's for the lieutenant's post, against a stronger officer, who wants to see every
- * {@link Art} before he yields. In the Eleventh he wants none, and the sword alone harms him. One that an operator begins
+ * Fourth Seat's for the Third, and a Third's for the lieutenant's post, against a stronger officer, who wants to see four
+ * {@link Art}s before he yields. In the Eleventh he wants none, and the sword alone harms him. One that an operator begins
  * ({@link #begin}) wins nothing, and takes no day's try.
+ *
+ * <p>The captain's test is the same with the Captain-Commander, for a Third Seat or a lieutenant of any division but his. He
+ * wants a Bankai, and a blow landed in it: once he has seen that and is down to his floor, he says that it is enough.
  */
 public final class Bout {
     private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
@@ -74,11 +77,12 @@ public final class Bout {
 
     /**
      * What came of asking for a bout: it began, or why it did not. From STRANGER on, the reasons are those against one that
-     * wins a seat, a lack of the member's or a post that is not to be had, and no command is ever answered with them.
+     * wins a seat, a lack of the member's or a post that is not to be had, and no command is ever answered with them. The
+     * last two are against the captain's test alone.
      */
     public enum Start {
         STARTED, OFF, PEACEFUL, WATCHING, ALREADY, BANKAI_TRIAL, FIELD_TRIAL, INNER_HOLLOW, JINZEN, UNFIT, NO_OFFICER,
-        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE, HELD, CANON;
+        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE, HELD, CANON, FIRST, NO_BANKAI;
 
         /** The reason a command gives. */
         public String key() {
@@ -110,9 +114,12 @@ public final class Bout {
         }
     }
 
-    /** What a bout for the lieutenant's post asks to see, each once and in any order; one blow may be two of them. */
+    /**
+     * What a bout for a post asks to see: the lieutenant's the first four, each once and in any order, and one blow may be
+     * two of them; the captain's test a BANKAI, or a SHIKAI of a spirit that gives no Bankai.
+     */
     public enum Art {
-        BLADE, HAND, KIDO, STEP
+        BLADE, HAND, KIDO, STEP, BANKAI, SHIKAI
     }
 
     /** The player object that asked: a respawn or a way out of the End makes another, which breaks the bout off. */
@@ -123,7 +130,11 @@ public final class Bout {
     /** The seat it is for, or 0 for none, and the day it was asked for on. */
     private final int seat;
     private final long day;
-    /** What the asker still owes besides beating him down: nothing, but in a bout for the lieutenant's post. */
+    /** Where the asker served as it asked: its division, or null for none, and its seat there. */
+    @Nullable
+    private final Division division;
+    private final int from;
+    /** What the asker still owes besides beating him down: nothing, but in a bout for a post. */
     private final Set<Art> owed;
     /** Whether the count is over, and whether he has said on his floor what is still owed. */
     private boolean running, held;
@@ -138,7 +149,11 @@ public final class Bout {
         this.middle = middle;
         this.seat = seat;
         this.day = day;
-        this.owed = seat == ShinigamiProgress.Gotei.LIEUTENANT && !swordAlone() ? EnumSet.allOf(Art.class)
+        SoulData data = SoulLogic.get(asker);
+        this.division = Gotei.division(data);
+        this.from = Gotei.record(data).seat();
+        this.owed = isTest() ? EnumSet.of(givesNoBankai(asker, data) ? Art.SHIKAI : Art.BANKAI)
+                : seat == ShinigamiProgress.Gotei.LIEUTENANT && !swordAlone() ? EnumSet.range(Art.BLADE, Art.STEP)
                 : EnumSet.noneOf(Art.class);
         this.startsAt = now + COUNT_TICKS;
         this.endsAt = startsAt + BleachConfig.get(BleachConfig.BOUT_SECONDS) * (long) SECOND_TICKS;
@@ -187,6 +202,16 @@ public final class Bout {
         return seat == ShinigamiProgress.Gotei.LIEUTENANT && officer.division() == Division.ELEVENTH;
     }
 
+    /** Whether it is the captain's test. */
+    private boolean isTest() {
+        return seat == ShinigamiProgress.Gotei.CAPTAIN;
+    }
+
+    /** Whether this soul knows a spirit that has no Bankai to give, so that its Shikai is asked for: the mod's own rule. */
+    private static boolean givesNoBankai(Player asker, SoulData data) {
+        return data.zanpakuto().named() && ZanpakutoSpirits.givesNoBankai(asker.level(), data.zanpakuto().spirit());
+    }
+
     // ---- The start ----
 
     /** The officer nearest this player, near enough to be asked, or null. The Captain-Commander is none, however near. */
@@ -221,29 +246,38 @@ public final class Bout {
     }
 
     /**
-     * Why this soul may have no bout with this officer for the seat above its own on this day (the lesson's, {@link
-     * KidoLogic#lessonDay}), or null when it may: first whether he has that seat to give, then what it lacks itself, then the
-     * same as for any bout. Changes nothing.
+     * Why this soul may have no bout with this officer for the seat above its own, or with the Captain-Commander for its
+     * division's captaincy, on this day (the lesson's, {@link KidoLogic#lessonDay}), or null when it may: first whether he
+     * has that seat to give, then what it lacks itself, then the same as for any bout. Changes nothing.
      */
     @Nullable
     public static Start seatRefusal(Player asker, DivisionOfficer officer, long day, long now) {
         SoulData data = SoulLogic.get(asker);
-        int seat = Gotei.record(data).seat();
-        Start post = seat == ShinigamiProgress.Gotei.THIRD_SEAT ? postRefusal(asker, officer.division()) : null;
+        Division division = Gotei.division(data);
+        boolean test = officer.person() == DivisionOfficer.Person.YAMAMOTO;
+        int seat = Gotei.record(data).seat(), won = wonBy(officer, seat);
+        Start post = division != null && won < seat && Gotei.isPost(won) ? postRefusal(asker, division, won) : null;
         return !Gotei.enabled() ? Start.OFF
-                : Gotei.division(data) != officer.division() ? Start.STRANGER
-                : seat == 0 || seat > Orders.HIGHEST_SEAT ? Start.LOW_SEAT
-                : Gotei.isPost(seat) ? Start.HIGH_SEAT
+                : division == null || !test && division != officer.division() ? Start.STRANGER
+                : test && division == Division.FIRST ? Start.FIRST
+                : seat == 0 || seat > (test ? ShinigamiProgress.Gotei.THIRD_SEAT : Orders.HIGHEST_SEAT) ? Start.LOW_SEAT
+                : seat == won || !test && Gotei.isPost(seat) ? Start.HIGH_SEAT
                 : post != null ? post
                 : Orders.leftForBout(data) > 0 ? Start.ORDERS
+                : test && !data.zanpakuto().bankai().achieved() && !givesNoBankai(asker, data) ? Start.NO_BANKAI
                 : Gotei.record(data).boutDay() == day ? Start.DAY_SPENT
                 : !KidoLogic.bladeAtHand(asker) ? Start.NO_BLADE : refusal(asker, officer, now);
     }
 
-    /** Why nobody may win this division's lieutenancy now: canon's holder keeps it, or a player who serves. Else null. */
+    /** The seat a member in this one may win of him: the next above it, but of the Captain-Commander always a captain's. */
+    private static int wonBy(DivisionOfficer officer, int seat) {
+        return officer.person() == DivisionOfficer.Person.YAMAMOTO ? ShinigamiProgress.Gotei.CAPTAIN : seat - 1;
+    }
+
+    /** Why nobody may win this post now: canon's holder keeps it, or a player who serves. Else null. */
     @Nullable
-    private static Start postRefusal(Player asker, Division division) {
-        DivisionPosts.Post post = new DivisionPosts.Post(division, ShinigamiProgress.Gotei.LIEUTENANT);
+    private static Start postRefusal(Player asker, Division division, int seat) {
+        DivisionPosts.Post post = new DivisionPosts.Post(division, seat);
         MinecraftServer server = asker.level().getServer();
         return Gotei.closed(post) ? Start.CANON
                 : DivisionPosts.get(server).open(post, BossLedger.now(server)) ? null : Start.HELD;
@@ -256,22 +290,29 @@ public final class Bout {
     }
 
     /**
-     * Begins this member's bout for the seat above its own, or says why not ({@link #seatRefusal}). The day's try is taken
-     * when it ends, and not before: so one that a stop or a crash of the server cuts short has cost nothing.
+     * Begins this member's bout for the seat above its own, or its captain's test, or says why not ({@link #seatRefusal}).
+     * The day's try is taken when it ends, and not before: so one that a stop or a crash of the server cuts short has cost
+     * nothing.
      */
     public static Start beginForSeat(Player asker, DivisionOfficer officer, long day, long now) {
         Start refusal = seatRefusal(asker, officer, day, now);
         return refusal != null ? refusal
-                : begin(asker, officer, Gotei.record(SoulLogic.get(asker)).seat() - 1, day, now);
+                : begin(asker, officer, wonBy(officer, Gotei.record(SoulLogic.get(asker)).seat()), day, now);
     }
 
-    /** Sets each on its mark in his yard, facing the other, or leaves both where they are if there is none for both. */
+    /**
+     * Sets each on its mark in his yard, facing the other. With none open, or with an officer who was summoned, both stay
+     * where they are, as they do in the Captain-Commander's hall.
+     */
     private static Start begin(Player asker, DivisionOfficer officer, int seat, long day, long now) {
         List<Vec3> marks = OfficerKeeper.openMarks(officer);
         Vec3 his = marks.isEmpty() ? officer.position() : marks.get(0);
         Vec3 theirs = marks.isEmpty() ? asker.position() : marks.get(1);
+        boolean test = seat == ShinigamiProgress.Gotei.CAPTAIN;
         // Before he is moved: he goes back to where he stands now.
-        officer.takeUp(asker, seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0);
+        double strength = seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0;
+        officer.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : strength,
+                test ? BleachConfig.get(BleachConfig.COMMANDER_BLOW) : strength);
         if (!marks.isEmpty() && asker.level() instanceof ServerLevel level) {
             officer.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
@@ -280,9 +321,11 @@ public final class Bout {
         BOUTS.put(asker.getUUID(), bout);
         bout.showTime(bout.startsAt);
         bout.tell("count", bout.startsAt, now);
-        asker.sendSystemMessage(Component.translatable(WORDS + "begun", officer.getDisplayName(),
+        asker.sendSystemMessage(Component.translatable(WORDS + (test ? "begun.test" : "begun"), officer.getDisplayName(),
                 VisoredLogic.secondsUntil(bout.endsAt, bout.startsAt)).withStyle(ChatFormatting.GRAY));
-        if (seat == ShinigamiProgress.Gotei.LIEUTENANT) {
+        if (test) {
+            bout.say(bout.owed.contains(Art.SHIKAI) ? "shikai" : "bankai");
+        } else if (seat == ShinigamiProgress.Gotei.LIEUTENANT) {
             bout.say(bout.swordAlone() ? "badge.eleventh" : "badge");
         } else if (seat != 0 && officer.division() == Division.ELEVENTH) {
             // Where a fight of one against one is loved best.
@@ -329,8 +372,7 @@ public final class Bout {
                 ? End.LEFT
                 : VisoredLogic.takenOver(data) ? End.TAKEN_OVER
                 : !Gotei.mayServe(data, now) ? End.UNFIT
-                : seat != 0 && (Gotei.division(data) != officer.division()
-                        || Gotei.record(data).seat() != seat + 1) ? End.CALLED_OFF
+                : seat != 0 && (Gotei.division(data) != division || Gotei.record(data).seat() != from) ? End.CALLED_OFF
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
                 : !officer.isAlive() ? End.GONE
@@ -352,9 +394,10 @@ public final class Bout {
         }
     }
 
-    /** His bar: his name and the time left, or, while something is owed, what that is and the time. */
+    /** His bar: his name, or in the test his measure, and the time left, or, while something is owed, what that is. */
     private void showTime(long now) {
-        officer.bar().rename(Component.translatable("bossbar.bleach.gotei_bout" + (owed.isEmpty() ? "" : ".owed"),
+        officer.bar().rename(Component.translatable("bossbar.bleach." + (isTest() ? "captains_test" : "gotei_bout")
+                        + (owed.isEmpty() ? "" : ".owed"),
                 owed.isEmpty() ? officer.getDisplayName() : owedNames(), VisoredLogic.secondsUntil(endsAt, now)));
     }
 
@@ -369,10 +412,10 @@ public final class Bout {
                 .withStyle(ChatFormatting.YELLOW), true);
     }
 
-    /** A line of the officer's to the asker in chat, under his name, as a player's own words are shown. */
+    /** A line of his to the asker in chat, under his name, as a player's own words are shown; in the test, one of its own. */
     private void say(String last, Object... about) {
         asker.sendSystemMessage(Component.translatable("chat.type.text", officer.getDisplayName(),
-                Component.translatable(WORDS + "says." + last, about)));
+                Component.translatable(WORDS + "says." + (isTest() ? "test." : "") + last, about)));
     }
 
     // ---- What is owed ----
@@ -387,8 +430,8 @@ public final class Bout {
     }
 
     /**
-     * What a blow of this soul's shows of what a lieutenant should have. Nothing else that harms him shows any of it: another
-     * weapon, an arrow, a released sword's art or a Visored's Cero.
+     * What a blow of this soul's shows of what a lieutenant should have, and a captain. Nothing else that harms him shows
+     * any of the first four: another weapon, an arrow, a released sword's art or a Visored's Cero.
      * <ul>
      * <li>BLADE: a swing of a zanpakutō in its main hand, sealed or released, whoever's it is; so also of the hilt that
      *     Senbonzakura and Haineko leave there in Shikai.</li>
@@ -396,13 +439,19 @@ public final class Bout {
      *     blade's blow then. Suzumebachi's sting is worn on the hand, so its blow is both.</li>
      * <li>KIDO: a Hadō's harm, however it was cast. No ward and no bind harms, and the fire a Hadō leaves is nobody's.</li>
      * <li>STEP: any of its blows soon after a flash step ({@link #followsStep}), but not what its armour's thorns do.</li>
+     * <li>BANKAI, SHIKAI: any harm of its own, a swing's or an art's, while its own sword is released so in its main hand,
+     *     but not a Hadō's, nor what its armour's thorns do.</li>
      * </ul>
      */
     private static Set<Art> arts(Player asker, DamageSource source) {
         Set<Art> arts = EnumSet.noneOf(Art.class);
+        ItemStack held = asker.getMainHandItem();
+        ZanpakutoBlade blade = ZanpakutoItem.blade(held);
+        if (blade.released() && ZanpakutoLogic.isOwnBlade(held, asker) && !source.is(DamageTypes.THORNS)
+                && !source.is(KidoEvents.HADO)) {
+            arts.add(BankaiForms.inBankai(asker, SoulLogic.get(asker)) ? Art.BANKAI : Art.SHIKAI);
+        }
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == asker) {
-            ItemStack held = asker.getMainHandItem();
-            ZanpakutoBlade blade = ZanpakutoItem.blade(held);
             boolean unseen = BankaiLook.of(held) == BankaiLook.SENBONZAKURA_KAGEYOSHI;
             if (held.is(BleachTags.ZANPAKUTO) && !unseen) {
                 arts.add(Art.BLADE);
@@ -443,7 +492,8 @@ public final class Bout {
         if (BOUTS.remove(asker.getUUID(), this)) {
             end = how;
             officer.standDown();
-            asker.sendSystemMessage(Component.translatable(how.key(), officer.getDisplayName())
+            asker.sendSystemMessage(Component.translatable(how.key() + (isTest() && how == End.WON ? ".test" : ""),
+                    officer.getDisplayName())
                     .withStyle(how == End.WON ? ChatFormatting.GOLD : ChatFormatting.GRAY));
             if (seat != 0) {
                 settle(data, how);
@@ -462,7 +512,7 @@ public final class Bout {
             Gotei.setRecord(data, Gotei.record(data).boutOn(day));
         }
         if (!how.brokenOff()) {
-            say(gone ? "gone" : how.name().toLowerCase(Locale.ROOT) + (post ? ".badge" : ""));
+            say(gone ? "gone" : how.name().toLowerCase(Locale.ROOT) + (post && !isTest() ? ".badge" : ""));
         }
         if (how == End.WON && !gone) {
             Orders.raise(asker, data, seat);
@@ -471,10 +521,10 @@ public final class Bout {
 
     /** Enters the asker for the post it has won if that is still to be had, and says whether it was: in one step. */
     private boolean claim() {
-        boolean free = postRefusal(asker, officer.division()) == null;
+        boolean free = postRefusal(asker, division, seat) == null;
         if (free) {
             MinecraftServer server = asker.level().getServer();
-            DivisionPosts.get(server).take(new DivisionPosts.Post(officer.division(), seat), asker.getUUID(),
+            DivisionPosts.get(server).take(new DivisionPosts.Post(division, seat), asker.getUUID(),
                     asker.getGameProfile().getName(), BossLedger.now(server));
         }
         return free;

@@ -97,11 +97,25 @@ public final class Gotei {
                 || BleachConfig.get(BleachConfig.CANON_POSTS) && !post.division().vacant(post.seat());
     }
 
-    /** Whether this soul is a Third Seat with a lieutenant's post above it that a player may win ({@link #closed}). */
-    public static boolean badgeAbove(SoulData data) {
+    /** Whether this soul, a Third Seat or a lieutenant, has this post above it, and a player may win it ({@link #closed}). */
+    public static boolean postAbove(SoulData data, int post) {
         Division division = division(data);
-        return enabled() && division != null && record(data).seat() == ShinigamiProgress.Gotei.THIRD_SEAT
-                && !closed(new DivisionPosts.Post(division, ShinigamiProgress.Gotei.LIEUTENANT));
+        int seat = record(data).seat();
+        return enabled() && division != null && seat > post && seat <= ShinigamiProgress.Gotei.THIRD_SEAT
+                && !closed(new DivisionPosts.Post(division, post));
+    }
+
+    /**
+     * What this member may win next by crossing blades, as the keys of the words that tell it so end, or null for nothing:
+     * the Third Seat, at the "top" of what orders alone bring, the lieutenant's "badge", the "haori" of a captain, or, for a
+     * Third Seat with both posts above it, the "badge_or_haori".
+     */
+    @Nullable
+    static String bladesFor(SoulData data) {
+        boolean badge = postAbove(data, ShinigamiProgress.Gotei.LIEUTENANT);
+        boolean haori = postAbove(data, ShinigamiProgress.Gotei.CAPTAIN);
+        return enabled() && record(data).seat() == Orders.HIGHEST_SEAT ? "top"
+                : badge && haori ? "badge_or_haori" : badge ? "badge" : haori ? "haori" : null;
     }
 
     /**
@@ -254,8 +268,8 @@ public final class Gotei {
     /** Its row for a member that has served all its seat asks and may ask for a bout for the next, or null. */
     @Nullable
     public static Component boutLine(SoulData data) {
-        boolean badge = badgeAbove(data);
-        return enabled() && (badge || record(data).seat() == Orders.HIGHEST_SEAT) && Orders.leftForBout(data) == 0
-                ? Component.translatable("screen.bleach.soul.gotei.bout" + (badge ? ".badge" : "")) : null;
+        String prize = bladesFor(data);
+        return prize != null && Orders.leftForBout(data) == 0
+                ? Component.translatable("screen.bleach.soul.gotei.bout." + prize) : null;
     }
 }

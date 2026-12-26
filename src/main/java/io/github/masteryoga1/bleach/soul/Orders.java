@@ -651,9 +651,9 @@ public final class Orders {
         int seat = record.seat(), next = seat == 0 ? ShinigamiProgress.Gotei.LOWEST_SEAT : seat - 1;
         if (asks(seat) == 0) {
             int left = leftForBout(data);
-            if (seat == HIGHEST_SEAT || Gotei.badgeAbove(data)) {
-                tell(player, false, ChatFormatting.GRAY, (seat == HIGHEST_SEAT ? "top" : "badge") + (left > 0 ? ".more" : ""),
-                        left);
+            String prize = Gotei.bladesFor(data);
+            if (prize != null) {
+                tell(player, false, ChatFormatting.GRAY, prize + (left > 0 ? ".more" : ""), left);
             }
         } else if (record.served() < asks(seat)) {
             tell(player, false, ChatFormatting.GRAY, "more", Gotei.seatName(next));
@@ -672,10 +672,10 @@ public final class Orders {
         tell(player, false, ChatFormatting.GOLD, "risen", Gotei.label(division, seat));
     }
 
-    /** How many orders a Third Seat, or a member in the seat below it, still has to finish for its bout ({@link Bout}). */
+    /** How many orders a Fourth Seat, or a member above it, still has to finish there for a bout or the captain's test. */
     public static int leftForBout(SoulData data) {
         ShinigamiProgress.Gotei record = Gotei.record(data);
-        return Math.max(0, (record.seat() == ShinigamiProgress.Gotei.THIRD_SEAT ? BADGE_ORDERS : BOUT_ORDERS)
+        return Math.max(0, (record.seat() <= ShinigamiProgress.Gotei.THIRD_SEAT ? BADGE_ORDERS : BOUT_ORDERS)
                 - record.served());
     }
 

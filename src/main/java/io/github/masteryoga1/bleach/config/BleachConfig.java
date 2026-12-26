@@ -75,6 +75,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BOUT_SECONDS;
     public static final ModConfigSpec.DoubleValue BOUT_HEALTH;
     public static final ModConfigSpec.DoubleValue BOUT_BLOW;
+    public static final ModConfigSpec.DoubleValue COMMANDER_HEALTH;
+    public static final ModConfigSpec.DoubleValue COMMANDER_BLOW;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1238,6 +1240,12 @@ public final class BleachConfig {
         BOUT_BLOW = builder
                 .comment("His blow in a bout, as a share of that spirit's.")
                 .defineInRange("bout_blow", 1.0, 0.0, 10.0);
+        COMMANDER_HEALTH = builder
+                .comment("The Captain-Commander's health in the captain's test, times what bout_health makes an officer's.")
+                .defineInRange("commander_health", 2.0, 0.1, 10.0);
+        COMMANDER_BLOW = builder
+                .comment("His blow in that test, times what bout_blow makes an officer's.")
+                .defineInRange("commander_blow", 1.5, 0.0, 10.0);
         builder.pop();
 
         builder.push("konso");

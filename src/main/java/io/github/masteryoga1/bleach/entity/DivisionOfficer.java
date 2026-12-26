@@ -69,7 +69,7 @@ import net.minecraft.world.phys.Vec3;
  * that one alone: he goes after it with bare blows, and yields at his floor rather than die.
  *
  * <p>{@code {Person:1}} brings Yamamoto, the Captain-Commander, in his haori, whatever the division: the same body, which
- * nothing harms or moves, with a name, a face and words of his own. He offers nobody anything.
+ * nothing harms or moves, with a name, a face and words of his own. All he offers is the captain's test ({@link Bout}).
  */
 public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Floored {
     private static final String DIVISION_TAG = "Division", PERSON_TAG = "Person";
@@ -176,18 +176,19 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * Only views of his own, as any other Shinigami's would put its own buttons under his words. One that may serve is
-     * offered his division, or a bout and a way out. Everyone else is offered nothing, a member too whose power is lent away
-     * or whose Hollow has its body, and everyone by the Captain-Commander: joining and leaving are his officer's to give.
+     * offered his division, or a bout and a way out, and by the Captain-Commander, if it is in a division, his test. Everyone
+     * else is offered nothing, a member too whose power is lent away or whose Hollow has its body.
      */
     @Override
     public DialogueView viewFor(SoulData visitor, long now) {
+        boolean serves = Gotei.enabled() && Gotei.mayServe(visitor, now);
+        Division theirs = Gotei.division(visitor);
         if (person() != Person.NOBODY) {
-            return DialogueView.COMMANDER;
+            return serves && theirs != null ? DialogueView.COMMANDER_TEST : DialogueView.COMMANDER;
         }
-        if (!Gotei.enabled() || !Gotei.mayServe(visitor, now)) {
+        if (!serves) {
             return DialogueView.OFFICER;
         }
-        Division theirs = Gotei.division(visitor);
         return theirs == null ? DialogueView.OFFICER_JOIN
                 : theirs == division() ? DialogueView.OFFICER_OWN : DialogueView.OFFICER_OTHER;
     }
@@ -230,12 +231,13 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * What his division does, who leads it, and how the visitor stands with it: as many as a dialogue holds. A Hollow or an
-     * Arrancar is told none of it, and the Captain-Commander tells it to nobody.
+     * Arrancar is told none of it. The Captain-Commander tells whom it is for what his test asks, and nothing else.
      */
     @Override
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
         if (person() != Person.NOBODY || commonView(data) == DialogueView.HOLLOW) {
-            return List.of();
+            return view == DialogueView.COMMANDER_TEST && Gotei.postAbove(data, ShinigamiProgress.Gotei.CAPTAIN)
+                    ? List.of(Component.translatable(words("test"))) : List.of();
         }
         List<Component> notes = new ArrayList<>(List.of(
                 Component.translatable(words("duty." + division().getSerializedName())),
@@ -275,7 +277,8 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
             case OFFICER_OWN -> {
                 DivisionPosts.Post held = posts().postOf(visitor.getUUID());
                 yield held != null && posts().open(held, BossLedger.now(level().getServer())) ? "open"
-                        : !Gotei.badgeAbove(data) ? null : division() == Division.ELEVENTH ? "badge.eleventh" : "badge";
+                        : !Gotei.postAbove(data, ShinigamiProgress.Gotei.LIEUTENANT) ? null
+                        : division() == Division.ELEVENTH ? "badge.eleventh" : "badge";
             }
             default -> ShinigamiLogic.isPowerLent(data, now) ? "lent" : "held";
         };
@@ -333,22 +336,22 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     }
 
     /**
-     * Crosses blades with a member of his for the seat above its own, or says in his dialogue why he does not, naming who has
-     * the lieutenant's post if that is why, also to one that has left his division since he offered it. The
-     * Captain-Commander, who offers it to nobody, says nothing.
+     * Crosses blades with a member of his for the seat above its own, or as the Captain-Commander with any division's for its
+     * captaincy, or says in his dialogue why he does not, naming who has the post if that is why, also to one that has left
+     * his division since he offered it. To one who asks for what the other of the two gives he says nothing.
      */
-    void crossBlades(Player visitor) {
-        if (person() != Person.NOBODY) {
+    void crossBlades(Player visitor, boolean test) {
+        if (person() != (test ? Person.YAMAMOTO : Person.NOBODY)) {
             return;
         }
         long now = level().getGameTime();
         SoulData data = SoulLogic.get(visitor);
         Bout.Start start = Bout.beginForSeat(visitor, this, KidoLogic.lessonDay(now, level().getDayTime()), now);
         if (start != Bout.Start.STARTED) {
-            int seat = ShinigamiProgress.Gotei.LIEUTENANT;
-            say(visitor, viewFor(data, now), start.said(), start == Bout.Start.CANON ? division().holder(seat)
-                    : start == Bout.Start.HELD ? posts().holder(new DivisionPosts.Post(division(), seat)).name()
-                    : Orders.leftForBout(data));
+            DivisionPosts.Post post = test ? new DivisionPosts.Post(Gotei.division(data), ShinigamiProgress.Gotei.CAPTAIN)
+                    : new DivisionPosts.Post(division(), ShinigamiProgress.Gotei.LIEUTENANT);
+            say(visitor, viewFor(data, now), start.said(), start == Bout.Start.CANON ? post.division().holder(post.seat())
+                    : start == Bout.Start.HELD ? posts().holder(post).name() : Orders.leftForBout(data));
         }
     }
 
@@ -393,20 +396,20 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
      * spirit's health and blow for the soul's strength, and as strong a soul as it is, so that neither's blows are cut.
      */
     public void takeUp(Player soul) {
-        takeUp(soul, 1.0);
+        takeUp(soul, 1.0, 1.0);
     }
 
     /** The same, with this many times that health and that blow. */
-    public void takeUp(Player soul, double strength) {
+    public void takeUp(Player soul, double health, double blow) {
         foe = soul;
         fighting = beaten = false;
         home = position();
         homeYaw = getYRot();
         SoulData theirs = SoulLogic.get(soul);
         float reiryoku = theirs.maxReiryoku();
-        measure(reiryoku, MaterialisedSpirit.health(reiryoku) * BleachConfig.get(BleachConfig.BOUT_HEALTH) * strength,
+        measure(reiryoku, MaterialisedSpirit.health(reiryoku) * BleachConfig.get(BleachConfig.BOUT_HEALTH) * health,
                 MaterialisedSpirit.blow(reiryoku, SoulLogic.zanjutsuMultiplier(theirs))
-                        * BleachConfig.get(BleachConfig.BOUT_BLOW) * strength, STEADINESS);
+                        * BleachConfig.get(BleachConfig.BOUT_BLOW) * blow, STEADINESS);
         bar.refresh();
     }
 

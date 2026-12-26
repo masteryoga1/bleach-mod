@@ -270,8 +270,9 @@ public final class DivisionOfficerTests {
     /**
      * The Captain-Commander, in the haori of the First's captain, which his officer has not, greets each soul in words of his
      * own: by what it is, or a Shinigami first by what sets it apart, that it is a captain, a Visored, or a Third Seat or a
-     * lieutenant with no Bankai, and else by its division. He offers none of them anything and does nothing they ask for, has
-     * nothing to say beside, and a bout is asked of the officer near him though he is nearer.
+     * lieutenant with no Bankai, and else by its division. He offers a member his test and nobody anything else, and does
+     * nothing these ask for. He tells one whom the test is for what it takes, and nobody more. A bout is asked of the officer
+     * near him though he is nearer.
      */
     @GameTest(template = "empty")
     public static void theCommanderHasAWordForEach(GameTestHelper helper) {
@@ -286,13 +287,15 @@ public final class DivisionOfficerTests {
                     "he shows the token " + commander.goteiLook() + ", and his officer " + officer.goteiLook());
             ServerPlayer visitor = visitor(helper, member(Division.FIRST));
             assertTells(helper, commander, visitor);
+            Gotei.setRecord(SoulLogic.get(visitor), Gotei.record(captain).at(Division.SECOND, 3));
+            assertTells(helper, commander, visitor, "test");
             helper.assertTrue(Bout.officerNear(visitor) == officer, "a bout is asked of " + Bout.officerNear(visitor));
             KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
                     commander.greeting(captain).equals("shinigami"), "with the ranks off he greets a captain as one"));
         } finally {
             officer.discard();
         }
-        DialogueView view = DialogueView.COMMANDER;
+        DialogueView view = DialogueView.COMMANDER, test = DialogueView.COMMANDER_TEST;
         assertGreets(helper, commander, List.of(
                 new Visitor(ShinigamiTests.soul(SoulState.HUMAN,
                         (float) (double) BleachConfig.get(BleachConfig.AWARENESS_THRESHOLD)), "living", view, 0),
@@ -304,14 +307,14 @@ public final class DivisionOfficerTests {
                 new Visitor(ShinigamiTests.soul(SoulState.HOLLOW, 40.0F), "hollow", view, 0),
                 new Visitor(ShinigamiTests.soul(SoulState.ARRANCAR, 40.0F), "hollow", view, 0),
                 new Visitor(ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F), "shinigami", view, 0),
-                new Visitor(member(Division.FIRST), "own", view, 109),
-                new Visitor(member(Division.SECOND, 4), "other", view, 204),
-                new Visitor(member(Division.FIRST, 3), "senior", view, 103),
-                new Visitor(member(Division.SECOND, 2), "senior", view, 202),
-                new Visitor(third, "other", view, 203),
-                new Visitor(visored(helper, member(Division.SECOND, 3)), "visored", view, 203),
-                new Visitor(visored(helper, member(Division.SIXTH, 1)), "captain", view, 601),
-                new Visitor(captain, "captain", view, 601)));
+                new Visitor(member(Division.FIRST), "own", test, 109),
+                new Visitor(member(Division.SECOND, 4), "other", test, 204),
+                new Visitor(member(Division.FIRST, 3), "senior", test, 103),
+                new Visitor(member(Division.SECOND, 2), "senior", test, 202),
+                new Visitor(third, "other", test, 203),
+                new Visitor(visored(helper, member(Division.SECOND, 3)), "visored", test, 203),
+                new Visitor(visored(helper, member(Division.SIXTH, 1)), "captain", test, 601),
+                new Visitor(captain, "captain", test, 601)));
         helper.succeed();
     }
 
@@ -433,7 +436,7 @@ public final class DivisionOfficerTests {
      * Asked for a bout he crosses blades with a member that may have one, and opens no dialogue for it. Any other he tells
      * in his dialogue what it lacks, and how many orders are still to do, in the view it has now: one, too, that was moved to
      * another division since he offered it. To a Third Seat he names who has the lieutenant's post, a player or canon's own.
-     * The Captain-Commander, asked the same, does not answer.
+     * The Captain-Commander does not answer that, but asked for his test says why not in the same way, and names the captain.
      */
     @GameTest(template = "empty")
     public static void heCrossesBladesOrSaysWhyNot(GameTestHelper helper) {
@@ -473,6 +476,12 @@ public final class DivisionOfficerTests {
             officer.setPerson(Person.YAMAMOTO);
             officer.perform(visitor, NpcAction.RANK_BOUT);
             helper.assertTrue(TestPlayers.dialogues(visitor).size() == before + 2, "the Captain-Commander answered for him");
+            assertAnswers(helper, officer, visitor, NpcAction.CAPTAIN_TEST, "bout.low_seat");
+            Gotei.setRecord(soul, Gotei.record(soul).at(Division.SECOND, 3));
+            KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> {
+                String canon = assertAnswers(helper, officer, visitor, NpcAction.CAPTAIN_TEST, "bout.canon");
+                helper.assertTrue(canon.contains("Soi Fon"), "of canon's captain he says " + canon);
+            });
         } finally {
             Bout.end(visitor, Bout.End.CALLED_OFF);
             posts.release(hana);

@@ -101,8 +101,8 @@ public final class OrderTests {
     /**
      * An order ends with the last Hollow it asks for, and one more counts nothing. Two raise a new member to the Twentieth
      * Seat, one each from there to the Tenth, which waits for the sword's name, and two each to the Fourth. Orders alone lead
-     * no further, but still count in every seat above; five of them earn a Third Seat a bout for the lieutenant's post, and
-     * nothing while canon's holder keeps that.
+     * no further, but still count in every seat above; five of them earn a Third Seat a bout for the lieutenant's post or the
+     * captain's test, and a lieutenant the test, but nothing for a post that canon's holder keeps.
      */
     @GameTest(template = "empty")
     public static void anOrderRunsToItsEnd(GameTestHelper helper) {
@@ -127,12 +127,12 @@ public final class OrderTests {
             serve(helper, player, told, 4, "top");
             Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, 3));
             for (int served = 1; served <= 6; served++) {
-                serve(helper, player, told, 3, served < 5 ? "badge.more" : "badge");
+                serve(helper, player, told, 3, served < 5 ? "badge_or_haori.more" : "badge_or_haori");
             }
             KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> serve(helper, player, told, 3));
             for (int seat = 2; seat >= 1; seat--) {
                 Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, seat));
-                serve(helper, player, told, seat);
+                serve(helper, player, told, seat, seat == 2 ? new String[] {"haori.more"} : new String[0]);
                 helper.assertTrue(Gotei.record(soul).served() == 1, "an order in the " + seat + ". seat did not count");
             }
         });

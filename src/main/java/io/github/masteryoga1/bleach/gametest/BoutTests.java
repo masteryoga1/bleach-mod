@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
+import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Bout;
@@ -16,9 +17,11 @@ import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FieldTrial;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -28,6 +31,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -80,7 +84,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for a bout with a division's officer, for one that wins a seat or a post, and for him set to fight a soul. */
+/** Tests for a bout with a division's officer, one that wins a seat or a post, the captain's test, and him set to fight. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class BoutTests {
@@ -595,8 +599,8 @@ public final class BoutTests {
         onPeaceful(helper.getLevel(),
                 () -> assertAnswered(helper, officer, new Ask(ready, nothing, Bout.Start.PEACEFUL), now));
         for (Bout.Start start : Bout.Start.values()) {
-            helper.assertTrue(start == Bout.Start.STARTED || told(List.of(), "screen.bleach.dialogue.officer." + start.said())
-                    == 0, "the officer has no words for " + start);
+            helper.assertTrue(start == Bout.Start.STARTED || start.compareTo(Bout.Start.CANON) > 0 || told(List.of(),
+                    "screen.bleach.dialogue.officer." + start.said()) == 0, "the officer has no words for " + start);
         }
         officer.discard();
         helper.succeed();
@@ -611,10 +615,14 @@ public final class BoutTests {
         helper.assertTrue(answer == ask.answer() && (answer == null || Bout.beginForSeat(asker, officer, DAY, now) == answer)
                 && Bout.of(asker) == null && Gotei.record(data).equals(ask.record()), who + "is answered " + answer);
         Component row = Gotei.boutLine(data);
-        boolean badge = ask.record().seat() == 3 && ask.record().served() >= 5 && answer != Bout.Start.CANON;
-        boolean ready = Gotei.enabled() && (badge || ask.record().seat() == 4 && ask.record().served() >= 2);
-        helper.assertTrue(ready ? row != null && told(List.of(row), "screen.bleach.soul.gotei.bout"
-                + (badge ? ".badge" : "")) == 1 : row == null, who + "reads " + row);
+        int seat = ask.record().seat();
+        boolean ready = Gotei.enabled() && ask.record().served() >= (seat == 4 ? 2 : 5) && seat >= 2 && seat <= 4
+                && answer != Bout.Start.CANON && (seat != 2 || answer != Bout.Start.FIRST);
+        // The First's Third Seat has one post over it, and so has the Thirteenth's while canon's captain keeps his.
+        String prize = seat == 4 ? "top" : seat == 2 ? "haori" : answer == Bout.Start.FIRST
+                || BleachConfig.get(BleachConfig.CANON_POSTS) ? "badge" : "badge_or_haori";
+        helper.assertTrue(ready ? row != null && told(List.of(row), "screen.bleach.soul.gotei.bout." + prize) == 1
+                : row == null, who + "reads " + row);
         officer.standDown();
     }
 
@@ -794,7 +802,7 @@ public final class BoutTests {
                 Player mock = member(helper, ready, new ArrayList<>());
                 mock.setItemInHand(InteractionHand.MAIN_HAND, blow.held());
                 Bout bout = running(helper, mock, officer, now, Bout.beginForSeat(mock, officer, DAY, now - 100L));
-                Set<Bout.Art> left = EnumSet.allOf(Bout.Art.class);
+                Set<Bout.Art> left = EnumSet.range(Bout.Art.BLADE, Bout.Art.STEP);
                 left.removeAll(blow.shows());
                 helper.assertTrue(lands(officer, blow.source().apply(mock)), blow.name() + " did not land");
                 assertOwed(helper, bout, officer, left, blow.name());
@@ -953,6 +961,129 @@ public final class BoutTests {
             assertAnswered(helper, officer, new Ask(record(Division.THIRTEENTH, 3, 5), nothing, null), now);
         });
         officer.discard();
+        helper.succeed();
+    }
+
+    /** The Captain-Commander, summoned to the field, where he tests a soul on the spot. */
+    private static DivisionOfficer commander(GameTestHelper helper) {
+        DivisionOfficer commander = officer(helper, MIDDLE, false);
+        commander.setPerson(DivisionOfficer.Person.YAMAMOTO);
+        return commander;
+    }
+
+    /** Gives this soul the record, and a blade in its hand whose spirit's name it knows, its Bankai reached if it has one. */
+    private static void arm(GameTestHelper helper, Player soul, ShinigamiProgress.Gotei record,
+                            ResourceKey<ZanpakutoSpirit> key) {
+        SoulData data = SoulLogic.get(soul);
+        ZanpakutoSpirit spirit = ZanpakutoTests.spirit(helper, key);
+        Gotei.setRecord(data, record);
+        soul.tickCount = 1000;
+        soul.setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
+        ZanpakutoEvents.learnName(soul, data, key.location(), spirit, soul.getMainHandItem());
+        BankaiLogic.nameOf(spirit).ifPresent(name -> BankaiLogic.reach(data, name, HollowPlayerTests.now(helper)));
+    }
+
+    /**
+     * A Third Seat or a lieutenant with five orders done there, of any division but the First, may ask the Captain-Commander
+     * for his test, once a day, with its Bankai reached or a spirit that gives none, while no player who serves is captain
+     * there. With {@code canon_posts} on, only three divisions want a captain. He has words for every reason.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void whoMayAskTheCommander(GameTestHelper helper) {
+        DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
+        long now = HollowPlayerTests.now(helper), clock = BossLedger.now(helper.getLevel().getServer());
+        DivisionOfficer commander = commander(helper);
+        Consumer<Player> bankai = asker -> arm(helper, asker, Gotei.record(SoulLogic.get(asker)), ZanpakutoSpirits.ZABIMARU);
+        ShinigamiProgress.Gotei ready = record(Division.NINTH, 2, 5);
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.NINTH, 1);
+        UUID hana = UUID.randomUUID();
+        try {
+            for (Ask ask : List.of(new Ask(ready, bankai, null), new Ask(record(Division.NINTH, 3, 5), bankai, null),
+                    new Ask(ready, asker -> arm(helper, asker, ready, ZanpakutoSpirits.WABISUKE), null),
+                    new Ask(ready, asker -> { }, Bout.Start.NO_BANKAI),
+                    new Ask(record(Division.NINTH, 2, 4), bankai, Bout.Start.ORDERS),
+                    new Ask(record(Division.NINTH, 4, 5), bankai, Bout.Start.LOW_SEAT),
+                    new Ask(record(Division.NINTH, 1, 5), bankai, Bout.Start.HIGH_SEAT),
+                    new Ask(ready.resigned(), bankai, Bout.Start.STRANGER),
+                    new Ask(record(Division.FIRST, 3, 5), bankai, Bout.Start.FIRST),
+                    new Ask(record(Division.FIRST, 4, 5), bankai, Bout.Start.FIRST),
+                    new Ask(ready.boutOn(DAY), bankai, Bout.Start.DAY_SPENT),
+                    new Ask(ready, bankai.andThen(asker -> asker.getInventory().clearContent()), Bout.Start.NO_BLADE),
+                    new Ask(ready, bankai.andThen(asker -> posts.take(post, hana, "Hana", clock)), Bout.Start.HELD),
+                    new Ask(ready, bankai.andThen(asker -> posts.take(post, hana, "Hana",
+                            clock - 168L * ArrancarRoster.TICKS_PER_HOUR - 1L)), null))) {
+                assertAnswered(helper, commander, ask, now);
+            }
+        } finally {
+            posts.release(hana);
+        }
+        KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> {
+            for (Division division : Division.values()) {
+                assertAnswered(helper, commander, new Ask(record(division, 2, 5), bankai, division == Division.FIRST
+                        ? Bout.Start.FIRST : List.of(Division.THIRD, Division.FIFTH, Division.NINTH).contains(division)
+                        ? null : Bout.Start.CANON), now);
+            }
+        });
+        for (Bout.Start start : Bout.Start.values()) {
+            helper.assertTrue(start == Bout.Start.STARTED || told(List.of(), "screen.bleach.dialogue.commander."
+                    + start.said()) == 0, "the Captain-Commander has no words for " + start);
+        }
+        commander.discard();
+        helper.succeed();
+    }
+
+    /**
+     * In his test the Captain-Commander has twice an officer's health and half again his blow, and wants a blow landed in
+     * Bankai, or by the sword of a spirit that gives none in Shikai. Nothing before that, nor a Hadō, brings him below his
+     * floor, where he says once what he waits for. Then he has seen enough, and a lieutenant is captain of its division, in
+     * the haori, its own post free.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void bankaiMustBeShown(GameTestHelper helper) {
+        DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
+        DivisionPosts.Post captain = new DivisionPosts.Post(Division.NINTH, 1);
+        DivisionPosts.Post badge = new DivisionPosts.Post(Division.NINTH, 2);
+        long now = HollowPlayerTests.now(helper);
+        for (var key : List.of(ZanpakutoSpirits.ZABIMARU, ZanpakutoSpirits.WABISUKE)) {
+            boolean bankai = key == ZanpakutoSpirits.ZABIMARU;
+            DivisionOfficer commander = commander(helper);
+            List<Component> told = new ArrayList<>();
+            Player asker = asker(helper, told);
+            arm(helper, asker, record(Division.NINTH, 2, 5), key);
+            posts.take(badge, asker.getUUID(), "Hana", BossLedger.now(helper.getLevel().getServer()));
+            DamageSource swing = asker.damageSources().playerAttack(asker);
+            try {
+                Bout bout = running(helper, asker, commander, now, Bout.beginForSeat(asker, commander, DAY, now - 100L));
+                helper.assertTrue(near(commander.getMaxHealth(), 225.499) && near(commander.getAttributeValue(
+                        Attributes.ATTACK_DAMAGE), 6.387) && spoken(told, bankai ? "test.bankai" : "test.shikai") == 1,
+                        "he has " + commander.getMaxHealth() + " health, and said " + told);
+                commander.hurt(swing, 10_000.0F);
+                BankaiReleaseTests.released(helper, asker, ShikaiEvents.Result.RELEASED, "Shikai");
+                if (bankai) {
+                    lands(commander, swing);
+                    asker.tickCount += ShikaiEvents.SETTLE_TICKS;
+                    BankaiReleaseTests.released(helper, asker, ShikaiEvents.Result.BANKAI, "Bankai");
+                }
+                lands(commander, hado(helper, asker));
+                tick(asker, now + 1L);
+                assertOwed(helper, bout, commander, Set.of(bankai ? Bout.Art.BANKAI : Bout.Art.SHIKAI), "all but that");
+                helper.assertTrue(bout.end() == null && !commander.beaten() && near(commander.getHealth(), 22.55)
+                        && spoken(told, "test.owed") == 1, "at " + commander.getHealth() + " health he said " + told);
+                lands(commander, swing);
+                assertOwed(helper, bout, commander, Set.of(), "a blow in " + (bankai ? "Bankai" : "Shikai"));
+                tick(asker, now + 2L);
+                SoulData soul = SoulLogic.get(asker);
+                helper.assertTrue(bout.end() == Bout.End.WON
+                                && Gotei.record(soul).equals(record(Division.NINTH, 1, 0).boutOn(DAY))
+                                && posts.holder(captain).id().equals(asker.getUUID()) && posts.holder(badge) == null
+                                && GoteiLook.of(soul, now) == 91 && told(told, WORDS + "won.test") == 1
+                                && spoken(told, "test.won") == 1, "won, it is " + Gotei.record(soul) + ", told " + told);
+            } finally {
+                Bout.end(asker, Bout.End.CALLED_OFF);
+                posts.release(asker.getUUID());
+                commander.discard();
+            }
+        }
         helper.succeed();
     }
 
