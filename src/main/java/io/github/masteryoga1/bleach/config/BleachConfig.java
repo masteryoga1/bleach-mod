@@ -68,6 +68,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue CANON_POSTS;
     public static final ModConfigSpec.IntValue POST_HOURS;
     public static final ModConfigSpec.IntValue MOVE_DAYS;
+    public static final ModConfigSpec.IntValue ORDER_XP;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1200,6 +1201,10 @@ public final class BleachConfig {
                 .comment("Days before a member who moved to another division may move again (a new day comes each morning, or"
                         + " every 20 minutes of play). 0 lets it move at any time.")
                 .defineInRange("move_days", 10, 0, 1_000);
+        ORDER_XP = builder
+                .comment("Xp a member's finished order gives, in Zanjutsu for Hollows brought down and in Hohō for souls sent"
+                        + " on. 0 finishes it without xp.")
+                .defineInRange("order_xp", 40, 0, 1_000);
         builder.pop();
 
         builder.push("konso");

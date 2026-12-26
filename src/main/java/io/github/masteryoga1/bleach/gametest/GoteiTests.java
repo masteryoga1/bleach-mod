@@ -157,7 +157,7 @@ public final class GoteiTests {
     }
 
     /** A Shinigami with this record. */
-    private static SoulData member(ShinigamiProgress.Gotei record) {
+    static SoulData member(ShinigamiProgress.Gotei record) {
         SoulData soul = ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F);
         Gotei.setRecord(soul, record);
         return soul;
@@ -314,7 +314,7 @@ public final class GoteiTests {
     }
 
     /** A joined player with this soul and this tag. */
-    private static ServerPlayer join(GameTestHelper helper, SoulData soul, String tag) {
+    static ServerPlayer join(GameTestHelper helper, SoulData soul, String tag) {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 1.0, 1.5));
         player.setData(SoulAttachments.SOUL, soul);
         player.addTag(tag);
@@ -322,7 +322,7 @@ public final class GoteiTests {
     }
 
     /** Asserts that {@code /bleach gotei} said one line for each of these keys, all with words, and no other; gives them. */
-    private static List<Component> assertSays(GameTestHelper helper, String command, String... keys) {
+    static List<Component> assertSays(GameTestHelper helper, String command, String... keys) {
         List<Component> said = GateTests.run(helper.getLevel(), "bleach gotei " + command);
         helper.assertTrue(said.size() == keys.length && Stream.of(keys).map(key -> "commands.bleach." + key).allMatch(key ->
                         Language.getInstance().has(key) && said.stream().anyMatch(line -> GateTests.says(line, key, -1))),

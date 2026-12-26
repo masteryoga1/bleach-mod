@@ -380,6 +380,16 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
             return new Gotei(0, 0, 0, Order.NONE, day, taken, movedDay, boutDay, "", true);
         }
 
+        /** This record with this order out, in place of any it had. */
+        public Gotei withOrder(Order order) {
+            return new Gotei(division, seat, served, order, day, taken, movedDay, boutDay, lastCommon, dutyNext);
+        }
+
+        /** This record with its order done: none out, and one more towards the next seat. */
+        public Gotei withServed() {
+            return new Gotei(division, seat, served + 1, Order.NONE, day, taken, movedDay, boutDay, lastCommon, dutyNext);
+        }
+
         /**
          * An order out. Its kind is saved by name, so kinds may come and go without one being read as another.
          *
