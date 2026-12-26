@@ -103,6 +103,7 @@ public final class QuincyEvents {
             return;
         }
         QuincyLogic.settleOldSave(data);
+        FullbringLogic.settleOldSave(data);
         data.setQuincy(data.quincy().withBlut(BlutMode.OFF));
         // Stages already reached are not news after a respawn or a relog.
         data.poisonStage = QuincyLogic.poisonStage(data.quincy().poison());
@@ -127,6 +128,12 @@ public final class QuincyEvents {
             case RANDOM -> {
                 Bloodline bloodline = QuincyLogic.rollBloodline(BloodlineChoice.FATE, player.getRandom());
                 setBloodline(player, data, bloodline, false);
+                boolean born = FullbringLogic.rollBorn(BloodlineChoice.FATE, player.getRandom());
+                data.setFullbring(data.fullbring().withBorn(born));
+                if (born) {
+                    player.sendSystemMessage(Component.translatable("message.bleach.bloodline.survivor_stirs")
+                            .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                }
                 if (bloodline != Bloodline.NONE) {
                     player.sendSystemMessage(Component.translatable("message.bleach.bloodline.stirs")
                             .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
@@ -151,11 +158,19 @@ public final class QuincyEvents {
             return;
         }
         Bloodline bloodline = QuincyLogic.rollBloodline(choice, player.getRandom());
+        boolean born = FullbringLogic.rollBorn(choice, player.getRandom());
+        data.setFullbring(data.fullbring().withBorn(born));
+        if (born) {
+            player.sendSystemMessage(Component.translatable("message.bleach.bloodline.survivor")
+                    .withStyle(ChatFormatting.AQUA));
+        }
         if (bloodline == Bloodline.NONE) {
             setBloodline(player, data, bloodline, false);
-            player.sendSystemMessage(Component.translatable(choice == BloodlineChoice.FATE
-                    ? "message.bleach.bloodline.fate_none" : "message.bleach.bloodline.human")
-                    .withStyle(ChatFormatting.GRAY));
+            if (!born) {
+                String key = choice == BloodlineChoice.FATE ? "message.bleach.bloodline.fate_none"
+                        : "message.bleach.bloodline.human";
+                player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            }
         } else {
             setBloodline(player, data, bloodline, true);
         }
@@ -192,7 +207,10 @@ public final class QuincyEvents {
         player.sendSystemMessage(Component.translatable("message.bleach.bloodline.cross").withStyle(ChatFormatting.GRAY));
     }
 
-    /** Takes the Quincy power and the bloodline away, so the soul is asked about its blood again. */
+    /**
+     * Takes the Quincy power and the bloodline away, so the soul is asked about its birth again. A Fullbring
+     * trait stays until that answer, which settles it anew.
+     */
     public static void resetQuincy(ServerPlayer player) {
         QuincyArtsEvents.endAll(player, SoulLogic.get(player));
         SoulData data = SoulLogic.get(player);

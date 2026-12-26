@@ -311,6 +311,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.EnumValue<BloodlineMode> QUINCY_BLOODLINE_MODE;
     public static final ModConfigSpec.DoubleValue QUINCY_CHANCE;
     public static final ModConfigSpec.DoubleValue QUINCY_ECHT_CHANCE;
+    public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
@@ -2087,7 +2088,9 @@ public final class BleachConfig {
 
         builder.push("quincy");
         QUINCY_BLOODLINE_MODE = builder
-                .comment("How a new living Human without Shinigami power learns their bloodline: CHOICE asks them once, RANDOM rolls it for them as if they let fate decide, and OFF leaves it to commands.")
+                .comment("How a new living Human without Shinigami power learns what they were born with, Quincy blood"
+                        + " or the Fullbring trait: CHOICE asks them once, RANDOM rolls it for them as if they let fate"
+                        + " decide, and OFF leaves it to commands.")
                 .defineEnum("bloodline_mode", BloodlineMode.CHOICE);
         QUINCY_CHANCE = builder
                 .comment("Chance of Quincy blood for a soul that lets fate decide, or that RANDOM rolls for.")
@@ -2587,6 +2590,13 @@ public final class BleachConfig {
                 .comment("How many times over the drain costs a Quincy who also has a Shinigami's power.")
                 .defineInRange("hybrid_drain_multiplier", 1.5, 0.0, 10.0);
         builder.pop();
+        builder.pop();
+
+        builder.push("fullbring");
+        FULLBRING_BIRTH_CHANCE = builder
+                .comment("Chance of the Fullbring birth trait, a mother who survived a Hollow before the soul was born,"
+                        + " for a soul that lets fate decide or that RANDOM rolls for, whatever blood it got.")
+                .defineInRange("birth_chance", 0.05, 0.0, 1.0);
         builder.pop();
 
         builder.push("hollow_bait");

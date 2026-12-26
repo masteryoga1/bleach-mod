@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumMap;
@@ -18,8 +19,8 @@ import net.minecraft.world.phys.Vec3;
  * and on spirit mobs (Shinigami NPCs, Hollows, Pluses) and saved with them.
  * A player's own soul is also sent to their client so the HUD and stats screen can show it.
  *
- * <p>The codec holds 16 fields, the most {@code RecordCodecBuilder} takes: a new field goes inside one of
- * the nested records ({@link HollowProgress} has room).
+ * <p>The codec holds 16 fields, the most {@code RecordCodecBuilder} takes, the last a pair of the Hollow and
+ * Fullbring records: a new field goes inside one of the nested records ({@link HollowProgress} has room).
  */
 public final class SoulData {
     static final long NEVER = Long.MIN_VALUE / 2;
@@ -49,7 +50,11 @@ public final class SoulData {
             HuntRecord.CODEC.lenientOptionalFieldOf("hunt", HuntRecord.NONE).forGetter(SoulData::hunt),
             ZanpakutoBond.CODEC.lenientOptionalFieldOf("zanpakuto", ZanpakutoBond.NONE).forGetter(SoulData::zanpakuto),
             QuincyProgress.CODEC.lenientOptionalFieldOf("quincy", QuincyProgress.NONE).forGetter(SoulData::quincy),
-            HollowProgress.CODEC.lenientOptionalFieldOf("hollow", HollowProgress.NONE).forGetter(SoulData::hollow)
+            // The builder takes sixteen fields at most, so the last two share a slot and still save as two keys.
+            Codec.mapPair(
+                    HollowProgress.CODEC.lenientOptionalFieldOf("hollow", HollowProgress.NONE),
+                    FullbringProgress.CODEC.lenientOptionalFieldOf("fullbring", FullbringProgress.NONE))
+                    .forGetter(data -> Pair.of(data.hollow, data.fullbring))
     ).apply(instance, SoulData::new));
 
     private SoulState state = SoulState.HUMAN;
@@ -76,6 +81,8 @@ public final class SoulData {
     private QuincyProgress quincy = QuincyProgress.NONE;
     /** Soul hunger, the souls devoured and the Hollow sight: see {@link HollowPlayerLogic}. */
     private HollowProgress hollow = HollowProgress.NONE;
+    /** The Fullbring birth trait and the Fullbring's progress. */
+    private FullbringProgress fullbring = FullbringProgress.NONE;
 
     // Server-side bookkeeping. Not saved or synced; it starts over when the player logs in or respawns.
     private boolean dirty = true;
@@ -378,7 +385,7 @@ public final class SoulData {
                      Map<Stat, Integer> levels, Map<Stat, Integer> xp, Map<PowerPath, Integer> tiers,
                      long lastCloseCallTime, int chainTicks, int chainMaxTicks, boolean reiatsuReleased,
                      ShinigamiProgress shinigami, HuntRecord hunt, ZanpakutoBond zanpakuto, QuincyProgress quincy,
-                     HollowProgress hollow) {
+                     Pair<HollowProgress, FullbringProgress> hollowAndFullbring) {
         this.state = state;
         this.initialized = initialized;
         this.maxReiryoku = Math.max(0.0F, maxReiryoku);
@@ -394,7 +401,8 @@ public final class SoulData {
         this.hunt = hunt;
         this.zanpakuto = zanpakuto;
         this.quincy = quincy;
-        this.hollow = hollow;
+        this.hollow = hollowAndFullbring.getFirst();
+        this.fullbring = hollowAndFullbring.getSecond();
     }
 
     /** A map keyed by enum name that skips names it does not recognise when reading. */
@@ -630,6 +638,17 @@ public final class SoulData {
         }
     }
 
+    public FullbringProgress fullbring() {
+        return fullbring;
+    }
+
+    public void setFullbring(FullbringProgress progress) {
+        if (!progress.equals(fullbring)) {
+            fullbring = progress;
+            markDirty();
+        }
+    }
+
     /**
      * Whether this soul is being torn apart by Hollow poison or a broken chain. Saved, so a death that
      * waits on the death screen through a logout or a restart still knows.
@@ -725,7 +744,8 @@ public final class SoulData {
     /** A copy of the saved data, without the server-side bookkeeping. */
     public SoulData copy() {
         return new SoulData(state, initialized, reiryoku, maxReiryoku, levels, xp, tiers, lastCloseCallTime,
-                chainTicks, chainMaxTicks, reiatsuReleased, shinigami, hunt, zanpakuto, quincy, hollow);
+                chainTicks, chainMaxTicks, reiatsuReleased, shinigami, hunt, zanpakuto, quincy,
+                Pair.of(hollow, fullbring));
     }
 
     /**
