@@ -1,21 +1,117 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
+import io.github.masteryoga1.bleach.registry.ModComponents;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * The rules of Fullbring: who is born with it. A Fullbringer is a living Human whose mother survived
- * a Hollow before they were born, so they carry traces of Hollow power; the trait is settled once, by
- * the same question as Quincy blood. Its progress is kept in {@link FullbringProgress}.
+ * The rules of Fullbring: who is born with it, and the bond with a cherished object that awakens it.
+ * A Fullbringer is a living Human whose mother survived a Hollow before they were born, so they carry
+ * traces of Hollow power; the trait is settled once, by the same question as Quincy blood. Its progress
+ * is kept in {@link FullbringProgress}.
  */
 public final class FullbringLogic {
+    /** Where a cherished object can be, in the order they are looked at. */
+    private static final List<EquipmentSlot> BOND_SLOTS =
+            List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET);
+
     private FullbringLogic() {
     }
 
     /** Whether this soul was born with the Fullbring trait. A soul given Fullbring power by command counts too. */
     public static boolean isBorn(SoulData data) {
         return data.fullbring().born() || data.tier(PowerPath.FULLBRING) > 0;
+    }
+
+    /** The soul's Fullbring tier: 0 before it awakens, 1 once a bond is whole. */
+    public static int tier(SoulData data) {
+        return data.tier(PowerPath.FULLBRING);
+    }
+
+    /** Whether the soul's Fullbring has awakened. */
+    public static boolean isAwakened(SoulData data) {
+        return tier(data) > 0;
+    }
+
+    /** Whether this soul can bond with an object now: it was born a Fullbringer and lives in its own body. */
+    public static boolean canBond(SoulData data) {
+        return isBorn(data) && data.state() == SoulState.HUMAN;
+    }
+
+    /** The bond on this stack, if it has one. */
+    public static Optional<FullbringBond> bond(ItemStack stack) {
+        return Optional.ofNullable(stack.get(ModComponents.FULLBRING_BOND.get()));
+    }
+
+    /** Whether this bond is with the object the soul cherishes now, the one whose bond was last made whole. */
+    public static boolean isCherished(SoulData data, FullbringBond bond) {
+        return data.fullbring().cherished().filter(bond.id()::equals).isPresent();
+    }
+
+    /** The minutes an object must be held or worn before its bond is whole. */
+    public static int bondMinutes() {
+        return BleachConfig.get(BleachConfig.FULLBRING_BOND_MINUTES);
+    }
+
+    /**
+     * The minutes a bond the soul does not cherish counts as grown. Once the Fullbring has awakened, a whole one was
+     * given up for another object, so it counts as none and must grow again from the start; before that, nothing has
+     * been given up, and a bond kept whole (by a soul set back, or a shorter bond time) awakens it a minute later. After
+     * it, a half-grown bond that a shorter bond time leaves whole counts as given up too.
+     */
+    public static int grown(SoulData data, FullbringBond bond) {
+        return isAwakened(data) && bond.minutes() >= bondMinutes() ? 0 : bond.minutes();
+    }
+
+    /**
+     * Whether a player may bond with this stack in this slot: one single object, of a kind that counts there, and
+     * not bonded to someone else.
+     */
+    public static boolean canHold(ItemStack stack, EquipmentSlot slot, UUID player) {
+        if (stack.isEmpty() || stack.getCount() != 1) {
+            return false;
+        }
+        Optional<FullbringKind> kind = FullbringKind.of(stack);
+        if (kind.isEmpty() || !kind.get().countsIn(slot)) {
+            return false;
+        }
+        return bond(stack).map(bond -> bond.ownedBy(player)).orElse(true);
+    }
+
+    /**
+     * The object whose bond grows this minute, of those held or worn: the cherished one if it is there, else the
+     * one held longest (see {@link #grown}), the main hand first on a tie, then the off hand, then the feet.
+     *
+     * @return the stack, or {@link ItemStack#EMPTY} if nothing held or worn can bond
+     */
+    public static ItemStack pick(Player player, SoulData data) {
+        ItemStack best = ItemStack.EMPTY;
+        int bestMinutes = -1;
+        for (EquipmentSlot slot : BOND_SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (!canHold(stack, slot, player.getUUID())) {
+                continue;
+            }
+            Optional<FullbringBond> bond = bond(stack);
+            if (bond.isPresent() && isCherished(data, bond.get())) {
+                return stack;
+            }
+            int minutes = bond.map(held -> grown(data, held)).orElse(0);
+            if (minutes > bestMinutes) {
+                best = stack;
+                bestMinutes = minutes;
+            }
+        }
+        return best;
     }
 
     /**

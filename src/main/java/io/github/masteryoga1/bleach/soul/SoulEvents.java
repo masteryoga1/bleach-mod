@@ -104,6 +104,7 @@ public final class SoulEvents {
         QuincyEvents.register(bus);
         QuincyArtsEvents.register(bus);
         QuincyNpcEvents.register(bus);
+        FullbringEvents.register(bus);
         BaitEvents.register(bus);
         DutyEvents.register(bus);
         FieldTrialEvents.register(bus);
