@@ -261,7 +261,8 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * How a Shinigami stands with his division, as the words' key ends: why he offers it nothing now, what it would come as,
-     * or that the post it holds in his own lies open to another ({@link DivisionPosts#open}). Null for nothing to say.
+     * that the post it holds in his own lies open to another ({@link DivisionPosts#open}), or, for his Third Seat, what the
+     * lieutenant's bout asks of it. Null for nothing to say.
      */
     @Nullable
     private String standing(Player visitor, SoulData data, DialogueView view, long now) {
@@ -273,7 +274,8 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
             case OFFICER_OTHER -> Gotei.isPost(Gotei.record(data).seat()) ? "move.post" : "move";
             case OFFICER_OWN -> {
                 DivisionPosts.Post held = posts().postOf(visitor.getUUID());
-                yield held != null && posts().open(held, BossLedger.now(level().getServer())) ? "open" : null;
+                yield held != null && posts().open(held, BossLedger.now(level().getServer())) ? "open"
+                        : Gotei.badgeAbove(data) ? "badge" : null;
             }
             default -> ShinigamiLogic.isPowerLent(data, now) ? "lent" : "held";
         };
@@ -331,8 +333,9 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     }
 
     /**
-     * Crosses blades with a member of his for the Third Seat, or says in his dialogue why he does not, also to one that has
-     * left his division since he offered it. The Captain-Commander, who offers it to nobody, says nothing.
+     * Crosses blades with a member of his for the seat above its own, or says in his dialogue why he does not, naming who has
+     * the lieutenant's post if that is why, also to one that has left his division since he offered it. The
+     * Captain-Commander, who offers it to nobody, says nothing.
      */
     void crossBlades(Player visitor) {
         if (person() != Person.NOBODY) {
@@ -342,7 +345,10 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         SoulData data = SoulLogic.get(visitor);
         Bout.Start start = Bout.beginForSeat(visitor, this, KidoLogic.lessonDay(now, level().getDayTime()), now);
         if (start != Bout.Start.STARTED) {
-            say(visitor, viewFor(data, now), start.said(), Orders.leftForBout(data));
+            int seat = ShinigamiProgress.Gotei.LIEUTENANT;
+            say(visitor, viewFor(data, now), start.said(), start == Bout.Start.CANON ? division().holder(seat)
+                    : start == Bout.Start.HELD ? posts().holder(new DivisionPosts.Post(division(), seat)).name()
+                    : Orders.leftForBout(data));
         }
     }
 
@@ -387,15 +393,20 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
      * spirit's health and blow for the soul's strength, and as strong a soul as it is, so that neither's blows are cut.
      */
     public void takeUp(Player soul) {
+        takeUp(soul, 1.0);
+    }
+
+    /** The same, with this many times that health and that blow. */
+    public void takeUp(Player soul, double strength) {
         foe = soul;
         fighting = beaten = false;
         home = position();
         homeYaw = getYRot();
         SoulData theirs = SoulLogic.get(soul);
         float reiryoku = theirs.maxReiryoku();
-        measure(reiryoku, MaterialisedSpirit.health(reiryoku) * BleachConfig.get(BleachConfig.BOUT_HEALTH),
+        measure(reiryoku, MaterialisedSpirit.health(reiryoku) * BleachConfig.get(BleachConfig.BOUT_HEALTH) * strength,
                 MaterialisedSpirit.blow(reiryoku, SoulLogic.zanjutsuMultiplier(theirs))
-                        * BleachConfig.get(BleachConfig.BOUT_BLOW), STEADINESS);
+                        * BleachConfig.get(BleachConfig.BOUT_BLOW) * strength, STEADINESS);
         bar.refresh();
     }
 

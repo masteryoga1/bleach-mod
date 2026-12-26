@@ -6,9 +6,12 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FieldTrial;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
@@ -27,6 +30,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -65,7 +69,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for a bout with a division's officer, for one that wins the Third Seat, and for him set to fight a soul. */
+/** Tests for a bout with a division's officer, for one that wins a seat or a post, and for him set to fight a soul. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class BoutTests {
@@ -560,7 +564,7 @@ public final class BoutTests {
                 new Ask(record(Division.SIXTH, 5, 2), nothing, Bout.Start.LOW_SEAT),
                 new Ask(record(Division.SIXTH, 0, 2), nothing, Bout.Start.LOW_SEAT),
                 new Ask(record(Division.SIXTH, 9, 2), onTrial, Bout.Start.LOW_SEAT),
-                new Ask(record(Division.SIXTH, 3, 2), nothing, Bout.Start.HIGH_SEAT),
+                new Ask(record(Division.SIXTH, 2, 5), nothing, Bout.Start.HIGH_SEAT),
                 new Ask(ready.boutOn(DAY), nothing, Bout.Start.DAY_SPENT),
                 new Ask(ready.boutOn(DAY), packed, Bout.Start.DAY_SPENT),
                 new Ask(ready.boutOn(DAY - 1L), nothing, null),
@@ -596,9 +600,10 @@ public final class BoutTests {
         helper.assertTrue(answer == ask.answer() && (answer == null || Bout.beginForSeat(asker, officer, DAY, now) == answer)
                 && Bout.of(asker) == null && Gotei.record(data).equals(ask.record()), who + "is answered " + answer);
         Component row = Gotei.boutLine(data);
-        boolean ready = Gotei.enabled() && ask.record().seat() == 4 && ask.record().served() >= 2;
-        helper.assertTrue(ready ? row != null && told(List.of(row), "screen.bleach.soul.gotei.bout") == 1 : row == null,
-                who + "reads " + row);
+        boolean badge = ask.record().seat() == 3 && ask.record().served() >= 5 && answer != Bout.Start.CANON;
+        boolean ready = Gotei.enabled() && (badge || ask.record().seat() == 4 && ask.record().served() >= 2);
+        helper.assertTrue(ready ? row != null && told(List.of(row), "screen.bleach.soul.gotei.bout"
+                + (badge ? ".badge" : "")) == 1 : row == null, who + "reads " + row);
         officer.standDown();
     }
 
@@ -622,6 +627,7 @@ public final class BoutTests {
             return new Fought(bout.end(), Gotei.record(SoulLogic.get(member)), told);
         } finally {
             Bout.end(member, Bout.End.CALLED_OFF);
+            DivisionPosts.get(helper.getLevel().getServer()).release(member.getUUID());
             officer.discard();
         }
     }
@@ -691,6 +697,102 @@ public final class BoutTests {
         });
         helper.assertTrue(reseated.end() == Bout.End.CALLED_OFF && reseated.left().equals(ninth), "reseated: " + reseated);
         next.discard();
+        helper.succeed();
+    }
+
+    /**
+     * The officer is 1.2 times as strong for a post as for the Third Seat. Two that beat one of a division each in the same
+     * tick do not both have its post: the second is told that it went to another, stays what it was and may ask again that
+     * day, but not while the first serves. Once the first has not for longer than {@code post_hours}, the second wins it, and
+     * the first is a Third Seat when it is next looked at.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void aPostIsTakenOnce(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        DivisionPosts posts = DivisionPosts.get(server);
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.ELEVENTH, 2);
+        ShinigamiProgress.Gotei ready = record(Division.ELEVENTH, 3, 5), risen = record(Division.ELEVENTH, 2, 0).boutOn(DAY);
+        long now = HollowPlayerTests.now(helper), clock = BossLedger.now(server);
+        List<Component> toldFirst = new ArrayList<>(), toldSecond = new ArrayList<>();
+        Player first = member(helper, ready, toldFirst), second = member(helper, ready, toldSecond);
+        List<Player> both = List.of(first, second);
+        List<DivisionOfficer> officers = both.stream().map(each -> officerOf(helper, Division.ELEVENTH)).toList();
+        try {
+            for (int i = 0; i < 2; i++) {
+                both.get(i).setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
+                running(helper, both.get(i), officers.get(i), now,
+                        Bout.beginForSeat(both.get(i), officers.get(i), DAY, now - 100L));
+            }
+            double health = officers.get(0).getMaxHealth();
+            double blow = officers.get(0).getAttributeValue(Attributes.ATTACK_DAMAGE);
+            helper.assertTrue(near(health, 134.498) && near(blow, 5.083), "he has " + health + " health, a blow of " + blow);
+            for (int i = 0; i < 2; i++) {
+                officers.get(i).hurt(both.get(i).damageSources().playerAttack(both.get(i)), 10_000.0F);
+            }
+            both.forEach(each -> tick(each, now + 1L));
+            helper.assertTrue(posts.holder(post).id().equals(first.getUUID())
+                            && Gotei.record(SoulLogic.get(first)).equals(risen)
+                            && Gotei.record(SoulLogic.get(second)).equals(ready) && spoken(toldFirst, "won.badge") == 1
+                            && told(toldSecond, Bout.End.WON.key()) == 1 && spoken(toldSecond, "gone") == 1,
+                    "two won it: " + posts.holder(post) + ", told " + toldFirst + " and " + toldSecond);
+            assertAnswered(helper, officers.get(1), new Ask(ready, asker -> { }, Bout.Start.HELD), now);
+
+            posts.take(post, first.getUUID(), "Hana", clock - 168L * ArrancarRoster.TICKS_PER_HOUR - 1L);
+            running(helper, second, officers.get(1), now, Bout.beginForSeat(second, officers.get(1), DAY, now - 100L));
+            officers.get(1).invulnerableTime = 0;
+            officers.get(1).hurt(second.damageSources().playerAttack(second), 10_000.0F);
+            tick(second, now + 1L);
+            Gotei.keep(first, SoulLogic.get(first), posts, clock);
+            helper.assertTrue(posts.holder(post).id().equals(second.getUUID())
+                            && Gotei.record(SoulLogic.get(second)).equals(risen)
+                            && Gotei.record(SoulLogic.get(first)).seat() == 3
+                            && told(toldFirst, "message.bleach.gotei.post.lost") == 1,
+                    "the long absent holder's post is with " + posts.holder(post) + ", and he is told " + toldFirst);
+        } finally {
+            both.forEach(each -> {
+                Bout.end(each, Bout.End.CALLED_OFF);
+                posts.release(each.getUUID());
+            });
+            QuincyArtsTests.discardAll(officers);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A Third Seat may ask for the lieutenant's post with five orders done there, while no player holds it who serves. With
+     * {@code canon_posts} on, canon's lieutenants keep theirs, which it hears whatever it has done, and only the Thirteenth's
+     * is free; a Fourth Seat still asks for the Third.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void whoMayAskForAPost(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        DivisionPosts posts = DivisionPosts.get(server);
+        long now = HollowPlayerTests.now(helper), clock = BossLedger.now(server);
+        DivisionOfficer officer = officerOf(helper, Division.SIXTH);
+        Consumer<Player> nothing = asker -> { };
+        ShinigamiProgress.Gotei ready = record(Division.SIXTH, 3, 5);
+        UUID hana = UUID.randomUUID();
+        try {
+            for (Ask ask : List.of(new Ask(ready, nothing, null),
+                    new Ask(record(Division.SIXTH, 3, 4), nothing, Bout.Start.ORDERS),
+                    new Ask(record(Division.THIRTEENTH, 3, 5), nothing, Bout.Start.STRANGER),
+                    new Ask(ready.boutOn(DAY), nothing, Bout.Start.DAY_SPENT),
+                    new Ask(ready, asker -> posts.take(new DivisionPosts.Post(Division.SIXTH, 2), hana, "Hana", clock),
+                            Bout.Start.HELD),
+                    new Ask(ready, asker -> posts.take(new DivisionPosts.Post(Division.SIXTH, 2), hana, "Hana",
+                            clock - 168L * ArrancarRoster.TICKS_PER_HOUR - 1L), null))) {
+                assertAnswered(helper, officer, ask, now);
+            }
+        } finally {
+            posts.release(hana);
+        }
+        KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> {
+            assertAnswered(helper, officer, new Ask(record(Division.SIXTH, 3, 0), nothing, Bout.Start.CANON), now);
+            assertAnswered(helper, officer, new Ask(record(Division.SIXTH, 4, 2), nothing, null), now);
+            officer.setDivision(Division.THIRTEENTH);
+            assertAnswered(helper, officer, new Ask(record(Division.THIRTEENTH, 3, 5), nothing, null), now);
+        });
+        officer.discard();
         helper.succeed();
     }
 

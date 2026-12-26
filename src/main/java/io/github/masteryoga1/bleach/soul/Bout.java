@@ -14,6 +14,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -39,8 +40,9 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * it: he yields at his floor, and the blow that would bring the asker down does nothing. No wall stands about it, but nobody
  * else harms either of the two. It hangs on the asker's own tick, and {@link DivisionOfficer} does the fighting.
  *
- * <p>One that a member asks its own hall's officer for ({@link #beginForSeat}) is for the Third Seat, once a day. One that
- * an operator begins ({@link #begin}) wins nothing, and takes no day's try.
+ * <p>One that a member asks its own hall's officer for ({@link #beginForSeat}) is for the seat above its own, once a day: a
+ * Fourth Seat's for the Third, and a Third's for the lieutenant's post, against a stronger officer. One that an operator
+ * begins ({@link #begin}) wins nothing, and takes no day's try.
  */
 public final class Bout {
     private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
@@ -51,17 +53,19 @@ public final class Bout {
     private static final int STRAY_TICKS = 3 * SECOND_TICKS;
     /** The asker's health at which a blow of his would lose it the bout. */
     private static final float LOSS_HEALTH = 2.0F;
+    /** How much stronger he is in a bout for the lieutenant's post, in health and in blow. */
+    private static final double LIEUTENANT_STRENGTH = 1.2;
 
     /** Every bout under way, by its asker's UUID. Server thread only. */
     private static final Map<UUID, Bout> BOUTS = new HashMap<>();
 
     /**
-     * What came of asking for a bout: it began, or why it did not. From STRANGER on, the reasons are what a member lacks for
-     * one that wins a seat, which no command is ever answered with.
+     * What came of asking for a bout: it began, or why it did not. From STRANGER on, the reasons are those against one that
+     * wins a seat, a lack of the member's or a post that is not to be had, and no command is ever answered with them.
      */
     public enum Start {
         STARTED, OFF, PEACEFUL, WATCHING, ALREADY, BANKAI_TRIAL, FIELD_TRIAL, INNER_HOLLOW, JINZEN, UNFIT, NO_OFFICER,
-        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE;
+        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE, HELD, CANON;
 
         /** The reason a command gives. */
         public String key() {
@@ -182,20 +186,32 @@ public final class Bout {
     }
 
     /**
-     * Why this soul may have no bout with this officer for the Third Seat on this day (the lesson's, {@link
-     * KidoLogic#lessonDay}), or null when it may: first what it lacks itself, then the same as for any bout. Changes nothing.
+     * Why this soul may have no bout with this officer for the seat above its own on this day (the lesson's, {@link
+     * KidoLogic#lessonDay}), or null when it may: first whether he has that seat to give, then what it lacks itself, then the
+     * same as for any bout. Changes nothing.
      */
     @Nullable
     public static Start seatRefusal(Player asker, DivisionOfficer officer, long day, long now) {
         SoulData data = SoulLogic.get(asker);
         int seat = Gotei.record(data).seat();
+        Start post = seat == ShinigamiProgress.Gotei.THIRD_SEAT ? postRefusal(asker, officer.division()) : null;
         return !Gotei.enabled() ? Start.OFF
                 : Gotei.division(data) != officer.division() ? Start.STRANGER
                 : seat == 0 || seat > Orders.HIGHEST_SEAT ? Start.LOW_SEAT
-                : seat < Orders.HIGHEST_SEAT ? Start.HIGH_SEAT
+                : Gotei.isPost(seat) ? Start.HIGH_SEAT
+                : post != null ? post
                 : Orders.leftForBout(data) > 0 ? Start.ORDERS
                 : Gotei.record(data).boutDay() == day ? Start.DAY_SPENT
                 : !KidoLogic.bladeAtHand(asker) ? Start.NO_BLADE : refusal(asker, officer, now);
+    }
+
+    /** Why nobody may win this division's lieutenancy now: canon's holder keeps it, or a player who serves. Else null. */
+    @Nullable
+    private static Start postRefusal(Player asker, Division division) {
+        DivisionPosts.Post post = new DivisionPosts.Post(division, ShinigamiProgress.Gotei.LIEUTENANT);
+        MinecraftServer server = asker.level().getServer();
+        return Gotei.closed(post) ? Start.CANON
+                : DivisionPosts.get(server).open(post, BossLedger.now(server)) ? null : Start.HELD;
     }
 
     /** Begins this soul's bout with this officer, for nothing but itself, or says why not ({@link #refusal}). */
@@ -205,12 +221,13 @@ public final class Bout {
     }
 
     /**
-     * Begins this member's bout for the Third Seat, or says why not ({@link #seatRefusal}). The day's try is taken when it
-     * ends, and not before: so one that a stop or a crash of the server cuts short has cost nothing.
+     * Begins this member's bout for the seat above its own, or says why not ({@link #seatRefusal}). The day's try is taken
+     * when it ends, and not before: so one that a stop or a crash of the server cuts short has cost nothing.
      */
     public static Start beginForSeat(Player asker, DivisionOfficer officer, long day, long now) {
         Start refusal = seatRefusal(asker, officer, day, now);
-        return refusal != null ? refusal : begin(asker, officer, ShinigamiProgress.Gotei.THIRD_SEAT, day, now);
+        return refusal != null ? refusal
+                : begin(asker, officer, Gotei.record(SoulLogic.get(asker)).seat() - 1, day, now);
     }
 
     /** Sets each on its mark in his yard, facing the other, or leaves both where they are if there is none for both. */
@@ -219,7 +236,7 @@ public final class Bout {
         Vec3 his = marks.isEmpty() ? officer.position() : marks.get(0);
         Vec3 theirs = marks.isEmpty() ? asker.position() : marks.get(1);
         // Before he is moved: he goes back to where he stands now.
-        officer.takeUp(asker);
+        officer.takeUp(asker, seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0);
         if (!marks.isEmpty() && asker.level() instanceof ServerLevel level) {
             officer.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
@@ -230,8 +247,10 @@ public final class Bout {
         bout.tell("count", bout.startsAt, now);
         asker.sendSystemMessage(Component.translatable(WORDS + "begun", officer.getDisplayName(),
                 VisoredLogic.secondsUntil(bout.endsAt, bout.startsAt)).withStyle(ChatFormatting.GRAY));
-        // Where a fight of one against one is loved best.
-        if (seat != 0 && officer.division() == Division.ELEVENTH) {
+        if (seat == ShinigamiProgress.Gotei.LIEUTENANT) {
+            bout.say("badge");
+        } else if (seat != 0 && officer.division() == Division.ELEVENTH) {
+            // Where a fight of one against one is loved best.
             bout.say("eleventh");
         }
         return Start.STARTED;
@@ -276,7 +295,7 @@ public final class Bout {
                 : VisoredLogic.takenOver(data) ? End.TAKEN_OVER
                 : !Gotei.mayServe(data, now) ? End.UNFIT
                 : seat != 0 && (Gotei.division(data) != officer.division()
-                        || Gotei.record(data).seat() != Orders.HIGHEST_SEAT) ? End.CALLED_OFF
+                        || Gotei.record(data).seat() != seat + 1) ? End.CALLED_OFF
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
                 : !officer.isAlive() ? End.GONE
@@ -331,19 +350,32 @@ public final class Bout {
     }
 
     /**
-     * The day's try, if this end uses it up, the officer's word on a bout fought to its end, and the seat of a winner. The
-     * data is the soul's as it is now, which may have another player object since.
+     * The day's try, if this end uses it up, the officer's word on a bout fought to its end, and the seat of a winner. One
+     * who wins a post that has gone to another meanwhile is told so, and keeps the try. The data is the soul's as it is now,
+     * which may have another player object since.
      */
     private void settle(SoulData data, End how) {
-        if (how.spent()) {
+        boolean post = how == End.WON && Gotei.isPost(seat), gone = post && !claim();
+        if (how.spent() && !gone) {
             Gotei.setRecord(data, Gotei.record(data).boutOn(day));
         }
         if (!how.brokenOff()) {
-            say(how.name().toLowerCase(Locale.ROOT));
+            say(gone ? "gone" : how.name().toLowerCase(Locale.ROOT) + (post ? ".badge" : ""));
         }
-        if (how == End.WON) {
+        if (how == End.WON && !gone) {
             Orders.raise(asker, data, seat);
         }
+    }
+
+    /** Enters the asker for the post it has won if that is still to be had, and says whether it was: in one step. */
+    private boolean claim() {
+        boolean free = postRefusal(asker, officer.division()) == null;
+        if (free) {
+            MinecraftServer server = asker.level().getServer();
+            DivisionPosts.get(server).take(new DivisionPosts.Post(officer.division(), seat), asker.getUUID(),
+                    asker.getGameProfile().getName(), BossLedger.now(server));
+        }
+        return free;
     }
 
     /** Ends this player's bout, and says whether it had one; public for an operator's word. */

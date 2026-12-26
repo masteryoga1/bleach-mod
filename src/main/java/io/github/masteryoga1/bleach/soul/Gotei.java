@@ -97,6 +97,13 @@ public final class Gotei {
                 || BleachConfig.get(BleachConfig.CANON_POSTS) && !post.division().vacant(post.seat());
     }
 
+    /** Whether this soul is a Third Seat with a lieutenant's post above it that a player may win ({@link #closed}). */
+    public static boolean badgeAbove(SoulData data) {
+        Division division = division(data);
+        return enabled() && division != null && record(data).seat() == ShinigamiProgress.Gotei.THIRD_SEAT
+                && !closed(new DivisionPosts.Post(division, ShinigamiProgress.Gotei.LIEUTENANT));
+    }
+
     /**
      * Gives this soul this place, with nothing served there yet, and enters a post in the register. A post it held before is
      * given up. Whoever held the new one learns of it at the next look at them ({@link #keep}).
@@ -247,7 +254,8 @@ public final class Gotei {
     /** Its row for a member that has served all its seat asks and may ask for a bout for the next, or null. */
     @Nullable
     public static Component boutLine(SoulData data) {
-        return enabled() && record(data).seat() == Orders.HIGHEST_SEAT && Orders.leftForBout(data) == 0
-                ? Component.translatable("screen.bleach.soul.gotei.bout") : null;
+        boolean badge = badgeAbove(data);
+        return enabled() && (badge || record(data).seat() == Orders.HIGHEST_SEAT) && Orders.leftForBout(data) == 0
+                ? Component.translatable("screen.bleach.soul.gotei.bout" + (badge ? ".badge" : "")) : null;
     }
 }

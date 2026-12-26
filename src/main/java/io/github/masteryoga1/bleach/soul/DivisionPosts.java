@@ -20,7 +20,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  * Who holds the posts of the Gotei 13, in the overworld's data like {@link ArrancarRoster}: one captain and one lieutenant
  * a division, and no soul in two posts. The seats below them are any number's, so they stand in the souls' own records and
  * not here. A holder's record names its post too, for its client and against the loss of this file; {@link Gotei#keep}
- * puts the two right once a second, and {@link Gotei#place} and {@link Gotei#leave} change both.
+ * puts the two right once a second, and {@link Gotei#place}, {@link Gotei#leave} and a bout that is won ({@link Bout})
+ * change both.
  *
  * <p>A holder put out of its post may be away, its record naming the post still. It is struck: its next look takes the post
  * from that record, even if nobody holds it by then.

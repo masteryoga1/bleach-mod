@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:third_seat",
+  "display": {
+    "icon": {
+      "id": "bleach:asauchi"
+    },
+    "title": {
+      "translate": "advancements.bleach.lieutenant.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.lieutenant.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "lieutenant": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "lieutenant"
+      }
+    }
+  }
+}

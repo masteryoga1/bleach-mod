@@ -1232,7 +1232,8 @@ public final class BleachConfig {
                 .defineInRange("bout_seconds", 300, 30, 1_800);
         BOUT_HEALTH = builder
                 .comment("A division's officer's health in a bout with a soul, as a share of what that soul's zanpakutō"
-                        + " spirit has when it is drawn out ([bankai.spirit]).")
+                        + " spirit has when it is drawn out ([bankai.spirit]). In a bout for the lieutenant's post his health"
+                        + " and his blow are 1.2 times what these two make them.")
                 .defineInRange("bout_health", 1.0, 0.1, 10.0);
         BOUT_BLOW = builder
                 .comment("His blow in a bout, as a share of that spirit's.")
