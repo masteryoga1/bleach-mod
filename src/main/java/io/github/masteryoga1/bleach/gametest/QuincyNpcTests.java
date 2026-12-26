@@ -722,9 +722,11 @@ public final class QuincyNpcTests {
         ordinals.put(DialogueView.SHOP_STRANGER, 32);
         ordinals.put(DialogueView.SHOP_VISORED, 41);
         ordinals.put(DialogueView.OFFICER, 42);
+        ordinals.put(DialogueView.OFFICER_JOIN, 43);
         ordinals.put(NpcAction.TRADE, 12);
         ordinals.put(NpcAction.SENKAIMON, 13);
         ordinals.put(NpcAction.GARGANTA, 14);
+        ordinals.put(NpcAction.JOIN_DIVISION, 15);
         ordinals.forEach((value, ordinal) -> helper.assertTrue(value.ordinal() == ordinal,
                 value + " is number " + value.ordinal() + ", not " + ordinal));
         List<NpcAction> teach = NpcAction.offeredIn(DialogueView.ELDER_TEACH);

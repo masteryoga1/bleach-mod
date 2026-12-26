@@ -163,8 +163,8 @@ public final class SoulStatsScreen extends Screen {
      * road ({@link SlowRoad#screenLine}); a Tenshintai set down has its rows there ({@link BankaiLogic#dollLines},
      * by the client's game time, the clock its window runs on). A Visored, while the server has the path on, says so
      * on its state row and gets two rows of its own after those (see {@link #visoredRows}), and a soul with a Hollow
-     * rooted in it gets the rows of {@link #takeoverRows}. A member of the Gotei 13 has its place under its state
-     * ({@link Gotei#screenLine}).
+     * rooted in it gets the rows of {@link #takeoverRows}. A member of the Gotei 13 has its place under its state, and a
+     * Shinigami in no division where to ask for one ({@link Gotei#screenLine}).
      *
      * @return where the next step starts
      */

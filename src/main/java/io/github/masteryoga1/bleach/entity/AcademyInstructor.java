@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -71,6 +72,12 @@ public final class AcademyInstructor extends ShinigamiNpc {
     @Override
     public String dialogueKey() {
         return "instructor";
+    }
+
+    /** A Shinigami in no division yet is told where the divisions' halls stand. */
+    @Override
+    public String speechKey(DialogueView view, SoulData visitor) {
+        return Gotei.unplaced(visitor) ? "screen.bleach.dialogue.instructor.graduate" : super.speechKey(view, visitor);
     }
 
     @Override

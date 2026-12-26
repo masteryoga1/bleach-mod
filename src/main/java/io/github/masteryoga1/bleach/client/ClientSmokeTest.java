@@ -3646,14 +3646,18 @@ public final class ClientSmokeTest {
                 "Sode no Shirayuki's spirit still stood on the client, or the seal key never sealed her Bankai and its cold");
     }
 
-    /** The checks of a seat in the Gotei 13: its row for the soul screen, which opens then, and the row gone again. */
+    /**
+     * The checks of a seat in the Gotei 13: its row for the soul screen, which opens then, and after it the row of a
+     * Shinigami without a division.
+     */
     private static void checkGotei(Minecraft minecraft, LocalPlayer player) {
         if (expectWithin(minecraft, GOTEI_AT + 1, GOTEI_AT + 6, () -> place(player).equals("Sixth Division, Ninth Seat"),
                 "the soul's seat in the Gotei 13 never reached its client")) {
             minecraft.setScreen(new SoulStatsScreen());
         }
-        expectWithin(minecraft, GOTEI_AT + 12, GOTEI_AT + 14, () -> place(player).isEmpty(),
-                "a soul that left its division still had its row on the soul screen");
+        expectWithin(minecraft, GOTEI_AT + 12, GOTEI_AT + 14, () -> place(player)
+                        .equals(Component.translatable("screen.bleach.soul.gotei.none").getString()),
+                "a soul that left its division was not told on the soul screen where to ask for one");
     }
 
     /** The checks of a division's officer: drawn, then spoken to by the soul, his dialogue on its screen, then gone. */
@@ -3684,7 +3688,7 @@ public final class ClientSmokeTest {
                 .equals(Component.translatable("screen.bleach.dialogue.officer.shinigami").getString());
     }
 
-    /** The soul screen's row for the soul's place in the Gotei 13, as its client reads it, or empty for none. */
+    /** The soul screen's row about the soul's place in the Gotei 13, as its client reads it, or empty for none. */
     private static String place(LocalPlayer player) {
         Component line = Gotei.screenLine(player.getData(SoulAttachments.SOUL));
         return line == null ? "" : line.getString();
@@ -4724,8 +4728,8 @@ public final class ClientSmokeTest {
                 && !inHakka(minecraft, player)
                 || ticksInWorld == SHIRAYUKI_AT + 79 && !windowsPassed.contains(SHIRAYUKI_AT + 48) && !thaws(player)
                 || ticksInWorld == SHIRAYUKI_AT + 85 && !windowsPassed.contains(SHIRAYUKI_AT + 82) && thaws(player)
-                || ticksInWorld == GOTEI_AT + 5 && place(player).isEmpty()
-                || ticksInWorld == GOTEI_AT + 13 && !place(player).isEmpty()
+                || ticksInWorld == GOTEI_AT + 5 && Gotei.unplaced(player.getData(SoulAttachments.SOUL))
+                || ticksInWorld == GOTEI_AT + 13 && !Gotei.unplaced(player.getData(SoulAttachments.SOUL))
                 || ticksInWorld == OFFICER_AT + 13 && !windowsPassed.contains(OFFICER_AT + 2) && !officerDrawn(minecraft)
                 || ticksInWorld == OFFICER_AT + 25 && !officerGreets(minecraft)
                 || ticksInWorld == OFFICER_AT + 43 && !spiritGone(minecraft, DivisionOfficer.class)

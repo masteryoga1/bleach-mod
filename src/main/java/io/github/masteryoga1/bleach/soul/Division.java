@@ -53,6 +53,13 @@ public enum Division implements StringRepresentable {
         return seat == ShinigamiProgress.Gotei.CAPTAIN ? this == THIRD || this == FIFTH || this == NINTH : this == THIRTEENTH;
     }
 
+    /** Canon's own holder of this post at that moment, by the same notes, or null where canon leaves it empty. */
+    @Nullable
+    public Component holder(int seat) {
+        return vacant(seat) ? null
+                : Component.translatable("rank.bleach.gotei.holder." + getSerializedName() + "." + seat);
+    }
+
     /** Where it lives: its barracks, in Seireitei's own plan. */
     public SeireiteiPlan.Site site() {
         return SeireiteiPlan.sites("barracks").get(ordinal());

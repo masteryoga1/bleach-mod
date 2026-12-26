@@ -166,6 +166,7 @@ public final class AcademyTests {
                 case SHOP_AWARE, SHOP_PLUS, SHOP_QUINCY -> List.of(NpcAction.TRADE, NpcAction.GARGANTA);
                 case SHOP_SOUL, SHOP_STUDENT, SHOP_SHINIGAMI, SHOP_VISORED ->
                         List.of(NpcAction.TRADE, NpcAction.SENKAIMON, NpcAction.GARGANTA);
+                case OFFICER_JOIN -> List.of(NpcAction.JOIN_DIVISION);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
                         KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_HOLLOW,

@@ -222,6 +222,11 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
             case PURIFY -> HollowPlayerEvents.purifyByInstructor(this, visitor);
             case BUTTERFLY -> TravelEvents.issueButterfly(visitor, level().getGameTime(), level().getDayTime());
             case FIELD_TRIAL -> FieldTrialEvents.setOut(this, visitor);
+            case JOIN_DIVISION -> {
+                if (this instanceof DivisionOfficer officer) {
+                    officer.takeIn(visitor, data);
+                }
+            }
         }
     }
 
