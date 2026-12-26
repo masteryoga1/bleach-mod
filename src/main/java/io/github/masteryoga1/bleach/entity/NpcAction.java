@@ -50,7 +50,9 @@ public enum NpcAction {
     /** A place in a division, asked of its officer: a first one, or a move from another division. */
     JOIN_DIVISION(DialogueView.OFFICER_JOIN, DialogueView.OFFICER_OTHER),
     /** A member's way out of its division, which its officer opens only to one who asks him twice. */
-    LEAVE_DIVISION(DialogueView.OFFICER_OWN);
+    LEAVE_DIVISION(DialogueView.OFFICER_OWN),
+    /** A member's bout with its own division's officer for the Third Seat. What is lacking for it he says himself. */
+    RANK_BOUT(DialogueView.OFFICER_OWN);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:seated",
+  "display": {
+    "icon": {
+      "id": "bleach:asauchi"
+    },
+    "title": {
+      "translate": "advancements.bleach.third_seat.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.third_seat.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "third_seat": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "third_seat"
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FlashStep;
@@ -61,7 +62,7 @@ import net.minecraft.world.phys.Vec3;
  * An officer of one of the Gotei 13's divisions, who has no name but his place: {@code /summon bleach:division_officer ~ ~ ~
  * {Division:6}} brings the Sixth's. Only {@code /kill} and the void harm him, nothing moves him and no creature hunts him,
  * as with {@link KisukeUrahara}. He greets each soul by what it is and tells it of his division, takes a Shinigami into it
- * and lets a member go, but offers nobody what other Shinigami do, not even Konsō. He is never saved, as a
+ * and lets a member go or spar for a seat, but offers nobody what other Shinigami do, not even Konsō. He is never saved, as a
  * {@link DutyShinigami} is not, and {@code OfficerKeeper} sets one down in each division's hall.
  *
  * <p>He can be set to fight one soul ({@link #takeUp}, {@link #fight}, {@link #standDown}), and what holds him lets go for
@@ -175,7 +176,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * Only views of his own, as any other Shinigami's would put its own buttons under his words. One that may serve is
-     * offered his division, or the way out of it. Everyone else is offered nothing, a member too whose power is lent away
+     * offered his division, or a bout and a way out. Everyone else is offered nothing, a member too whose power is lent away
      * or whose Hollow has its body, and everyone by the Captain-Commander: joining and leaving are his officer's to give.
      */
     @Override
@@ -193,14 +194,16 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * How he greets this soul, as his words' key ends: by what it is, or, a Shinigami in a division while the server keeps
-     * ranks, by whether that division is his "own" or some "other". The Captain-Commander looks first at what sets a
-     * Shinigami apart ({@link #apart}).
+     * ranks, by whether that division is his "own", where he knows a "third" seat, or some "other". The Captain-Commander
+     * looks first at what sets a Shinigami apart ({@link #apart}).
      */
     public String greeting(SoulData visitor) {
         DialogueView kind = kindOf(visitor);
         Division theirs = kind == DialogueView.SHINIGAMI && Gotei.enabled() ? Gotei.division(visitor) : null;
         String apart = person() == Person.NOBODY || kind != DialogueView.SHINIGAMI ? null : apart(visitor, theirs);
-        return apart != null ? apart : theirs == null ? kind.key() : theirs == division() ? "own" : "other";
+        return apart != null ? apart : theirs == null ? kind.key() : theirs != division() ? "other"
+                : person() == Person.NOBODY && Gotei.record(visitor).seat() == ShinigamiProgress.Gotei.THIRD_SEAT
+                ? "third" : "own";
     }
 
     /**
@@ -324,6 +327,22 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
             Gotei.resign(visitor, data, posts());
         } else {
             say(visitor, DialogueView.OFFICER_OWN, "sure.leave", Gotei.seatName(Gotei.record(data).seat()));
+        }
+    }
+
+    /**
+     * Crosses blades with a member of his for the Third Seat, or says in his dialogue why he does not, also to one that has
+     * left his division since he offered it. The Captain-Commander, who offers it to nobody, says nothing.
+     */
+    void crossBlades(Player visitor) {
+        if (person() != Person.NOBODY) {
+            return;
+        }
+        long now = level().getGameTime();
+        SoulData data = SoulLogic.get(visitor);
+        Bout.Start start = Bout.beginForSeat(visitor, this, KidoLogic.lessonDay(now, level().getDayTime()), now);
+        if (start != Bout.Start.STARTED) {
+            say(visitor, viewFor(data, now), start.said(), Orders.leftForBout(data));
         }
     }
 

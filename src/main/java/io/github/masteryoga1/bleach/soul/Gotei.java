@@ -243,4 +243,11 @@ public final class Gotei {
         return unplaced(data) ? Component.translatable("screen.bleach.soul.gotei.none")
                 : division != null && enabled() ? label(division, record(data).seat()) : null;
     }
+
+    /** Its row for a member that has served all its seat asks and may ask for a bout for the next, or null. */
+    @Nullable
+    public static Component boutLine(SoulData data) {
+        return enabled() && record(data).seat() == Orders.HIGHEST_SEAT && Orders.leftForBout(data) == 0
+                ? Component.translatable("screen.bleach.soul.gotei.bout") : null;
+    }
 }

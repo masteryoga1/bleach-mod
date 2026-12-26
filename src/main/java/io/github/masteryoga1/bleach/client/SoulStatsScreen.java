@@ -166,7 +166,7 @@ public final class SoulStatsScreen extends Screen {
      * on its state row and gets two rows of its own after those (see {@link #visoredRows}), and a soul with a Hollow
      * rooted in it gets the rows of {@link #takeoverRows}. A member of the Gotei 13 has its place under its state, and a
      * Shinigami in no division where to ask for one ({@link Gotei#screenLine}). A member's order is under that, on two
-     * rows if it is too long for one.
+     * rows if it is too long for one, and before it whom a Fourth Seat may ask for its bout ({@link Gotei#boutLine}).
      *
      * @return where the next step starts
      */
@@ -192,6 +192,11 @@ public final class SoulStatsScreen extends Screen {
         Component place = Gotei.screenLine(data);
         if (place != null) {
             text(graphics, place, left, y, WHITE);
+            y += line;
+        }
+        Component bout = Gotei.boutLine(data);
+        if (bout != null) {
+            text(graphics, bout, left, y, GREY);
             y += line;
         }
         Component order = Orders.screenLine(data);
