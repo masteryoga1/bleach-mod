@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +19,14 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ZanpakutoBlade>> ZANPAKUTO_BLADE =
             COMPONENTS.registerComponentType("zanpakuto_blade",
                     builder -> builder.persistent(ZanpakutoBlade.CODEC).networkSynchronized(ZanpakutoBlade.STREAM_CODEC));
+
+    /**
+     * A Fullbringer's bond with an object it cherishes: whose, which object, and how long it has been held. Saved,
+     * and sent to clients.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<FullbringBond>> FULLBRING_BOND =
+            COMPONENTS.registerComponentType("fullbring_bond",
+                    builder -> builder.persistent(FullbringBond.CODEC).networkSynchronized(FullbringBond.STREAM_CODEC));
 
     /**
      * Whether a Seele Schneider hilt has a blade of reishi formed on it. Only the server sets it, in a
