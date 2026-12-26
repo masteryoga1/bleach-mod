@@ -16,28 +16,44 @@ import net.minecraft.core.UUIDUtil;
  *             that settles Quincy blood
  * @param cherished the id of the object whose bond is whole, the one the soul cherishes now; empty
  *             before any
+ * @param mastery how far the soul has mastered its Fullbring by using it, never below 0
  */
-public record FullbringProgress(boolean born, Optional<UUID> cherished) {
-    public static final FullbringProgress NONE = new FullbringProgress(false, Optional.empty());
+public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery) {
+    public static final FullbringProgress NONE = new FullbringProgress(false, Optional.empty(), 0);
+
+    public FullbringProgress {
+        mastery = Math.max(0, mastery);
+    }
 
     /** A soul's Fullbring with the birth trait given or not, and no cherished object yet. */
     public FullbringProgress(boolean born) {
-        this(born, Optional.empty());
+        this(born, Optional.empty(), 0);
+    }
+
+    /** A soul's Fullbring with this trait and this cherished object, and no mastery yet. */
+    public FullbringProgress(boolean born, Optional<UUID> cherished) {
+        this(born, cherished, 0);
     }
 
     // Read leniently, so a bad or missing value falls back to its default on its own.
     public static final Codec<FullbringProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.lenientOptionalFieldOf("born", false).forGetter(FullbringProgress::born),
-            UUIDUtil.CODEC.lenientOptionalFieldOf("cherished").forGetter(FullbringProgress::cherished)
+            UUIDUtil.CODEC.lenientOptionalFieldOf("cherished").forGetter(FullbringProgress::cherished),
+            Codec.INT.lenientOptionalFieldOf("mastery", 0).forGetter(FullbringProgress::mastery)
     ).apply(instance, FullbringProgress::new));
 
     /** The same progress with the birth trait given or taken. */
     public FullbringProgress withBorn(boolean value) {
-        return new FullbringProgress(value, cherished);
+        return new FullbringProgress(value, cherished, mastery);
     }
 
     /** The same progress cherishing the object with this id. */
     public FullbringProgress withCherished(UUID id) {
-        return new FullbringProgress(born, Optional.of(id));
+        return new FullbringProgress(born, Optional.of(id), mastery);
+    }
+
+    /** The same progress with this much mastery. */
+    public FullbringProgress withMastery(int value) {
+        return new FullbringProgress(born, cherished, value);
     }
 }

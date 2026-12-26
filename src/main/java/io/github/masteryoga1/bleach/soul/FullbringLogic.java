@@ -20,6 +20,11 @@ import net.minecraft.world.item.ItemStack;
  * is kept in {@link FullbringProgress}.
  */
 public final class FullbringLogic {
+    /** The tier of a Fullbringer whose Fullbring has awakened. */
+    public static final int AWAKENED = 1;
+    /** The tier of Complete Fullbring, the highest. */
+    public static final int COMPLETE = 2;
+
     /** Where a cherished object can be, in the order they are looked at. */
     private static final List<EquipmentSlot> BOND_SLOTS =
             List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET);
@@ -32,7 +37,10 @@ public final class FullbringLogic {
         return data.fullbring().born() || data.tier(PowerPath.FULLBRING) > 0;
     }
 
-    /** The soul's Fullbring tier: 0 before it awakens, 1 once a bond is whole. */
+    /**
+     * The soul's Fullbring tier: 0 before it awakens, {@link #AWAKENED} once a bond is whole, {@link #COMPLETE} once
+     * mastered.
+     */
     public static int tier(SoulData data) {
         return data.tier(PowerPath.FULLBRING);
     }
@@ -40,6 +48,16 @@ public final class FullbringLogic {
     /** Whether the soul's Fullbring has awakened. */
     public static boolean isAwakened(SoulData data) {
         return tier(data) > 0;
+    }
+
+    /** Whether the soul has reached Complete Fullbring. */
+    public static boolean isComplete(SoulData data) {
+        return tier(data) >= COMPLETE;
+    }
+
+    /** The mastery a Fullbringer needs for Complete Fullbring. */
+    public static int completeMastery() {
+        return BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_MASTERY);
     }
 
     /** Whether this soul can bond with an object now: it was born a Fullbringer and lives in its own body. */
@@ -153,6 +171,11 @@ public final class FullbringLogic {
     /** Reiryoku a released Fullbring drains each tick: a share of the soul's maximum each second. */
     public static float releaseDrainPerTick(SoulData data) {
         return (float) (data.maxReiryoku() * BleachConfig.get(BleachConfig.FULLBRING_RELEASE_DRAIN) / 20.0);
+    }
+
+    /** How much stronger a released object's gifts are for this soul: more in Complete Fullbring. */
+    public static double giftFactor(SoulData data) {
+        return isComplete(data) ? BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_GIFT_FACTOR) : 1.0;
     }
 
     /**

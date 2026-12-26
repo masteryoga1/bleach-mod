@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -84,6 +85,12 @@ public final class Milestones {
     public static final String HEILIG_PFEIL = "heilig_pfeil";
     /** Rode a current of reishi with Hirenkyaku. */
     public static final String HIRENKYAKU = "hirenkyaku";
+    /** Awakened a Fullbring. */
+    public static final String FULLBRING = "fullbring";
+    /** Pushed off the soul of the ground with Bringer Light. */
+    public static final String BRINGER_LIGHT = "bringer_light";
+    /** Reached Complete Fullbring. */
+    public static final String COMPLETE_FULLBRING = "complete_fullbring";
     /** Called on Blut Vene. */
     public static final String BLUT_VENE = "blut_vene";
     /** Called on Blut Arterie. */
@@ -296,6 +303,13 @@ public final class Milestones {
         }
         if (quincyTier >= QuincyLogic.MAX_TIER) {
             trigger.trigger(player, LAST_QUINCY);
+        }
+        int fullbringTier = FullbringLogic.tier(data);
+        if (fullbringTier >= FullbringLogic.AWAKENED) {
+            trigger.trigger(player, FULLBRING);
+        }
+        if (fullbringTier >= FullbringLogic.COMPLETE) {
+            trigger.trigger(player, COMPLETE_FULLBRING);
         }
         if (QuincyGarbItem.isFullSet(player)) {
             trigger.trigger(player, QUINCY_GARB);

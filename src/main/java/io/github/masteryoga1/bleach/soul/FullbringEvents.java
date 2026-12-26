@@ -48,6 +48,10 @@ public final class FullbringEvents {
     private static final int CARRY_TICKS = 1200;
     /** How often stray released objects in the inventory are sealed. */
     private static final int RECONCILE_TICKS = 10;
+    /** How often a drawn-out Fullbring is mastered a little more: once a second. */
+    private static final int MASTERY_TICKS = 20;
+    /** Mastery a Bringer Light step adds. */
+    public static final int BRINGER_LIGHT_MASTERY = 2;
     private static final int TITLE_FADE_IN = 10;
     private static final int TITLE_STAY = 50;
     private static final int TITLE_FADE_OUT = 20;
@@ -161,7 +165,7 @@ public final class FullbringEvents {
      * in chat.
      */
     private static void awaken(ServerPlayer player, SoulData data, ItemStack stack) {
-        data.setTier(PowerPath.FULLBRING, 1);
+        data.setTier(PowerPath.FULLBRING, FullbringLogic.AWAKENED);
         SoulLogic.grow(data, BleachConfig.get(BleachConfig.FULLBRING_AWAKEN_GROWTH));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.6F, false);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(TITLE_FADE_IN, TITLE_STAY, TITLE_FADE_OUT));
@@ -172,20 +176,63 @@ public final class FullbringEvents {
                 .withStyle(ChatFormatting.AQUA));
     }
 
-    /** Gives the Fullbringer this kind's gifts and takes away any other's; a null kind takes them all away. */
-    private static void giveGifts(ServerPlayer player, @Nullable FullbringKind kind) {
+    /**
+     * Masters the Fullbring by this much, for an awakened Fullbringer; at enough mastery it reaches Complete
+     * Fullbring. Public so tests and Bringer Light can call it.
+     */
+    public static void train(ServerPlayer player, SoulData data, int points) {
+        if (!FullbringLogic.isAwakened(data)) {
+            return;
+        }
+        int mastery = data.fullbring().mastery() + points;
+        data.setFullbring(data.fullbring().withMastery(mastery));
+        if (!FullbringLogic.isComplete(data) && mastery >= FullbringLogic.completeMastery()) {
+            complete(player, data);
+        }
+    }
+
+    /**
+     * Complete Fullbring: the second tier, more reiryoku, a title, a sound and a word in chat. The gifts of an object
+     * drawn out now grow on the next tick it is kept.
+     */
+    private static void complete(ServerPlayer player, SoulData data) {
+        data.setTier(PowerPath.FULLBRING, FullbringLogic.COMPLETE);
+        SoulLogic.grow(data, BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_GROWTH));
+        SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.9F, false);
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(TITLE_FADE_IN, TITLE_STAY, TITLE_FADE_OUT));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(
+                Component.translatable("title.bleach.complete_fullbring.subtitle")));
+        player.connection.send(new ClientboundSetTitleTextPacket(
+                Component.translatable("title.bleach.complete_fullbring")));
+        player.sendSystemMessage(Component.translatable("message.bleach.fullbring.complete")
+                .withStyle(ChatFormatting.AQUA));
+    }
+
+    /**
+     * Gives the Fullbringer this kind's gifts, each this many times its size, and takes away any other's; a null kind
+     * takes them all away. A gift already given at another size (after Complete Fullbring, or a config change) is
+     * given again at this one.
+     */
+    private static void giveGifts(ServerPlayer player, @Nullable FullbringKind kind, double factor) {
         for (Gift gift : GIFTS) {
             AttributeInstance instance = player.getAttribute(gift.attribute());
             if (instance == null) {
                 continue;
             }
             boolean wanted = gift.kind() == kind;
-            if (wanted && !instance.hasModifier(gift.id())) {
-                instance.addTransientModifier(new AttributeModifier(gift.id(), gift.amount().get(), gift.operation()));
-            } else if (!wanted && instance.hasModifier(gift.id())) {
+            AttributeModifier given = instance.getModifier(gift.id());
+            double amount = gift.amount().get() * factor;
+            if (wanted && (given == null || given.amount() != amount)) {
+                instance.addOrUpdateTransientModifier(new AttributeModifier(gift.id(), amount, gift.operation()));
+            } else if (!wanted && given != null) {
                 instance.removeModifier(gift.id());
             }
         }
+    }
+
+    /** Takes away every gift of a released object. */
+    private static void takeGifts(ServerPlayer player) {
+        giveGifts(player, null, 1.0);
     }
 
     /** Draws out this object's soul: its bond released, and the object glinting. */
@@ -218,7 +265,7 @@ public final class FullbringEvents {
             }
             seal(held);
             DRAWN_OUT.remove(player.getUUID());
-            giveGifts(player, null);
+            takeGifts(player);
             SpiritSenses.play(player, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.2F, false);
             player.displayClientMessage(
                     Component.translatable("message.bleach.fullbring.sealed", held.getHoverName())
@@ -252,7 +299,7 @@ public final class FullbringEvents {
         data.setReiryoku(data.reiryoku() - cost);
         release(held);
         FullbringLogic.bond(held).ifPresent(bond -> DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, bond.id())));
-        giveGifts(player, FullbringKind.of(held).orElse(null));
+        giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F, false);
         player.displayClientMessage(
                 Component.translatable("message.bleach.fullbring.released", held.getHoverName())
@@ -264,13 +311,14 @@ public final class FullbringEvents {
      * Every tick: a released Fullbring is paid for, and its gifts kept, while its object stays held or worn where it
      * counts. Let go of, the release ends and the gifts go; an object drawn out before and found at hand again is
      * sealed, so a release is always paid for; a soul asleep or a spectator lets go, and its object is sealed; and a
-     * soul run dry has its object sealed. Public so tests can call it.
+     * soul run dry has its object sealed. Each second it is kept masters it a little more (see {@link #train}). Public
+     * so tests can call it.
      */
     public static void keep(ServerPlayer player, SoulData data) {
         ItemStack held = FullbringLogic.canRelease(data) ? FullbringLogic.atHand(player, data) : ItemStack.EMPTY;
         if (held.isEmpty() || !FullbringLogic.isReleased(held)) {
             DRAWN_OUT.remove(player.getUUID());
-            giveGifts(player, null);
+            takeGifts(player);
             return;
         }
         DrawnOut drawn = DRAWN_OUT.get(player.getUUID());
@@ -280,17 +328,20 @@ public final class FullbringEvents {
         if (!drawnHere || player.isSleeping() || player.isSpectator()) {
             seal(held);
             DRAWN_OUT.remove(player.getUUID());
-            giveGifts(player, null);
+            takeGifts(player);
             return;
         }
         if (!SoulLogic.drain(player, data, FullbringLogic.releaseDrainPerTick(data))) {
             seal(held);
             DRAWN_OUT.remove(player.getUUID());
-            giveGifts(player, null);
+            takeGifts(player);
             ShikaiEvents.tell(player, "message.bleach.fullbring.spent");
             return;
         }
-        giveGifts(player, FullbringKind.of(held).orElse(null));
+        if (player.tickCount % MASTERY_TICKS == 0) {
+            train(player, data, 1);
+        }
+        giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
     }
 
     /**
@@ -316,7 +367,7 @@ public final class FullbringEvents {
         sealDropped(event.getEntity());
         if (event.getPlayer() instanceof ServerPlayer player) {
             DRAWN_OUT.remove(player.getUUID());
-            giveGifts(player, null);
+            takeGifts(player);
         }
     }
 

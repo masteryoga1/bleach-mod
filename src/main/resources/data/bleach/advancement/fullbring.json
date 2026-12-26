@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.bleach.fullbring.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fullbring.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "fullbring": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fullbring"
+      }
+    }
+  }
+}
