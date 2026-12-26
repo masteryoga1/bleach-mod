@@ -203,39 +203,46 @@ public final class FullbringBondTests {
 
     /**
      * {@code /bleach info} says whether a soul was born with the Fullbring trait, counting a soul given Fullbring power by
-     * command, and whether it cherishes an object; and says neither for a soul with no Fullbring at all.
+     * command, and whether it cherishes an object, and how far its mastery has come of what Complete Fullbring needs;
+     * and says neither for a soul with no Fullbring at all.
      */
     @GameTest(template = "empty")
     public static void infoTellsTheFullbring(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 1.5));
         String target = BossLedgerTests.named(player, "bleach_fullbring_info");
         SoulData data = ShinigamiTests.soul(SoulState.HUMAN, 40.0F);
-        data.setFullbring(new FullbringProgress(true, Optional.of(UUID.randomUUID())));
+        data.setFullbring(new FullbringProgress(true, Optional.of(UUID.randomUUID())).withMastery(412));
         player.setData(SoulAttachments.SOUL, data);
-        assertInfo(helper, target, "commands.bleach.info.fullbring.born", "commands.bleach.info.fullbring.cherishing");
+        assertInfo(helper, target, "commands.bleach.info.fullbring.born",
+                "commands.bleach.info.fullbring.cherishing", 412);
 
         SoulData given = ShinigamiTests.soul(SoulState.HUMAN, 40.0F);
         given.setTier(PowerPath.FULLBRING, 1);
         player.setData(SoulAttachments.SOUL, given);
-        assertInfo(helper, target, "commands.bleach.info.fullbring.born", "commands.bleach.info.fullbring.nothing");
+        assertInfo(helper, target, "commands.bleach.info.fullbring.born", "commands.bleach.info.fullbring.nothing", 0);
 
         player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
-        assertInfo(helper, target, "commands.bleach.info.fullbring.not_born", "commands.bleach.info.fullbring.nothing");
+        assertInfo(helper, target, "commands.bleach.info.fullbring.not_born",
+                "commands.bleach.info.fullbring.nothing", 0);
         helper.succeed();
     }
 
-    /** Asserts {@code /bleach info} on this target says one Fullbring line, with these two words in it. */
-    private static void assertInfo(GameTestHelper helper, String target, String trait, String object) {
+    /**
+     * Asserts {@code /bleach info} on this target says one Fullbring line, with these two words and this mastery in it,
+     * of the mastery Complete Fullbring needs.
+     */
+    private static void assertInfo(GameTestHelper helper, String target, String trait, String object, int mastery) {
         List<Component> said = GateTests.run(helper.getLevel(), "bleach info " + target);
         List<Component> lines = said.stream().filter(line -> line.getContents() instanceof TranslatableContents words
                 && words.getKey().equals("commands.bleach.info.fullbring")).toList();
         boolean right = lines.size() == 1 && lines.get(0).getContents() instanceof TranslatableContents words
-                && words.getArgs().length == 2 && words.getArgs()[0] instanceof Component first
+                && words.getArgs().length == 4 && words.getArgs()[0] instanceof Component first
                 && words.getArgs()[1] instanceof Component second && first.getContents() instanceof TranslatableContents a
                 && a.getKey().equals(trait) && second.getContents() instanceof TranslatableContents b
-                && b.getKey().equals(object);
+                && b.getKey().equals(object) && words.getArgs()[2] instanceof Integer had && had == mastery
+                && words.getArgs()[3] instanceof Integer of && of == FullbringLogic.completeMastery();
         helper.assertTrue(right, "the info said " + said.stream().map(Component::getString).toList() + ", not " + trait
-                + " and " + object);
+                + " and " + object + " at " + mastery + " mastery");
     }
 
     /**

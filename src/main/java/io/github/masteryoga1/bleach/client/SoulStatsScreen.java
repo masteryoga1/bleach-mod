@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BaitRecord;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.Hierro;
@@ -318,6 +319,9 @@ public final class SoulStatsScreen extends Screen {
                 } else if (arrancar) {
                     row = Component.translatable("screen.bleach.soul.tier.arrancar", path.displayName(),
                             ArrancarLogic.origin(data).displayName());
+                } else if (path == PowerPath.FULLBRING && tier == FullbringLogic.AWAKENED) {
+                    row = Component.translatable("screen.bleach.soul.tier.fullbring", path.displayName(), tier,
+                            data.fullbring().mastery(), FullbringLogic.completeMastery());
                 } else {
                     row = Component.translatable("screen.bleach.soul.tier", path.displayName(), tier);
                 }
