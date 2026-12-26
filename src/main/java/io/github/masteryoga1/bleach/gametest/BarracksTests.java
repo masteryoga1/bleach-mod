@@ -2,10 +2,15 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import io.github.masteryoga1.bleach.world.SiteStamp;
 import io.github.masteryoga1.bleach.world.gen.SitePiece;
@@ -13,9 +18,11 @@ import io.github.masteryoga1.bleach.world.gen.SitePlacement;
 import io.github.masteryoga1.bleach.world.gen.SiteStructure;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -26,6 +33,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -40,13 +49,16 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for the Gotei 13's barracks: the plan's thirteen sites and its reserves, the templates and their banners, turned
  * and not, and one compound laid in the real Soul Society, whose chunks, made with structures off as a world's made
- * before the barracks were, keep their lawn until a test's own stamp lays it, in a batch of its own.
+ * before the barracks were, keep their lawn until a test's own stamp lays it, in a batch of its own; and the officers kept
+ * in the halls.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -79,6 +91,28 @@ public final class BarracksTests {
     /** The division banners this template sets, turned and placed as worldgen sets them at this corner. */
     private static List<StructureBlockInfo> banners(StructureTemplate template, BlockPos corner, Rotation turn) {
         return template.filterBlocks(corner, new StructurePlaceSettings().setRotation(turn), ModBlocks.DIVISION_BANNER.get());
+    }
+
+    /** Where this template sets this block, placed and turned as worldgen sets it at this corner. */
+    private static Set<BlockPos> spots(StructureTemplate template, BlockPos corner, Rotation turn, Block block) {
+        return template.filterBlocks(corner, new StructurePlaceSettings().setRotation(turn), block).stream()
+                .map(StructureBlockInfo::pos).collect(Collectors.toSet());
+    }
+
+    /** How many blocks of this floor lie in a row this way from under these feet, not counting the one they stand on. */
+    private static int reach(Set<BlockPos> floor, BlockPos feet, Direction way) {
+        int reach = 0;
+        while (floor.contains(feet.below().relative(way, reach + 1))) {
+            reach++;
+        }
+        return reach;
+    }
+
+    /** Asserts that after one more look this same officer stands here, his division's only one. */
+    private static void assertKept(GameTestHelper helper, ServerLevel soul, DivisionOfficer officer, Vec3 at, String when) {
+        DivisionOfficer kept = OfficerKeeper.keep(soul, officer.division());
+        helper.assertTrue(kept == officer && !officer.isRemoved() && officer.position().distanceTo(at) < 1.0E-4,
+                when + ", a look left " + kept + ", with the officer at " + officer.position() + ", not " + at);
     }
 
     /** The compass way out of a compound at this centre toward the centre column: the larger part, z on a tie. */
@@ -310,6 +344,123 @@ public final class BarracksTests {
                                 "the Tenth's banner at " + banner.pos().toShortString() + " is "
                                         + soul.getBlockState(banner.pos()) + ", not " + banner.state());
                     }
+                })
+                .thenSucceed();
+    }
+
+    // ---- The officers ----
+
+    /**
+     * Each of the thirteen posts lies on its own compound's main hall, as the template lays its tatami and worldgen turns
+     * it: a floor of 18 by 7, the First's 26 by 11, where a quarter's is 9 by 3. Nothing the halls are furnished with stands
+     * there. The first block past the floor the way he faces is a door, and the gate's banners face that way too. No two
+     * officers share an id.
+     */
+    @GameTest(template = "empty")
+    public static void everyHallHasAnOfficersPost(GameTestHelper helper) {
+        ServerLevel soul = SiteTests.soul(helper);
+        Set<UUID> ids = new HashSet<>();
+        for (Division division : Division.values()) {
+            SeireiteiPlan.Site site = division.site();
+            StructureTemplate template = template(helper, soul, site);
+            BlockPos corner = new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z());
+            BlockPos feet = BlockPos.containing(OfficerKeeper.post(division));
+            Direction ahead = Direction.fromYRot(OfficerKeeper.yaw(division));
+            Set<BlockPos> floor = spots(template, corner, site.rotation(), ModBlocks.TATAMI.get());
+            int front = reach(floor, feet, ahead);
+            String hall = reach(floor, feet, ahead.getClockWise()) + 1 + reach(floor, feet, ahead.getCounterClockWise())
+                    + " by " + (front + 1 + reach(floor, feet, ahead.getOpposite()));
+            helper.assertTrue(floor.contains(feet.below())
+                            && hall.equals(division == Division.FIRST ? "26 by 11" : "18 by 7"), "the " + division
+                    + "'s post, " + feet.toShortString() + ", has a floor of " + hall + " about it");
+            for (Block block : List.of(Blocks.WHITE_BED, Blocks.SMOOTH_STONE_SLAB, Blocks.DARK_OAK_SLAB)) {
+                helper.assertFalse(spots(template, corner, site.rotation(), block).contains(feet),
+                        "the " + division + "'s officer stands in " + block);
+            }
+            helper.assertTrue(spots(template, corner, site.rotation(), ModBlocks.SHOJI_DOOR.get())
+                            .contains(feet.relative(ahead, front + 1)) && banners(template, corner, site.rotation()).stream()
+                            .allMatch(banner -> banner.state().getValue(DivisionBannerBlock.FACING) == ahead),
+                    "the " + division + "'s officer faces " + ahead + ", with no door there or not to the gate");
+            helper.assertTrue(ids.add(OfficerKeeper.id(division)), "the " + division + "'s officer has another's id");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * In the Fourth's compound, still lawn, the look that finds the post's chunk ticking, and none before, sets one officer
+     * down on the grass there, facing the gate's way. The next leave him, and one taken away is back at the look after. The
+     * ranks off, he goes, and an operator's own stays. He is put back from where a command has sent him. Lava at his feet
+     * moves him nowhere, nor does a boat in a hall. A hall's floor laid where he stands lifts him onto it, and a block set
+     * in him onto that, lava there or not. Where the only footing left would burn a soul nobody stands, until it is clear
+     * again.
+     */
+    @GameTest(template = "empty", batch = "barracks", timeoutTicks = 400)
+    public static void anOfficerIsKeptAtHisPost(GameTestHelper helper) {
+        Division division = Division.FOURTH;
+        Vec3 post = OfficerKeeper.post(division), lawn = post.subtract(0.0, 1.0, 0.0);
+        BlockPos feet = BlockPos.containing(post);
+        ChunkPos chunk = new ChunkPos(feet);
+        ServerLevel soul = SiteTests.soul(helper);
+        helper.assertTrue(soul.hasChunk(chunk.x, chunk.z) || OfficerKeeper.keep(soul, division) == null
+                && !soul.hasChunk(chunk.x, chunk.z), "a look loaded the post's chunk, or set an officer down without it");
+        ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, chunk.x, chunk.z);
+        held.atEnd(() -> {
+            BlockPos.betweenClosed(feet.below(), feet.above())
+                    .forEach(pos -> soul.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            soul.getEntitiesOfClass(DivisionOfficer.class, new AABB(feet).inflate(8.0)).forEach(Entity::discard);
+        });
+        DivisionOfficer[] first = new DivisionOfficer[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    first[0] = OfficerKeeper.keep(soul, division);
+                    GateTests.patiently(helper, first[0] != null, "no officer came, with his post's chunk held");
+                })
+                .thenExecute(() -> {
+                    DivisionOfficer officer = first[0];
+                    helper.assertTrue(officer.division() == division && officer.getYRot() == OfficerKeeper.yaw(division)
+                                    && officer.getYHeadRot() == officer.getYRot(), "the " + officer.division()
+                            + "'s officer came, facing " + officer.getYRot() + ", his head " + officer.getYHeadRot());
+                    for (int look = 0; look < 3; look++) {
+                        assertKept(helper, soul, officer, lawn, "with him on the lawn");
+                    }
+                    officer.discard();
+                })
+                // A second's beat passes: the game-test server keeps none by itself.
+                .thenIdle(21)
+                .thenExecute(() -> {
+                    helper.assertTrue(soul.getEntity(OfficerKeeper.id(division)) == null, "the server set one down itself");
+                    DivisionOfficer kept = OfficerKeeper.keep(soul, division);
+                    helper.assertTrue(kept != null, "one taken away was not back at the next look");
+                    DivisionOfficer summoned = ModEntities.DIVISION_OFFICER.get().create(soul);
+                    summoned.setDivision(division);
+                    summoned.moveTo(lawn.x + 2.0, lawn.y, lawn.z, 0.0F, 0.0F);
+                    held.add(summoned);
+                    KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
+                            OfficerKeeper.keep(soul, division) == null && kept.isRemoved() && !summoned.isRemoved(),
+                            "the ranks off, the officer stayed, or an operator's own went"));
+                    DivisionOfficer officer = OfficerKeeper.keep(soul, division);
+                    helper.assertTrue(officer != null, "the ranks on again, no officer came");
+                    officer.moveTo(lawn.x + 3.0, lawn.y, lawn.z, 0.0F, 0.0F);
+                    assertKept(helper, soul, officer, lawn, "sent three blocks off");
+                    soul.setBlockAndUpdate(feet.below(), Blocks.LAVA.defaultBlockState());
+                    assertKept(helper, soul, officer, lawn, "with lava at his feet");
+                    soul.setBlockAndUpdate(feet.below(), ModBlocks.TATAMI.get().defaultBlockState());
+                    assertKept(helper, soul, officer, post, "with a floor laid where he stood");
+                    Boat boat = held.add(new Boat(soul, post.x, post.y, post.z));
+                    assertKept(helper, soul, officer, post, "with a boat in him");
+                    boat.discard();
+                    soul.setBlockAndUpdate(feet, Blocks.STONE.defaultBlockState());
+                    assertKept(helper, soul, officer, post.add(0.0, 1.0, 0.0), "with stone in his place");
+                    soul.setBlockAndUpdate(feet.above(), Blocks.LAVA.defaultBlockState());
+                    assertKept(helper, soul, officer, post.add(0.0, 1.0, 0.0), "on that stone, with lava at his feet");
+                    soul.setBlockAndUpdate(feet.above(), Blocks.MAGMA_BLOCK.defaultBlockState());
+                    helper.assertTrue(OfficerKeeper.keep(soul, division) == null && officer.isRemoved()
+                            && OfficerKeeper.keep(soul, division) == null, "an officer stands on magma, or in it");
+                    soul.setBlockAndUpdate(feet.above(), Blocks.AIR.defaultBlockState());
+                    soul.setBlockAndUpdate(feet, Blocks.AIR.defaultBlockState());
+                    DivisionOfficer back = OfficerKeeper.keep(soul, division);
+                    helper.assertTrue(back != null && back.position().distanceTo(post) < 1.0E-4,
+                            "his place clear again, no officer stands on its floor: " + back);
                 })
                 .thenSucceed();
     }

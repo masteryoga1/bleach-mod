@@ -29,7 +29,8 @@ import net.minecraft.world.phys.Vec3;
  * An officer of one of the Gotei 13's divisions, who has no name but his place: {@code /summon bleach:division_officer ~ ~ ~
  * {Division:6}} brings the Sixth's. Only {@code /kill} and the void harm him, nothing moves him and no creature hunts him,
  * as with {@link KisukeUrahara}. He greets each soul by what it is and tells it of his division, but offers nobody what
- * other Shinigami do, not even Konsō. He is never saved, as a {@link DutyShinigami} is not.
+ * other Shinigami do, not even Konsō. He is never saved, as a {@link DutyShinigami} is not, and {@code OfficerKeeper} sets
+ * one down in each division's hall.
  */
 public final class DivisionOfficer extends ShinigamiNpc {
     private static final String DIVISION_TAG = "Division";
@@ -197,6 +198,12 @@ public final class DivisionOfficer extends ShinigamiNpc {
 
     @Override
     public boolean isPushable() {
+        return false;
+    }
+
+    /** A boat or a Shulker set down in him takes no room from him, or it would drive him from his post. */
+    @Override
+    public boolean canCollideWith(Entity other) {
         return false;
     }
 
