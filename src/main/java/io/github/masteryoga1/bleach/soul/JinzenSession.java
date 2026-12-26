@@ -21,6 +21,8 @@ public final class JinzenSession {
     final long begunAt;
     boolean opened;
     long openedAt;
+    /** Since when, with the world open, the soul has sat under the open sky for the Eighth's duty without a break. */
+    long restingSince;
     JinzenScene scene;
     /** The spirit met, for a meeting. */
     @Nullable

@@ -47,8 +47,10 @@ import org.joml.Vector3f;
  */
 public final class JinzenLogic {
     public static final int SETTLE_TICKS = 60;
-    /** How long the world inside the blade stays open. */
+    /** How long the world inside the blade stays open, but for a duty that has its member sit on ({@link #REST_TICKS}). */
     public static final int SESSION_TICKS = 2400;
+    /** How long the Eighth's duty has a member sit under the open sky, once the world has opened: three minutes. */
+    public static final int REST_TICKS = 3600;
     /** Lateness forgiven on a timed step, for the trip the answer makes to the server. */
     public static final int GRACE_TICKS = 20;
     /** How long past its time a timed step waits for an answer before it fails by itself. */
@@ -142,6 +144,9 @@ public final class JinzenLogic {
                 SpiritSenses.play(player, ModSounds.ZANPAKUTO_JINZEN.get(), SoundSource.PLAYERS, 0.8F, 1.0F, false);
                 player.displayClientMessage(Component.translatable("message.bleach.jinzen.settling")
                         .withStyle(ChatFormatting.GRAY), true);
+                if (Orders.wants(data, Orders.Deed.RESTED, now) && !ZanpakutoEvents.underOpenSky(player)) {
+                    Orders.shutIn(player);
+                }
             }
             if (elapsed % MOTE_INTERVAL_TICKS == 0) {
                 motes(player, data);
@@ -176,7 +181,7 @@ public final class JinzenLogic {
             }
             return;
         }
-        if (now - session.openedAt >= SESSION_TICKS) {
+        if (!rests(player, data, session, now) && now - session.openedAt >= SESSION_TICKS) {
             stop(player, data);
             return;
         }
@@ -192,6 +197,23 @@ public final class JinzenLogic {
                 BleachNetwork.openJinzen(serverPlayer, session.id, page);
             }
         }
+    }
+
+    /**
+     * One tick of a sitting for the Eighth's duty, while that is out: it is done {@link #REST_TICKS} after the world opened,
+     * or after the last moment the sky was shut out. Whether the soul has some way to go yet, for which its world stays open
+     * past the usual end.
+     */
+    private static boolean rests(Player player, SoulData data, JinzenSession session, long now) {
+        if (!Orders.wants(data, Orders.Deed.RESTED, now) || !ZanpakutoEvents.underOpenSky(player)) {
+            session.restingSince = now;
+            return false;
+        }
+        if (now - session.restingSince < REST_TICKS) {
+            return true;
+        }
+        Orders.deed(player, Orders.Deed.RESTED, 1);
+        return false;
     }
 
     /**
@@ -214,6 +236,7 @@ public final class JinzenLogic {
                 fresh ? player.position() : old.anchor, fresh ? now : old.begunAt);
         session.opened = true;
         session.openedAt = now;
+        session.restingSince = now;
         data.jinzen = session;
 
         ZanpakutoBond bond = data.zanpakuto();

@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -281,7 +282,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * Each talk begins anew: what this visitor asked him in the last one no longer counts. A member without a Denreishinki,
-     * which its orders come on, is handed one.
+     * which its orders come on, is handed one. One of the First may have come to him with word.
      */
     @Override
     protected void onDialogueOpened(ServerPlayer visitor) {
@@ -289,6 +290,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         if (Gotei.enabled() && Gotei.division(SoulLogic.get(visitor)) != null) {
             DenreishinkiItem.giveIfMissing(visitor);
         }
+        Orders.spoken(visitor, division());
     }
 
     /**

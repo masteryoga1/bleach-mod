@@ -350,8 +350,12 @@ public final class ZanpakutoEvents {
      * under the open sky stillness. It is never night where time stands, as in Hueco Mundo, or all there would be still.
      */
     public static void creditJinzen(Player player, SoulData data, long now) {
-        boolean openSky = player.level().canSeeSky(BlockPos.containing(player.getEyePosition()));
-        creditJinzen(player, data, now, ZanpakutoLogic.stillAt(openSky, player.level().isNight()));
+        creditJinzen(player, data, now, ZanpakutoLogic.stillAt(underOpenSky(player), player.level().isNight()));
+    }
+
+    /** Whether nothing that keeps the daylight out is above this player's eyes, by day or by night. */
+    static boolean underOpenSky(Player player) {
+        return player.level().canSeeSky(BlockPos.containing(player.getEyePosition()));
     }
 
     /** The same for a soul known to be still, or not. */

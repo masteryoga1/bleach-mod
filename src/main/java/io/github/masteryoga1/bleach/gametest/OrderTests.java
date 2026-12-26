@@ -403,8 +403,8 @@ public final class OrderTests {
 
     /**
      * {@code /bleach gotei order} gives a member each kind of order, or its division's duty, over the one it has out, ends
-     * that one as finished, or takes it back and counts nothing. It refuses a soul in no division, one with no order out, a
-     * duty where there is none, and with the ranks off.
+     * that one as finished, or takes it back and counts nothing. It refuses a soul in no division, one with no order out, and
+     * with the ranks off.
      */
     @GameTest(template = "empty")
     public static void theCommandGivesAndEndsOrders(GameTestHelper helper) {
@@ -412,8 +412,7 @@ public final class OrderTests {
         GoteiTests.join(helper, soul, "bleach_order");
         String order = "order @a[tag=bleach_order] ";
         GoteiTests.assertSays(helper, order + "hunt", "gotei.no_member");
-        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.FIRST, 9));
-        GoteiTests.assertSays(helper, order + "duty", "gotei.order.no_duty");
+        GoteiTests.assertSays(helper, order + "duty", "gotei.no_member");
         Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 9));
         GoteiTests.assertSays(helper, order + "done", "gotei.order.none");
         GoteiTests.assertSays(helper, order + "drop", "gotei.order.none");
