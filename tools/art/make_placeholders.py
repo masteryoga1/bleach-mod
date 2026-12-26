@@ -286,6 +286,9 @@ OFFICER_HAIR = [rgb(26, 24, 30), rgb(58, 38, 26), rgb(136, 136, 140), rgb(118, 5
 # Yamamoto: an old man's weathered skin and paler scars, and his white beard and brows with their grey strands.
 YAMAMOTO_SKIN, YAMAMOTO_SCAR = rgb(206, 164, 132), rgb(232, 200, 178)
 YAMAMOTO_BEARD, YAMAMOTO_STRAND = rgb(238, 236, 230), rgb(200, 198, 194)
+# Kyōraku's tanned skin and brown hair, and Ukitake's pale skin, white hair and darker brows.
+KYORAKU_SKIN, KYORAKU_HAIR = rgb(222, 176, 138), rgb(78, 52, 38)
+UKITAKE_SKIN, UKITAKE_HAIR, UKITAKE_BROW = rgb(244, 222, 204), rgb(242, 242, 240), rgb(124, 114, 110)
 # Kisuke Urahara: fair skin, pale hair, a dark green coat over a darker robe, wooden sandals, and the green and white
 # striped bucket hat the reference notes give him.
 URAHARA_SKIN = rgb(232, 200, 170)
@@ -3639,6 +3642,32 @@ def yamamoto_beard():
     return c
 
 
+def kyoraku():
+    """The skin Shunsui Kyōraku wears under his Shihakushō and haori: the Shinigami on duty's in his colours, with brown hair
+    down each cheek, stubble round the mouth and jaw, and on the hat layer a wide straw hat over the crown and the top two
+    rows, its brim darker beneath. The other overlays stay clear."""
+    c = recoloured(duty_shinigami, {DUTY_SKIN: KYORAKU_SKIN, DUTY_HAIR: KYORAKU_HAIR})()
+    for rect in ((8, 10, 9, 15), (15, 10, 16, 15), (10, 13, 14, 14), (9, 15, 15, 16)):
+        c.rect(*rect, KYORAKU_HAIR)
+    top, _, *sides = faces(32, 0, 8, 8, 8)
+    c.rect(*top, STRAW)
+    for x0, y0, x1, _ in sides:
+        c.rect(x0, y0, x1, y0 + 2, STRAW)
+        c.rect(x0, y0 + 2, x1, y0 + 3, STRAW_DARK)
+    return c
+
+
+def ukitake():
+    """The skin Jūshirō Ukitake wears under his Shihakushō and haori: the Shinigami on duty's in his colours, with white hair
+    down each cheek to the chin, one lock of it over the brow, and darker brows. Every overlay layer stays clear."""
+    c = recoloured(duty_shinigami, {DUTY_SKIN: UKITAKE_SKIN, DUTY_HAIR: UKITAKE_HAIR})()
+    c.rect(9, 11, 11, 12, UKITAKE_BROW)
+    c.rect(13, 11, 15, 12, UKITAKE_BROW)
+    for rect in ((8, 10, 9, 16), (15, 10, 16, 16), (11, 10, 12, 12)):
+        c.rect(*rect, UKITAKE_HAIR)
+    return c
+
+
 def kisuke_urahara():
     """Kisuke Urahara's placeholder, in the player skin layout with wide arms: a dark robe on the body and legs under a
     dark green coat open down the front, its sleeves to the wrist, bare hands, wooden sandals, pale hair over a fair
@@ -4673,6 +4702,8 @@ TEXTURES = {
     "entity/division_officer_4.png": division_officer(3, (12, 10, 16, 12), (15, 12, 16, 15)),  # a fringe swept to one side
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
+    "entity/kyoraku.png": kyoraku,
+    "entity/ukitake.png": ukitake,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
     "entity/tenshintai.png": tenshintai,

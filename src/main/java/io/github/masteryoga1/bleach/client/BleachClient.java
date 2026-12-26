@@ -34,6 +34,7 @@ import io.github.masteryoga1.bleach.registry.ModMenus;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -185,7 +186,7 @@ public final class BleachClient {
     /**
      * The Academy's instructor, the wounded Shinigami, the Quincy Elder and the Quincy Hunter wear four of the game's
      * default player skins until the mod has its own, no two alike, and a Shinigami on duty, Kisuke Urahara and the
-     * divisions' officers, one of four by division and one for Yamamoto, the mod's own placeholder skins. An Arrancar wears
+     * divisions' officers, one of four by division or one by name, the mod's own placeholder skins. An Arrancar wears
      * another under its uniform, and a Visored's inner Hollow another of the mod's, holding the copy of its
      * host's blade out as an Arrancar holds its own. Hollows use the vanilla spider and wolf models or simple ones of the
      * mod's, and a Plus looks like a villager.
@@ -207,11 +208,14 @@ public final class BleachClient {
                 context -> new ShinigamiNpcRenderer<DutyShinigami>(context, npc -> duty));
         List<ResourceLocation> officers = IntStream.rangeClosed(1, 4)
                 .mapToObj(face -> BleachMod.id("textures/entity/division_officer_" + face + ".png")).toList();
-        ResourceLocation yamamoto = BleachMod.id("textures/entity/yamamoto.png");
+        // In the order of DivisionOfficer.Person, after its nobody.
+        List<ResourceLocation> captains = Stream.of("yamamoto", "kyoraku", "ukitake")
+                .map(name -> BleachMod.id("textures/entity/" + name + ".png")).toList();
         event.registerEntityRenderer(ModEntities.DIVISION_OFFICER.get(), context -> {
             var renderer = new ShinigamiNpcRenderer<DivisionOfficer>(context, officer ->
-                    officer.person() == DivisionOfficer.Person.YAMAMOTO ? yamamoto
-                            : officers.get(officer.division().ordinal() % officers.size()));
+                    officer.person() == DivisionOfficer.Person.NOBODY
+                            ? officers.get(officer.division().ordinal() % officers.size())
+                            : captains.get(officer.person().ordinal() - 1));
             renderer.addLayer(new GoteiLayer<>(renderer, context.getModelSet(), DivisionOfficer::goteiLook));
             renderer.addLayer(new BeardLayer(renderer, context.getModelSet()));
             return renderer;

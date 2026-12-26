@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
+import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -33,6 +34,8 @@ import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.HillWorks;
+import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
@@ -74,9 +77,11 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -1085,6 +1090,127 @@ public final class BoutTests {
             }
         }
         helper.succeed();
+    }
+
+    /**
+     * The one kept in the First's hall tests a soul on top of Sōkyoku Hill, on open ground, here beside a player's block, and
+     * so far from the hill's works that neither may reach them. Until the hill ticks, which his coming brings about, nothing
+     * is counted. No art of the soul's breaks a block there, and it may go farther off than in a yard. Two captains watch,
+     * whom nothing touches: one speaks as it starts, the other once it is fought to its end. At every end all three are gone
+     * from the hill, he is at the keeper's next look in his hall, and no sooner, and the soul is still there. In a batch
+     * apart from the barracks' tests, which keep him.
+     */
+    @GameTest(template = "empty", batch = "bout", timeoutTicks = 400)
+    public static void theHillIsLeftAsItWas(GameTestHelper helper) {
+        AABB dais = new AABB(BlockPos.containing(OfficerKeeper.commanderPost())).inflate(4.0);
+        ChunkPos hall = new ChunkPos(BlockPos.containing(dais.getCenter()));
+        ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, hall.x, hall.z);
+        ServerLevel soul = held.soul;
+        List<Component> told = new ArrayList<>();
+        Player[] asker = {onTheDais(helper, soul, dais, told)};
+        DivisionOfficer[] his = new DivisionOfficer[1];
+        long[] at = new long[1];
+        held.atEnd(() -> Bout.end(asker[0], Bout.End.CALLED_OFF));
+        held.atEnd(() -> TravelTests.discard(his));
+        helper.startSequence().thenWaitUntil(() -> {
+            his[0] = OfficerKeeper.keepCommander(soul);
+            GateTests.patiently(helper, his[0] != null, "he did not come, with his post's chunk held");
+        }).thenExecute(() -> {
+            ChunkPos.rangeClosed(new ChunkPos(-1, 0), 3).forEach(pos -> soul.getChunk(pos.x, pos.z));
+            BlockPos built = BlockPos.containing(OfficerKeeper.hillMarks(his[0]).get(0));
+            soul.setBlockAndUpdate(built, Blocks.OAK_PLANKS.defaultBlockState());
+            held.atEnd(() -> soul.setBlockAndUpdate(built, Blocks.AIR.defaultBlockState()));
+            at[0] = HollowPlayerTests.now(helper);
+            Bout.Start start = Bout.beginForSeat(asker[0], his[0], DAY, at[0]);
+            Vec3 mark = his[0].position(), theirs = asker[0].position(), middle = mark.lerp(theirs, 0.5);
+            AABB reach = new AABB(middle, middle).inflate(40.0, 1.0, 40.0);
+            helper.assertTrue(start == Bout.Start.STARTED && mark.y == 136.0 && theirs.y == 136.0
+                            && mark.distanceTo(theirs) == 8.0 && !BlockPos.containing(mark).equals(built)
+                            && HillWorks.STAMPS.stream().noneMatch(stamp -> AABB.of(HillWorks.box(stamp)).intersects(reach)),
+                    "asked, he said " + start + ", and the two stand at " + mark + " and " + theirs);
+            for (int i = 0; i < 200; i++) {
+                tick(asker[0], ++at[0]);
+            }
+            // The keeper finds him up there or does not, by how far the hill's chunk has come, but makes no second one.
+            DivisionOfficer kept = OfficerKeeper.keepCommander(soul);
+            helper.assertTrue(told(told, WORDS + "coming") == 11 && told(told, WORDS + "count") == 0
+                            && (kept == null || kept == his[0]) && his[0].position().equals(mark)
+                            && soul.getEntitiesOfClass(DivisionOfficer.class, dais).isEmpty(),
+                    "before the hill ticks its bout is at " + told + ", or there are two of him");
+        }).thenWaitUntil(() -> GateTests.patiently(helper, soul.isPositionEntityTicking(his[0].blockPosition()),
+                "the hill does not tick")).thenExecute(() -> {
+            for (int i = 0; i <= 100; i++) {
+                tick(asker[0], ++at[0]);
+            }
+            BlockPos turf = asker[0].blockPosition().below();
+            AABB hill = new AABB(turf).inflate(40.0);
+            helper.assertTrue(told(told, WORDS + "count") == 5 && Bout.of(asker[0]).running() && !breaks(soul, turf, asker[0])
+                            && spoken(told, "test.kyoraku") == 1 && spoken(told, "test.ukitake") == 0,
+                    "once it ticks its bout is at " + told + ", or its arts break the hill");
+            long now = HollowPlayerTests.now(helper);
+            DamageSources sources = soul.damageSources();
+            List<DivisionOfficer> witnesses = soul.getEntitiesOfClass(DivisionOfficer.class, hill, each -> each != his[0]);
+            helper.assertTrue(witnesses.stream().map(DivisionOfficer::person).toList().containsAll(List.of(
+                            DivisionOfficer.Person.KYORAKU, DivisionOfficer.Person.UKITAKE)) && witnesses.size() == 2
+                            && witnesses.stream().noneMatch(each -> each.isPushable()
+                            || each.hurt(sources.playerAttack(asker[0]), 50.0F)),
+                    "those who watch are " + witnesses + ", or one of them can be hurt or pushed");
+            Vec3 stand = asker[0].position();
+            asker[0].setPos(stand.add(30.0, 0.0, 0.0));
+            for (int i = 0; i < 100; i++) {
+                tick(asker[0], ++at[0]);
+            }
+            helper.assertTrue(Bout.of(asker[0]) != null, "thirty blocks were too far off up there");
+            asker[0].setPos(stand);
+            for (Way way : List.of(
+                    new Way(Bout.End.CALLED_OFF, false, true, (tested, officer) -> {
+                        // What is loosed in the test spares the hill to its end, as when the last blow is a Getsuga's.
+                        GetsugaTensho loosed = GetsugaTensho.launch(soul, tested, tested.getEyePosition(),
+                                new Vec3(0.0, -1.0, 0.0), 0.0F, 1.0F, 25, ItemStack.EMPTY, 0);
+                        Bout.end(tested, Bout.End.CALLED_OFF);
+                        loosed.tick();
+                        helper.assertTrue(loosed.isRemoved() && !soul.getBlockState(turf).isAir(), "a crescent cut the hill");
+                    }),
+                    new Way(Bout.End.WON, true, false, (tested, officer) -> {
+                        BankaiReleaseTests.toBankai(helper, tested);
+                        officer.hurt(sources.playerAttack(tested), 10_000.0F);
+                    }),
+                    new Way(Bout.End.LOST, true, false, (tested, officer) -> tested.hurt(sources.mobAttack(officer), 100.0F)),
+                    new Way(Bout.End.LEFT, true, true,
+                            (tested, officer) -> NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(tested))),
+                    new Way(Bout.End.GONE, false, true,
+                            (tested, officer) -> officer.hurt(sources.genericKill(), Float.MAX_VALUE)))) {
+                if (way.end() != Bout.End.CALLED_OFF) {
+                    his[0] = OfficerKeeper.keepCommander(soul);
+                    helper.assertTrue(his[0] != null && dais.contains(his[0].position()), "he is not back in his hall");
+                    told.clear();
+                    asker[0] = onTheDais(helper, soul, dais, told);
+                    running(helper, asker[0], his[0], now, Bout.beginForSeat(asker[0], his[0], DAY, now - 100L));
+                }
+                Bout bout = Bout.of(asker[0]);
+                Vec3 mark = asker[0].position();
+                way.cause().accept(asker[0], his[0]);
+                tick(asker[0], now + 1L);
+                DivisionPosts.get(soul.getServer()).release(asker[0].getUUID());
+                List<DivisionOfficer> left = soul.getEntitiesOfClass(DivisionOfficer.class, hill);
+                helper.assertTrue(bout.end() == way.end() && left.isEmpty() && asker[0].position().equals(mark)
+                                && mark.y == 136.0 && breaks(soul, turf, asker[0])
+                                && spoken(told, "test.ukitake") == (way.brokenOff() ? 0 : 1),
+                        bout.end() + " for " + way.end() + " left " + left + ", " + asker[0].position() + ", told " + told);
+            }
+        }).thenSucceed();
+    }
+
+    /** A Third Seat of the Ninth that may ask for his test, where he stands in his hall. */
+    private static Player onTheDais(GameTestHelper helper, ServerLevel soul, AABB dais, List<Component> told) {
+        Player asker = NamedEspadaSupport.soul(soul, GameType.SURVIVAL, SoulState.SHINIGAMI, 500.0F, dais.getCenter(), told);
+        arm(helper, asker, record(Division.NINTH, 3, 5), ZanpakutoSpirits.ZABIMARU);
+        return asker;
+    }
+
+    /** Whether an art of this soul's may break this block. */
+    private static boolean breaks(ServerLevel level, BlockPos pos, Player soul) {
+        return GetsugaTensho.permitted(level, pos, level.getBlockState(pos), soul, soul, true);
     }
 
     /**

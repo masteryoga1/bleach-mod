@@ -481,7 +481,8 @@ public final class ClientSmokeTest {
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
             GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
-            HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, RUN_ENDS_AT = COMMANDER_AT + 25;
+            HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
+            RUN_ENDS_AT = WITNESSES_AT + 25;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1046,6 +1047,7 @@ public final class ClientSmokeTest {
         checkBadge(minecraft, player);
         checkHaori(minecraft, player);
         checkCommander(minecraft, player);
+        checkWitnesses(minecraft);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2538,7 +2540,7 @@ public final class ClientSmokeTest {
             // An officer of the Sixth Division stands before the soul, answers it, and is gone.
             case OFFICER_AT -> command(minecraft, "summon bleach:division_officer ~ ~ ~-3 {Division:6}");
             case OFFICER_AT + 30 -> shot(minecraft, "officer_dialogue");
-            case OFFICER_AT + 31, COMMANDER_AT + 19 -> {
+            case OFFICER_AT + 31, COMMANDER_AT + 19, WITNESSES_AT + 20 -> {
                 minecraft.setScreen(null);
                 command(minecraft, "kill @e[type=bleach:division_officer]");
             }
@@ -2585,6 +2587,9 @@ public final class ClientSmokeTest {
                 command(minecraft, "summon bleach:division_officer ~ ~ ~-3 {Person:1}");
             }
             case COMMANDER_AT + 18 -> shot(minecraft, "commander_dialogue");
+            // The two who watch a captain's test, one after the other, as the client keeps only whom it drew last.
+            case WITNESSES_AT -> command(minecraft, "summon bleach:division_officer ~-1 ~ ~-3 {Person:2}");
+            case WITNESSES_AT + 10 -> command(minecraft, "summon bleach:division_officer ~1 ~ ~-3 {Person:3}");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3778,6 +3783,20 @@ public final class ClientSmokeTest {
                 "the Captain-Commander killed by command still stood on the client");
     }
 
+    /** The checks of the two who watch a captain's test: each drawn in a skin of his own once he has come, then both gone. */
+    private static void checkWitnesses(Minecraft minecraft) {
+        expectWithin(minecraft, WITNESSES_AT + 1, WITNESSES_AT + 9,
+                () -> officerDrawn(minecraft, each -> each.person() == DivisionOfficer.Person.KYORAKU),
+                "Shunsui Kyōraku never reached the client, or was not drawn in his skin");
+        if (expectWithin(minecraft, WITNESSES_AT + 11, WITNESSES_AT + 19,
+                () -> officerDrawn(minecraft, each -> each.person() == DivisionOfficer.Person.UKITAKE),
+                "Jūshirō Ukitake never reached the client, or was not drawn in his skin")) {
+            shot(minecraft, "witnesses");
+        }
+        expectWithin(minecraft, WITNESSES_AT + 21, WITNESSES_AT + 24, () -> spiritGone(minecraft, DivisionOfficer.class),
+                "the two witnesses killed by command still stood on the client");
+    }
+
     /** Whether the client last drew the Captain-Commander, and a haori since he was summoned, in textures the game has. */
     private static boolean commanderDrawn(Minecraft minecraft) {
         return GoteiLayer.haoriFrames() > haoriDrawn
@@ -4752,8 +4771,8 @@ public final class ClientSmokeTest {
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
      * bosses likewise, and for the seat in the Gotei 13, given and given up, the officer and the Captain-Commander, come,
-     * answering and gone, and the badge and the haori, on and off. Past {@link #SERVER_WAIT_TICKS} it goes on, and the
-     * check fails as before.
+     * answering and gone, his witnesses, come and gone, and the badge and the haori, on and off. Past
+     * {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -4857,6 +4876,11 @@ public final class ClientSmokeTest {
                 || ticksInWorld == COMMANDER_AT + 8 && !windowsPassed.contains(COMMANDER_AT + 1) && !commanderDrawn(minecraft)
                 || ticksInWorld == COMMANDER_AT + 16 && !greets(minecraft, "commander")
                 || ticksInWorld == COMMANDER_AT + 23 && !spiritGone(minecraft, DivisionOfficer.class)
+                || ticksInWorld == WITNESSES_AT + 8 && !windowsPassed.contains(WITNESSES_AT + 1)
+                && !officerDrawn(minecraft, each -> each.person() == DivisionOfficer.Person.KYORAKU)
+                || ticksInWorld == WITNESSES_AT + 18 && !windowsPassed.contains(WITNESSES_AT + 11)
+                && !officerDrawn(minecraft, each -> each.person() == DivisionOfficer.Person.UKITAKE)
+                || ticksInWorld == WITNESSES_AT + 23 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

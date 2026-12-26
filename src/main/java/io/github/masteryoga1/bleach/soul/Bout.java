@@ -4,10 +4,12 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -19,10 +21,12 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
@@ -34,6 +38,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -56,13 +61,14 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * ({@link #begin}) wins nothing, and takes no day's try.
  *
  * <p>The captain's test is the same with the Captain-Commander, for a Third Seat or a lieutenant of any division but his. He
- * wants a Bankai, and a blow landed in it: once he has seen that and is down to his floor, he says that it is enough.
+ * wants a Bankai, and a blow landed in it: once he has seen that and is down to his floor, he says that it is enough. The
+ * one kept in the First's hall takes the soul to the top of Sōkyoku Hill for it, where two captains watch.
  */
 public final class Bout {
     private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
     private static final int SECOND_TICKS = 20, COUNT_TICKS = 5 * SECOND_TICKS;
     /** How near an officer must be to be chosen, and how far from the middle of the bout the asker may go, in blocks. */
-    private static final double NEAR = 16.0, FAR = 20.0;
+    private static final double NEAR = 16.0, FAR = 20.0, FAR_ON_THE_HILL = 40.0;
     /** How long the asker may be farther off than that before it has forfeited. */
     private static final int STRAY_TICKS = 3 * SECOND_TICKS;
     /** The asker's health at which a blow of his would lose it the bout. */
@@ -78,11 +84,11 @@ public final class Bout {
     /**
      * What came of asking for a bout: it began, or why it did not. From STRANGER on, the reasons are those against one that
      * wins a seat, a lack of the member's or a post that is not to be had, and no command is ever answered with them. The
-     * last two are against the captain's test alone.
+     * last three are against the captain's test alone.
      */
     public enum Start {
         STARTED, OFF, PEACEFUL, WATCHING, ALREADY, BANKAI_TRIAL, FIELD_TRIAL, INNER_HOLLOW, JINZEN, UNFIT, NO_OFFICER,
-        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE, HELD, CANON, FIRST, NO_BANKAI;
+        TAKEN, STRANGER, LOW_SEAT, HIGH_SEAT, ORDERS, DAY_SPENT, NO_BLADE, HELD, CANON, FIRST, NO_BANKAI, NO_GROUND;
 
         /** The reason a command gives. */
         public String key() {
@@ -126,7 +132,7 @@ public final class Bout {
     private final Player asker;
     private final DivisionOfficer officer;
     private final Vec3 middle;
-    private final long startsAt, endsAt;
+    private long startsAt, endsAt;
     /** The seat it is for, or 0 for none, and the day it was asked for on. */
     private final int seat;
     private final long day;
@@ -134,6 +140,9 @@ public final class Bout {
     @Nullable
     private final Division division;
     private final int from;
+    /** Whether it is on Sōkyoku Hill, and the two captains who watch it there, in the order they speak: none elsewhere. */
+    private final boolean hill;
+    private final List<DivisionOfficer> witnesses;
     /** What the asker still owes besides beating him down: nothing, but in a bout for a post. */
     private final Set<Art> owed;
     /** Whether the count is over, and whether he has said on his floor what is still owed. */
@@ -143,10 +152,13 @@ public final class Bout {
     @Nullable
     private End end;
 
-    private Bout(Player asker, DivisionOfficer officer, Vec3 middle, int seat, long day, long now) {
+    private Bout(Player asker, DivisionOfficer officer, Vec3 middle, List<DivisionOfficer> witnesses, int seat, long day,
+                 long now) {
         this.asker = asker;
         this.officer = officer;
         this.middle = middle;
+        this.hill = !witnesses.isEmpty();
+        this.witnesses = witnesses;
         this.seat = seat;
         this.day = day;
         SoulData data = SoulLogic.get(asker);
@@ -190,6 +202,12 @@ public final class Bout {
     @Nullable
     public End end() {
         return end;
+    }
+
+    /** Whether this soul's arts leave every block alone, for the hill to be left as it was: while it is tested up there. */
+    public static boolean sparesTheGround(Player soul) {
+        Bout bout = BOUTS.get(soul.getUUID());
+        return bout != null && bout.hill;
     }
 
     /** What the asker has yet to land; for the tests. */
@@ -301,14 +319,17 @@ public final class Bout {
     }
 
     /**
-     * Sets each on its mark in his yard, facing the other. With none open, or with an officer who was summoned, both stay
-     * where they are, as they do in the Captain-Commander's hall.
+     * Sets each on its mark, in his yard or, for the test, on the hill, facing the other. With none open in the yard, or with
+     * an officer who was summoned, both stay where they are; with none on the hill there is no test.
      */
     private static Start begin(Player asker, DivisionOfficer officer, int seat, long day, long now) {
-        List<Vec3> marks = OfficerKeeper.openMarks(officer);
+        boolean test = seat == ShinigamiProgress.Gotei.CAPTAIN, hill = test && OfficerKeeper.isCommander(officer);
+        List<Vec3> marks = hill ? OfficerKeeper.hillMarks(officer) : OfficerKeeper.openMarks(officer);
+        if (hill && marks.isEmpty()) {
+            return Start.NO_GROUND;
+        }
         Vec3 his = marks.isEmpty() ? officer.position() : marks.get(0);
         Vec3 theirs = marks.isEmpty() ? asker.position() : marks.get(1);
-        boolean test = seat == ShinigamiProgress.Gotei.CAPTAIN;
         // Before he is moved: he goes back to where he stands now.
         double strength = seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0;
         officer.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : strength,
@@ -317,10 +338,26 @@ public final class Bout {
             officer.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
         }
-        Bout bout = new Bout(asker, officer, his.lerp(theirs, 0.5), seat, day, now);
+        Vec3 middle = his.lerp(theirs, 0.5);
+        List<DivisionOfficer> witnesses = new ArrayList<>();
+        if (hill) {
+            ServerLevel level = (ServerLevel) officer.level();
+            // As a portal does: held loaded for fifteen seconds, by when the asker's own coming has taken over.
+            BlockPos at = officer.blockPosition();
+            level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 3, at);
+            for (DivisionOfficer.Person person : List.of(DivisionOfficer.Person.KYORAKU, DivisionOfficer.Person.UKITAKE)) {
+                DivisionOfficer witness = new DivisionOfficer(ModEntities.DIVISION_OFFICER.get(), level);
+                Vec3 mark = marks.get(2 + witnesses.size());
+                witness.setPerson(person);
+                witness.moveTo(mark.x, mark.y, mark.z, facing(mark, middle), 0.0F);
+                level.addFreshEntity(witness);
+                witnesses.add(witness);
+            }
+        }
+        Bout bout = new Bout(asker, officer, middle, witnesses, seat, day, now);
         BOUTS.put(asker.getUUID(), bout);
         bout.showTime(bout.startsAt);
-        bout.tell("count", bout.startsAt, now);
+        bout.tell(bout.waitsForTheGround() ? "coming" : "count", bout.startsAt, now);
         asker.sendSystemMessage(Component.translatable(WORDS + (test ? "begun.test" : "begun"), officer.getDisplayName(),
                 VisoredLogic.secondsUntil(bout.endsAt, bout.startsAt)).withStyle(ChatFormatting.GRAY));
         if (test) {
@@ -346,18 +383,35 @@ public final class Bout {
         if (bout == null) {
             return;
         }
-        boolean away = player.position().distanceToSqr(bout.middle) > FAR * FAR;
+        double far = bout.hill ? FAR_ON_THE_HILL : FAR;
+        boolean away = player.position().distanceToSqr(bout.middle) > far * far;
         bout.nearAt = away ? bout.nearAt : now;
         End due = bout.due(player, data, away, now);
         if (due != null) {
             bout.end(data, due);
         } else if (now < bout.startsAt) {
-            if ((bout.startsAt - now) % SECOND_TICKS == 0) {
+            if (bout.waitsForTheGround()) {
+                long later = now + 1L + COUNT_TICKS - bout.startsAt;
+                bout.startsAt += later;
+                bout.endsAt += later;
+                if (now % SECOND_TICKS == 0) {
+                    bout.tell("coming", bout.startsAt, now);
+                }
+            } else if ((bout.startsAt - now) % SECOND_TICKS == 0) {
                 bout.tell("count", bout.startsAt, now);
             }
         } else {
             bout.run(away, now);
         }
+    }
+
+    /**
+     * Whether the hill does not tick yet about him, as when nobody was near it: until it does nobody there can be seen or
+     * move, so the five seconds are counted from then.
+     */
+    private boolean waitsForTheGround() {
+        return hill && officer.level() instanceof ServerLevel level
+                && !level.isPositionEntityTicking(officer.blockPosition());
     }
 
     /**
@@ -385,6 +439,7 @@ public final class Bout {
             running = true;
             officer.fight();
             tell("start", now, now);
+            hear(0);
         }
         if ((endsAt - now) % SECOND_TICKS == 0) {
             showTime(now);
@@ -414,8 +469,20 @@ public final class Bout {
 
     /** A line of his to the asker in chat, under his name, as a player's own words are shown; in the test, one of its own. */
     private void say(String last, Object... about) {
-        asker.sendSystemMessage(Component.translatable("chat.type.text", officer.getDisplayName(),
+        say(officer, last, about);
+    }
+
+    private void say(DivisionOfficer who, String last, Object... about) {
+        asker.sendSystemMessage(Component.translatable("chat.type.text", who.getDisplayName(),
                 Component.translatable(WORDS + "says." + (isTest() ? "test." : "") + last, about)));
+    }
+
+    /** The one line of the first witness, as it starts, or of the second, once it is fought to its end; if they watch. */
+    private void hear(int witness) {
+        if (hill) {
+            DivisionOfficer who = witnesses.get(witness);
+            say(who, who.person().name().toLowerCase(Locale.ROOT));
+        }
     }
 
     // ---- What is owed ----
@@ -492,6 +559,12 @@ public final class Bout {
         if (BOUTS.remove(asker.getUUID(), this)) {
             end = how;
             officer.standDown();
+            if (hill) {
+                // His hall may not be loaded. He is made anew on his dais at the keeper's next look; the asker stays here, by
+                // the hill's own stair, as one that has logged out or died could not be taken back.
+                officer.discard();
+                witnesses.forEach(Entity::discard);
+            }
             asker.sendSystemMessage(Component.translatable(how.key() + (isTest() && how == End.WON ? ".test" : ""),
                     officer.getDisplayName())
                     .withStyle(how == End.WON ? ChatFormatting.GOLD : ChatFormatting.GRAY));
@@ -513,6 +586,7 @@ public final class Bout {
         }
         if (!how.brokenOff()) {
             say(gone ? "gone" : how.name().toLowerCase(Locale.ROOT) + (post && !isTest() ? ".badge" : ""));
+            hear(1);
         }
         if (how == End.WON && !gone) {
             Orders.raise(asker, data, seat);
