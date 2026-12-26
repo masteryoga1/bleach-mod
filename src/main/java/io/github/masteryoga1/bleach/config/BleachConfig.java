@@ -1181,8 +1181,8 @@ public final class BleachConfig {
         builder.push("gotei");
         GOTEI_ENABLED = builder
                 .comment("Whether Shinigami may hold a place in the Gotei 13, in one of its thirteen divisions. False hides"
-                        + " every member's rank and refuses /bleach gotei. Each keeps the place it had, for when this is"
-                        + " true again.")
+                        + " every member's rank, refuses /bleach gotei and sends home the officers who stand in the"
+                        + " divisions' halls. Each member keeps the place it had, for when this is true again.")
                 .define("enabled", true);
         CANON_POSTS = builder
                 .comment("Whether canon's own captains and lieutenants keep their posts. True leaves players the four that"

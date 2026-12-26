@@ -1,0 +1,130 @@
+package io.github.masteryoga1.bleach.world;
+
+import io.github.masteryoga1.bleach.entity.DivisionOfficer;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.TravelEvents;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * An officer kept in each of the Gotei 13's barracks. Once a second, for each division whose post lies in a chunk of Soul
+ * Society loaded with its creatures and ticking, its officer is made there if he is missing, and put back if a command
+ * has moved him; one sent into a chunk that is not loaded is made anew only when the server has dropped that body. The post
+ * is one spot of the plan, in the middle of the main hall, so in a world made before the barracks he stands there on the
+ * lawn, a block lower. Neither Peaceful nor mob spawning is asked.
+ *
+ * <p>The officer kept is the one with his division's id ({@link #id}): one made by {@code /summon}, with an id of its own,
+ * is left alone. None is saved, so each goes with his chunk and is made anew as it comes back.
+ */
+public final class OfficerKeeper {
+    /** The post in every compound's template, before its turn: by the middle of the hall, before the First's dais. */
+    private static final BlockPos SPOT = new BlockPos(16, 1, 16);
+    /** The most he may stand above his post without a new look for a footing: a block's height, and a fence's. */
+    private static final double HIGHEST = 1.5;
+
+    private OfficerKeeper() {
+    }
+
+    /** Once a second, never on the game-test server, whose tests keep them by hand: a look at each post. */
+    public static void onServerTick(ServerTickEvent.Post event) {
+        ServerLevel soul = event.getServer().getLevel(BleachWorlds.SOUL_SOCIETY);
+        if (soul != null && event.getServer().getTickCount() % 20 == 0 && !(event.getServer() instanceof GameTestServer)) {
+            for (Division division : Division.values()) {
+                keep(soul, division);
+            }
+        }
+    }
+
+    /**
+     * One look at this division's post in Soul Society: the officer who stands there after it, or null. There is none while
+     * the post's chunk is not ready, nor where nothing in the post's column would hold him, nor with {@code [gotei] enabled}
+     * off, when one who stands goes. Loads no chunk.
+     */
+    @Nullable
+    public static DivisionOfficer keep(ServerLevel soul, Division division) {
+        UUID id = id(division);
+        DivisionOfficer standing = soul.getEntity(id) instanceof DivisionOfficer his ? his : null;
+        if (!Gotei.enabled()) {
+            if (standing != null) {
+                standing.discard();
+            }
+            return null;
+        }
+        Vec3 post = post(division);
+        if (!ready(soul, new ChunkPos(BlockPos.containing(post)))) {
+            return null;
+        }
+        if (standing != null && settled(soul, standing, post)) {
+            return standing;
+        }
+        DivisionOfficer officer = standing != null ? standing : ModEntities.DIVISION_OFFICER.get().create(soul);
+        Vec3 spot = officer == null ? null : TravelEvents.landing(officer, soul, post);
+        if (spot == null) {
+            if (standing != null) {
+                standing.discard();
+            }
+            return null;
+        }
+        // Set down anew only where he does not stand yet, as it turns his head back from whoever he looks at.
+        if (!officer.position().equals(spot)) {
+            officer.moveTo(spot.x, spot.y, spot.z, yaw(division), 0.0F);
+        }
+        if (standing != null) {
+            return standing;
+        }
+        officer.setDivision(division);
+        officer.setUUID(id);
+        // Unlike addFreshEntity, this logs nothing where the level has his body but cannot find it, as when a command has
+        // sent him into a chunk that is not loaded.
+        return soul.tryAddFreshEntityWithPassengers(officer) ? officer : null;
+    }
+
+    /** Whether this chunk is loaded with its creatures in, and ticks. */
+    private static boolean ready(ServerLevel soul, ChunkPos pos) {
+        return soul.getChunkSource().getChunkNow(pos.x, pos.z) != null && soul.areEntitiesLoaded(pos.toLong())
+                && soul.isNaturalSpawningAllowed(pos);
+    }
+
+    /**
+     * Whether he may stay as he is: in his post's column, on a floor, with no block in him, and either none between him and
+     * the post above him or, on something set in the post, still kept out of it by that. What a soul's landing would shun
+     * besides does not trouble him, so water, lava or fire about his feet drives him nowhere.
+     */
+    private static boolean settled(ServerLevel soul, DivisionOfficer officer, Vec3 post) {
+        AABB body = officer.getBoundingBox();
+        double under = post.y - officer.getY();
+        return officer.getX() == post.x && officer.getZ() == post.z
+                && !soul.noCollision(officer, body.move(0.0, -0.01, 0.0))
+                && soul.noCollision(officer, body.expandTowards(0.0, Math.max(under, 0.0), 0.0))
+                && (under >= 0.0 || under >= -HIGHEST && !soul.noCollision(officer, body.move(0.0, under, 0.0)));
+    }
+
+    /** Where this division's officer stands, on its hall's floor. */
+    public static Vec3 post(Division division) {
+        SeireiteiPlan.Site site = division.site();
+        return Vec3.atBottomCenterOf(new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z())
+                .offset(SPOT.rotate(site.rotation())));
+    }
+
+    /** The way he faces: to the hall's front door and the compound's gate beyond it. */
+    public static float yaw(Division division) {
+        return division.site().rotation().rotate(Direction.NORTH).toYRot();
+    }
+
+    /** The id of the one officer kept for this division, always the same. */
+    public static UUID id(Division division) {
+        return UUID.nameUUIDFromBytes(("bleach:division_officer/" + division.getSerializedName())
+                .getBytes(StandardCharsets.UTF_8));
+    }
+}
