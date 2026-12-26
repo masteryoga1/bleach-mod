@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.FullbringEvents;
@@ -15,7 +16,12 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,16 +31,24 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -223,10 +237,201 @@ public final class FullbringReleaseTests {
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.ASAUCHI.get()));
             ShikaiEvents.onKey(player, ZanpakutoKey.SEAL);
             helper.assertTrue(!FullbringLogic.isReleased(boots), "the seal key did not seal the boots behind a blade");
+            assertGifts(helper, player, "with the boots sealed by the key");
             helper.assertFalse(shown(player, ShikaiEvents.Result.NOT_RELEASED.messageKey()),
                     "the blade said it was not released when the boots were sealed");
             helper.succeed();
         });
+    }
+
+    /** A soul that falls asleep, or turns spectator, with its sword drawn out lets go: the sword is sealed. */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void sleepOrWatchingLetsGo(GameTestHelper helper) {
+        ServerPlayer sleeper = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData sleeperData = SoulLogic.get(sleeper);
+        helper.assertTrue(FullbringEvents.onKey(sleeper, sleeperData, ZanpakutoKey.RELEASE), "the sleeper did not release");
+        sleeper.startSleeping(sleeper.blockPosition());
+        FullbringEvents.keep(sleeper, sleeperData);
+        helper.assertTrue(!FullbringLogic.isReleased(sleeper.getMainHandItem()), "a soul asleep kept its sword drawn out");
+        assertGifts(helper, sleeper, "asleep");
+
+        ServerPlayer watcher = awakened(helper, 3.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData watcherData = SoulLogic.get(watcher);
+        helper.assertTrue(FullbringEvents.onKey(watcher, watcherData, ZanpakutoKey.RELEASE), "the watcher did not release");
+        watcher.setGameMode(GameType.SPECTATOR);
+        FullbringEvents.keep(watcher, watcherData);
+        helper.assertTrue(!FullbringLogic.isReleased(watcher.getMainHandItem()), "a spectator kept its sword drawn out");
+        assertGifts(helper, watcher, "as a spectator");
+        helper.succeed();
+    }
+
+    /** Gives this Fullbringer a Shinigami's power and a Hollow rooted in it a day ago, and lets the Hollow seize it. */
+    static void seize(GameTestHelper helper, ServerPlayer player, SoulData data, long now) {
+        data.setTier(PowerPath.SHINIGAMI, 1);
+        VisoredLogic.setRecord(data, VisoredLogic.record(data).withRootedAt(now - 24_000L));
+        helper.assertTrue(VisoredEvents.startTakeover(player, data, false, now) && VisoredLogic.takenOver(data),
+                "the rooted Hollow did not seize its host");
+    }
+
+    /**
+     * A soul whose inner Hollow seizes its body loses what its release gave it and cannot release while seized; once
+     * the body is its own again, the object it drew out before is sealed.
+     */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void aSeizedBodyLetsGo(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        ServerPlayer player = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData data = SoulLogic.get(player);
+        helper.assertTrue(FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE), "the sword was not released");
+        seize(helper, player, data, now);
+        FullbringEvents.keep(player, data);
+        assertGifts(helper, player, "with the body seized");
+        helper.assertTrue(!FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE),
+                "a soul whose Hollow holds its body answered the release key");
+        VisoredEvents.endTakeover(player, data, VisoredEvents.TakeoverEnd.REMOVED, now);
+        FullbringEvents.keep(player, data);
+        helper.assertTrue(!FullbringLogic.isReleased(player.getMainHandItem()),
+                "the sword drawn out before the seizure was not sealed after it");
+
+        ServerPlayer seized = awakened(helper, 3.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData seizedData = SoulLogic.get(seized);
+        seize(helper, seized, seizedData, now);
+        helper.assertTrue(!FullbringEvents.onKey(seized, seizedData, ZanpakutoKey.RELEASE),
+                "a seized soul's release key went to the Fullbring");
+        helper.assertTrue(!FullbringLogic.isReleased(seized.getMainHandItem()) && seizedData.reiryoku() == 40.0F,
+                "a seized soul released its sword, and has " + seizedData.reiryoku() + " reiryoku");
+        helper.succeed();
+    }
+
+    /**
+     * A Substitute Fullbringer in its own body, with its boots drawn out and its blade in Shikai, seals the blade with
+     * the first press of the seal key and keeps the boots drawn out; the second press, with nothing left in the blade
+     * to seal, seals the boots without a word from the blade. With Zangetsu, a constant release that cannot seal, the
+     * first press seals the boots.
+     */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void aBladeInShikaiIsSealedFirst(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, 1.5, new ItemStack(Items.LEATHER_BOOTS), EquipmentSlot.FEET);
+        SoulData data = SoulLogic.get(player);
+        data.setTier(PowerPath.SHINIGAMI, 1);
+        data.setMaxReiryoku(500.0F);
+        data.setReiryoku(500.0F);
+        player.tickCount = 1000;
+        player.setItemSlot(EquipmentSlot.MAINHAND, ZanpakutoTests.asauchi());
+        ZanpakutoEvents.learnName(player, data, ZanpakutoSpirits.ZABIMARU.location(),
+                ZanpakutoTests.spirit(helper, ZanpakutoSpirits.ZABIMARU), player.getMainHandItem());
+        ItemStack blade = player.getMainHandItem();
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        ShikaiEvents.onKey(player, ZanpakutoKey.RELEASE);
+        ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
+        helper.assertTrue(FullbringLogic.isReleased(boots), "the release key did not draw out the Substitute's boots");
+        player.setItemSlot(EquipmentSlot.MAINHAND, blade);
+        ShikaiEvents.onKey(player, ZanpakutoKey.RELEASE);
+        helper.assertTrue(data.isShikaiActive(), "the release key with the blade in hand did not release Shikai");
+
+        ShikaiEvents.onKey(player, ZanpakutoKey.SEAL);
+        helper.assertFalse(data.isShikaiActive(), "the first seal did not seal the blade");
+        helper.assertTrue(FullbringLogic.isReleased(boots), "the first seal sealed the boots before the blade");
+        ShikaiEvents.onKey(player, ZanpakutoKey.SEAL);
+        helper.assertFalse(FullbringLogic.isReleased(boots), "the second seal did not seal the boots");
+        helper.assertFalse(shown(player, ShikaiEvents.Result.NOT_RELEASED.messageKey()),
+                "the blade said it was not released when the boots were sealed");
+
+        // A constant release cannot seal, so the first press of the seal key goes to the boots.
+        ServerPlayer ichigo = awakened(helper, 3.5, new ItemStack(Items.LEATHER_BOOTS), EquipmentSlot.FEET);
+        SoulData ichigoData = SoulLogic.get(ichigo);
+        ichigoData.setTier(PowerPath.SHINIGAMI, 1);
+        ichigoData.setMaxReiryoku(500.0F);
+        ichigoData.setReiryoku(500.0F);
+        ichigo.tickCount = 1000;
+        ichigo.setItemSlot(EquipmentSlot.MAINHAND, ZanpakutoTests.asauchi());
+        ZanpakutoEvents.learnName(ichigo, ichigoData, ZanpakutoSpirits.ZANGETSU.location(),
+                ZanpakutoTests.spirit(helper, ZanpakutoSpirits.ZANGETSU), ichigo.getMainHandItem());
+        ItemStack zangetsu = ichigo.getMainHandItem();
+        ichigo.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        ShikaiEvents.onKey(ichigo, ZanpakutoKey.RELEASE);
+        ItemStack ichigoBoots = ichigo.getItemBySlot(EquipmentSlot.FEET);
+        ichigo.setItemSlot(EquipmentSlot.MAINHAND, zangetsu);
+        ShikaiEvents.onKey(ichigo, ZanpakutoKey.RELEASE);
+        helper.assertTrue(FullbringLogic.isReleased(ichigoBoots) && ZanpakutoItem.blade(ichigo.getMainHandItem()).released(),
+                "Zangetsu and the boots were not both released");
+        ShikaiEvents.onKey(ichigo, ZanpakutoKey.SEAL);
+        helper.assertFalse(FullbringLogic.isReleased(ichigoBoots), "the seal key did not seal the boots behind Zangetsu");
+        helper.assertTrue(ZanpakutoItem.blade(ichigo.getMainHandItem()).released(),
+                "the seal key sealed Zangetsu, a constant release");
+        helper.assertFalse(shown(ichigo, ShikaiEvents.Result.CANNOT_SEAL.messageKey()),
+                "Zangetsu said it cannot be sealed when the boots were sealed");
+        helper.succeed();
+    }
+
+    /**
+     * A release ends: let go of, the gifts go and the object taken back up is sealed; a stray released object in the
+     * inventory is sealed by the reconcile; an object thrown away leaves the hand sealed, though throwing anything
+     * else away changes nothing; and one dropped at death lies sealed with the rest.
+     */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void aReleaseEnds(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData data = SoulLogic.get(player);
+        ItemStack sword = player.getMainHandItem();
+
+        // Let go of: the gifts go at once, and taken back up the sword is sealed rather than kept for nothing.
+        helper.assertTrue(FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE),
+                "the release key was not the Fullbring's to answer");
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        player.getInventory().setItem(9, sword);
+        FullbringEvents.keep(player, data);
+        assertGifts(helper, player, "with the released sword let go of");
+        player.getInventory().setItem(9, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        float before = data.reiryoku();
+        FullbringEvents.keep(player, data);
+        helper.assertTrue(!FullbringLogic.isReleased(sword) && data.reiryoku() == before,
+                "a sword let go of and taken back up was kept released without a release");
+        assertGifts(helper, player, "with the sword taken back up");
+
+        // Left in the inventory: the gifts go, and the sword lies sealed only once the reconcile comes for it.
+        helper.assertTrue(FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE),
+                "the release key was not the Fullbring's to answer the second time");
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        player.getInventory().setItem(9, sword);
+        FullbringEvents.keep(player, data);
+        helper.assertTrue(FullbringLogic.isReleased(sword),
+                "the stray sword was sealed before the reconcile came for it");
+        FullbringEvents.reconcile(player, data);
+        helper.assertTrue(!FullbringLogic.isReleased(sword), "the reconcile left the stray sword released");
+        helper.assertTrue(sword.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE) == null,
+                "the stray sword still glints after the reconcile");
+
+        // Thrown away: the object leaves the hand sealed, as it is sealed on the way out.
+        player.getInventory().setItem(9, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        helper.assertTrue(FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE),
+                "the release key was not the Fullbring's to answer for the sword thrown away");
+        // Throwing something else away leaves the release as it was.
+        player.drop(new ItemStack(Items.DIRT), true);
+        FullbringEvents.keep(player, data);
+        helper.assertTrue(FullbringLogic.isReleased(sword), "throwing dirt away sealed the sword in hand");
+        assertGifts(helper, player, "with dirt thrown away", "fullbring_weapon");
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        ItemEntity dropped = player.drop(sword, true);
+        if (dropped == null) {
+            helper.fail("the thrown sword did not leave the hand as an item in the world");
+            return;
+        }
+        helper.assertTrue(!FullbringLogic.isReleased(dropped.getItem()),
+                "the sword left the hand still released");
+        assertGifts(helper, player, "with the sword thrown away");
+
+        // Dropped at death: a released object among the drops lies sealed.
+        ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
+        FullbringLogic.bond(sword).ifPresent(bond -> boots.set(ModComponents.FULLBRING_BOND.get(), bond.withReleased(true)));
+        ItemEntity fallen = new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(), boots);
+        NeoForge.EVENT_BUS.post(new LivingDropsEvent(player, player.damageSources().generic(),
+                new ArrayList<>(List.of(fallen)), false));
+        helper.assertTrue(FullbringLogic.bond(fallen.getItem()).isPresent() && !FullbringLogic.isReleased(fallen.getItem()),
+                "an object dropped at death lies released");
+        helper.succeed();
     }
 
     /**
@@ -246,6 +451,18 @@ public final class FullbringReleaseTests {
 
         ServerPlayer emptyHanded = awakened(helper, 3.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
         SoulData emptyData = SoulLogic.get(emptyHanded);
+        // Only the object it cherishes answers: not a sword like it, nor one whose bond with the soul is not whole.
+        ItemStack stranger = new ItemStack(Items.IRON_SWORD);
+        ItemStack halfBonded = new ItemStack(Items.IRON_SWORD);
+        halfBonded.set(ModComponents.FULLBRING_BOND.get(), new FullbringBond(emptyHanded.getUUID(), UUID.randomUUID(), 3));
+        for (ItemStack other : List.of(stranger, halfBonded)) {
+            emptyHanded.setItemSlot(EquipmentSlot.MAINHAND, other);
+            helper.assertTrue(FullbringEvents.onKey(emptyHanded, emptyData, ZanpakutoKey.RELEASE),
+                    "the release key was not the Fullbring's to answer with a sword it does not cherish");
+            helper.assertTrue(!FullbringLogic.isReleased(other), "a sword the soul does not cherish was released");
+        }
+        helper.assertTrue(emptyData.reiryoku() == 40.0F, "releasing swords it does not cherish cost " + emptyData.reiryoku());
+        assertGifts(helper, emptyHanded, "with swords it does not cherish at hand");
         emptyHanded.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         helper.assertTrue(FullbringEvents.onKey(emptyHanded, emptyData, ZanpakutoKey.RELEASE),
                 "the release key was not the Fullbring's to answer with nothing at hand");
@@ -289,6 +506,86 @@ public final class FullbringReleaseTests {
         assertGifts(helper, ghost, "out of its body");
         helper.assertTrue(!FullbringEvents.onKey(ghost, ghostData, ZanpakutoKey.RELEASE),
                 "a soul out of its body answered the release key");
+        helper.succeed();
+    }
+
+    /**
+     * The reconcile spares the object at hand: a sword drawn out and held, and boots drawn out and worn, stay released
+     * with their gifts. Left to the ticks, a stray released sword in the inventory is sealed within one interval of
+     * the reconcile, and the held sword is kept.
+     */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void theReconcileSparesWhatIsAtHand(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData data = SoulLogic.get(player);
+        ItemStack sword = player.getMainHandItem();
+        FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE);
+        FullbringEvents.reconcile(player, data);
+        helper.assertTrue(FullbringLogic.isReleased(sword), "the reconcile sealed the sword in hand");
+        assertGifts(helper, player, "with the held sword reconciled", "fullbring_weapon");
+
+        ServerPlayer worn = awakened(helper, 3.5, new ItemStack(Items.LEATHER_BOOTS), EquipmentSlot.FEET);
+        SoulData wornData = SoulLogic.get(worn);
+        FullbringEvents.onKey(worn, wornData, ZanpakutoKey.RELEASE);
+        FullbringEvents.reconcile(worn, wornData);
+        helper.assertTrue(FullbringLogic.isReleased(worn.getItemBySlot(EquipmentSlot.FEET)),
+                "the reconcile sealed the boots worn");
+        assertGifts(helper, worn, "with the worn boots reconciled", "fullbring_footwear", "fullbring_footwear_fall");
+
+        ServerPlayer stray = awakened(helper, 5.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        ItemStack straySword = stray.getMainHandItem();
+        FullbringEvents.onKey(stray, SoulLogic.get(stray), ZanpakutoKey.RELEASE);
+        stray.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        stray.getInventory().setItem(9, straySword);
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(!FullbringLogic.isReleased(straySword), "the ticks left the stray sword released");
+            helper.assertTrue(FullbringLogic.isReleased(sword), "the ticks sealed the sword still in hand");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A release does not outlive the body that drew it out: the sword found in the hand of a new body with the same
+     * inventory, as after a death that keeps it, is sealed for nothing and gives nothing; and so is a sword at hand
+     * after its Fullbringer logged out. A released object put away in a chest is sealed when the chest is closed,
+     * while the one in hand stays drawn out.
+     */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void aReleaseStaysWithItsBody(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData data = SoulLogic.get(player);
+        ItemStack sword = player.getMainHandItem();
+        FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE);
+        ServerPlayer body = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), player.getGameProfile(),
+                ClientInformation.createDefault());
+        body.getInventory().replaceWith(player.getInventory());
+        body.setData(SoulAttachments.SOUL, data);
+        float before = data.reiryoku();
+        FullbringEvents.keep(body, data);
+        helper.assertTrue(!FullbringLogic.isReleased(sword) && data.reiryoku() == before,
+                "a new body kept the old body's release, the soul has " + data.reiryoku() + " of " + before);
+        assertGifts(helper, body, "in a new body");
+
+        ServerPlayer leaver = awakened(helper, 3.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData leaverData = SoulLogic.get(leaver);
+        ItemStack leaverSword = leaver.getMainHandItem();
+        FullbringEvents.onKey(leaver, leaverData, ZanpakutoKey.RELEASE);
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(leaver));
+        FullbringEvents.keep(leaver, leaverData);
+        helper.assertTrue(!FullbringLogic.isReleased(leaverSword), "a sword drawn out before logging out was kept");
+        assertGifts(helper, leaver, "after logging out");
+
+        ServerPlayer storer = awakened(helper, 5.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData storerData = SoulLogic.get(storer);
+        ItemStack held = storer.getMainHandItem();
+        FullbringEvents.onKey(storer, storerData, ZanpakutoKey.RELEASE);
+        ItemStack clock = new ItemStack(Items.CLOCK);
+        FullbringLogic.bond(held).ifPresent(bond -> clock.set(ModComponents.FULLBRING_BOND.get(), bond.withReleased(true)));
+        SimpleContainer chest = new SimpleContainer(27);
+        chest.setItem(0, clock);
+        NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(storer, ChestMenu.threeRows(1, storer.getInventory(), chest)));
+        helper.assertTrue(!FullbringLogic.isReleased(chest.getItem(0)), "the released clock in the chest was not sealed");
+        helper.assertTrue(FullbringLogic.isReleased(held), "closing the chest sealed the sword in hand");
         helper.succeed();
     }
 }
