@@ -70,6 +70,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>{@code {Person:1}} brings Yamamoto, the Captain-Commander, in his haori, whatever the division: the same body, which
  * nothing harms or moves, with a name, a face and words of his own. All he offers is the captain's test ({@link Bout}).
+ * {@code {Person:2}} and {@code {Person:3}} bring Shunsui Kyōraku and Jūshirō Ukitake, who watch it and talk to nobody.
  */
 public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Floored {
     private static final String DIVISION_TAG = "Division", PERSON_TAG = "Person";
@@ -92,7 +93,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /** Who an officer is: nobody with a name, or a captain of canon's in person. Sent by its place here, so append only. */
     public enum Person {
-        NOBODY(null), YAMAMOTO(Division.FIRST);
+        NOBODY(null), YAMAMOTO(Division.FIRST), KYORAKU(Division.EIGHTH), UKITAKE(Division.THIRTEENTH);
 
         /** The division he is captain of, or null for nobody's. */
         @Nullable
@@ -503,10 +504,14 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         bar.forget(player);
     }
 
-    /** Set to fight, he talks to nobody. A client knows it once he has a target, and leaves the right click to a shield. */
+    /**
+     * Set to fight, he talks to nobody. A client knows it once he has a target, and leaves the right click to a shield. Nor
+     * does one who came to watch a captain's test.
+     */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        return foe != null || isAggressive() ? InteractionResult.PASS : super.mobInteract(player, hand);
+        return foe != null || isAggressive() || person().compareTo(Person.YAMAMOTO) > 0 ? InteractionResult.PASS
+                : super.mobInteract(player, hand);
     }
 
     /** He turns to a player near him, with no idle glance about. The rest is for a fight, as he has a target in no other. */

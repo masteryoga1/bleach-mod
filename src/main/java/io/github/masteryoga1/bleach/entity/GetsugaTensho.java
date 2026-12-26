@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.KidoWard;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
@@ -94,6 +95,8 @@ public class GetsugaTensho extends Projectile {
      * path does. Zero on a crescent not launched.
      */
     private Vec3 facing = Vec3.ZERO;
+    /** Whether it breaks no block at all, even once the test it was loosed in is over ({@link Bout#sparesTheGround}). */
+    private boolean sparing;
     /** How far this tick's sweep came: where it was stopped, or its path's end. */
     private Vec3 reached = Vec3.ZERO;
     /** The creatures already cut, so each is struck once however many ticks it stays in the path. */
@@ -135,6 +138,7 @@ public class GetsugaTensho extends Projectile {
         crescent.damage = damage;
         crescent.pierceLeft = pierceFor(charge);
         crescent.blocksLeft = BleachConfig.get(BleachConfig.GETSUGA_BLOCK_BUDGET);
+        crescent.sparing = owner instanceof Player soul && Bout.sparesTheGround(soul);
         crescent.blade = blade.copy();
         crescent.entityData.set(DATA_CHARGE, charge);
         crescent.entityData.set(DATA_COLOUR, colour);
@@ -181,7 +185,8 @@ public class GetsugaTensho extends Projectile {
      * Whether the crescent may break this block here: block breaking is on in the server config, mob
      * griefing allows it, the block lets the breaker destroy it, and a player owner could break it
      * themselves (outside spawn protection, allowed to build, and no protection mod objects). The last is asked by
-     * posting the break event a player's own break would; see {@link #asking}.
+     * posting the break event a player's own break would; see {@link #asking}. No art of a soul breaks any while it is
+     * tested on Sōkyoku Hill ({@link Bout#sparesTheGround}).
      */
     public static boolean permitted(Level level, BlockPos pos, BlockState state, @Nullable Entity breaker,
                                     @Nullable Entity owner, boolean breaksBlocks) {
@@ -192,7 +197,7 @@ public class GetsugaTensho extends Projectile {
             return false;
         }
         if (owner instanceof Player player) {
-            if (!player.mayInteract(level, pos) || !player.mayBuild()) {
+            if (!player.mayInteract(level, pos) || !player.mayBuild() || Bout.sparesTheGround(player)) {
                 return false;
             }
             BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, player);
@@ -424,7 +429,7 @@ public class GetsugaTensho extends Projectile {
     private boolean carve(Entity owner, Vec3 from, Vec3 to) {
         Vec3 motion = to.subtract(from);
         int steps = Math.max(1, Mth.ceil(motion.length() / CARVE_STEP));
-        boolean breaksBlocks = BleachConfig.get(BleachConfig.GETSUGA_BREAKS_BLOCKS);
+        boolean breaksBlocks = !sparing && BleachConfig.get(BleachConfig.GETSUGA_BREAKS_BLOCKS);
         double maxHardness = BleachConfig.get(BleachConfig.GETSUGA_MAX_HARDNESS);
         Level level = level();
         BlockPos previous = null;

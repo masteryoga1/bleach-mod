@@ -388,8 +388,11 @@ public final class OrderTests {
             boolean sent = ShinigamiEvents.konsoPlus(player, HollowPlayerTests.placed(helper, ModEntities.PLUS.get(), 1, 1));
             helper.assertTrue(sent && Gotei.record(soul).order().done() == 1, "a Plus sent on left " + Gotei.record(soul));
             Milestones.check(player, soul);
-            helper.assertTrue(HellGateTests.done(player, "seated") && HellGateTests.done(player, "lieutenant"),
-                    "a lieutenant has no advancement for its place");
+            helper.assertTrue(HellGateTests.done(player, "seated") && HellGateTests.done(player, "lieutenant")
+                    && !HellGateTests.done(player, "captain"), "a lieutenant has not the advancements of its place");
+            Gotei.place(player, soul, posts, post.division(), ShinigamiProgress.Gotei.CAPTAIN, now);
+            Milestones.check(player, soul);
+            helper.assertTrue(HellGateTests.done(player, "captain"), "a captain has no advancement for its place");
         } finally {
             posts.release(player.getUUID());
         }

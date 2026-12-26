@@ -86,8 +86,8 @@ public final class DivisionOfficerTests {
 
     /**
      * Every division's number in a summon's data gives its own officer, by name too. No number, or one that is no
-     * division's, 262 among them though its lowest byte is 6, gives the First's. The Captain-Commander's number gives him,
-     * by his title and in his own division whatever the data says of one, and no other number does. None can be hurt, though
+     * division's, 262 among them though its lowest byte is 6, gives the First's. The number of one with a name gives him, by
+     * that name and in his own division whatever the data says of one, and no other number does. None can be hurt, though
      * the data does not say so, and each has his division and who he is in the data he gives back.
      */
     @GameTest(template = "empty")
@@ -101,7 +101,9 @@ public final class DivisionOfficerTests {
         }
         assertSummons(helper, "{Person:1}", Division.FIRST, Person.YAMAMOTO);
         assertSummons(helper, "{Person:1,Division:6}", Division.FIRST, Person.YAMAMOTO);
-        for (int number : new int[] {0, 2, -1, 257}) {
+        assertSummons(helper, "{Person:2}", Division.EIGHTH, Person.KYORAKU);
+        assertSummons(helper, "{Person:3,Division:6}", Division.THIRTEENTH, Person.UKITAKE);
+        for (int number : new int[] {0, 4, -1, 257}) {
             assertSummons(helper, "{Division:6,Person:" + number + "}", Division.SIXTH, Person.NOBODY);
         }
         helper.succeed();
@@ -119,8 +121,12 @@ public final class DivisionOfficerTests {
             helper.assertTrue(come.size() == 1, data + " brought " + come.size() + " officers, and said "
                     + said.stream().map(Component::getString).toList());
             DivisionOfficer officer = come.get(0);
-            String name = officer.getName().getString(), title = person == Person.YAMAMOTO ? "Captain-Commander Yamamoto"
-                    : "Officer of the " + division.displayName().getString();
+            String name = officer.getName().getString(), title = switch (person) {
+                case NOBODY -> "Officer of the " + division.displayName().getString();
+                case YAMAMOTO -> "Captain-Commander Yamamoto";
+                case KYORAKU -> "Shunsui Kyōraku";
+                case UKITAKE -> "Jūshirō Ukitake";
+            };
             CompoundTag saved = officer.saveWithoutId(new CompoundTag());
             helper.assertTrue(officer.division() == division && officer.person() == person && name.equals(title)
                             && officer.isInvulnerable() && saved.getInt("Division") == division.number()
@@ -437,6 +443,7 @@ public final class DivisionOfficerTests {
      * in his dialogue what it lacks, and how many orders are still to do, in the view it has now: one, too, that was moved to
      * another division since he offered it. To a Third Seat he names who has the lieutenant's post, a player or canon's own.
      * The Captain-Commander does not answer that, but asked for his test says why not in the same way, and names the captain.
+     * The two who watch the test answer nothing.
      */
     @GameTest(template = "empty")
     public static void heCrossesBladesOrSaysWhyNot(GameTestHelper helper) {
@@ -482,6 +489,13 @@ public final class DivisionOfficerTests {
                 String canon = assertAnswers(helper, officer, visitor, NpcAction.CAPTAIN_TEST, "bout.canon");
                 helper.assertTrue(canon.contains("Soi Fon"), "of canon's captain he says " + canon);
             });
+            int shown = TestPlayers.dialogues(visitor).size();
+            for (Person witness : List.of(Person.KYORAKU, Person.UKITAKE)) {
+                officer.setPerson(witness);
+                officer.perform(visitor, NpcAction.CAPTAIN_TEST);
+                helper.assertTrue(!officer.interact(visitor, InteractionHand.MAIN_HAND).consumesAction()
+                        && TestPlayers.dialogues(visitor).size() == shown, witness + " talks to a soul");
+            }
         } finally {
             Bout.end(visitor, Bout.End.CALLED_OFF);
             posts.release(hana);

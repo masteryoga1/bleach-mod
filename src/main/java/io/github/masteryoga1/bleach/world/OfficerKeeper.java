@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.TravelEvents;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -16,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -26,7 +28,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * has moved him; one sent into a chunk that is not loaded is made anew only when the server has dropped that body. The post
  * is one spot of the plan, in the main hall, so where no compound stands ({@link BarracksSite}) he is there on the lawn, a
  * block lower. Neither Peaceful nor mob spawning is asked. One set to fight ({@link DivisionOfficer#foe}) is let be until
- * that is over, when he goes back by himself. The Captain-Commander is kept as they are, on the First's dais.
+ * that is over, when he goes back by himself. The Captain-Commander is kept as they are, on the First's dais, but goes with
+ * a soul he tests to the top of Sōkyoku Hill, and is made anew on the dais once that is over.
  *
  * <p>The officer kept is the one with his division's id ({@link #id}): one made by {@code /summon}, with an id of its own,
  * is left alone. None is saved, so each goes with his chunk and is made anew as it comes back.
@@ -40,6 +43,11 @@ public final class OfficerKeeper {
     private static final UUID COMMANDER = idOf("bleach:captain_commander");
     /** Where he and his foe stand as a fight begins, either side of the path from the gate: open yard in all thirteen. */
     private static final BlockPos HIS_MARK = new BlockPos(12, 1, 6), FOES_MARK = new BlockPos(20, 1, 6);
+    /** Where the Captain-Commander, the soul he tests and the two who watch stand, from the middle between the first two. */
+    private static final List<BlockPos> HILL_MARKS = List.of(new BlockPos(-4, 0, 0), new BlockPos(4, 0, 0),
+            new BlockPos(-2, 0, 8), new BlockPos(2, 0, 8));
+    /** How far that middle may be from the hill's own, along each axis, so that the test keeps off its works and edge. */
+    private static final int HILL_REACH = 12;
     /** The most he may stand above his post without a new look for a footing: a block's height, and a fence's. */
     private static final double HIGHEST = 1.5;
 
@@ -171,6 +179,37 @@ public final class OfficerKeeper {
             open.add(spot);
         }
         return open;
+    }
+
+    /** Whether this is the Captain-Commander kept in the First's hall, and not one who was summoned. */
+    public static boolean isCommander(DivisionOfficer officer) {
+        return officer.getUUID().equals(COMMANDER);
+    }
+
+    /**
+     * Where the four of a captain's test ({@link #HILL_MARKS}) would stand on top of Sōkyoku Hill, its chunks loaded for it:
+     * as near its middle as all find the hill's own ground open, neither dug out nor under anything but leaves, so clear of
+     * its birches and of all that players built. None if there is no such place.
+     */
+    public static List<Vec3> hillMarks(DivisionOfficer commander) {
+        if (commander.level() instanceof ServerLevel soul) {
+            for (BlockPos middle : BlockPos.withinManhattan(BlockPos.ZERO.atY(SeireiteiPlan.MESA_TOP_Y), HILL_REACH, 0,
+                    HILL_REACH)) {
+                List<Vec3> open = HILL_MARKS.stream().map(middle::offset).map(mark -> onTheHill(commander, soul, mark))
+                        .filter(Objects::nonNull).toList();
+                if (open.size() == HILL_MARKS.size()) {
+                    return open;
+                }
+            }
+        }
+        return List.of();
+    }
+
+    @Nullable
+    private static Vec3 onTheHill(DivisionOfficer commander, ServerLevel soul, BlockPos mark) {
+        Vec3 spot = TravelEvents.landing(commander, soul, Vec3.atBottomCenterOf(mark));
+        return spot != null && spot.y == mark.getY() && soul.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                mark.getX(), mark.getZ()) == mark.getY() ? spot : null;
     }
 
     /** The way he faces: to the hall's front, its door and the gate beyond it (the First's stands beside that door). */

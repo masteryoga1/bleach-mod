@@ -50,8 +50,9 @@ public final class BleachNetwork {
      * 35: the Captain-Commander's COMMANDER view.
      * 36: {@code NpcAction.RANK_BOUT}, a member's bout with its division's officer.
      * 37: the Captain-Commander's COMMANDER_TEST view, and {@code NpcAction.CAPTAIN_TEST}.
+     * 38: the two who watch that test, in {@code DivisionOfficer.Person}.
      */
-    private static final String VERSION = "37";
+    private static final String VERSION = "38";
 
     private BleachNetwork() {
     }
