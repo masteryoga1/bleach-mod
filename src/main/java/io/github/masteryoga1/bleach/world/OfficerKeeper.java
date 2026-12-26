@@ -24,16 +24,20 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * An officer kept in each of the Gotei 13's barracks. Once a second, for each division whose post lies in a chunk of Soul
  * Society loaded with its creatures and ticking, its officer is made there if he is missing, and put back if a command
  * has moved him; one sent into a chunk that is not loaded is made anew only when the server has dropped that body. The post
- * is one spot of the plan, in the middle of the main hall, so where no compound stands ({@link BarracksSite}) he is there on
- * the lawn, a block lower. Neither Peaceful nor mob spawning is asked. One set to fight ({@link DivisionOfficer#foe}) is let
- * be until that is over, when he goes back by himself.
+ * is one spot of the plan, in the main hall, so where no compound stands ({@link BarracksSite}) he is there on the lawn, a
+ * block lower. Neither Peaceful nor mob spawning is asked. One set to fight ({@link DivisionOfficer#foe}) is let be until
+ * that is over, when he goes back by himself. The Captain-Commander is kept as they are, on the First's dais.
  *
  * <p>The officer kept is the one with his division's id ({@link #id}): one made by {@code /summon}, with an id of its own,
  * is left alone. None is saved, so each goes with his chunk and is made anew as it comes back.
  */
 public final class OfficerKeeper {
-    /** The post in every compound's template, before its turn: by the middle of the hall, before the First's dais. */
+    /** The post in every compound's template but the First's, before its turn: by the middle of the hall. */
     private static final BlockPos SPOT = new BlockPos(16, 1, 16);
+    /** The Captain-Commander's, over the First's dais, which is a slab high; and its officer's, by the dais's end. */
+    private static final BlockPos DAIS = new BlockPos(16, 2, 18), FIRSTS_SPOT = new BlockPos(20, 1, 16);
+    /** The Captain-Commander's id, always the same, as his officer's is ({@link #id}), and not that one. */
+    private static final UUID COMMANDER = idOf("bleach:captain_commander");
     /** Where he and his foe stand as a fight begins, either side of the path from the gate: open yard in all thirteen. */
     private static final BlockPos HIS_MARK = new BlockPos(12, 1, 6), FOES_MARK = new BlockPos(20, 1, 6);
     /** The most he may stand above his post without a new look for a footing: a block's height, and a fence's. */
@@ -49,6 +53,7 @@ public final class OfficerKeeper {
             for (Division division : Division.values()) {
                 keep(soul, division);
             }
+            keepCommander(soul);
         }
     }
 
@@ -59,7 +64,18 @@ public final class OfficerKeeper {
      */
     @Nullable
     public static DivisionOfficer keep(ServerLevel soul, Division division) {
-        UUID id = id(division);
+        return keep(soul, division, DivisionOfficer.Person.NOBODY, id(division), post(division));
+    }
+
+    /** One look at the Captain-Commander's post, as at an officer's. */
+    @Nullable
+    public static DivisionOfficer keepCommander(ServerLevel soul) {
+        return keep(soul, Division.FIRST, DivisionOfficer.Person.YAMAMOTO, COMMANDER, commanderPost());
+    }
+
+    @Nullable
+    private static DivisionOfficer keep(ServerLevel soul, Division division, DivisionOfficer.Person person, UUID id,
+                                        Vec3 post) {
         DivisionOfficer standing = soul.getEntity(id) instanceof DivisionOfficer his ? his : null;
         if (!Gotei.enabled()) {
             if (standing != null) {
@@ -67,7 +83,6 @@ public final class OfficerKeeper {
             }
             return null;
         }
-        Vec3 post = post(division);
         if (!ready(soul, new ChunkPos(BlockPos.containing(post)))) {
             return null;
         }
@@ -90,6 +105,7 @@ public final class OfficerKeeper {
             return standing;
         }
         officer.setDivision(division);
+        officer.setPerson(person);
         officer.setUUID(id);
         // Unlike addFreshEntity, this logs nothing where the level has his body but cannot find it, as when a command has
         // sent him into a chunk that is not loaded.
@@ -118,7 +134,12 @@ public final class OfficerKeeper {
 
     /** Where this division's officer stands, on its hall's floor. */
     public static Vec3 post(Division division) {
-        return spot(division, SPOT);
+        return spot(division, division == Division.FIRST ? FIRSTS_SPOT : SPOT);
+    }
+
+    /** Where the Captain-Commander stands, or a little over it: half a block over the dais, two over the lawn. */
+    public static Vec3 commanderPost() {
+        return spot(Division.FIRST, DAIS);
     }
 
     private static Vec3 spot(Division division, BlockPos inTemplate) {
@@ -152,14 +173,17 @@ public final class OfficerKeeper {
         return open;
     }
 
-    /** The way he faces: to the hall's front door and the compound's gate beyond it. */
+    /** The way he faces: to the hall's front, its door and the gate beyond it (the First's stands beside that door). */
     public static float yaw(Division division) {
         return division.site().rotation().rotate(Direction.NORTH).toYRot();
     }
 
     /** The id of the one officer kept for this division, always the same. */
     public static UUID id(Division division) {
-        return UUID.nameUUIDFromBytes(("bleach:division_officer/" + division.getSerializedName())
-                .getBytes(StandardCharsets.UTF_8));
+        return idOf("bleach:division_officer/" + division.getSerializedName());
+    }
+
+    private static UUID idOf(String name) {
+        return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
     }
 }

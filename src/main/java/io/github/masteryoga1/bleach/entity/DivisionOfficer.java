@@ -244,14 +244,15 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         return notes;
     }
 
-    /** Names who holds this post: a player, else canon's holder, its captain busy with the war, or nobody. */
+    /** Names who holds this post: a player, else canon's holder, or nobody. Of canon's captains only the First's is in. */
     private Component leader(String title, int seat) {
         DivisionPosts.Post post = new DivisionPosts.Post(division(), seat);
         DivisionPosts.Holder player = Gotei.enabled() && !Gotei.closed(post) ? posts().holder(post) : null;
         Component canon = division().holder(seat);
         return player != null ? Component.translatable(words(title + ".named"), player.name())
                 : canon == null ? Component.translatable(words(title + ".none"))
-                : Component.translatable(words(title + (seat == ShinigamiProgress.Gotei.CAPTAIN ? ".war" : ".named")), canon);
+                : Component.translatable(words(title + (seat != ShinigamiProgress.Gotei.CAPTAIN ? ".named"
+                : division() == Division.FIRST ? ".in" : ".war")), canon);
     }
 
     /**

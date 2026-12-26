@@ -895,6 +895,7 @@
   "screen.bleach.dialogue.officer.own": "There you are. This hall is as much yours as mine.",
   "screen.bleach.dialogue.officer.other": "You serve in another hall. Be welcome in this one, and give yours our regards.",
   "screen.bleach.dialogue.officer.captain.war": "Our captain, %s, is taken up with the war, and sees nobody.",
+  "screen.bleach.dialogue.officer.captain.in": "Our captain is %s, and he is in. Stand up straight.",
   "screen.bleach.dialogue.officer.captain.none": "We have no captain now, and we do not speak of why.",
   "screen.bleach.dialogue.officer.captain.named": "Our captain is %s.",
   "screen.bleach.dialogue.officer.lieutenant.named": "Our lieutenant is %s.",
