@@ -86,6 +86,7 @@ import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
@@ -479,7 +480,7 @@ public final class ClientSmokeTest {
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
             GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
-            RUN_ENDS_AT = BADGE_AT + 30;
+            HAORI_AT = BADGE_AT + 30, RUN_ENDS_AT = HAORI_AT + 35;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -750,6 +751,8 @@ public final class ClientSmokeTest {
     private static int coatsDrawn;
     /** How many badges had been drawn as the soul was made a lieutenant, then as its last window last looked. */
     private static int badgesDrawn;
+    /** The same of haori, and of the captain. */
+    private static int haoriDrawn;
     /** What the soul had on its chest before the badge's beat put the Shihakushō's top there, by its id. */
     private static String chestBefore;
     /** How many serpents had been drawn as Hihiō Zabimaru's lash went out. */
@@ -1040,6 +1043,7 @@ public final class ClientSmokeTest {
         checkGotei(minecraft, player);
         checkOfficer(minecraft, player);
         checkBadge(minecraft, player);
+        checkHaori(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2556,6 +2560,23 @@ public final class ClientSmokeTest {
                 command(minecraft, "tp @s ~ ~ ~ ~100 ~");
                 command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
             }
+            // The Sixth's captain in the same top, from behind. A body that stands follows its head only so far, so this one
+            // is still turned from the badge's beat, and is set straight before the shot of the number on its back.
+            case HAORI_AT -> {
+                haoriDrawn = GoteiLayer.haoriFrames();
+                command(minecraft, "bleach gotei seat @s sixth 1");
+                command(minecraft, "item replace entity @s armor.chest with bleach:shihakusho_kosode");
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case HAORI_AT + 15 -> player.setYBodyRot(player.getYRot());
+            case HAORI_AT + 18 -> {
+                shot(minecraft, "captain_haori");
+                command(minecraft, "bleach gotei leave @s");
+            }
+            case HAORI_AT + 32 -> {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3718,6 +3739,23 @@ public final class ClientSmokeTest {
                 && minecraft.getResourceManager().getResource(GoteiLayer.BADGES).isPresent();
     }
 
+    /** The checks of a captain's haori: drawn on the soul and no badge with it, and not once it has left its division. */
+    private static void checkHaori(Minecraft minecraft, LocalPlayer player) {
+        expectWithin(minecraft, HAORI_AT + 2, HAORI_AT + 14, () -> haoriShows(minecraft, player),
+                "the Sixth Division's captain never saw the haori drawn on itself, or saw a badge with it");
+        expectWithin(minecraft, HAORI_AT + 20, HAORI_AT + 31, () -> {
+            int before = haoriDrawn;
+            haoriDrawn = GoteiLayer.haoriFrames();
+            return haoriDrawn == before && ClientSouls.appearance(player).goteiLook() == 0;
+        }, "a soul that left its division was still drawn in its haori");
+    }
+
+    /** Whether the soul's client has drawn its haori since it was made captain, in a texture the game has, and no badge. */
+    private static boolean haoriShows(Minecraft minecraft, LocalPlayer player) {
+        return GoteiLayer.haoriFrames() > haoriDrawn && GoteiLayer.drawnFrames() == badgesDrawn
+                && minecraft.getResourceManager().getResource(GoteiLook.haori(Division.SIXTH)).isPresent();
+    }
+
     /** Whether the client has the Sixth's officer near, and last drew him, in a skin the game has. */
     private static boolean officerDrawn(Minecraft minecraft) {
         DivisionOfficer officer = nearest(minecraft, DivisionOfficer.class, 6.0, each -> each.division() == Division.SIXTH);
@@ -4680,7 +4718,7 @@ public final class ClientSmokeTest {
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
      * bosses likewise, and for the seat in the Gotei 13, given and given up, the officer, come, answering and gone, and the
-     * badge, on and off. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
+     * badge and the haori, on and off. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -4779,6 +4817,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == OFFICER_AT + 43 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == BADGE_AT + 13 && !badgeShows(minecraft, player)
                 || ticksInWorld == BADGE_AT + 26 && ClientSouls.appearance(player).goteiLook() != 0
+                || ticksInWorld == HAORI_AT + 13 && !haoriShows(minecraft, player)
+                || ticksInWorld == HAORI_AT + 30 && ClientSouls.appearance(player).goteiLook() != 0
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

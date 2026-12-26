@@ -1,8 +1,13 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -44,5 +49,17 @@ public final class GoteiLook {
     @Nullable
     public static DivisionPosts.Post token(int number, ItemStack chest, BankaiLook bankai) {
         return chest.is(ModItems.SHIHAKUSHO_KOSODE.get()) && !bankai.coat() ? post(number) : null;
+    }
+
+    /** The same for this wearer, by what it has on its chest and, a player, by the blade in its hand. */
+    @Nullable
+    public static DivisionPosts.Post token(int number, LivingEntity wearer) {
+        return token(number, wearer.getItemBySlot(EquipmentSlot.CHEST),
+                wearer instanceof Player player ? BankaiLook.worn(player) : BankaiLook.NONE);
+    }
+
+    /** The texture of the haori of this division's captain, its number on the back. Here so that a test can ask for each. */
+    public static ResourceLocation haori(Division division) {
+        return BleachMod.id("textures/entity/haori_" + division.getSerializedName() + ".png");
     }
 }
