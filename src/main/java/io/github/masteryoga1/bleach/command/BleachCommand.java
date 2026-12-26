@@ -431,6 +431,12 @@ public final class BleachCommand {
                                 .then(Commands.argument("action", StringArgumentType.word())
                                         .suggests(VISORED_ACTIONS)
                                         .executes(BleachCommand::visored))))
+                .then(Commands.literal("fullbring")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("born")
+                                        .then(Commands.argument("born", StringArgumentType.word())
+                                                .suggests(TOGGLES)
+                                                .executes(BleachCommand::setBorn)))))
                 .then(Commands.literal("quincy")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("bloodline")
@@ -2036,6 +2042,41 @@ public final class BleachCommand {
         if (count > 0) {
             context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.visored.success",
                     "train", count), true);
+        }
+        return count;
+    }
+
+    // ---- /bleach fullbring ----
+
+    /**
+     * Sets or clears the Fullbring birth trait, quietly, and settles the bloodline question as answered. Quincy
+     * blood stays as it is, as a soul may have both. Clearing the trait of a soul whose Fullbring has awakened is
+     * refused.
+     */
+    private static int setBorn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        String name = StringArgumentType.getString(context, "born");
+        Toggle value = byName(Toggle.values(), name);
+        if (value == null) {
+            context.getSource().sendFailure(Component.translatable("argument.enum.invalid", name));
+            return 0;
+        }
+        int changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (value == Toggle.OFF && data.tier(PowerPath.FULLBRING) > 0) {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.fullbring.born.awakened",
+                        player.getDisplayName()));
+                continue;
+            }
+            data.setFullbring(data.fullbring().withBorn(value == Toggle.ON));
+            data.setQuincy(data.quincy().withDecided(true));
+            BleachNetwork.syncSoul(player, data);
+            changed++;
+        }
+        int count = changed;
+        if (count > 0) {
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.fullbring.born",
+                    value.getSerializedName(), count), true);
         }
         return count;
     }

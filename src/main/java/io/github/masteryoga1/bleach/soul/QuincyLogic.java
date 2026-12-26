@@ -208,11 +208,11 @@ public final class QuincyLogic {
 
     /**
      * Whether the bloodline question is still to be settled for this soul: a living Human without a
-     * Quincy tier or a Shinigami's power, who has not been settled yet.
+     * Quincy tier, Fullbring power or a Shinigami's power, who has not been settled yet.
      */
     public static boolean needsBloodlineChoice(SoulData data) {
         return !data.quincy().decided() && data.state() == SoulState.HUMAN && data.tier(PowerPath.QUINCY) <= 0
-                && !ShinigamiLogic.hasShinigamiPower(data);
+                && data.tier(PowerPath.FULLBRING) <= 0 && !ShinigamiLogic.hasShinigamiPower(data);
     }
 
     /**
@@ -234,12 +234,12 @@ public final class QuincyLogic {
     }
 
     /**
-     * The blood a choice gives: none for a Human, Quincy blood (Echt one time in four) for a Quincy,
-     * and a small chance of Quincy blood when fate decides.
+     * The blood a choice gives: none for a Human or a survivor's child, Quincy blood (Echt one time in
+     * four) for a Quincy, and a small chance of Quincy blood when fate decides.
      */
     public static Bloodline rollBloodline(BloodlineChoice choice, RandomSource random) {
         return switch (choice) {
-            case HUMAN -> Bloodline.NONE;
+            case HUMAN, SURVIVOR -> Bloodline.NONE;
             case QUINCY -> random.nextDouble() < BleachConfig.get(BleachConfig.QUINCY_ECHT_CHANCE)
                     ? Bloodline.ECHT : Bloodline.GEMISCHT;
             case FATE -> random.nextDouble() < BleachConfig.get(BleachConfig.QUINCY_CHANCE)

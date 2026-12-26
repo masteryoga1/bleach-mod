@@ -15,11 +15,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * The bloodline question, asked once of a new living Human: does Quincy blood run in them? Three
- * answers, each explained in its tooltip: Human, Quincy, or let fate decide. The server rolls the
- * blood from the answer. The game goes on behind it, and it cannot be put away with Escape, only
- * answered; another screen that takes its place only puts it off, and a player who leaves without
- * answering is asked again next time.
+ * The bloodline question, asked once of a new living Human: were they born with Quincy blood, or
+ * to a mother who survived a Hollow? Four answers, each explained in its tooltip: Human, Quincy,
+ * let fate decide, or a survivor's child. The server rolls the blood and the trait from the
+ * answer. The game goes on behind it, and it cannot be put away with Escape, only answered;
+ * another screen that takes its place only puts it off, and a player who leaves without answering
+ * is asked again next time.
  */
 public final class BloodlineScreen extends Screen {
     private static final int PANEL_WIDTH = 260;

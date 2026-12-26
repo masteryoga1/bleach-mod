@@ -51,8 +51,9 @@ public final class BleachNetwork {
      * 36: {@code NpcAction.RANK_BOUT}, a member's bout with its division's officer.
      * 37: the Captain-Commander's COMMANDER_TEST view, and {@code NpcAction.CAPTAIN_TEST}.
      * 38: the two who watch that test, in {@code DivisionOfficer.Person}.
+     * 39: {@code BloodlineChoice.SURVIVOR}, the Fullbring birth trait, and the Fullbring record in the soul.
      */
-    private static final String VERSION = "38";
+    private static final String VERSION = "39";
 
     private BleachNetwork() {
     }
