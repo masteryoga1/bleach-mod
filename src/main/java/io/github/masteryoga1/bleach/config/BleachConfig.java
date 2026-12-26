@@ -72,6 +72,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ORDER_XP;
     public static final ModConfigSpec.IntValue ORDER_TEAR_SECONDS;
     public static final ModConfigSpec.BooleanValue ORDER_PAY;
+    public static final ModConfigSpec.DoubleValue BOUT_HEALTH;
+    public static final ModConfigSpec.DoubleValue BOUT_BLOW;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1223,6 +1225,13 @@ public final class BleachConfig {
                         + " Twentieth to the Eleventh, 2 from the Tenth to the Fourth, 3 in the Third, 4 a lieutenant and 5"
                         + " a captain.")
                 .define("pay", true);
+        BOUT_HEALTH = builder
+                .comment("A division's officer's health in a bout with a soul, as a share of what that soul's zanpakutō"
+                        + " spirit has when it is drawn out ([bankai.spirit]).")
+                .defineInRange("bout_health", 1.0, 0.1, 10.0);
+        BOUT_BLOW = builder
+                .comment("His blow in a bout, as a share of that spirit's.")
+                .defineInRange("bout_blow", 1.0, 0.0, 10.0);
         builder.pop();
 
         builder.push("konso");
