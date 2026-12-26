@@ -131,7 +131,7 @@ public final class FullbringBondTests {
      */
     @GameTest(template = "empty")
     public static void bondSurvivesSaving(GameTestHelper helper) {
-        FullbringBond bond = new FullbringBond(UUID.randomUUID(), UUID.randomUUID(), 7);
+        FullbringBond bond = new FullbringBond(UUID.randomUUID(), UUID.randomUUID(), 7, true);
         Tag saved = FullbringBond.CODEC.encodeStart(NbtOps.INSTANCE, bond).getOrThrow();
         FullbringBond loaded = FullbringBond.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
         helper.assertTrue(loaded.equals(bond), "the bond loaded as " + loaded);
