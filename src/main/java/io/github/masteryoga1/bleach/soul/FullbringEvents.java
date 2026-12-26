@@ -1,25 +1,38 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.fullbring.FullbringKind;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Fullbring as it happens in the world: the bond with a cherished object growing a minute at a time, and the
- * Fullbring awakening when it is whole. The rules are in {@link FullbringLogic}.
+ * Fullbring as it happens in the world: the bond with a cherished object growing a minute at a time, the Fullbring
+ * awakening when it is whole, and its release and seal. The rules are in {@link FullbringLogic}.
  */
 public final class FullbringEvents {
     /** How often the bond grows: once a minute. */
@@ -27,6 +40,27 @@ public final class FullbringEvents {
     private static final int TITLE_FADE_IN = 10;
     private static final int TITLE_STAY = 50;
     private static final int TITLE_FADE_OUT = 20;
+
+    /** One thing a released object of a kind gives its Fullbringer, while it lasts. */
+    private record Gift(FullbringKind kind, ResourceLocation id, Holder<Attribute> attribute, Supplier<Double> amount,
+                        AttributeModifier.Operation operation) {
+    }
+
+    /** What each released kind gives: a weapon hits harder, boots run faster and fall softer, a keepsake shields. */
+    private static final List<Gift> GIFTS = List.of(
+            new Gift(FullbringKind.WEAPON, BleachMod.id("fullbring_weapon"), Attributes.ATTACK_DAMAGE,
+                    () -> BleachConfig.get(BleachConfig.FULLBRING_WEAPON_DAMAGE),
+                    AttributeModifier.Operation.ADD_VALUE),
+            new Gift(FullbringKind.FOOTWEAR, BleachMod.id("fullbring_footwear"), Attributes.MOVEMENT_SPEED,
+                    () -> BleachConfig.get(BleachConfig.FULLBRING_FOOTWEAR_SPEED),
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+            new Gift(FullbringKind.FOOTWEAR, BleachMod.id("fullbring_footwear_fall"), Attributes.SAFE_FALL_DISTANCE,
+                    () -> 4.0, AttributeModifier.Operation.ADD_VALUE),
+            new Gift(FullbringKind.KEEPSAKE, BleachMod.id("fullbring_keepsake"), Attributes.ARMOR,
+                    () -> BleachConfig.get(BleachConfig.FULLBRING_KEEPSAKE_ARMOR),
+                    AttributeModifier.Operation.ADD_VALUE),
+            new Gift(FullbringKind.KEEPSAKE, BleachMod.id("fullbring_keepsake_toughness"),
+                    Attributes.ARMOR_TOUGHNESS, () -> 2.0, AttributeModifier.Operation.ADD_VALUE));
 
     private FullbringEvents() {
     }
@@ -40,8 +74,11 @@ public final class FullbringEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || !SoulLogic.hasSoul(player)) {
             return;
         }
+        SoulData data = SoulLogic.get(player);
+        // Every soul, so one that is no longer a Fullbringer loses what a release gave it.
+        keep(player, data);
         if (player.tickCount % CARRY_TICKS == 0) {
-            carry(player, SoulLogic.get(player));
+            carry(player, data);
         }
     }
 
@@ -104,5 +141,110 @@ public final class FullbringEvents {
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.bleach.fullbring")));
         player.sendSystemMessage(Component.translatable("message.bleach.fullbring.awakened", stack.getHoverName())
                 .withStyle(ChatFormatting.AQUA));
+    }
+
+    /** Gives the Fullbringer this kind's gifts and takes away any other's; a null kind takes them all away. */
+    private static void giveGifts(ServerPlayer player, @Nullable FullbringKind kind) {
+        for (Gift gift : GIFTS) {
+            AttributeInstance instance = player.getAttribute(gift.attribute());
+            if (instance == null) {
+                continue;
+            }
+            boolean wanted = gift.kind() == kind;
+            if (wanted && !instance.hasModifier(gift.id())) {
+                instance.addTransientModifier(new AttributeModifier(gift.id(), gift.amount().get(), gift.operation()));
+            } else if (!wanted && instance.hasModifier(gift.id())) {
+                instance.removeModifier(gift.id());
+            }
+        }
+    }
+
+    /** Draws out this object's soul: its bond released, and the object glinting. */
+    private static void release(ItemStack stack) {
+        FullbringLogic.bond(stack)
+                .ifPresent(bond -> stack.set(ModComponents.FULLBRING_BOND.get(), bond.withReleased(true)));
+        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+    }
+
+    /** Seals this object's soul again: its bond no longer released, and its glint as the item has it by default. */
+    public static void seal(ItemStack stack) {
+        FullbringLogic.bond(stack)
+                .ifPresent(bond -> stack.set(ModComponents.FULLBRING_BOND.get(), bond.withReleased(false)));
+        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,
+                stack.getItem().components().get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE));
+    }
+
+    /**
+     * The release and seal keys for a Fullbringer. A zanpakutō in the main hand answers the release key first, and
+     * so does a Shinigami's power when no cherished object is at hand; the seal key comes here only once the zanpakutō
+     * has had it and had nothing to seal (see {@link ShikaiEvents#onKey}).
+     *
+     * @return true if the key was the Fullbring's to answer, so the zanpakutō is not asked
+     */
+    public static boolean onKey(ServerPlayer player, SoulData data, ZanpakutoKey key) {
+        if (key == ZanpakutoKey.SEAL) {
+            ItemStack held = FullbringLogic.atHand(player, data);
+            if (held.isEmpty() || !FullbringLogic.isReleased(held)) {
+                return false;
+            }
+            seal(held);
+            giveGifts(player, null);
+            SpiritSenses.play(player, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.2F, false);
+            player.displayClientMessage(
+                    Component.translatable("message.bleach.fullbring.sealed", held.getHoverName())
+                            .withStyle(ChatFormatting.GRAY), true);
+            return true;
+        }
+        if (key != ZanpakutoKey.RELEASE) {
+            return false;
+        }
+        if (!FullbringLogic.canRelease(data) || player.getMainHandItem().getItem() instanceof ZanpakutoItem) {
+            return false;
+        }
+        ItemStack held = FullbringLogic.atHand(player, data);
+        if (held.isEmpty()) {
+            if (ShinigamiLogic.hasShinigamiPower(data)) {
+                return false;
+            }
+            ShikaiEvents.tell(player, "message.bleach.fullbring.no_object");
+            return true;
+        }
+        if (FullbringLogic.isReleased(held)) {
+            ShikaiEvents.tell(player, "message.bleach.fullbring.already");
+            return true;
+        }
+        float cost = FullbringLogic.releaseCost(data);
+        // Kept back as a Shikai keeps it, so a release paid for does not run dry on the next tick.
+        if (data.reiryoku() - cost < ZanpakutoLogic.RESERVE) {
+            ShikaiEvents.tell(player, "message.bleach.fullbring.too_weak");
+            return true;
+        }
+        data.setReiryoku(data.reiryoku() - cost);
+        release(held);
+        giveGifts(player, FullbringKind.of(held).orElse(null));
+        SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F, false);
+        player.displayClientMessage(
+                Component.translatable("message.bleach.fullbring.released", held.getHoverName())
+                        .withStyle(ChatFormatting.AQUA), true);
+        return true;
+    }
+
+    /**
+     * Every tick: a released Fullbring is paid for, and its gifts kept, while its object is held or worn where it
+     * counts. Away from there its gifts wait, and a soul run dry has its object sealed. Public so tests can call it.
+     */
+    public static void keep(ServerPlayer player, SoulData data) {
+        ItemStack held = FullbringLogic.canRelease(data) ? FullbringLogic.atHand(player, data) : ItemStack.EMPTY;
+        if (held.isEmpty() || !FullbringLogic.isReleased(held)) {
+            giveGifts(player, null);
+            return;
+        }
+        if (!SoulLogic.drain(player, data, FullbringLogic.releaseDrainPerTick(data))) {
+            seal(held);
+            giveGifts(player, null);
+            ShikaiEvents.tell(player, "message.bleach.fullbring.spent");
+            return;
+        }
+        giveGifts(player, FullbringKind.of(held).orElse(null));
     }
 }

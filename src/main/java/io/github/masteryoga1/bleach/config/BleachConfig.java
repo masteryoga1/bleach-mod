@@ -314,6 +314,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
     public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
+    public static final ModConfigSpec.DoubleValue FULLBRING_RELEASE_COST;
+    public static final ModConfigSpec.DoubleValue FULLBRING_RELEASE_DRAIN;
+    public static final ModConfigSpec.DoubleValue FULLBRING_WEAPON_DAMAGE;
+    public static final ModConfigSpec.DoubleValue FULLBRING_FOOTWEAR_SPEED;
+    public static final ModConfigSpec.DoubleValue FULLBRING_KEEPSAKE_ARMOR;
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
@@ -2606,6 +2611,21 @@ public final class BleachConfig {
         FULLBRING_AWAKEN_GROWTH = builder
                 .comment("Maximum reiryoku gained when a Fullbring awakens.")
                 .defineInRange("awaken_growth", 10.0, 0.0, 10_000.0);
+        FULLBRING_RELEASE_COST = builder
+                .comment("Share of maximum reiryoku a Fullbring release costs up front.")
+                .defineInRange("release_cost", 0.05, 0.0, 1.0);
+        FULLBRING_RELEASE_DRAIN = builder
+                .comment("Share of maximum reiryoku a released Fullbring drains each second.")
+                .defineInRange("release_drain", 0.005, 0.0, 1.0);
+        FULLBRING_WEAPON_DAMAGE = builder
+                .comment("Attack damage a released weapon adds.")
+                .defineInRange("weapon_damage", 5.0, 0.0, 100.0);
+        FULLBRING_FOOTWEAR_SPEED = builder
+                .comment("Share of base movement speed released boots add.")
+                .defineInRange("footwear_speed", 0.4, 0.0, 5.0);
+        FULLBRING_KEEPSAKE_ARMOR = builder
+                .comment("Armour a released keepsake gives, like the cloak of Ichigo's first Fullbring.")
+                .defineInRange("keepsake_armor", 6.0, 0.0, 30.0);
         builder.pop();
 
         builder.push("hollow_bait");

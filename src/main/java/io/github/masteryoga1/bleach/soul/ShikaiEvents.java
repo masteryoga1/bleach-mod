@@ -146,6 +146,10 @@ public final class ShikaiEvents {
             ArrancarEvents.onKey(player, data, key, player.level().getGameTime());
             return;
         }
+        // A Fullbringer's release comes first, unless its zanpakutō is in hand (see FullbringEvents.onKey).
+        if (key == ZanpakutoKey.RELEASE && FullbringEvents.onKey(player, data, key)) {
+            return;
+        }
         switch (key) {
             case RELEASE -> {
                 Result result = release(player);
@@ -155,7 +159,9 @@ public final class ShikaiEvents {
             }
             case SEAL -> {
                 Result result = seal(player);
-                if (result != Result.SEALED && result != Result.STEPPED_DOWN) {
+                // A blade with nothing to seal leaves the key to a released Fullbring.
+                if (result != Result.SEALED && result != Result.STEPPED_DOWN
+                        && !FullbringEvents.onKey(player, data, key)) {
                     tell(player, result.messageKey());
                 }
             }

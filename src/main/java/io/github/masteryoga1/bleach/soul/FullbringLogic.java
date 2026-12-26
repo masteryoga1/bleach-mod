@@ -114,6 +114,47 @@ public final class FullbringLogic {
         return best;
     }
 
+    /** Whether the soul can release its Fullbring now: awakened, and living in its own body. */
+    public static boolean canRelease(SoulData data) {
+        return isAwakened(data) && data.state() == SoulState.HUMAN;
+    }
+
+    /**
+     * The cherished object where it counts now, held or worn: the one a release draws out.
+     *
+     * @return the stack, or {@link ItemStack#EMPTY} if the cherished object is not held or worn where its kind counts
+     */
+    public static ItemStack atHand(Player player, SoulData data) {
+        for (EquipmentSlot slot : BOND_SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (canHold(stack, slot, player.getUUID())
+                    && bond(stack).filter(bond -> isCherished(data, bond)).isPresent()) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Whether this soul's Fullbring is drawn out now: it may release, and the cherished object at hand is released. */
+    public static boolean isDrawnOut(Player player, SoulData data) {
+        return canRelease(data) && isReleased(atHand(player, data));
+    }
+
+    /** Whether this stack's soul is drawn out now. */
+    public static boolean isReleased(ItemStack stack) {
+        return bond(stack).map(FullbringBond::released).orElse(false);
+    }
+
+    /** Reiryoku a release costs up front: a share of the soul's maximum. */
+    public static float releaseCost(SoulData data) {
+        return (float) (data.maxReiryoku() * BleachConfig.get(BleachConfig.FULLBRING_RELEASE_COST));
+    }
+
+    /** Reiryoku a released Fullbring drains each tick: a share of the soul's maximum each second. */
+    public static float releaseDrainPerTick(SoulData data) {
+        return (float) (data.maxReiryoku() * BleachConfig.get(BleachConfig.FULLBRING_RELEASE_DRAIN) / 20.0);
+    }
+
     /**
      * Whether an answer to the bloodline question brings the Fullbring trait: always for a survivor's child,
      * never for one who answered Human or Quincy, and now and then when fate decides, whatever blood it gave, as
