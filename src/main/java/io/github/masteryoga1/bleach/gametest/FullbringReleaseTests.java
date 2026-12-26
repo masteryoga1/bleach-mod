@@ -40,6 +40,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -422,6 +423,163 @@ public final class FullbringReleaseTests {
         FullbringEvents.keep(bystander, SoulLogic.get(bystander));
         helper.assertTrue(FullbringLogic.isReleased(bystander.getMainHandItem()),
                 "the sword set aside was sealed when a chest was closed on a clock of another bond");
+        helper.succeed();
+    }
+
+    /**
+     * A cherished sword or pair of boots that breaks in use ends its release at once, with no word of fading and
+     * nothing more drained, and so does an object put down off the soul; one carried on the cursor or set in the
+     * crafting grid is still with the soul, and stays drawn out until it is back, and the seal key and running dry find
+     * it there; a trident thrown is still the soul's until it is gone, though not another's trident, nor one of no
+     * bond; and a creative player's object off the hand, as its cursor is the client's alone, is taken to be its own
+     * still.
+     */
+    @GameTest(template = "field", batch = "fullbring_release")
+    public static void aBrokenObjectEndsAtOnce(GameTestHelper helper) {
+        ServerPlayer swordPlayer = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData swordData = SoulLogic.get(swordPlayer);
+        helper.assertTrue(FullbringEvents.onKey(swordPlayer, swordData, ZanpakutoKey.RELEASE),
+                "the sword at 1.5 did not release");
+        float before = swordData.reiryoku();
+        ItemStack sword = swordPlayer.getMainHandItem();
+        sword.hurtAndBreak(sword.getMaxDamage(), swordPlayer, EquipmentSlot.MAINHAND);
+        helper.assertTrue(sword.isEmpty(), "the sword did not break");
+        FullbringEvents.keep(swordPlayer, swordData);
+        helper.assertTrue(!FullbringEvents.hasRelease(swordPlayer), "the broken sword left its release going");
+        helper.assertTrue(SoulEvents.mayRegenerate(swordPlayer, swordData),
+                "reiryoku may not refill with the sword broken");
+        helper.assertTrue(Math.abs(swordData.reiryoku() - before) < 0.001F,
+                "the sword's break drained " + (before - swordData.reiryoku()) + " reiryoku");
+        assertGifts(helper, swordPlayer, "with the sword broken");
+        for (int i = 0; i < FullbringEvents.AWAY_TICKS; i++) {
+            FullbringEvents.keep(swordPlayer, swordData);
+        }
+        helper.assertTrue(!shown(swordPlayer, "message.bleach.fullbring.away"),
+                "the owner of a broken sword was told it faded");
+
+        ServerPlayer bootsPlayer = awakened(helper, 3.5, new ItemStack(Items.LEATHER_BOOTS), EquipmentSlot.FEET);
+        SoulData bootsData = SoulLogic.get(bootsPlayer);
+        helper.assertTrue(FullbringEvents.onKey(bootsPlayer, bootsData, ZanpakutoKey.RELEASE),
+                "the boots at 3.5 did not release");
+        float bootsBefore = bootsData.reiryoku();
+        ItemStack boots = bootsPlayer.getItemBySlot(EquipmentSlot.FEET);
+        boots.hurtAndBreak(boots.getMaxDamage(), bootsPlayer, EquipmentSlot.FEET);
+        helper.assertTrue(boots.isEmpty(), "the boots did not break");
+        FullbringEvents.keep(bootsPlayer, bootsData);
+        helper.assertTrue(!FullbringEvents.hasRelease(bootsPlayer), "the broken boots left their release going");
+        helper.assertTrue(SoulEvents.mayRegenerate(bootsPlayer, bootsData),
+                "reiryoku may not refill with the boots broken");
+        helper.assertTrue(Math.abs(bootsData.reiryoku() - bootsBefore) < 0.001F,
+                "the boots' break drained " + (bootsBefore - bootsData.reiryoku()) + " reiryoku");
+        assertGifts(helper, bootsPlayer, "with the boots broken");
+        for (int i = 0; i < FullbringEvents.AWAY_TICKS; i++) {
+            FullbringEvents.keep(bootsPlayer, bootsData);
+        }
+        helper.assertTrue(!shown(bootsPlayer, "message.bleach.fullbring.away"),
+                "the owner of broken boots was told they faded");
+
+        ServerPlayer putter = awakened(helper, 5.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData putterData = SoulLogic.get(putter);
+        helper.assertTrue(FullbringEvents.onKey(putter, putterData, ZanpakutoKey.RELEASE),
+                "the sword at 5.5 did not release");
+        putter.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        FullbringEvents.keep(putter, putterData);
+        helper.assertTrue(!FullbringEvents.hasRelease(putter), "a sword put down off the soul kept its release");
+        for (int i = 0; i < FullbringEvents.AWAY_TICKS; i++) {
+            FullbringEvents.keep(putter, putterData);
+        }
+        helper.assertTrue(!shown(putter, "message.bleach.fullbring.away"),
+                "the owner of a sword put down off the soul was told it faded");
+
+        ServerPlayer carrier = awakened(helper, 7.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData carrierData = SoulLogic.get(carrier);
+        helper.assertTrue(FullbringEvents.onKey(carrier, carrierData, ZanpakutoKey.RELEASE),
+                "the sword at 7.5 did not release");
+        ItemStack carried = carrier.getMainHandItem();
+        carrier.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        carrier.containerMenu.setCarried(carried);
+        FullbringEvents.keep(carrier, carrierData);
+        helper.assertTrue(FullbringEvents.hasRelease(carrier) && FullbringLogic.isReleased(carried),
+                "a sword on the cursor ended its release");
+        carrier.containerMenu.setCarried(ItemStack.EMPTY);
+        carrier.setItemSlot(EquipmentSlot.MAINHAND, carried);
+        FullbringEvents.keep(carrier, carrierData);
+        assertGifts(helper, carrier, "with the sword back from the cursor", "fullbring_weapon");
+        carrier.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        carrier.containerMenu.setCarried(carried);
+        helper.assertTrue(FullbringEvents.onKey(carrier, carrierData, ZanpakutoKey.SEAL)
+                        && !FullbringLogic.isReleased(carried) && !FullbringEvents.hasRelease(carrier)
+                        && shown(carrier, "message.bleach.fullbring.sealed"),
+                "the seal key did not seal the sword on the cursor, or said nothing");
+        carrier.containerMenu.setCarried(ItemStack.EMPTY);
+
+        ServerPlayer crafter = awakened(helper, 9.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        SoulData crafterData = SoulLogic.get(crafter);
+        helper.assertTrue(FullbringEvents.onKey(crafter, crafterData, ZanpakutoKey.RELEASE),
+                "the sword at 9.5 did not release");
+        ItemStack crafted = crafter.getMainHandItem();
+        crafter.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        crafter.inventoryMenu.getCraftSlots().setItem(0, crafted);
+        FullbringEvents.keep(crafter, crafterData);
+        helper.assertTrue(FullbringEvents.hasRelease(crafter) && FullbringLogic.isReleased(crafted),
+                "a sword in the crafting grid ended its release");
+        crafter.inventoryMenu.getCraftSlots().setItem(0, ItemStack.EMPTY);
+        crafter.setItemSlot(EquipmentSlot.MAINHAND, crafted);
+        FullbringEvents.keep(crafter, crafterData);
+        assertGifts(helper, crafter, "with the sword back from the crafting grid", "fullbring_weapon");
+        crafter.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        crafter.inventoryMenu.getCraftSlots().setItem(0, crafted);
+        crafterData.setReiryoku(0.001F);
+        FullbringEvents.keep(crafter, crafterData);
+        helper.assertTrue(!FullbringLogic.isReleased(crafted) && !FullbringEvents.hasRelease(crafter)
+                        && shown(crafter, "message.bleach.fullbring.spent"),
+                "running dry did not seal the sword in the crafting grid, or did not say why");
+        crafter.inventoryMenu.getCraftSlots().setItem(0, ItemStack.EMPTY);
+
+        // A trident thrown is still the soul's while it flies or lies where it fell, and may come back in time.
+        ServerPlayer thrower = awakened(helper, 11.5, new ItemStack(Items.TRIDENT), EquipmentSlot.MAINHAND);
+        SoulData throwerData = SoulLogic.get(thrower);
+        helper.assertTrue(FullbringEvents.onKey(thrower, throwerData, ZanpakutoKey.RELEASE),
+                "the trident at 11.5 did not release");
+        ThrownTrident thrown = new ThrownTrident(helper.getLevel(), thrower, thrower.getMainHandItem());
+        helper.getLevel().addFreshEntity(thrown);
+        thrower.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        FullbringEvents.keep(thrower, throwerData);
+        helper.assertTrue(FullbringEvents.hasRelease(thrower), "a trident thrown ended its release at once");
+        thrown.discard();
+        FullbringEvents.keep(thrower, throwerData);
+        helper.assertTrue(!FullbringEvents.hasRelease(thrower) && !shown(thrower, "message.bleach.fullbring.away"),
+                "a trident gone for good kept its release, or its owner was told it faded");
+        // Another's trident with the drawn trident's soul, or the soul's own trident of no bond, keeps nothing.
+        ServerPlayer loser = awakened(helper, 15.5, new ItemStack(Items.TRIDENT), EquipmentSlot.MAINHAND);
+        SoulData loserData = SoulLogic.get(loser);
+        helper.assertTrue(FullbringEvents.onKey(loser, loserData, ZanpakutoKey.RELEASE),
+                "the trident at 15.5 did not release");
+        ThrownTrident taken = new ThrownTrident(helper.getLevel(), thrower, loser.getMainHandItem());
+        ThrownTrident plain = new ThrownTrident(helper.getLevel(), loser, new ItemStack(Items.TRIDENT));
+        helper.getLevel().addFreshEntity(taken);
+        helper.getLevel().addFreshEntity(plain);
+        loser.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        FullbringEvents.keep(loser, loserData);
+        taken.discard();
+        plain.discard();
+        helper.assertTrue(!FullbringEvents.hasRelease(loser),
+                "another's trident, or a trident of no bond, kept a release whose own trident was gone");
+
+        // In creative mode the cursor is the client's alone, so an object off the hand may still be on it.
+        ServerPlayer builder = awakened(helper, 13.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
+        builder.setGameMode(GameType.CREATIVE);
+        SoulData builderData = SoulLogic.get(builder);
+        helper.assertTrue(FullbringEvents.onKey(builder, builderData, ZanpakutoKey.RELEASE),
+                "the creative player's sword did not release");
+        ItemStack built = builder.getMainHandItem();
+        builder.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        FullbringEvents.keep(builder, builderData);
+        helper.assertTrue(FullbringEvents.hasRelease(builder) && FullbringLogic.isReleased(built),
+                "a creative player's sword off the hand ended its release at once");
+        builder.setItemSlot(EquipmentSlot.MAINHAND, built);
+        FullbringEvents.keep(builder, builderData);
+        assertGifts(helper, builder, "with the creative player's sword back", "fullbring_weapon");
         helper.succeed();
     }
 
