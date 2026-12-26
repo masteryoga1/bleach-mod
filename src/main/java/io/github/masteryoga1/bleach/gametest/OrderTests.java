@@ -93,7 +93,7 @@ public final class OrderTests {
     }
 
     /** The lang keys of these lines, in order. */
-    private static List<String> keys(List<Component> lines) {
+    static List<String> keys(List<Component> lines) {
         return lines.stream().map(line -> line.getContents() instanceof TranslatableContents words
                 ? words.getKey() : line.getString()).toList();
     }
@@ -402,8 +402,9 @@ public final class OrderTests {
     }
 
     /**
-     * {@code /bleach gotei order} gives a member each kind of order, over the one it has out, ends that one as finished, or
-     * takes it back and counts nothing. It refuses a soul in no division and one with no order out, and with the ranks off.
+     * {@code /bleach gotei order} gives a member each kind of order, or its division's duty, over the one it has out, ends
+     * that one as finished, or takes it back and counts nothing. It refuses a soul in no division, one with no order out, a
+     * duty where there is none, and with the ranks off.
      */
     @GameTest(template = "empty")
     public static void theCommandGivesAndEndsOrders(GameTestHelper helper) {
@@ -411,6 +412,8 @@ public final class OrderTests {
         GoteiTests.join(helper, soul, "bleach_order");
         String order = "order @a[tag=bleach_order] ";
         GoteiTests.assertSays(helper, order + "hunt", "gotei.no_member");
+        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.FIRST, 9));
+        GoteiTests.assertSays(helper, order + "duty", "gotei.order.no_duty");
         Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 9));
         GoteiTests.assertSays(helper, order + "done", "gotei.order.none");
         GoteiTests.assertSays(helper, order + "drop", "gotei.order.none");
@@ -419,6 +422,9 @@ public final class OrderTests {
             helper.assertTrue(Gotei.record(soul).order().kind().equals(kind.getSerializedName()),
                     "given " + kind + ", a member has " + Gotei.record(soul));
         }
+        GoteiTests.assertSays(helper, order + "duty", "gotei.order.given");
+        helper.assertTrue(Gotei.record(soul).order().kind().equals("duty_sixth"),
+                "given the Sixth's duty, a member has " + Gotei.record(soul));
         GoteiTests.assertSays(helper, order + "drop", "gotei.order.drop");
         helper.assertTrue(Gotei.record(soul).equals(ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 9)),
                 "an order taken back left " + Gotei.record(soul));
@@ -722,7 +728,7 @@ public final class OrderTests {
      * Runs this for a joined member in the Ninth Seat, strong and with a pager, and passes. All of it in the one tick after
      * the ground about is shown to tick, as it changes the server's settings, and once the world is a few seconds old.
      */
-    private static void onHeldGround(GameTestHelper helper, Consumer<ServerPlayer> body) {
+    static void onHeldGround(GameTestHelper helper, Consumer<ServerPlayer> body) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(8.5, 2.0, 8.5));
         SoulData soul = ShinigamiTests.soul(SoulState.SHINIGAMI, 800.0F);
@@ -854,7 +860,7 @@ public final class OrderTests {
     }
 
     /** Takes away every tear, Hollow and Plus about this player, those other tests left too, but these. */
-    private static void clearAway(ServerPlayer player, Entity... but) {
+    static void clearAway(ServerPlayer player, Entity... but) {
         QuincyArtsTests.discardAll(player.serverLevel().getEntitiesOfClass(Entity.class,
                 player.getBoundingBox().inflate(80.0), entity -> (entity instanceof GargantaRift || entity instanceof Hollow
                         || entity instanceof PlusSpirit) && !List.of(but).contains(entity)));

@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
@@ -15,14 +16,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * The duties of the divisions: the deed each asks of its members, how many times, and the art that trains. Its duty is all
- * that sets one division apart from another: none makes its members any stronger. By our notes, at second hand, canon ties
- * the Second to the Stealth Force and has the Eleventh fight by the sword alone; the deeds asked here are the mod's own, and
- * so are the other six duties. The First, Fourth, Eighth, Ninth and Twelfth have none yet.
- *
- * <p>No order asks for one yet: this is what each is, and which falls of a Hollow count towards it ({@link #judge}).
+ * The duties of the divisions: an order of a division's own, which a member's first order is, and every second one after it
+ * ({@link Orders#ask}). Its duty is all that sets one division apart from another: none makes its members any stronger. By
+ * our notes, at second hand, canon ties the Second to the Stealth Force and has the Eleventh fight by the sword alone; the
+ * deeds asked here are the mod's own, and so are the other six duties. The First, Fourth, Eighth, Ninth and Twelfth have
+ * none yet.
  */
-public enum Duty {
+public enum Duty implements Orders.Task {
     /** With the bare hand, or by any blow at all from behind. */
     SECOND(Division.SECOND, 3, Stat.HAKUDA, fall -> fall.byHand() || fall.fromBehind()),
     THIRD(Division.THIRD, 3, Stat.ZANJUTSU, Fall::unhurt),
@@ -73,22 +73,35 @@ public enum Duty {
         return counts.test(fall);
     }
 
+    /** Its rule in full, which the few words of its order leave out. */
+    public Component rule() {
+        return Component.translatable("order.bleach." + getSerializedName() + ".rule");
+    }
+
+    @Override
+    public String getSerializedName() {
+        return "duty_" + division.getSerializedName();
+    }
+
+    @Override
     public Deed deed() {
         return deed;
     }
 
+    @Override
     public int need() {
         return need;
     }
 
+    @Override
     public Stat art() {
         return art;
     }
 
     /**
      * How a Hollow fell to a member: all a duty may ask of it, at the moment it falls. Only what the member itself dealt
-     * comes here ({@link Orders#felled}). A Hollow that burns to death, falls from a height it was pushed off or withers
-     * under a soul's reiatsu has nobody's blow for its last, and is nobody's.
+     * comes here ({@link Orders#felled}). A Hollow that dies of a fall it was pushed into or withers under a soul's reiatsu
+     * has nobody's blow for its last, and is nobody's. None burns: no fire harms a Hollow.
      *
      * @param blow  the last blow
      * @param night whether it is night in the Hollow's world

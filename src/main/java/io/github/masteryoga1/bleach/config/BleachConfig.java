@@ -1213,8 +1213,8 @@ public final class BleachConfig {
                         + " each morning, or every 20 minutes of play). One given up counts. 0 gives none.")
                 .defineInRange("orders_a_day", 3, 0, 24);
         ORDER_XP = builder
-                .comment("Xp a member's finished order gives, in Hohō for souls sent on and in Zanjutsu for every other."
-                        + " 0 finishes it without xp.")
+                .comment("Xp a member's finished order gives, in the art it trains (Hohō for souls sent on, else mostly"
+                        + " Zanjutsu). 0 finishes it without xp.")
                 .defineInRange("order_xp", 40, 0, 1_000);
         ORDER_TEAR_SECONDS = builder
                 .comment("Seconds at least between two tears an order to bring down Hollows opens near its member, and"
