@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Hollow;
@@ -12,6 +13,7 @@ import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.ArrancarNpcEvents;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
@@ -30,6 +32,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -44,11 +47,13 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -62,7 +67,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for a division's orders: what counts towards one, what ending it brings, how far orders raise a member, what the
- * Denreishinki answers whoever asks it for one, which kinds each seat is given, and what an order brings to its member.
+ * Denreishinki answers whoever asks it for one, which kinds each seat is given and what it is paid, and what an order
+ * brings to its member.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -128,7 +134,7 @@ public final class OrderTests {
 
     /**
      * Gives this member a hunt and brings down one Hollow more than it asks for. Asserts the seat it has then, and that it
-     * was told of the order, of each Hollow but the last, of the end, and then this and nothing else.
+     * was told of the order, of each Hollow but the last, of the end and its pay, and then this and nothing else.
      */
     private static void serve(GameTestHelper helper, Player player, List<Component> told, int seat, String... then) {
         SoulData soul = SoulLogic.get(player);
@@ -137,7 +143,7 @@ public final class OrderTests {
         for (int i = 0; i < 5; i++) {
             Orders.deed(player, Orders.Deed.FELLED, 1);
         }
-        List<String> expected = Stream.concat(Stream.of("taken", "counted", "counted", "counted", "finished"),
+        List<String> expected = Stream.concat(Stream.of("taken", "counted", "counted", "counted", "finished", "paid"),
                 Stream.of(then)).map(key -> "message.bleach.order." + key).toList();
         helper.assertTrue(keys(told).equals(expected) && Gotei.record(soul).seat() == seat,
                 "an order left " + Gotei.record(soul) + ", told " + keys(told) + ", not seat " + seat + ", told " + expected);
@@ -154,6 +160,7 @@ public final class OrderTests {
         assertKind(helper, told, Orders.Kind.KONSO, Orders.Deed.SENT_ON, 3, Stat.HOHO);
         assertKind(helper, told, Orders.Kind.MARKED, Orders.Deed.MARKED, 1, Stat.ZANJUTSU);
         assertKind(helper, told, Orders.Kind.MENOS, Orders.Deed.MENOS, 1, Stat.ZANJUTSU);
+        assertKind(helper, told, Orders.Kind.HUECO_MUNDO, Orders.Deed.HUECO_MUNDO, 3, Stat.ZANJUTSU);
 
         Player player = member(helper, 9, told);
         SoulData soul = SoulLogic.get(player);
@@ -175,17 +182,18 @@ public final class OrderTests {
     }
 
     /**
-     * The harder kinds are given from the Fifteenth Seat and the Tenth up, and none that the server or the member's reiryoku
-     * keeps from being done. A Menos of either kind ends an order for one.
+     * The harder kinds are given from the Fifteenth Seat, the Tenth and the Fifth up, and none that the server or the
+     * member's reiryoku keeps from being done. A Menos of either kind ends an order for one. An order in Hueco Mundo counts
+     * the Arrancar brought down there, an Espada too, and the Adjuchas, but no Gillian and nobody anywhere else.
      */
     @GameTest(template = "empty")
     public static void harderOrdersByTheSeat(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+        ServerLevel level = helper.getLevel(), hueco = LasNochesTests.hueco(helper);
         Player player = member(helper, 0, new ArrayList<>());
         SoulData soul = SoulLogic.get(player);
         soul.setMaxReiryoku(300.0F);
         Orders.Kind hunt = Orders.Kind.HUNT, konso = Orders.Kind.KONSO, marked = Orders.Kind.MARKED,
-                menos = Orders.Kind.MENOS;
+                menos = Orders.Kind.MENOS, there = Orders.Kind.HUECO_MUNDO;
         // As the test server is.
         assertGiven(helper, player, 1, "", "with mob spawning off", hunt, konso);
         // With room for a Menos, whatever other tests have about.
@@ -193,19 +201,27 @@ public final class OrderTests {
                 () -> KidoTests.withConfig(BleachConfig.MENOS_SPACING, 0, () -> {
                     List.of(0, 20, 16).forEach(seat -> assertGiven(helper, player, seat, "", "", hunt, konso));
                     List.of(15, 11).forEach(seat -> assertGiven(helper, player, seat, "", "", hunt, konso, marked));
-                    List.of(10, 6, 5, 3, 2, 1).forEach(seat ->
-                            assertGiven(helper, player, seat, "", "", hunt, konso, marked, menos));
-                    assertGiven(helper, player, 5, "marked", "after a marked one", hunt, konso, menos);
+                    List.of(10, 6).forEach(seat -> assertGiven(helper, player, seat, "", "", hunt, konso, marked, menos));
+                    List.of(5, 3, 2, 1).forEach(seat ->
+                            assertGiven(helper, player, seat, "", "", hunt, konso, marked, menos, there));
+                    assertGiven(helper, player, 5, "marked", "after a marked one", hunt, konso, menos, there);
                     KidoTests.withConfig(BleachConfig.ORDER_TEAR_SECONDS, 0,
-                            () -> assertGiven(helper, player, 5, "", "where orders bring nothing", hunt, konso));
+                            () -> assertGiven(helper, player, 5, "", "where orders bring nothing", hunt, konso, there));
                     KidoTests.withConfig(BleachConfig.GARGANTA_ARRIVALS, false,
-                            () -> assertGiven(helper, player, 5, "", "where no tear opens", hunt, konso));
+                            () -> assertGiven(helper, player, 5, "", "where no tear opens", hunt, konso, there));
                     KidoTests.withConfig(BleachConfig.MENOS_ARRIVAL_SHARE, 0.0,
-                            () -> assertGiven(helper, player, 5, "", "where no Menos comes", hunt, konso, marked));
+                            () -> assertGiven(helper, player, 5, "", "where no Menos comes", hunt, konso, marked, there));
                     KidoTests.withConfig(BleachConfig.MENOS_MAX_ALIVE, 0,
-                            () -> assertGiven(helper, player, 5, "", "with no room for a Menos", hunt, konso, marked));
+                            () -> assertGiven(helper, player, 5, "", "with no room for a Menos", hunt, konso, marked, there));
+                    KidoTests.withConfig(BleachConfig.HUECO_MUNDO_RESIDENTS, 0, () -> {
+                        assertGiven(helper, player, 5, "", "with no Número", hunt, konso, marked, menos, there);
+                        KidoTests.withConfig(BleachConfig.MENOS_MAX_ALIVE, 0,
+                                () -> assertGiven(helper, player, 5, "", "with no Menos either", hunt, konso, marked));
+                        KidoTests.withConfig(BleachConfig.HUECO_MUNDO_NATURAL_SPAWNS, false,
+                                () -> assertGiven(helper, player, 5, "", "with none there", hunt, konso, marked, menos));
+                    });
                     soul.setMaxReiryoku(299.0F);
-                    assertGiven(helper, player, 5, "", "too weak for a Menos", hunt, konso, marked);
+                    assertGiven(helper, player, 5, "", "too weak for a Menos", hunt, konso, marked, there);
                 })));
 
         Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 1));
@@ -214,10 +230,17 @@ public final class OrderTests {
         assertFells(helper, player, ModEntities.GILLIAN.get().create(level), Order.NONE, 1);
         Orders.give(player, soul, menos);
         assertFells(helper, player, ModEntities.ADJUCHAS.get().create(level), Order.NONE, 2);
+        Orders.give(player, soul, there);
+        assertFells(helper, player, ModEntities.ARRANCAR.get().create(level), new Order("hueco_mundo", 3, 0, 0), 2);
+        assertFells(helper, player, ModEntities.ADJUCHAS.get().create(level), new Order("hueco_mundo", 3, 0, 0), 2);
+        assertFells(helper, player, ModEntities.GILLIAN.get().create(hueco), new Order("hueco_mundo", 3, 0, 0), 2);
+        assertFells(helper, player, ModEntities.ARRANCAR.get().create(hueco), new Order("hueco_mundo", 3, 1, 0), 2);
+        assertFells(helper, player, ModEntities.GRIMMJOW.get().create(hueco), new Order("hueco_mundo", 3, 2, 0), 2);
+        assertFells(helper, player, ModEntities.ADJUCHAS.get().create(hueco), Order.NONE, 3);
 
         // Each kind has its words, and a marked Hollow one of eight names, whatever the order's number.
         Set<String> lines = new HashSet<>();
-        for (Orders.Kind kind : List.of(hunt, konso, menos)) {
+        for (Orders.Kind kind : List.of(hunt, konso, menos, there)) {
             Orders.give(player, soul, kind);
             lines.add(Orders.screenLine(soul).getString());
         }
@@ -225,7 +248,7 @@ public final class OrderTests {
             Gotei.setRecord(soul, Gotei.record(soul).withOrder(new Order("marked", 1, 0, number)));
             lines.add(Orders.screenLine(soul).getString());
         }
-        helper.assertTrue(lines.size() == 11 && lines.stream().noneMatch(line -> line.contains("bleach.")),
+        helper.assertTrue(lines.size() == 12 && lines.stream().noneMatch(line -> line.contains("bleach.")),
                 "the orders are written " + lines);
         helper.succeed();
     }
@@ -241,14 +264,67 @@ public final class OrderTests {
     }
 
     /**
-     * Has this member bring this creature down, in the world or only made for one, by its death's own event. Asserts the
-     * order the member has out then, and how many it has finished.
+     * Has this member bring this creature down, in the world or only made for one, by what its death calls. Asserts the order
+     * the member has out then, and how many it has finished.
      */
     private static void assertFells(GameTestHelper helper, Player player, LivingEntity fallen, Order out, int served) {
-        CommonHooks.onLivingDeath(fallen, player.damageSources().playerAttack(player));
+        DamageSource blow = player.damageSources().playerAttack(player);
+        if (fallen instanceof ArrancarNpc npc) {
+            ArrancarNpcEvents.onSlain(npc, blow);
+        } else {
+            CommonHooks.onLivingDeath(fallen, blow);
+        }
         ShinigamiProgress.Gotei record = Gotei.record(SoulLogic.get(player));
-        helper.assertTrue(record.order().equals(out) && record.served() == served, fallen + " brought down left " + record
-                + ", not " + out + " and " + served + " served");
+        helper.assertTrue(record.order().equals(out) && record.served() == served, fallen + " brought down in "
+                + fallen.level().dimension().location() + " left " + record + ", not " + out + " and " + served + " served");
+    }
+
+    /**
+     * A finished order pays its member by the seat it was done in, not the one it brings: into the pack, what does not fit
+     * at its feet, and all of it there when it is dead. With the pay off it brings nothing, and nothing is said of it.
+     */
+    @GameTest(template = "empty")
+    public static void everySeatHasItsPay(GameTestHelper helper) {
+        ServerPlayer player = GoteiTests.join(helper, GoteiTests.member(ShinigamiProgress.Gotei.NONE), "bleach_order_pay");
+        SoulData soul = SoulLogic.get(player);
+        soul.setZanpakuto(SoulLogic.get(ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU)).zanpakuto());
+        int[][] pays = {{0, 1}, {20, 1}, {11, 1}, {10, 2}, {4, 2}, {3, 3}, {2, 4}, {1, 5}};
+        for (int[] pay : pays) {
+            assertPays(helper, player, pay[0], pay[1], 0);
+        }
+        KidoTests.withConfig(BleachConfig.ORDER_PAY, false, () -> assertPays(helper, player, 1, 0, 0));
+
+        player.getInventory().clearContent();
+        Collections.fill(player.getInventory().items, new ItemStack(Items.IRON_SWORD));
+        player.getInventory().items.set(20, new ItemStack(Items.EMERALD, 62));
+        assertPays(helper, player, 1, 2, 3);
+        player.getInventory().clearContent();
+        player.setHealth(0.0F);
+        assertPays(helper, player, 1, 0, 5);
+        player.setHealth(player.getMaxHealth());
+        // Before its next tick, which would enter a post in the server's register.
+        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE);
+        helper.succeed();
+    }
+
+    /** Asserts how many emeralds an order finished in this seat puts in this player's pack and at its feet, and says so. */
+    private static void assertPays(GameTestHelper helper, ServerPlayer player, int seat, int pack, int feet) {
+        SoulData soul = SoulLogic.get(player);
+        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, seat));
+        int had = player.getInventory().countItem(Items.EMERALD);
+        int said = DutyTests.said(player, "message.bleach.order.paid").size();
+        Orders.give(player, soul, Orders.Kind.HUNT);
+        Orders.finish(player, soul);
+        List<ItemEntity> dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                player.getBoundingBox().inflate(1.0), item -> item.getItem().is(Items.EMERALD));
+        int lying = dropped.stream().mapToInt(item -> item.getItem().getCount()).sum();
+        QuincyArtsTests.discardAll(dropped);
+        int got = player.getInventory().countItem(Items.EMERALD) - had;
+        List<Component> told = DutyTests.said(player, "message.bleach.order.paid").stream().skip(said).toList();
+        boolean right = pack + feet == 0 ? told.isEmpty()
+                : told.size() == 1 && told.get(0).getString().endsWith(" " + (pack + feet) + ".");
+        helper.assertTrue(got == pack && lying == feet && right, "an order in seat " + seat + " put " + got
+                + " emeralds in the pack and " + lying + " at the feet, not " + pack + " and " + feet + ", told " + told);
     }
 
     /** Asserts that an order of this kind ends with this many of this deed, whatever else is done, and trains this art. */
