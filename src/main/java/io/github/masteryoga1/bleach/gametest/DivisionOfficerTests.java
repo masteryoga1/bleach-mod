@@ -595,6 +595,9 @@ public final class DivisionOfficerTests {
             Gotei.place(visitor, soul, posts, Division.SIXTH, 3, now);
             assertStands(helper, officer, visitor, "badge");
             KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> assertStands(helper, officer, visitor, null));
+            Gotei.place(visitor, soul, posts, Division.ELEVENTH, 3, now);
+            officer.setDivision(Division.ELEVENTH);
+            assertTells(helper, officer, visitor, "duty.eleventh", "captain.war", "lieutenant.named", "badge.eleventh");
         } finally {
             Gotei.leave(visitor, SoulLogic.get(visitor), posts);
             officer.discard();

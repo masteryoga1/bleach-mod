@@ -2,28 +2,38 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
+import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -41,8 +51,9 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * else harms either of the two. It hangs on the asker's own tick, and {@link DivisionOfficer} does the fighting.
  *
  * <p>One that a member asks its own hall's officer for ({@link #beginForSeat}) is for the seat above its own, once a day: a
- * Fourth Seat's for the Third, and a Third's for the lieutenant's post, against a stronger officer. One that an operator
- * begins ({@link #begin}) wins nothing, and takes no day's try.
+ * Fourth Seat's for the Third, and a Third's for the lieutenant's post, against a stronger officer, who wants to see every
+ * {@link Art} before he yields. In the Eleventh he wants none, and the sword alone harms him. One that an operator begins
+ * ({@link #begin}) wins nothing, and takes no day's try.
  */
 public final class Bout {
     private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
@@ -55,6 +66,8 @@ public final class Bout {
     private static final float LOSS_HEALTH = 2.0F;
     /** How much stronger he is in a bout for the lieutenant's post, in health and in blow. */
     private static final double LIEUTENANT_STRENGTH = 1.2;
+    /** How long after a flash step a blow still comes of it. */
+    private static final int STEP_TICKS = SECOND_TICKS;
 
     /** Every bout under way, by its asker's UUID. Server thread only. */
     private static final Map<UUID, Bout> BOUTS = new HashMap<>();
@@ -97,6 +110,11 @@ public final class Bout {
         }
     }
 
+    /** What a bout for the lieutenant's post asks to see, each once and in any order; one blow may be two of them. */
+    public enum Art {
+        BLADE, HAND, KIDO, STEP
+    }
+
     /** The player object that asked: a respawn or a way out of the End makes another, which breaks the bout off. */
     private final Player asker;
     private final DivisionOfficer officer;
@@ -105,9 +123,10 @@ public final class Bout {
     /** The seat it is for, or 0 for none, and the day it was asked for on. */
     private final int seat;
     private final long day;
-    /** What the asker still owes besides beating him down: nothing, in a bout such as this one. */
-    private final Set<String> owed = new HashSet<>();
-    private boolean running;
+    /** What the asker still owes besides beating him down: nothing, but in a bout for the lieutenant's post. */
+    private final Set<Art> owed;
+    /** Whether the count is over, and whether he has said on his floor what is still owed. */
+    private boolean running, held;
     /** When the asker was last near enough. */
     private long nearAt;
     @Nullable
@@ -119,14 +138,20 @@ public final class Bout {
         this.middle = middle;
         this.seat = seat;
         this.day = day;
+        this.owed = seat == ShinigamiProgress.Gotei.LIEUTENANT && !swordAlone() ? EnumSet.allOf(Art.class)
+                : EnumSet.noneOf(Art.class);
         this.startsAt = now + COUNT_TICKS;
         this.endsAt = startsAt + BleachConfig.get(BleachConfig.BOUT_SECONDS) * (long) SECOND_TICKS;
         this.nearAt = now;
     }
 
-    /** The guard first of all, as nothing a stranger does may count, and the loss last, as in a {@link BankaiTrial}. */
+    /**
+     * The guard first of all, as nothing a stranger does may count, and the loss last, as in a {@link BankaiTrial}. What a
+     * blow strikes off is known before his floor, lowest of all, asks whether he yields.
+     */
     public static void register(IEventBus bus) {
         bus.addListener(EventPriority.HIGHEST, Bout::onIncomingDamage);
+        bus.addListener(EventPriority.LOW, Bout::onHisDamagePre);
         bus.addListener(EventPriority.LOWEST, Bout::onDamagePre);
         bus.addListener(Bout::onEffect);
         bus.addListener(Bout::onDeath);
@@ -150,6 +175,16 @@ public final class Bout {
     @Nullable
     public End end() {
         return end;
+    }
+
+    /** What the asker has yet to land; for the tests. */
+    public Set<Art> owed() {
+        return Set.copyOf(owed);
+    }
+
+    /** Whether nothing but the sword harms him: in the Eleventh, for the lieutenant's post. */
+    private boolean swordAlone() {
+        return seat == ShinigamiProgress.Gotei.LIEUTENANT && officer.division() == Division.ELEVENTH;
     }
 
     // ---- The start ----
@@ -248,7 +283,7 @@ public final class Bout {
         asker.sendSystemMessage(Component.translatable(WORDS + "begun", officer.getDisplayName(),
                 VisoredLogic.secondsUntil(bout.endsAt, bout.startsAt)).withStyle(ChatFormatting.GRAY));
         if (seat == ShinigamiProgress.Gotei.LIEUTENANT) {
-            bout.say("badge");
+            bout.say(bout.swordAlone() ? "badge.eleventh" : "badge");
         } else if (seat != 0 && officer.division() == Division.ELEVENTH) {
             // Where a fight of one against one is loved best.
             bout.say("eleventh");
@@ -299,7 +334,7 @@ public final class Bout {
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
                 : !officer.isAlive() ? End.GONE
-                : officer.beaten() && owed.isEmpty() ? End.WON
+                : officer.beaten() ? End.WON
                 : now >= endsAt ? End.OVER : null;
     }
 
@@ -317,9 +352,15 @@ public final class Bout {
         }
     }
 
+    /** His bar: his name and the time left, or, while something is owed, what that is and the time. */
     private void showTime(long now) {
-        officer.bar().rename(Component.translatable("bossbar.bleach.gotei_bout", officer.getDisplayName(),
-                VisoredLogic.secondsUntil(endsAt, now)));
+        officer.bar().rename(Component.translatable("bossbar.bleach.gotei_bout" + (owed.isEmpty() ? "" : ".owed"),
+                owed.isEmpty() ? officer.getDisplayName() : owedNames(), VisoredLogic.secondsUntil(endsAt, now)));
+    }
+
+    private Component owedNames() {
+        return ComponentUtils.formatList(owed,
+                art -> Component.translatable(WORDS + "art." + art.name().toLowerCase(Locale.ROOT)));
     }
 
     /** A line on the asker's action bar, with the seconds left until this time. */
@@ -329,9 +370,70 @@ public final class Bout {
     }
 
     /** A line of the officer's to the asker in chat, under his name, as a player's own words are shown. */
-    private void say(String last) {
+    private void say(String last, Object... about) {
         asker.sendSystemMessage(Component.translatable("chat.type.text", officer.getDisplayName(),
-                Component.translatable(WORDS + "says." + last)));
+                Component.translatable(WORDS + "says." + last, about)));
+    }
+
+    // ---- What is owed ----
+
+    /** Whether he yields, now that a blow has him on his floor: not while something is owed, which he says once. */
+    public boolean yields() {
+        if (!owed.isEmpty() && !held) {
+            held = true;
+            say("owed", owedNames());
+        }
+        return owed.isEmpty();
+    }
+
+    /**
+     * What a blow of this soul's shows of what a lieutenant should have. Nothing else that harms him shows any of it: another
+     * weapon, an arrow, a released sword's art or a Visored's Cero.
+     * <ul>
+     * <li>BLADE: a swing of a zanpakutō in its main hand, sealed or released, whoever's it is; so also of the hilt that
+     *     Senbonzakura and Haineko leave there in Shikai.</li>
+     * <li>HAND: a swing with nothing in that hand, or with Senbonzakura Kageyoshi, which nobody sees there and which is no
+     *     blade's blow then. Suzumebachi's sting is worn on the hand, so its blow is both.</li>
+     * <li>KIDO: a Hadō's harm, however it was cast. No ward and no bind harms, and the fire a Hadō leaves is nobody's.</li>
+     * <li>STEP: any of its blows soon after a flash step ({@link #followsStep}), but not what its armour's thorns do.</li>
+     * </ul>
+     */
+    private static Set<Art> arts(Player asker, DamageSource source) {
+        Set<Art> arts = EnumSet.noneOf(Art.class);
+        if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == asker) {
+            ItemStack held = asker.getMainHandItem();
+            ZanpakutoBlade blade = ZanpakutoItem.blade(held);
+            boolean unseen = BankaiLook.of(held) == BankaiLook.SENBONZAKURA_KAGEYOSHI;
+            if (held.is(BleachTags.ZANPAKUTO) && !unseen) {
+                arts.add(Art.BLADE);
+            }
+            if (held.isEmpty() || unseen || blade.released()
+                    && blade.spirit().equals(Optional.of(ZanpakutoSpirits.SUZUMEBACHI.location()))) {
+                arts.add(Art.HAND);
+            }
+        }
+        if (source.is(KidoEvents.HADO)) {
+            arts.add(Art.KIDO);
+        }
+        if (!source.is(DamageTypes.THORNS)
+                && followsStep(SoulLogic.get(asker).lastFlashStepAt, asker.level().getGameTime())) {
+            arts.add(Art.STEP);
+        }
+        return arts;
+    }
+
+    /** Whether a blow at this time comes within a second of a flash step taken at that one; public for the tests. */
+    public static boolean followsStep(long stepped, long now) {
+        return stepped <= now && stepped >= now - STEP_TICKS;
+    }
+
+    /** What a blow of the asker's that would harm him strikes off: also one on his floor, where it takes nothing. */
+    private static void onHisDamagePre(LivingDamageEvent.Pre event) {
+        Bout bout = event.getEntity() instanceof DivisionOfficer his ? of(his) : null;
+        if (bout != null && event.getSource().getEntity() == bout.asker && event.getNewDamage() > 0.0F
+                && bout.owed.removeAll(arts(bout.asker, event.getSource()))) {
+            bout.showTime(bout.asker.level().getGameTime());
+        }
     }
 
     // ---- Its ends ----
@@ -390,7 +492,8 @@ public final class Bout {
     /**
      * Whose blow counts: the two harm each other while the bout runs and he is not beaten yet, and neither harms or is
      * harmed by anyone else, be it the asker's own pet or spirit. Nor does fire burn either, whoever lit it, as it names
-     * nobody. A fall, the void and the asker's own misfires still hurt it.
+     * nobody. A fall, the void and the asker's own misfires still hurt it. Where the sword alone harms him, the asker learns
+     * that from the first other blow.
      */
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity body = event.getEntity();
@@ -402,6 +505,10 @@ public final class Bout {
         if (from == null ? struck != null && event.getSource().is(DamageTypeTags.IS_FIRE)
                 : struck != striking || struck != null && (!struck.running || struck.officer.beaten())) {
             event.setCanceled(true);
+        } else if (from != null && struck != null && body == struck.officer && struck.swordAlone()
+                && !arts(struck.asker, event.getSource()).contains(Art.BLADE)) {
+            event.setCanceled(true);
+            struck.tell("sword_alone", 0L, 0L);
         }
     }
 
