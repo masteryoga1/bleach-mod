@@ -43,8 +43,9 @@ public final class BleachNetwork {
      * 28: {@code NpcAction.GARGANTA}, Kisuke Urahara's Garganta.
      * 29: the zanpakutō blade's stage in place of its released flag, and the Bankai record in the zanpakutō bond.
      * 30: {@code JinzenStepKind.STILL}. An older client would show ribbons with no red one, and any it took would fail.
+     * 31: the division officers' OFFICER view.
      */
-    private static final String VERSION = "30";
+    private static final String VERSION = "31";
 
     private BleachNetwork() {
     }

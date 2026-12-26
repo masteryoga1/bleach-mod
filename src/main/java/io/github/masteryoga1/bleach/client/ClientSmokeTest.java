@@ -3664,8 +3664,8 @@ public final class ClientSmokeTest {
             minecraft.gameMode.interact(player, nearest(minecraft, DivisionOfficer.class, 6.0, Entity::isAlive),
                     InteractionHand.MAIN_HAND);
         }
-        expectWithin(minecraft, OFFICER_AT + 15, OFFICER_AT + 26, () -> minecraft.screen instanceof NpcDialogueScreen,
-                "talking to the officer did not open his dialogue");
+        expectWithin(minecraft, OFFICER_AT + 15, OFFICER_AT + 26, () -> officerGreets(minecraft),
+                "talking to the officer did not open his dialogue, with his greeting to a Shinigami of no division");
         expectWithin(minecraft, OFFICER_AT + 33, OFFICER_AT + 44, () -> spiritGone(minecraft, DivisionOfficer.class),
                 "the officer killed by command still stood on the client");
     }
@@ -3676,6 +3676,12 @@ public final class ClientSmokeTest {
         return officer != null && ShinigamiNpcRenderer.lastDrawn == officer.getId() && minecraft.getResourceManager()
                 .getResource(minecraft.getEntityRenderDispatcher().getRenderer(officer).getTextureLocation(officer))
                 .isPresent();
+    }
+
+    /** Whether the open dialogue greets the soul, whose division it has left, as one that has none. */
+    private static boolean officerGreets(Minecraft minecraft) {
+        return minecraft.screen instanceof NpcDialogueScreen talk && talk.said.getString()
+                .equals(Component.translatable("screen.bleach.dialogue.officer.shinigami").getString());
     }
 
     /** The soul screen's row for the soul's place in the Gotei 13, as its client reads it, or empty for none. */
@@ -4721,7 +4727,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == GOTEI_AT + 5 && place(player).isEmpty()
                 || ticksInWorld == GOTEI_AT + 13 && !place(player).isEmpty()
                 || ticksInWorld == OFFICER_AT + 13 && !windowsPassed.contains(OFFICER_AT + 2) && !officerDrawn(minecraft)
-                || ticksInWorld == OFFICER_AT + 25 && !(minecraft.screen instanceof NpcDialogueScreen)
+                || ticksInWorld == OFFICER_AT + 25 && !officerGreets(minecraft)
                 || ticksInWorld == OFFICER_AT + 43 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)

@@ -1,11 +1,13 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.HollowPlayerEvents;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -166,7 +168,13 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
                 .map(art -> ShinigamiLogic.graduationRequirements().get(art))
                 .toList();
         List<NpcAction> unready = unreadyFor(visitor, data, now);
-        BleachNetwork.openDialogue(visitor, this, viewFor(visitor, data, now), required, unready, List.of());
+        DialogueView view = viewFor(visitor, data, now);
+        BleachNetwork.openDialogue(visitor, this, view, required, unready, notesFor(visitor, data, view, now));
+    }
+
+    /** The short lines under its words for this visitor, {@link OpenDialoguePayload#MAX_NOTES} at most. Most have none. */
+    protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
+        return List.of();
     }
 
     /**
@@ -223,6 +231,28 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
             case HOLLOW, ARRANCAR -> DialogueView.HOLLOW;
             case PLUS -> DialogueView.PLUS;
             default -> null;
+        };
+    }
+
+    /**
+     * What a visitor is to a Shinigami with no errand of its own: a Hollow or a Plus; an awakened Quincy the Academy may
+     * not take in (a living Human who is no Substitute, or a Rukongai soul not yet enrolled); and everyone else for what
+     * they are, a Substitute or a living Human, a student or a Rukongai soul, or a Shinigami.
+     */
+    protected static DialogueView kindOf(SoulData visitor) {
+        DialogueView common = commonView(visitor);
+        if (common != null) {
+            return common;
+        }
+        if (QuincyLogic.blocksShinigamiPower(visitor)
+                && ((visitor.state() == SoulState.HUMAN && !ShinigamiLogic.isSubstitute(visitor))
+                        || (visitor.state() == SoulState.RUKONGAI && !ShinigamiLogic.isStudent(visitor)))) {
+            return DialogueView.QUINCY;
+        }
+        return switch (visitor.state()) {
+            case HUMAN -> ShinigamiLogic.isSubstitute(visitor) ? DialogueView.SUBSTITUTE : DialogueView.LIVING;
+            case RUKONGAI -> ShinigamiLogic.isStudent(visitor) ? DialogueView.STUDENT : DialogueView.SOUL;
+            default -> DialogueView.SHINIGAMI;
         };
     }
 

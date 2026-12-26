@@ -50,6 +50,8 @@ public final class NpcDialogueScreen extends Screen {
     private final List<Integer> required;
     private final List<NpcAction> unready;
     private final List<Component> notes;
+    /** Its words; the smoke test reads them. */
+    Component said = Component.empty();
     private List<FormattedCharSequence> speech = List.of();
     private final List<FormattedCharSequence> noteLines = new ArrayList<>();
     private final List<Component> examLines = new ArrayList<>();
@@ -71,7 +73,7 @@ public final class NpcDialogueScreen extends Screen {
     @Override
     protected void init() {
         int textWidth = PANEL_WIDTH - 2 * PADDING;
-        Component said = Component.translatable("screen.bleach.dialogue." + dialogue.dialogueKey() + "." + view.key(),
+        said = Component.translatable(dialogue.speechKey(view, minecraft.player.getData(SoulAttachments.SOUL)),
                 npc.getDisplayName());
         speech = font.split(said, textWidth);
         noteLines.clear();
