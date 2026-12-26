@@ -114,9 +114,9 @@ public final class FullbringLogic {
         return best;
     }
 
-    /** Whether the soul can release its Fullbring now: awakened, and living in its own body. */
+    /** Whether the soul can release its Fullbring now: awakened, living in its own body, and not held by its Hollow. */
     public static boolean canRelease(SoulData data) {
-        return isAwakened(data) && data.state() == SoulState.HUMAN;
+        return isAwakened(data) && data.state() == SoulState.HUMAN && !VisoredLogic.takenOver(data);
     }
 
     /**

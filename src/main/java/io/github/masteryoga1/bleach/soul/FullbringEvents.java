@@ -7,7 +7,9 @@ import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -26,8 +28,15 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -37,9 +46,22 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class FullbringEvents {
     /** How often the bond grows: once a minute. */
     private static final int CARRY_TICKS = 1200;
+    /** How often stray released objects in the inventory are sealed. */
+    private static final int RECONCILE_TICKS = 10;
     private static final int TITLE_FADE_IN = 10;
     private static final int TITLE_STAY = 50;
     private static final int TITLE_FADE_OUT = 20;
+    /**
+     * The bond each player drew out with the release key and has kept at hand since, by the player's id. A released
+     * object found at hand without its entry here, or with an entry from the body the player had before a death or a
+     * new login, was let go of, set down somewhere (in a frame or on a stand), or released before a restart, and is
+     * sealed rather than kept for nothing.
+     */
+    private static final Map<UUID, DrawnOut> DRAWN_OUT = new HashMap<>();
+
+    /** The body that drew out a bond, and the bond. The body is compared by identity, so a new one never matches. */
+    private record DrawnOut(ServerPlayer body, UUID bond) {
+    }
 
     /** One thing a released object of a kind gives its Fullbringer, while it lasts. */
     private record Gift(FullbringKind kind, ResourceLocation id, Holder<Attribute> attribute, Supplier<Double> amount,
@@ -68,6 +90,10 @@ public final class FullbringEvents {
     /** Registers the Fullbring's listeners on the NeoForge event bus. */
     public static void register(IEventBus bus) {
         bus.addListener(FullbringEvents::onPlayerTick);
+        bus.addListener(FullbringEvents::onToss);
+        bus.addListener(FullbringEvents::onContainerClosed);
+        bus.addListener(FullbringEvents::onDrops);
+        bus.addListener(FullbringEvents::onLoggedOut);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -77,6 +103,9 @@ public final class FullbringEvents {
         SoulData data = SoulLogic.get(player);
         // Every soul, so one that is no longer a Fullbringer loses what a release gave it.
         keep(player, data);
+        if (player.tickCount % RECONCILE_TICKS == 0) {
+            reconcile(player, data);
+        }
         if (player.tickCount % CARRY_TICKS == 0) {
             carry(player, data);
         }
@@ -188,6 +217,7 @@ public final class FullbringEvents {
                 return false;
             }
             seal(held);
+            DRAWN_OUT.remove(player.getUUID());
             giveGifts(player, null);
             SpiritSenses.play(player, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.2F, false);
             player.displayClientMessage(
@@ -221,6 +251,7 @@ public final class FullbringEvents {
         }
         data.setReiryoku(data.reiryoku() - cost);
         release(held);
+        FullbringLogic.bond(held).ifPresent(bond -> DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, bond.id())));
         giveGifts(player, FullbringKind.of(held).orElse(null));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F, false);
         player.displayClientMessage(
@@ -230,21 +261,96 @@ public final class FullbringEvents {
     }
 
     /**
-     * Every tick: a released Fullbring is paid for, and its gifts kept, while its object is held or worn where it
-     * counts. Away from there its gifts wait, and a soul run dry has its object sealed. Public so tests can call it.
+     * Every tick: a released Fullbring is paid for, and its gifts kept, while its object stays held or worn where it
+     * counts. Let go of, the release ends and the gifts go; an object drawn out before and found at hand again is
+     * sealed, so a release is always paid for; a soul asleep or a spectator lets go, and its object is sealed; and a
+     * soul run dry has its object sealed. Public so tests can call it.
      */
     public static void keep(ServerPlayer player, SoulData data) {
         ItemStack held = FullbringLogic.canRelease(data) ? FullbringLogic.atHand(player, data) : ItemStack.EMPTY;
         if (held.isEmpty() || !FullbringLogic.isReleased(held)) {
+            DRAWN_OUT.remove(player.getUUID());
+            giveGifts(player, null);
+            return;
+        }
+        DrawnOut drawn = DRAWN_OUT.get(player.getUUID());
+        boolean drawnHere = drawn != null && drawn.body() == player
+                && FullbringLogic.bond(held).filter(bond -> bond.id().equals(drawn.bond())).isPresent();
+        // Asleep or only watching, the soul lets go, as a Shikai is sealed then (see ShikaiEvents.upkeep).
+        if (!drawnHere || player.isSleeping() || player.isSpectator()) {
+            seal(held);
+            DRAWN_OUT.remove(player.getUUID());
             giveGifts(player, null);
             return;
         }
         if (!SoulLogic.drain(player, data, FullbringLogic.releaseDrainPerTick(data))) {
             seal(held);
+            DRAWN_OUT.remove(player.getUUID());
             giveGifts(player, null);
             ShikaiEvents.tell(player, "message.bleach.fullbring.spent");
             return;
         }
         giveGifts(player, FullbringKind.of(held).orElse(null));
+    }
+
+    /**
+     * Seals every released object in the inventory but the one a release may still draw on, so none is left
+     * glinting where it no longer counts. Public so tests can call it.
+     */
+    public static void reconcile(ServerPlayer player, SoulData data) {
+        ItemStack held = FullbringLogic.canRelease(data) ? FullbringLogic.atHand(player, data) : ItemStack.EMPTY;
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack != held && FullbringLogic.isReleased(stack)) {
+                seal(stack);
+            }
+        }
+    }
+
+    /** A released object thrown away is sealed as it leaves the hand, and its gifts go with it. */
+    private static void onToss(ItemTossEvent event) {
+        if (!FullbringLogic.isReleased(event.getEntity().getItem())) {
+            return;
+        }
+        sealDropped(event.getEntity());
+        if (event.getPlayer() instanceof ServerPlayer player) {
+            DRAWN_OUT.remove(player.getUUID());
+            giveGifts(player, null);
+        }
+    }
+
+    /**
+     * A released object put away in a chest or anything else with slots is sealed when the player closes it. The
+     * player's own inventory is left to {@link #reconcile}, as the object at hand is among its slots.
+     */
+    private static void onContainerClosed(PlayerContainerEvent.Close event) {
+        for (Slot slot : event.getContainer().slots) {
+            if (slot.container != event.getEntity().getInventory() && FullbringLogic.isReleased(slot.getItem())) {
+                seal(slot.getItem());
+                slot.setChanged();
+            }
+        }
+    }
+
+    /** A player who leaves lets go of what it drew out; it is sealed when found at hand again. */
+    private static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        DRAWN_OUT.remove(event.getEntity().getUUID());
+    }
+
+    /** A released object dropped at death is sealed with the rest. */
+    private static void onDrops(LivingDropsEvent event) {
+        for (ItemEntity drop : event.getDrops()) {
+            sealDropped(drop);
+        }
+    }
+
+    /** Seals a dropped object, and sets it back on its entity so those nearby see it sealed. */
+    private static void sealDropped(ItemEntity entity) {
+        if (FullbringLogic.isReleased(entity.getItem())) {
+            ItemStack stack = entity.getItem().copy();
+            seal(stack);
+            entity.setItem(stack);
+        }
     }
 }

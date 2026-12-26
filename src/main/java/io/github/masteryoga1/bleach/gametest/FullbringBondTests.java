@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
@@ -114,6 +115,7 @@ public final class FullbringBondTests {
         Optional<FullbringKind> boots = FullbringKind.of(new ItemStack(Items.LEATHER_BOOTS));
         helper.assertTrue(boots.isPresent(), "boots are no kind of cherished object");
         helper.assertTrue(boots.get().countsIn(EquipmentSlot.FEET), "boots do not count on the feet");
+        helper.assertFalse(boots.get().countsIn(EquipmentSlot.OFFHAND), "boots count in the off hand");
         helper.assertFalse(boots.get().countsIn(EquipmentSlot.MAINHAND), "boots count in the main hand");
 
         Optional<FullbringKind> keepsake = FullbringKind.of(new ItemStack(Items.CLOCK));
@@ -125,9 +127,10 @@ public final class FullbringBondTests {
     }
 
     /**
-     * A bond is saved with the object and sent to the owner's client whole, on its own and on a stack, a bond of
-     * fewer than no minutes counts as no minutes, and a soul keeps the object it cherishes through a save and through
-     * its birth trait being given or taken; a bad cherished value falls back on its own and keeps the trait.
+     * A bond is saved with the object and sent to the owner's client whole, on its own and on a stack; a bond of
+     * fewer than no minutes, or with its minutes missing or unreadable, counts as no minutes; and a soul keeps the
+     * object it cherishes through a save and through its birth trait being given or taken; a bad cherished value
+     * falls back on its own and keeps the trait.
      */
     @GameTest(template = "empty")
     public static void bondSurvivesSaving(GameTestHelper helper) {
@@ -152,6 +155,26 @@ public final class FullbringBondTests {
         ItemStack loadedSword = ItemStack.parse(helper.getLevel().registryAccess(), savedSword).orElse(ItemStack.EMPTY);
         helper.assertTrue(bond.equals(loadedSword.get(ModComponents.FULLBRING_BOND.get())),
                 "the sword's bond loaded as " + loadedSword.get(ModComponents.FULLBRING_BOND.get()));
+        RegistryFriendlyByteBuf stackBuffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                helper.getLevel().registryAccess());
+        try {
+            ItemStack.STREAM_CODEC.encode(stackBuffer, sword);
+            ItemStack sentSword = ItemStack.STREAM_CODEC.decode(stackBuffer);
+            helper.assertTrue(bond.equals(sentSword.get(ModComponents.FULLBRING_BOND.get())),
+                    "the sword's bond came through the network as " + sentSword.get(ModComponents.FULLBRING_BOND.get()));
+        } finally {
+            stackBuffer.release();
+        }
+        // Minutes missing or unreadable start the bond again, and keep whose it is.
+        CompoundTag badMinutes = ((CompoundTag) saved).copy();
+        badMinutes.putString("minutes", "nonsense");
+        CompoundTag noMinutes = ((CompoundTag) saved).copy();
+        noMinutes.remove("minutes");
+        for (CompoundTag tag : List.of(badMinutes, noMinutes)) {
+            FullbringBond read = FullbringBond.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+            helper.assertTrue(read.owner().equals(bond.owner()) && read.id().equals(bond.id()) && read.minutes() == 0,
+                    "a bond saved as " + tag + " loaded as " + read);
+        }
 
         UUID cherished = UUID.randomUUID();
         SoulData data = ShinigamiTests.soul(SoulState.HUMAN, 40.0F);
