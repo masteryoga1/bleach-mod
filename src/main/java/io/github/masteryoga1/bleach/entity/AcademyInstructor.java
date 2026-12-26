@@ -2,9 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
-import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
-import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
@@ -50,30 +48,15 @@ public final class AcademyInstructor extends ShinigamiNpc {
     }
 
     /**
-     * A Hollow is offered his blade, unless the server says not (an Arrancar never is). An awakened
-     * Quincy the Academy may not take in (a living Human who is no Substitute, or a Rukongai soul not
-     * yet enrolled) is turned away. Everyone else is seen for what they are: a Substitute or a living
-     * Human, a student or a Rukongai soul, or a Shinigami.
+     * A Hollow is offered his blade, unless the server says not (an Arrancar never is). Everyone else is seen for what
+     * they are, and a Quincy the Academy may not take in is turned away.
      */
     @Override
     public DialogueView viewFor(SoulData visitor, long now) {
         if (visitor.state() == SoulState.HOLLOW && BleachConfig.get(BleachConfig.INSTRUCTOR_PURIFIES)) {
             return DialogueView.HOLLOW_PURIFY;
         }
-        DialogueView common = commonView(visitor);
-        if (common != null) {
-            return common;
-        }
-        if (QuincyLogic.blocksShinigamiPower(visitor)
-                && ((visitor.state() == SoulState.HUMAN && !ShinigamiLogic.isSubstitute(visitor))
-                        || (visitor.state() == SoulState.RUKONGAI && !ShinigamiLogic.isStudent(visitor)))) {
-            return DialogueView.QUINCY;
-        }
-        return switch (visitor.state()) {
-            case HUMAN -> ShinigamiLogic.isSubstitute(visitor) ? DialogueView.SUBSTITUTE : DialogueView.LIVING;
-            case RUKONGAI -> ShinigamiLogic.isStudent(visitor) ? DialogueView.STUDENT : DialogueView.SOUL;
-            default -> DialogueView.SHINIGAMI;
-        };
+        return kindOf(visitor);
     }
 
     /** A student he would examine that is due its field trial is offered it instead ({@link FieldTrialEvents#offered}). */

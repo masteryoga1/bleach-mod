@@ -92,7 +92,9 @@ public enum DialogueView {
     /** Kisuke Urahara greets an Arrancar. */
     SHOP_ARRANCAR,
     /** Kisuke Urahara greets a Visored, who has beaten the Hollow inside. */
-    SHOP_VISORED;
+    SHOP_VISORED,
+    /** A division's officer greets anyone: his words are chosen by the soul ({@link DivisionOfficer#speechKey}), not here. */
+    OFFICER;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

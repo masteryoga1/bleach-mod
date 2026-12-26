@@ -1,7 +1,11 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.DivisionPosts;
+import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -24,8 +28,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * An officer of one of the Gotei 13's divisions, who has no name but his place: {@code /summon bleach:division_officer ~ ~ ~
  * {Division:6}} brings the Sixth's. Only {@code /kill} and the void harm him, nothing moves him and no creature hunts him,
- * as with {@link KisukeUrahara}. He offers nobody what other Shinigami do, not even Konsō. He is never saved, as a
- * {@link DutyShinigami} is not.
+ * as with {@link KisukeUrahara}. He greets each soul by what it is and tells it of his division, but offers nobody what
+ * other Shinigami do, not even Konsō. He is never saved, as a {@link DutyShinigami} is not.
  */
 public final class DivisionOfficer extends ShinigamiNpc {
     private static final String DIVISION_TAG = "Division";
@@ -67,9 +71,46 @@ public final class DivisionOfficer extends ShinigamiNpc {
         return Component.translatable("entity.bleach.division_officer.of", division().displayName());
     }
 
+    /** One view for every soul, as any other Shinigami's would put its own buttons under his words. */
     @Override
     public DialogueView viewFor(SoulData visitor, long now) {
-        return DialogueView.RESTING;
+        return DialogueView.OFFICER;
+    }
+
+    /**
+     * How he greets this soul, as his words' key ends: by what it is, or, a Shinigami in a division while the server keeps
+     * ranks, by whether that division is his "own" or some "other".
+     */
+    public String greeting(SoulData visitor) {
+        DialogueView kind = kindOf(visitor);
+        Division theirs = kind == DialogueView.SHINIGAMI && Gotei.enabled() ? Gotei.division(visitor) : null;
+        return theirs == null ? kind.key() : theirs == division() ? "own" : "other";
+    }
+
+    @Override
+    public String speechKey(DialogueView view, SoulData visitor) {
+        return words(greeting(visitor));
+    }
+
+    /** The lang key of these of his words. */
+    private String words(String last) {
+        return "screen.bleach.dialogue." + dialogueKey() + "." + last;
+    }
+
+    /** What his division does, and where its captain is; a Hollow or an Arrancar is told neither. */
+    @Override
+    protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
+        return commonView(data) == DialogueView.HOLLOW ? List.of()
+                : List.of(Component.translatable(words("duty." + division().getSerializedName())), captain());
+    }
+
+    /** Names a player who holds the captaincy. Else canon's captain has it, busy with the war, or nobody has. */
+    private Component captain() {
+        DivisionPosts.Post post = new DivisionPosts.Post(division(), ShinigamiProgress.Gotei.CAPTAIN);
+        DivisionPosts.Holder holder = Gotei.enabled() && !Gotei.closed(post)
+                ? DivisionPosts.get(level().getServer()).holder(post) : null;
+        return holder != null ? Component.translatable(words("captain.player"), holder.name())
+                : Component.translatable(words(division().vacant(post.seat()) ? "captain.none" : "captain.war"));
     }
 
     @Override
