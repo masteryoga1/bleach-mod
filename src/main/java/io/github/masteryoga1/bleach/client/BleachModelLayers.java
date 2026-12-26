@@ -71,6 +71,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation LIEUTENANT_BADGE = layer("lieutenant_badge");
     /** A captain's haori, over the Shihakushō's top (see {@link HaoriModel}). */
     public static final ModelLayerLocation CAPTAIN_HAORI = layer("captain_haori");
+    /** Yamamoto's beard (see {@link BeardLayer}). */
+    public static final ModelLayerLocation YAMAMOTO_BEARD = layer("yamamoto_beard");
     /** Zabimaru drawn out, the baboon and its snake tail (see {@link ZabimaruSpiritModel}). */
     public static final ModelLayerLocation ZABIMARU_SPIRIT = layer("zabimaru_spirit");
 
@@ -117,6 +119,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(BANKAI_PELT, BankaiPeltModel::createLayer);
         event.registerLayerDefinition(LIEUTENANT_BADGE, GoteiLayer::createBadge);
         event.registerLayerDefinition(CAPTAIN_HAORI, HaoriModel::createLayer);
+        event.registerLayerDefinition(YAMAMOTO_BEARD, BeardLayer::createLayer);
         event.registerLayerDefinition(ZABIMARU_SPIRIT, ZabimaruSpiritModel::createLayer);
     }
 }

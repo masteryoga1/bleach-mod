@@ -103,7 +103,9 @@ public enum DialogueView {
     /** A division's officer greets a member of his own, which may leave it. */
     OFFICER_OWN,
     /** A division's officer greets a member of another, which may move to his. */
-    OFFICER_OTHER;
+    OFFICER_OTHER,
+    /** The Captain-Commander greets anyone, in words chosen as his officers' are, and has nothing to offer. */
+    COMMANDER;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

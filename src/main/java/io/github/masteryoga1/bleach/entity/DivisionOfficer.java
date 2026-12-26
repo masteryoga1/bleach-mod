@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -16,9 +17,11 @@ import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -62,9 +65,12 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>He can be set to fight one soul ({@link #takeUp}, {@link #fight}, {@link #standDown}), and what holds him lets go for
  * that one alone: he goes after it with bare blows, and yields at his floor rather than die.
+ *
+ * <p>{@code {Person:1}} brings Yamamoto, the Captain-Commander, in his haori, whatever the division: the same body, which
+ * nothing harms or moves, with a name, a face and words of his own. He offers nobody anything.
  */
 public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Floored {
-    private static final String DIVISION_TAG = "Division";
+    private static final String DIVISION_TAG = "Division", PERSON_TAG = "Person";
     private static final float REIRYOKU = 600.0F, HEALTH = 40.0F, BLOW = 2.0F;
     /** In a fight: the share of his health no blow takes him below, and that of a blow's push he withstands. */
     private static final float FLOOR = 0.1F, STEADINESS = 0.2F;
@@ -78,6 +84,22 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     /** His division's number, 1 to 13. */
     private static final EntityDataAccessor<Byte> DIVISION =
             SynchedEntityData.defineId(DivisionOfficer.class, EntityDataSerializers.BYTE);
+    /** Who he is, by his place in {@link Person}. */
+    private static final EntityDataAccessor<Byte> PERSON =
+            SynchedEntityData.defineId(DivisionOfficer.class, EntityDataSerializers.BYTE);
+
+    /** Who an officer is: nobody with a name, or a captain of canon's in person. Sent by its place here, so append only. */
+    public enum Person {
+        NOBODY(null), YAMAMOTO(Division.FIRST);
+
+        /** The division he is captain of, or null for nobody's. */
+        @Nullable
+        private final Division division;
+
+        Person(@Nullable Division division) {
+            this.division = division;
+        }
+    }
 
     /**
      * Who has asked him, in the talk they have now, for what cannot be had back, and when: to leave his division, or to give
@@ -111,6 +133,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DIVISION, (byte) 1);
+        builder.define(PERSON, (byte) 0);
     }
 
     public Division division() {
@@ -121,19 +144,44 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         entityData.set(DIVISION, (byte) division.number());
     }
 
-    /** "Officer of the Sixth Division", in chat, over his dialogue and in a command's answer, unless he is given a name. */
+    public Person person() {
+        return Person.values()[entityData.get(PERSON)];
+    }
+
+    /** Makes him this person, and so of his division. Nobody in particular stays in the one he has. */
+    public void setPerson(Person person) {
+        entityData.set(PERSON, (byte) person.ordinal());
+        if (person.division != null) {
+            setDivision(person.division);
+        }
+    }
+
+    /** The post whose token he wears, as {@link GoteiLook} numbers it: a captain's for one with a name, else none, 0. */
+    public int goteiLook() {
+        return person() == Person.NOBODY ? 0
+                : GoteiLook.number(new DivisionPosts.Post(division(), ShinigamiProgress.Gotei.CAPTAIN));
+    }
+
+    /**
+     * "Officer of the Sixth Division", or "Captain-Commander Yamamoto", in chat, over his dialogue and in a command's
+     * answer, unless he is given another name.
+     */
     @Override
     protected Component getTypeName() {
-        return Component.translatable("entity.bleach.division_officer.of", division().displayName());
+        String name = person() == Person.NOBODY ? "of" : person().name().toLowerCase(Locale.ROOT);
+        return Component.translatable("entity.bleach.division_officer." + name, division().displayName());
     }
 
     /**
      * Only views of his own, as any other Shinigami's would put its own buttons under his words. One that may serve is
      * offered his division, or the way out of it. Everyone else is offered nothing, a member too whose power is lent away
-     * or whose Hollow has its body.
+     * or whose Hollow has its body, and everyone by the Captain-Commander: joining and leaving are his officer's to give.
      */
     @Override
     public DialogueView viewFor(SoulData visitor, long now) {
+        if (person() != Person.NOBODY) {
+            return DialogueView.COMMANDER;
+        }
         if (!Gotei.enabled() || !Gotei.mayServe(visitor, now)) {
             return DialogueView.OFFICER;
         }
@@ -144,12 +192,26 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * How he greets this soul, as his words' key ends: by what it is, or, a Shinigami in a division while the server keeps
-     * ranks, by whether that division is his "own" or some "other".
+     * ranks, by whether that division is his "own" or some "other". The Captain-Commander looks first at what sets a
+     * Shinigami apart ({@link #apart}).
      */
     public String greeting(SoulData visitor) {
         DialogueView kind = kindOf(visitor);
         Division theirs = kind == DialogueView.SHINIGAMI && Gotei.enabled() ? Gotei.division(visitor) : null;
-        return theirs == null ? kind.key() : theirs == division() ? "own" : "other";
+        String apart = person() == Person.NOBODY || kind != DialogueView.SHINIGAMI ? null : apart(visitor, theirs);
+        return apart != null ? apart : theirs == null ? kind.key() : theirs == division() ? "own" : "other";
+    }
+
+    /**
+     * What sets this Shinigami apart from the rest for the Captain-Commander, or null for nothing: that it is a "captain", a
+     * "visored", or a "senior", one of the two ranks next to a captain's with no Bankai.
+     */
+    @Nullable
+    private static String apart(SoulData visitor, @Nullable Division theirs) {
+        int seat = theirs == null ? 0 : Gotei.record(visitor).seat();
+        return seat == ShinigamiProgress.Gotei.CAPTAIN ? "captain" : VisoredLogic.isVisored(visitor) ? "visored"
+                : (seat == ShinigamiProgress.Gotei.LIEUTENANT || seat == ShinigamiProgress.Gotei.THIRD_SEAT)
+                && !visitor.zanpakuto().bankai().achieved() ? "senior" : null;
     }
 
     @Override
@@ -164,11 +226,11 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * What his division does, who leads it, and how the visitor stands with it: as many as a dialogue holds. A Hollow or an
-     * Arrancar is told none of it.
+     * Arrancar is told none of it, and the Captain-Commander tells it to nobody.
      */
     @Override
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
-        if (commonView(data) == DialogueView.HOLLOW) {
+        if (person() != Person.NOBODY || commonView(data) == DialogueView.HOLLOW) {
             return List.of();
         }
         List<Component> notes = new ArrayList<>(List.of(
@@ -282,7 +344,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     @Override
     public String dialogueKey() {
-        return "officer";
+        return person() == Person.NOBODY ? "officer" : "commander";
     }
 
     @Override
@@ -487,17 +549,21 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte(DIVISION_TAG, (byte) division().number());
+        tag.putByte(PERSON_TAG, (byte) person().ordinal());
     }
 
     /**
-     * A summon's data. A number that is no division's, or none at all, is read as the First's; it is read whole, as a byte
-     * of it would make the Sixth's of 262. Data without an "Invulnerable" entry keeps him invulnerable.
+     * A summon's data. A number that is no division's, or none at all, is read as the First's, and one that is no person's
+     * as nobody's; each is read whole, as a byte of it would make the Sixth's of 262. Data without an "Invulnerable" entry
+     * keeps him invulnerable.
      */
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         Division named = Division.of(tag.getInt(DIVISION_TAG));
         setDivision(named == null ? Division.FIRST : named);
+        int person = tag.getInt(PERSON_TAG);
+        setPerson(person > 0 && person < Person.values().length ? Person.values()[person] : Person.NOBODY);
         if (!tag.contains("Invulnerable")) {
             setInvulnerable(true);
         }

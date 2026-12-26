@@ -132,10 +132,11 @@ public final class Bout {
 
     // ---- The start ----
 
-    /** The officer nearest this player, near enough to be asked, or null. */
+    /** The officer nearest this player, near enough to be asked, or null. The Captain-Commander is none, however near. */
     @Nullable
     public static DivisionOfficer officerNear(Player asker) {
-        return asker.level().getEntitiesOfClass(DivisionOfficer.class, asker.getBoundingBox().inflate(NEAR)).stream()
+        return asker.level().getEntitiesOfClass(DivisionOfficer.class, asker.getBoundingBox().inflate(NEAR),
+                        officer -> officer.person() == DivisionOfficer.Person.NOBODY).stream()
                 .min(Comparator.comparingDouble(asker::distanceToSqr)).orElse(null);
     }
 
