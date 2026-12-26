@@ -24,9 +24,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * An officer kept in each of the Gotei 13's barracks. Once a second, for each division whose post lies in a chunk of Soul
  * Society loaded with its creatures and ticking, its officer is made there if he is missing, and put back if a command
  * has moved him; one sent into a chunk that is not loaded is made anew only when the server has dropped that body. The post
- * is one spot of the plan, in the middle of the main hall, so in a world made before the barracks he stands there on the
- * lawn, a block lower. Neither Peaceful nor mob spawning is asked. One set to fight ({@link DivisionOfficer#foe}) is let be
- * until that is over, when he goes back by himself.
+ * is one spot of the plan, in the middle of the main hall, so where no compound stands ({@link BarracksSite}) he is there on
+ * the lawn, a block lower. Neither Peaceful nor mob spawning is asked. One set to fight ({@link DivisionOfficer#foe}) is let
+ * be until that is over, when he goes back by himself.
  *
  * <p>The officer kept is the one with his division's id ({@link #id}): one made by {@code /summon}, with an id of its own,
  * is left alone. None is saved, so each goes with his chunk and is made anew as it comes back.
