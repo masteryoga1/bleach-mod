@@ -45,8 +45,9 @@ public final class BleachNetwork {
      * 30: {@code JinzenStepKind.STILL}. An older client would show ribbons with no red one, and any it took would fail.
      * 31: the division officers' OFFICER view.
      * 32: their OFFICER_JOIN view, and {@code NpcAction.JOIN_DIVISION}.
+     * 33: their OFFICER_OWN and OFFICER_OTHER views, and {@code NpcAction.LEAVE_DIVISION}.
      */
-    private static final String VERSION = "32";
+    private static final String VERSION = "33";
 
     private BleachNetwork() {
     }

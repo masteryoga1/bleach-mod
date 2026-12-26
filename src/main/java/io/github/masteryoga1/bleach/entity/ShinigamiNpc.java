@@ -227,6 +227,11 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
                     officer.takeIn(visitor, data);
                 }
             }
+            case LEAVE_DIVISION -> {
+                if (this instanceof DivisionOfficer officer) {
+                    officer.letGo(visitor, data);
+                }
+            }
         }
     }
 

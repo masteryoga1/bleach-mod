@@ -47,8 +47,10 @@ public enum NpcAction {
     /** His Garganta between the Keikaigi's posts to Hueco Mundo, whose far end brings souls home: for all he sells to. */
     GARGANTA(DialogueView.SHOP_AWARE, DialogueView.SHOP_PLUS, DialogueView.SHOP_SOUL, DialogueView.SHOP_STUDENT,
             DialogueView.SHOP_SHINIGAMI, DialogueView.SHOP_QUINCY, DialogueView.SHOP_VISORED),
-    /** A place in a division, asked of its officer. */
-    JOIN_DIVISION(DialogueView.OFFICER_JOIN);
+    /** A place in a division, asked of its officer: a first one, or a move from another division. */
+    JOIN_DIVISION(DialogueView.OFFICER_JOIN, DialogueView.OFFICER_OTHER),
+    /** A member's way out of its division, which its officer opens only to one who asks him twice. */
+    LEAVE_DIVISION(DialogueView.OFFICER_OWN);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

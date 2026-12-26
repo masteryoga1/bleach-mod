@@ -11,6 +11,8 @@ import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
+import io.github.masteryoga1.bleach.soul.ArrancarRoster;
+import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
@@ -60,7 +62,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for the divisions' officers: the division a summon gives one, what cannot touch him, how he greets each soul, whom he
- * takes into his division, that he offers nothing else, and what he says of his division.
+ * takes into his division and lets go, that he offers nothing else, and what he says of his division.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -178,9 +180,9 @@ public final class DivisionOfficerTests {
 
     /**
      * He greets each soul by what it is, a member by whether it is one of his division's, and with the ranks off as any other
-     * Shinigami, whom he then offers nothing. Only a Shinigami in no division whose power and body are its own may join, a
-     * Visored too. Nothing else they ask for is done: a Plus gets no Konsō, a Rukongai soul no place at the Academy, a
-     * student no lesson, a Shinigami no Asauchi, a Hollow no cleansing.
+     * Shinigami, whom he then offers nothing. Only a Shinigami whose power and body are its own may join or move, a Visored
+     * too, and only his own member may leave, which one asking does not do. Nothing else they ask for is done: a Plus gets no
+     * Konsō, a Rukongai soul no place at the Academy, a student no lesson, a Shinigami no Asauchi, a Hollow no cleansing.
      */
     @GameTest(template = "empty")
     public static void heTakesInOnlyWhoMayServe(GameTestHelper helper) {
@@ -204,9 +206,9 @@ public final class DivisionOfficerTests {
                 new Visitor(ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F), "shinigami", DialogueView.OFFICER_JOIN, 600),
                 new Visitor(visored, "shinigami", DialogueView.OFFICER_JOIN, 600),
                 new Visitor(seized(helper, now), "shinigami", nothing, 0),
-                new Visitor(own, "own", nothing, 609),
+                new Visitor(own, "own", DialogueView.OFFICER_OWN, 609),
                 new Visitor(lender, "own", nothing, 609),
-                new Visitor(member(Division.SECOND), "other", nothing, 209),
+                new Visitor(member(Division.SECOND), "other", DialogueView.OFFICER_OTHER, 609),
                 new Visitor(ShinigamiTests.soul(SoulState.HOLLOW, 40.0F), "hollow", nothing, 0),
                 new Visitor(ShinigamiTests.soul(SoulState.ARRANCAR, 40.0F), "hollow", nothing, 0));
         try {
@@ -234,9 +236,8 @@ public final class DivisionOfficerTests {
                         && visitor.getInventory().isEmpty(), "he did something for " + who);
             });
             KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
-                    officer.greeting(own).equals("shinigami")
-                            && officer.viewFor(ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F), now) == nothing,
-                    "with the ranks off a member is greeted by its rank, or a Shinigami may join"));
+                    officer.greeting(own).equals("shinigami") && officer.viewFor(own, now) == nothing,
+                    "with the ranks off a member is greeted by its rank, or may leave"));
         } finally {
             officer.discard();
         }
@@ -266,11 +267,103 @@ public final class DivisionOfficerTests {
                 "a soul that should be in " + place + " has " + record);
     }
 
+    /**
+     * A member moves again on the tenth day after its last move and not on the ninth, when he says how long is left. It keeps
+     * its seat, and its next wait is counted from that day.
+     */
+    @GameTest(template = "empty")
+    public static void aMemberMovesOnceInTenDays(GameTestHelper helper) {
+        DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), SPOT);
+        officer.setDivision(Division.SIXTH);
+        SoulData soul = member(Division.SECOND);
+        ServerPlayer visitor = visitor(helper, soul);
+        long day = KidoLogic.lessonDay(helper.getLevel().getGameTime(), helper.getLevel().getDayTime());
+        try {
+            Gotei.setRecord(soul, Gotei.record(soul).movedOn(day - 9L));
+            assertWaits(helper, officer, visitor, 1);
+            assertPlace(helper, soul, 209);
+            Gotei.setRecord(soul, Gotei.record(soul).movedOn(day - 10L));
+            officer.perform(visitor, NpcAction.JOIN_DIVISION);
+            assertPlace(helper, soul, 609);
+            officer.setDivision(Division.TENTH);
+            assertWaits(helper, officer, visitor, 10);
+            assertPlace(helper, soul, 609);
+        } finally {
+            officer.discard();
+        }
+        helper.succeed();
+    }
+
     /** A joined player with this soul, beside the officer. */
     private static ServerPlayer visitor(GameTestHelper helper, SoulData soul) {
         ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(2.5, 1.0, 1.5));
         visitor.setData(SoulAttachments.SOUL, soul);
         return visitor;
+    }
+
+    /** Asserts that he turns away a member that asks to move, with this many days left to wait. */
+    private static void assertWaits(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor, int days) {
+        String told = assertAnswers(helper, officer, visitor, NpcAction.JOIN_DIVISION, "wait");
+        helper.assertTrue(told.contains(" " + days + " more "), "one with " + days + " days to wait is told " + told);
+    }
+
+    /**
+     * What cannot be had back takes two askings in one talk: a member's leaving, and a lieutenant's move, which empties its
+     * post. The first he answers with a question, in the same view. A second press at once is the first one's double, and one
+     * in a new talk is a first again. Once it is done the soul is told so in chat.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void leavingTakesTwoAskings(GameTestHelper helper) {
+        DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), SPOT);
+        officer.setDivision(Division.SIXTH);
+        SoulData soul = member(Division.SIXTH);
+        ServerPlayer visitor = visitor(helper, soul);
+        helper.startSequence().thenExecute(() -> {
+            assertAnswers(helper, officer, visitor, NpcAction.LEAVE_DIVISION, "sure.leave");
+            assertAnswers(helper, officer, visitor, NpcAction.LEAVE_DIVISION, "sure.leave");
+        }).thenExecuteAfter(25, () -> {
+            officer.interact(visitor, InteractionHand.MAIN_HAND);
+            String told = assertAnswers(helper, officer, visitor, NpcAction.LEAVE_DIVISION, "sure.leave");
+            helper.assertTrue(told.contains("Ninth Seat"), "one who would lose the Ninth Seat is told " + told);
+            assertPlace(helper, soul, 609);
+        }).thenExecuteAfter(25, () -> {
+            officer.perform(visitor, NpcAction.LEAVE_DIVISION);
+            assertPlace(helper, soul, 0);
+            helper.assertTrue(DutyTests.said(visitor, "message.bleach.gotei.left").size() == 1,
+                    "it was not told that it left");
+            asLieutenant(visitor, soul, () -> {
+                String told = assertAnswers(helper, officer, visitor, NpcAction.JOIN_DIVISION, "sure.move");
+                helper.assertTrue(told.contains("Lieutenant of the Second Division"), "a lieutenant is told " + told);
+                assertPlace(helper, soul, 202);
+            });
+        }).thenExecuteAfter(25, () -> asLieutenant(visitor, soul, () -> {
+            officer.perform(visitor, NpcAction.JOIN_DIVISION);
+            assertPlace(helper, soul, 603);
+            helper.assertTrue(DivisionPosts.get(visitor.server).postOf(visitor.getUUID()) == null
+                    && DutyTests.said(visitor, "message.bleach.gotei.moved").size() == 1,
+                    "the lieutenant that moved has its post still, or was not told");
+            officer.discard();
+        })).thenSucceed();
+    }
+
+    /**
+     * Runs this with the soul lieutenant of the Second, on the server's own register, and takes it out of its division again:
+     * other tests that run beside this one list that register, so no post is held there from tick to tick.
+     */
+    private static void asLieutenant(ServerPlayer visitor, SoulData soul, Runnable body) {
+        DivisionPosts posts = DivisionPosts.get(visitor.server);
+        Gotei.place(visitor, soul, posts, Division.SECOND, 2, BossLedger.now(visitor.server));
+        try {
+            body.run();
+        } finally {
+            Gotei.leave(visitor, soul, posts);
+        }
+    }
+
+    /** Asserts that he answers this asking in his dialogue, opened again, with this key's line alone, and gives its words. */
+    private static String assertAnswers(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor,
+                                        NpcAction action, String key) {
+        return assertTells(helper, officer, visitor, () -> officer.perform(visitor, action), key).get(0).getString();
     }
 
     /** Canon's captain and lieutenant of each division in the war with the Arrancar, as our notes have them. */
@@ -328,14 +421,16 @@ public final class DivisionOfficerTests {
 
     /**
      * After what his division does and who leads it he tells a Shinigami how it stands with him: that there is a place for
-     * it, or that its power or its body must be its own first. He tells it to no one else, nor with the ranks off. One that
+     * it, what it would come as from another division, that its power or its body must be its own first, or that its post in
+     * his own division lies open, a week and more unserved. He tells it to no one else, nor with the ranks off. One that
      * joins is told so in chat.
      */
     @GameTest(template = "empty")
     public static void heSaysHowAShinigamiStands(GameTestHelper helper) {
         DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), SPOT);
         officer.setDivision(Division.SIXTH);
-        long now = helper.getLevel().getGameTime();
+        DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
+        long now = helper.getLevel().getGameTime(), old = now - 168L * ArrancarRoster.TICKS_PER_HOUR - 1L;
         SoulData lender = member(Division.SIXTH);
         ShinigamiLogic.lend(lender, now);
         ServerPlayer visitor = visitor(helper, lender);
@@ -352,7 +447,17 @@ public final class DivisionOfficerTests {
             assertStands(helper, officer, visitor, null);
             visitor.setData(SoulAttachments.SOUL, ShinigamiTests.substitute(60.0F));
             assertStands(helper, officer, visitor, null);
+            SoulData soul = member(Division.SECOND);
+            visitor.setData(SoulAttachments.SOUL, soul);
+            assertStands(helper, officer, visitor, "move");
+            Gotei.place(visitor, soul, posts, Division.SECOND, 2, old);
+            assertStands(helper, officer, visitor, "move.post");
+            Gotei.place(visitor, soul, posts, Division.SIXTH, 2, now);
+            assertStands(helper, officer, visitor, null);
+            Gotei.place(visitor, soul, posts, Division.SIXTH, 2, old);
+            assertStands(helper, officer, visitor, "open");
         } finally {
+            Gotei.leave(visitor, SoulLogic.get(visitor), posts);
             officer.discard();
         }
         helper.succeed();
@@ -368,8 +473,14 @@ public final class DivisionOfficerTests {
     /** Asserts that using him opens his dialogue with the notes of these keys, all with words, and no other; gives them. */
     private static List<Component> assertTells(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor,
                                                String... keys) {
+        return assertTells(helper, officer, visitor, () -> officer.interact(visitor, InteractionHand.MAIN_HAND), keys);
+    }
+
+    /** The same of whatever else opens it. */
+    private static List<Component> assertTells(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor,
+                                               Runnable opens, String... keys) {
         int before = TestPlayers.dialogues(visitor).size();
-        officer.interact(visitor, InteractionHand.MAIN_HAND);
+        opens.run();
         List<OpenDialoguePayload> shown = TestPlayers.dialogues(visitor);
         helper.assertTrue(shown.size() == before + 1 && shown.get(before).entityId() == officer.getId()
                 && shown.get(before).view() == officer.viewFor(SoulLogic.get(visitor), officer.level().getGameTime()),
