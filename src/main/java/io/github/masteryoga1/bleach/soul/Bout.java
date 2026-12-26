@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -14,30 +15,35 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
  * A sparring bout between a soul that asks for one, the asker, and an officer of the Gotei 13: the mod's own, as canon
  * shows none. The two take their marks, five seconds are counted, and it runs until one of its {@link End}s. Nobody dies of
- * it: he yields at his floor, and the blow that would bring the asker down does nothing. No wall stands about it. It hangs
- * on the asker's own tick, and {@link DivisionOfficer} does the fighting.
+ * it: he yields at his floor, and the blow that would bring the asker down does nothing. No wall stands about it, but nobody
+ * else harms either of the two. It hangs on the asker's own tick, and {@link DivisionOfficer} does the fighting.
  */
 public final class Bout {
-    private static final String WORDS = "message.bleach.gotei.bout.";
+    private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
     private static final int SECOND_TICKS = 20, COUNT_TICKS = 5 * SECOND_TICKS;
-    /** How far from the middle of the bout the asker may go, in blocks. */
-    private static final double FAR = 20.0;
+    /** How near an officer must be to be chosen, and how far from the middle of the bout the asker may go, in blocks. */
+    private static final double NEAR = 16.0, FAR = 20.0;
     /** How long the asker may be farther off than that before it has forfeited. */
     private static final int STRAY_TICKS = 3 * SECOND_TICKS;
     /** The asker's health at which a blow of his would lose it the bout. */
@@ -46,9 +52,14 @@ public final class Bout {
     /** Every bout under way, by its asker's UUID. Server thread only. */
     private static final Map<UUID, Bout> BOUTS = new HashMap<>();
 
-    /** What came of asking for a bout: it began, or why it did not. */
+    /** What came of asking for a bout: it began, or why it did not, each of those with the reason a command gives. */
     public enum Start {
-        STARTED, OFF, PEACEFUL, WATCHING, ALREADY, BANKAI_TRIAL, FIELD_TRIAL, INNER_HOLLOW, JINZEN, UNFIT, NO_OFFICER, TAKEN
+        STARTED, OFF, PEACEFUL, WATCHING, ALREADY, BANKAI_TRIAL, FIELD_TRIAL, INNER_HOLLOW, JINZEN, UNFIT, NO_OFFICER,
+        TAKEN;
+
+        public String key() {
+            return REFUSED + name().toLowerCase(Locale.ROOT);
+        }
     }
 
     /** How a bout ended, which the asker is told in a line of its own. Any end after OVER broke it off. */
@@ -91,9 +102,11 @@ public final class Bout {
         this.nearAt = now;
     }
 
-    /** The loss after everything else has weighed a blow, as in a {@link BankaiTrial}. */
+    /** The guard first of all, as nothing a stranger does may count, and the loss last, as in a {@link BankaiTrial}. */
     public static void register(IEventBus bus) {
+        bus.addListener(EventPriority.HIGHEST, Bout::onIncomingDamage);
         bus.addListener(EventPriority.LOWEST, Bout::onDamagePre);
+        bus.addListener(Bout::onEffect);
         bus.addListener(Bout::onDeath);
         bus.addListener(Bout::onLoggedOut);
         bus.addListener(Bout::onServerStopping);
@@ -106,7 +119,7 @@ public final class Bout {
         return asker == null ? null : BOUTS.get(asker.getUUID());
     }
 
-    /** Whether the count is over and the two fight. */
+    /** Whether the count is over: only then do the two harm each other. */
     public boolean running() {
         return running;
     }
@@ -118,6 +131,13 @@ public final class Bout {
     }
 
     // ---- The start ----
+
+    /** The officer nearest this player, near enough to be asked, or null. */
+    @Nullable
+    public static DivisionOfficer officerNear(Player asker) {
+        return asker.level().getEntitiesOfClass(DivisionOfficer.class, asker.getBoundingBox().inflate(NEAR)).stream()
+                .min(Comparator.comparingDouble(asker::distanceToSqr)).orElse(null);
+    }
 
     /** Why this soul may have no bout with this officer now, or null when it may. Changes nothing. Server side. */
     @Nullable
@@ -257,6 +277,35 @@ public final class Bout {
             bout.end(how);
         }
         return bout != null;
+    }
+
+    /**
+     * Whose blow counts: the two harm each other while the bout runs and he is not beaten yet, and neither harms or is
+     * harmed by anyone else, be it the asker's own pet or spirit. Nor does fire burn either, whoever lit it, as it names
+     * nobody. A fall, the void and the asker's own misfires still hurt it.
+     */
+    private static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        LivingEntity body = event.getEntity();
+        Entity from = event.getSource().getEntity();
+        if (BOUTS.isEmpty() || body.level().isClientSide() || body == from) {
+            return;
+        }
+        Bout struck = of(body), striking = of(from);
+        if (from == null ? struck != null && event.getSource().is(DamageTypeTags.IS_FIRE)
+                : struck != striking || struck != null && (!struck.running || struck.officer.beaten())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** No harmful effect of anyone else's, from a hand, a bind or a potion's cloud, takes hold of the asker. */
+    private static void onEffect(MobEffectEvent.Applicable event) {
+        Entity source = event.getEffectSource();
+        Entity from = source instanceof TraceableEntity thrown && thrown.getOwner() != null ? thrown.getOwner() : source;
+        if (from != null && from != event.getEntity() && event.getEntity() instanceof Player asker
+                && !asker.level().isClientSide() && of(asker) != null && of(from) != of(asker)
+                && event.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        }
     }
 
     /**
