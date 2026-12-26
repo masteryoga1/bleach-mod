@@ -725,12 +725,14 @@ public final class QuincyNpcTests {
         ordinals.put(DialogueView.OFFICER_JOIN, 43);
         ordinals.put(DialogueView.OFFICER_OTHER, 45);
         ordinals.put(DialogueView.COMMANDER, 46);
+        ordinals.put(DialogueView.COMMANDER_TEST, 47);
         ordinals.put(NpcAction.TRADE, 12);
         ordinals.put(NpcAction.SENKAIMON, 13);
         ordinals.put(NpcAction.GARGANTA, 14);
         ordinals.put(NpcAction.JOIN_DIVISION, 15);
         ordinals.put(NpcAction.LEAVE_DIVISION, 16);
         ordinals.put(NpcAction.RANK_BOUT, 17);
+        ordinals.put(NpcAction.CAPTAIN_TEST, 18);
         ordinals.forEach((value, ordinal) -> helper.assertTrue(value.ordinal() == ordinal,
                 value + " is number " + value.ordinal() + ", not " + ordinal));
         List<NpcAction> teach = NpcAction.offeredIn(DialogueView.ELDER_TEACH);

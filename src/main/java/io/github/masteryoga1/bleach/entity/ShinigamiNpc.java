@@ -206,7 +206,7 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
         }
         SoulData data = SoulLogic.get(visitor);
         // A bout is answered whether it is offered still or not, as an officer says himself what is lacking for it.
-        if (!SoulLogic.isAware(data) || action != NpcAction.RANK_BOUT
+        if (!SoulLogic.isAware(data) || action != NpcAction.RANK_BOUT && action != NpcAction.CAPTAIN_TEST
                 && !action.allowedIn(viewFor(visitor, data, level().getGameTime()))) {
             return;
         }
@@ -234,9 +234,9 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
                     officer.letGo(visitor, data);
                 }
             }
-            case RANK_BOUT -> {
+            case RANK_BOUT, CAPTAIN_TEST -> {
                 if (this instanceof DivisionOfficer officer) {
-                    officer.crossBlades(visitor);
+                    officer.crossBlades(visitor, action == NpcAction.CAPTAIN_TEST);
                 }
             }
         }

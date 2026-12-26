@@ -94,7 +94,7 @@ public enum DialogueView {
     /** Kisuke Urahara greets a Visored, who has beaten the Hollow inside. */
     SHOP_VISORED,
     /**
-     * A division's officer greets one he has nothing to offer. In this view and the three after it his words are chosen by
+     * A division's officer greets one he has nothing to offer. In this view and the ones after it his words are chosen by
      * the soul ({@link DivisionOfficer#speechKey}), not here.
      */
     OFFICER,
@@ -104,8 +104,10 @@ public enum DialogueView {
     OFFICER_OWN,
     /** A division's officer greets a member of another, which may move to his. */
     OFFICER_OTHER,
-    /** The Captain-Commander greets anyone, in words chosen as his officers' are, and has nothing to offer. */
-    COMMANDER;
+    /** The Captain-Commander greets one he has nothing to offer, in words chosen as his officers' are. */
+    COMMANDER,
+    /** The Captain-Commander greets a member of any division, which may ask him for the captain's test. */
+    COMMANDER_TEST;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
