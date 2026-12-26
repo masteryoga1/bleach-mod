@@ -312,6 +312,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue QUINCY_CHANCE;
     public static final ModConfigSpec.DoubleValue QUINCY_ECHT_CHANCE;
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
+    public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
+    public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
@@ -2597,6 +2599,13 @@ public final class BleachConfig {
                 .comment("Chance of the Fullbring birth trait, a mother who survived a Hollow before the soul was born,"
                         + " for a soul that lets fate decide or that RANDOM rolls for, whatever blood it got.")
                 .defineInRange("birth_chance", 0.05, 0.0, 1.0);
+        FULLBRING_BOND_MINUTES = builder
+                .comment("Minutes a Fullbringer must hold or wear an object it cherishes before the bond is whole,"
+                        + " which awakens its Fullbring.")
+                .defineInRange("bond_minutes", 20, 1, 1440);
+        FULLBRING_AWAKEN_GROWTH = builder
+                .comment("Maximum reiryoku gained when a Fullbring awakens.")
+                .defineInRange("awaken_growth", 10.0, 0.0, 10_000.0);
         builder.pop();
 
         builder.push("hollow_bait");
