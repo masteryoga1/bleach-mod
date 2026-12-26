@@ -283,6 +283,9 @@ DUTY_HAIR = rgb(44, 34, 30)
 # The four faces of the divisions' officers: fair skin and black hair, brown and brown, tan and grey, pale and auburn.
 OFFICER_SKINS = [rgb(236, 204, 176), rgb(164, 118, 84), rgb(204, 160, 122), rgb(240, 214, 194)]
 OFFICER_HAIR = [rgb(26, 24, 30), rgb(58, 38, 26), rgb(136, 136, 140), rgb(118, 58, 36)]
+# Yamamoto: an old man's weathered skin and paler scars, and his white beard and brows with their grey strands.
+YAMAMOTO_SKIN, YAMAMOTO_SCAR = rgb(206, 164, 132), rgb(232, 200, 178)
+YAMAMOTO_BEARD, YAMAMOTO_STRAND = rgb(238, 236, 230), rgb(200, 198, 194)
 # Kisuke Urahara: fair skin, pale hair, a dark green coat over a darker robe, wooden sandals, and the green and white
 # striped bucket hat the reference notes give him.
 URAHARA_SKIN = rgb(232, 200, 170)
@@ -3611,6 +3614,31 @@ def division_officer(face, *hair):
     return draw
 
 
+def yamamoto():
+    """The skin the Captain-Commander wears under his Shihakushō and haori, in the player skin layout with wide arms:
+    weathered skin all over and no hair on the crown, two scars that cross there, one of them on down the forehead, white
+    brows that droop at their ends, dark eyes, and a white beard round the mouth, jaw and chin, whose length is
+    yamamoto_beard's. Every overlay layer stays clear."""
+    c = recoloured(duty_shinigami, {DUTY_SKIN: YAMAMOTO_SKIN, DUTY_HAIR: YAMAMOTO_SKIN})()
+    line(c, 10, 2, 13, 9, YAMAMOTO_SCAR)
+    line(c, 14, 3, 10, 7, YAMAMOTO_SCAR)
+    for rect in ((9, 11, 11, 12), (13, 11, 15, 12), (8, 12, 9, 14), (15, 12, 16, 14),    # the brows
+                 (10, 13, 14, 14), (8, 14, 16, 16), (16, 4, 24, 8),    # the moustache, the chin, and under it
+                 (5, 14, 8, 16), (16, 14, 19, 16)):                    # the jaw, to either side
+        c.rect(*rect, YAMAMOTO_BEARD)
+    return c
+
+
+def yamamoto_beard():
+    """What hangs of his beard: BeardLayer's three locks, one under another, white with grey strands down them."""
+    c = Canvas(16, 16)
+    for v, w, h in ((0, 6, 4), (5, 4, 4), (10, 2, 3)):
+        box(c, 0, v, w, h, 1, YAMAMOTO_BEARD)
+        for x in range(1, 2 * (w + 1), 3):
+            c.rect(x, v + 1, x + 1, v + 1 + h, YAMAMOTO_STRAND)
+    return c
+
+
 def kisuke_urahara():
     """Kisuke Urahara's placeholder, in the player skin layout with wide arms: a dark robe on the body and legs under a
     dark green coat open down the front, its sleeves to the wrist, bare hands, wooden sandals, pale hair over a fair
@@ -4643,6 +4671,8 @@ TEXTURES = {
     "entity/division_officer_2.png": division_officer(1, (8, 10, 9, 14), (15, 10, 16, 14)),  # a lock down each cheek
     "entity/division_officer_3.png": division_officer(2, (8, 14, 16, 16)),                   # a beard
     "entity/division_officer_4.png": division_officer(3, (12, 10, 16, 12), (15, 12, 16, 15)),  # a fringe swept to one side
+    "entity/yamamoto.png": yamamoto,
+    "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
     "entity/tenshintai.png": tenshintai,

@@ -133,6 +133,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -480,7 +481,7 @@ public final class ClientSmokeTest {
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
             GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
-            HAORI_AT = BADGE_AT + 30, RUN_ENDS_AT = HAORI_AT + 35;
+            HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, RUN_ENDS_AT = COMMANDER_AT + 25;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1044,6 +1045,7 @@ public final class ClientSmokeTest {
         checkOfficer(minecraft, player);
         checkBadge(minecraft, player);
         checkHaori(minecraft, player);
+        checkCommander(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2536,7 +2538,7 @@ public final class ClientSmokeTest {
             // An officer of the Sixth Division stands before the soul, answers it, and is gone.
             case OFFICER_AT -> command(minecraft, "summon bleach:division_officer ~ ~ ~-3 {Division:6}");
             case OFFICER_AT + 30 -> shot(minecraft, "officer_dialogue");
-            case OFFICER_AT + 31 -> {
+            case OFFICER_AT + 31, COMMANDER_AT + 19 -> {
                 minecraft.setScreen(null);
                 command(minecraft, "kill @e[type=bleach:division_officer]");
             }
@@ -2577,6 +2579,12 @@ public final class ClientSmokeTest {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
             }
+            // The Captain-Commander stands before the soul in his haori, answers it, and is gone.
+            case COMMANDER_AT -> {
+                haoriDrawn = GoteiLayer.haoriFrames();
+                command(minecraft, "summon bleach:division_officer ~ ~ ~-3 {Person:1}");
+            }
+            case COMMANDER_AT + 18 -> shot(minecraft, "commander_dialogue");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3715,7 +3723,7 @@ public final class ClientSmokeTest {
             minecraft.gameMode.interact(player, nearest(minecraft, DivisionOfficer.class, 6.0, Entity::isAlive),
                     InteractionHand.MAIN_HAND);
         }
-        expectWithin(minecraft, OFFICER_AT + 15, OFFICER_AT + 26, () -> officerGreets(minecraft),
+        expectWithin(minecraft, OFFICER_AT + 15, OFFICER_AT + 26, () -> greets(minecraft, "officer"),
                 "talking to the officer did not open his dialogue, with his greeting to a Shinigami of no division");
         expectWithin(minecraft, OFFICER_AT + 33, OFFICER_AT + 44, () -> spiritGone(minecraft, DivisionOfficer.class),
                 "the officer killed by command still stood on the client");
@@ -3756,18 +3764,44 @@ public final class ClientSmokeTest {
                 && minecraft.getResourceManager().getResource(GoteiLook.haori(Division.SIXTH)).isPresent();
     }
 
+    /** The checks of the Captain-Commander: drawn, haori and all, then spoken to by the soul, as an officer is, then gone. */
+    private static void checkCommander(Minecraft minecraft, LocalPlayer player) {
+        if (expectWithin(minecraft, COMMANDER_AT + 1, COMMANDER_AT + 9, () -> commanderDrawn(minecraft),
+                "the Captain-Commander never reached the client, or was not drawn in his skin, beard and haori")) {
+            shot(minecraft, "captain_commander");
+            minecraft.gameMode.interact(player, nearest(minecraft, DivisionOfficer.class, 6.0, Entity::isAlive),
+                    InteractionHand.MAIN_HAND);
+        }
+        expectWithin(minecraft, COMMANDER_AT + 10, COMMANDER_AT + 17, () -> greets(minecraft, "commander"),
+                "talking to the Captain-Commander did not open his dialogue, with his greeting to one of no division");
+        expectWithin(minecraft, COMMANDER_AT + 20, COMMANDER_AT + 24, () -> spiritGone(minecraft, DivisionOfficer.class),
+                "the Captain-Commander killed by command still stood on the client");
+    }
+
+    /** Whether the client last drew the Captain-Commander, and a haori since he was summoned, in textures the game has. */
+    private static boolean commanderDrawn(Minecraft minecraft) {
+        return GoteiLayer.haoriFrames() > haoriDrawn
+                && officerDrawn(minecraft, each -> each.person() == DivisionOfficer.Person.YAMAMOTO)
+                && Stream.of(GoteiLook.haori(Division.FIRST), BeardLayer.TEXTURE)
+                .allMatch(texture -> minecraft.getResourceManager().getResource(texture).isPresent());
+    }
+
     /** Whether the client has the Sixth's officer near, and last drew him, in a skin the game has. */
     private static boolean officerDrawn(Minecraft minecraft) {
-        DivisionOfficer officer = nearest(minecraft, DivisionOfficer.class, 6.0, each -> each.division() == Division.SIXTH);
+        return officerDrawn(minecraft, each -> each.division() == Division.SIXTH);
+    }
+
+    private static boolean officerDrawn(Minecraft minecraft, Predicate<DivisionOfficer> which) {
+        DivisionOfficer officer = nearest(minecraft, DivisionOfficer.class, 6.0, which);
         return officer != null && ShinigamiNpcRenderer.lastDrawn == officer.getId() && minecraft.getResourceManager()
                 .getResource(minecraft.getEntityRenderDispatcher().getRenderer(officer).getTextureLocation(officer))
                 .isPresent();
     }
 
-    /** Whether the open dialogue greets the soul, whose division it has left, as one that has none. */
-    private static boolean officerGreets(Minecraft minecraft) {
+    /** Whether the open dialogue, an officer's or the commander's, greets the soul, which left its division, as of none. */
+    private static boolean greets(Minecraft minecraft, String who) {
         return minecraft.screen instanceof NpcDialogueScreen talk && talk.said.getString()
-                .equals(Component.translatable("screen.bleach.dialogue.officer.shinigami").getString());
+                .equals(Component.translatable("screen.bleach.dialogue." + who + ".shinigami").getString());
     }
 
     /** The soul screen's row about the soul's place in the Gotei 13, as its client reads it, or empty for none. */
@@ -4717,8 +4751,9 @@ public final class ClientSmokeTest {
      * let settle; and before the last tick of each of the spirits' windows, for a
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
-     * bosses likewise, and for the seat in the Gotei 13, given and given up, the officer, come, answering and gone, and the
-     * badge and the haori, on and off. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
+     * bosses likewise, and for the seat in the Gotei 13, given and given up, the officer and the Captain-Commander, come,
+     * answering and gone, and the badge and the haori, on and off. Past {@link #SERVER_WAIT_TICKS} it goes on, and the
+     * check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -4813,12 +4848,15 @@ public final class ClientSmokeTest {
                 || ticksInWorld == GOTEI_AT + 5 && Gotei.unplaced(player.getData(SoulAttachments.SOUL))
                 || ticksInWorld == GOTEI_AT + 13 && !Gotei.unplaced(player.getData(SoulAttachments.SOUL))
                 || ticksInWorld == OFFICER_AT + 13 && !windowsPassed.contains(OFFICER_AT + 2) && !officerDrawn(minecraft)
-                || ticksInWorld == OFFICER_AT + 25 && !officerGreets(minecraft)
+                || ticksInWorld == OFFICER_AT + 25 && !greets(minecraft, "officer")
                 || ticksInWorld == OFFICER_AT + 43 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == BADGE_AT + 13 && !badgeShows(minecraft, player)
                 || ticksInWorld == BADGE_AT + 26 && ClientSouls.appearance(player).goteiLook() != 0
                 || ticksInWorld == HAORI_AT + 13 && !haoriShows(minecraft, player)
                 || ticksInWorld == HAORI_AT + 30 && ClientSouls.appearance(player).goteiLook() != 0
+                || ticksInWorld == COMMANDER_AT + 8 && !windowsPassed.contains(COMMANDER_AT + 1) && !commanderDrawn(minecraft)
+                || ticksInWorld == COMMANDER_AT + 16 && !greets(minecraft, "commander")
+                || ticksInWorld == COMMANDER_AT + 23 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

@@ -185,8 +185,8 @@ public final class BleachClient {
     /**
      * The Academy's instructor, the wounded Shinigami, the Quincy Elder and the Quincy Hunter wear four of the game's
      * default player skins until the mod has its own, no two alike, and a Shinigami on duty, Kisuke Urahara and the
-     * divisions' officers, one of four by division, the mod's own placeholder skins. An Arrancar wears the mod's own
-     * placeholder skin under its uniform, and a Visored's inner Hollow another of the mod's, holding the copy of its
+     * divisions' officers, one of four by division and one for Yamamoto, the mod's own placeholder skins. An Arrancar wears
+     * another under its uniform, and a Visored's inner Hollow another of the mod's, holding the copy of its
      * host's blade out as an Arrancar holds its own. Hollows use the vanilla spider and wolf models or simple ones of the
      * mod's, and a Plus looks like a villager.
      * Zanpakutō techniques and Gintō spells are drawn from plain shapes and the mod's placeholder
@@ -207,8 +207,15 @@ public final class BleachClient {
                 context -> new ShinigamiNpcRenderer<DutyShinigami>(context, npc -> duty));
         List<ResourceLocation> officers = IntStream.rangeClosed(1, 4)
                 .mapToObj(face -> BleachMod.id("textures/entity/division_officer_" + face + ".png")).toList();
-        event.registerEntityRenderer(ModEntities.DIVISION_OFFICER.get(), context -> new ShinigamiNpcRenderer<DivisionOfficer>(
-                context, officer -> officers.get(officer.division().ordinal() % officers.size())));
+        ResourceLocation yamamoto = BleachMod.id("textures/entity/yamamoto.png");
+        event.registerEntityRenderer(ModEntities.DIVISION_OFFICER.get(), context -> {
+            var renderer = new ShinigamiNpcRenderer<DivisionOfficer>(context, officer ->
+                    officer.person() == DivisionOfficer.Person.YAMAMOTO ? yamamoto
+                            : officers.get(officer.division().ordinal() % officers.size()));
+            renderer.addLayer(new GoteiLayer<>(renderer, context.getModelSet(), DivisionOfficer::goteiLook));
+            renderer.addLayer(new BeardLayer(renderer, context.getModelSet()));
+            return renderer;
+        });
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
         // Kisuke Urahara in his gigai: a player's model in the placeholder skin, his striped hat on its hat layer.
         ResourceLocation urahara = BleachMod.id("textures/entity/kisuke_urahara.png");
