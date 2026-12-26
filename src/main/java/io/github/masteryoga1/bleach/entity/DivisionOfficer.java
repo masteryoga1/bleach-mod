@@ -275,7 +275,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
             case OFFICER_OWN -> {
                 DivisionPosts.Post held = posts().postOf(visitor.getUUID());
                 yield held != null && posts().open(held, BossLedger.now(level().getServer())) ? "open"
-                        : Gotei.badgeAbove(data) ? "badge" : null;
+                        : !Gotei.badgeAbove(data) ? null : division() == Division.ELEVENTH ? "badge.eleventh" : "badge";
             }
             default -> ShinigamiLogic.isPowerLent(data, now) ? "lent" : "held";
         };
@@ -472,11 +472,14 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         return foe == null ? 0.0F : getMaxHealth() * FLOOR;
     }
 
-    /** Beaten, he strikes no more. */
+    /** Beaten, he strikes no more. But he fights on here, unhurt, while his {@link Bout} has him wait for something. */
     @Override
     public void atFloor(DamageSource source) {
-        beaten = true;
-        setTarget(null);
+        Bout bout = Bout.of(this);
+        if (bout == null || bout.yields()) {
+            beaten = true;
+            setTarget(null);
+        }
     }
 
     public boolean beaten() {

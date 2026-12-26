@@ -2,8 +2,10 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
@@ -15,6 +17,7 @@ import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FieldTrial;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
+import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -22,23 +25,31 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -697,6 +708,155 @@ public final class BoutTests {
         });
         helper.assertTrue(reseated.end() == Bout.End.CALLED_OFF && reseated.left().equals(ninth), "reseated: " + reseated);
         next.discard();
+        helper.succeed();
+    }
+
+    /** A blow at the officer: its name, what is in the hand, what it comes as, and what a lieutenant's bout has of it. */
+    private record Blow(String name, ItemStack held, Function<Player, DamageSource> source, Set<Bout.Art> shows) {
+    }
+
+    /** Another soul's blade with this spirit's name, so that nothing of its art comes on top of the blow, at this stage. */
+    private static ItemStack blade(GameTestHelper helper, ResourceKey<ZanpakutoSpirit> key, ZanpakutoStage stage) {
+        ItemStack blade = ZanpakutoTests.someoneElsesBlade(helper, key);
+        ZanpakutoItem.setStage(blade, ZanpakutoTests.spirit(helper, key), stage);
+        return blade;
+    }
+
+    /** What may come at him in a bout, and which of the four arts each is. */
+    private static List<Blow> blows(GameTestHelper helper) {
+        Arrow orb = new Arrow(EntityType.ARROW, helper.getLevel());
+        Function<Player, DamageSource> swing = asker -> asker.damageSources().playerAttack(asker);
+        Set<Bout.Art> none = Set.of(), blade = Set.of(Bout.Art.BLADE), hand = Set.of(Bout.Art.HAND);
+        return List.of(new Blow("an Asauchi", ZanpakutoTests.asauchi(), swing, blade),
+                new Blow("Zangetsu, always released", blade(helper, ZanpakutoSpirits.ZANGETSU, ZanpakutoStage.SHIKAI), swing,
+                        blade),
+                new Blow("Senbonzakura's hilt", blade(helper, ZanpakutoSpirits.SENBONZAKURA, ZanpakutoStage.SHIKAI), swing,
+                        blade),
+                new Blow("the hand Senbonzakura Kageyoshi leaves empty", blade(helper, ZanpakutoSpirits.SENBONZAKURA,
+                        ZanpakutoStage.BANKAI), swing, hand),
+                new Blow("Suzumebachi sealed", blade(helper, ZanpakutoSpirits.SUZUMEBACHI, ZanpakutoStage.SEALED), swing,
+                        blade),
+                new Blow("Suzumebachi's sting", blade(helper, ZanpakutoSpirits.SUZUMEBACHI, ZanpakutoStage.SHIKAI), swing,
+                        Set.of(Bout.Art.BLADE, Bout.Art.HAND)),
+                new Blow("a bare hand", ItemStack.EMPTY, swing, hand),
+                new Blow("an iron sword", new ItemStack(Items.IRON_SWORD), swing, none),
+                new Blow("a Hadō", ZanpakutoTests.asauchi(), asker -> hado(helper, asker), Set.of(Bout.Art.KIDO)),
+                new Blow("a Getsuga Tenshō", ZanpakutoTests.asauchi(),
+                        asker -> BankaiSpiritTests.getsuga(helper.getLevel(), orb, asker), none),
+                new Blow("a Visored's Cero", ItemStack.EMPTY,
+                        asker -> CeroBeam.sourceOf(helper.getLevel(), asker, orb, CeroBeam.Kind.CERO), none),
+                new Blow("an arrow", ItemStack.EMPTY, asker -> asker.damageSources().arrow(orb, asker), none),
+                new Blow("thorns", ItemStack.EMPTY, asker -> asker.damageSources().thorns(asker), none));
+    }
+
+    private static DamageSource hado(GameTestHelper helper, Player asker) {
+        return CeroBeam.sourceOf(helper.getLevel(), asker, new Arrow(EntityType.ARROW, helper.getLevel()),
+                new CeroBeam.Kind(KidoEvents.HADO, true, 1));
+    }
+
+    /** Asserts that nothing but these is still owed, and that his bar names those and no other, or his name for none. */
+    private static void assertOwed(GameTestHelper helper, Bout bout, DivisionOfficer officer, Set<Bout.Art> left,
+                                   String after) {
+        String bar = officer.bar().event().getName().getString();
+        boolean named = left.isEmpty() == bar.startsWith(officer.getDisplayName().getString());
+        for (Bout.Art art : Bout.Art.values()) {
+            String key = WORDS + "art." + art.name().toLowerCase(Locale.ROOT);
+            named &= told(List.of(), key) == 0 && bar.contains(Component.translatable(key).getString()) == left.contains(art);
+        }
+        helper.assertTrue(named && bout.owed().equals(left), after + " left " + bout.owed() + " owed, and his bar at " + bar
+                + ", not " + left);
+    }
+
+    /**
+     * In a bout for the lieutenant's post each blow strikes off what it is and no more. On his floor with something owed the
+     * officer is unhurt and unbeaten, and says once what he has yet to see. The last of it, here a blow within a second of a
+     * real flash step, beats him, and the post and the seat are the asker's.
+     */
+    @GameTest(template = "field", timeoutTicks = 40)
+    public static void allFourArtsMustLand(GameTestHelper helper) {
+        ShinigamiProgress.Gotei ready = record(Division.SIXTH, 3, 5);
+        DivisionOfficer officer = officerOf(helper, Division.SIXTH);
+        ServerPlayer asker = BankaiTests.join(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F), false);
+        BankaiSpiritTests.stand(helper, asker, NEAR_IT);
+        SoulData soul = SoulLogic.get(asker);
+        soul.setLevel(Stat.HOHO, 10);
+        Gotei.setRecord(soul, ready);
+        DivisionPosts posts = DivisionPosts.get(asker.server);
+        DivisionPosts.Post post = new DivisionPosts.Post(Division.SIXTH, 2);
+        Runnable clear = () -> {
+            Bout.end(asker, Bout.End.CALLED_OFF);
+            Gotei.leave(asker, soul, posts);
+            officer.discard();
+        };
+        helper.startSequence().thenIdle(2).thenExecute(() -> HihioZabimaruTests.clearingOnFailure(clear, () -> {
+            long now = HollowPlayerTests.now(helper);
+            for (Blow blow : blows(helper)) {
+                Player mock = member(helper, ready, new ArrayList<>());
+                mock.setItemInHand(InteractionHand.MAIN_HAND, blow.held());
+                Bout bout = running(helper, mock, officer, now, Bout.beginForSeat(mock, officer, DAY, now - 100L));
+                Set<Bout.Art> left = EnumSet.allOf(Bout.Art.class);
+                left.removeAll(blow.shows());
+                helper.assertTrue(lands(officer, blow.source().apply(mock)), blow.name() + " did not land");
+                assertOwed(helper, bout, officer, left, blow.name());
+                Bout.end(mock, Bout.End.CALLED_OFF);
+            }
+            for (long since : new long[] {0L, 20L, 21L, -1L, now - ShinigamiProgress.NEVER}) {
+                helper.assertTrue(Bout.followsStep(now - since, now) == (since == 0L || since == 20L),
+                        "a blow " + since + " ticks after a flash step is taken for what it is not");
+            }
+
+            asker.setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
+            Bout bout = running(helper, asker, officer, now, Bout.beginForSeat(asker, officer, DAY, now - 100L));
+            helper.assertTrue(spoken(TestPlayers.chat(asker), "badge") == 1, "he said " + TestPlayers.chat(asker));
+            DamageSource swing = asker.damageSources().playerAttack(asker);
+            officer.hurt(swing, 10_000.0F);
+            asker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            lands(officer, swing);
+            lands(officer, hado(helper, asker));
+            tick(asker, now + 1L);
+            assertOwed(helper, bout, officer, Set.of(Bout.Art.STEP), "sword, hand and Hadō");
+            helper.assertTrue(bout.end() == null && !officer.beaten() && near(officer.getHealth(), 13.45)
+                    && spoken(TestPlayers.chat(asker), "owed") == 1, "with a step owed he has " + officer.getHealth()
+                    + " health and his bout came to " + bout.end() + ", told " + TestPlayers.chat(asker));
+            helper.assertTrue(AmorTests.steps(asker), "it took no flash step");
+            lands(officer, swing);
+            assertOwed(helper, bout, officer, Set.of(), "a blow after a flash step");
+            tick(asker, now + 2L);
+            helper.assertTrue(bout.end() == Bout.End.WON
+                            && Gotei.record(soul).equals(record(Division.SIXTH, 2, 0).boutOn(DAY))
+                            && asker.getUUID().equals(posts.holder(post).id())
+                            && spoken(TestPlayers.chat(asker), "won.badge") == 1,
+                    "won, it is " + Gotei.record(soul) + " and the post is with " + posts.holder(post));
+        })).thenExecute(clear).thenSucceed();
+    }
+
+    /**
+     * In the Eleventh nothing is owed in that bout, and the sword alone harms him: any other blow is told so and does
+     * nothing, though {@code /kill} still ends him. The bout for the Third Seat there takes every blow.
+     */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void theBladeAloneInTheEleventh(GameTestHelper helper) {
+        ShinigamiProgress.Gotei ready = record(Division.ELEVENTH, 3, 5);
+        BiConsumer<Player, DivisionOfficer> tries = (member, officer) -> {
+            boolean third = Gotei.record(SoulLogic.get(member)).seat() == 4;
+            for (Blow blow : blows(helper)) {
+                member.setItemInHand(InteractionHand.MAIN_HAND, blow.held());
+                helper.assertTrue(lands(officer, blow.source().apply(member)) == (third || blow.shows()
+                        .contains(Bout.Art.BLADE)), blow.name() + " in the Eleventh, for the Third Seat: " + third);
+            }
+            assertOwed(helper, Bout.of(member), officer, Set.of(), "a bout in the Eleventh");
+            member.setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
+            officer.hurt(member.damageSources().playerAttack(member), 10_000.0F);
+        };
+        Fought won = fight(helper, ready, true, tries), third = fight(helper, record(Division.ELEVENTH, 4, 2), true, tries);
+        long refused = blows(helper).stream().filter(blow -> !blow.shows().contains(Bout.Art.BLADE)).count();
+        helper.assertTrue(won.end() == Bout.End.WON && won.left().equals(record(Division.ELEVENTH, 2, 0).boutOn(DAY))
+                && spoken(won.told(), "badge.eleventh") == 1 && spoken(won.told(), "eleventh") == 0
+                && told(won.told(), WORDS + "sword_alone") == refused && third.end() == Bout.End.WON
+                && told(third.told(), WORDS + "sword_alone") == 0, "the sword alone came to " + won + ", and " + third);
+        Fought killed = fight(helper, ready, true,
+                (member, officer) -> officer.hurt(member.damageSources().genericKill(), Float.MAX_VALUE));
+        helper.assertTrue(killed.end() == Bout.End.GONE && killed.left().equals(ready), "killed, he left " + killed);
         helper.succeed();
     }
 
