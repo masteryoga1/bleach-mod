@@ -240,7 +240,7 @@ public final class DutyTests {
         List<ChunkPos> forced = HollowBaitTests.forceAround(level, start, REACH);
         Runnable clear = () -> {
             plus.teleportTo(start.x, start.y, start.z);
-            QuincyArtsTests.discardAll(level.getEntitiesOfClass(DutyShinigami.class, around));
+            QuincyArtsTests.discardAll(level.getEntitiesOfClass(ShinigamiNpc.class, around));
             built.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
             built.clear();
             forced.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
@@ -257,8 +257,10 @@ public final class DutyTests {
                     // Earlier batches leave persistent NPCs on the grid, which is never cleared; none may stand near.
                     QuincyArtsTests.discardAll(level.getEntitiesOfClass(ShinigamiNpc.class,
                             plus.getBoundingBox().inflate(DutyEvents.EXCLUSION_RANGE).expandTowards(0.0, PERCH, 0.0)));
+                    // A division's officer beside the Plus throughout, who would not send it on, keeps none away.
+                    helper.spawn(ModEntities.DIVISION_OFFICER.get(), new Vec3(6.5, 2.0, 8.5));
                     long now = level.getGameTime();
-                    DutyShinigami duty = visit(helper, plus, data, now, "open ground");
+                    DutyShinigami duty = visit(helper, plus, data, now, "open ground beside an officer");
                     double away = horizontal(duty, plus);
                     helper.assertTrue(away >= 7.29 && away <= 16.71, "it came down " + away + " blocks away, not 8 to 16");
                     Vec3 towards = new Vec3(plus.getX() - duty.getX(), 0.0, plus.getZ() - duty.getZ()).normalize();
