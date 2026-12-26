@@ -101,7 +101,8 @@ public final class OrderTests {
     /**
      * An order ends with the last Hollow it asks for, and one more counts nothing. Two raise a new member to the Twentieth
      * Seat, one each from there to the Tenth, which waits for the sword's name, and two each to the Fourth. Orders alone lead
-     * no further, but still count in every seat above.
+     * no further, but still count in every seat above; five of them earn a Third Seat a bout for the lieutenant's post, and
+     * nothing while canon's holder keeps that.
      */
     @GameTest(template = "empty")
     public static void anOrderRunsToItsEnd(GameTestHelper helper) {
@@ -124,7 +125,12 @@ public final class OrderTests {
             }
             serve(helper, player, told, 4, "top.more");
             serve(helper, player, told, 4, "top");
-            for (int seat = 3; seat >= 1; seat--) {
+            Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, 3));
+            for (int served = 1; served <= 6; served++) {
+                serve(helper, player, told, 3, served < 5 ? "badge.more" : "badge");
+            }
+            KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> serve(helper, player, told, 3));
+            for (int seat = 2; seat >= 1; seat--) {
                 Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, seat));
                 serve(helper, player, told, seat);
                 helper.assertTrue(Gotei.record(soul).served() == 1, "an order in the " + seat + ". seat did not count");
@@ -382,7 +388,8 @@ public final class OrderTests {
             boolean sent = ShinigamiEvents.konsoPlus(player, HollowPlayerTests.placed(helper, ModEntities.PLUS.get(), 1, 1));
             helper.assertTrue(sent && Gotei.record(soul).order().done() == 1, "a Plus sent on left " + Gotei.record(soul));
             Milestones.check(player, soul);
-            helper.assertTrue(HellGateTests.done(player, "seated"), "a lieutenant has no advancement for its place");
+            helper.assertTrue(HellGateTests.done(player, "seated") && HellGateTests.done(player, "lieutenant"),
+                    "a lieutenant has no advancement for its place");
         } finally {
             posts.release(player.getUUID());
         }
@@ -390,8 +397,8 @@ public final class OrderTests {
             SoulData risen = GoteiTests.member(ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, seat));
             ServerPlayer member = GoteiTests.join(helper, risen, "bleach_order_risen");
             Milestones.check(member, risen);
-            helper.assertTrue(HellGateTests.done(member, "third_seat") == (seat == 3), "the Third Seat's advancement and the "
-                    + seat + ". seat do not agree");
+            helper.assertTrue(HellGateTests.done(member, "third_seat") == (seat == 3)
+                    && !HellGateTests.done(member, "lieutenant"), "the advancements and the " + seat + ". seat do not agree");
         }
         helper.succeed();
     }

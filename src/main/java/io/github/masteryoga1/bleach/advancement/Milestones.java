@@ -50,6 +50,8 @@ public final class Milestones {
     public static final String SEATED = "seated";
     /** Holding the Third Seat of a division, or a post, which stands above it. */
     public static final String THIRD_SEAT = "third_seat";
+    /** Holding a post: a division's lieutenant, or its captain. */
+    public static final String LIEUTENANT = "lieutenant";
     /** Saw a Garganta open. Granted when it happens, as are the three below. */
     public static final String GARGANTA = "garganta";
     /** Lived through the first Hollow, Fishbone D. */
@@ -252,6 +254,9 @@ public final class Milestones {
             trigger.trigger(player, SEATED);
             if (seat <= ShinigamiProgress.Gotei.THIRD_SEAT) {
                 trigger.trigger(player, THIRD_SEAT);
+            }
+            if (seat <= ShinigamiProgress.Gotei.LIEUTENANT) {
+                trigger.trigger(player, LIEUTENANT);
             }
         }
         if (ShihakushoItem.isFullSet(player)) {

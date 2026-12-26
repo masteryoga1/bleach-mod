@@ -432,7 +432,8 @@ public final class DivisionOfficerTests {
     /**
      * Asked for a bout he crosses blades with a member that may have one, and opens no dialogue for it. Any other he tells
      * in his dialogue what it lacks, and how many orders are still to do, in the view it has now: one, too, that was moved to
-     * another division since he offered it. The Captain-Commander, asked the same, does not answer.
+     * another division since he offered it. To a Third Seat he names who has the lieutenant's post, a player or canon's own.
+     * The Captain-Commander, asked the same, does not answer.
      */
     @GameTest(template = "empty")
     public static void heCrossesBladesOrSaysWhyNot(GameTestHelper helper) {
@@ -441,7 +442,19 @@ public final class DivisionOfficerTests {
         SoulData soul = member(Division.SIXTH, 4);
         ServerPlayer visitor = visitor(helper, soul);
         long day = KidoLogic.lessonDay(helper.getLevel().getGameTime(), helper.getLevel().getDayTime());
+        DivisionPosts posts = DivisionPosts.get(visitor.server);
+        UUID hana = UUID.randomUUID();
         try {
+            Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, 3));
+            posts.take(new DivisionPosts.Post(Division.SIXTH, 2), hana, "Hana", BossLedger.now(visitor.server));
+            String held = assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.held");
+            helper.assertTrue(held.contains("Hana's") && held.contains("Hana serves"), "of a held post he says " + held);
+            KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> {
+                String canon = assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.canon");
+                helper.assertTrue(canon.contains("Abarai"), "of canon's lieutenant he says " + canon);
+            });
+            posts.release(hana);
+            Gotei.setRecord(soul, Gotei.record(soul).at(Division.SIXTH, 4));
             for (int left = 2; left > 0; left--) {
                 String told = assertAnswers(helper, officer, visitor, NpcAction.RANK_BOUT, "bout.orders");
                 helper.assertTrue(told.contains(" " + left + " more "), "one with " + left + " orders to do is told " + told);
@@ -462,6 +475,7 @@ public final class DivisionOfficerTests {
             helper.assertTrue(TestPlayers.dialogues(visitor).size() == before + 2, "the Captain-Commander answered for him");
         } finally {
             Bout.end(visitor, Bout.End.CALLED_OFF);
+            posts.release(hana);
             officer.discard();
         }
         helper.succeed();
@@ -543,9 +557,9 @@ public final class DivisionOfficerTests {
 
     /**
      * After what his division does and who leads it he tells a Shinigami how it stands with him: that there is a place for
-     * it, what it would come as from another division, that its power or its body must be its own first, or that its post in
-     * his own division lies open, a week and more unserved. He tells it to no one else, nor with the ranks off. One that
-     * joins is told so in chat.
+     * it, what it would come as from another division, that its power or its body must be its own first, that its post in
+     * his own division lies open, a week and more unserved, or how his Third Seat may win the lieutenant's, unless canon's
+     * holder keeps it. He tells it to no one else, nor with the ranks off. One that joins is told so in chat.
      */
     @GameTest(template = "empty")
     public static void heSaysHowAShinigamiStands(GameTestHelper helper) {
@@ -578,6 +592,9 @@ public final class DivisionOfficerTests {
             assertStands(helper, officer, visitor, null);
             Gotei.place(visitor, soul, posts, Division.SIXTH, 2, old);
             assertStands(helper, officer, visitor, "open");
+            Gotei.place(visitor, soul, posts, Division.SIXTH, 3, now);
+            assertStands(helper, officer, visitor, "badge");
+            KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> assertStands(helper, officer, visitor, null));
         } finally {
             Gotei.leave(visitor, SoulLogic.get(visitor), posts);
             officer.discard();

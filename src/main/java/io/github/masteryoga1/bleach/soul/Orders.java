@@ -53,8 +53,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
     static final int NAMED_SEAT = 10, HIGHEST_SEAT = 4;
-    /** The orders a member finishes in that highest seat before its hall's officer gives it a bout for the next. */
-    private static final int BOUT_ORDERS = 2;
+    /** The orders a member finishes in that highest seat, and then as Third Seat, before its officer gives it a bout. */
+    private static final int BOUT_ORDERS = 2, BADGE_ORDERS = 5;
     /** The seat from which an order for a Menos may bring an Adjuchas. */
     private static final int ADJUCHAS_SEAT = 5;
     /** How many names there are for a marked Hollow ({@code order.bleach.marked.0} and on). */
@@ -650,8 +650,10 @@ public final class Orders {
         ShinigamiProgress.Gotei record = Gotei.record(data);
         int seat = record.seat(), next = seat == 0 ? ShinigamiProgress.Gotei.LOWEST_SEAT : seat - 1;
         if (asks(seat) == 0) {
-            if (seat == HIGHEST_SEAT) {
-                tell(player, false, ChatFormatting.GRAY, leftForBout(data) > 0 ? "top.more" : "top");
+            int left = leftForBout(data);
+            if (seat == HIGHEST_SEAT || Gotei.badgeAbove(data)) {
+                tell(player, false, ChatFormatting.GRAY, (seat == HIGHEST_SEAT ? "top" : "badge") + (left > 0 ? ".more" : ""),
+                        left);
             }
         } else if (record.served() < asks(seat)) {
             tell(player, false, ChatFormatting.GRAY, "more", Gotei.seatName(next));
@@ -670,9 +672,11 @@ public final class Orders {
         tell(player, false, ChatFormatting.GOLD, "risen", Gotei.label(division, seat));
     }
 
-    /** How many orders a member in the highest seat they lead to still has to finish for its bout ({@link Bout}). */
+    /** How many orders a Third Seat, or a member in the seat below it, still has to finish for its bout ({@link Bout}). */
     public static int leftForBout(SoulData data) {
-        return Math.max(0, BOUT_ORDERS - Gotei.record(data).served());
+        ShinigamiProgress.Gotei record = Gotei.record(data);
+        return Math.max(0, (record.seat() == ShinigamiProgress.Gotei.THIRD_SEAT ? BADGE_ORDERS : BOUT_ORDERS)
+                - record.served());
     }
 
     /** The soul screen's row for the order this soul has out, or null for none. */
