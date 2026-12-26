@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -122,9 +123,10 @@ public final class BarracksTests {
         return reach;
     }
 
-    /** Asserts that after one more look this same officer stands here, his division's only one. */
+    /** Asserts that after one more look at his post this same officer, or the Captain-Commander, stands here, alone in it. */
     private static void assertKept(GameTestHelper helper, ServerLevel soul, DivisionOfficer officer, Vec3 at, String when) {
-        DivisionOfficer kept = OfficerKeeper.keep(soul, officer.division());
+        DivisionOfficer kept = officer.person() == DivisionOfficer.Person.NOBODY
+                ? OfficerKeeper.keep(soul, officer.division()) : OfficerKeeper.keepCommander(soul);
         helper.assertTrue(kept == officer && !officer.isRemoved() && officer.position().distanceTo(at) < 1.0E-4,
                 when + ", a look left " + kept + ", with the officer at " + officer.position() + ", not " + at);
     }
@@ -508,8 +510,9 @@ public final class BarracksTests {
     /**
      * Each of the thirteen posts lies on its own compound's main hall, as the template lays its tatami and worldgen turns
      * it: a floor of 18 by 7, the First's 26 by 11, where a quarter's is 9 by 3. Nothing the halls are furnished with stands
-     * there. The first block past the floor the way he faces is a door, and the gate's banners face that way too. No two
-     * officers share an id. The yard's two marks are 8 blocks apart, both on open calcite before that door.
+     * there. The first block past the floor the way he faces is a door, but that the First's officer stands four blocks to
+     * the side of it, out from before the Captain-Commander, and the gate's banners face that way too. No two officers share
+     * an id. The yard's two marks are 8 blocks apart, both on open calcite before that door.
      */
     @GameTest(template = "empty")
     public static void everyHallHasAnOfficersPost(GameTestHelper helper) {
@@ -521,6 +524,7 @@ public final class BarracksTests {
             BlockPos corner = new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z());
             BlockPos feet = BlockPos.containing(OfficerKeeper.post(division));
             Direction ahead = Direction.fromYRot(OfficerKeeper.yaw(division));
+            BlockPos before = division == Division.FIRST ? feet.relative(ahead.getCounterClockWise(), 4) : feet;
             Set<BlockPos> floor = spots(template, corner, site.rotation(), ModBlocks.TATAMI.get());
             int front = reach(floor, feet, ahead);
             String hall = reach(floor, feet, ahead.getClockWise()) + 1 + reach(floor, feet, ahead.getCounterClockWise())
@@ -533,7 +537,8 @@ public final class BarracksTests {
                         "the " + division + "'s officer stands in " + block);
             }
             helper.assertTrue(spots(template, corner, site.rotation(), ModBlocks.SHOJI_DOOR.get())
-                            .contains(feet.relative(ahead, front + 1)) && banners(template, corner, site.rotation()).stream()
+                            .contains(before.relative(ahead, front + 1))
+                            && banners(template, corner, site.rotation()).stream()
                             .allMatch(banner -> banner.state().getValue(DivisionBannerBlock.FACING) == ahead),
                     "the " + division + "'s officer faces " + ahead + ", with no door there or not to the gate");
             helper.assertTrue(ids.add(OfficerKeeper.id(division)), "the " + division + "'s officer has another's id");
@@ -542,7 +547,7 @@ public final class BarracksTests {
             Set<BlockPos> open = spots(template, corner, site.rotation(), Blocks.AIR);
             helper.assertTrue(marks.get(0).distanceTo(marks.get(1)) == 8.0 && marks.stream().map(BlockPos::containing)
                             .allMatch(at -> yard.contains(at.below()) && open.contains(at) && open.contains(at.above())
-                                    && at.distManhattan(feet) == 14),
+                                    && at.distManhattan(before) == 14),
                     "the " + division + "'s marks, " + marks + ", are not open ground in its yard");
         }
         helper.succeed();
@@ -649,6 +654,66 @@ public final class BarracksTests {
                     DivisionOfficer back = OfficerKeeper.keep(soul, division);
                     helper.assertTrue(back != null && back.position().distanceTo(post) < 1.0E-4,
                             "his place clear again, no officer stands on its floor: " + back);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The First's hall holds two: its officer on the tatami and the Captain-Commander on the dais behind him, no block of
+     * the template in either and neither in front of the other. On the lawn, where no hall stands yet, both are kept too,
+     * two bodies with two ids, and with one taken away the next look brings that one back and leaves the other. A dais laid
+     * lifts him onto it. The ranks off, both go. The Captain-Commander has no marks for a bout.
+     */
+    @GameTest(template = "empty", batch = "barracks", timeoutTicks = 400)
+    public static void theCommanderKeepsHisHall(GameTestHelper helper) {
+        ServerLevel soul = SiteTests.soul(helper);
+        SeireiteiPlan.Site site = Division.FIRST.site();
+        StructureTemplate template = template(helper, soul, site);
+        BlockPos corner = new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z());
+        Vec3 his = OfficerKeeper.commanderPost(), officers = OfficerKeeper.post(Division.FIRST);
+        BlockPos dais = BlockPos.containing(his).below();
+        Set<BlockPos> open = spots(template, corner, site.rotation(), Blocks.AIR);
+        helper.assertTrue(spots(template, corner, site.rotation(), Blocks.DARK_OAK_SLAB).contains(dais)
+                        && spots(template, corner, site.rotation(), ModBlocks.TATAMI.get())
+                        .contains(BlockPos.containing(officers).below())
+                        && Stream.of(his, officers).map(BlockPos::containing)
+                        .allMatch(at -> open.contains(at) && open.contains(at.above()))
+                        && Math.abs(his.x - officers.x) >= 3.0,
+                "the two stand at " + his + " and " + officers + ", in a block, off their floors or in each other's way");
+        ChunkPos chunk = new ChunkPos(dais);
+        ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, chunk.x, chunk.z);
+        held.atEnd(() -> {
+            soul.setBlockAndUpdate(dais, Blocks.AIR.defaultBlockState());
+            soul.getEntitiesOfClass(DivisionOfficer.class, new AABB(dais).inflate(8.0)).forEach(Entity::discard);
+        });
+        DivisionOfficer[] first = new DivisionOfficer[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    first[0] = OfficerKeeper.keepCommander(soul);
+                    GateTests.patiently(helper, first[0] != null, "he did not come, with his post's chunk held");
+                })
+                .thenExecute(() -> {
+                    Vec3 lawn = his.subtract(0.0, 2.0, 0.0), beside = officers.subtract(0.0, 1.0, 0.0);
+                    DivisionOfficer commander = first[0], officer = OfficerKeeper.keep(soul, Division.FIRST);
+                    helper.assertTrue(commander.person() == DivisionOfficer.Person.YAMAMOTO
+                                    && commander.division() == Division.FIRST && officer != null
+                                    && officer.person() == DivisionOfficer.Person.NOBODY
+                                    && !commander.getUUID().equals(officer.getUUID()),
+                            "the First's hall is kept by " + commander + " and " + officer);
+                    assertKept(helper, soul, commander, lawn, "with both on the lawn");
+                    assertKept(helper, soul, officer, beside, "with both on the lawn");
+                    helper.assertTrue(OfficerKeeper.openMarks(commander).isEmpty()
+                                    && OfficerKeeper.openMarks(officer).size() == 2,
+                            "a bout would find marks for him, or none for his officer");
+                    commander.discard();
+                    assertKept(helper, soul, officer, beside, "with the Captain-Commander gone");
+                    DivisionOfficer back = OfficerKeeper.keepCommander(soul);
+                    helper.assertTrue(back != null && back != officer, "he was not back at the next look: " + back);
+                    soul.setBlockAndUpdate(dais, Blocks.DARK_OAK_SLAB.defaultBlockState());
+                    assertKept(helper, soul, back, his.subtract(0.0, 0.5, 0.0), "with a dais laid where he stood");
+                    KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
+                            OfficerKeeper.keepCommander(soul) == null && OfficerKeeper.keep(soul, Division.FIRST) == null
+                                    && back.isRemoved() && officer.isRemoved(), "the ranks off, one of the two stayed"));
                 })
                 .thenSucceed();
     }

@@ -454,8 +454,9 @@ public final class DivisionOfficerTests {
 
     /**
      * Under his greeting each division's officer says what his division does, no two alike, and names its captain and its
-     * lieutenant: canon's, or nobody where canon leaves the post empty. A player who holds one is named in their place,
-     * unless canon's holders keep their posts or the ranks are off. A Hollow is told none of it.
+     * lieutenant: canon's, or nobody where canon leaves the post empty. Of the captains only the First's is in. A player who
+     * holds a post is named in their place, unless canon's holders keep their posts or the ranks are off. A Hollow is told
+     * none of it.
      */
     @GameTest(template = "empty")
     public static void everyDivisionHasItsWords(GameTestHelper helper) {
@@ -470,7 +471,7 @@ public final class DivisionOfficerTests {
                 officer.setDivision(division);
                 String[] leaders = LEADERS.get(division.ordinal()).split("/", 2);
                 List<Component> notes = assertTells(helper, officer, visitor, "duty." + division.getSerializedName(),
-                        leaders[0].isEmpty() ? "captain.none" : "captain.war",
+                        leaders[0].isEmpty() ? "captain.none" : division == Division.FIRST ? "captain.in" : "captain.war",
                         leaders[1].isEmpty() ? "lieutenant.none" : "lieutenant.named");
                 helper.assertTrue(duties.add(notes.get(0).getString()), division + " says what another does");
                 for (int seat : new int[] {1, 2}) {
