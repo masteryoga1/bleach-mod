@@ -83,6 +83,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
@@ -475,7 +476,7 @@ public final class ClientSmokeTest {
             BARAGGAN_AT = HARRIBEL_AT + WINDOW_TICKS, STARRK_AT = BARAGGAN_AT + WINDOW_TICKS,
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
-            RUN_ENDS_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4;
+            GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, RUN_ENDS_AT = GOTEI_AT + 15;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1029,6 +1030,7 @@ public final class ClientSmokeTest {
         checkKageyoshi(minecraft, player);
         checkHyorinmaru(minecraft, player);
         checkShirayuki(minecraft, player);
+        checkGotei(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2508,6 +2510,16 @@ public final class ClientSmokeTest {
             }
             case SHIRAYUKI_AT + 47 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             case SHIRAYUKI_AT + 80 -> shot(minecraft, "white_out");
+            // A seat in the Gotei 13, on the soul screen that opens once the client knows of it, and given up again.
+            case GOTEI_AT -> command(minecraft, "bleach gotei seat @s sixth 9");
+            case GOTEI_AT + 10 -> {
+                expect(minecraft, minecraft.screen instanceof SoulStatsScreen, "the soul screen of a member never opened");
+                shot(minecraft, "stats_gotei");
+            }
+            case GOTEI_AT + 11 -> {
+                minecraft.setScreen(null);
+                command(minecraft, "bleach gotei leave @s");
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3624,6 +3636,22 @@ public final class ClientSmokeTest {
                 "Sode no Shirayuki's spirit still stood on the client, or the seal key never sealed her Bankai and its cold");
     }
 
+    /** The checks of a seat in the Gotei 13: its row for the soul screen, which opens then, and the row gone again. */
+    private static void checkGotei(Minecraft minecraft, LocalPlayer player) {
+        if (expectWithin(minecraft, GOTEI_AT + 1, GOTEI_AT + 6, () -> place(player).equals("Sixth Division, Ninth Seat"),
+                "the soul's seat in the Gotei 13 never reached its client")) {
+            minecraft.setScreen(new SoulStatsScreen());
+        }
+        expectWithin(minecraft, GOTEI_AT + 12, GOTEI_AT + 14, () -> place(player).isEmpty(),
+                "a soul that left its division still had its row on the soul screen");
+    }
+
+    /** The soul screen's row for the soul's place in the Gotei 13, as its client reads it, or empty for none. */
+    private static String place(LocalPlayer player) {
+        Component line = Gotei.screenLine(player.getData(SoulAttachments.SOUL));
+        return line == null ? "" : line.getString();
+    }
+
     /** Whether the soul is at half its pace by its own white-out, as its client sees it. */
     private static boolean thaws(LocalPlayer player) {
         return player.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(BankaiForms.THAW_ID) != null;
@@ -4565,7 +4593,8 @@ public final class ClientSmokeTest {
      * let settle; and before the last tick of each of the spirits' windows, for a
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
-     * bosses likewise. Past {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
+     * bosses likewise, and for the seat in the Gotei 13, given and given up. Past {@link #SERVER_WAIT_TICKS} it goes on,
+     * and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
         boolean late = ticksInWorld == COURT_BY_TICK - 1 && !atCourt(minecraft, player)
@@ -4657,6 +4686,8 @@ public final class ClientSmokeTest {
                 && !inHakka(minecraft, player)
                 || ticksInWorld == SHIRAYUKI_AT + 79 && !windowsPassed.contains(SHIRAYUKI_AT + 48) && !thaws(player)
                 || ticksInWorld == SHIRAYUKI_AT + 85 && !windowsPassed.contains(SHIRAYUKI_AT + 82) && thaws(player)
+                || ticksInWorld == GOTEI_AT + 5 && place(player).isEmpty()
+                || ticksInWorld == GOTEI_AT + 13 && !place(player).isEmpty()
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

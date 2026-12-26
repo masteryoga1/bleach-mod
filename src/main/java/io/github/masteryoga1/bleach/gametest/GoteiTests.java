@@ -1,17 +1,28 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -22,12 +33,13 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for service in the Gotei 13: a member's record, and the operator's command. */
+/** Tests for service in the Gotei 13: a member's record, who may hold one and until when, and the operator's command. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class GoteiTests {
@@ -110,6 +122,26 @@ public final class GoteiTests {
         return soul;
     }
 
+    /** Every division answers to its number and its id and lives in its own barracks, and every place in one has words. */
+    @GameTest(template = "empty")
+    public static void everySeatHasItsWords(GameTestHelper helper) {
+        Set<String> places = new HashSet<>();
+        for (Division division : Division.values()) {
+            String id = division.getSerializedName();
+            helper.assertTrue(Division.of(division.number()) == division && Division.named(id) == division
+                            && Division.named(Integer.toString(division.number())) == division
+                            && division.site().template().getPath().equals("barracks/" + id),
+                    id + " is not found by its number or its id, or lives at " + division.site());
+            IntStream.concat(IntStream.of(0), IntStream.rangeClosed(3, 20)).forEach(seat -> {
+                String words = Gotei.label(division, seat).getString();
+                helper.assertTrue(!words.contains("bleach") && places.add(words), id + " " + seat + " is called " + words);
+            });
+        }
+        helper.assertTrue(Division.of(0) == null && Division.of(14) == null && Division.named("zero") == null
+                && places.contains("Sixth Division, Ninth Seat"), "a fourteenth division, or no such seat in " + places);
+        helper.succeed();
+    }
+
     // ---- The operator's command ----
 
     /**
@@ -164,5 +196,98 @@ public final class GoteiTests {
     private static void assertPlaces(GameTestHelper helper, List<SoulData> souls, Integer... places) {
         List<Integer> held = souls.stream().map(Gotei::record).map(each -> each.division() * 100 + each.seat()).toList();
         helper.assertTrue(held.equals(List.of(places)), "the souls hold " + held + ", not " + List.of(places));
+    }
+
+    // ---- Who may serve, and until when ----
+
+    /**
+     * Only a Shinigami serves, a Visored among them, and only while its power is its own: one that lent it away serves again
+     * once it is back, and one whose Hollow holds its body once it lets go. Every other soul is told what it is.
+     */
+    @GameTest(template = "empty")
+    public static void onlyAShinigamiServes(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        for (SoulState state : SoulState.values()) {
+            assertServes(helper, ShinigamiTests.soul(state, 200.0F), now, state == SoulState.SHINIGAMI, switch (state) {
+                case SHINIGAMI -> null;
+                case HOLLOW, ARRANCAR -> "hollow";
+                default -> "not_shinigami";
+            });
+        }
+        assertServes(helper, ShinigamiTests.student(60.0F), now, false, "student");
+        assertServes(helper, ShinigamiTests.substitute(60.0F), now, false, "substitute");
+        SoulData lender = ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F);
+        ShinigamiLogic.lend(lender, now);
+        assertServes(helper, lender, now, false, null);
+        assertServes(helper, lender, lender.shinigami().powerLentUntil(), true, null);
+        Player host = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU);
+        SoulData held = SoulLogic.get(host);
+        VisoredLogic.setRecord(held, VisoredLogic.record(held).withRootedAt(now - 1L));
+        helper.assertTrue(VisoredEvents.startTakeover(host, held, false, now), "the Hollow did not seize its host");
+        assertServes(helper, held, now, false, null);
+        VisoredEvents.endTakeover(host, held, VisoredEvents.TakeoverEnd.REMOVED, now);
+        VisoredLogic.setRecord(held, VisoredLogic.record(held).withSubduedAt(now));
+        helper.assertTrue(VisoredLogic.isVisored(held), "the host is no Visored");
+        assertServes(helper, held, now, true, null);
+        helper.succeed();
+    }
+
+    private static void assertServes(GameTestHelper helper, SoulData soul, long now, boolean may, @Nullable String outsider) {
+        helper.assertTrue(Gotei.mayServe(soul, now) == may && Objects.equals(Gotei.outsider(soul), outsider), "a "
+                + soul.state() + " that should " + (may ? "" : "not ") + "serve is kept out as " + Gotei.outsider(soul));
+    }
+
+    /**
+     * A member stays one while it is a Shinigami, through a death too. Once it is a Hollow the next look at it takes the
+     * whole record and says so, and the looks after that say nothing more. A blade that frees it gives none of it back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theMaskEndsService(GameTestHelper helper) {
+        SoulData soul = member(FULL);
+        ServerPlayer member = join(helper, soul, "bleach_gotei_mask");
+        helper.assertTrue(Gotei.record(SoulLogic.afterDeath(soul)).equals(FULL), "a death took the member's record");
+        // Three looks each time: one is taken every 20 ticks of the player's own.
+        helper.startSequence().thenExecuteAfter(61, () -> {
+            helper.assertTrue(Gotei.record(soul).equals(FULL) && ended(member) == 0,
+                    "a Shinigami's record became " + Gotei.record(soul) + ", and it was told so " + ended(member) + " times");
+            SoulLogic.hollowfy(member, soul);
+        }).thenExecuteAfter(61, () -> {
+            helper.assertTrue(Gotei.record(soul).equals(ShinigamiProgress.Gotei.NONE) && ended(member) == 1,
+                    "a Hollow's record is " + Gotei.record(soul) + ", and it was told so " + ended(member) + " times");
+            HollowBody.purify(soul);
+            Gotei.keep(member, soul);
+            helper.assertTrue(Gotei.division(soul) == null && ended(member) == 1, "the soul set free is a member again");
+        }).thenSucceed();
+    }
+
+    /** How many times this player has been told that its service ended. */
+    private static int ended(ServerPlayer player) {
+        return DutyTests.said(player, "message.bleach.gotei.ended").size();
+    }
+
+    /**
+     * The soul screen has a member's place and nothing for a soul in no division. With the ranks off it has nothing for
+     * anyone, a member turned Hollow keeps its record, and the command refuses and changes none.
+     */
+    @GameTest(template = "empty")
+    public static void theRanksRestWhenTheyAreOff(GameTestHelper helper) {
+        SoulData seated = member(FULL), unseated = member(ShinigamiProgress.Gotei.NONE.at(Division.FIRST, 0));
+        SoulData none = member(ShinigamiProgress.Gotei.NONE), hollow = member(FULL);
+        SoulLogic.changeState(hollow, SoulState.HOLLOW);
+        join(helper, seated, "bleach_gotei_off");
+        Player mock = ZanpakutoTests.mock(helper, hollow);
+        List<SoulData> souls = List.of(seated, unseated, none, hollow);
+        KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> {
+            Gotei.keep(mock, hollow);
+            assertSays(helper, "seat @a[tag=bleach_gotei_off] first 0", "gotei.off");
+            assertSays(helper, "leave @a[tag=bleach_gotei_off]", "gotei.off");
+            assertPlaces(helper, souls, 609, 100, 0, 609);
+            helper.assertTrue(souls.stream().allMatch(soul -> Gotei.screenLine(soul) == null), "a rank shows");
+        });
+        helper.assertTrue(Gotei.screenLine(none) == null
+                        && Gotei.screenLine(seated).getString().equals("Sixth Division, Ninth Seat")
+                        && Gotei.screenLine(unseated).getString().equals("First Division, unseated member"),
+                "the soul screen has " + souls.stream().map(Gotei::screenLine).toList());
+        helper.succeed();
     }
 }

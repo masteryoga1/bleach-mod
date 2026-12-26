@@ -64,6 +64,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue DUMMY_XP_PER_DAY;
     public static final ModConfigSpec.BooleanValue FIELD_TRIAL;
     public static final ModConfigSpec.DoubleValue FIELD_TRIAL_BREAK_IN_CHANCE;
+    public static final ModConfigSpec.BooleanValue GOTEI_ENABLED;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1173,6 +1174,14 @@ public final class BleachConfig {
                         + " where Garganta may open and no instructor stands within [garganta] academy_safe_radius: 0.25 is"
                         + " 25%. It counts as any Hollow does, not toward the five practice Hollows. 0 for never.")
                 .defineInRange("field_trial_break_in_chance", 0.25, 0.0, 1.0);
+        builder.pop();
+
+        builder.push("gotei");
+        GOTEI_ENABLED = builder
+                .comment("Whether Shinigami may hold a place in the Gotei 13, in one of its thirteen divisions. False hides"
+                        + " every member's rank and refuses /bleach gotei. Each keeps the place it had, for when this is"
+                        + " true again.")
+                .define("enabled", true);
         builder.pop();
 
         builder.push("konso");

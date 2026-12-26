@@ -1025,7 +1025,8 @@ public final class BleachCommand {
         String name = StringArgumentType.getString(context, "division");
         Division division = Division.named(name);
         int seat = IntegerArgumentType.getInteger(context, "seat");
-        Component refusal = division == null ? Component.translatable("commands.bleach.unknown_division", name)
+        Component refusal = !Gotei.enabled() ? Component.translatable("commands.bleach.gotei.off")
+                : division == null ? Component.translatable("commands.bleach.unknown_division", name)
                 : seat > 0 && seat < ShinigamiProgress.Gotei.HIGHEST_SEAT
                 ? Component.translatable("commands.bleach.gotei.no_seat", seat) : null;
         if (refusal != null) {
@@ -1058,6 +1059,10 @@ public final class BleachCommand {
      */
     private static int leaveGotei(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
+        if (!Gotei.enabled()) {
+            source.sendFailure(Component.translatable("commands.bleach.gotei.off"));
+            return 0;
+        }
         int left = 0;
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
             SoulData data = SoulLogic.get(player);
