@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
@@ -354,7 +355,7 @@ public final class BarracksTests {
      * Each of the thirteen posts lies on its own compound's main hall, as the template lays its tatami and worldgen turns
      * it: a floor of 18 by 7, the First's 26 by 11, where a quarter's is 9 by 3. Nothing the halls are furnished with stands
      * there. The first block past the floor the way he faces is a door, and the gate's banners face that way too. No two
-     * officers share an id.
+     * officers share an id. The yard's two marks are 8 blocks apart, both on open calcite before that door.
      */
     @GameTest(template = "empty")
     public static void everyHallHasAnOfficersPost(GameTestHelper helper) {
@@ -382,6 +383,13 @@ public final class BarracksTests {
                             .allMatch(banner -> banner.state().getValue(DivisionBannerBlock.FACING) == ahead),
                     "the " + division + "'s officer faces " + ahead + ", with no door there or not to the gate");
             helper.assertTrue(ids.add(OfficerKeeper.id(division)), "the " + division + "'s officer has another's id");
+            List<Vec3> marks = OfficerKeeper.marks(division);
+            Set<BlockPos> yard = spots(template, corner, site.rotation(), Blocks.CALCITE);
+            Set<BlockPos> open = spots(template, corner, site.rotation(), Blocks.AIR);
+            helper.assertTrue(marks.get(0).distanceTo(marks.get(1)) == 8.0 && marks.stream().map(BlockPos::containing)
+                            .allMatch(at -> yard.contains(at.below()) && open.contains(at) && open.contains(at.above())
+                                    && at.distManhattan(feet) == 14),
+                    "the " + division + "'s marks, " + marks + ", are not open ground in its yard");
         }
         helper.succeed();
     }
@@ -392,7 +400,8 @@ public final class BarracksTests {
      * ranks off, he goes, and an operator's own stays. He is put back from where a command has sent him. Lava at his feet
      * moves him nowhere, nor does a boat in a hall. A hall's floor laid where he stands lifts him onto it, and a block set
      * in him onto that, lava there or not. Where the only footing left would burn a soul nobody stands, until it is clear
-     * again.
+     * again. Set to fight, he is let be wherever he goes, and is back once it is over; his marks are on the lawn too, but
+     * none is with stone on one, nor for the operator's own.
      */
     @GameTest(template = "empty", batch = "barracks", timeoutTicks = 400)
     public static void anOfficerIsKeptAtHisPost(GameTestHelper helper) {
@@ -442,6 +451,19 @@ public final class BarracksTests {
                     helper.assertTrue(officer != null, "the ranks on again, no officer came");
                     officer.moveTo(lawn.x + 3.0, lawn.y, lawn.z, 0.0F, 0.0F);
                     assertKept(helper, soul, officer, lawn, "sent three blocks off");
+                    List<Vec3> marks = OfficerKeeper.openMarks(officer);
+                    helper.assertTrue(marks.size() == 2 && marks.get(1).add(0.0, 1.0, 0.0)
+                                    .distanceTo(OfficerKeeper.marks(division).get(1)) < 1.0E-4
+                            && OfficerKeeper.openMarks(summoned).isEmpty(), "his marks on the lawn are " + marks);
+                    BlockPos mark = BlockPos.containing(OfficerKeeper.marks(division).get(1));
+                    held.atEnd(() -> soul.setBlockAndUpdate(mark, Blocks.AIR.defaultBlockState()));
+                    soul.setBlockAndUpdate(mark, Blocks.STONE.defaultBlockState());
+                    helper.assertTrue(OfficerKeeper.openMarks(officer).isEmpty(), "he has marks with one built over");
+                    officer.takeUp(ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 400.0F)));
+                    officer.moveTo(marks.get(0));
+                    assertKept(helper, soul, officer, marks.get(0), "set to fight");
+                    officer.standDown();
+                    assertKept(helper, soul, officer, lawn, "his fight over");
                     soul.setBlockAndUpdate(feet.below(), Blocks.LAVA.defaultBlockState());
                     assertKept(helper, soul, officer, lawn, "with lava at his feet");
                     soul.setBlockAndUpdate(feet.below(), ModBlocks.TATAMI.get().defaultBlockState());

@@ -206,7 +206,8 @@ public final class FlashStep {
         player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
     }
 
-    private static void effects(ServerLevel level, Vec3 feet) {
+    /** The motes of a flash step, at either end of it. */
+    public static void effects(ServerLevel level, Vec3 feet) {
         level.sendParticles(ParticleTypes.WHITE_ASH, feet.x, feet.y + 0.9, feet.z, 6, 0.3, 0.5, 0.3, 0.02);
         level.sendParticles(ParticleTypes.CLOUD, feet.x, feet.y + 0.2, feet.z, 2, 0.2, 0.1, 0.2, 0.02);
     }

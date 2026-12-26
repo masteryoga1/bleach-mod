@@ -4,8 +4,11 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -22,7 +25,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Society loaded with its creatures and ticking, its officer is made there if he is missing, and put back if a command
  * has moved him; one sent into a chunk that is not loaded is made anew only when the server has dropped that body. The post
  * is one spot of the plan, in the middle of the main hall, so in a world made before the barracks he stands there on the
- * lawn, a block lower. Neither Peaceful nor mob spawning is asked.
+ * lawn, a block lower. Neither Peaceful nor mob spawning is asked. One set to fight ({@link DivisionOfficer#foe}) is let be
+ * until that is over, when he goes back by himself.
  *
  * <p>The officer kept is the one with his division's id ({@link #id}): one made by {@code /summon}, with an id of its own,
  * is left alone. None is saved, so each goes with his chunk and is made anew as it comes back.
@@ -30,6 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class OfficerKeeper {
     /** The post in every compound's template, before its turn: by the middle of the hall, before the First's dais. */
     private static final BlockPos SPOT = new BlockPos(16, 1, 16);
+    /** Where he and his foe stand as a fight begins, either side of the path from the gate: open yard in all thirteen. */
+    private static final BlockPos HIS_MARK = new BlockPos(12, 1, 6), FOES_MARK = new BlockPos(20, 1, 6);
     /** The most he may stand above his post without a new look for a footing: a block's height, and a fence's. */
     private static final double HIGHEST = 1.5;
 
@@ -65,7 +71,7 @@ public final class OfficerKeeper {
         if (!ready(soul, new ChunkPos(BlockPos.containing(post)))) {
             return null;
         }
-        if (standing != null && settled(soul, standing, post)) {
+        if (standing != null && (standing.foe() != null || settled(soul, standing, post))) {
             return standing;
         }
         DivisionOfficer officer = standing != null ? standing : ModEntities.DIVISION_OFFICER.get().create(soul);
@@ -112,9 +118,38 @@ public final class OfficerKeeper {
 
     /** Where this division's officer stands, on its hall's floor. */
     public static Vec3 post(Division division) {
+        return spot(division, SPOT);
+    }
+
+    private static Vec3 spot(Division division, BlockPos inTemplate) {
         SeireiteiPlan.Site site = division.site();
         return Vec3.atBottomCenterOf(new BlockPos(site.x(), SeireiteiPlan.PLATEAU_Y, site.z())
-                .offset(SPOT.rotate(site.rotation())));
+                .offset(inTemplate.rotate(site.rotation())));
+    }
+
+    /** The two marks in this division's yard, its officer's and then his foe's, on its floor. */
+    public static List<Vec3> marks(Division division) {
+        return List.of(spot(division, HIS_MARK), spot(division, FOES_MARK));
+    }
+
+    /**
+     * Where the two would stand on this officer's marks: there or, where the lawn is all there is, a block lower. None if
+     * either is built over or dug out, or if he is not the one kept for his division.
+     */
+    public static List<Vec3> openMarks(DivisionOfficer officer) {
+        if (!(officer.level() instanceof ServerLevel soul) || soul.dimension() != BleachWorlds.SOUL_SOCIETY
+                || !officer.getUUID().equals(id(officer.division()))) {
+            return List.of();
+        }
+        List<Vec3> open = new ArrayList<>();
+        for (Vec3 mark : marks(officer.division())) {
+            Vec3 spot = SafeLanding.landingSpot(officer, soul, mark);
+            if (spot == null || mark.y - spot.y > 1.0) {
+                return List.of();
+            }
+            open.add(spot);
+        }
+        return open;
     }
 
     /** The way he faces: to the hall's front door and the compound's gate beyond it. */
