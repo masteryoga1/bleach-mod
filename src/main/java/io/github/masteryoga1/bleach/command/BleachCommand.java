@@ -553,7 +553,8 @@ public final class BleachCommand {
                 Component.translatable(FullbringLogic.isBorn(data)
                         ? "commands.bleach.info.fullbring.born" : "commands.bleach.info.fullbring.not_born"),
                 Component.translatable(data.fullbring().cherished().isPresent()
-                        ? "commands.bleach.info.fullbring.cherishing" : "commands.bleach.info.fullbring.nothing")));
+                        ? "commands.bleach.info.fullbring.cherishing" : "commands.bleach.info.fullbring.nothing"),
+                data.fullbring().mastery(), FullbringLogic.completeMastery()));
         QuincyArts arts = quincy.arts();
         SanreiProgress glove = arts.glove();
         line.accept(Component.translatable("commands.bleach.info.quincy_arts", arts.stage().getSerializedName(),
@@ -1567,7 +1568,12 @@ public final class BleachCommand {
         int tier = IntegerArgumentType.getInteger(context, "tier");
         Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
         for (ServerPlayer player : players) {
-            SoulLogic.get(player).setTier(path, tier);
+            SoulData data = SoulLogic.get(player);
+            // A Complete Fullbringer set back below Complete masters it again from the start, not at its next point.
+            if (path == PowerPath.FULLBRING && FullbringLogic.isComplete(data) && tier < FullbringLogic.COMPLETE) {
+                data.setFullbring(data.fullbring().withMastery(0));
+            }
+            data.setTier(path, tier);
         }
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.tier.success",
                 path.displayName(), tier, players.size()), true);

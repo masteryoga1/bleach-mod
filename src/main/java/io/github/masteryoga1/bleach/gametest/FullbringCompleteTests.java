@@ -204,6 +204,55 @@ public final class FullbringCompleteTests {
     }
 
     /**
+     * An operator who sets a Complete Fullbringer back to tier 1 clears its mastery, so its next point does not make
+     * it Complete again nor grow it a second time, and so does setting it to tier 0; setting a tier on a soul not yet
+     * Complete, keeping it Complete or setting another path's tier leaves its mastery as it was.
+     */
+    @GameTest(template = "field", batch = "fullbring_complete")
+    public static void settingBackClearsMastery(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, 1.5);
+        SoulData data = SoulLogic.get(player);
+        String target = BossLedgerTests.named(player, "bleach_fullbring_back");
+        FullbringEvents.train(player, data, FullbringLogic.completeMastery());
+        helper.assertTrue(FullbringLogic.isComplete(data),
+                "the soul is not at Complete Fullbring with " + data.fullbring().mastery() + " mastery");
+        helper.assertTrue(Math.abs(data.maxReiryoku() - 60.0) < 0.01,
+                "Complete Fullbring left the soul's maximum reiryoku at " + data.maxReiryoku() + ", not 60");
+        GateTests.run(helper.getLevel(), "bleach tier " + target + " fullbring 2");
+        helper.assertTrue(data.fullbring().mastery() == FullbringLogic.completeMastery(),
+                "keeping a Complete Fullbringer Complete cleared its mastery to " + data.fullbring().mastery());
+        GateTests.run(helper.getLevel(), "bleach tier " + target + " shinigami 0");
+        helper.assertTrue(FullbringLogic.isComplete(data)
+                        && data.fullbring().mastery() == FullbringLogic.completeMastery(),
+                "setting another path's tier on a Complete Fullbringer left it Complete "
+                        + FullbringLogic.isComplete(data) + " with " + data.fullbring().mastery() + " mastery");
+        GateTests.run(helper.getLevel(), "bleach tier " + target + " fullbring 1");
+        helper.assertTrue(FullbringLogic.tier(data) == 1 && data.fullbring().mastery() == 0,
+                "the soul is at Fullbring tier " + FullbringLogic.tier(data) + " with "
+                        + data.fullbring().mastery() + " mastery, not tier 1 with 0 mastery");
+        FullbringEvents.train(player, data, 1);
+        helper.assertTrue(!FullbringLogic.isComplete(data) && data.fullbring().mastery() == 1
+                        && Math.abs(data.maxReiryoku() - 60.0) < 0.01,
+                "one more point left the soul Complete " + FullbringLogic.isComplete(data) + " with "
+                        + data.fullbring().mastery() + " mastery and " + data.maxReiryoku()
+                        + " maximum reiryoku, where it should be not Complete, at 1 mastery and 60 reiryoku");
+        FullbringEvents.train(player, data, 399);
+        helper.assertTrue(FullbringLogic.tier(data) == 1 && data.fullbring().mastery() == 400,
+                "the soul is at Fullbring tier " + FullbringLogic.tier(data) + " with "
+                        + data.fullbring().mastery() + " mastery, not tier 1 with 400 mastery");
+        GateTests.run(helper.getLevel(), "bleach tier " + target + " fullbring 1");
+        helper.assertTrue(data.fullbring().mastery() == 400,
+                "setting a soul not yet Complete to tier 1 cleared its mastery to " + data.fullbring().mastery());
+        FullbringEvents.train(player, data, 500);
+        helper.assertTrue(FullbringLogic.isComplete(data), "the soul mastered again is not Complete");
+        GateTests.run(helper.getLevel(), "bleach tier " + target + " fullbring 0");
+        helper.assertTrue(FullbringLogic.tier(data) == 0 && data.fullbring().mastery() == 0,
+                "setting a Complete Fullbringer to tier 0 left it at tier " + FullbringLogic.tier(data) + " with "
+                        + data.fullbring().mastery() + " mastery");
+        helper.succeed();
+    }
+
+    /**
      * The mastery a soul earns is saved with its soul: it reads back whole, a missing, a bad or a negative mastery
      * reads as 0 without losing the birth trait, and changing the trait or the cherished object keeps the mastery.
      */
