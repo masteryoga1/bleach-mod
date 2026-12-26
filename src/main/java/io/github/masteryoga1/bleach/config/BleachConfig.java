@@ -71,6 +71,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ORDERS_A_DAY;
     public static final ModConfigSpec.IntValue ORDER_XP;
     public static final ModConfigSpec.IntValue ORDER_TEAR_SECONDS;
+    public static final ModConfigSpec.BooleanValue ORDER_PAY;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1217,6 +1218,11 @@ public final class BleachConfig {
                         + " [garganta], [menos] and [pluses] let them come at all, their chances and cooldown aside. 0: no"
                         + " order brings either, and none asks for a marked Hollow or a Menos.")
                 .defineInRange("order_tear_seconds", 60, 0, 3_600);
+        ORDER_PAY = builder
+                .comment("Whether a finished order also pays its member emeralds, by its seat: 1 without a seat and from the"
+                        + " Twentieth to the Eleventh, 2 from the Tenth to the Fourth, 3 in the Third, 4 a lieutenant and 5"
+                        + " a captain.")
+                .define("pay", true);
         builder.pop();
 
         builder.push("konso");

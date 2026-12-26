@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.List;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
@@ -20,8 +21,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -37,7 +42,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * it.
  *
  * <p>In the Human World an order brings what it asks for near the member, Hollows or Pluses ({@link #call}), so none waits
- * on the chance that brings the natural ones.
+ * on the chance that brings the natural ones. One that sends its member to Hueco Mundo brings nothing.
  */
 public final class Orders {
     /** The seat that asks for the sword's name as well, and the highest that orders alone lead to. */
@@ -87,7 +92,9 @@ public final class Orders {
         /** The very Hollow this order marked brought down ({@link Hollow#isMarkedFor}). */
         MARKED,
         /** A Gillian or an Adjuchas brought down, in any world. */
-        MENOS
+        MENOS,
+        /** An Arrancar or an Adjuchas brought down in Hueco Mundo ({@link #felledThere}). */
+        HUECO_MUNDO
     }
 
     /**
@@ -102,7 +109,9 @@ public final class Orders {
         /** One Hollow of double health with a name of its own, both picked by the order's number ({@link Order#state}). */
         MARKED("marked", Deed.MARKED, 1, Stat.ZANJUTSU, 15),
         /** Whichever of the two comes, or is met anywhere else. */
-        MENOS("menos", Deed.MENOS, 1, Stat.ZANJUTSU, 10);
+        MENOS("menos", Deed.MENOS, 1, Stat.ZANJUTSU, 10),
+        /** Done where the Arrancar live, so nothing is brought for it. */
+        HUECO_MUNDO("hueco_mundo", Deed.HUECO_MUNDO, 3, Stat.ZANJUTSU, 5);
 
         private final String id;
         private final Deed deed;
@@ -192,12 +201,19 @@ public final class Orders {
         if (!(player.level() instanceof ServerLevel level)) {
             return false;
         }
-        boolean tears = BleachConfig.get(BleachConfig.ORDER_TEAR_SECONDS) > 0 && HollowLogic.worldAllowsArrivals(
-                level.getDifficulty(), level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING), true);
+        boolean spawning = level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
+        boolean tears = BleachConfig.get(BleachConfig.ORDER_TEAR_SECONDS) > 0
+                && HollowLogic.worldAllowsArrivals(level.getDifficulty(), spawning, true);
         return switch (kind) {
             case HUNT, KONSO -> true;
             case MARKED -> tears;
             case MENOS -> tears && menosFor(data, 1.0) != null && Menos.mayArrive(level, player.position());
+            // Las Noches' Números, or the Adjuchas of the Forest of Menos.
+            case HUECO_MUNDO -> spawning && level.getDifficulty() != Difficulty.PEACEFUL
+                    && BleachWorlds.level(level.getServer(), BleachWorlds.HUECO_MUNDO) != null
+                    && (BleachConfig.get(BleachConfig.HUECO_MUNDO_RESIDENTS) > 0
+                            || BleachConfig.get(BleachConfig.HUECO_MUNDO_NATURAL_SPAWNS)
+                                    && BleachConfig.get(BleachConfig.MENOS_MAX_ALIVE) > 0);
         };
     }
 
@@ -253,7 +269,8 @@ public final class Orders {
      * stead. A soul outside the Human World, or with no open ground near, is told which it lacks.
      *
      * <p>The marked Hollow comes alone, and again only once the last is gone from the loaded world, whoever slew it, or
-     * lost with its chunk. A Menos comes alone too, where and while a natural one might, and otherwise the order waits.
+     * lost with its chunk. A Menos comes alone too, where and while a natural one might, and otherwise the order waits. An
+     * order in Hueco Mundo brings nothing, and nothing is said.
      *
      * @return whether one came
      */
@@ -265,7 +282,7 @@ public final class Orders {
                 || !player.isAlive() || !player.gameMode.isSurvival()) {
             return false;
         }
-        if (player.level().dimension() != Level.OVERWORLD) {
+        if (kind.deed != Deed.HUECO_MUNDO && player.level().dimension() != Level.OVERWORLD) {
             tellLack(player, data, "human_world", now);
             return false;
         }
@@ -278,6 +295,7 @@ public final class Orders {
                     && !markedStands(player, order);
             case MENOS -> GargantaEvents.mayOpenForOrder(player, data, Integer.MAX_VALUE, now)
                     && menosFor(data, 1.0) != null && Menos.mayArrive(player.serverLevel(), player.position());
+            case HUECO_MUNDO -> false;
         };
         if (!may) {
             return false;
@@ -288,6 +306,7 @@ public final class Orders {
             case MARKED -> bringMarked(player, data, order, now);
             case MENOS -> GargantaEvents.openMenosArrival(player, data, menosFor(data, player.getRandom().nextDouble()), 1,
                     now, false);
+            case HUECO_MUNDO -> false;
         };
         if (came) {
             data.orderCalledAt = now;
@@ -355,6 +374,16 @@ public final class Orders {
         if (hollow.kind().isMenos()) {
             deed(player, Deed.MENOS, 1);
         }
+        if (hollow.kind() == HollowKind.ADJUCHAS) {
+            felledThere(player, hollow);
+        }
+    }
+
+    /** This soul brought down an Adjuchas or an Arrancar NPC: a deed for an order if in Hueco Mundo. */
+    static void felledThere(Player player, Entity fallen) {
+        if (fallen.level().dimension() == BleachWorlds.HUECO_MUNDO) {
+            deed(player, Deed.HUECO_MUNDO, 1);
+        }
     }
 
     /** Counts this many deeds of a soul towards the order it has out, if that asks for them. The last one ends the order. */
@@ -376,8 +405,8 @@ public final class Orders {
     }
 
     /**
-     * Ends the order this member has out as done, whatever was left of it: it trains its art, keeps the member's post served
-     * and counts towards the next seat. Whether there was one.
+     * Ends the order this member has out as done, whatever was left of it: it pays the member, trains its art, keeps the
+     * member's post served and counts towards the next seat. Whether there was one.
      */
     public static boolean finish(Player player, SoulData data) {
         Order order = Gotei.record(data).order();
@@ -389,9 +418,30 @@ public final class Orders {
         Gotei.setRecord(data, Gotei.record(data).withServed());
         Gotei.served(player);
         tell(player, false, ChatFormatting.GOLD, "finished", what(order), xp, kind.art.displayName());
+        if (BleachConfig.get(BleachConfig.ORDER_PAY)) {
+            pay(player, Gotei.record(data).seat());
+        }
         SoulLogic.addStatXp(player, data, kind.art, xp);
         climb(player, data);
         return true;
+    }
+
+    /**
+     * Hands a member in this seat its emeralds for an order: into its pack, and what does not fit at its feet. All of it
+     * goes there for one that is dead or gone, whose pack is lost.
+     */
+    private static void pay(Player player, int seat) {
+        int emeralds = switch (seat) {
+            case ShinigamiProgress.Gotei.CAPTAIN -> 5;
+            case ShinigamiProgress.Gotei.LIEUTENANT -> 4;
+            case ShinigamiProgress.Gotei.THIRD_SEAT -> 3;
+            default -> reaches(seat, NAMED_SEAT) ? 2 : 1;
+        };
+        tell(player, false, ChatFormatting.GOLD, "paid", emeralds);
+        ItemStack pay = new ItemStack(Items.EMERALD, emeralds);
+        if (!player.isAlive() || !player.getInventory().add(pay)) {
+            player.spawnAtLocation(pay);
+        }
     }
 
     /** The orders a member in this seat finishes for the next one up, or 0 where orders alone raise nobody. */

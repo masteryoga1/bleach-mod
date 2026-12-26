@@ -202,11 +202,15 @@ public final class ArrancarNpcEvents {
      * goes up, and it earns the experience the rank is worth. An Arrancar is never purified and leaves no soul
      * behind, whoever kills it, and a Quincy's arrow counts the same. A fake player's kill, such as a machine's,
      * counts for nothing, and so does an Espada's kill of its own Fracción. A named Espada's death counts for nothing
-     * here, whoever brings it about: his fall is his own. Nor does Tesla's, who may be let alone.
+     * here, whoever brings it about: his fall is his own. Nor does Tesla's, who may be let alone. But a division's order
+     * that sends its member to Hueco Mundo counts them all ({@link Orders#felledThere}).
      */
     public static void onSlain(ArrancarNpc npc, DamageSource source) {
-        if (npc instanceof NamedEspada || !(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer
-                || !SoulLogic.hasSoul(killer) || npc instanceof Tesla) {
+        if (!(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer || !SoulLogic.hasSoul(killer)) {
+            return;
+        }
+        Orders.felledThere(killer, npc);
+        if (npc instanceof NamedEspada || npc instanceof Tesla) {
             return;
         }
         if (npc.isPledged() && killer.getUUID().equals(npc.leaderId())) {
