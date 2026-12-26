@@ -44,8 +44,9 @@ public final class BleachNetwork {
      * 29: the zanpakutō blade's stage in place of its released flag, and the Bankai record in the zanpakutō bond.
      * 30: {@code JinzenStepKind.STILL}. An older client would show ribbons with no red one, and any it took would fail.
      * 31: the division officers' OFFICER view.
+     * 32: their OFFICER_JOIN view, and {@code NpcAction.JOIN_DIVISION}.
      */
-    private static final String VERSION = "31";
+    private static final String VERSION = "32";
 
     private BleachNetwork() {
     }

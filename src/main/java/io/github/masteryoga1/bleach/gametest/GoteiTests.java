@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.AcademyInstructor;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Division;
@@ -22,7 +24,9 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +55,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for service in the Gotei 13: a member's record, who may hold one and until when, the register of its posts, and
+ * Tests for service in the Gotei 13: a member's record, who may hold one and until when, the register of posts, and
  * the operator's command. A register is each test's own, but for the command's, which is the server's.
  */
 @GameTestHolder(BleachMod.MODID)
@@ -560,6 +564,37 @@ public final class GoteiTests {
                 .map(seat -> division.number() * 100 + seat)).toList();
     }
 
+    // ---- One in no division ----
+
+    /**
+     * A Shinigami of no division, one whose power is lent away too, has a row on its soul screen that sends it to the halls,
+     * and the Academy's instructor tells it where they stand. A member has its place on that row and the instructor's plain
+     * word, and no other soul has either, nor anyone with the ranks off.
+     */
+    @GameTest(template = "empty")
+    public static void aGraduateIsToldWhereTheHallsStand(GameTestHelper helper) {
+        AcademyInstructor instructor = ModEntities.ACADEMY_INSTRUCTOR.get().create(helper.getLevel());
+        long now = HollowPlayerTests.now(helper);
+        SoulData lender = ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F);
+        ShinigamiLogic.lend(lender, now);
+        Map<SoulData, Boolean> souls = new LinkedHashMap<>(Map.of(lender, true, member(FULL), false,
+                ShinigamiTests.student(60.0F), false, ShinigamiTests.substitute(60.0F), false));
+        for (SoulState state : SoulState.values()) {
+            souls.put(ShinigamiTests.soul(state, 200.0F), state == SoulState.SHINIGAMI);
+        }
+        for (boolean on : new boolean[] {true, false}) {
+            KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, on, () -> souls.forEach((soul, graduate) -> {
+                Component row = Gotei.screenLine(soul);
+                String key = instructor.speechKey(instructor.viewFor(soul, now), soul);
+                boolean told = row != null && GateTests.says(row, "screen.bleach.soul.gotei.none", -1);
+                helper.assertTrue(told == (on && graduate) && key.endsWith(".graduate") == told
+                        && Language.getInstance().has(key) && (row == null || !row.getString().contains("bleach")),
+                        "a " + soul.state() + " in " + Gotei.record(soul).division() + " reads " + row + " and hears " + key);
+            }));
+        }
+        helper.succeed();
+    }
+
     // ---- Who may serve, and until when ----
 
     /**
@@ -628,8 +663,8 @@ public final class GoteiTests {
     }
 
     /**
-     * The soul screen has a member's place and nothing for a soul in no division. With the ranks off it has nothing for
-     * anyone, a member turned Hollow keeps its record, and the command refuses and changes none.
+     * The soul screen has a member's place. With the ranks off it has nothing for anyone, a member turned Hollow keeps its
+     * record, and the command refuses and changes none.
      */
     @GameTest(template = "empty")
     public static void theRanksRestWhenTheyAreOff(GameTestHelper helper) {
@@ -646,8 +681,7 @@ public final class GoteiTests {
             assertPlaces(helper, souls, 609, 100, 0, 609);
             helper.assertTrue(souls.stream().allMatch(soul -> Gotei.screenLine(soul) == null), "a rank shows");
         });
-        helper.assertTrue(Gotei.screenLine(none) == null
-                        && Gotei.screenLine(seated).getString().equals("Sixth Division, Ninth Seat")
+        helper.assertTrue(Gotei.screenLine(seated).getString().equals("Sixth Division, Ninth Seat")
                         && Gotei.screenLine(unseated).getString().equals("First Division, unseated member"),
                 "the soul screen has " + souls.stream().map(Gotei::screenLine).toList());
         helper.succeed();

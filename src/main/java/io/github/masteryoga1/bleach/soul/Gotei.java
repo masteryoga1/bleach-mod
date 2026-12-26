@@ -10,9 +10,9 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
- * Service in the Gotei 13: who may serve, who holds a post, when a service ends, and what a seat is called. A member's
- * record ({@link ShinigamiProgress.Gotei}) travels with the soul, so whatever only reads it answers on its owner's client
- * too. A post is the server's as well, one soul's alone ({@link DivisionPosts}).
+ * Service in the Gotei 13: who may serve, how a soul joins a division, who holds a post, when a service ends, and what a
+ * seat is called. A member's record ({@link ShinigamiProgress.Gotei}) travels with the soul, so whatever only reads it
+ * answers on its owner's client too. A post is the server's as well, one soul's alone ({@link DivisionPosts}).
  *
  * <p>With {@code [gotei] enabled} off every record and post rests as it is: no service ends, and the soul screen says
  * nothing of it.
@@ -61,6 +61,11 @@ public final class Gotei {
         return outsider(data) == null && !ShinigamiLogic.isPowerLent(data, now) && !VisoredLogic.takenOver(data);
     }
 
+    /** Whether this soul is a Shinigami in no division yet, while the server keeps ranks: one to be told where to join. */
+    public static boolean unplaced(SoulData data) {
+        return enabled() && outsider(data) == null && division(data) == null;
+    }
+
     /** Whether this seat is a post, a captain's or a lieutenant's, which one soul a division holds. */
     public static boolean isPost(int seat) {
         return seat == ShinigamiProgress.Gotei.CAPTAIN || seat == ShinigamiProgress.Gotei.LIEUTENANT;
@@ -92,6 +97,12 @@ public final class Gotei {
     public static void leave(Player player, SoulData data, DivisionPosts posts) {
         posts.release(player.getUUID());
         setRecord(data, ShinigamiProgress.Gotei.NONE);
+    }
+
+    /** Takes this soul into this division, without a seat, and tells it so. Whether it may serve is asked before. */
+    public static void join(Player player, SoulData data, DivisionPosts posts, Division division, long now) {
+        place(player, data, posts, division, 0, now);
+        tell(player, "message.bleach.gotei.joined", division.displayName(), ChatFormatting.GOLD);
     }
 
     /**
@@ -174,10 +185,11 @@ public final class Gotei {
                 : Component.translatable("rank.bleach.gotei", division.displayName(), seatName(seat));
     }
 
-    /** The soul screen's row for this soul, or null for none. */
+    /** The soul screen's row for this soul: a member's place, where a Shinigami of no division may ask for one, or null. */
     @Nullable
     public static Component screenLine(SoulData data) {
         Division division = division(data);
-        return division != null && enabled() ? label(division, record(data).seat()) : null;
+        return unplaced(data) ? Component.translatable("screen.bleach.soul.gotei.none")
+                : division != null && enabled() ? label(division, record(data).seat()) : null;
     }
 }

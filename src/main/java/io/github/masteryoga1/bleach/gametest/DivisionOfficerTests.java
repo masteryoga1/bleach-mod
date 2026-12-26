@@ -17,17 +17,21 @@ import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,12 +54,13 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for the divisions' officers: the division a summon gives one, what cannot touch him, how he greets each soul, that he
- * offers nothing, and what he says of his division.
+ * Tests for the divisions' officers: the division a summon gives one, what cannot touch him, how he greets each soul, whom he
+ * takes into his division, that he offers nothing else, and what he says of his division.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -165,48 +170,73 @@ public final class DivisionOfficerTests {
     }
 
     /**
+     * One who comes to the Sixth's officer: how he greets it, the view it is shown, and its place once it has asked him for
+     * everything there is, as its division's number times 100 and its seat.
+     */
+    private record Visitor(SoulData soul, String greeting, DialogueView view, int place) {
+    }
+
+    /**
      * He greets each soul by what it is, a member by whether it is one of his division's, and with the ranks off as any other
-     * Shinigami. His dialogue has no button for any of them, and nothing they ask for anyway is done: a Plus gets no Konsō, a
-     * Rukongai soul no place at the Academy, a student no lesson, a Shinigami no Asauchi, a Hollow no cleansing.
+     * Shinigami, whom he then offers nothing. Only a Shinigami in no division whose power and body are its own may join, a
+     * Visored too. Nothing else they ask for is done: a Plus gets no Konsō, a Rukongai soul no place at the Academy, a
+     * student no lesson, a Shinigami no Asauchi, a Hollow no cleansing.
      */
     @GameTest(template = "empty")
-    public static void heGreetsEachSoulAndOffersNothing(GameTestHelper helper) {
+    public static void heTakesInOnlyWhoMayServe(GameTestHelper helper) {
         DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), SPOT);
         officer.setDivision(Division.SIXTH);
-        SoulData own = member(Division.SIXTH);
-        Map<SoulData, String> greetings = new LinkedHashMap<>();
-        greetings.put(ShinigamiTests.soul(SoulState.HUMAN,
-                (float) (double) BleachConfig.get(BleachConfig.AWARENESS_THRESHOLD)), "living");
-        greetings.put(QuincyTests.quincy(Bloodline.ECHT, 1, 40.0F), "quincy");
-        greetings.put(ShinigamiTests.substitute(60.0F), "substitute");
-        greetings.put(ShinigamiTests.soul(SoulState.PLUS, 40.0F), "plus");
-        greetings.put(ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F), "soul");
-        greetings.put(ShinigamiTests.student(40.0F), "student");
-        greetings.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F), "shinigami");
-        greetings.put(own, "own");
-        greetings.put(member(Division.SECOND), "other");
-        greetings.put(ShinigamiTests.soul(SoulState.HOLLOW, 40.0F), "hollow");
-        greetings.put(ShinigamiTests.soul(SoulState.ARRANCAR, 40.0F), "hollow");
+        long now = helper.getLevel().getGameTime();
+        SoulData own = member(Division.SIXTH), lender = member(Division.SIXTH);
+        SoulData visored = ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F);
+        ShinigamiLogic.lend(lender, now);
+        VisoredLogic.setRecord(visored, VisoredLogic.record(visored).withRootedAt(now - 1L).withSubduedAt(now));
+        helper.assertTrue(VisoredLogic.isVisored(visored), "there is no Visored");
+        DialogueView nothing = DialogueView.OFFICER;
+        List<Visitor> visitors = List.of(
+                new Visitor(ShinigamiTests.soul(SoulState.HUMAN,
+                        (float) (double) BleachConfig.get(BleachConfig.AWARENESS_THRESHOLD)), "living", nothing, 0),
+                new Visitor(QuincyTests.quincy(Bloodline.ECHT, 1, 40.0F), "quincy", nothing, 0),
+                new Visitor(ShinigamiTests.substitute(60.0F), "substitute", nothing, 0),
+                new Visitor(ShinigamiTests.soul(SoulState.PLUS, 40.0F), "plus", nothing, 0),
+                new Visitor(ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F), "soul", nothing, 0),
+                new Visitor(ShinigamiTests.student(40.0F), "student", nothing, 0),
+                new Visitor(ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F), "shinigami", DialogueView.OFFICER_JOIN, 600),
+                new Visitor(visored, "shinigami", DialogueView.OFFICER_JOIN, 600),
+                new Visitor(seized(helper, now), "shinigami", nothing, 0),
+                new Visitor(own, "own", nothing, 609),
+                new Visitor(lender, "own", nothing, 609),
+                new Visitor(member(Division.SECOND), "other", nothing, 209),
+                new Visitor(ShinigamiTests.soul(SoulState.HOLLOW, 40.0F), "hollow", nothing, 0),
+                new Visitor(ShinigamiTests.soul(SoulState.ARRANCAR, 40.0F), "hollow", nothing, 0));
         try {
-            greetings.forEach((soul, greeting) -> {
-                String who = "a " + soul.state() + " he should greet as " + greeting;
+            visitors.forEach(each -> {
+                SoulData soul = each.soul();
+                String who = "a " + soul.state() + " he should greet as " + each.greeting();
                 Player visitor = helper.makeMockPlayer(GameType.SURVIVAL);
                 visitor.setPos(officer.position().add(1.0, 0.0, 0.0));
                 visitor.setData(SoulAttachments.SOUL, soul);
-                DialogueView view = officer.viewFor(visitor, soul, helper.getLevel().getGameTime());
+                DialogueView view = officer.viewFor(visitor, soul, now);
                 String key = officer.speechKey(view, soul);
-                helper.assertTrue(key.equals(words(helper, greeting)), who + " is told " + key);
-                helper.assertTrue(view == DialogueView.OFFICER && NpcAction.offeredIn(view).isEmpty(), who + " is offered "
-                        + NpcAction.offeredIn(view) + " in " + view);
+                helper.assertTrue(key.equals(words(helper, each.greeting())) && view == each.view(),
+                        who + " is told " + key + " in " + view);
                 Tag before = SoulData.CODEC.encodeStart(NbtOps.INSTANCE, soul).getOrThrow();
+                ShinigamiProgress.Gotei record = Gotei.record(soul);
                 for (NpcAction action : NpcAction.values()) {
                     officer.perform(visitor, action);
+                }
+                assertPlace(helper, soul, each.place());
+                if (NpcAction.JOIN_DIVISION.allowedIn(view)) {
+                    // The rest of it must be as it was.
+                    Gotei.setRecord(soul, record);
                 }
                 helper.assertTrue(SoulData.CODEC.encodeStart(NbtOps.INSTANCE, soul).getOrThrow().equals(before)
                         && visitor.getInventory().isEmpty(), "he did something for " + who);
             });
             KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
-                    officer.greeting(own).equals("shinigami"), "with the ranks off a member is greeted by its rank"));
+                    officer.greeting(own).equals("shinigami")
+                            && officer.viewFor(ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F), now) == nothing,
+                    "with the ranks off a member is greeted by its rank, or a Shinigami may join"));
         } finally {
             officer.discard();
         }
@@ -220,10 +250,38 @@ public final class DivisionOfficerTests {
         return soul;
     }
 
+    /** A Shinigami in no division whose Hollow has its body. */
+    private static SoulData seized(GameTestHelper helper, long now) {
+        Player host = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU);
+        SoulData soul = SoulLogic.get(host);
+        VisoredLogic.setRecord(soul, VisoredLogic.record(soul).withRootedAt(now - 1L));
+        helper.assertTrue(VisoredEvents.startTakeover(host, soul, false, now), "the Hollow did not seize its host");
+        return soul;
+    }
+
+    /** Asserts a soul's place, as its division's number times 100 and its seat. */
+    private static void assertPlace(GameTestHelper helper, SoulData soul, int place) {
+        ShinigamiProgress.Gotei record = Gotei.record(soul);
+        helper.assertTrue(record.division() * 100 + record.seat() == place,
+                "a soul that should be in " + place + " has " + record);
+    }
+
+    /** A joined player with this soul, beside the officer. */
+    private static ServerPlayer visitor(GameTestHelper helper, SoulData soul) {
+        ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(2.5, 1.0, 1.5));
+        visitor.setData(SoulAttachments.SOUL, soul);
+        return visitor;
+    }
+
+    /** Canon's captain and lieutenant of each division in the war with the Arrancar, as our notes have them. */
+    private static final List<String> LEADERS = List.of("Yamamoto/Sasakibe", "Soi Fon/Ōmaeda", "/Kira", "Unohana/Kotetsu",
+            "/Hinamori", "Kuchiki/Abarai", "Komamura/Iba", "Kyōraku/Ise", "/Hisagi", "Hitsugaya/Matsumoto",
+            "Zaraki/Kusajishi", "Mayuri/Nemu", "Ukitake/");
+
     /**
-     * Under his greeting each division's officer says what his division does, no two alike, and where its captain is: busy
-     * with the war, or in the Third, the Fifth and the Ninth nowhere. A player who holds the captaincy is named, unless
-     * canon's holders keep their posts or the ranks are off. A Hollow is told none of it.
+     * Under his greeting each division's officer says what his division does, no two alike, and names its captain and its
+     * lieutenant: canon's, or nobody where canon leaves the post empty. A player who holds one is named in their place,
+     * unless canon's holders keep their posts or the ranks are off. A Hollow is told none of it.
      */
     @GameTest(template = "empty")
     public static void everyDivisionHasItsWords(GameTestHelper helper) {
@@ -236,19 +294,29 @@ public final class DivisionOfficerTests {
             Set<String> duties = new HashSet<>();
             for (Division division : Division.values()) {
                 officer.setDivision(division);
-                boolean vacant = Set.of(Division.THIRD, Division.FIFTH, Division.NINTH).contains(division);
+                String[] leaders = LEADERS.get(division.ordinal()).split("/", 2);
                 List<Component> notes = assertTells(helper, officer, visitor, "duty." + division.getSerializedName(),
-                        vacant ? "captain.none" : "captain.war");
+                        leaders[0].isEmpty() ? "captain.none" : "captain.war",
+                        leaders[1].isEmpty() ? "lieutenant.none" : "lieutenant.named");
                 helper.assertTrue(duties.add(notes.get(0).getString()), division + " says what another does");
+                for (int seat : new int[] {1, 2}) {
+                    String told = notes.get(seat).getString();
+                    helper.assertTrue(told.contains(leaders[seat - 1]),
+                            "of post " + seat + " the " + division + "'s officer says " + told);
+                }
             }
             officer.setDivision(Division.SIXTH);
-            posts.take(new DivisionPosts.Post(Division.SIXTH, ShinigamiProgress.Gotei.CAPTAIN), captain, "someone", 0L);
-            String told = assertTells(helper, officer, visitor, "duty.sixth", "captain.player").get(1).getString();
-            helper.assertTrue(told.contains("someone"), "of a player who is captain he says " + told);
-            KidoTests.withConfig(BleachConfig.CANON_POSTS, true,
-                    () -> assertTells(helper, officer, visitor, "duty.sixth", "captain.war"));
-            KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false,
-                    () -> assertTells(helper, officer, visitor, "duty.sixth", "captain.war"));
+            for (int seat : new int[] {1, 2}) {
+                posts.take(new DivisionPosts.Post(Division.SIXTH, seat), captain, "someone", 0L);
+                String told = assertTells(helper, officer, visitor, "duty.sixth", seat == 1 ? "captain.named" : "captain.war",
+                        "lieutenant.named").get(seat).getString();
+                helper.assertTrue(told.contains("someone"), "of a player in post " + seat + " he says " + told);
+                for (ModConfigSpec.BooleanValue key : List.of(BleachConfig.CANON_POSTS, BleachConfig.GOTEI_ENABLED)) {
+                    KidoTests.withConfig(key, key == BleachConfig.CANON_POSTS, () -> helper.assertFalse(assertTells(helper,
+                            officer, visitor, "duty.sixth", "captain.war", "lieutenant.named").get(seat).getString()
+                            .contains("someone"), "a player is named in a post it has no right to"));
+                }
+            }
             visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HOLLOW, 40.0F));
             assertTells(helper, officer, visitor);
         } finally {
@@ -258,6 +326,45 @@ public final class DivisionOfficerTests {
         helper.succeed();
     }
 
+    /**
+     * After what his division does and who leads it he tells a Shinigami how it stands with him: that there is a place for
+     * it, or that its power or its body must be its own first. He tells it to no one else, nor with the ranks off. One that
+     * joins is told so in chat.
+     */
+    @GameTest(template = "empty")
+    public static void heSaysHowAShinigamiStands(GameTestHelper helper) {
+        DivisionOfficer officer = helper.spawn(ModEntities.DIVISION_OFFICER.get(), SPOT);
+        officer.setDivision(Division.SIXTH);
+        long now = helper.getLevel().getGameTime();
+        SoulData lender = member(Division.SIXTH);
+        ShinigamiLogic.lend(lender, now);
+        ServerPlayer visitor = visitor(helper, lender);
+        try {
+            assertStands(helper, officer, visitor, "lent");
+            visitor.setData(SoulAttachments.SOUL, seized(helper, now));
+            assertStands(helper, officer, visitor, "held");
+            visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F));
+            KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> assertStands(helper, officer, visitor, null));
+            assertStands(helper, officer, visitor, "join");
+            officer.perform(visitor, NpcAction.JOIN_DIVISION);
+            helper.assertTrue(DutyTests.said(visitor, "message.bleach.gotei.joined").size() == 1,
+                    "one that joined was not told so once");
+            assertStands(helper, officer, visitor, null);
+            visitor.setData(SoulAttachments.SOUL, ShinigamiTests.substitute(60.0F));
+            assertStands(helper, officer, visitor, null);
+        } finally {
+            officer.discard();
+        }
+        helper.succeed();
+    }
+
+    /** Asserts that the Sixth's officer ends his notes for this visitor with the line of this key, or, for null, none. */
+    private static void assertStands(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor,
+                                     @Nullable String key) {
+        String[] keys = {"duty.sixth", "captain.war", "lieutenant.named", key};
+        assertTells(helper, officer, visitor, key == null ? Arrays.copyOf(keys, 3) : keys);
+    }
+
     /** Asserts that using him opens his dialogue with the notes of these keys, all with words, and no other; gives them. */
     private static List<Component> assertTells(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor,
                                                String... keys) {
@@ -265,7 +372,8 @@ public final class DivisionOfficerTests {
         officer.interact(visitor, InteractionHand.MAIN_HAND);
         List<OpenDialoguePayload> shown = TestPlayers.dialogues(visitor);
         helper.assertTrue(shown.size() == before + 1 && shown.get(before).entityId() == officer.getId()
-                && shown.get(before).view() == DialogueView.OFFICER, "using the officer opened " + shown);
+                && shown.get(before).view() == officer.viewFor(SoulLogic.get(visitor), officer.level().getGameTime()),
+                "using the officer opened " + shown);
         List<Component> notes = shown.get(before).notes();
         boolean same = notes.size() == keys.length;
         for (int i = 0; same && i < keys.length; i++) {
