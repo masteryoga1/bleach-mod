@@ -152,8 +152,8 @@ public final class GargantaEvents {
     }
 
     /**
-     * Whether an order that still asks this many Hollows may open a tear near this soul now ({@link Orders#call}): where
-     * and while a natural one might, its chance and its cooldown aside, and only while fewer than that stand close by.
+     * Whether an order may open a tear near this soul now ({@link Orders#call}): where and while a natural one might, its
+     * chance and its cooldown aside, and only while fewer Hollows than {@code left} stand close by.
      */
     static boolean mayOpenForOrder(ServerPlayer player, SoulData data, int left, long now) {
         ServerLevel level = player.serverLevel();
@@ -198,14 +198,10 @@ public final class GargantaEvents {
             return openMenosArrival(player, data, kind, room, now, byCommand);
         }
         int count = HollowLogic.groupSize(kind, reiatsu, room, level.getRandom().nextDouble());
-        EntityType<? extends Hollow> type = ModEntities.hollowType(kind);
-        // Room for the biggest Hollow of the kind, as each rolls its size only as it drops.
-        Vec3 landing = SpawnSpots.openGround(level, player, type, kind.scaleMax, SPOT_MIN_DISTANCE, SPOT_MAX_DISTANCE,
-                SPOT_TRIES, SPOT_MAX_RISE);
-        if (landing == null) {
+        Vec3 at = tearSpot(level, player, kind);
+        if (at == null) {
             return false;
         }
-        Vec3 at = landing.add(0.0, SpawnSpots.clearAbove(level, type, kind.scaleMax, landing, RIFT_MAX_HEIGHT), 0.0);
         GargantaRift rift = GargantaRift.arrival(level, at, now, Collections.nCopies(count, kind), player, riftSize(kind));
         if (!level.addFreshEntity(rift)) {
             return false;
@@ -219,6 +215,41 @@ public final class GargantaEvents {
         return true;
     }
 
+    /**
+     * Opens a tear near this soul for its order, with this one Hollow in it, made ready by the caller and not yet in the
+     * world ({@link GargantaRift#carrying}). It starts the natural ones' cooldown over as any does.
+     *
+     * @return false, changing nothing for the soul, if there was no open ground for it to land on
+     */
+    static boolean openFor(ServerPlayer player, SoulData data, Hollow hollow, long now) {
+        ServerLevel level = player.serverLevel();
+        HollowKind kind = hollow.kind();
+        Vec3 at = tearSpot(level, player, kind);
+        if (at == null) {
+            return false;
+        }
+        // At its biggest until it drops and rolls its size, so the tear seeks room enough for it.
+        hollow.applySpawnStats(level.getDifficulty(), kind.scaleMax);
+        hollow.setDrawer(player.getUUID());
+        if (!level.addFreshEntity(GargantaRift.arrival(level, at, now, List.of(), player, riftSize(kind))
+                .carrying(List.of(hollow)))) {
+            return false;
+        }
+        data.setHunt(data.hunt().withLastArrivalAt(now));
+        return true;
+    }
+
+    /** Where a tear may open near this soul for a Hollow of this kind: over open ground, or null where there is none. */
+    @Nullable
+    private static Vec3 tearSpot(ServerLevel level, ServerPlayer player, HollowKind kind) {
+        EntityType<? extends Hollow> type = ModEntities.hollowType(kind);
+        // Room for the biggest Hollow of the kind, as each rolls its size only as it drops.
+        Vec3 landing = SpawnSpots.openGround(level, player, type, kind.scaleMax, SPOT_MIN_DISTANCE, SPOT_MAX_DISTANCE,
+                SPOT_TRIES, SPOT_MAX_RISE);
+        return landing == null ? null
+                : landing.add(0.0, SpawnSpots.clearAbove(level, type, kind.scaleMax, landing, RIFT_MAX_HEIGHT), 0.0);
+    }
+
     /** How wide the tear a Hollow of this kind comes through opens: wider for the first Hollow and for a Shrieker. */
     public static float riftSize(HollowKind kind) {
         return kind == HollowKind.FISHBONE_D || kind == HollowKind.SHRIEKER ? FIRST_HOLLOW_SIZE : ARRIVAL_SIZE;
@@ -230,10 +261,11 @@ public final class GargantaEvents {
      * from a small tear as lesser Hollows do, two or three strong by the soul's reiatsu and the room
      * left. Either sets the soul's arrival cooldown unless a command brought it. No Quincy Hunter follows.
      *
+     * @param room how many more Hollows may come here, at most: 1 for an order, which asks for one ({@link Orders#call})
      * @return false, changing nothing, if there was no open ground or the world refused it
      */
-    private static boolean openMenosArrival(ServerPlayer player, SoulData data, HollowKind kind, int room, long now,
-                                            boolean byCommand) {
+    static boolean openMenosArrival(ServerPlayer player, SoulData data, HollowKind kind, int room, long now,
+                                    boolean byCommand) {
         ServerLevel level = player.serverLevel();
         if (kind == HollowKind.GILLIAN) {
             EntityType<Gillian> type = ModEntities.GILLIAN.get();
@@ -261,14 +293,10 @@ public final class GargantaEvents {
                 return false;
             }
             int count = Menos.packSize(data.maxReiryoku(), Math.min(room, menosRoom));
-            EntityType<Adjuchas> type = ModEntities.ADJUCHAS.get();
-            float scale = HollowKind.ADJUCHAS.scaleMax;
-            Vec3 landing = SpawnSpots.openGround(level, player, type, scale, SPOT_MIN_DISTANCE, SPOT_MAX_DISTANCE,
-                    SPOT_TRIES, SPOT_MAX_RISE);
-            if (landing == null) {
+            Vec3 at = tearSpot(level, player, HollowKind.ADJUCHAS);
+            if (at == null) {
                 return false;
             }
-            Vec3 at = landing.add(0.0, SpawnSpots.clearAbove(level, type, scale, landing, RIFT_MAX_HEIGHT), 0.0);
             GargantaRift rift = GargantaRift.arrival(level, at, now, Collections.nCopies(count, HollowKind.ADJUCHAS),
                     player, Adjuchas.ARRIVAL_TEAR_SIZE);
             if (!level.addFreshEntity(rift)) {

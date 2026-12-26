@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -20,6 +21,7 @@ import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -28,10 +30,15 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +46,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -47,12 +56,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for a division's orders: what counts towards one, what ending it brings, how far orders raise a member, what the
- * Denreishinki answers whoever asks it for one, and what an order brings to its member.
+ * Denreishinki answers whoever asks it for one, which kinds each seat is given, and what an order brings to its member.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -142,6 +152,8 @@ public final class OrderTests {
         List<Component> told = new ArrayList<>();
         assertKind(helper, told, Orders.Kind.HUNT, Orders.Deed.FELLED, 4, Stat.ZANJUTSU);
         assertKind(helper, told, Orders.Kind.KONSO, Orders.Deed.SENT_ON, 3, Stat.HOHO);
+        assertKind(helper, told, Orders.Kind.MARKED, Orders.Deed.MARKED, 1, Stat.ZANJUTSU);
+        assertKind(helper, told, Orders.Kind.MENOS, Orders.Deed.MENOS, 1, Stat.ZANJUTSU);
 
         Player player = member(helper, 9, told);
         SoulData soul = SoulLogic.get(player);
@@ -160,6 +172,83 @@ public final class OrderTests {
         String line = Orders.screenLine(soul).getString();
         helper.assertTrue(line.equals("Order: bring down 4 Hollows (3 to go)"), "the soul screen says " + line);
         helper.succeed();
+    }
+
+    /**
+     * The harder kinds are given from the Fifteenth Seat and the Tenth up, and none that the server or the member's reiryoku
+     * keeps from being done. A Menos of either kind ends an order for one.
+     */
+    @GameTest(template = "empty")
+    public static void harderOrdersByTheSeat(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player player = member(helper, 0, new ArrayList<>());
+        SoulData soul = SoulLogic.get(player);
+        soul.setMaxReiryoku(300.0F);
+        Orders.Kind hunt = Orders.Kind.HUNT, konso = Orders.Kind.KONSO, marked = Orders.Kind.MARKED,
+                menos = Orders.Kind.MENOS;
+        // As the test server is.
+        assertGiven(helper, player, 1, "", "with mob spawning off", hunt, konso);
+        // With room for a Menos, whatever other tests have about.
+        ShriekerComingTests.inPlay(level, () -> KidoTests.withConfig(BleachConfig.MENOS_MAX_ALIVE, 32,
+                () -> KidoTests.withConfig(BleachConfig.MENOS_SPACING, 0, () -> {
+                    List.of(0, 20, 16).forEach(seat -> assertGiven(helper, player, seat, "", "", hunt, konso));
+                    List.of(15, 11).forEach(seat -> assertGiven(helper, player, seat, "", "", hunt, konso, marked));
+                    List.of(10, 6, 5, 3, 2, 1).forEach(seat ->
+                            assertGiven(helper, player, seat, "", "", hunt, konso, marked, menos));
+                    assertGiven(helper, player, 5, "marked", "after a marked one", hunt, konso, menos);
+                    KidoTests.withConfig(BleachConfig.ORDER_TEAR_SECONDS, 0,
+                            () -> assertGiven(helper, player, 5, "", "where orders bring nothing", hunt, konso));
+                    KidoTests.withConfig(BleachConfig.GARGANTA_ARRIVALS, false,
+                            () -> assertGiven(helper, player, 5, "", "where no tear opens", hunt, konso));
+                    KidoTests.withConfig(BleachConfig.MENOS_ARRIVAL_SHARE, 0.0,
+                            () -> assertGiven(helper, player, 5, "", "where no Menos comes", hunt, konso, marked));
+                    KidoTests.withConfig(BleachConfig.MENOS_MAX_ALIVE, 0,
+                            () -> assertGiven(helper, player, 5, "", "with no room for a Menos", hunt, konso, marked));
+                    soul.setMaxReiryoku(299.0F);
+                    assertGiven(helper, player, 5, "", "too weak for a Menos", hunt, konso, marked);
+                })));
+
+        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 1));
+        Orders.give(player, soul, menos);
+        assertFells(helper, player, ModEntities.SPIDER_HOLLOW.get().create(level), new Order("menos", 1, 0, 0), 0);
+        assertFells(helper, player, ModEntities.GILLIAN.get().create(level), Order.NONE, 1);
+        Orders.give(player, soul, menos);
+        assertFells(helper, player, ModEntities.ADJUCHAS.get().create(level), Order.NONE, 2);
+
+        // Each kind has its words, and a marked Hollow one of eight names, whatever the order's number.
+        Set<String> lines = new HashSet<>();
+        for (Orders.Kind kind : List.of(hunt, konso, menos)) {
+            Orders.give(player, soul, kind);
+            lines.add(Orders.screenLine(soul).getString());
+        }
+        for (int number = -8; number < 8; number++) {
+            Gotei.setRecord(soul, Gotei.record(soul).withOrder(new Order("marked", 1, 0, number)));
+            lines.add(Orders.screenLine(soul).getString());
+        }
+        helper.assertTrue(lines.size() == 11 && lines.stream().noneMatch(line -> line.contains("bleach.")),
+                "the orders are written " + lines);
+        helper.succeed();
+    }
+
+    /** Asserts the kinds a member in this seat may be given here, when the one it took last was of this kind. */
+    private static void assertGiven(GameTestHelper helper, Player player, int seat, String last, String when,
+                                    Orders.Kind... kinds) {
+        SoulData soul = SoulLogic.get(player);
+        Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, seat).withTaken(1L, last));
+        List<Orders.Kind> given = Orders.open(player, soul);
+        helper.assertTrue(given.equals(List.of(kinds)), "seat " + seat + " is given " + given + " " + when + ", not "
+                + List.of(kinds));
+    }
+
+    /**
+     * Has this member bring this creature down, in the world or only made for one, by its death's own event. Asserts the
+     * order the member has out then, and how many it has finished.
+     */
+    private static void assertFells(GameTestHelper helper, Player player, LivingEntity fallen, Order out, int served) {
+        CommonHooks.onLivingDeath(fallen, player.damageSources().playerAttack(player));
+        ShinigamiProgress.Gotei record = Gotei.record(SoulLogic.get(player));
+        helper.assertTrue(record.order().equals(out) && record.served() == served, fallen + " brought down left " + record
+                + ", not " + out + " and " + served + " served");
     }
 
     /** Asserts that an order of this kind ends with this many of this deed, whatever else is done, and trains this art. */
@@ -428,14 +517,136 @@ public final class OrderTests {
     }
 
     /**
+     * An order for a marked Hollow brings one of double health, under its own name, which is saved with it. No other counts,
+     * nor another's marked one. While it lives, however far off, no more come. Slain by another it is called again.
+     */
+    @GameTest(template = "field", batch = "order_marked", timeoutTicks = TIMEOUT)
+    public static void theMarkedOneIsTheOneThatCounts(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // A second between two tears, so that both can have opened long enough ago to drop what they hold.
+        onHeldGround(helper, player -> ShriekerComingTests.inPlay(level, () -> KidoTests.withConfig(
+                BleachConfig.ORDER_TEAR_SECONDS, 1, () -> {
+            Orders.give(player, SoulLogic.get(player), Orders.Kind.MARKED);
+            Order order = Gotei.record(SoulLogic.get(player)).order();
+            long then = level.getGameTime() - GargantaRift.DROP_AGE;
+            Hollow marked = assertBringsMarked(helper, player, order, then - 20L);
+            marked.setPos(player.position().add(FAR, 0.0, 0.0));
+            assertBringsNothing(helper, player, then, "with its marked Hollow about");
+
+            Hollow other = another(marked), plain = another(marked);
+            other.markFor(player.getUUID(), order.state() + 1, marked.getCustomName());
+            CompoundTag bare = plain.saveWithoutId(new CompoundTag());
+            assertFells(helper, player, other, order, 0);
+            other.markFor(UUID.randomUUID(), order.state(), marked.getCustomName());
+            assertFells(helper, player, other, order, 0);
+            other.markFor(player.getUUID(), order.state(), marked.getCustomName());
+            other.load(bare);
+            assertFells(helper, player, other, order, 0);
+
+            assertFells(helper, member(helper, 9, new ArrayList<>()), marked, Order.NONE, 0);
+            marked.setHealth(0.0F);
+            Hollow again = assertBringsMarked(helper, player, order, then);
+            Hollow loaded = another(again);
+            loaded.load(again.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(again.getType() == marked.getType() && again.getCustomName().equals(marked.getCustomName())
+                    && loaded.getCustomName().equals(marked.getCustomName()) && loaded.getHealth() == again.getHealth(),
+                    "after " + marked + " came " + again + ", loaded as " + loaded);
+            assertFells(helper, player, loaded, Order.NONE, 1);
+        })));
+    }
+
+    /** Another Hollow of this one's kind and size, made but not in the world. */
+    private static Hollow another(Hollow hollow) {
+        Hollow made = (Hollow) hollow.getType().create(hollow.level());
+        made.applySpawnStats(hollow.level().getDifficulty(), (float) hollow.getAttributeBaseValue(Attributes.SCALE));
+        return made;
+    }
+
+    /** Asserts that this member's order brings its marked Hollow alone, named and of double health; gives it, dropped. */
+    private static Hollow assertBringsMarked(GameTestHelper helper, ServerPlayer player, Order order, long now) {
+        GargantaRift tear = assertCalls(helper, player, now).get(0);
+        helper.assertTrue(tear.pending().isEmpty(), "with a marked Hollow come " + tear.pending());
+        // It opened long enough ago to drop what it holds at once.
+        tear.tick();
+        tear.discard();
+        List<Hollow> come = helper.getLevel().getEntitiesOfClass(Hollow.class, player.getBoundingBox().inflate(REACH),
+                hollow -> hollow.isAlive() && player.getUUID().equals(hollow.drawer()));
+        helper.assertTrue(come.size() == 1 && come.get(0).isMarkedFor(player.getUUID(), order.state()),
+                "for " + order + " came " + come);
+        Hollow marked = come.get(0);
+        float plain = another(marked).getMaxHealth();
+        helper.assertTrue(marked.isCustomNameVisible() && Math.abs(marked.getMaxHealth() - 2.0F * plain) < 0.01F
+                && marked.getHealth() == marked.getMaxHealth(), marked + " has " + marked.getHealth() + " of "
+                + marked.getMaxHealth() + " health, where another its size has " + plain);
+        return marked;
+    }
+
+    /**
+     * An order for a Menos brings one at once and no pack: a Gillian to the Sixth Seat, whatever the server's share of
+     * Adjuchas, and to the Fifth by that share. It waits while the server has no room for one, or another is near.
+     */
+    @GameTest(template = "field", batch = "order_menos", timeoutTicks = TIMEOUT)
+    public static void anOrderBringsItsMenos(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        onHeldGround(helper, player -> ShriekerComingTests.inPlay(level, () -> KidoTests.withConfig(
+                BleachConfig.MENOS_ADJUCHAS_SHARE, 1.0, () -> KidoTests.withConfig(BleachConfig.MENOS_MAX_ALIVE, 32, () -> {
+                    SoulData soul = SoulLogic.get(player);
+                    long now = level.getGameTime();
+                    Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 6));
+                    Orders.give(player, soul, Orders.Kind.MENOS);
+                    KidoTests.withConfig(BleachConfig.MENOS_MAX_ALIVE, 0,
+                            () -> assertBringsNothing(helper, player, now, "with no room for a Menos"));
+                    // Whatever other tests have about, but for the one it brings.
+                    KidoTests.withConfig(BleachConfig.MENOS_SPACING, 0, () -> assertCalls(helper, player, now));
+                    List<Menos> come = level.getEntitiesOfClass(Menos.class, player.getBoundingBox().inflate(REACH),
+                            menos -> player.getUUID().equals(menos.drawer()));
+                    helper.assertTrue(come.size() == 1 && come.get(0).kind() == HollowKind.GILLIAN,
+                            "to the Sixth Seat came " + come);
+                    assertBringsNothing(helper, player, now + WAIT, "with its Menos near");
+
+                    clearAway(player);
+                    Gotei.setRecord(soul, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 5));
+                    Orders.give(player, soul, Orders.Kind.MENOS);
+                    KidoTests.withConfig(BleachConfig.MENOS_SPACING, 0, () -> {
+                        List<HollowKind> pending = assertCalls(helper, player, now + WAIT).get(0).pending();
+                        helper.assertTrue(pending.equals(List.of(HollowKind.ADJUCHAS)), "to the Fifth Seat come " + pending);
+                    });
+                }))));
+    }
+
+    /**
      * Asserts all that keeps an order of this kind from bringing anything, one after another, then what it brings when
-     * nothing does. All of it in the one tick after the ground about is shown to tick, as it changes the server's settings.
+     * nothing does.
      *
      * @param asked what the order asks for
      * @param cap   how many of those may be about before no more come
      */
     private static void whatAnOrderBrings(GameTestHelper helper, Orders.Kind kind, Orders.Deed deed,
                                           EntityType<? extends Mob> asked, int cap) {
+        ServerLevel level = helper.getLevel();
+        onHeldGround(helper, player -> {
+            long now = level.getGameTime();
+            Orders.give(player, SoulLogic.get(player), kind);
+            // As the test server is.
+            assertBringsNothing(helper, player, now, "with mob spawning off");
+            // Every natural tear for this soul would bring a Menos, and no Quincy follows an order's.
+            ShriekerComingTests.inPlay(level, () -> KidoTests.withConfig(BleachConfig.MENOS_ARRIVAL_SHARE, 1.0,
+                    () -> KidoTests.withConfig(BleachConfig.HUNTER_ENABLED, false, () -> {
+                        assertKeptAway(helper, player, kind, now);
+                        Mob last = assertEnoughAbout(helper, player, deed, asked, cap, now);
+                        assertBrings(helper, player, kind, now);
+                        clearAway(player, last);
+                        assertBringsNothing(helper, player, now + WAIT - 1L, "before the wait was over");
+                        assertBrings(helper, player, kind, now + WAIT);
+                    })));
+        });
+    }
+
+    /**
+     * Runs this for a joined member in the Ninth Seat, strong and with a pager, and passes. All of it in the one tick after
+     * the ground about is shown to tick, as it changes the server's settings, and once the world is a few seconds old.
+     */
+    private static void onHeldGround(GameTestHelper helper, Consumer<ServerPlayer> body) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(8.5, 2.0, 8.5));
         SoulData soul = ShinigamiTests.soul(SoulState.SHINIGAMI, 800.0F);
@@ -454,24 +665,12 @@ public final class OrderTests {
             helper.fail("the ground around the member never started ticking in time");
         });
         helper.startSequence()
-                .thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(level, start, REACH),
+                .thenWaitUntil(() -> GateTests.patiently(helper,
+                        HollowBaitTests.allTicking(level, start, REACH) && level.getGameTime() > 60L,
                         "the ground around the member never started ticking"))
                 .thenExecute(HollowBaitTests.orClear(() -> {
-                    long now = level.getGameTime();
                     clearAway(player);
-                    Orders.give(player, soul, kind);
-                    // As the test server is.
-                    assertBringsNothing(helper, player, now, "with mob spawning off");
-                    // Every natural tear for this soul would bring a Menos, and no Quincy follows an order's.
-                    ShriekerComingTests.inPlay(level, () -> KidoTests.withConfig(BleachConfig.MENOS_ARRIVAL_SHARE, 1.0,
-                            () -> KidoTests.withConfig(BleachConfig.HUNTER_ENABLED, false, () -> {
-                                assertKeptAway(helper, player, kind, now);
-                                Mob last = assertEnoughAbout(helper, player, deed, asked, cap, now);
-                                assertBrings(helper, player, kind, now);
-                                clearAway(player, last);
-                                assertBringsNothing(helper, player, now + WAIT - 1L, "before the wait was over");
-                                assertBrings(helper, player, kind, now + WAIT);
-                            })));
+                    body.accept(player);
                     clear.run();
                 }, clear))
                 .thenSucceed();
@@ -540,8 +739,11 @@ public final class OrderTests {
                 "an order " + when + (came ? " brought something" : " brought nothing") + " and said " + said);
     }
 
-    /** Asserts that this member's order brings it something now, in a few tries as open ground is sought at random. */
-    private static void assertBrings(GameTestHelper helper, ServerPlayer player, Orders.Kind kind, long now) {
+    /**
+     * Asserts that this member's order brings it something now, in a few tries as open ground is sought at random. Gives its
+     * tear, one at most, which starts the natural ones' wait over.
+     */
+    private static List<GargantaRift> assertCalls(GameTestHelper helper, ServerPlayer player, long now) {
         SoulData soul = SoulLogic.get(player);
         boolean came = false;
         for (int i = 0; i < 5 && !came; i++) {
@@ -549,14 +751,20 @@ public final class OrderTests {
         }
         helper.assertTrue(came, "an order brought nothing at " + now + ", saying " + keys(TestPlayers.actionBar(player)));
         List<GargantaRift> tears = BossLedgerTests.riftsFor(player.server, player);
+        helper.assertTrue(tears.isEmpty() || tears.size() == 1 && soul.hunt().lastArrivalAt() == now, "at " + now + " came "
+                + tears + ", which left the natural ones' wait at " + soul.hunt().lastArrivalAt());
+        return tears;
+    }
+
+    /** Asserts that this member's hunt or order for Konsō brings it just that now. */
+    private static void assertBrings(GameTestHelper helper, ServerPlayer player, Orders.Kind kind, long now) {
+        List<GargantaRift> tears = assertCalls(helper, player, now);
         List<PlusSpirit> pluses = helper.getLevel().getEntitiesOfClass(PlusSpirit.class,
                 player.getBoundingBox().inflate(REACH), PlusSpirit::isAmbient);
         if (kind == Orders.Kind.HUNT) {
             helper.assertTrue(pluses.isEmpty() && tears.size() == 1 && !tears.get(0).pending().isEmpty()
                             && tears.get(0).pending().stream().noneMatch(HollowKind::isMenos),
                     "a hunt brought " + pluses + " and " + tears.stream().map(GargantaRift::pending).toList());
-            helper.assertTrue(soul.hunt().lastArrivalAt() == now, "its tear left the natural ones' wait at "
-                    + soul.hunt().lastArrivalAt());
             return;
         }
         helper.assertTrue(tears.isEmpty() && pluses.size() == 1, "an order for Konsō brought " + pluses + " and " + tears);

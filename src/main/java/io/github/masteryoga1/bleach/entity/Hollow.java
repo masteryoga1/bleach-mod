@@ -25,6 +25,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -112,6 +113,7 @@ public abstract class Hollow extends Monster {
     public static final ResourceLocation SIZE_ID = BleachMod.id("hollow_size");
     public static final ResourceLocation DIFFICULTY_ID = BleachMod.id("hollow_difficulty");
     public static final ResourceLocation CONFIG_ID = BleachMod.id("hollow_config");
+    public static final ResourceLocation MARK_ID = BleachMod.id("hollow_mark");
 
     private static final long NEVER = ShinigamiProgress.NEVER;
     private static final int DEATH_TICKS = 20;
@@ -162,6 +164,10 @@ public abstract class Hollow extends Monster {
     private boolean fromPlus;
     /** Whether this Hollow was a sinner in life. Saved, and read leniently: a missing or odd value is none. */
     private boolean sinner;
+    /** The member whose order asks for this very Hollow, and that order's number ({@link #markFor}). Saved; null for none. */
+    @Nullable
+    private UUID markedFor;
+    private int mark;
     /** The student whose field trial this practice Hollow belongs to; null for a real Hollow. Never saved. */
     @Nullable
     private UUID trialOf;
@@ -390,13 +396,14 @@ public abstract class Hollow extends Monster {
     }
 
     /**
-     * Hollows someone wants kept stay: named ones, persistent ones, ones without AI, ones a Hollow Bait
-     * still holds, and practice ones, which go with their trial. So does any in Hueco Mundo, which is home:
-     * it goes only as any monster does.
+     * Hollows someone wants kept stay: named ones, but for one named by an order, persistent ones, ones without
+     * AI, ones a Hollow Bait still holds, and practice ones, which go with their trial. So does any in Hueco Mundo,
+     * which is home: it goes only as any monster does.
      */
     private boolean mayLeave() {
-        return !isPractice() && !departing && !isPurifying() && !isHellbound() && !isPersistenceRequired() && !hasCustomName()
-                && !isNoAi() && !isBaitHeld() && level().dimension() != BleachWorlds.HUECO_MUNDO;
+        return !isPractice() && !departing && !isPurifying() && !isHellbound() && !isPersistenceRequired()
+                && (!hasCustomName() || markedFor != null) && !isNoAi() && !isBaitHeld()
+                && level().dimension() != BleachWorlds.HUECO_MUNDO;
     }
 
     /** A Hollow comes in any light: a natural spawn answers to its placement's ground rule alone (HuecoMundoSpawns). */
@@ -718,6 +725,24 @@ public abstract class Hollow extends Monster {
     }
 
     /**
+     * Makes this the one Hollow this member's order of this number asks for: it bears this name on its plate, and has
+     * double health for good. Its spawning, which sets its size and heals it, works on top of that, so one marked before it
+     * comes is whole when it does. Nothing else about it changes: its reiatsu, and all that goes by that, is its kind's.
+     */
+    public void markFor(UUID member, int order, Component name) {
+        markedFor = member;
+        mark = order;
+        setCustomName(name);
+        setCustomNameVisible(true);
+        setMultiplier(Attributes.MAX_HEALTH, MARK_ID, 1.0);
+    }
+
+    /** Whether this is the very Hollow this member's order of this number asks for. */
+    public boolean isMarkedFor(UUID member, int order) {
+        return member.equals(markedFor) && mark == order;
+    }
+
+    /**
      * Whether a Hollow of this kind arriving with this roll was a sinner in life: {@code [bosses] sinner_share} of them.
      * Never a Menos, a heap of souls with no one life to answer for, nor Fishbone D, whose purifying shows a new Shinigami
      * what the blade does for a soul, nor Grand Fisher, no sinner ({@link GrandFisher}), nor a Vasto Lorde, a heap of
@@ -1016,6 +1041,10 @@ public abstract class Hollow extends Monster {
         if (sinner) {
             tag.putBoolean("Sinner", true);
         }
+        if (markedFor != null) {
+            tag.putUUID("MarkedFor", markedFor);
+            tag.putInt("Mark", mark);
+        }
     }
 
     @Override
@@ -1032,5 +1061,7 @@ public abstract class Hollow extends Monster {
         fromPlus = tag.getBoolean("FromPlus");
         fragmentRolled = tag.getBoolean("FragmentRolled");
         sinner = tag.getBoolean("Sinner");
+        markedFor = tag.hasUUID("MarkedFor") ? tag.getUUID("MarkedFor") : null;
+        mark = tag.getInt("Mark");
     }
 }
