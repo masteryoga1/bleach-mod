@@ -116,7 +116,7 @@ public final class BankaiArtsTests {
         comesTo(helper, renji, Result.RESTING, "the key in the next Bankai");
         for (String art : List.of("higa_zekko", "zaga_teppo", "kuroi_getsuga", "mugetsu", "gokei", "senkei", "hakuteiken",
                 "sennen_hyoro", "hyoten_hyakkaso", "hakka_no_togame", "zettai_reido", "buto_renjin",
-                "korose")) {
+                "korose", "totsugeki", "makai_fukuin_shotai")) {
             helper.assertTrue(Language.getInstance().has("bankai_art.bleach." + art), art + " has no name");
         }
         helper.succeed();

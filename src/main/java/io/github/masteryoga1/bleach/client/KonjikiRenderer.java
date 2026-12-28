@@ -32,7 +32,8 @@ public final class KonjikiRenderer extends EntityRenderer<Konjiki> {
                        int packedLight) {
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, konjiki.yRotO, konjiki.getYRot())));
-        poseStack.scale(-SCALE, -SCALE, SCALE);
+        float scale = SCALE * konjiki.size(partialTick);
+        poseStack.scale(-scale, -scale, scale);
         poseStack.translate(0.0F, -1.501F, 0.0F);
         model.setupAnim(konjiki, konjiki.crawled(partialTick), 0.0F, konjiki.tickCount + partialTick, 0.0F, 0.0F);
         model.renderToBuffer(poseStack, buffer.getBuffer(model.renderType(TEXTURE)), packedLight, OverlayTexture.NO_OVERLAY);
