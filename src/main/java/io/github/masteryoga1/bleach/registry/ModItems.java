@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.item.SanreiGloveItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
+import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import java.util.List;
@@ -203,6 +204,10 @@ public final class ModItems {
     /** A Soul Candy, or Gikongan: eaten, it knocks the soul out of its body. See {@link SoulCandyItem}. */
     public static final DeferredItem<SoulCandyItem> SOUL_CANDY = ITEMS.register("soul_candy",
             () -> new SoulCandyItem(new Item.Properties().stacksTo(16)));
+
+    /** A Substitute Shinigami's badge. See {@link SubstituteBadgeItem}. */
+    public static final DeferredItem<SubstituteBadgeItem> SUBSTITUTE_BADGE = ITEMS.register("substitute_badge",
+            () -> new SubstituteBadgeItem(new Item.Properties().stacksTo(1)));
 
     /** A Tenshintai, folded, to be set down as the doll. See {@link TenshintaiItem}. */
     public static final DeferredItem<TenshintaiItem> TENSHINTAI = ITEMS.register("tenshintai",

@@ -314,6 +314,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue SOUL_FORM_ENABLED;
     public static final ModConfigSpec.BooleanValue SOUL_FORM_BODY_CAN_DIE;
     public static final ModConfigSpec.DoubleValue SOUL_FORM_REFILL_OUT;
+    public static final ModConfigSpec.IntValue SOUL_FORM_BADGE_HOLLOWS;
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
     public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
@@ -2620,6 +2621,9 @@ public final class BleachConfig {
         SOUL_FORM_REFILL_OUT = builder
                 .comment("How many times as fast reiryoku refills for a living soul out of its body.")
                 .defineInRange("refill_out", 1.25, 0.0, 10.0);
+        SOUL_FORM_BADGE_HOLLOWS = builder
+                .comment("How many Hollows a Substitute purifies before it is given its badge.")
+                .defineInRange("badge_hollows", 5, 0, 1000);
         builder.pop();
 
         builder.push("fullbring");

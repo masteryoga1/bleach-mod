@@ -303,6 +303,10 @@ SOUL_CANDY_WHITE = rgb(244, 244, 248)
 SOUL_CANDY_PINK = rgb(240, 132, 172)
 SOUL_CANDY_SHADE = rgb(206, 98, 140)
 SOUL_CANDY_GREEN = rgb(96, 190, 110)
+# A Substitute's badge: a five-sided plate of dark wood with a pale skull on it.
+DAIKOSHO_WOOD = rgb(112, 74, 44)
+DAIKOSHO_EDGE = rgb(74, 46, 26)
+DAIKOSHO_SKULL = rgb(236, 230, 214)
 TENSHINTAI_CLOTH = rgb(214, 204, 184)
 TENSHINTAI_SHADE = rgb(184, 172, 150)
 TENSHINTAI_SEAM = rgb(92, 80, 70)
@@ -3761,6 +3765,22 @@ def soul_candy_icon():
     return c
 
 
+def substitute_badge_icon():
+    """A Substitute's badge: a five-sided plate of dark wood, its point down, with a pale skull on it."""
+    c = Canvas(16, 16)
+    for y in range(1, 15):
+        inset = 2 if y < 9 else y - 6
+        c.rect(inset, y, 16 - inset, y + 1, DAIKOSHO_EDGE)
+        if 1 < y < 13:
+            c.rect(inset + 1, y, 15 - inset, y + 1, DAIKOSHO_WOOD)
+    c.rect(5, 3, 11, 7, DAIKOSHO_SKULL)
+    c.rect(6, 7, 10, 9, DAIKOSHO_SKULL)
+    for x in (6, 9):
+        c.rect(x, 5, x + 1, 6, VOID)
+    c.rect(7, 8, 9, 9, DAIKOSHO_EDGE)
+    return c
+
+
 def tenshintai_icon():
     """The doll in the hand, seen from the front: a pale cloth figure with a blank head, its arms held a little off its
     sides, its far edges in shade, and a dark seam down its middle and round its waist."""
@@ -4639,6 +4659,7 @@ TEXTURES = {
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
     "item/soul_candy.png": soul_candy_icon,
+    "item/substitute_badge.png": substitute_badge_icon,
     "item/tenshintai.png": tenshintai_icon,
     "entity/heilig_pfeil.png": heilig_pfeil,
     "entity/blut_vene.png": blut_vene,

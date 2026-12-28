@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
@@ -640,6 +641,10 @@ public final class SoulStatsScreen extends Screen {
         if (!key.equals("plus")) {
             // A soul that may enrol, or is training, is shown the way to the Academy too (see withWay).
             Component step = Component.translatable("screen.bleach.soul.next." + key);
+            Component badge = key.equals("substitute.named") ? SubstituteBadgeItem.whence(player, data) : null;
+            if (badge != null) {
+                return step.copy().append(" ").append(badge);
+            }
             return key.equals("rukongai") || key.startsWith("student") ? withWay(step, player) : step;
         }
         // The Shinigami on duty is promised only where the server sends one: in the Overworld, not in creative or spectator.

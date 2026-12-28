@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:substitute",
+  "display": {
+    "icon": {
+      "id": "bleach:substitute_badge"
+    },
+    "title": {
+      "translate": "advancements.bleach.substitute_badge.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.substitute_badge.description"
+    }
+  },
+  "criteria": {
+    "substitute_badge": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "substitute_badge"
+      }
+    }
+  }
+}

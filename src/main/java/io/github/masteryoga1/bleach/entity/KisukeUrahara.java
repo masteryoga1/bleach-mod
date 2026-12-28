@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -132,7 +134,13 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
                     + ".aside" + (1 + getRandom().nextInt(ASIDES)));
             List<NpcAction> unready = new ArrayList<>(unreadyFor(soul, level().getGameTime(), level()));
             unready.addAll(UraharaGates.spent(visitor, level()));
-            BleachNetwork.openDialogue(visitor, this, view, List.of(), unready, List.of(aside));
+            // With no ranks kept there is no officer of the Thirteenth to give a Substitute its badge.
+            Component badge = Gotei.enabled() ? null : SubstituteBadgeItem.note(soul);
+            if (badge != null) {
+                SubstituteBadgeItem.giveIfEarned(visitor);
+            }
+            BleachNetwork.openDialogue(visitor, this, view, List.of(), unready,
+                    badge == null ? List.of(aside) : List.of(aside, badge));
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
