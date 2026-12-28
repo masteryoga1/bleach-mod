@@ -134,7 +134,7 @@ public final class FullbringBondTests {
      */
     @GameTest(template = "empty")
     public static void bondSurvivesSaving(GameTestHelper helper) {
-        FullbringBond bond = new FullbringBond(UUID.randomUUID(), UUID.randomUUID(), 7, true);
+        FullbringBond bond = new FullbringBond(UUID.randomUUID(), UUID.randomUUID(), 7, true, true);
         Tag saved = FullbringBond.CODEC.encodeStart(NbtOps.INSTANCE, bond).getOrThrow();
         FullbringBond loaded = FullbringBond.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
         helper.assertTrue(loaded.equals(bond), "the bond loaded as " + loaded);
@@ -149,6 +149,9 @@ public final class FullbringBondTests {
         }
         helper.assertTrue(new FullbringBond(bond.owner(), bond.id(), -3).minutes() == 0,
                 "a bond of fewer than no minutes is not no minutes");
+        helper.assertTrue(bond.withMinutes(9).complete() && !bond.withComplete(false).complete()
+                        && !bond.withReleased(false).complete() && !bond.withReleased(false).withComplete(true).complete(),
+                "a bond is in Complete Fullbring while sealed, or loses it while drawn out");
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.set(ModComponents.FULLBRING_BOND.get(), bond);
         Tag savedSword = sword.save(helper.getLevel().registryAccess());

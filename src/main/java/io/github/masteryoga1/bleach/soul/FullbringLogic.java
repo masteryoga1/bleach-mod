@@ -168,6 +168,21 @@ public final class FullbringLogic {
         return bond(stack).map(FullbringBond::released).orElse(false);
     }
 
+    /**
+     * The kind of object this player has drawn out in Complete Fullbring, which its look goes by; empty with none at
+     * hand. The same on the server and on every client, as it reads only the stacks held and worn and the player's own
+     * id: so the look needs no payload, and is gone with the gifts the moment the object is set aside.
+     */
+    public static Optional<FullbringKind> completeLook(Player player) {
+        for (EquipmentSlot slot : BOND_SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (bond(stack).map(FullbringBond::complete).orElse(false) && canHold(stack, slot, player.getUUID())) {
+                return FullbringKind.of(stack);
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Reiryoku a release costs up front: a share of the soul's maximum. */
     public static float releaseCost(SoulData data) {
         return (float) (data.maxReiryoku() * BleachConfig.get(BleachConfig.FULLBRING_RELEASE_COST));

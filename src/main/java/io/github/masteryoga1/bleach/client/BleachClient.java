@@ -393,6 +393,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new TattooLayer(playerRenderer, skin == PlayerSkin.Model.SLIM));
                 playerRenderer.addLayer(new SayaLayer<>(playerRenderer,
                         player -> SheathLook.forModel(ClientSouls.appearance(player).sheathModel())));
+                playerRenderer.addLayer(new CompleteFullbringLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new BankaiCoatLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new IceWingsLayer(playerRenderer));
                 playerRenderer.addLayer(new GoteiLayer<>(playerRenderer, event.getEntityModels(),

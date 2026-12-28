@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.FullbringEvents;
@@ -37,8 +38,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Tests for Complete Fullbring, the second tier a Fullbringer reaches by mastering the Fullbring it was born with:
- * how much use it takes, that only an awakened soul masters anything, the stronger gifts of an object drawn out, and
- * how the mastery is saved with the soul.
+ * how much use it takes, that only an awakened soul masters anything, the stronger gifts of an object drawn out, the
+ * look it gives, and how the mastery is saved with the soul.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -250,6 +251,77 @@ public final class FullbringCompleteTests {
                 "setting a Complete Fullbringer to tier 0 left it at tier " + FullbringLogic.tier(data) + " with "
                         + data.fullbring().mastery() + " mastery");
         helper.succeed();
+    }
+
+    /**
+     * The look of Complete Fullbring is told by the object alone, as every client is sent it: none for an awakened
+     * soul's release, the sword's from the tick its soul completes its Fullbring, none while the sword is set aside or
+     * once the soul is set back, and none once sealed. A soul already Complete has it from the release.
+     */
+    @GameTest(template = "field", batch = "fullbring_complete")
+    public static void completeLookFollowsTheObject(GameTestHelper helper) {
+        ServerPlayer player = awakened(helper, 1.5);
+        SoulData data = SoulLogic.get(player);
+        Optional<FullbringKind> none = Optional.empty();
+        Optional<FullbringKind> weapon = Optional.of(FullbringKind.WEAPON);
+        assertLook(helper, player, none, "before any release");
+        FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE);
+        FullbringEvents.keep(player, data);
+        helper.assertTrue(FullbringLogic.isReleased(player.getMainHandItem()), "the awakened soul's sword was not drawn out");
+        assertLook(helper, player, none, "drawn out by a soul only awakened");
+        FullbringEvents.train(player, data, FullbringLogic.completeMastery());
+        FullbringEvents.keep(player, data);
+        assertLook(helper, player, weapon, "completed while drawn out");
+        ItemStack sword = player.getMainHandItem();
+        player.getInventory().selected = 1;
+        assertLook(helper, player, none, "with the sword set aside");
+        player.getInventory().selected = 0;
+        assertLook(helper, player, weapon, "with the sword back in hand");
+        // As the command sets it back, its mastery gone too, so the next second drawn out does not complete it again.
+        data.setFullbring(data.fullbring().withMastery(0));
+        data.setTier(PowerPath.FULLBRING, FullbringLogic.AWAKENED);
+        FullbringEvents.keep(player, data);
+        helper.assertTrue(FullbringLogic.isReleased(sword), "setting the soul back sealed its sword");
+        assertLook(helper, player, none, "set back to tier 1");
+        data.setTier(PowerPath.FULLBRING, FullbringLogic.COMPLETE);
+        FullbringEvents.onKey(player, data, ZanpakutoKey.SEAL);
+        assertLook(helper, player, none, "sealed");
+        data.setReiryoku((float) data.maxReiryoku());
+        FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE);
+        assertLook(helper, player, weapon, "drawn out by a Complete soul");
+        helper.succeed();
+    }
+
+    /**
+     * The look goes by the kind of object, where that kind counts and for its own Fullbringer alone: boots on the feet
+     * but not in the hand, a clock in the off hand, and nothing for someone else who holds the object.
+     */
+    @GameTest(template = "field", batch = "fullbring_complete")
+    public static void completeLookGoesByKindAndOwner(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 1.5));
+        ServerPlayer other = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(5.5, 2.0, 1.5));
+        ItemStack boots = new ItemStack(Items.IRON_BOOTS), clock = new ItemStack(Items.CLOCK);
+        for (ItemStack object : new ItemStack[] {boots, clock}) {
+            object.set(ModComponents.FULLBRING_BOND.get(),
+                    new FullbringBond(player.getUUID(), UUID.randomUUID(), 20, true, true));
+        }
+        player.setItemSlot(EquipmentSlot.MAINHAND, boots.copy());
+        assertLook(helper, player, Optional.empty(), "with the boots in hand");
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, boots);
+        assertLook(helper, player, Optional.of(FullbringKind.FOOTWEAR), "with the boots on");
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.OFFHAND, clock);
+        assertLook(helper, player, Optional.of(FullbringKind.KEEPSAKE), "with the clock in the off hand");
+        other.setItemSlot(EquipmentSlot.OFFHAND, clock.copy());
+        assertLook(helper, other, Optional.empty(), "holding someone else's clock");
+        helper.succeed();
+    }
+
+    /** Asserts this player shows the look of this kind of object, or none. */
+    private static void assertLook(GameTestHelper helper, ServerPlayer player, Optional<FullbringKind> wanted, String when) {
+        Optional<FullbringKind> look = FullbringLogic.completeLook(player);
+        helper.assertTrue(look.equals(wanted), when + ", the look of Complete Fullbring is " + look + ", not " + wanted);
     }
 
     /**

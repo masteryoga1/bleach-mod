@@ -127,6 +127,12 @@ HORNET = rgb(226, 185, 59)
 HORNET_DARK = rgb(158, 112, 28)
 HORNET_BLACK = rgb(30, 28, 34)
 TOOTH = rgb(240, 236, 226)
+# Complete Fullbring: a dark wrap under plates of the Hollows' bone, its seams and its core, and the light added over them.
+FULLBRING_WRAP = rgb(30, 34, 38)
+FULLBRING_WRAP_FOLD = rgb(48, 56, 60)
+FULLBRING_SEAM = rgb(30, 84, 64)
+FULLBRING_CORE = rgb(96, 150, 126)
+FULLBRING_LIGHT = {FULLBRING_SEAM: rgb(66, 206, 138), FULLBRING_CORE: rgb(150, 196, 172)}
 # Hihiō Zabimaru: great bone segments, shaded along their backs, red mane at each joint, a dark gum under the fangs.
 HIHIO_BONE = rgb(226, 218, 196)
 HIHIO_BONE_SHADE = rgb(170, 160, 136)
@@ -950,6 +956,104 @@ def hihio_zabimaru_pelt():
                     c.put(x, y0, PELT_TIP)
     for x in range(24, 42, 3):
         c.put(x, 19, CLEAR)
+    return c
+
+
+def fullbring_plate(c, u, v, w, h, d):
+    """A plate of bone on this box's net, each face shaded along its foot and its hinder edge."""
+    box(c, u, v, w, h, d, BONE)
+    for x0, y0, x1, y1 in faces(u, v, w, h, d)[2:]:
+        c.rect(x0, y1 - 1, x1, y1, BONE_SHADE)
+        if x1 - x0 > 2:
+            c.rect(x1 - 1, y0, x1, y1, BONE_SHADE)
+
+
+def complete_fullbring():
+    """Complete Fullbring's armour on its model's 128x64 layout: the chest (8x12x4 at 0, 0), a rib cage of bone about a
+    core of light on a dark wrap, with a spine down its back; the collar's back and sides; the shoulders' two plates; the
+    horn, the bracer and the hip's plate, the waist's strips of cloth; and below them the greave, the knee, a feather's
+    three boxes, a weapon's upper arm and a dial's plate. The dial's ring (16x16 at 0, 40) stays clear, as it is light alone."""
+    c = Canvas(128, 64)
+    key = {"b": BONE, "s": BONE_SHADE, "w": FULLBRING_WRAP, "f": FULLBRING_WRAP_FOLD, "g": FULLBRING_SEAM,
+           "c": FULLBRING_CORE, ".": CLEAR}
+
+    def art(x, y, rows):
+        for j, row in enumerate(rows):
+            for i, pixel in enumerate(row):
+                c.put(x + i, y + j, key[pixel])
+
+    box(c, 0, 0, 8, 12, 4, FULLBRING_WRAP)
+    c.rect(4, 0, 12, 4, BONE)
+    c.rect(7, 0, 9, 4, FULLBRING_WRAP)
+    front = ["bbbwwbbb", "bbbbbbbb", "bbsggsbb", "bbgccgbb", "sbsggsbs", "wsbbbbsw", "wwwggwww", "bbbssbbb", "wwwggwww",
+             "wbbssbbw", "wwwggwww", "wwfwwfww"]
+    back = ["bbbbbbbb", "sbbggbbs", "wbbbbbbw", "wsbggbsw", "wwsbbsww", "wwwggwww", "bbbbbbbb", "wwwggwww", "wbbbbbbw",
+            "wwwggwww", "wwsbbsww", "wwfggfww"]
+    # The ribs go on round the sides, from the front's edge to the back's.
+    side = ["bbbb", "bbbb", "sbbs", "wssw", "wwww", "wwww", "wwww", "bbbb", "wwww", "wbbw", "wwww", "wffw"]
+    for x, rows in ((0, side), (4, front), (12, side), (16, back)):
+        art(x, 4, rows)
+
+    fullbring_plate(c, 24, 0, 10, 4, 1)                  # collar, lit along the rim it shows behind
+    c.rect(26, 2, 34, 3, FULLBRING_SEAM)
+    for x in (38, 43):
+        c.rect(x, 1, x + 1, 4, BONE_SHADE)
+    c.rect(40, 2, 42, 5, FULLBRING_SEAM)
+    fullbring_plate(c, 24, 5, 1, 3, 5)
+    fullbring_plate(c, 48, 0, 6, 2, 7)                   # shoulder: the upper plate has a lit seam along its top
+    c.rect(57, 1, 58, 6, FULLBRING_SEAM)
+    fullbring_plate(c, 48, 9, 5, 2, 6)
+    c.rect(49, 15, 53, 16, FULLBRING_SEAM)
+    fullbring_plate(c, 76, 0, 1, 5, 3)
+    box(c, 84, 0, 4, 5, 4, BONE)                    # bracer: a dark seam round it, lit on the outer side
+    c.rect(84, 8, 100, 9, BONE_SHADE)
+    c.rect(84, 6, 100, 7, FULLBRING_WRAP)
+    c.rect(84, 6, 88, 7, FULLBRING_SEAM)
+    fullbring_plate(c, 100, 0, 1, 6, 5)
+    c.rect(102, 6, 103, 10, FULLBRING_SEAM)
+    box(c, 112, 0, 4, 11, 1, FULLBRING_WRAP)        # strips: dark cloth, folded, its foot cut to a point and lit
+    for x in (114, 119):
+        c.rect(x, 1, x + 1, 9, FULLBRING_WRAP_FOLD)
+    for x in (113, 118):
+        c.rect(x, 9, x + 4, 12, CLEAR)
+        art(x, 9, ["gwwg", ".gg.", "...."])
+    c.rect(112, 9, 113, 12, CLEAR)
+    c.rect(117, 9, 118, 12, CLEAR)
+    c.rect(117, 0, 121, 1, CLEAR)
+
+    fullbring_plate(c, 0, 20, 4, 6, 4)                   # greave: shin of bone, a lit seam down each side
+    for x in (2, 10):
+        c.rect(x, 24, x + 1, 29, FULLBRING_SEAM)
+    fullbring_plate(c, 16, 20, 4, 3, 1)
+    c.rect(18, 22, 20, 23, FULLBRING_SEAM)
+    box(c, 28, 20, 1, 2, 6, BONE)                   # feather, lit along its foot from the limb to its end
+    box(c, 28, 28, 1, 1, 4, BONE_SHADE)
+    box(c, 38, 28, 1, 1, 2, BONE)
+    for x0, x1 in ((28, 34), (35, 41)):
+        c.rect(x0, 27, x1, 28, FULLBRING_SEAM)
+    box(c, 64, 20, 4, 4, 4, BONE)                   # a weapon's upper arm, banded
+    c.rect(64, 25, 80, 26, FULLBRING_WRAP)
+    c.rect(64, 27, 80, 28, BONE_SHADE)
+    c.rect(64, 25, 68, 26, FULLBRING_SEAM)
+    fullbring_plate(c, 84, 20, 3, 4, 1)                  # dial's plate, a lit mark on both faces
+    for x in (86, 90):
+        c.rect(x, 22, x + 1, 24, FULLBRING_SEAM)
+    return c
+
+
+def complete_fullbring_light():
+    """The light alone of Complete Fullbring's armour, on the same layout: the game adds it to the dim seams there. Only
+    here is the dial's ring drawn, with a star of four points in its middle."""
+    c = complete_fullbring()
+    for y in range(c.height):
+        for x in range(c.width):
+            c.put(x, y, FULLBRING_LIGHT.get(c.get(x, y), CLEAR))
+    seam, core = FULLBRING_LIGHT[FULLBRING_SEAM], FULLBRING_LIGHT[FULLBRING_CORE]
+    for u in (0, 16):
+        paint_where(c, [(u, 40, u + 16, 56)], seam, lambda x, y: 19 <= (x - u - 7.5) ** 2 + (y - 47.5) ** 2 <= 28)
+        c.rect(u + 7, 46, u + 9, 50, seam)
+        c.rect(u + 6, 47, u + 10, 49, seam)
+        c.rect(u + 7, 47, u + 9, 49, core)
     return c
 
 
@@ -4687,6 +4791,8 @@ TEXTURES = {
     "entity/tensa_zangetsu_coat.png": tensa_zangetsu_coat,
     "entity/hihio_zabimaru_pelt.png": hihio_zabimaru_pelt,
     "entity/hakka_no_togame_robe.png": hakka_no_togame_robe,
+    "entity/complete_fullbring.png": complete_fullbring,
+    "entity/complete_fullbring_light.png": complete_fullbring_light,
     "entity/lieutenant_badges.png": lieutenant_badges,
     **{"entity/haori_%s.png" % name: captain_haori(name) for name in list(DIVISION_GLYPHS)[:13]},
     "item/sanrei_glove.png": sanrei_glove_icon,
