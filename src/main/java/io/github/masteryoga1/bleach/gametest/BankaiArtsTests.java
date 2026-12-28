@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.Result;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -194,6 +196,45 @@ public final class BankaiArtsTests {
         comesTo(helper, joined, Result.BUSY, "the key after a blast past its middle");
         SenbonzakuraTests.cero(helper, ichigo, middle);
         comesTo(helper, joined, Result.RESTING, "the key after a blast from its middle");
+        helper.succeed();
+    }
+
+    /**
+     * Sennen Hyōrō: pillars gather about the husk he looks at, and 50 ticks on shut on it and on one within two and a half
+     * blocks of it, for 1.25 of a Getsuga Tenshō before its charge and half again in Bankai, 48.9 at 510, and hold them for 4
+     * seconds. One already wary of the ice is given two coats instead. Who walks, at 0.2 a tick, is caught, and who runs is
+     * not, unless three coats take a third of his pace.
+     */
+    @GameTest(template = "field")
+    public static void pillarsShutOnWhomRimeHasSlowed(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        double harm = 1.25 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        double[] paces = {0.0, 0.0, 0.19, 0.28, 0.28 * 0.64};
+        for (int run = 0; run < paces.length; run++) {
+            Husk foe = stout(helper, 6, 4), beside = stout(helper, 6, 6);
+            Player toshiro = wielder(helper, ZanpakutoSpirits.HYORINMARU, 2);
+            face(toshiro, foe);
+            if (run == 1) {
+                KidoLogic.markWary(foe, "sennen_hyoro", now, 200);
+            }
+            comesTo(helper, toshiro, Result.ART, "Sennen Hyōrō");
+            for (int tick = 1; tick <= 50; tick++) {
+                lost(helper, foe, 0.0, "before the pillars shut, the husk");
+                foe.setPos(foe.position().add(0.0, 0.0, tick <= 40 ? paces[run] : 0.0));
+                ShikaiEvents.tickArt(helper.getLevel(), toshiro, SoulLogic.get(toshiro), now + tick);
+            }
+            boolean caught = run != 3;
+            lost(helper, foe, caught ? harm : 0.0, "at a pace of " + paces[run] + " the husk");
+            MobEffectInstance held = foe.getEffect(ModEffects.BAKUDO_HELD);
+            helper.assertTrue(caught && run != 1 ? held != null && held.getDuration() == 80
+                    : held == null && RimeEffect.of(foe) == (caught ? 2 : 0), "in run " + run + " the husk is held by " + held
+                    + ", with " + RimeEffect.of(foe) + " coats");
+            if (run == 0) {
+                lost(helper, beside, harm, "the husk beside it");
+            }
+            foe.discard();
+            beside.discard();
+        }
         helper.succeed();
     }
 }

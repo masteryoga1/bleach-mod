@@ -38,7 +38,8 @@ public final class BankaiArts {
         return switch (ability) {
             case SERPENT -> last ? null : HigaZekko.ART;
             case TWO_CLOUDS -> last ? null : Gokei.ART;
-            case NONE, SPEED, GREAT_COLD, WHITE_OUT -> null;
+            case GREAT_COLD -> last ? null : SennenHyoro.ART;
+            case NONE, SPEED, WHITE_OUT -> null;
         };
     }
 

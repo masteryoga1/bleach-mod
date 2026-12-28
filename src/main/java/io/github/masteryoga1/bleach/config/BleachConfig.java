@@ -258,7 +258,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BANKAI_MASTERY_FIRST_MINUTES, BANKAI_MASTERY_SECOND_MINUTES,
             BANKAI_MASTERY_THIRD_MINUTES;
     public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE, BANKAI_HIGA_ZEKKO_SHARE,
-            BANKAI_GOKEI_SHARE;
+            BANKAI_GOKEI_SHARE, BANKAI_SENNEN_HYORO_SHARE, BANKAI_SENNEN_HYORO_HOLD_SECONDS;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
     public static final ModConfigSpec.DoubleValue GETSUGA_DAMAGE_PER_ROOT_REIRYOKU;
@@ -1873,6 +1873,10 @@ public final class BleachConfig {
                 .defineInRange("ease_per_stage", 0.15, 0.0, 0.3);
         BANKAI_HIGA_ZEKKO_SHARE = artShare(builder, "higa_zekko", "Higa Zekkō, Hihiō Zabimaru's first art,", 1.5);
         BANKAI_GOKEI_SHARE = artShare(builder, "gokei", "Gōkei, Senbonzakura Kageyoshi's first art,", 2.0);
+        BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
+        BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
+                .comment("Seconds Sennen Hyōrō holds a body no stronger than its wielder; a stronger one less, or not at all.")
+                .defineInRange("sennen_hyoro_hold_seconds", 4.0, 0.0, 15.0);
         builder.pop();
         builder.pop();
 
