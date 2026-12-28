@@ -152,10 +152,12 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
      * @param maskReadyAt      no mask before this game time: the wait after the last one
      * @param maskTrainedTicks ticks masks have been worn in all, outside creative, which lengthens the next; at most
      *                         {@link #MAX_TRAINED_TICKS}
+     * @param maskShape        the shape its mask took the first time it formed, or empty before then (see
+     *                         {@link VisoredMask})
      */
     public record Visored(int wounds, long lastWoundAt, long rootedAt, int losses, long duelReadyAt,
                           long subduedAt, long maskChangedAt, long maskEndsAt, long maskReadyAt,
-                          long maskTrainedTicks) {
+                          long maskTrainedTicks, Optional<VisoredMask> maskShape) {
         /** The most mask time that counts toward growth: 24 hours. */
         public static final long MAX_TRAINED_TICKS = 1_728_000L;
 
@@ -171,14 +173,23 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
                 Codec.LONG.lenientOptionalFieldOf("mask_changed_at", NEVER).forGetter(Visored::maskChangedAt),
                 Codec.LONG.lenientOptionalFieldOf("mask_ends_at", NEVER).forGetter(Visored::maskEndsAt),
                 Codec.LONG.lenientOptionalFieldOf("mask_ready_at", NEVER).forGetter(Visored::maskReadyAt),
-                Codec.LONG.lenientOptionalFieldOf("mask_trained_ticks", 0L).forGetter(Visored::maskTrainedTicks)
+                Codec.LONG.lenientOptionalFieldOf("mask_trained_ticks", 0L).forGetter(Visored::maskTrainedTicks),
+                VisoredMask.CODEC.lenientOptionalFieldOf("mask_shape").forGetter(Visored::maskShape)
         ).apply(instance, Visored::new));
 
-        /** Keeps the counts from going below zero, and the mask's training within 0 and its cap. */
+        /** Keeps the counts from going below zero, and the mask's training within 0 and its cap; a missing shape is none. */
         public Visored {
             wounds = Math.max(0, wounds);
             losses = Math.max(0, losses);
             maskTrainedTicks = Math.max(0L, Math.min(MAX_TRAINED_TICKS, maskTrainedTicks));
+            maskShape = maskShape == null ? Optional.empty() : maskShape;
+        }
+
+        /** The 5k shape: a mask with no shape of its own yet. */
+        public Visored(int wounds, long lastWoundAt, long rootedAt, int losses, long duelReadyAt, long subduedAt,
+                       long maskChangedAt, long maskEndsAt, long maskReadyAt, long maskTrainedTicks) {
+            this(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt, maskReadyAt,
+                    maskTrainedTicks, Optional.empty());
         }
 
         /** The 5j shape: no mask yet. */
@@ -203,52 +214,57 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
 
         public Visored withWounds(int value) {
             return new Visored(value, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withLastWoundAt(long value) {
             return new Visored(wounds, value, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withRootedAt(long value) {
             return new Visored(wounds, lastWoundAt, value, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withLosses(int value) {
             return new Visored(wounds, lastWoundAt, rootedAt, value, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withDuelReadyAt(long value) {
             return new Visored(wounds, lastWoundAt, rootedAt, losses, value, subduedAt, maskChangedAt, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withSubduedAt(long value) {
             return new Visored(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, value, maskChangedAt, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withMaskChangedAt(long value) {
             return new Visored(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, value, maskEndsAt,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withMaskEndsAt(long value) {
             return new Visored(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, value,
-                    maskReadyAt, maskTrainedTicks);
+                    maskReadyAt, maskTrainedTicks, maskShape);
         }
 
         public Visored withMaskReadyAt(long value) {
             return new Visored(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
-                    value, maskTrainedTicks);
+                    value, maskTrainedTicks, maskShape);
         }
 
         public Visored withMaskTrainedTicks(long value) {
             return new Visored(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
-                    maskReadyAt, value);
+                    maskReadyAt, value, maskShape);
+        }
+
+        public Visored withMaskShape(Optional<VisoredMask> value) {
+            return new Visored(wounds, lastWoundAt, rootedAt, losses, duelReadyAt, subduedAt, maskChangedAt, maskEndsAt,
+                    maskReadyAt, maskTrainedTicks, value);
         }
     }
 

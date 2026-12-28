@@ -82,6 +82,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.soul.VisoredMask;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
@@ -190,6 +191,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach visored &lt;players&gt; &lt;root|ready|duel|subdue|mask|unmask|takeover|reset&gt;
  *                                    (duel fights here, rooting as needed)
  * /bleach visored &lt;players&gt; train &lt;0..86400&gt;   (seconds the mask has been worn)
+ * /bleach visored &lt;players&gt; shape &lt;shape&gt;   (the shape of its mask, one on included)
  * /bleach quincy &lt;players&gt; bloodline &lt;none|gemischt|echt&gt;   (as if chosen, with no word and no Cross)
  * /bleach quincy &lt;players&gt; training &lt;0..100000&gt;   (raises the tier to match, never lowers it)
  * /bleach quincy &lt;players&gt; reishi &lt;amount&gt;   (up to the soul's maximum)
@@ -234,6 +236,7 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> GLOVE_SETTINGS = suggest(GloveSetting.values());
     private static final SuggestionProvider<CommandSourceStack> LETZT_ACTIONS = suggest(LetztAction.values());
     private static final SuggestionProvider<CommandSourceStack> VISORED_ACTIONS = suggest(VisoredAction.values());
+    private static final SuggestionProvider<CommandSourceStack> VISORED_MASKS = suggest(VisoredMask.values());
     private static final SuggestionProvider<CommandSourceStack> TOGGLES = suggest(Toggle.values());
     private static final SuggestionProvider<CommandSourceStack> GINTO_SPELLS = suggest(GintoSpell.values());
     private static final SuggestionProvider<CommandSourceStack> BAIT_ACTIONS = suggest(BaitAction.values());
@@ -436,6 +439,10 @@ public final class BleachCommand {
                                 .then(Commands.literal("train")
                                         .then(Commands.argument("seconds", IntegerArgumentType.integer(0, MAX_TRAIN_SECONDS))
                                                 .executes(BleachCommand::visoredTrain)))
+                                .then(Commands.literal("shape")
+                                        .then(Commands.argument("shape", StringArgumentType.word())
+                                                .suggests(VISORED_MASKS)
+                                                .executes(BleachCommand::visoredShape)))
                                 .then(Commands.argument("action", StringArgumentType.word())
                                         .suggests(VISORED_ACTIONS)
                                         .executes(BleachCommand::visored))))
@@ -2077,6 +2084,26 @@ public final class BleachCommand {
      */
     private static int visoredTrain(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         long ticks = IntegerArgumentType.getInteger(context, "seconds") * 20L;
+        return setVisored(context, "train", record -> record.withMaskTrainedTicks(ticks));
+    }
+
+    /**
+     * Sets the shape a soul's mask takes, whatever it had, at once for a mask that is on. Refused for a soul with no
+     * Shinigami power.
+     */
+    private static int visoredShape(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        String name = StringArgumentType.getString(context, "shape");
+        VisoredMask shape = byName(VisoredMask.values(), name);
+        if (shape == null) {
+            context.getSource().sendFailure(Component.translatable("argument.enum.invalid", name));
+            return 0;
+        }
+        return setVisored(context, "shape", record -> record.withMaskShape(Optional.of(shape)));
+    }
+
+    /** Changes the Visored record of each soul named that has a Shinigami's power, and says what was set for how many. */
+    private static int setVisored(CommandContext<CommandSourceStack> context, String what,
+                                  UnaryOperator<ShinigamiProgress.Visored> change) throws CommandSyntaxException {
         int changed = 0;
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
             SoulData data = SoulLogic.get(player);
@@ -2084,14 +2111,14 @@ public final class BleachCommand {
                 refuseArts(context.getSource(), player, Component.translatable("message.bleach.visored.no_power"));
                 continue;
             }
-            VisoredLogic.setRecord(data, VisoredLogic.record(data).withMaskTrainedTicks(ticks));
+            VisoredLogic.setRecord(data, change.apply(VisoredLogic.record(data)));
             BleachNetwork.syncSoul(player, data);
             changed++;
         }
         int count = changed;
         if (count > 0) {
             context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.visored.success",
-                    "train", count), true);
+                    what, count), true);
         }
         return count;
     }
