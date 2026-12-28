@@ -815,6 +815,7 @@ public final class ShikaiEvents {
             Korose.show(level, data, now);
             Tobiume.mind(level, player, data, now);
             Ryujin.mind(level, player, data, now);
+            Zanka.mind(level, player, data, now);
             Ashisogi.mind(level, player, data);
         }
         if ((data.isGathering() || data.cast != null) && player.level() instanceof ServerLevel level) {

@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.ryujin_jakka.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.ryujin_jakka.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.ryujin_jakka.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.ryujin_jakka.bankai"},
+    "model": 33,
+    "ability": "remnant_flame",
+    "entity": "bleach:person_spirit"
   }
 }

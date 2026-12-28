@@ -242,6 +242,9 @@ RYUJIN_WHITE = rgb(255, 246, 196)      # his flames, from the blade out
 RYUJIN_YELLOW = rgb(255, 204, 72)
 RYUJIN_ORANGE = rgb(244, 126, 32)
 RYUJIN_RED = rgb(196, 48, 20)
+ZANKA_CHAR = rgb(38, 32, 34)            # what is left of the steel, and of whoever wears his skin
+ZANKA_CHAR_LIGHT = rgb(74, 64, 64)
+ZANKA_ASH = rgb(176, 168, 162)
 SHINSO_CLOTH = rgb(236, 240, 244)       # his spirit, wound in cloth as a short sword is in its bag
 SHINSO_CLOTH_SHADE = rgb(196, 206, 216)
 SHINSO_CLOTH_DARK = rgb(158, 172, 188)
@@ -870,6 +873,27 @@ def ryujin_jakka(released=False):
         c.put(x + 2, y + 1, RYUJIN_RED if i % 3 else CLEAR)
     line(c, 10, 22, 28, 4, RYUJIN_WHITE)
     line(c, 10, 23, 28, 5, RYUJIN_YELLOW)
+    line(c, 6, 20, 12, 26, RYUJIN_GUARD)
+    line(c, 7, 20, 12, 25, RYUJIN_GUARD)
+    for i in range(8):
+        c.put(1 + i, 31 - i, RYUJIN_WRAP_DARK if i % 3 == 1 else RYUJIN_WRAP)
+        c.put(1 + i, 30 - i, RYUJIN_WRAP)
+        c.put(2 + i, 31 - i, RYUJIN_WRAP_DARK)
+    return c
+
+
+def zanka_no_tachi():
+    """Zanka no Tachi: the flames are gone, and the blade is a thin, notched thing burnt black, with a line of ember along the
+    edge and an end that has crumbled to ash."""
+    c = Canvas(32, 32)
+    for i in range(18):
+        x, y = 10 + i, 22 - i
+        c.put(x, y, ZANKA_CHAR)
+        c.put(x + 1, y, RYUJIN_RED if i % 5 else RYUJIN_YELLOW)
+        if i % 4:                                               # the back, notched
+            c.put(x, y - 1, ZANKA_CHAR_LIGHT)
+    for x, y in ((28, 4), (28, 2), (30, 3), (29, 1)):
+        c.put(x, y, ZANKA_ASH)
     line(c, 6, 20, 12, 26, RYUJIN_GUARD)
     line(c, 7, 20, 12, 25, RYUJIN_GUARD)
     for i in range(8):
@@ -4424,6 +4448,27 @@ def ashisogi_jizo_spirit():
     return c
 
 
+def ryujin_jakka_spirit():
+    """Ryūjin Jakka drawn out, in the player skin layout with wide arms: an old man burnt black, embers glowing in the cracks
+    of him, with two white-hot eyes and a long beard of flame."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (32, 48, 4, 12, 4), (0, 16, 4, 12, 4),
+                          (16, 48, 4, 12, 4)):
+        box(c, u, v, w, h, d, ZANKA_CHAR)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, ZANKA_CHAR_LIGHT, 5, u)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, RYUJIN_RED, 11, v)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, RYUJIN_ORANGE, 23, u + v)
+    for x in (9, 10, 13, 14):
+        c.put(x, 11, ZANKA_ASH)                                 # his brows, over his eyes
+        c.put(x, 12, RYUJIN_WHITE if x in (10, 13) else RYUJIN_YELLOW)
+    c.rect(9, 14, 15, 16, RYUJIN_ORANGE)
+    c.rect(10, 15, 14, 16, RYUJIN_YELLOW)
+    for row, (x0, x1, colour) in enumerate(((21, 27, RYUJIN_YELLOW), (21, 27, RYUJIN_ORANGE), (22, 26, RYUJIN_ORANGE),
+                                            (22, 26, RYUJIN_RED), (23, 25, RYUJIN_RED), (23, 25, RYUJIN_RED))):
+        c.rect(x0, 20 + row, x1, 21 + row, colour)              # the beard goes on down his chest
+    return c
+
+
 def konjiki():
     """Konjiki Ashisogi Jizō on its model's 128x72 layout: the baby's head (14x14x13 at 0, 0) in gold, its eyes shut, blushing,
     with a violet mouth; the silver halo behind it (26x26 at 56, 0), a ring with studs; the chest in its red cape (16x13x9 at
@@ -5183,6 +5228,7 @@ TEXTURES = {
     "item/ashisogi_jizo.png": ashisogi_jizo,
     "item/ashisogi_jizo_shikai.png": lambda: ashisogi_jizo(True),
     "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
+    "item/zanka_no_tachi.png": zanka_no_tachi,
     "item/ryujin_jakka.png": ryujin_jakka,
     "item/ryujin_jakka_shikai.png": lambda: ryujin_jakka(True),
     "item/suzumebachi.png": suzumebachi,
@@ -5430,6 +5476,7 @@ TEXTURES = {
     "entity/shinso_spirit.png": shinso_spirit,
     "entity/ashisogi_jizo_spirit.png": ashisogi_jizo_spirit,
     "entity/konjiki.png": konjiki,
+    "entity/ryujin_jakka_spirit.png": ryujin_jakka_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

@@ -195,7 +195,7 @@ public final class KidoWard {
 
     /** What {@link #covers} asks of the blow, for whatever of reiryoku its target holds before it, across this arc. */
     static boolean meets(LivingEntity target, DamageSource source, float angle) {
-        if (source.is(DamageTypeTags.BYPASSES_SHIELD) || source.is(BleachTags.PASSES_WARDS)) {
+        if (source.is(DamageTypeTags.BYPASSES_SHIELD) || source.is(BleachTags.PASSES_WARDS) || Zanka.isEdge(source)) {
             return false;
         }
         Vec3 from = source.getSourcePosition();

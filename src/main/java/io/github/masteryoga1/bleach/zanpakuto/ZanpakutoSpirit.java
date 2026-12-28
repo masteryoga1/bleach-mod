@@ -340,7 +340,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Kamishini no Yari's: Shinsō's blade, twice as long and out before it can be seen to move. */
         GOD_SPEAR("god_spear"),
         /** Konjiki Ashisogi Jizō's: the sword become a great caterpillar that crawls beside its wielder and breathes poison. */
-        CATERPILLAR("caterpillar");
+        CATERPILLAR("caterpillar"),
+        /** Zanka no Tachi's: all of Ryūjin Jakka's fire drawn into one burnt edge, and its heat into a robe. */
+        REMNANT_FLAME("remnant_flame");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

@@ -39,6 +39,7 @@ import io.github.masteryoga1.bleach.soul.Shinso;
 import io.github.masteryoga1.bleach.soul.Tobiume;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Weights;
+import io.github.masteryoga1.bleach.soul.Zanka;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
 import java.util.List;
@@ -293,7 +294,7 @@ public final class RegistrationTests {
         List<ResourceKey<DamageType>> arts =
                 List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE,
                         Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE,
-                        Weights.DAMAGE, Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE);
+                        Weights.DAMAGE, Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE, Zanka.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);

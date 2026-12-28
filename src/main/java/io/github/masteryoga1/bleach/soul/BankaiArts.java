@@ -45,7 +45,7 @@ public final class BankaiArts {
             case WHITE_OUT -> last ? HakkaNoTogame.ZETTAI_REIDO : HakkaNoTogame.WHITE_OUT;
             case GOD_SPEAR -> last ? Korose.ART : Renjin.ART;
             case CATERPILLAR -> last ? KonjikiArt.MAKAI_FUKUIN_SHOTAI : KonjikiArt.TOTSUGEKI;
-            case NONE -> null;
+            case NONE, REMNANT_FLAME -> null;
         };
     }
 
