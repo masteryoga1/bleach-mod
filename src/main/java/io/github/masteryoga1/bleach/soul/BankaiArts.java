@@ -37,7 +37,9 @@ public final class BankaiArts {
     static BankaiArt of(ZanpakutoSpirit.BankaiAbility ability, boolean last) {
         return switch (ability) {
             case SERPENT -> last ? null : HigaZekko.ART;
-            case NONE, SPEED, TWO_CLOUDS, GREAT_COLD, WHITE_OUT -> null;
+            case TWO_CLOUDS -> last ? null : Gokei.ART;
+            case GREAT_COLD -> last ? null : SennenHyoro.ART;
+            case NONE, SPEED, WHITE_OUT -> null;
         };
     }
 

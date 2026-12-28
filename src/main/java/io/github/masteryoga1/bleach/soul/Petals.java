@@ -43,7 +43,7 @@ public final class Petals implements SpiritArt {
             BleachConfig.SENBONZAKURA_COST_PER_SECOND, 2.0, 1.6, 1.5, (level, at) -> draw(level, at, 0.64),
             (level, wielder, data, at, in) -> cut(level, wielder, data, at, in, Double.MAX_VALUE));
     static final SpiritArt ART = new Petals();
-    private static final DustParticleOptions WHITE = new DustParticleOptions(new Vec3(1.0, 1.0, 1.0).toVector3f(), 1.0F);
+    static final DustParticleOptions WHITE = new DustParticleOptions(new Vec3(1.0, 1.0, 1.0).toVector3f(), 1.0F);
 
     /** Ticks the wall takes to rise; and in degrees, its width about where his head faces, and from puff to puff. */
     private static final int RISES = 6, ARC = 130, PUFF = 26;

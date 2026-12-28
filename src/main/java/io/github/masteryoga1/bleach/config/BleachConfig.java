@@ -257,7 +257,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BANKAI_ROAD_MIN_MAX_REIRYOKU;
     public static final ModConfigSpec.IntValue BANKAI_MASTERY_FIRST_MINUTES, BANKAI_MASTERY_SECOND_MINUTES,
             BANKAI_MASTERY_THIRD_MINUTES;
-    public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE, BANKAI_HIGA_ZEKKO_SHARE;
+    public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE, BANKAI_HIGA_ZEKKO_SHARE,
+            BANKAI_GOKEI_SHARE, BANKAI_SENNEN_HYORO_SHARE, BANKAI_SENNEN_HYORO_HOLD_SECONDS;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
     public static final ModConfigSpec.DoubleValue GETSUGA_DAMAGE_PER_ROOT_REIRYOKU;
@@ -1870,10 +1871,12 @@ public final class BleachConfig {
                 .comment("How much less a Bankai costs to call and drains with each stage (0.15 = 15% less, 45% at the last)."
                         + " It always keeps a tenth.")
                 .defineInRange("ease_per_stage", 0.15, 0.0, 0.3);
-        BANKAI_HIGA_ZEKKO_SHARE = builder
-                .comment("What Higa Zekkō, Hihiō Zabimaru's first art, does to each it stabs, as a share of a Getsuga Tenshō"
-                        + " before its charge, in Bankai.")
-                .defineInRange("higa_zekko_share", 1.5, 0.1, 10.0);
+        BANKAI_HIGA_ZEKKO_SHARE = artShare(builder, "higa_zekko", "Higa Zekkō, Hihiō Zabimaru's first art,", 1.5);
+        BANKAI_GOKEI_SHARE = artShare(builder, "gokei", "Gōkei, Senbonzakura Kageyoshi's first art,", 2.0);
+        BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
+        BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
+                .comment("Seconds Sennen Hyōrō holds a body no stronger than its wielder; a stronger one less, or not at all.")
+                .defineInRange("sennen_hyoro_hold_seconds", 4.0, 0.0, 15.0);
         builder.pop();
         builder.pop();
 
@@ -4533,6 +4536,12 @@ public final class BleachConfig {
     }
 
     private BleachConfig() {
+    }
+
+    /** What one art of a mastered Bankai does to each it strikes, as {@code <art>_share}. */
+    private static ModConfigSpec.DoubleValue artShare(ModConfigSpec.Builder builder, String art, String what, double share) {
+        return builder.comment("What " + what + " does to each it strikes, as a share of a Getsuga Tenshō before its charge,"
+                + " in Bankai.").defineInRange(art + "_share", share, 0.1, 20.0);
     }
 
     /** One Menos form's section, {@code [hollow_evolution.<name>]}, with its defaults; {@code who} names it in comments. */
