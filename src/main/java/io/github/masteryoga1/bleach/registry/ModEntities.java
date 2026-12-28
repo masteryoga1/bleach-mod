@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
+import io.github.masteryoga1.bleach.entity.HellButterfly;
 import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hexapodus;
 import io.github.masteryoga1.bleach.entity.Hollow;
@@ -916,6 +917,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("senkaimon").toString()));
+
+    /** A Hell Butterfly loose in Seireitei: no creature, and never saved, as more come where one that sees them is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<HellButterfly>> HELL_BUTTERFLY =
+            ENTITY_TYPES.register("hell_butterfly", () -> EntityType.Builder
+                    .<HellButterfly>of(HellButterfly::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build(BleachMod.id("hell_butterfly").toString()));
 
     /**
      * The Kōtotsu, which sweeps a Dangai lane: 8 blocks every way, moving every tick. Never saved, and never summoned: one

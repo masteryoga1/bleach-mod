@@ -23,6 +23,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation SHRIEKER = layer("shrieker");
     public static final ModelLayerLocation HELL_GATE = layer("hell_gate");
     public static final ModelLayerLocation SHRIEKER_LEECH = layer("shrieker_leech");
+    public static final ModelLayerLocation HELL_BUTTERFLY = layer("hell_butterfly");
     public static final ModelLayerLocation GRAND_FISHER = layer("grand_fisher");
     /** A Vasto Lorde: a person's shape with the bone of its look (see {@link VastoLordeModel}). */
     public static final ModelLayerLocation VASTO_LORDE = layer("vasto_lorde");
@@ -97,6 +98,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(SHRIEKER, ShriekerModel::createBodyLayer);
         event.registerLayerDefinition(HELL_GATE, HellGateModel::createLayer);
         event.registerLayerDefinition(SHRIEKER_LEECH, ShriekerLeechModel::createLayer);
+        event.registerLayerDefinition(HELL_BUTTERFLY, HellButterflyModel::createLayer);
         event.registerLayerDefinition(GRAND_FISHER, GrandFisherModel::createBodyLayer);
         event.registerLayerDefinition(VASTO_LORDE, VastoLordeModel::createBodyLayer);
         event.registerLayerDefinition(RUNUGANGA, RunugangaModel::createBodyLayer);
