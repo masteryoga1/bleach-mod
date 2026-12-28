@@ -65,6 +65,8 @@ import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
+import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
@@ -77,6 +79,7 @@ import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
@@ -87,6 +90,7 @@ import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
 import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.HollowCero;
@@ -128,6 +132,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -484,7 +489,7 @@ public final class ClientSmokeTest {
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
             GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
-            BODY_AT = WITNESSES_AT + 25, RUN_ENDS_AT = BODY_AT + 30;
+            BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, RUN_ENDS_AT = FULLBRING_AT + 30;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -759,6 +764,8 @@ public final class ClientSmokeTest {
     private static int haoriDrawn;
     /** The same of the kosode a Substitute's soul is dressed in, as it left its body. */
     private static int garbDrawn;
+    /** The same of the armour of Complete Fullbring, as the soul drew out its sword. */
+    private static int suitsDrawn;
     /** What the soul had on its chest before the badge's beat put the Shihakushō's top there, by its id. */
     private static String chestBefore;
     /** How many serpents had been drawn as Hihiō Zabimaru's lash went out. */
@@ -1053,6 +1060,7 @@ public final class ClientSmokeTest {
         checkCommander(minecraft, player);
         checkWitnesses(minecraft);
         checkBody(minecraft, player);
+        checkFullbring(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2612,6 +2620,19 @@ public final class ClientSmokeTest {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
             }
+            // The same soul, a Complete Fullbringer now, draws out the sword it cherishes, seen from behind in its armour of
+            // bone, and seals it.
+            case FULLBRING_AT -> {
+                suitsDrawn = CompleteFullbringLayer.drawnFrames();
+                cherishSword(minecraft);
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case FULLBRING_AT + 4 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
+            case FULLBRING_AT + 18 -> {
+                shot(minecraft, "complete_fullbring");
+                BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
+            }
+            case FULLBRING_AT + 29 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3827,6 +3848,50 @@ public final class ClientSmokeTest {
                 "the body still lay on the client, or the soul still showed as out, once it was back in");
     }
 
+    /** The checks of Complete Fullbring's look: its armour drawn over whoever drew out its sword, then no longer. */
+    private static void checkFullbring(Minecraft minecraft, LocalPlayer player) {
+        expectWithin(minecraft, FULLBRING_AT + 5, FULLBRING_AT + 17, () -> inCompleteFullbring(minecraft, player),
+                "Complete Fullbring never reached the client: the sword in hand drawn out, and its armour drawn on its owner");
+        expectWithin(minecraft, FULLBRING_AT + 19, FULLBRING_AT + 28, () -> outOfFullbring(player),
+                "the seal key never took Complete Fullbring's armour off on the client");
+    }
+
+    private static boolean inCompleteFullbring(Minecraft minecraft, LocalPlayer player) {
+        return FullbringLogic.completeLook(player).equals(Optional.of(FullbringKind.WEAPON))
+                && CompleteFullbringLayer.drawnFrames() > suitsDrawn
+                && minecraft.getResourceManager().getResource(CompleteFullbringLayer.BONE).isPresent()
+                && minecraft.getResourceManager().getResource(CompleteFullbringLayer.LIGHT).isPresent();
+    }
+
+    /** Whether the sword in hand is sealed, with no armour drawn since this was last asked. */
+    private static boolean outOfFullbring(LocalPlayer player) {
+        int drawn = CompleteFullbringLayer.drawnFrames();
+        boolean bare = drawn == suitsDrawn;
+        suitsDrawn = drawn;
+        return bare && player.getMainHandItem().is(Items.IRON_SWORD) && FullbringLogic.completeLook(player).isEmpty();
+    }
+
+    /** Makes the soul a Complete Fullbringer on the server, with reiryoku to spare and the sword it cherishes in hand. */
+    private static void cherishSword(Minecraft minecraft) {
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        UUID self = minecraft.player.getUUID();
+        if (server != null) {
+            server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(self);
+                if (player != null) {
+                    SoulData soul = SoulLogic.get(player);
+                    UUID bond = UUID.randomUUID();
+                    soul.setFullbring(soul.fullbring().withBorn(true).withCherished(bond));
+                    soul.setTier(PowerPath.FULLBRING, FullbringLogic.COMPLETE);
+                    soul.setReiryoku((float) soul.maxReiryoku());
+                    ItemStack sword = new ItemStack(Items.IRON_SWORD);
+                    sword.set(ModComponents.FULLBRING_BOND.get(), new FullbringBond(self, bond, FullbringLogic.bondMinutes()));
+                    player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+                }
+            });
+        }
+    }
+
     private static boolean bodyLies(Minecraft minecraft, LocalPlayer player) {
         LeftBody body = nearest(minecraft, LeftBody.class, 4.0, Entity::isAlive);
         return body != null && LeftBodyRenderer.lastDrawn() == body.getId()
@@ -4925,6 +4990,9 @@ public final class ClientSmokeTest {
                 || ticksInWorld == WITNESSES_AT + 23 && !spiritGone(minecraft, DivisionOfficer.class)
                 || ticksInWorld == BODY_AT + 15 && !windowsPassed.contains(BODY_AT + 2) && !bodyLies(minecraft, player)
                 || ticksInWorld == BODY_AT + 27 && !windowsPassed.contains(BODY_AT + 20) && !backInBody(minecraft, player)
+                || ticksInWorld == FULLBRING_AT + 16 && !windowsPassed.contains(FULLBRING_AT + 5)
+                && !inCompleteFullbring(minecraft, player)
+                || ticksInWorld == FULLBRING_AT + 27 && !windowsPassed.contains(FULLBRING_AT + 19) && !outOfFullbring(player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

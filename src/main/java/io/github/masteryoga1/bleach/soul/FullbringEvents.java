@@ -249,11 +249,20 @@ public final class FullbringEvents {
         giveGifts(player, null, 1.0);
     }
 
-    /** Draws out this object's soul: its bond released, and the object glinting. */
-    private static void release(ItemStack stack) {
-        FullbringLogic.bond(stack)
-                .ifPresent(bond -> stack.set(ModComponents.FULLBRING_BOND.get(), bond.withReleased(true)));
+    /** Draws out this object's soul: its bond released, in Complete Fullbring or not, and the object glinting. */
+    private static void release(ItemStack stack, boolean complete) {
+        FullbringLogic.bond(stack).ifPresent(bond ->
+                stack.set(ModComponents.FULLBRING_BOND.get(), bond.withReleased(true).withComplete(complete)));
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+    }
+
+    /**
+     * Shows on this released object whether its soul is in Complete Fullbring now, as a tier reached or taken away while
+     * it is drawn out changes it. Written only when it changes, as each write resets the block being dug.
+     */
+    private static void showComplete(ItemStack stack, boolean complete) {
+        FullbringLogic.bond(stack).filter(bond -> bond.released() && bond.complete() != complete)
+                .ifPresent(bond -> stack.set(ModComponents.FULLBRING_BOND.get(), bond.withComplete(complete)));
     }
 
     /** Seals this object's soul again: its bond no longer released, and its glint as the item has it by default. */
@@ -323,7 +332,7 @@ public final class FullbringEvents {
             return true;
         }
         data.setReiryoku(data.reiryoku() - cost);
-        release(held);
+        release(held, FullbringLogic.isComplete(data));
         FullbringLogic.bond(held)
                 .ifPresent(bond -> DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, bond.id(), 0)));
         giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
@@ -388,6 +397,7 @@ public final class FullbringEvents {
         if (player.tickCount % MASTERY_TICKS == 0) {
             train(player, data, 1);
         }
+        showComplete(held, FullbringLogic.isComplete(data));
         giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
     }
 
