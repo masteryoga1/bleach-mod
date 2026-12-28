@@ -542,6 +542,10 @@ public final class ShikaiEvents {
             return GatherResult.TOO_WEAK;
         }
         // One art at a time: a Cero gathering at the mask holds the soul's reiatsu as a Getsuga Tenshō would.
+        if (!HollowCero.charging(data) && KuroiGetsuga.loosened(data, now)) {
+            fire(player); // It was gathered long since, on the blade: it flies as the key goes down.
+            return GatherResult.GATHERING;
+        }
         if (data.isGathering() || data.cast != null && art == null || HollowCero.charging(data)) {
             return GatherResult.ALREADY_GATHERING;
         }
@@ -676,7 +680,9 @@ public final class ShikaiEvents {
             cancelGather(player, data);
             Cloud.end(data, now, Cloud.REST_TICKS);
         } else if (data.cast != null) {
-            data.cast.tick(level, player, data, now);
+            if (level.tickRateManager().runsNormally()) { // Frozen, players still tick, and the same moment comes round again.
+                data.cast.tick(level, player, data, now);
+            }
         } else if (now - data.gatherStartedAt >= BleachConfig.get(BleachConfig.GETSUGA_GATHER_FADE_TICKS)) {
             cancelGather(player, data);
             tell(player, "message.bleach.getsuga.faded");

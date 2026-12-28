@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
@@ -11,10 +13,13 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.TickRateManager;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -114,7 +119,7 @@ public final class BankaiArtsTests {
      * Higa Zekkō: its fangs hang about the husk he looks at for 24 ticks and then stab, once, it and a second within two
      * blocks of it, for 1.5 of a Getsuga Tenshō before its charge and half again in Bankai, 58.64 at a maximum of 510; one
      * further off is spared. Who runs, a sprint's 0.28 a tick, is out of them, and who walks, 0.2, is not. Sealed in that
-     * time, they stab nobody. Meanwhile his reach is not the serpent's.
+     * time, they stab nobody, nor while the world is frozen. Meanwhile his reach is not the serpent's.
      */
     @GameTest(template = "field")
     public static void fangsStabFromAllSidesWhoDoesNotRun(GameTestHelper helper) {
@@ -148,6 +153,16 @@ public final class BankaiArtsTests {
         foe.setHealth(200.0F);
         face(sealed, foe);
         comesTo(helper, sealed, Result.ART, "Higa Zekkō");
+        TickRateManager clock = helper.getLevel().tickRateManager();
+        clock.setFrozen(true);
+        clock.tick(); // As the server's next tick does, which is when a freeze takes hold.
+        try {
+            ShikaiEvents.tickArt(helper.getLevel(), sealed, SoulLogic.get(sealed), now + 24);
+        } finally {
+            clock.setFrozen(false);
+            clock.tick();
+        }
+        lost(helper, foe, 0.0, "in a frozen world, the husk");
         ShikaiEvents.forceSeal(sealed, SoulLogic.get(sealed), null);
         ShikaiEvents.tickArt(helper.getLevel(), sealed, SoulLogic.get(sealed), now + 24);
         lost(helper, foe, 0.0, "after a seal, the husk");
@@ -236,5 +251,104 @@ public final class BankaiArtsTests {
             beside.discard();
         }
         helper.succeed();
+    }
+
+    /**
+     * The black Getsuga held on Tensa Zangetsu: a full swing bursts on the husk it meets and on one two blocks beside it, for
+     * a quarter of a Getsuga Tenshō and half again in Bankai, 9.8 at 510, on top of the blow; one further off is spared, and
+     * a swing hurried after the first bursts nothing. The Technique key sends it off the blade at once, as a crescent
+     * gathered in full. It is gone from the blade after 160 ticks.
+     */
+    @GameTest(template = "field")
+    public static void getsugaHeldOnTheBladeBurstsWithEachBlow(GameTestHelper helper) {
+        ServerPlayer ichigo = wielder(helper, BankaiReleaseTests.joined(helper, ZanpakutoSpirits.ZANGETSU,
+                new Vec3(1.5, 2.0, 4.5)), 2);
+        double harm = 0.25 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 3, 4), beside = stout(helper, 5, 4), apart = stout(helper, 8, 4);
+        float[] bare = new float[1];
+        helper.startSequence().thenExecuteAfter(30, () -> {
+            swing(ichigo, foe);
+            bare[0] = 200.0F - foe.getHealth();
+            lost(helper, beside, 0.0, "from a bare blow the husk behind");
+            foe.setHealth(200.0F);
+            comesTo(helper, ichigo, Result.ART, "the key");
+        }).thenExecuteAfter(30, () -> {
+            swing(ichigo, foe);
+            lost(helper, foe, bare[0] + harm, "the husk struck");
+            lost(helper, beside, harm, "the husk behind it");
+            lost(helper, apart, 0.0, "the husk further off");
+            swing(ichigo, foe);
+            lost(helper, beside, harm, "after a hurried swing the husk behind it");
+        }).thenExecuteAfter(30, () -> {
+            long now = helper.getLevel().getGameTime();
+            helper.assertTrue(ShikaiEvents.gather(ichigo) == ShikaiEvents.GatherResult.GATHERING
+                    && ShikaiEvents.fire(ichigo) == null, "the key sent nothing off, or left it gathered too");
+            List<GetsugaTensho> crescents = helper.getLevel().getEntitiesOfClass(GetsugaTensho.class,
+                    ichigo.getBoundingBox().inflate(3.0));
+            helper.assertTrue(crescents.size() == 1 && crescents.getFirst().charge() == 1.0F, "it came off as " + crescents);
+            crescents.getFirst().discard();
+            swing(ichigo, foe);
+            lost(helper, beside, harm, "with the crescent loosed the husk behind it");
+            Player other = wielder(helper, ZanpakutoSpirits.ZANGETSU, 2);
+            comesTo(helper, other, Result.ART, "another's key");
+            ShikaiEvents.tickArt(helper.getLevel(), other, SoulLogic.get(other), now + 159);
+            comesTo(helper, other, Result.BUSY, "the key a tick before it is gone");
+            ShikaiEvents.tickArt(helper.getLevel(), other, SoulLogic.get(other), now + 160);
+            comesTo(helper, other, Result.RESTING, "the key once it is gone");
+        }).thenSucceed();
+    }
+
+    /**
+     * Hakka no Togame's white-out called again falls as the first does, 40 ticks on, for its own harm, and thaws as long,
+     * with no other art till then. Zettai Reido: four waves of cold, a second apart, on all within 3½ blocks of her as she
+     * goes, each for three quarters of a Getsuga Tenshō and half again in Bankai, 29.3 at 510, and three coats, which hold a
+     * body; then she thaws twice as long, but not if she is sealed before the last.
+     */
+    @GameTest(template = "field")
+    public static void whiteOutAgainAndAbsoluteZero(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double root = 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 8, 4);
+        Player rukia = wielder(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 3);
+        SoulData data = SoulLogic.get(rukia);
+        Cloud.end(data, now, 0); // The one that came with the call.
+        face(rukia, foe);
+        comesTo(helper, rukia, Result.ART, "Hakka no Togame");
+        ShikaiEvents.tickArt(level, rukia, data, now + 39);
+        lost(helper, foe, 0.0, "a tick before the white-out the husk");
+        ShikaiEvents.tickArt(level, rukia, data, now + 40);
+        lost(helper, foe, 1.2 * root, "in the white-out the husk");
+        data.setReiryoku(data.maxReiryoku());
+        rukia.setShiftKeyDown(true);
+        comesTo(helper, rukia, Result.RESTING, "the last art while she thaws");
+
+        Player other = wielder(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 3);
+        SoulData hers = SoulLogic.get(other);
+        Cloud.end(hers, now, 0);
+        other.setShiftKeyDown(true);
+        foe.setHealth(200.0F);
+        Husk near = stout(helper, 4, 4);
+        comesTo(helper, other, Result.ART, "Zettai Reido");
+        for (int tick = 1; tick <= 80; tick++) {
+            if (tick == 70) {
+                BankaiSpiritTests.stand(helper, other, new Vec3(6.5, 2.0, 4.5)); // Now the further one is near too.
+            }
+            near.invulnerableTime = foe.invulnerableTime = 0;
+            ShikaiEvents.tickArt(level, other, hers, now + tick);
+            lost(helper, near, tick / 20 * 0.75 * root, "at tick " + tick + " the husk near her");
+            lost(helper, foe, tick < 80 ? 0.0 : 0.75 * root, "at tick " + tick + " the husk further off");
+        }
+        helper.assertTrue(near.hasEffect(ModEffects.BAKUDO_HELD), "absolute zero held nobody");
+        helper.assertTrue(other.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(BankaiForms.THAW_ID),
+                "she does not thaw after it");
+        comesTo(helper, other, Result.RESTING, "the last art again");
+        helper.succeed();
+    }
+
+    private static void swing(Player player, Husk foe) {
+        foe.invulnerableTime = 0;
+        player.setOnGround(true);
+        player.attack(foe);
     }
 }

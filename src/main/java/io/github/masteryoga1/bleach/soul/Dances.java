@@ -39,7 +39,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /**
  * Sode no Shirayuki's three dances, which the Technique key gives in their order and on the {@link Beat}: a {@link Ring} on
  * the ground her wielder looks at, a {@link Wave} along the ground before him, and a {@link Thrust} of her blade. Her Bankai
- * keeps them, and begins with a {@link WhiteOut} that no key gives.
+ * keeps them, and begins with a {@link WhiteOut} that the Technique key never gives.
  */
 public final class Dances implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE =
@@ -156,7 +156,7 @@ public final class Dances implements SpiritArt {
     }
 
     /** Her ice on one body, from here, which is what a shield is asked: this harm, and coats if it did any. */
-    private static void freeze(ServerLevel level, Player wielder, LivingEntity each, Vec3 from, float harm, int coats) {
+    static void freeze(ServerLevel level, Player wielder, LivingEntity each, Vec3 from, float harm, int coats) {
         Marker ice = new Marker(EntityType.MARKER, level);
         ice.setPos(from);
         if (each.hurt(CeroBeam.sourceOf(level, wielder, ice, KIND), harm) && each.isAlive()) {
@@ -164,7 +164,18 @@ public final class Dances implements SpiritArt {
         }
     }
 
-    /** Her Bankai is called: the white-out begins, over any dance still out, and is given at no other time. */
+    /** From now on, for so many times its ticks, she goes at half pace and dances no dance. */
+    static void thaw(Player wielder, SoulData data, long now, int times) {
+        data.thawsAt = Math.max(data.thawsAt, now + (long) times * BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_THAW_TICKS));
+        data.artReadyAt = Math.max(data.artReadyAt, data.thawsAt);
+        BankaiForms.keep(wielder, data);
+        ShikaiEvents.tell(wielder, "message.bleach.dances.thaw");
+    }
+
+    /**
+     * Her Bankai is called: the white-out begins, over any dance still out. It is given at no other time, but as the first
+     * art of one that is mastered ({@link HakkaNoTogame}).
+     */
     static void whiteOut(ServerLevel level, Player wielder, SoulData data) {
         WhiteOut begun = new WhiteOut(wielder.position(), Vec3.directionFromRotation(0.0F, wielder.getYRot()),
                 level.getGameTime() + BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS));
@@ -355,7 +366,7 @@ public final class Dances implements SpiritArt {
      * Hakka no Togame's white-out: before where he stood as he called it, the way he faced then, whether he turns or goes, so
      * that the lines on the ground hold true for who reads them. At this game time all between them freeze at once, for three
      * coats, and the cold goes through him too. What takes the blade or its hand from him first undoes it, at the call's
-     * price and no more, and only another call begins another.
+     * price and no more.
      */
     record WhiteOut(Vec3 at, Vec3 ahead, long fallsAt) implements Dance {
         @Override
@@ -387,10 +398,7 @@ public final class Dances implements SpiritArt {
 
         private void fall(ServerLevel level, Player wielder, SoulData data, long now) {
             Cloud.end(data, now, 0);
-            data.thawsAt = now + BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_THAW_TICKS);
-            data.artReadyAt = Math.max(data.artReadyAt, data.thawsAt);
-            BankaiForms.keep(wielder, data);
-            ShikaiEvents.tell(wielder, "message.bleach.dances.thaw");
+            thaw(wielder, data, now, 1);
             Vec3 from = at.add(0.0, CHEST, 0.0);
             float harm = Hyorinmaru.harmOf(wielder, data, BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE));
             CeroBeam.inCone(level, wielder, from, DankuWall.Art.GETSUGA, from, ahead, WHITE_REACH, WHITE_ANGLE)
