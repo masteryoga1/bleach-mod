@@ -325,7 +325,7 @@ public final class BleachConfig {
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
             HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE,
             SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH, SHINSO_BANKAI_REACH, TOBIUME_BALL_SHARE, TOBIUME_NET_SHARE,
-            ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE,
+            ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE, ASHISOGI_JIZO_KONJIKI_SHARE,
             RYUJIN_JAKKA_SWEEP_SHARE, RYUJIN_JAKKA_RING_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
@@ -2250,6 +2250,8 @@ public final class BleachConfig {
         ASHISOGI_JIZO_BREATH_SHARE = builder
                 .comment("Share of a Getsuga Tenshō's damage before its charge that the poison does each half second.")
                 .defineInRange("breath_share", 0.14, 0.0, 10.0);
+        ASHISOGI_JIZO_KONJIKI_SHARE = builder.comment("The same for each stab of Konjiki Ashisogi Jizō, his Bankai.")
+                .defineInRange("konjiki_share", 0.3, 0.0, 10.0);
         ASHISOGI_JIZO_BREATH_TICKS = builder.comment("Ticks the poison hangs in the air.")
                 .defineInRange("breath_ticks", 100, 10, 600);
         ASHISOGI_JIZO_WAIT_TICKS = builder.comment("Ticks from one breath to the next.")

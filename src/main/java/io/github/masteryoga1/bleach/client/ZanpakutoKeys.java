@@ -144,7 +144,7 @@ public final class ZanpakutoKeys {
         }
         if (model != null && ((model.value() == 9 || model.value() == 21) && sneaked || model.value() == 11
                 || model.value() == 13 || model.value() == 19 || model.value() == 22 || model.value() == 24 || model.value() == 25
-                || model.value() == 27 || model.value() == 29 || model.value() == 31)) {
+                || model.value() == 27 || model.value() == 29 || model.value() == 31 || model.value() == 32)) {
             return 0.0F;
         }
         float full = model == null || model.value() != 15 ? FULL_CHARGE_TICKS

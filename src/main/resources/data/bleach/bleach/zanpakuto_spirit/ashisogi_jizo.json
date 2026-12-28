@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.ashisogi_jizo.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.ashisogi_jizo.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.ashisogi_jizo.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.ashisogi_jizo.bankai"},
+    "model": 32,
+    "ability": "caterpillar",
+    "entity": "bleach:person_spirit"
   }
 }

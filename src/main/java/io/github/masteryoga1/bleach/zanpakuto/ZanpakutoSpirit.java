@@ -338,7 +338,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Hakka no Togame's: all before its wielder frozen white, once, soon after the call, and he half with them. */
         WHITE_OUT("white_out"),
         /** Kamishini no Yari's: Shinsō's blade, twice as long and out before it can be seen to move. */
-        GOD_SPEAR("god_spear");
+        GOD_SPEAR("god_spear"),
+        /** Konjiki Ashisogi Jizō's: the sword become a great caterpillar that crawls beside its wielder and breathes poison. */
+        CATERPILLAR("caterpillar");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 
