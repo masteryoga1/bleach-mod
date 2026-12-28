@@ -243,9 +243,11 @@ public final class SoulStatsScreen extends Screen {
         if (SoulLogic.isAware(data)) {
             Component release = data.isReiatsuReleased()
                     ? Component.translatable("screen.bleach.soul.reiatsu.released",
-                            BleachClient.REIATSU_RELEASE_KEY.getTranslatedKeyMessage())
+                            BleachClient.REIATSU_RELEASE_KEY.getTranslatedKeyMessage(),
+                            SenseKeys.SENSE.getTranslatedKeyMessage())
                     : Component.translatable("screen.bleach.soul.reiatsu.sealed",
-                            BleachClient.REIATSU_RELEASE_KEY.getTranslatedKeyMessage());
+                            BleachClient.REIATSU_RELEASE_KEY.getTranslatedKeyMessage(),
+                            SenseKeys.SENSE.getTranslatedKeyMessage());
             text(graphics, release, left, y, GREY);
             y += line;
         }

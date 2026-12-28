@@ -147,6 +147,7 @@ public final class BleachClient {
         event.register(HollowKeys.CERO);
         event.register(KidoKeys.CAST);
         event.register(GateKeys.OPEN);
+        event.register(SenseKeys.SENSE);
     }
 
     /**

@@ -231,6 +231,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HIERRO = variable("player.hierro");
     /** An Arrancar's Pesquisa going out. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PESQUISA = variable("player.pesquisa");
+    /** A soul feeling for those about it, played only to it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SENSE = variable("player.sense");
     /** The crack of a Bala fired. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BALA = variable("player.bala");
     /** An Arrancar cutting itself on its blade or claws for the blood of a Gran Rey Cero. */

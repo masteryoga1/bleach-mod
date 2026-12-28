@@ -56,8 +56,9 @@ public final class BleachNetwork {
      * 41: the ticks a soul has fought in its Bankai, in the Bankai record.
      * 42: whether a cherished object is drawn out in Complete Fullbring, in its bond.
      * 43: the souls felt, each with its kind, in place of the Pesquisa marks.
+     * 44: the Sense key.
      */
-    private static final String VERSION = "43";
+    private static final String VERSION = "44";
 
     private BleachNetwork() {
     }
@@ -85,6 +86,7 @@ public final class BleachNetwork {
                 .playToServer(HollowKeyPayload.TYPE, HollowKeyPayload.STREAM_CODEC, HollowKeyPayload::handle)
                 .playToServer(KidoKeyPayload.TYPE, KidoKeyPayload.STREAM_CODEC, KidoKeyPayload::handle)
                 .playToServer(GateKeyPayload.TYPE, GateKeyPayload.STREAM_CODEC, GateKeyPayload::handle)
+                .playToServer(SenseKeyPayload.TYPE, SenseKeyPayload.STREAM_CODEC, SenseKeyPayload::handle)
                 .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle);
     }
 
@@ -134,6 +136,11 @@ public final class BleachNetwork {
      */
     public static void sendSensed(ServerPlayer player, List<SensedPayload.Mark> marks, int ticks) {
         PacketDistributor.sendToPlayer(player, new SensedPayload(first(marks, Pesquisa.MAX_MARKS), ticks));
+    }
+
+    /** Tells the server the Sense key went down, or came up. */
+    public static void requestSense(boolean down) {
+        PacketDistributor.sendToServer(new SenseKeyPayload(down));
     }
 
     /** Tells a player whether their reishi footing holds, and at what height. */

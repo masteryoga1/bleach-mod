@@ -342,6 +342,8 @@ public final class SoulData {
     Vec3 pesquisaFrom;
     /** Game time of this Arrancar's last Pesquisa pulse, for the cooldown. */
     long lastPesquisaAt = NEVER;
+    /** Game time this soul last felt for those about it, for the wait (see {@link Sensing}). */
+    long lastSensedAt = NEVER;
     /** Game time of this Arrancar's last Bala, for the cooldown. */
     long lastBalaAt = NEVER;
     /** Whether the Technique key is held for Bala, so it keeps firing (see {@link Bala}). */
