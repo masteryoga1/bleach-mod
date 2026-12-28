@@ -148,10 +148,11 @@ public final class FieldTrialEvents {
     /**
      * The instructor sends a student out: from Soul Society by a Senkaimon he turns beyond it, which takes it alone to the
      * Human World, its trial begun as it comes out, refused and told why where the gate would meet Sekkiseki or stand too
-     * close to another; in the Human World its trial begins where it stands, with no gate there or home.
+     * close to another; in the Human World its trial begins where it stands, with no gate there or home. One in a gigai, which no Hollow finds, is told
+     * to get out of it first.
      */
     public static void setOut(ShinigamiNpc instructor, Player student) {
-        if (!(student instanceof ServerPlayer passer) || passer.level() != instructor.level()) {
+        if (!(student instanceof ServerPlayer passer) || passer.level() != instructor.level() || SoulForm.shuts(passer)) {
             return;
         }
         ServerLevel level = passer.serverLevel();

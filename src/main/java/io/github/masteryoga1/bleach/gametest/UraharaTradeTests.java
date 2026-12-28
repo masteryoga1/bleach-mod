@@ -76,6 +76,7 @@ public final class UraharaTradeTests {
         Item pager = ModItems.DENREISHINKI.get();
         Item bait = ModItems.HOLLOW_BAIT.get();
         Item candy = ModItems.SOUL_CANDY.get();
+        Item gigai = ModItems.GIGAI.get();
         SoulData lent = ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F);
         lent.setShinigami(lent.shinigami().withPowerLentUntil(now + 1200L));
         SoulData hybrid = QuincyTests.quincy(Bloodline.ECHT, 1, 40.0F);
@@ -86,16 +87,16 @@ public final class UraharaTradeTests {
         expected.put(ShinigamiTests.soul(SoulState.HUMAN, 1.0F), List.of());
         expected.put(awareHuman(), List.of(candy, bait));
         expected.put(ShinigamiTests.soul(SoulState.PLUS, 40.0F), List.of(bait));
-        expected.put(ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F), List.of(bait));
-        expected.put(ShinigamiTests.student(40.0F), List.of(pager, bait));
+        expected.put(ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F), List.of(candy, bait, gigai));
+        expected.put(ShinigamiTests.student(40.0F), List.of(candy, pager, bait, gigai));
         expected.put(ShinigamiTests.substitute(60.0F), List.of(candy, pager, bait));
         // A Shinigami whose power is lent away, whose pager will not answer, and a Quincy who also holds that power.
-        expected.put(lent, List.of(bait));
+        expected.put(lent, List.of(candy, bait, gigai));
         expected.put(QuincyTests.quincy(Bloodline.ECHT, 1, 40.0F), List.of(candy, bait));
         expected.put(hybrid, List.of(candy, pager, bait));
         expected.put(ShinigamiTests.soul(SoulState.HOLLOW, 40.0F), List.of());
         expected.put(ShinigamiTests.soul(SoulState.ARRANCAR, 40.0F), List.of());
-        expected.put(visored, List.of(pager, bait));
+        expected.put(visored, List.of(candy, pager, bait, gigai));
         expected.forEach((soul, wares) -> {
             DialogueView view = KisukeUrahara.viewFor(soul);
             List<Item> sold = UraharaCounter.waresFor(soul, now, level);
@@ -104,9 +105,9 @@ public final class UraharaTradeTests {
                     && KisukeUrahara.unreadyFor(soul, now, level).isEmpty(), view + " offers " + NpcAction.offeredIn(view)
                     + ", greyed " + KisukeUrahara.unreadyFor(soul, now, level) + ", to a soul he sells " + wares);
         });
-        MerchantOffers fresh = UraharaCounter.offersFor(List.of(pager, bait, candy), Set.of());
+        MerchantOffers fresh = UraharaCounter.offersFor(List.of(pager, bait, candy, gigai), Set.of());
         MerchantOffers soldOut = UraharaCounter.offersFor(List.of(bait), Set.of(bait));
-        helper.assertTrue(fresh.size() == 3 && sells(fresh.get(0), pager, 5, UraharaCounter.UNLIMITED, 0)
+        helper.assertTrue(fresh.size() == 4 && sells(fresh.get(3), gigai, 32, 1, 0) && sells(fresh.get(0), pager, 5, UraharaCounter.UNLIMITED, 0)
                 && sells(fresh.get(2), candy, 2, UraharaCounter.UNLIMITED, 0)
                 && sells(fresh.get(1), bait, 16, 1, 0) && !fresh.get(1).isOutOfStock(),
                 "his offers are " + fresh.get(0).getCostA() + " for " + fresh.get(0).getResult() + " and "
@@ -157,9 +158,9 @@ public final class UraharaTradeTests {
         // The second soul's screen opens at its own counter while the first's stands.
         MerchantMenu other = shelves(helper, urahara, second);
         helper.assertTrue(menu.stillValid(buyer) && other.stillValid(second), "a second soul's screen ended the first's");
-        buy(second, other);
-        helper.assertTrue(other.getOffers().size() == 2 && !other.getOffers().get(0).isOutOfStock()
-                && !other.getOffers().get(1).isOutOfStock() && !UraharaCounter.baitSoldToday(second, level),
+        buy(second, other, 1);
+        helper.assertTrue(other.getOffers().size() == 4 && !other.getOffers().get(1).isOutOfStock()
+                && !other.getOffers().get(2).isOutOfStock() && !UraharaCounter.baitSoldToday(second, level),
                 "a Denreishinki sold out, or was taken for the day's bait");
         buyer.closeContainer();
         second.closeContainer();
@@ -260,6 +261,7 @@ public final class UraharaTradeTests {
         Item bait = ModItems.HOLLOW_BAIT.get();
         Item candy = ModItems.SOUL_CANDY.get();
         Item doll = ModItems.TENSHINTAI.get();
+        Item gigai = ModItems.GIGAI.get();
         GlobalPos spot = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(BlockPos.ZERO));
         long ends = now + Tenshintai.windowTicks();
         SoulData lent = named(helper, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F));
@@ -271,13 +273,13 @@ public final class UraharaTradeTests {
         SoulData visored = named(helper, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F));
         VisoredLogic.setRecord(visored, VisoredLogic.record(visored).withRootedAt(0L).withSubduedAt(1L));
         Map<SoulData, List<Item>> expected = new LinkedHashMap<>();
-        expected.put(named(helper, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F)), List.of(pager, bait, doll));
+        expected.put(named(helper, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F)), List.of(candy, pager, bait, gigai, doll));
         expected.put(named(helper, ShinigamiTests.substitute(500.0F)), List.of(candy, pager, bait, doll));
-        expected.put(visored, List.of(pager, bait, doll));
-        expected.put(lent, List.of(bait));
-        expected.put(reached, List.of(pager, bait));
-        expected.put(standing, List.of(pager, bait));
-        expected.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F), List.of(pager, bait));
+        expected.put(visored, List.of(candy, pager, bait, gigai, doll));
+        expected.put(lent, List.of(candy, bait, gigai));
+        expected.put(reached, List.of(candy, pager, bait, gigai));
+        expected.put(standing, List.of(candy, pager, bait, gigai));
+        expected.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F), List.of(candy, pager, bait, gigai));
         // Named, but with no Shinigami's power to draw a spirit out with.
         expected.put(named(helper, awareHuman()), List.of(candy, bait));
         expected.forEach((soul, wares) -> {
@@ -303,9 +305,9 @@ public final class UraharaTradeTests {
         ServerPlayer buyer = customer(helper, held, GameType.SURVIVAL,
                 named(helper, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F)), 64);
         MerchantMenu menu = shelves(helper, urahara, buyer);
-        buy(buyer, menu, 2);
+        buy(buyer, menu, 4);
         String word = "message.bleach.urahara.tenshintai";
-        helper.assertTrue(menu.stillValid(buyer) && menu.getOffers().get(2).isOutOfStock()
+        helper.assertTrue(menu.stillValid(buyer) && menu.getOffers().get(4).isOutOfStock()
                         && TestPlayers.chat(buyer).stream()
                                 .anyMatch(line -> TenshintaiTests.says(line, word, Tenshintai.windowDays()))
                         && Language.getInstance().has(word),
@@ -313,23 +315,46 @@ public final class UraharaTradeTests {
         buyer.closeContainer();
         helper.assertTrue(has(buyer, doll, 1, 32), "the Tenshintai's sale left " + carried(buyer));
         menu = shelves(helper, urahara, buyer);
-        helper.assertTrue(menu.getOffers().get(2).isOutOfStock(), "reopened, a second Tenshintai was in stock");
+        helper.assertTrue(menu.getOffers().get(4).isOutOfStock(), "reopened, a second Tenshintai was in stock");
         buyer.closeContainer();
         // Its inventory emptied, the doll with it, as a doll set down or put away leaves it.
         buyer.getInventory().clearContent();
         menu = shelves(helper, urahara, buyer);
-        helper.assertTrue(!menu.getOffers().get(2).isOutOfStock(), "with its doll gone, none was in stock");
+        helper.assertTrue(!menu.getOffers().get(4).isOutOfStock(), "with its doll gone, none was in stock");
         buyer.closeContainer();
         // A doll set down on its record, then cleared again before the soul's own tick could stand one.
         SoulData bought = buyer.getData(SoulAttachments.SOUL);
         bought.setZanpakuto(bought.zanpakuto().withBankai(bought.zanpakuto().bankai().dollAt(spot, ends)));
         try {
             menu = shelves(helper, urahara, buyer);
-            helper.assertTrue(menu.getOffers().size() == 2, "with its doll set down, he still sold the soul another");
+            helper.assertTrue(menu.getOffers().size() == 4, "with its doll set down, he still sold the soul another");
             buyer.closeContainer();
         } finally {
             bought.setZanpakuto(bought.zanpakuto().withBankai(bought.zanpakuto().bankai().closed()));
         }
+        helper.succeed();
+    }
+
+    /** A gigai costs 32 emeralds, comes with a word from him, and is sold out while the soul carries one, not after. */
+    @GameTest(template = "field", timeoutTicks = 40)
+    public static void heSellsOneGigaiAtATime(GameTestHelper helper) {
+        Item gigai = ModItems.GIGAI.get();
+        ShakonmakuTests.Cleanup held = hold(helper);
+        KisukeUrahara urahara = helper.spawn(ModEntities.KISUKE_URAHARA.get(), HIM);
+        held.atEnd(() -> TravelTests.discard(urahara));
+        ServerPlayer buyer = customer(helper, held, GameType.SURVIVAL, ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F), 40);
+        MerchantMenu menu = shelves(helper, urahara, buyer);
+        buy(buyer, menu, 2);
+        helper.assertTrue(menu.stillValid(buyer) && menu.getOffers().get(2).isOutOfStock() && TestPlayers.chat(buyer).stream()
+                        .anyMatch(line -> GateTests.says(line, "message.bleach.urahara.gigai", -1)),
+                "a gigai bought closed the screen, stayed in stock on it, or came with no word from him");
+        buyer.closeContainer();
+        helper.assertTrue(has(buyer, gigai, 1, 8), "the gigai's sale left " + carried(buyer));
+        helper.assertTrue(shelves(helper, urahara, buyer).getOffers().get(2).isOutOfStock(), "a second gigai was in stock");
+        buyer.closeContainer();
+        buyer.getInventory().clearContent();
+        helper.assertTrue(!shelves(helper, urahara, buyer).getOffers().get(2).isOutOfStock(), "with none left he sold none");
+        buyer.closeContainer();
         helper.succeed();
     }
 

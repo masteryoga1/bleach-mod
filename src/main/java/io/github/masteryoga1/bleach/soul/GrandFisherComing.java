@@ -134,7 +134,7 @@ public final class GrandFisherComing implements Boss {
     }
 
     /**
-     * Whether it hunts this soul: alive, playing by survival's rules, seeing spirits, no Arrancar, and of at least the
+     * Whether it hunts this soul: alive, playing by survival's rules, seeing spirits, no Arrancar, in no gigai, and of at least the
      * config's maximum reiryoku, as it preys on the spiritually gifted.
      */
     public static boolean hunts(Player player) {
@@ -142,7 +142,7 @@ public final class GrandFisherComing implements Boss {
             return false;
         }
         SoulData data = SoulLogic.get(player);
-        return SoulLogic.isAware(data) && data.state() != SoulState.ARRANCAR
+        return SoulLogic.isAware(data) && data.state() != SoulState.ARRANCAR && !SoulForm.hidden(data)
                 && data.maxReiryoku() >= BleachConfig.get(BleachConfig.GRAND_FISHER_AMBUSH_MIN_REIRYOKU);
     }
 

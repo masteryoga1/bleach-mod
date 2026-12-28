@@ -87,6 +87,8 @@ public final class Milestones {
     public static final String HIRENKYAKU = "hirenkyaku";
     /** Awakened a Fullbring. */
     public static final String FULLBRING = "fullbring";
+    /** Got into a gigai. */
+    public static final String GIGAI = "gigai";
     /** Was given a Substitute's badge. */
     public static final String SUBSTITUTE_BADGE = "substitute_badge";
     /** Left its own living body. */

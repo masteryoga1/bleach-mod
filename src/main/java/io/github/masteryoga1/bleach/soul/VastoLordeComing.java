@@ -79,13 +79,13 @@ public final class VastoLordeComing {
     }
 
     /**
-     * Whether this soul draws one: alive, playing by survival's rules, seeing spirits, far enough out ({@link #farOut})
+     * Whether this soul draws one: alive, playing by survival's rules, seeing spirits, in no gigai, far enough out ({@link #farOut})
      * and not down in the Forest of Menos. A Hollow or an Arrancar draws one too, though by default it leaves them be,
      * so two near one still hold the count.
      */
     public static boolean draws(Player soul) {
         return soul.isAlive() && HollowPlayerLogic.survivalRules(soul) && SoulLogic.seesSpirits(soul)
-                && soul.getY() >= HuecoMundoPlan.CAVERN_CEILING_Y && farOut(soul.getBlockX(), soul.getBlockZ());
+                && !(SoulLogic.hasSoul(soul) && SoulForm.hidden(SoulLogic.get(soul))) && soul.getY() >= HuecoMundoPlan.CAVERN_CEILING_Y && farOut(soul.getBlockX(), soul.getBlockZ());
     }
 
     /**

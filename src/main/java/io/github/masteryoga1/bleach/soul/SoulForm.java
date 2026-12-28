@@ -20,14 +20,20 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /**
  * Soul form: a living soul out of its body, as Ichigo is once the badge has knocked him out of his. The soul is a spirit
@@ -37,7 +43,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>A gigai is the same turned about: a body made for a soul that has none ({@link BodyRecord#wearsGigai}). It is set down,
  * and lies there as a left body does. In it the soul is no spirit, so everyone sees and touches it, and none of its arts
- * works ({@link #artsShut}); the release key lets it out. A gigai has health of its own only while it lies empty.
+ * works ({@link #artsShut}), but no Hollow finds it ({@link #hidden}) and its reiryoku refills faster; the release key lets
+ * it out, and a blow that would kill it breaks the gigai instead. A gigai has health of its own only while it lies empty.
  */
 public final class SoulForm {
     /** What kills a soul whose body has died and whose power or blood would have it alive: see {@link #bodyDied}. */
@@ -46,6 +53,8 @@ public final class SoulForm {
     private static final String LINE = "message.bleach.body.", RELEASE_KEY = "key.bleach.zanpakuto_release";
     /** How long after telling a soul that its body is being hurt it is told again, in ticks. */
     private static final int ALARM_TICKS = 40;
+    /** From how far off a hunt ends as its soul gets into a gigai, in blocks. */
+    private static final double HUNTED_FROM = 64.0;
     /** How far up the soul springs out of its body, in blocks a tick. */
     private static final double SPRING = 0.3;
 
@@ -67,7 +76,7 @@ public final class SoulForm {
                 return "already";
             }
             if (data.state() != SoulState.HUMAN) {
-                return "none";
+                return BodyRecord.wearsGigai(data.state()) ? "gigai.outside" : "none";
             }
             if (!SoulLogic.isAware(data)) {
                 return "unaware";
@@ -224,6 +233,10 @@ public final class SoulForm {
         if (data.body().kind() == BodyRecord.Kind.GIGAI) {
             data.setBody(BodyRecord.WORN);
             endArts(player, data);
+            shake(player);
+            if (player instanceof ServerPlayer server) {
+                Milestones.grant(server, Milestones.GIGAI);
+            }
         } else {
             data.setBody(BodyRecord.NONE);
             player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
@@ -289,6 +302,42 @@ public final class SoulForm {
         return data.body().kind() == BodyRecord.Kind.WORN;
     }
 
+    /**
+     * Whether this soul's presence is hidden: it is in a gigai, and passes for a living Human who sees nothing. No Hollow or
+     * Arrancar hunts it, none comes for it, and no Pesquisa or scent finds it. One it strikes still strikes back, and an
+     * Espada at home and Runuganga above his sand see with their own eyes who walks onto their ground.
+     */
+    public static boolean hidden(SoulData data) {
+        return data.body().kind() == BodyRecord.Kind.WORN;
+    }
+
+    public static void register(IEventBus bus) {
+        // Last, when a blow is what it will be.
+        bus.addListener(EventPriority.LOWEST, SoulForm::onDamagePre);
+    }
+
+    /**
+     * A blow that would kill a soul in a gigai breaks the gigai instead, and the soul is thrown out of it with half its
+     * health. Not so for what nothing withstands, as the void, nor with a totem in hand, which breaks first.
+     */
+    private static void onDamagePre(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !SoulLogic.hasSoul(player)
+                || !artsShut(SoulLogic.get(player)) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || event.getNewDamage() < player.getHealth() + player.getAbsorptionAmount()
+                || player.isHolding(Items.TOTEM_OF_UNDYING)) {
+            return;
+        }
+        event.setNewDamage(0.0F);
+        SoulData data = SoulLogic.get(player);
+        data.setBody(BodyRecord.NONE);
+        player.setHealth(player.getMaxHealth() / 2.0F);
+        player.serverLevel().sendParticles(ParticleTypes.POOF, player.getX(), player.getY(0.5), player.getZ(), 30, 0.3, 0.6,
+                0.3, 0.05);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6F, 1.4F);
+        settle(player, data);
+        player.sendSystemMessage(line("gigai.burst").withStyle(ChatFormatting.DARK_RED));
+    }
+
     /** Whether a gigai shuts away the art this soul just called on, which it is told. */
     public static boolean shuts(Player player) {
         if (!SoulLogic.hasSoul(player) || !artsShut(SoulLogic.get(player))) {
@@ -296,6 +345,14 @@ public final class SoulForm {
         }
         tell(player, line("gigai.shut", Component.keybind(RELEASE_KEY)).withStyle(ChatFormatting.GRAY));
         return true;
+    }
+
+    /** Whatever hunts this soul from close by, and would not begin to now that a gigai hides it, loses it. */
+    private static void shake(Player player) {
+        for (Mob hunter : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(HUNTED_FROM),
+                mob -> mob.getTarget() == player && !mob.canAttack(player))) {
+            hunter.setTarget(null);
+        }
     }
 
     /** Ends all that this soul has going, as it gets into a gigai: its release, mask, spell, pressure, footing and a gate it turns. */

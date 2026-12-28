@@ -2,18 +2,26 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.network.GateKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
+import io.github.masteryoga1.bleach.soul.DutyEvents;
 import io.github.masteryoga1.bleach.soul.FlashStep;
+import io.github.masteryoga1.bleach.soul.GargantaEvents;
+import io.github.masteryoga1.bleach.soul.GrandFisherComing;
+import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.Pesquisa;
 import io.github.masteryoga1.bleach.soul.ReiatsuEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulOffer;
@@ -24,15 +32,22 @@ import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -184,5 +199,84 @@ public final class GigaiTests {
                         .anyMatch(line -> GateTests.says(line, "message.bleach.body.gigai.broken", -1)),
                 "a gigai broken left its soul " + SoulFormTests.record(soul) + ", told " + TestPlayers.chat(soul));
         helper.succeed();
+    }
+
+    /** Whether Hollows, Arrancar, Grand Fisher, a tear, a Pesquisa and the Shinigami on duty would each find this soul now. */
+    private static List<Boolean> found(ServerPlayer soul, ServerPlayer hollow, long now) {
+        SoulData data = SoulLogic.get(soul);
+        // Past the grace a player who has just joined is given.
+        long later = now + 100_000L;
+        List<Boolean> found = new ArrayList<>();
+        ShriekerComingTests.inPlay(soul.serverLevel(), () -> found.addAll(List.of(HollowLogic.isPrey(soul),
+                ArrancarNpcLogic.isPrey(soul), GrandFisherComing.hunts(soul), GargantaEvents.mayArriveInPlay(soul, data, later),
+                Pesquisa.senses(hollow, soul, now), DutyEvents.dueHome(data, Level.OVERWORLD, false, now - 10_000_000L, now))));
+        return found;
+    }
+
+    /**
+     * In a gigai a soul is found by nobody that hunts, feels or fetches souls, a hunt begun before included, and refills
+     * faster; out of it, by all.
+     */
+    @GameTest(template = "field", timeoutTicks = 40)
+    public static void nobodyFindsASoulInAGigai(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        ServerPlayer soul = SoulFormTests.joined(helper, ShinigamiTests.student(300.0F));
+        ServerPlayer hollow = SoulFormTests.joined(helper, ShinigamiTests.soul(SoulState.HOLLOW, 80.0F));
+        helper.assertTrue(setsDown(helper, soul, SoulFormTests.THERE), "no gigai was set down");
+        double refill = ShinigamiLogic.regenMultiplier(soul, SoulLogic.get(soul), now);
+        helper.assertTrue(found(soul, hollow, now).equals(Collections.nCopies(6, true)),
+                "out of its gigai it is found by " + found(soul, hollow, now));
+        Hollow hunter = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), SoulFormTests.HERE);
+        hunter.setTarget(soul);
+        helper.assertTrue(hunter.getTarget() == soul, "the Hollow would not hunt it");
+        getsIn(helper, soul);
+        helper.assertTrue(hunter.getTarget() == null, "the Hollow that hunted it still does");
+        hunter.discard();
+        helper.assertTrue(found(soul, hollow, now).equals(Collections.nCopies(6, false)),
+                "in its gigai it is found by " + found(soul, hollow, now));
+        helper.assertTrue(Math.abs(ShinigamiLogic.regenMultiplier(soul, SoulLogic.get(soul), now) - refill * 1.5) < 1.0E-6,
+                "in its gigai it refills " + ShinigamiLogic.regenMultiplier(soul, SoulLogic.get(soul), now) + " times as fast");
+        AdvancementHolder earned = helper.getLevel().getServer().getAdvancements().get(BleachMod.id("gigai"));
+        helper.assertTrue(earned != null && soul.getAdvancements().getOrStartProgress(earned).isDone(), "no advancement");
+        helper.succeed();
+    }
+
+    /**
+     * A lesser blow hurts a soul in a gigai as any. One that would kill it breaks the gigai, and leaves the soul out of it
+     * at half its health; a totem in hand goes first, and the void takes both.
+     */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void aKillingBlowBreaksTheGigai(GameTestHelper helper) {
+        ServerPlayer soul = SoulFormTests.joined(helper, ShinigamiTests.soul(SoulState.SHINIGAMI, 80.0F));
+        DamageSources sources = helper.getLevel().damageSources();
+        helper.assertTrue(setsDown(helper, soul, SoulFormTests.THERE), "no gigai was set down");
+        getsIn(helper, soul);
+        // A joined player cannot be hurt for its first 60 ticks of its own.
+        helper.runAfterDelay(65L, () -> {
+            strike(soul, sources.lava(), 4.0F);
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth() && SoulFormTests.record(soul).equals(BodyRecord.WORN),
+                    "a lesser blow broke the gigai, or did nothing");
+            soul.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+            strike(soul, sources.lava(), 1000.0F);
+            helper.assertTrue(soul.isAlive() && soul.getOffhandItem().isEmpty() && SoulFormTests.record(soul).equals(BodyRecord.WORN),
+                    "with a totem in hand it was left " + SoulFormTests.record(soul) + ", holding " + soul.getOffhandItem());
+            soul.removeAllEffects();
+            soul.setAbsorptionAmount(0.0F);
+            strike(soul, sources.lava(), 1000.0F);
+            helper.assertTrue(soul.isAlive() && soul.getHealth() == soul.getMaxHealth() / 2.0F && SoulLogic.isSpirit(soul)
+                            && SoulFormTests.record(soul).equals(BodyRecord.NONE) && TestPlayers.chat(soul).stream()
+                            .anyMatch(line -> GateTests.says(line, "message.bleach.body.gigai.burst", -1)),
+                    "a killing blow left it " + SoulFormTests.record(soul) + " at " + soul.getHealth());
+            helper.assertTrue(setsDown(helper, soul, SoulFormTests.THERE), "no second gigai was set down");
+            getsIn(helper, soul);
+            strike(soul, sources.genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(soul.isDeadOrDying(), "the gigai took what nothing withstands");
+            helper.succeed();
+        });
+    }
+
+    private static void strike(ServerPlayer soul, DamageSource source, float amount) {
+        soul.invulnerableTime = 0;
+        soul.hurt(source, amount);
     }
 }

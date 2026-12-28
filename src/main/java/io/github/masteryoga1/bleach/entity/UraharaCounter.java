@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -42,9 +43,10 @@ import net.minecraft.world.level.Level;
 public final class UraharaCounter extends Marker implements Merchant {
     /** The merchant screen's title, the shop's name. */
     private static final String TITLE = "container.bleach.urahara_shop";
-    /** His word with a Tenshintai sold, and with a Soul Candy. */
+    /** His word with a Tenshintai sold, with a Soul Candy, and with a gigai. */
     private static final String DOLL_WORD = "message.bleach.urahara.tenshintai",
-            CANDY_WORD = "message.bleach.urahara.soul_candy";
+            CANDY_WORD = "message.bleach.urahara.soul_candy", GIGAI_CANDY_WORD = "message.bleach.urahara.soul_candy.gigai",
+            GIGAI_WORD = "message.bleach.urahara.gigai";
     /** Emeralds for a Soul Candy: a pill a time out of the body, so it is cheap. */
     public static final int CANDY_PRICE = 2;
     /** Emeralds for a Denreishinki: a librarian's compass costs 4, and the pager takes a little more iron and a shard. */
@@ -55,8 +57,10 @@ public final class UraharaCounter extends Marker implements Merchant {
     public static final int BAIT_A_DAY = 1;
     /** The Denreishinki's stock, and the Soul Candy's: it never runs out. */
     public static final int UNLIMITED = Integer.MAX_VALUE;
-    /** How many Tenshintai he sells a soul at a time. */
-    public static final int DOLLS_AT_ONCE = 1;
+    /** Emeralds for a gigai: a whole body, and his best work. */
+    public static final int GIGAI_PRICE = 32;
+    /** How many Tenshintai he sells a soul at a time, and how many gigai. */
+    public static final int DOLLS_AT_ONCE = 1, GIGAI_AT_ONCE = 1;
 
     private final KisukeUrahara keeper;
     private final ServerPlayer customer;
@@ -82,15 +86,16 @@ public final class UraharaCounter extends Marker implements Merchant {
     }
 
     /**
-     * What he sells this soul, cheaper first: Soul Candy to one with a body to leave, who knows of spirits, while the server
-     * has soul form on; a Denreishinki to a soul it answers to; while the server allows bait,
+     * What he sells this soul, cheaper first: while the server has soul form on, Soul Candy to one with a body to leave, who
+     * knows of spirits, or that a gigai is made for, and to the latter a gigai too; a Denreishinki to a soul it answers to; while the server allows bait,
      * Hollow Bait to one that could crush it somewhere, some day (aware, and no Hollow or Arrancar: its first refusals);
      * and a Tenshintai to one whose spirit could be drawn out to be fought for its Bankai ({@link Materialisation#mayCall}:
      * it knows the name and its power is its own), short of a Bankai that its spirit gives, with no doll on its record.
      */
     public static List<Item> waresFor(SoulData soul, long now, Level level) {
-        List<Item> wares = new ArrayList<>(4);
-        if (BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED) && soul.state() == SoulState.HUMAN && SoulLogic.isAware(soul)) {
+        List<Item> wares = new ArrayList<>(5);
+        boolean soulForm = BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED), wears = BodyRecord.wearsGigai(soul.state());
+        if (soulForm && (wears || soul.state() == SoulState.HUMAN && SoulLogic.isAware(soul))) {
             wares.add(ModItems.SOUL_CANDY.get());
         }
         if (DenreishinkiItem.canRead(soul, now)) {
@@ -99,6 +104,9 @@ public final class UraharaCounter extends Marker implements Merchant {
         if (BleachConfig.get(BleachConfig.BAIT_ENABLED) && SoulLogic.isAware(soul) && soul.state() != SoulState.HOLLOW
                 && soul.state() != SoulState.ARRANCAR) {
             wares.add(ModItems.HOLLOW_BAIT.get());
+        }
+        if (soulForm && wears) {
+            wares.add(ModItems.GIGAI.get());
         }
         BankaiRecord bankai = soul.zanpakuto().bankai();
         if (Materialisation.mayCall(soul, now) && !bankai.achieved() && bankai.doll().isEmpty()
@@ -111,7 +119,7 @@ public final class UraharaCounter extends Marker implements Merchant {
     /**
      * His offers for these wares, one of each for emeralds alone, at prices no demand or reputation moves and with no xp:
      * the Soul Candy and the Denreishinki without end, the bait one a day, already sold out when the soul bought it today,
-     * and the doll one at a time, sold out while the soul carries one (so once bought it is sold out on the screen it was
+     * and the gigai and the doll one at a time, sold out while the soul carries one (so once bought it is sold out on the screen it was
      * bought on, which stays open, his wares for the soul being the same until the doll is set down).
      */
     public static MerchantOffers offersFor(List<Item> wares, Set<Item> soldOut) {
@@ -138,6 +146,9 @@ public final class UraharaCounter extends Marker implements Merchant {
         if (ware == ModItems.HOLLOW_BAIT.get()) {
             return new Terms(BAIT_PRICE, BAIT_A_DAY);
         }
+        if (ware == ModItems.GIGAI.get()) {
+            return new Terms(GIGAI_PRICE, GIGAI_AT_ONCE);
+        }
         if (ware == ModItems.TENSHINTAI.get()) {
             return new Terms(dollPrice(), DOLLS_AT_ONCE);
         }
@@ -152,6 +163,9 @@ public final class UraharaCounter extends Marker implements Merchant {
         }
         if (carriesDoll(customer)) {
             soldOut.add(ModItems.TENSHINTAI.get());
+        }
+        if (customer.getInventory().contains(stack -> stack.is(ModItems.GIGAI.get()))) {
+            soldOut.add(ModItems.GIGAI.get());
         }
         return soldOut;
     }
@@ -203,7 +217,7 @@ public final class UraharaCounter extends Marker implements Merchant {
     /**
      * A sale: its offer's stock goes down, and bait sold is noted on the soul, so it is sold out until another day; with
      * a Tenshintai sold he says how it is used, and where best: the cavern under Sōkyoku Hill, with its spring; and with
-     * the first Soul Candy a screen sells, what that does.
+     * the first Soul Candy a screen sells, or a gigai, what that does.
      */
     @Override
     public void notifyTrade(MerchantOffer offer) {
@@ -212,7 +226,12 @@ public final class UraharaCounter extends Marker implements Merchant {
             customer.setData(SoulAttachments.SHOP_BAIT_DAY, day(keeper.level()));
         }
         if (offer.getResult().is(ModItems.SOUL_CANDY.get()) && offer.getUses() == 1) {
-            customer.sendSystemMessage(Component.translatable(CANDY_WORD)
+            customer.sendSystemMessage(Component.translatable(
+                            BodyRecord.wearsGigai(SoulLogic.get(customer).state()) ? GIGAI_CANDY_WORD : CANDY_WORD)
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
+        if (offer.getResult().is(ModItems.GIGAI.get())) {
+            customer.sendSystemMessage(Component.translatable(GIGAI_WORD)
                     .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
         if (offer.getResult().is(ModItems.TENSHINTAI.get())) {

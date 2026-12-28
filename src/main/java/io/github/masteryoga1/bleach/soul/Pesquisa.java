@@ -241,7 +241,7 @@ public final class Pesquisa {
     /**
      * Whether this caster's pulse would feel this creature now. Another living one in the same world, within
      * reach (its nearest part counts for a giant), with at least the least reiatsu felt: a player only by
-     * survival's rules, with a soul and not fresh from a Sonído; anything else only with a soul, or being a
+     * survival's rules, with a soul, in no gigai and not fresh from a Sonído; anything else only with a soul, or being a
      * spirit or a creature that sees them; and never with a block that undoes reiryoku or the Shakonmaku
      * ({@link SpiritClip}) between the caster's eyes and the middle of its box (or part) nearest the caster, though
      * stone hides nothing. So mundane animals and monsters are never felt, nor is Grand Fisher's lure with no body by
@@ -355,7 +355,7 @@ public final class Pesquisa {
         }
         if (target instanceof Player player) {
             if (!HollowPlayerLogic.survivalRules(player) || !SoulLogic.hasSoul(player)
-                    || Sonido.unsensed(SoulLogic.get(player), now)) {
+                    || Sonido.unsensed(SoulLogic.get(player), now) || SoulForm.hidden(SoulLogic.get(player))) {
                 return false;
             }
         } else if (!SoulLogic.hasSoul(target) && !target.getType().is(SoulLogic.SPIRITS)
