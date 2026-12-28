@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.Result;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
@@ -343,6 +344,52 @@ public final class BankaiArtsTests {
         helper.assertTrue(other.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(BankaiForms.THAW_ID),
                 "she does not thaw after it");
         comesTo(helper, other, Result.RESTING, "the last art again");
+        helper.succeed();
+    }
+
+    /**
+     * Mugetsu: asked for while sneaking and at the last stage alone, for half his reiryoku; 40 ticks on it strikes all before
+     * him to 40 blocks and 25 degrees to each side, for 8 of a Getsuga Tenshō and half again in Bankai, 312.8 at 510, and
+     * takes his power, so that no release answers for 10 minutes; then it is his again. Sealed before then, he strikes
+     * nobody and keeps it.
+     */
+    @GameTest(template = "field")
+    public static void mugetsuTakesHisPowerWithIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        Husk foe = stout(helper, 13, 4), aside = stout(helper, 3, 13);
+        for (Husk each : new Husk[] {foe, aside}) {
+            each.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1_000.0);
+            each.setHealth(1_000.0F);
+        }
+        Player early = wielder(helper, ZanpakutoSpirits.ZANGETSU, 2);
+        early.setShiftKeyDown(true);
+        comesTo(helper, early, Result.UNMASTERED, "the last art at the second stage");
+        for (boolean seals : new boolean[] {true, false}) {
+            Player ichigo = wielder(helper, ZanpakutoSpirits.ZANGETSU, 3);
+            SoulData data = SoulLogic.get(ichigo);
+            face(ichigo, foe);
+            ichigo.setShiftKeyDown(true);
+            comesTo(helper, ichigo, Result.ART, "Mugetsu");
+            data.setReiatsuReleased(true);
+            ShikaiEvents.tickArt(level, ichigo, data, now + 39);
+            lost(helper, foe, 0.0, "a tick before it the husk");
+            if (seals) {
+                ShikaiEvents.forceSeal(ichigo, data, null);
+            }
+            ShikaiEvents.tickArt(level, ichigo, data, now + 40);
+            lost(helper, foe, seals ? 0.0 : 8.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0)), "the husk before him");
+            lost(helper, aside, 0.0, "the husk beside him");
+            helper.assertTrue(ShinigamiLogic.isPowerLent(data, now + 40) == !seals && !data.isBankaiActive()
+                    && !ShinigamiLogic.isPowerLent(data, now + 40 + 12_000), "sealed first: " + seals + ", his power is gone: "
+                    + ShinigamiLogic.isPowerLent(data, now + 40) + ", his Bankai is on: " + data.isBankaiActive());
+            helper.assertTrue(data.isReiatsuReleased() == seals, "his reiatsu still weighs on all, or a seal held it in");
+            ichigo.tickCount += ShikaiEvents.SETTLE_TICKS;
+            float most = data.maxReiryoku();
+            helper.assertTrue(seals || ShikaiEvents.release(ichigo) == Result.LENT
+                    && ShinigamiLogic.endLoanIfDue(data, now + 40 + 12_000) && data.maxReiryoku() == most,
+                    "the release answers, or his power does not come back whole");
+        }
         helper.succeed();
     }
 
