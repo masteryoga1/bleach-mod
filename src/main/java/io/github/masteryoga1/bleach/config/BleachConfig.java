@@ -317,6 +317,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SOUL_FORM_REFILL_GIGAI;
     public static final ModConfigSpec.IntValue SOUL_FORM_BADGE_HOLLOWS;
     public static final ModConfigSpec.BooleanValue SOUL_FORM_STRICT;
+    public static final ModConfigSpec.DoubleValue SOUL_FORM_KON_CHANCE;
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
     public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
@@ -2633,6 +2634,9 @@ public final class BleachConfig {
                 .comment("Whether a Substitute's Shinigami arts answer it only out of its body: no Shikai, Kidō, Shunpo, mask,"
                         + " Jinzen, Konsō or Senkaimon in it. Its badge is then given at once, by Kisuke Urahara too.")
                 .define("substitute_needs_soul_form", false);
+        SOUL_FORM_KON_CHANCE = builder
+                .comment("Chance that a Soul Candy holds Kon, the Mod Soul, who leaps about in the body and kicks small Hollows.")
+                .defineInRange("kon_chance", 0.1, 0.0, 1.0);
         builder.pop();
 
         builder.push("fullbring");

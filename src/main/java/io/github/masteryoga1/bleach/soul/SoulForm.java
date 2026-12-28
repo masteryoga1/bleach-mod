@@ -124,8 +124,9 @@ public final class SoulForm {
         }
         boolean gigai = data.body().kind() == BodyRecord.Kind.WORN;
         BodyRecord.Place here = BodyRecord.Place.of(player);
-        data.setBody(gigai ? BodyRecord.gigai(here, player.getYRot(), 1.0F, driven)
-                : BodyRecord.left(here, player.getYRot(), player.getHealth() / player.getMaxHealth(), driven));
+        BodyRecord empty = gigai ? BodyRecord.gigai(here, player.getYRot(), 1.0F, false)
+                : BodyRecord.left(here, player.getYRot(), player.getHealth() / player.getMaxHealth(), false);
+        data.setBody(driven ? empty.withPill(rollsKon(player)) : empty);
         LeftBody.stand(level, player, data.body());
         SpiritSenses.particles(level, ParticleTypes.SOUL, player.getX(), player.getY(0.5), player.getZ(), 12, 0.3, 0.5, 0.3,
                 0.02);
@@ -135,7 +136,7 @@ public final class SoulForm {
         player.setDeltaMovement(player.getDeltaMovement().add(0.0, SPRING, 0.0));
         player.hurtMarked = true;
         settle(player, data);
-        tell(player, line(driven ? "left.driven" : gigai ? "gigai.left" : "left").withStyle(ChatFormatting.AQUA));
+        tell(player, line(data.body().kon() ? "left.kon" : driven ? "left.driven" : gigai ? "gigai.left" : "left").withStyle(ChatFormatting.AQUA));
         if (!gigai && player instanceof ServerPlayer server) {
             Milestones.grant(server, Milestones.OUT_OF_BODY);
         }
@@ -157,10 +158,10 @@ public final class SoulForm {
         if (body.isOf(player) && !body.isDriven() && held.getItem() instanceof SoulCandyItem) {
             SoulData data = SoulLogic.get(player);
             held.consume(1, player);
-            data.setBody(data.body().withDriven(true));
+            data.setBody(data.body().withPill(rollsKon(player)));
             LeftBody.stand((ServerLevel) body.level(), player, data.body().withHealth(body.healthShare()));
             body.level().playSound(null, body.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.0F, 1.2F);
-            tell(player, line("fed").withStyle(ChatFormatting.AQUA));
+            tell(player, line(data.body().kon() ? "fed.kon" : "fed").withStyle(ChatFormatting.AQUA));
             return;
         }
         String refusal = goBack(player, body);
@@ -170,6 +171,11 @@ public final class SoulForm {
             tell(player, line("not_yours".equals(refusal) && body.isGigai() ? "gigai.not_yours" : refusal, body.getName())
                     .withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /** Whether the pill this soul takes holds no Gikon but Kon, the Mod Soul ({@link LeftBody#isKon}). */
+    private static boolean rollsKon(Player player) {
+        return player.getRandom().nextDouble() < BleachConfig.get(BleachConfig.SOUL_FORM_KON_CHANCE);
     }
 
     /** Tells the soul why it stays in its body (see {@link #refusal}). */
@@ -202,6 +208,9 @@ public final class SoulForm {
         }
         Vec3 at = body.position();
         float share = body.healthShare();
+        if (body.isKon()) {
+            player.sendSystemMessage(line("kon.out").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
         body.discard();
         player.stopRiding();
         AABB room = player.getDimensions(Pose.STANDING).makeBoundingBox(at);

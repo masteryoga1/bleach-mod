@@ -1,13 +1,17 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,13 +35,22 @@ public final class SoulCandyTests {
     private SoulCandyTests() {
     }
 
-    /** This soul eats a pill of two from its main hand, as holding use does to its end; what is left. */
+    /** As {@link #eats(ServerPlayer, double)}, with an ordinary Gikon in the pill. */
     private static ItemStack eats(ServerPlayer soul) {
+        return eats(soul, 0.0);
+    }
+
+    /**
+     * This soul eats a pill of two from its main hand, as holding use does to its end, Kon being in it with this chance;
+     * what is left.
+     */
+    private static ItemStack eats(ServerPlayer soul, double konChance) {
         ItemStack candy = new ItemStack(ModItems.SOUL_CANDY.get(), 2);
         soul.setItemInHand(InteractionHand.MAIN_HAND, candy);
         candy.use(soul.level(), soul, InteractionHand.MAIN_HAND);
         if (soul.isUsingItem()) {
-            candy.finishUsingItem(soul.level(), soul);
+            KidoTests.withConfig(BleachConfig.SOUL_FORM_KON_CHANCE, konChance,
+                    () -> candy.finishUsingItem(soul.level(), soul));
             soul.stopUsingItem();
         }
         return candy;
@@ -91,7 +104,8 @@ public final class SoulCandyTests {
         for (ServerPlayer each : new ServerPlayer[] {other, soul}) {
             InteractionHand hand = each == soul ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
             each.setItemInHand(hand, new ItemStack(ModItems.SOUL_CANDY.get(), 2));
-            each.interactOn(body, InteractionHand.MAIN_HAND);
+            KidoTests.withConfig(BleachConfig.SOUL_FORM_KON_CHANCE, 0.0,
+                    () -> each.interactOn(body, InteractionHand.MAIN_HAND));
             helper.assertTrue(each.getItemInHand(hand).getCount() == (each == soul ? 1 : 2) && body.isRemoved() == (each == soul),
                     "a body fed by " + (each == soul ? "its soul" : "another") + " left " + each.getItemInHand(hand));
         }
@@ -108,7 +122,7 @@ public final class SoulCandyTests {
     @GameTest(template = "field", timeoutTicks = 100)
     public static void aGikonStaysAboutAndRuns(GameTestHelper helper) {
         ServerPlayer soul = SoulFormTests.joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
-        helper.assertTrue(SoulForm.leave(soul, true) == null, "the soul did not leave its body");
+        helper.assertTrue(eats(soul).getCount() == 1, "the soul did not leave its body");
         LeftBody body = LeftBody.standing(soul.getUUID());
         Vec3 home = SoulFormTests.record(soul).at().orElseThrow().pos();
         body.setPos(home.x + 3.0, home.y, home.z);
@@ -131,5 +145,46 @@ public final class SoulCandyTests {
         helper.succeedWhen(() -> helper.assertTrue(again.goalSelector.getAvailableGoals().stream()
                 .anyMatch(goal -> goal.isRunning() && goal.getGoal() instanceof AvoidEntityGoal<?>),
                 "it does not run from a husk " + again.distanceTo(husk) + " blocks off"));
+    }
+
+    /**
+     * Kon in the pill, the body goes for a Hollow by itself, kicks it away and hurts it, but never kills it, however often;
+     * a practice Hollow and any other creature he leaves be, and all of them once the body is badly hurt. He has his say, and a word as his host comes back.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void konKicksButNeverKills(GameTestHelper helper) {
+        ServerPlayer soul = SoulFormTests.joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
+        helper.assertTrue(eats(soul, 1.0).getCount() == 1 && told(soul, "left.kon"), "no Kon was in the pill");
+        LeftBody body = LeftBody.standing(soul.getUUID());
+        helper.assertTrue(body.isKon() && SoulFormTests.record(soul).kon()
+                && body.chatter().toString().contains("message.bleach.body.kon."), "the body has no Kon in it");
+        SpiderHollow prey = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), SoulFormTests.HERE.add(3.0, 0.0, 0.0));
+        SpiderHollow practice = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), SoulFormTests.HERE.add(0.0, 0.0, 3.0));
+        practice.makePractice(UUID.randomUUID(), helper.getLevel().getGameTime());
+        // At once: a practice Hollow no trial keeps is soon gone.
+        helper.assertTrue(!body.doHurtTarget(practice) && practice.isAlive() && practice.getDeltaMovement().y < 0.1,
+                "he kicked a practice Hollow");
+        practice.discard();
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, SoulFormTests.HERE.add(-3.0, 0.0, 0.0));
+        Vec3 stood = prey.position();
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(
+                prey.getHealth() < prey.getMaxHealth() && prey.position().distanceTo(stood) > 0.5,
+                "the Hollow has " + prey.getHealth() + " health and is " + prey.position().distanceTo(stood) + " off")
+        ).thenExecute(() -> {
+            for (int kick = 0; kick < 60; kick++) {
+                prey.invulnerableTime = 0;
+                body.doHurtTarget(prey);
+            }
+            helper.assertTrue(prey.isAlive() && prey.getHealth() >= 1.0F && prey.getHealth() < 3.0F,
+                    "sixty kicks left it " + prey.getHealth() + " health");
+            helper.assertTrue(!body.doHurtTarget(husk) && husk.getHealth() == husk.getMaxHealth(), "he kicked a husk");
+            body.setTarget(prey);
+            body.setHealth(body.getMaxHealth() * 0.4F);
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(body.getTarget() == null, "with less than half its health left he fights on");
+            body.tickCount = LeftBody.SETTLE_TICKS;
+            helper.assertTrue(SoulForm.goBack(soul, body) == null && TestPlayers.chat(soul).stream()
+                    .anyMatch(line -> GateTests.says(line, "message.bleach.body.kon.out", -1)), "Kon went without a word");
+        }).thenSucceed();
     }
 }
