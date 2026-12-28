@@ -25,7 +25,8 @@ import net.minecraft.world.level.Level;
  * A Substitute Shinigami's badge. Used, it knocks its holder's soul out of its body, which is left lying there; used again
  * out of the body, it tells where that lies. It cries out when a Garganta tears open near (see {@code GargantaEvents}).
  * The Thirteenth Division's officer gives it to a Substitute that has purified a few Hollows, or Kisuke Urahara on a server
- * that keeps no ranks and so no officers. In anyone else's hand it does nothing.
+ * that keeps no ranks and so no officers. Where the server keeps a Substitute's arts to soul form ({@link SoulForm#strict})
+ * both give it, with no Hollow purified. In anyone else's hand it does nothing.
  */
 public final class SubstituteBadgeItem extends Item {
     private static final int COOLDOWN_TICKS = 20;
@@ -44,12 +45,11 @@ public final class SubstituteBadgeItem extends Item {
     }
 
     private static void press(Player player, SoulData data) {
-        Component where = SoulForm.screenLine(data, player.level().dimension());
         if (!ShinigamiLogic.isSubstitute(data)) {
             player.displayClientMessage(Component.translatable("message.bleach.substitute_badge.still")
                     .withStyle(ChatFormatting.GRAY), true);
-        } else if (where != null) {
-            player.displayClientMessage(where, true);
+        } else if (data.body().kind().isApart()) {
+            player.displayClientMessage(SoulForm.screenLine(data, player.level().dimension()), true);
         } else {
             String refusal = SoulForm.leave(player, false);
             if (refusal != null) {
@@ -68,10 +68,13 @@ public final class SubstituteBadgeItem extends Item {
         return player.getInventory().contains(stack -> stack.is(ModItems.SUBSTITUTE_BADGE.get()));
     }
 
-    /** How many Hollows this soul has still to purify for its badge, or -1 for one that is given none. */
+    /**
+     * How many Hollows this soul has still to purify for its badge, or -1 for one that is given none. One whose arts are kept
+     * to soul form needs it to purify any.
+     */
     private static int toPurify(SoulData data) {
         return !BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED) || !ShinigamiLogic.isSubstitute(data) ? -1
-                : Math.max(0, BleachConfig.get(BleachConfig.SOUL_FORM_BADGE_HOLLOWS) - data.hunt().purified());
+                : SoulForm.strict() ? 0 : Math.max(0, BleachConfig.get(BleachConfig.SOUL_FORM_BADGE_HOLLOWS) - data.hunt().purified());
     }
 
     /** What whoever gives the badge says of it to this soul, in his dialogue, or null to one that is given none. */
@@ -85,8 +88,8 @@ public final class SubstituteBadgeItem extends Item {
     /** Where a Substitute without its badge gets one, for the soul screen, or null for any other soul. */
     @Nullable
     public static Component whence(Player player, SoulData data) {
-        return toPurify(data) < 0 || carries(player) ? null : Component.translatable(Gotei.enabled()
-                ? "screen.bleach.soul.next.badge" : "screen.bleach.soul.next.badge.shop");
+        return toPurify(data) < 0 || carries(player) ? null : Component.translatable(SoulForm.strict()
+                ? "screen.bleach.soul.next.badge.strict" : Gotei.enabled() ? "screen.bleach.soul.next.badge" : "screen.bleach.soul.next.badge.shop");
     }
 
     /** Hands a Substitute that has earned its badge one, unless it carries one: into its inventory, or at its feet. */

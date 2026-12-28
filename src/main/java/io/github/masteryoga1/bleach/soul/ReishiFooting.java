@@ -62,7 +62,7 @@ public final class ReishiFooting {
     private static boolean mayStand(Player player, SoulData data, long now) {
         return player.isAlive() && !player.isSpectator() && !player.isInLiquid() && !player.isPassenger()
                 && !player.isFallFlying() && !player.getAbilities().flying && SoulLogic.hasSoul(player)
-                && ShinigamiLogic.canUseReishiFooting(data, now) && !SoulForm.artsShut(data)
+                && ShinigamiLogic.canUseReishiFooting(data, now) && !SoulForm.inGigai(data)
                 && !player.hasEffect(ModEffects.GRITZ);
     }
 

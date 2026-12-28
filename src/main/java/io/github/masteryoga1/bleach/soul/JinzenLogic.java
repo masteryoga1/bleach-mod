@@ -98,7 +98,7 @@ public final class JinzenLogic {
             return "cannot";
         }
         if (SoulForm.artsShut(data)) {
-            return "gigai";
+            return SoulForm.inGigai(data) ? "gigai" : "in_body";
         }
         if (ShinigamiLogic.isPowerLent(data, now)) {
             return "power_lent";

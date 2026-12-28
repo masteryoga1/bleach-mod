@@ -730,7 +730,7 @@ public final class QuincyEvents {
      * (see {@link QuincyLogic#nextBlut}). A sealed power has no Blut to call on.
      */
     public static void onKey(ServerPlayer player, QuincyKey key) {
-        if (SoulForm.shuts(player)) {
+        if (SoulForm.gigaiShuts(player)) {
             return;
         }
         long now = player.level().getGameTime();

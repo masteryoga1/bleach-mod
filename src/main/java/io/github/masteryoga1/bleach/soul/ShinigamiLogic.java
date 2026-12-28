@@ -337,8 +337,9 @@ public final class ShinigamiLogic {
         return hasShinigamiPower(data) || isStudent(data);
     }
 
+    /** Whether this soul can flash step: trained in it, its power neither lent nor shut away ({@link SoulForm#artsShut}). */
     public static boolean canFlashStep(SoulData data, long now) {
-        return spirituallyTrained(data) && !isPowerLent(data, now)
+        return spirituallyTrained(data) && !isPowerLent(data, now) && !SoulForm.artsShut(data)
                 && data.level(Stat.HOHO) >= BleachConfig.get(BleachConfig.SHUNPO_MIN_HOHO_LEVEL);
     }
 
@@ -386,9 +387,9 @@ public final class ShinigamiLogic {
         return shinigamiFooting(data, now) || QuincyLogic.canStandOnReishi(data);
     }
 
-    /** Whether this soul can stand on reishi footing the Shinigami way, paying in reiryoku: Hohō, and its power not lent. */
+    /** Whether this soul can stand on reishi footing the Shinigami way, paying in reiryoku: Hohō, its power not lent nor shut away. */
     public static boolean shinigamiFooting(SoulData data, long now) {
-        return spirituallyTrained(data) && !isPowerLent(data, now)
+        return spirituallyTrained(data) && !isPowerLent(data, now) && !SoulForm.artsShut(data)
                 && data.level(Stat.HOHO) >= BleachConfig.get(BleachConfig.FOOTING_MIN_HOHO_LEVEL);
     }
 

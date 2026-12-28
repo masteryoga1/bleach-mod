@@ -292,7 +292,7 @@ public final class ReiatsuEvents {
         if (sinceLastChange < MIN_TOGGLE_INTERVAL_TICKS) {
             return;
         }
-        if (SoulForm.shuts(player)) {
+        if (SoulForm.gigaiShuts(player)) {
             return;
         }
         if (data.isReiatsuReleased()) {

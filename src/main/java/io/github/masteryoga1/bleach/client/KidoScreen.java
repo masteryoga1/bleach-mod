@@ -359,7 +359,7 @@ public final class KidoScreen extends Screen {
             return refusal(KidoLogic.Refusal.TAKEN);
         }
         if (SoulForm.artsShut(data)) {
-            return refusal(KidoLogic.Refusal.GIGAI);
+            return refusal(KidoLogic.shutBy(data));
         }
         if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
             return refusal(KidoLogic.Refusal.BOUND);

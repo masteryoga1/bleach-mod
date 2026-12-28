@@ -87,7 +87,7 @@ public final class FlashStep {
             refuse(player, "message.bleach.baraggan.hurry");
             return;
         }
-        if (SoulForm.shuts(player)) {
+        if (SoulForm.gigaiShuts(player)) {
             return;
         }
         if (ArrancarLogic.isArrancar(data)) {
@@ -104,6 +104,9 @@ public final class FlashStep {
         // An awakened Fullbringer in its own body who cannot flash step pushes off the soul of the ground instead.
         if (BringerLight.answers(data) && !ShinigamiLogic.canFlashStep(data, now)) {
             BringerLight.perform(player, data, forward, left);
+            return;
+        }
+        if (SoulForm.shuts(player)) {
             return;
         }
         if (now - data.lastFlashStepAt < ShinigamiLogic.flashStepCooldownTicks(data)) {

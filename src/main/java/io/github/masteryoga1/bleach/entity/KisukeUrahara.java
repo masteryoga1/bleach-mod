@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
@@ -134,8 +135,8 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
                     + ".aside" + (1 + getRandom().nextInt(ASIDES)));
             List<NpcAction> unready = new ArrayList<>(unreadyFor(soul, level().getGameTime(), level()));
             unready.addAll(UraharaGates.spent(visitor, level()));
-            // With no ranks kept there is no officer of the Thirteenth to give a Substitute its badge.
-            Component badge = Gotei.enabled() ? null : SubstituteBadgeItem.note(soul);
+            // With no ranks kept no officer of the Thirteenth gives a Substitute its badge; kept to soul form, it cannot reach him.
+            Component badge = Gotei.enabled() && !SoulForm.strict() ? null : SubstituteBadgeItem.note(soul);
             if (badge != null) {
                 SubstituteBadgeItem.giveIfEarned(visitor);
             }
