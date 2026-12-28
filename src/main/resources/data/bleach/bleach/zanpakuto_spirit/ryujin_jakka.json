@@ -1,0 +1,26 @@
+{
+  "type": "kido",
+  "name": {"translate": "zanpakuto.bleach.ryujin_jakka"},
+  "command": {"translate": "zanpakuto.bleach.ryujin_jakka.command"},
+  "colour": "#E2571E",
+  "weights": {"power": 0.0, "kido": 0.5, "constant_release": 0.0, "natures": {"pyre": 1.0}},
+  "sealed": {"model": 30, "damage": 6.5, "speed": 1.6},
+  "shikai": {"model": 31, "damage": 7.5, "speed": 1.3},
+  "ability": "flames",
+  "release_cost": 0.12,
+  "drain": 0.008,
+  "inner_world": {"backdrop": "void", "tint": "#E2571E"},
+  "tests": [{"kind": "still", "seconds": 10, "prompt": {"translate": "zanpakuto.bleach.ryujin_jakka.still"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.ryujin_jakka.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.ryujin_jakka.answer.ash"}, {"translate": "zanpakuto.bleach.ryujin_jakka.answer.me"}, {"translate": "zanpakuto.bleach.ryujin_jakka.answer.nothing"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.ryujin_jakka.intro.1"}, {"translate": "zanpakuto.bleach.ryujin_jakka.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.ryujin_jakka.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.ryujin_jakka.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.ryujin_jakka.visit.1"}]
+  }
+}

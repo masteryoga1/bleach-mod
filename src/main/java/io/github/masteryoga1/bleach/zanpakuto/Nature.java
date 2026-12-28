@@ -30,7 +30,9 @@ public enum Nature implements StringRepresentable {
     /** It burns its foe with Kidō. */
     SPARK("spark", ZanpakutoType.KIDO),
     /** It purifies a foe that something ails already: a potion, an arrow's tip, or a bind. */
-    VENOM("venom", ZanpakutoType.KIDO);
+    VENOM("venom", ZanpakutoType.KIDO),
+    /** It purifies while it is itself on fire. */
+    PYRE("pyre", ZanpakutoType.KIDO);
 
     public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
 

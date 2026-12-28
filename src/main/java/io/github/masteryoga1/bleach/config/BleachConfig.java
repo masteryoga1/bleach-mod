@@ -325,7 +325,8 @@ public final class BleachConfig {
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
             HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE,
             SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH, SHINSO_BANKAI_REACH, TOBIUME_BALL_SHARE, TOBIUME_NET_SHARE,
-            ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE;
+            ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE,
+            RYUJIN_JAKKA_SWEEP_SHARE, RYUJIN_JAKKA_RING_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -333,7 +334,8 @@ public final class BleachConfig {
             WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS, SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS,
             SODE_NO_SHIRAYUKI_THAW_TICKS, SHINSO_WAIT_TICKS, TOBIUME_WAIT_TICKS, TOBIUME_NET_WAIT_SECONDS,
             TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS,
-            ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS;
+            ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS, RYUJIN_JAKKA_BURN_SECONDS, RYUJIN_JAKKA_WAIT_TICKS,
+            RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2256,6 +2258,20 @@ public final class BleachConfig {
                 .defineInRange("liquid_ticks", 60, 1, 1_200);
         ASHISOGI_JIZO_LIQUID_WAIT_SECONDS = builder.comment("Seconds from one turning to liquid to the next.")
                 .defineInRange("liquid_wait_seconds", 40, 0, 1_200);
+        builder.pop();
+        builder.comment("Ryūjin Jakka, the oldest of the blades of fire.").push("ryujin_jakka");
+        RYUJIN_JAKKA_SWEEP_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that the front of flame does.")
+                .defineInRange("sweep_share", 1.0, 0.0, 10.0);
+        RYUJIN_JAKKA_WAIT_TICKS = builder.comment("Ticks from one front of flame to the next.")
+                .defineInRange("wait_ticks", 60, 0, 1_200);
+        RYUJIN_JAKKA_RING_SHARE = builder.comment("The same share of the ring, each time it burns whoever is in its fire.")
+                .defineInRange("ring_share", 0.35, 0.0, 10.0);
+        RYUJIN_JAKKA_RING_SECONDS = builder.comment("Seconds the ring burns for.").defineInRange("ring_seconds", 8, 1, 120);
+        RYUJIN_JAKKA_RING_WAIT_SECONDS = builder.comment("Seconds from one ring to the next.")
+                .defineInRange("ring_wait_seconds", 25, 0, 1_200);
+        RYUJIN_JAKKA_BURN_SECONDS = builder.comment("Seconds a full blow of his, or either fire, sets a body alight for.")
+                .defineInRange("burn_seconds", 4, 0, 60);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

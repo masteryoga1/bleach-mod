@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.soul.HikotsuTaiho;
 import io.github.masteryoga1.bleach.soul.Petals;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
+import io.github.masteryoga1.bleach.soul.Ryujin;
 import io.github.masteryoga1.bleach.soul.Senka;
 import io.github.masteryoga1.bleach.soul.Shinso;
 import io.github.masteryoga1.bleach.soul.Tobiume;
@@ -292,7 +293,7 @@ public final class RegistrationTests {
         List<ResourceKey<DamageType>> arts =
                 List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE,
                         Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE,
-                        Weights.DAMAGE, Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE);
+                        Weights.DAMAGE, Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
@@ -300,7 +301,7 @@ public final class RegistrationTests {
             helper.assertTrue(damage.get().is(BleachTags.PURIFIES), art.location() + " does not purify the Hollows it kills");
             helper.assertFalse(damage.get().is(DamageTypeTags.IS_PROJECTILE), art.location() + " counts as a projectile");
             helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE, Weights.DAMAGE,
-                    Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE).contains(art)
+                    Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE).contains(art)
                     || damage.get().is(DamageTypeTags.NO_KNOCKBACK), art.location() + " throws back");
             helper.assertTrue(art != Crests.DAMAGE || damage.get().is(DamageTypeTags.NO_IMPACT), "a sting undoes a push");
             helper.assertTrue(!List.of(Dances.DAMAGE, Aaroniero.NEJIBANA_DAMAGE).contains(art)
