@@ -250,7 +250,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Haineko's ash, harmless until a flick of the hilt, which cuts everyone it has settled on. */
         ASH("ash"),
         /** Wabisuke's weight on whoever it touches, a raised shield or none, until its hook lifts the bowed head. */
-        WEIGHT("weight");
+        WEIGHT("weight"),
+        /** Shinsō's blade, which runs out far where its wielder looks, and swings after his look while it is held out. */
+        EXTENDING("extending");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

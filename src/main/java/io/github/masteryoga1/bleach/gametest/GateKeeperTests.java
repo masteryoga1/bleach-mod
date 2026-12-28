@@ -500,10 +500,12 @@ public final class GateKeeperTests {
                 .thenExecute(() -> {
                     helper.assertTrue(soul.getGameTime() - yielded[0] <= GateKeeper.HOLD_TICKS + 1,
                             "the gate dropped " + (soul.getGameTime() - yielded[0]) + " ticks on");
-                    // A beast that wandered under it in the half minute would hold it up.
-                    clearBeasts(soul, NORTH);
                 })
-                .thenWaitUntil(() -> GateTests.assertDown(helper, gates, NORTH))
+                .thenWaitUntil(() -> {
+                    // A beast that wandered under it in the half minute, or does as it comes down, would hold it up.
+                    clearBeasts(soul, NORTH);
+                    GateTests.assertDown(helper, gates, NORTH);
+                })
                 .thenExecute(() -> yieldedAgo(keeper[0], GateKeeper.HEAL_TICKS))
                 .thenWaitUntil(() -> helper.assertTrue(!keeper[0].isBeaten()
                         && keeper[0].getHealth() == keeper[0].getMaxHealth() && keeper[0].canAttack(souls[1]),

@@ -70,6 +70,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -472,7 +473,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit wabisuke = spirit(helper, ZanpakutoSpirits.WABISUKE);
         helper.assertTrue(wabisuke.type() == ZanpakutoType.POWER && wabisuke.shikai().equals(new ZanpakutoSpirit.Form(
                 19, 6.0F, 1.3F, 0.0F)) && wabisuke.ability() == ZanpakutoSpirit.Ability.WEIGHT, "it is " + wabisuke);
-        helper.assertTrue(spirits.size() == 9 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit shinso = spirit(helper, ZanpakutoSpirits.SHINSO);
+        helper.assertTrue(shinso.type() == ZanpakutoType.POWER && shinso.shikai().equals(new ZanpakutoSpirit.Form(
+                24, 5.0F, 1.9F, 0.0F)) && shinso.ability() == ZanpakutoSpirit.Ability.EXTENDING, "it is " + shinso);
+        helper.assertTrue(spirits.size() == 10 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -513,11 +517,13 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 20), ZanpakutoSpirits.SENBONZAKURA, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.HORNET, 20), ZanpakutoSpirits.SUZUMEBACHI, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.BURDEN, 20), ZanpakutoSpirits.WABISUKE, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.SPEAR, 20), ZanpakutoSpirits.SHINSO, 200, 200);
         // With no habit, a hint of one, or two much alike, souls part.
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 40, 100);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 40, 100);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 40, 100);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 25, 90);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 25, 90);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 25, 90);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.WABISUKE, 30, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SHINSO, 20, 70);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         // The kind comes first, whatever the habit.
@@ -645,11 +651,33 @@ public final class ZanpakutoTests {
             if (blow[1] == 0) {
                 hollow.hurt(player.damageSources().playerAttack(player), 1.0F);
             } else {
-                ZanpakutoEvents.onHollowFlanked(player, hollow, player.damageSources().playerAttack(player), now + blow[1]);
+                ZanpakutoEvents.onHollowCut(player, hollow, player.damageSources().playerAttack(player), now + blow[1]);
             }
             stirred.add(data.zanpakuto().affinity(Nature.HORNET));
         }
         helper.assertTrue(stirred.equals(List.of(0, 0, 0, 1, 1, 1, 2, 2, 3)), "blow by blow it stands at " + stirred);
+        helper.succeed();
+    }
+
+    /**
+     * Only a nameless Asauchi's blow on a Hollow whose box is 2.25 blocks or more from his eyes stirs spear, one in 40 ticks.
+     * Kills: any blow; one a little nearer; every blow; a bare hand's.
+     */
+    @GameTest(template = "field")
+    public static void strikingAtTheEndOfHisReachStirsSpear(GameTestHelper helper) {
+        SoulData data = soul(SoulState.SHINIGAMI, 200.0F);
+        Player player = mock(helper, data);
+        SpiderHollow hollow = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), 8, 2, 8);
+        AABB box = hollow.getBoundingBox();
+        List<Integer> stirred = new ArrayList<>();
+        // How far from its side, in hundredths of a block, and when.
+        for (int[] blow : new int[][] {{220, 0}, {230, 0}, {230, 39}, {230, 40}, {230, 80}, {230, 120}}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, blow[1] == 80 ? ItemStack.EMPTY : asauchi());
+            player.setPos(box.maxX + blow[0] / 100.0, box.getCenter().y - player.getEyeHeight(), box.getCenter().z);
+            ZanpakutoEvents.onHollowCut(player, hollow, player.damageSources().playerAttack(player), NOW + blow[1]);
+            stirred.add(data.zanpakuto().affinity(Nature.SPEAR));
+        }
+        helper.assertTrue(stirred.equals(List.of(0, 1, 1, 2, 2, 3)), "blow by blow it stands at " + stirred);
         helper.succeed();
     }
 

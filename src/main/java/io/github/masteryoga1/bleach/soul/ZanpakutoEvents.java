@@ -46,6 +46,8 @@ public final class ZanpakutoEvents {
     private static final int CARRY_TICKS = 1200;
     private static final int LEAN_TICKS = 200;
     private static final int HAKUDA_LEAN_COOLDOWN_TICKS = 10, FLANK_COOLDOWN_TICKS = 40;
+    /** How far a Hollow's box is from the eyes, in blocks, for a blow to have met it at the end of an arm's three. */
+    private static final double AT_REACH = 2.25;
     private static final int PURIFICATION_LEAN = 2;
     private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2;
     /** What a purification or a Jinzen stirs of the nature of its place. */
@@ -334,14 +336,25 @@ public final class ZanpakutoEvents {
         stir(data, Nature.FANG, 1, now);
     }
 
-    /** A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, at most every 2 seconds. */
-    public static void onHollowFlanked(Player player, Hollow hollow, DamageSource source, long now) {
+    /**
+     * A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, and one that meets it at the
+     * end of its reach what likes it there, each at most every 2 seconds.
+     */
+    public static void onHollowCut(Player player, Hollow hollow, DamageSource source, long now) {
         SoulData data = SoulLogic.get(player);
-        if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == player
-                && ZanpakutoLogic.isUnboundAsauchi(player.getMainHandItem()) && now - data.lastFlankAt >= FLANK_COOLDOWN_TICKS
+        if (!source.is(DamageTypes.PLAYER_ATTACK) || source.getDirectEntity() != player
+                || !ZanpakutoLogic.isUnboundAsauchi(player.getMainHandItem())) {
+            return;
+        }
+        if (now - data.lastFlankAt >= FLANK_COOLDOWN_TICKS
                 && Crests.Side.of(hollow, player.position()) == Crests.Side.BACK) {
             data.lastFlankAt = now;
             stir(data, Nature.HORNET, 1, now);
+        }
+        if (now - data.lastFarBlowAt >= FLANK_COOLDOWN_TICKS
+                && hollow.getBoundingBox().distanceToSqr(player.getEyePosition()) >= AT_REACH * AT_REACH) {
+            data.lastFarBlowAt = now;
+            stir(data, Nature.SPEAR, 1, now);
         }
     }
 

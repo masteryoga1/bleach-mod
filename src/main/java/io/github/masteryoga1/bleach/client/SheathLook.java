@@ -34,6 +34,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook HAINEKO = new SheathLook(false, 0x37343A, 0x7C7A80, 0x6E2230, 0.70F, 0.09F);
     /** Wabisuke, sealed or released: a slate saya, dark iron fittings and a hilt of dark cord. */
     public static final SheathLook WABISUKE = new SheathLook(false, 0x434A58, 0x565B66, 0x23262E, 0.70F, 0.09F);
+    /** Shinsō, sealed or released: a short white saya, pale gold fittings and a light blue hilt. */
+    public static final SheathLook SHINSO = new SheathLook(false, 0xDCDEE4, 0xC8B27A, 0x8FB2CC, 0.44F, 0.08F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -55,6 +57,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 14, 15 -> NEJIBANA;
             case 16, 17 -> HAINEKO;
             case 18, 19 -> WABISUKE;
+            case 23, 24 -> SHINSO;
             default -> ASAUCHI;
         };
     }

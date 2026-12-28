@@ -1,0 +1,26 @@
+{
+  "type": "power",
+  "name": {"translate": "zanpakuto.bleach.shinso"},
+  "command": {"translate": "zanpakuto.bleach.shinso.command"},
+  "colour": "#C9D8E6",
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"spear": 1.0}},
+  "sealed": {"model": 23, "damage": 5.0, "speed": 1.9},
+  "shikai": {"model": 24, "damage": 5.0, "speed": 1.9},
+  "ability": "extending",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#C9D8E6"},
+  "tests": [{
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.shinso.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.shinso.answer.near"}, {"translate": "zanpakuto.bleach.shinso.answer.far"}, {"translate": "zanpakuto.bleach.shinso.answer.come"}
+    ]
+  }, {"kind": "still", "seconds": 5, "prompt": {"translate": "zanpakuto.bleach.shinso.still"}}],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.shinso.intro.1"}, {"translate": "zanpakuto.bleach.shinso.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.shinso.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.shinso.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.shinso.visit.1"}]
+  }
+}

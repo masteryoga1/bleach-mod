@@ -285,13 +285,14 @@ public final class BleachConfig {
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
-            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE;
+            HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE,
+            SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
             SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS,
             WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS, SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS,
-            SODE_NO_SHIRAYUKI_THAW_TICKS;
+            SODE_NO_SHIRAYUKI_THAW_TICKS, SHINSO_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2047,6 +2048,16 @@ public final class BleachConfig {
                 .defineInRange("hook_share", 0.3, 0.0, 10.0);
         WABISUKE_WAIT_TICKS = builder.comment("Ticks from the hook's landing until it can be raised again.")
                 .defineInRange("wait_ticks", 80, 0, 1_200);
+        builder.pop();
+        builder.comment("Shinsō's blade, run out with the Technique key and swung while it is held.").push("shinso");
+        SHINSO_THRUST_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that it does to whom it runs through.")
+                .defineInRange("thrust_share", 0.7, 0.0, 10.0);
+        SHINSO_SWING_SHARE = builder.comment("The same to each it meets once it is out, as it swings.")
+                .defineInRange("swing_share", 0.4, 0.0, 10.0);
+        SHINSO_REACH = builder.comment("Blocks it runs out.").defineInRange("reach", 24.0, 4.0, 64.0);
+        SHINSO_WAIT_TICKS = builder.comment("Ticks from its drawing back until it can run out again.")
+                .defineInRange("wait_ticks", 50, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

@@ -32,6 +32,7 @@ import io.github.masteryoga1.bleach.soul.HikotsuTaiho;
 import io.github.masteryoga1.bleach.soul.Petals;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
+import io.github.masteryoga1.bleach.soul.Shinso;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Weights;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
@@ -277,7 +278,7 @@ public final class RegistrationTests {
         helper.assertTrue(ModComponents.FULLBRING_BOND.isBound()
                         && BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(BleachMod.id("fullbring_bond")),
                 "the Fullbring bond component is not registered");
-        for (String name : List.of("getsuga_tensho", "zabimaru_lash")) {
+        for (String name : List.of("getsuga_tensho", "zabimaru_lash", "long_blade")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(BleachMod.id(name));
             helper.assertTrue(type.is(SoulLogic.SPIRITS), "bleach:" + name + " is not in #bleach:spirits, so the unaware could see it");
@@ -288,14 +289,15 @@ public final class RegistrationTests {
         List<ResourceKey<DamageType>> arts =
                 List.of(GetsugaTensho.DAMAGE_TYPE, ZabimaruLash.SERPENT_DAMAGE, HikotsuTaiho.DAMAGE, Petals.DAMAGE,
                         Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE,
-                        Weights.DAMAGE);
+                        Weights.DAMAGE, Shinso.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
             helper.assertTrue(damage.isPresent(), art.location() + " did not load");
             helper.assertTrue(damage.get().is(BleachTags.PURIFIES), art.location() + " does not purify the Hollows it kills");
             helper.assertFalse(damage.get().is(DamageTypeTags.IS_PROJECTILE), art.location() + " counts as a projectile");
-            helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE, Weights.DAMAGE).contains(art)
+            helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE, Weights.DAMAGE,
+                    Shinso.DAMAGE).contains(art)
                     || damage.get().is(DamageTypeTags.NO_KNOCKBACK), art.location() + " throws back");
             helper.assertTrue(art != Crests.DAMAGE || damage.get().is(DamageTypeTags.NO_IMPACT), "a sting undoes a push");
             helper.assertTrue(!List.of(Dances.DAMAGE, Aaroniero.NEJIBANA_DAMAGE).contains(art)

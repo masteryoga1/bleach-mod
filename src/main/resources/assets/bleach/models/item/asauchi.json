@@ -25,6 +25,8 @@
     {"predicate": {"custom_model_data": 19}, "model": "bleach:item/wabisuke_shikai"},
     {"predicate": {"custom_model_data": 20}, "model": "bleach:item/senbonzakura_kageyoshi"},
     {"predicate": {"custom_model_data": 21}, "model": "bleach:item/daiguren_hyorinmaru"},
-    {"predicate": {"custom_model_data": 22}, "model": "bleach:item/hakka_no_togame"}
+    {"predicate": {"custom_model_data": 22}, "model": "bleach:item/hakka_no_togame"},
+    {"predicate": {"custom_model_data": 23}, "model": "bleach:item/shinso"},
+    {"predicate": {"custom_model_data": 24}, "model": "bleach:item/shinso_shikai"}
   ]
 }

@@ -212,6 +212,11 @@ HAINEKO_ASH = [rgb(118, 115, 112), rgb(169, 166, 161), rgb(206, 203, 198)]
 # Wabisuke: a hilt of dark cord and a dark iron guard.
 WABISUKE_CORD = rgb(35, 38, 46)
 WABISUKE_KNOT = rgb(86, 91, 102)
+# Shinsō: a light blue hilt, a pale gold guard and, released, a blade nearly white.
+SHINSO_WRAP = rgb(143, 178, 204)
+SHINSO_WRAP_DARK = rgb(98, 132, 160)
+SHINSO_GUARD = rgb(200, 178, 122)
+SHINSO_GLEAM = rgb(248, 251, 255)
 # The eyes and lips of the dead lieutenant's face Aaroniero takes, and the glass and small heads under it.
 AARONIERO_EYE = rgb(64, 150, 138)
 AARONIERO_LIP = rgb(188, 160, 148)
@@ -749,6 +754,29 @@ def wabisuke(released=False):
         line(c, 11, 3, 14, 6, SHADE)
         line(c, 15, 7, 12, 10, EDGE)
         line(c, 14, 7, 12, 9, STEEL)
+    return c
+
+
+def shinso(released=False):
+    """Shinsō: a short sword with a light blue hilt, its guard two hooks turned from each other; released, the same with a
+    blade gone white, and a thread of light on out of its point."""
+    c = recoloured(asauchi, {WRAP: SHINSO_WRAP, DIAMOND: SHINSO_WRAP_DARK, GUARD: SHINSO_GUARD})()
+    c.rect(11, 0, 16, 5, CLEAR)
+    for x, y in [(4, 8), (7, 11)]:
+        c.put(x, y, SHINSO_GUARD)
+    for x, y in [(3, 10), (5, 12)]:
+        c.put(x, y, CLEAR)
+    if released:
+        c = recoloured(lambda: c, {STEEL: SHINSO_GLEAM, SHADE: EDGE, EDGE: SHINSO_GLEAM}, "gleam")()
+        line(c, 11, 4, 15, 0, SHINSO_GLEAM)
+    return c
+
+
+def long_blade():
+    """Shinsō's blade run out, a part of its length on each face: its edge below, white, and its back above."""
+    c = Canvas(8, 8)
+    for x, colour in enumerate([SHINSO_GLEAM, SHINSO_GLEAM, EDGE, EDGE, STEEL, STEEL, STEEL, SHADE]):
+        c.rect(x, 0, x + 1, 8, colour)
     return c
 
 
@@ -4649,6 +4677,8 @@ TEXTURES = {
     "item/haineko_shikai.png": lambda: haineko(True),
     "item/wabisuke.png": wabisuke,
     "item/wabisuke_shikai.png": lambda: wabisuke(True),
+    "item/shinso.png": shinso,
+    "item/shinso_shikai.png": lambda: shinso(True),
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,
@@ -4706,6 +4736,7 @@ TEXTURES = {
     "entity/garganta.png": garganta,
     "entity/getsuga_tensho.png": getsuga_tensho,
     "entity/zabimaru_segment.png": zabimaru_segment,
+    "entity/long_blade.png": long_blade,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
     "item/denreishinki.png": denreishinki,
