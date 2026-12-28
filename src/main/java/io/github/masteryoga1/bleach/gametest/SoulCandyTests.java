@@ -165,7 +165,6 @@ public final class SoulCandyTests {
         helper.assertTrue(!body.doHurtTarget(practice) && practice.isAlive() && practice.getDeltaMovement().y < 0.1,
                 "he kicked a practice Hollow");
         practice.discard();
-        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, SoulFormTests.HERE.add(-3.0, 0.0, 0.0));
         Vec3 stood = prey.position();
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(
                 prey.getHealth() < prey.getMaxHealth() && prey.position().distanceTo(stood) > 0.5,
@@ -177,6 +176,8 @@ public final class SoulCandyTests {
             }
             helper.assertTrue(prey.isAlive() && prey.getHealth() >= 1.0F && prey.getHealth() < 3.0F,
                     "sixty kicks left it " + prey.getHealth() + " health");
+            // Not before: he runs from it, and may go on running for as long as this test lasts.
+            Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, SoulFormTests.HERE.add(-3.0, 0.0, 0.0));
             helper.assertTrue(!body.doHurtTarget(husk) && husk.getHealth() == husk.getMaxHealth(), "he kicked a husk");
             body.setTarget(prey);
             body.setHealth(body.getMaxHealth() * 0.4F);
