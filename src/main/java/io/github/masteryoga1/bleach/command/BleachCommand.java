@@ -2069,7 +2069,7 @@ public final class BleachCommand {
     private static int leaveBody(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         int left = 0;
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
-            String refusal = SoulForm.leave(player);
+            String refusal = SoulForm.leave(player, false);
             if (refusal == null) {
                 left++;
             } else {

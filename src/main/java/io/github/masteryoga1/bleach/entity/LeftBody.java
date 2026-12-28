@@ -1,18 +1,21 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,11 +27,24 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -38,7 +54,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
- * A soul's body while the soul is out of it, lying where the soul left it. The soul's record is the truth about it ({@link
+ * A soul's body while the soul is out of it, lying where the soul left it, or, with a Gikon in it ({@link SoulCandyItem}),
+ * up and about within a few blocks of there, running from whatever would hurt it. The soul's record is the truth about it ({@link
  * BodyRecord}): this is never saved, goes with its chunk or with its soul, and is laid out again by its soul's own tick
  * ({@link #keep}) wherever the record says, in whatever world that is. What becomes of it here, a wound or a shove, is
  * written back to the record. One the record no longer names goes on its next tick.
@@ -51,9 +68,21 @@ public class LeftBody extends PathfinderMob {
     public static final int KEEP_TICKS = 20;
     /** Its box, in blocks: about its middle as it lies, as long as may be without filling a corridor. */
     public static final float WIDTH = 0.9F, HEIGHT = 0.4F;
+    /** How long after it is laid out or stood up its own soul can use it. */
+    public static final int SETTLE_TICKS = 20;
+    /** The box of one on its feet: a player's. */
+    private static final EntityDimensions UPRIGHT = EntityDimensions.scalable(0.6F, 1.8F).withEyeHeight(1.62F);
     private static final int VANISH_PARTICLES = 12;
+    /** How far a Gikon walks its body from where the soul left it, and from how far off it is brought back, in blocks. */
+    private static final int ROAMS = 6, STRAYED = 24;
+    /** From how far off it runs from a hostile creature, in blocks. */
+    private static final float FLEES = 8.0F;
+    /** How many things a Gikon has to say to one who speaks to its body. */
+    private static final int LINES = 3;
     private static final EntityDataAccessor<Optional<UUID>> OWNER =
             SynchedEntityData.defineId(LeftBody.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Boolean> DRIVEN =
+            SynchedEntityData.defineId(LeftBody.class, EntityDataSerializers.BOOLEAN);
 
     /** The body lying for each soul, by its UUID, while that body is in its world. Server thread only. */
     private static final Map<UUID, LeftBody> STANDING = new HashMap<>();
@@ -64,6 +93,33 @@ public class LeftBody extends PathfinderMob {
 
     public LeftBody(EntityType<? extends LeftBody> type, Level level) {
         super(type, level);
+        for (PathType harmful : List.of(PathType.WATER, PathType.DANGER_FIRE, PathType.DANGER_OTHER,
+                PathType.DANGER_POWDER_SNOW)) {
+            setPathfindingMalus(harmful, -1.0F);
+        }
+    }
+
+    /** What a Gikon has its body do; an empty one does none of it (see {@link #isImmobile}). */
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new PanicGoal(this, 1.3));
+        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, LivingEntity.class, FLEES, 1.0, 1.3, Enemy.class::isInstance) {
+            /** It may run out of its bounds: within them it finds so few spots that it stands there for seconds. */
+            @Override
+            public boolean canUse() {
+                BlockPos home = getRestrictCenter();
+                int bounds = (int) getRestrictRadius();
+                clearRestriction();
+                boolean runs = super.canUse();
+                restrictTo(home, bounds);
+                return runs;
+            }
+        });
+        goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.8));
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
 
     /** A body leaving its world is no longer its soul's; a stopped server's are gone with it. */
@@ -77,7 +133,10 @@ public class LeftBody extends PathfinderMob {
 
     // ---- The record's shadow ----
 
-    /** Lays this soul's body out as its record says, any of its bodies before it gone. */
+    /**
+     * Lays this soul's body out as its record says, or stands it up there with a Gikon in it, any of its bodies before it
+     * gone. One that walks and finds its place built over stands on top of what is there.
+     */
     public static void stand(ServerLevel level, Player owner, BodyRecord record) {
         LeftBody old = STANDING.remove(owner.getUUID());
         if (old != null) {
@@ -88,6 +147,11 @@ public class LeftBody extends PathfinderMob {
         body.entityData.set(OWNER, Optional.of(owner.getUUID()));
         body.setCustomName(owner.getName());
         body.moveTo(record.at().orElseThrow().pos(), record.yaw(), 0.0F);
+        body.setDriven(record.driven());
+        body.home(body.blockPosition());
+        for (int up = 0; record.driven() && up < ROAMS && !level.noCollision(body); up++) {
+            body.setPos(body.getX(), Math.floor(body.getY()) + 1.0, body.getZ());
+        }
         body.setYHeadRot(record.yaw());
         body.setYBodyRot(record.yaw());
         body.setHealth(record.health() * body.getMaxHealth());
@@ -100,8 +164,9 @@ public class LeftBody extends PathfinderMob {
 
     /**
      * Each {@link #KEEP_TICKS} of a living soul's ticks: the body its record names has where it lies and what is left of it
-     * written back, or is laid out again where that place ticks entities and none of its own lies. A record in a world that
-     * is no more is let go, the soul in its body again.
+     * written back, or is laid out again where that place ticks entities and none of its own lies. One a Gikon walks about
+     * keeps the place its soul left it, and is stood there again if it strays far. A record in a world that is no more is
+     * let go, the soul in its body again.
      */
     public static void keep(Player owner, SoulData data) {
         BodyRecord record = data.body();
@@ -109,11 +174,14 @@ public class LeftBody extends PathfinderMob {
             return;
         }
         LeftBody standing = standing(owner.getUUID());
+        BodyRecord.Place place = record.at().orElseThrow();
         if (standing != null && standing.named()) {
             standing.write(data);
+            if (standing.isDriven() && !standing.position().closerThan(place.pos(), STRAYED)) {
+                standing.teleportTo(place.pos().x, place.pos().y, place.pos().z);
+            }
             return;
         }
-        BodyRecord.Place place = record.at().orElseThrow();
         ServerLevel level = here.getServer().getLevel(place.world());
         if (level == null) {
             data.setBody(BodyRecord.NONE);
@@ -144,9 +212,10 @@ public class LeftBody extends PathfinderMob {
         return getHealth() / getMaxHealth();
     }
 
-    /** Writes where it lies and what is left of it to its soul's record, if either has changed. */
+    /** Writes where it lies, unless it walks about, and what is left of it to its soul's record, if either has changed. */
     private void write(SoulData data) {
-        BodyRecord now = data.body().movedTo(BodyRecord.Place.of(this), getYRot()).withHealth(healthShare());
+        BodyRecord record = data.body().withHealth(healthShare());
+        BodyRecord now = isDriven() ? record : record.movedTo(BodyRecord.Place.of(this), getYRot());
         if (!now.equals(data.body())) {
             data.setBody(now);
         }
@@ -164,9 +233,14 @@ public class LeftBody extends PathfinderMob {
 
     // ---- What may be done to it ----
 
+    /** Whether its soul may use it yet: not at once, or the hand still held to its mouth would pull it straight back in. */
+    public boolean isSettled() {
+        return tickCount >= SETTLE_TICKS;
+    }
+
     /**
-     * Its soul goes back into it; anyone else is told whose it is. Answered here, before the item in hand is: a name tag
-     * would rename it, and be spent on it.
+     * Its soul goes back into it, or feeds an empty one a Soul Candy from either hand; anyone else is told whose it is, or
+     * answered by its Gikon. Seen to here, before the item in hand is: a name tag would rename it, and be spent on it.
      */
     private static void onUsed(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getTarget() instanceof LeftBody body)) {
@@ -174,7 +248,8 @@ public class LeftBody extends PathfinderMob {
         }
         boolean client = event.getLevel().isClientSide();
         if (!client && event.getHand() == InteractionHand.MAIN_HAND) {
-            SoulForm.used(event.getEntity(), body);
+            ItemStack other = event.getEntity().getOffhandItem();
+            SoulForm.used(event.getEntity(), body, other.getItem() instanceof SoulCandyItem ? other : event.getItemStack());
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(client));
@@ -245,6 +320,27 @@ public class LeftBody extends PathfinderMob {
 
     // ---- How it lies ----
 
+    /** Whether a Gikon has it on its feet, on either side. */
+    public boolean isDriven() {
+        return entityData.get(DRIVEN);
+    }
+
+    /** A Gikon is in it now, or is not: it gets up, or lies down. */
+    public void setDriven(boolean driven) {
+        entityData.set(DRIVEN, driven);
+        refreshDimensions();
+    }
+
+    /** About where a Gikon walks it. */
+    private void home(BlockPos at) {
+        restrictTo(at, ROAMS);
+    }
+
+    /** One of the things its Gikon says. */
+    public Component chatter() {
+        return SoulForm.line("gikon." + getRandom().nextInt(LINES), getName());
+    }
+
     /** Whose body it is, on either side. */
     public Optional<UUID> ownerId() {
         return entityData.get(OWNER);
@@ -254,25 +350,45 @@ public class LeftBody extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(OWNER, Optional.empty());
+        builder.define(DRIVEN, false);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DRIVEN.equals(key)) {
+            refreshDimensions();
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return isDriven() ? UPRIGHT : super.getDefaultDimensions(pose);
     }
 
     /** With nobody in it, it does nothing of itself, but falls and is carried by water as any body. */
     @Override
     protected boolean isImmobile() {
-        return true;
+        return super.isImmobile() || !isDriven();
     }
 
     @Override
     public boolean isPushable() {
-        return false;
+        return isDriven() && super.isPushable();
     }
 
     @Override
     protected void pushEntities() {
+        if (isDriven()) {
+            super.pushEntities();
+        }
     }
 
     @Override
     public void knockback(double strength, double x, double z) {
+        if (isDriven()) {
+            super.knockback(strength, x, z);
+        }
     }
 
     /** Nobody makes off with it: not on a lead, nor by boat, minecart, or portal. */

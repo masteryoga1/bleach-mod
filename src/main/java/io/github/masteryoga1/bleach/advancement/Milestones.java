@@ -87,6 +87,8 @@ public final class Milestones {
     public static final String HIRENKYAKU = "hirenkyaku";
     /** Awakened a Fullbring. */
     public static final String FULLBRING = "fullbring";
+    /** Left its own living body. */
+    public static final String OUT_OF_BODY = "out_of_body";
     /** Pushed off the soul of the ground with Bringer Light. */
     public static final String BRINGER_LIGHT = "bringer_light";
     /** Reached Complete Fullbring. */

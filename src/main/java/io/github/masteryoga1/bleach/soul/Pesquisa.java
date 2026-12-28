@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.EspadaCreature;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -244,7 +245,7 @@ public final class Pesquisa {
      * spirit or a creature that sees them; and never with a block that undoes reiryoku or the Shakonmaku
      * ({@link SpiritClip}) between the caster's eyes and the middle of its box (or part) nearest the caster, though
      * stone hides nothing. So mundane animals and monsters are never felt, nor is Grand Fisher's lure with no body by
-     * her, laid alone or fled: it hides its reiatsu; nor what an Espada made.
+     * her, laid alone or fled: it hides its reiatsu; nor what an Espada made, nor a body its soul has left.
      */
     public static boolean senses(Player caster, LivingEntity target, long now) {
         if (!SoulLogic.hasSoul(caster)) {
@@ -348,7 +349,8 @@ public final class Pesquisa {
 
     private static boolean senses(Player caster, LivingEntity target, long now, double rangeSqr, double minReiatsu) {
         if (target == caster || !target.isAlive() || target.level() != caster.level()
-                || target instanceof GrandFisherLure lure && lure.body() == null || target instanceof EspadaCreature) {
+                || target instanceof GrandFisherLure lure && lure.body() == null || target instanceof EspadaCreature
+                || target instanceof LeftBody) {
             return false;
         }
         if (target instanceof Player player) {

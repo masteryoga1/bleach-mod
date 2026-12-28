@@ -953,7 +953,8 @@ public final class ModEntities {
         event.put(ESPADA_SERVANT.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
         event.put(SOUL_COPY.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE).build());
-        event.put(LEFT_BODY.get(), Mob.createMobAttributes().add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0).build());
+        event.put(LEFT_BODY.get(), Mob.createMobAttributes().add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.25).build());
         event.put(TITERE_DOLL.get(), Mob.createMobAttributes().build());
         event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
         event.put(NNOITRA.get(), Nnoitra.createAttributes().build());

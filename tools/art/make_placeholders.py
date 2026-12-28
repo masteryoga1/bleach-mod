@@ -299,6 +299,10 @@ URAHARA_GETA = rgb(120, 84, 50)
 URAHARA_HAT_GREEN = rgb(46, 110, 64)
 URAHARA_HAT_WHITE = rgb(237, 237, 224)
 # The Tenshintai: a life-sized doll of pale cloth, stitched with dark seams, its head blank.
+SOUL_CANDY_WHITE = rgb(244, 244, 248)
+SOUL_CANDY_PINK = rgb(240, 132, 172)
+SOUL_CANDY_SHADE = rgb(206, 98, 140)
+SOUL_CANDY_GREEN = rgb(96, 190, 110)
 TENSHINTAI_CLOTH = rgb(214, 204, 184)
 TENSHINTAI_SHADE = rgb(184, 172, 150)
 TENSHINTAI_SEAM = rgb(92, 80, 70)
@@ -3743,6 +3747,20 @@ def tenshintai():
     return c
 
 
+def soul_candy_icon():
+    """A dispenser of Soul Candy: a white rabbit's head with long ears and dots for eyes, on a pink tube, a green pill
+    beside it."""
+    c = Canvas(16, 16)
+    for x0, y0, x1, y1 in ((4, 0, 6, 5), (8, 0, 10, 5), (3, 4, 11, 9)):
+        c.rect(x0, y0, x1, y1, SOUL_CANDY_WHITE)
+    c.rect(5, 6, 6, 7, VOID)
+    c.rect(8, 6, 9, 7, VOID)
+    c.rect(4, 9, 10, 15, SOUL_CANDY_PINK)
+    c.rect(8, 9, 10, 15, SOUL_CANDY_SHADE)
+    c.rect(12, 12, 15, 15, SOUL_CANDY_GREEN)
+    return c
+
+
 def tenshintai_icon():
     """The doll in the hand, seen from the front: a pale cloth figure with a blank head, its arms held a little off its
     sides, its far edges in shade, and a dark seam down its middle and round its waist."""
@@ -4620,6 +4638,7 @@ TEXTURES = {
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
+    "item/soul_candy.png": soul_candy_icon,
     "item/tenshintai.png": tenshintai_icon,
     "entity/heilig_pfeil.png": heilig_pfeil,
     "entity/blut_vene.png": blut_vene,

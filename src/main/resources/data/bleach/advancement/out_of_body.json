@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:soul_candy"
+    },
+    "title": {
+      "translate": "advancements.bleach.out_of_body.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.out_of_body.description"
+    }
+  },
+  "criteria": {
+    "out_of_body": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "out_of_body"
+      }
+    }
+  }
+}

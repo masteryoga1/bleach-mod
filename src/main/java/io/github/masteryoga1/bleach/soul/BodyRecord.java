@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>Whether the soul is a spirit hangs on it ({@link SoulData#isSpirit}): what a soul is ({@link SoulState}) never changes
  * by leaving a body or getting into one.
  *
- * @param at     where the body lies or stands, for a kind that is somewhere without its soul; empty for the others
+ * @param at     where the body lies or stands, for a kind that is somewhere without its soul, or, with a Gikon walking it,
+ *               where its soul left it; empty for the others
  * @param yaw    which way it faces there
  * @param health the share of its health it has left, 0 to 1
  * @param driven whether a Gikon, the artificial soul in a Soul Candy, runs it while its soul is out
@@ -118,6 +119,11 @@ public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health,
     /** The same body with this share of its health left. */
     public BodyRecord withHealth(float share) {
         return new BodyRecord(kind, at, yaw, share, driven);
+    }
+
+    /** The same body, with a Gikon in it or not. */
+    public BodyRecord withDriven(boolean gikon) {
+        return new BodyRecord(kind, at, yaw, health, gikon);
     }
 
     /** Whether a soul in this state can have this: only the living leave a body, and only a soul that {@link #wearsGigai} has one. */
