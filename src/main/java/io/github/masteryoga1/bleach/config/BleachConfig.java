@@ -53,6 +53,18 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue PRESSURE_BASE_RADIUS;
     public static final ModConfigSpec.DoubleValue PRESSURE_MAX_RADIUS;
 
+    public static final ModConfigSpec.DoubleValue SENSING_RANGE;
+    public static final ModConfigSpec.DoubleValue SENSING_RANGE_PER_LEVEL;
+    public static final ModConfigSpec.DoubleValue SENSING_MAX_RANGE;
+    public static final ModConfigSpec.DoubleValue SENSING_LOUD_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue SENSING_HELD_IN_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue SENSING_COST_FRACTION;
+    public static final ModConfigSpec.DoubleValue SENSING_MIN_COST;
+    public static final ModConfigSpec.IntValue SENSING_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.IntValue SENSING_MARK_SECONDS;
+    public static final ModConfigSpec.IntValue SENSING_TRAINING_XP;
+    public static final ModConfigSpec.DoubleValue SENSING_MIN_REIATSU;
+
     public static final ModConfigSpec.DoubleValue AWAKENING_GROWTH;
 
     public static final ModConfigSpec.IntValue GRADUATION_ZANJUTSU_LEVEL;
@@ -1173,6 +1185,45 @@ public final class BleachConfig {
         PRESSURE_MAX_RADIUS = builder
                 .comment("Largest pressure aura radius in blocks.")
                 .defineInRange("pressure_max_radius", 24.0, 1.0, 128.0);
+        builder.pop();
+
+        builder.comment("What any soul that sees spirits feels with the Sense key. An Arrancar's is its Pesquisa:"
+                + " see [arrancar.pesquisa].").push("sensing");
+        SENSING_RANGE = builder
+                .comment("Blocks a soul feels others from at Reiatsu Control 0.")
+                .defineInRange("range", 24.0, 0.0, 256.0);
+        SENSING_RANGE_PER_LEVEL = builder
+                .comment("Blocks more for each Reiatsu Control level.")
+                .defineInRange("range_per_reiatsu_control_level", 0.5, 0.0, 8.0);
+        SENSING_MAX_RANGE = builder
+                .comment("The furthest in blocks, before the two multipliers below.")
+                .defineInRange("max_range", 64.0, 0.0, 256.0);
+        SENSING_LOUD_MULTIPLIER = builder
+                .comment("From how much further a soul is felt that has let its reiatsu loose, or has over twice the"
+                        + " reiatsu of the one that feels for it. A Pesquisa's reach too.")
+                .defineInRange("loud_multiplier", 2.0, 1.0, 4.0);
+        SENSING_HELD_IN_MULTIPLIER = builder
+                .comment("From what share of the range a player is felt that sneaks, holding its reiatsu in, however strong"
+                        + " it is, unless it has let it loose. A Pesquisa does not mind it.")
+                .defineInRange("held_in_multiplier", 0.5, 0.0, 1.0);
+        SENSING_COST_FRACTION = builder
+                .comment("Share of maximum reiryoku a press costs: 0.03 is 3 at 100.")
+                .defineInRange("cost_fraction", 0.03, 0.0, 0.5);
+        SENSING_MIN_COST = builder
+                .comment("Least reiryoku a press costs.")
+                .defineInRange("min_cost", 1.0, 0.0, 100.0);
+        SENSING_COOLDOWN_SECONDS = builder
+                .comment("Seconds between one press and the next.")
+                .defineInRange("cooldown_seconds", 10, 0, 600);
+        SENSING_MARK_SECONDS = builder
+                .comment("Seconds the souls felt stay outlined, through walls, for the one that felt them.")
+                .defineInRange("mark_seconds", 5, 1, 60);
+        SENSING_TRAINING_XP = builder
+                .comment("Reiatsu Control XP a press trains that feels anyone.")
+                .defineInRange("training_xp", 2, 0, 100);
+        SENSING_MIN_REIATSU = builder
+                .comment("Reiatsu weaker than this is not felt. A Plus has 12.")
+                .defineInRange("min_reiatsu", 10.0, 0.0, 10_000.0);
         builder.pop();
 
         builder.push("shinigami");
@@ -3970,7 +4021,7 @@ public final class BleachConfig {
                 .comment("Blocks a Pesquisa's reach gains for each Reiatsu Control level.")
                 .defineInRange("range_per_reiatsu_control_level", 1.0, 0.0, 8.0);
         PESQUISA_MAX_RANGE = builder
-                .comment("The furthest a Pesquisa reaches in blocks, released or not.")
+                .comment("The furthest a Pesquisa reaches in blocks, released or not, before [sensing] loud_multiplier.")
                 .defineInRange("max_range", 96.0, 4.0, 256.0);
         PESQUISA_RELEASED_MULTIPLIER = builder
                 .comment("What a Pesquisa's reach is multiplied by in Resurrección, before the cap.")

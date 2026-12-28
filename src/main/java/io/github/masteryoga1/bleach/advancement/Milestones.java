@@ -209,6 +209,8 @@ public final class Milestones {
     public static final String SONIDO = "sonido";
     /** Fired a Bala. */
     public static final String BALA = "bala";
+    /** Felt another soul with the Sense key, or an Arrancar with its Pesquisa. Granted when it happens. */
+    public static final String SENSED = "sensed";
     /** Sent out a Pesquisa. */
     public static final String PESQUISA = "pesquisa";
     /** Fired a Gran Rey Cero. Granted when it happens, as is the one below. */

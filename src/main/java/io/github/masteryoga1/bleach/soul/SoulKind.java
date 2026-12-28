@@ -9,7 +9,10 @@ import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.netty.buffer.ByteBuf;
+import java.util.Locale;
 import java.util.function.IntFunction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
@@ -17,9 +20,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * What a soul feels like to one that senses it, and the colour it is outlined in ({@link Pesquisa}). Canon
+ * What a soul feels like to one that senses it, and the colour it is outlined in ({@link Sensing}, {@link Pesquisa}). Canon
  * has spirit ribbons, the Reiraku, white for ordinary souls and red for Shinigami; the other colours are the mod's.
- * Sent by ordinal.
+ * The most dangerous to most come first, which is the order they are told in. Sent by ordinal.
  */
 public enum SoulKind {
     ARRANCAR(0xFF9A3D),
@@ -45,6 +48,11 @@ public enum SoulKind {
     /** The colour of its ribbon and its outline, as red, green and blue. */
     public int colour() {
         return colour;
+    }
+
+    /** Its name, in its colour. */
+    public MutableComponent displayName() {
+        return Component.translatable("soul_kind.bleach." + name().toLowerCase(Locale.ROOT)).withColor(colour);
     }
 
     /**

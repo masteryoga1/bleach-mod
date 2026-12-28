@@ -30,19 +30,20 @@ import org.joml.Vector3f;
 
 /**
  * An Arrancar's Pesquisa, its sense for reiatsu, sealed or released. Held still on the Devour key for a moment
- * (canon has its users settle into stillness to sharpen it, Ch. 199), it sends out a pulse that feels every
- * soul and spirit about it, outlines them through walls, each in its kind's colour ({@link SoulKind}), for the
- * Arrancar alone for a few seconds, and says how many it found, where the strongest is and how strong that one
- * is beside it. It is a trained skill, not a gift of the form (Ch. 191), so it reaches further with Reiatsu Control, which it trains, and a quarter
- * further in Resurrección. It is no Hollow sight: it brings no night vision and shows no spirit the Arrancar
- * could not see already.
+ * (canon has its users settle into stillness to sharpen it, Ch. 199), it sends out a pulse that feels every soul and
+ * spirit about it, outlines them through walls, each in its kind's colour ({@link SoulKind}), for the Arrancar alone
+ * for a few seconds, and says how many it found, where the strongest is and how strong that one is beside it. It is
+ * a trained skill, not a gift of the form (Ch. 191), so it reaches further with Reiatsu Control, which it trains,
+ * and a quarter further in Resurrección. It is no Hollow sight: it brings no night vision and shows no spirit the
+ * Arrancar could not see already. Every other soul feels those about it at once and nearer, by {@link Sensing},
+ * which can be hidden from; nothing a soul does with its own reiatsu hides it from this.
  *
- * <p>The press and letting go come through {@link DevourEvents#onKey}, and {@link ArrancarEvents#tick} keeps
- * the focus. Letting go, or a step of more than a block, ends it for free; the reiryoku is paid when the
- * pulse goes out, and the cooldown starts then. Mundane creatures, the caster, players in creative or
- * spectator mode and an Arrancar fresh from a Sonído ({@link Sonido#unsensed}) are not felt, nor is a soul
- * with a block that undoes reiryoku, or the Shakonmaku, between ({@link SpiritClip}), though stone hides
- * nothing. The focus and the cooldown are transients in the soul, so nothing is saved. Everything takes a
+ * <p>The press and letting go come through {@link DevourEvents#onKey} or {@link Sensing#onKey}, and
+ * {@link ArrancarEvents#tick} keeps the focus. Letting go, or a step of more than a block, ends it for free; the reiryoku
+ * is paid when the pulse goes out, and the cooldown starts then. Mundane creatures, the caster, players in creative
+ * or spectator mode and an Arrancar fresh from a Sonído ({@link Sonido#unsensed}) are not felt, nor is a soul with a
+ * block that undoes reiryoku, or the Shakonmaku, between ({@link SpiritClip}), though stone hides nothing. The focus
+ * and the cooldown are transients in the soul, so nothing is saved. Everything takes a
  * {@link Player}, so game tests can use mock players; the milestone and the outlines need a real one.
  */
 public final class Pesquisa {
@@ -229,8 +230,9 @@ public final class Pesquisa {
     }
 
     /**
-     * Ends a reading: trains Reiatsu Control by this much, tells the line with any level that gained on it, and
-     * sends a real player the nearest {@link #MAX_MARKS} to outline for these seconds.
+     * Ends a reading, a Pesquisa's or any soul's own ({@link Sensing}): trains Reiatsu Control by this much, tells
+     * the line with any level that gained on it, and sends a real player the nearest {@link #MAX_MARKS} to outline
+     * for these seconds.
      */
     static void show(Player player, SoulData data, Reading reading, Component told, int xp, int seconds) {
         int level = data.level(Stat.REIATSU_CONTROL);
@@ -243,6 +245,9 @@ public final class Pesquisa {
         }
         player.displayClientMessage(line, true);
         if (player instanceof ServerPlayer server) {
+            if (!reading.sensed().isEmpty()) {
+                Milestones.grant(server, Milestones.SENSED);
+            }
             BleachNetwork.sendSensed(server, reading.sensed().stream().limit(MAX_MARKS)
                     .map(felt -> new SensedPayload.Mark(felt.getId(), SoulKind.of(felt))).toList(), seconds * 20);
         }
@@ -252,7 +257,7 @@ public final class Pesquisa {
 
     /**
      * Whether this caster's pulse would feel this creature now. Another living one in the same world, within
-     * reach (its nearest part counts for a giant), with at least the least reiatsu felt: a player only by
+     * reach ({@link #reach}; its nearest part counts for a giant), with at least the least reiatsu felt: a player only by
      * survival's rules, with a soul, in no gigai and not fresh from a Sonído; anything else only with a soul, or being a
      * spirit or a creature that sees them; and never with a block that undoes reiryoku or the Shakonmaku
      * ({@link SpiritClip}) between the caster's eyes and the middle of its box (or part) nearest the caster, though
@@ -263,8 +268,19 @@ public final class Pesquisa {
         if (!SoulLogic.hasSoul(caster)) {
             return false;
         }
-        return senses(caster, target, now, range(SoulLogic.get(caster)),
+        return senses(caster, target, now, reach(caster, target, range(SoulLogic.get(caster))),
                 BleachConfig.get(BleachConfig.PESQUISA_MIN_REIATSU));
+    }
+
+    /** From how far one that feels so far feels this creature: further if its reiatsu is let loose or it is far stronger. */
+    static double reach(Player caster, LivingEntity target, double range) {
+        return letLoose(target) || strength(caster, SoulLogic.reiatsu(target)) == Strength.FAR_STRONGER
+                ? range * BleachConfig.get(BleachConfig.SENSING_LOUD_MULTIPLIER) : range;
+    }
+
+    /** Whether this is a player whose reiatsu is released. */
+    static boolean letLoose(LivingEntity target) {
+        return target instanceof Player && SoulLogic.hasSoul(target) && SoulLogic.get(target).isReiatsuReleased();
     }
 
     /**
@@ -277,7 +293,8 @@ public final class Pesquisa {
             return new Reading(0.0, List.of(), null, 0.0F);
         }
         double range = range(SoulLogic.get(caster));
-        return sense(caster, range, range, target -> senses(caster, target, now));
+        return sense(caster, range, range * BleachConfig.get(BleachConfig.SENSING_LOUD_MULTIPLIER),
+                target -> senses(caster, target, now));
     }
 
     /** What this caster feels by this rule, which looks no further than {@code furthest}, told as a reach of {@code range}. */

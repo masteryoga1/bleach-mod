@@ -2560,8 +2560,10 @@ public final class ClientSmokeTest {
                 minecraft.setScreen(null);
                 command(minecraft, "bleach gotei leave @s");
             }
-            // An officer of the Sixth Division stands before the soul, answers it, and is gone.
+            // An officer of the Sixth Division stands before the soul, which feels what he is, answers it, and is gone.
             case OFFICER_AT -> command(minecraft, "summon bleach:division_officer ~ ~ ~-3 {Division:6}");
+            case OFFICER_AT + 1 -> SenseKeys.SENSE.setDown(true);
+            case OFFICER_AT + 15 -> SenseKeys.SENSE.setDown(false);
             case OFFICER_AT + 30 -> shot(minecraft, "officer_dialogue");
             case OFFICER_AT + 31, COMMANDER_AT + 19, WITNESSES_AT + 20 -> {
                 minecraft.setScreen(null);
@@ -3797,10 +3799,12 @@ public final class ClientSmokeTest {
                 "a soul that left its division was not told on the soul screen where to ask for one");
     }
 
-    /** The checks of a division's officer: drawn, then spoken to by the soul, his dialogue on its screen, then gone. */
+    /** The checks of a division's officer: drawn and felt with the Sense key, then spoken to by the soul, his dialogue on its screen, then gone. */
     private static void checkOfficer(Minecraft minecraft, LocalPlayer player) {
-        if (expectWithin(minecraft, OFFICER_AT + 2, OFFICER_AT + 14, () -> officerDrawn(minecraft),
-                "the Sixth Division's officer never reached the client, or was not drawn in a skin of his own")) {
+        if (expectWithin(minecraft, OFFICER_AT + 2, OFFICER_AT + 14, () -> officerDrawn(minecraft)
+                        && SenseKeys.marked(nearest(minecraft, DivisionOfficer.class, 6.0, Entity::isAlive)) == SoulKind.SHINIGAMI,
+                "the Sixth Division's officer never reached the client, was not drawn in a skin of his own, or the Sense key"
+                        + " never marked him as a Shinigami")) {
             shot(minecraft, "division_officer");
             minecraft.gameMode.interact(player, nearest(minecraft, DivisionOfficer.class, 6.0, Entity::isAlive),
                     InteractionHand.MAIN_HAND);

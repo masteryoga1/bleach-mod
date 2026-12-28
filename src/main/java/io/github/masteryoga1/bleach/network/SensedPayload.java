@@ -12,7 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Server to client: the souls this player just felt, by an Arrancar's Pesquisa, by entity id and kind (at
+ * Server to client: the souls this player just felt, by an Arrancar's Pesquisa or its own sense, by entity id and kind (at
  * most {@link Pesquisa#MAX_MARKS}, nearest first), and the ticks to outline them for. They take the place of the last.
  * {@link BleachNetwork#sendSensed} cuts a longer list short before sending.
  */

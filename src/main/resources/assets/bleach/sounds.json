@@ -1618,6 +1618,15 @@
       }
     ]
   },
+  "player.sense": {
+    "subtitle": "subtitles.bleach.player.sense",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/shimmer",
+        "pitch": 0.7
+      }
+    ]
+  },
   "player.pesquisa": {
     "subtitle": "subtitles.bleach.player.pesquisa",
     "sounds": [
