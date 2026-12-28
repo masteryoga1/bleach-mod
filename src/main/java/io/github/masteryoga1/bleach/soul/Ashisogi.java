@@ -7,6 +7,8 @@ import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.util.function.Predicate;
+import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -85,7 +87,7 @@ public final class Ashisogi implements SpiritArt {
     /** Has it out beside him while he holds his Bankai; it goes by itself once he does not. */
     static void mind(ServerLevel level, Player wielder, SoulData data) {
         Konjiki old = data.konjiki;
-        if (old != null && !old.isRemoved() && !old.lost(wielder) || !BankaiForms.caterpillar(wielder, data)) {
+        if (by(wielder, data) || !BankaiForms.caterpillar(wielder, data)) {
             return;
         }
         Konjiki next = Konjiki.out(level, wielder);
@@ -93,6 +95,11 @@ public final class Ashisogi implements SpiritArt {
             old.discard();
         }
         data.konjiki = next == null && old != null && !old.isRemoved() ? old : next;
+    }
+
+    /** Whether he has it out, and not left behind. */
+    static boolean by(Player wielder, SoulData data) {
+        return data.konjiki != null && !data.konjiki.isRemoved() && !data.konjiki.lost(wielder);
     }
 
     /** Whether this one is his, and he holds his Bankai. */
@@ -108,6 +115,25 @@ public final class Ashisogi implements SpiritArt {
             NumbEffect.lay(body, false, wielder);
         }
         SpiritSenses.play(body, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 1.0F, 0.8F, false);
+    }
+
+    /** Its blades run, for this share, into all this near to here whom he may strike, but these, whom they have met by now. */
+    public static List<LivingEntity> gore(ServerLevel level, Player wielder, Vec3 from, double near, double share,
+                                          Set<LivingEntity> met) {
+        List<LivingEntity> gored = BankaiArts.within(level, wielder, from, near).stream().filter(met::add).toList();
+        gored.forEach(each -> stab(level, wielder, each, from, share));
+        return gored;
+    }
+
+    /** The poison that wells from it while it is great, about here, on all this near. */
+    public static void well(ServerLevel level, Player wielder, Vec3 at, double near) {
+        new Breath(at, Vec3.ZERO, near, 1, 0L).choke(level, wielder, SoulLogic.get(wielder));
+        SpiritSenses.particles(level, PURPLE, at.x, at.y, at.z, 60, near * 0.4, near * 0.25, near * 0.4, 0.0);
+    }
+
+    /** Where what he looks at is, which it breathes at and charges. */
+    static Vec3 seen(Player wielder) {
+        return GintoSpells.look(wielder, LOOKS).getLocation();
     }
 
     // ---- The breath ----
@@ -146,9 +172,9 @@ public final class Ashisogi implements SpiritArt {
         data.artReadyAt = now + BleachConfig.get(BleachConfig.ASHISOGI_JIZO_WAIT_TICKS);
         if (BankaiForms.caterpillar(wielder, data)) {
             // From his own blade where Konjiki is not by, or has its head in the stone of a low roof.
-            Vec3 mouth = data.konjiki != null && !data.konjiki.isRemoved() && data.konjiki.breathesFor(wielder)
-                    ? data.konjiki.mouth() : CeroBeam.muzzleOf(wielder, 1.0F);
-            data.cast = new Breath(mouth, GintoSpells.look(wielder, LOOKS).getLocation().subtract(mouth).normalize(), BEGINS, 2, now);
+            Vec3 mouth = by(wielder, data) && data.konjiki.breathesFor(wielder) ? data.konjiki.mouth()
+                    : CeroBeam.muzzleOf(wielder, 1.0F);
+            data.cast = new Breath(mouth, seen(wielder).subtract(mouth).normalize(), BEGINS, 2, now);
         } else {
             data.cast = new Breath(CeroBeam.muzzleOf(wielder, 1.0F), wielder.getLookAngle(), BEGINS, 1, now);
         }

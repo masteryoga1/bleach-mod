@@ -5,10 +5,14 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Ashisogi;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import java.util.HashSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -33,8 +37,9 @@ import net.minecraft.world.phys.Vec3;
  * out for as long as its wielder holds the Bankai ({@link Ashisogi#has}), crawls after him, and goes for whom he strikes, or
  * who strikes him, with the blades that spring from its chest, which numb the legs. The poison he breathes comes from its
  * mouth then, and much more of it. It is no creature: no blow finds it, nothing hunts it, bodies pass through it, and it is
- * never saved. It climbs two blocks, and whatever keeps it further from him than that comes to nothing, as it goes into the
- * ground and comes up again beside him. Where there is no ground about him, as he flies, it stays below or away.
+ * never saved. At his word it charges ({@link #charge}), or is great for a while ({@link #bear}). It climbs two blocks, and
+ * whatever keeps it further from him than that comes to nothing, as it goes into the ground and comes up again beside him.
+ * Where there is no ground about him, as he flies, it stays below or away.
  */
 public final class Konjiki extends Entity {
     /** Blocks it crawls in a tick, how fast it falls faster, how high it climbs, and degrees it turns in one. */
@@ -50,6 +55,15 @@ public final class Konjiki extends Entity {
     private static final double REACH = 2.5, MOUTH_AHEAD = 2.2, MOUTH_HIGH = 2.0;
     /** What tells a client that the blades are out, and the ticks they show. */
     private static final byte STAB = 60;
+    /** Blocks it charges in a tick, for how many, and how near its chest it gores whoever is there. */
+    private static final double CHARGES = 0.9, GORES = 2.4;
+    public static final int CHARGING = 18;
+    /** How long it is great for, the first of it in being born; how great; and its poison's reach then, each so many ticks. */
+    public static final int GREAT_TICKS = 240, BORN = 30, WELLS = 10;
+    private static final float GREAT = 1.8F;
+    private static final double POISONS = 5.0;
+    private static final EntityDataAccessor<Boolean> DATA_GREAT =
+            SynchedEntityData.defineId(Konjiki.class, EntityDataSerializers.BOOLEAN);
     public static final int BLADES_SHOW = 8;
 
     // Server side: whose Bankai it is, whether it is on its way, ticks a wall has stopped it for, and until it stabs again.
@@ -58,12 +72,18 @@ public final class Konjiki extends Entity {
     private boolean crawls;
     private int stopped;
     private int rests;
+    /** Which way it charges, for so many ticks more, whom it has met; and the ticks it is great for yet. Server side too. */
+    private Vec3 charge = Vec3.ZERO;
+    private int charging;
+    private final Set<LivingEntity> met = new HashSet<>();
+    private int great;
     // Client side: where the server last had it, in how many ticks it will be there, how far it has crawled, and its blades.
     private int lerpSteps;
     private Vec3 lerpTo = Vec3.ZERO;
     private float lerpYRot;
     private float crawled, crawledBefore;
     private int blades;
+    private float size = 1.0F, sizeBefore = 1.0F;
 
     public Konjiki(EntityType<? extends Konjiki> type, Level level) {
         super(type, level);
@@ -84,6 +104,7 @@ public final class Konjiki extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_GREAT, false);
     }
 
     /** Whether he has left it so far behind, in this world or for another, that it may not even tick any more. */
@@ -91,9 +112,47 @@ public final class Konjiki extends Entity {
         return wielder.level() != level() || distanceTo(wielder) > 2.0 * TETHER;
     }
 
+    /** Whether it is near enough to him to hear him. */
+    public boolean minds(Player wielder) {
+        return wielder.level() == level() && distanceTo(wielder) <= TETHER;
+    }
+
+    /** Whether it is being born again, and does nothing else. */
+    public boolean isBeingBorn() {
+        return great > GREAT_TICKS - BORN;
+    }
+
     /** Where its breath comes from. */
     public Vec3 mouth() {
-        return position().add(Vec3.directionFromRotation(0.0F, getYRot()).scale(MOUTH_AHEAD)).add(0.0, MOUTH_HIGH, 0.0);
+        return ahead(MOUTH_AHEAD * size(), MOUTH_HIGH);
+    }
+
+    /** Within its body, however great it is, so that a wall it stands against is before it. */
+    private Vec3 chest() {
+        return ahead(getBbWidth() / 2.0 - 0.1, 1.0);
+    }
+
+    /** So far before its middle and so high, higher if it is great. */
+    private Vec3 ahead(double far, double high) {
+        return position().add(Vec3.directionFromRotation(0.0F, getYRot()).scale(far)).add(0.0, high * size(), 0.0);
+    }
+
+    /** How great it is: its body stands no wider, or it would be shut out of every wood. */
+    private float size() {
+        return entityData.get(DATA_GREAT) ? GREAT : 1.0F;
+    }
+
+    /** Has it charge this way, along the ground, through whoever is there, until stone stops it. */
+    public void charge(Vec3 way) {
+        charge = way;
+        charging = CHARGING;
+        met.clear();
+    }
+
+    /** Has it be born again out of itself, great, for {@link #GREAT_TICKS}. */
+    public void bear() {
+        great = GREAT_TICKS;
+        entityData.set(DATA_GREAT, true);
     }
 
     @Override
@@ -108,28 +167,58 @@ public final class Konjiki extends Entity {
             discard();
             return;
         }
-        if (distanceTo(wielder) > TETHER || stopped >= STUCK) {
+        if (charging == 0 && !minds(wielder) || stopped >= STUCK) {
             comeUp(level, wielder);
+        }
+        if (great > 0) {
+            great--;
+            entityData.set(DATA_GREAT, great > 0);
+            if (great % WELLS == 0) {
+                Ashisogi.well(level, wielder, position().add(0.0, 1.5, 0.0), POISONS);
+            }
+        }
+        rests = Math.max(0, rests - 1);
+        if (isBeingBorn()) {
+            crawl(Vec3.ZERO);
+            return;
+        }
+        if (charging > 0) {
+            run(level, wielder);
+            return;
         }
         LivingEntity prey = prey(wielder);
         Vec3 to = (prey == null ? wielder : prey).position().subtract(position());
-        double left = to.horizontalDistance() - (prey == null ? KEEPS : getBbWidth() / 2.0 + prey.getBbWidth() / 2.0 + 0.5);
+        double left = to.horizontalDistance() - (prey == null ? KEEPS : getBbWidth() / 2.0 * size() + prey.getBbWidth() / 2.0 + 0.5);
         crawls = left > (crawls || prey != null ? 0.0 : SETS_OFF);
         turn(crawls || prey != null ? (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F : wielder.getYRot());
-        Vec3 way = crawls ? new Vec3(to.x, 0.0, to.z).normalize().scale(Math.min(PACE, left)) : Vec3.ZERO;
-        move(MoverType.SELF, new Vec3(way.x, onGround() ? -FALLS : getDeltaMovement().y - FALLS, way.z));
-        setDeltaMovement(way.x, onGround() ? 0.0 : Math.max(getDeltaMovement().y - FALLS, -2.0), way.z);
+        crawl(crawls ? new Vec3(to.x, 0.0, to.z).normalize().scale(Math.min(PACE, left)) : Vec3.ZERO);
         stopped = crawls && horizontalCollision ? stopped + 1 : 0;
-        rests = Math.max(0, rests - 1);
-        if (prey != null && rests == 0 && prey.getBoundingBox().distanceToSqr(chest()) <= REACH * REACH) {
+        if (prey != null && rests == 0 && prey.getBoundingBox().distanceToSqr(chest()) <= REACH * size() * REACH * size()
+                && CeroBeam.inTheOpen(level, chest(), prey.getBoundingBox())) {
             rests = STABS;
             level.broadcastEntityEvent(this, STAB);
-            Ashisogi.stab(level, wielder, prey, chest(), BleachConfig.get(BleachConfig.ASHISOGI_JIZO_KONJIKI_SHARE));
+            Ashisogi.stab(level, wielder, prey, chest(), BleachConfig.get(great > 0
+                    ? BleachConfig.BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE : BleachConfig.ASHISOGI_JIZO_KONJIKI_SHARE));
         }
     }
 
-    private Vec3 chest() {
-        return position().add(Vec3.directionFromRotation(0.0F, getYRot()).scale(getBbWidth() / 2.0)).add(0.0, 1.0, 0.0);
+    /** One tick this way over the ground, falling if there is none. */
+    private void crawl(Vec3 way) {
+        double falls = onGround() ? 0.0 : Math.max(getDeltaMovement().y, -2.0);
+        move(MoverType.SELF, new Vec3(way.x, falls - FALLS, way.z));
+        setDeltaMovement(way.x, onGround() ? 0.0 : falls - FALLS, way.z);
+    }
+
+    /** One tick of its charge: whoever its blades come to is thrown the way it goes, once. */
+    private void run(ServerLevel level, Player wielder) {
+        setYRot((float) (Mth.atan2(charge.z, charge.x) * Mth.RAD_TO_DEG) - 90.0F);
+        if (charging % BLADES_SHOW == 0 || charging == CHARGING) {
+            level.broadcastEntityEvent(this, STAB);
+        }
+        crawl(charge.scale(CHARGES));
+        Ashisogi.gore(level, wielder, chest(), GORES * size(), BleachConfig.get(BleachConfig.BANKAI_TOTSUGEKI_SHARE), met)
+                .forEach(each -> each.knockback(1.0, -charge.x, -charge.z));
+        charging = horizontalCollision ? 0 : charging - 1;
     }
 
     private void turn(float yaw) {
@@ -154,6 +243,7 @@ public final class Konjiki extends Entity {
      */
     private boolean comeUp(ServerLevel level, Player wielder) {
         stopped = 0;
+        charging = 0;
         Vec3 at = wielder.onGround() ? wielder.position() : null;
         search:
         for (int turn = 0; turn < 8; turn++) {
@@ -186,7 +276,7 @@ public final class Konjiki extends Entity {
 
     /** Whether its mouth is where he could be heard, and not in the stone of a low roof. */
     public boolean breathesFor(Player wielder) {
-        return level() instanceof ServerLevel level && !lost(wielder) && open(level, wielder, mouth());
+        return level() instanceof ServerLevel level && open(level, wielder, mouth());
     }
 
     private void dust(ServerLevel level) {
@@ -204,6 +294,13 @@ public final class Konjiki extends Entity {
             crawled += (float) Math.min(1.0, Math.hypot(getX() - x, getZ() - z));
         }
         blades = Math.max(0, blades - 1);
+        sizeBefore = size;
+        size = Mth.approach(size, size(), (GREAT - 1.0F) / BORN);
+    }
+
+    /** How great it looks: it swells as it is born, and shrinks as it is over. */
+    public float size(float partialTick) {
+        return Mth.lerp(partialTick, sizeBefore, size);
     }
 
     /** How far it has crawled, in blocks. */
@@ -235,7 +332,7 @@ public final class Konjiki extends Entity {
     /** Its tail and its halo reach further than its box. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(4.0);
+        return getBoundingBox().inflate(4.0 * size() + 1.0);
     }
 
     // ---- No creature ----

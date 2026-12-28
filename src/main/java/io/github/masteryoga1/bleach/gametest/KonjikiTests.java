@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -145,6 +146,87 @@ public final class KonjikiTests {
         List<Integer> none = List.of(60, 0, 0);
         helper.assertTrue(log.equals(List.of(none, true, List.of(0, 117), true, false, List.of(30, 0, 117), none, true, true)),
                 "Konjiki gave " + log + " after " + first + " and " + back);
+        helper.succeed();
+    }
+
+    /** The release key in Bankai calls the first of its arts, or sneaking the last, and it has come up before that. */
+    private static Konjiki calls(GameTestHelper helper, Player mayuri, boolean last) {
+        BankaiMasteryTests.master(mayuri, last ? 3 : 2);
+        mayuri.setShiftKeyDown(last);
+        BankaiArtsTests.comesTo(helper, mayuri, ShikaiEvents.Result.NO_KONJIKI, "the art with no Konjiki up");
+        Konjiki konjiki = out(helper, mayuri).getFirst();
+        Vec3 at = konjiki.position();
+        konjiki.setPos(at.add(0.0, 0.0, 25.0));
+        BankaiArtsTests.comesTo(helper, mayuri, ShikaiEvents.Result.NO_KONJIKI, "the art with Konjiki out of hearing");
+        konjiki.setPos(at);
+        BankaiArtsTests.comesTo(helper, mayuri, ShikaiEvents.Result.ART, "the art");
+        return konjiki;
+    }
+
+    /**
+     * Totsugeki: it charges where he looks, past him, a block or so a tick, and gores all it comes to, once, for 1.6 of a Getsuga
+     * Tenshō's base and half again, 62.6 at a maximum of 510, and takes their legs; stone it cannot climb stops it, and who is
+     * aside or behind the stone is spared. Kills: a charge that stays, that gores twice, or through stone; another harm.
+     */
+    @GameTest(template = "field")
+    public static void itChargesThroughAllBeforeIt(GameTestHelper helper) {
+        List<Husk> foes = List.of(WhirlTests.husk(helper, 7.5, 8.0), WhirlTests.husk(helper, 9.0, 8.5),
+                WhirlTests.husk(helper, 7.5, 12.5), WhirlTests.husk(helper, 13.7, 8.0));
+        for (int z = 0; z < 16; z++) {
+            for (int y = 2; y < 8; y++) {
+                helper.setBlock(12, y, z, Blocks.STONE);
+            }
+        }
+        Player mayuri = mayuri(helper, 5.5, 8.0);
+        Konjiki konjiki = calls(helper, mayuri, false);
+        List<Integer> lost = new ArrayList<>(List.of(0, 0, 0, 0));
+        double far = 0.0;
+        for (int tick = 0; tick < 25; tick++) {
+            konjiki.tick();
+            far = Math.max(far, konjiki.getX() - mayuri.getX());
+            for (int i = 0; i < 4; i++) {
+                lost.set(i, lost.get(i) + WhirlTests.lost(foes.get(i)));
+            }
+        }
+        konjiki.discard();
+        List<Object> log = List.of(lost, foes.stream().map(foe -> foe.hasEffect(ModEffects.NUMB_LEGS)).toList(), far > 4.0 && far < 5.5);
+        helper.assertTrue(log.equals(List.of(List.of(626, 626, 0, 0), List.of(true, true, false, false), true)),
+                "the charge gave " + log + " " + far);
+        helper.succeed();
+    }
+
+    /**
+     * Makai Fukuin Shōtai: for its first second and a half it is born, and keeps where it is; for the rest of its 12 seconds its
+     * poison chokes all within 5 blocks each half second, 5.5 at a maximum of 510, and nobody further off, and its stab does
+     * 0.6 of a Getsuga Tenshō's base and half again, 23.5. Then it is as it was. Kills: one that is no greater, or stays so;
+     * poison that harms its wielder; one that hunts as it is born.
+     */
+    @GameTest(template = "field")
+    public static void itIsBornAgainAsGreat(GameTestHelper helper) {
+        Husk near = WhirlTests.husk(helper, 5.0, 11.0), far = WhirlTests.husk(helper, 14.0, 8.0);
+        Player mayuri = mayuri(helper, 6.5, 8.0);
+        Konjiki konjiki = calls(helper, mayuri, true);
+        Vec3 from = konjiki.position();
+        mayuri.setLastHurtMob(near);
+        TreeSet<Integer> took = new TreeSet<>();
+        mayuri.setShiftKeyDown(false);
+        BankaiArtsTests.comesTo(helper, mayuri, ShikaiEvents.Result.BUSY, "the other art as it is born");
+        List<Object> log = new ArrayList<>(List.of(Math.round(10.0 * (konjiki.mouth().y - konjiki.getY()))));
+        int others = 0, after = 0;
+        for (int tick = 1; tick <= Konjiki.GREAT_TICKS + 60; tick++) {
+            konjiki.tick();
+            int lost = WhirlTests.lost(near);
+            (tick < Konjiki.GREAT_TICKS ? took : new TreeSet<Integer>()).add(lost);
+            after = tick > Konjiki.GREAT_TICKS ? Math.max(after, lost) : 0;
+            others += WhirlTests.lost(far);
+            if (tick == Konjiki.BORN - 1) {
+                log.addAll(List.of(konjiki.position().equals(from), List.copyOf(took)));
+            }
+        }
+        konjiki.discard();
+        log.add(Math.round(10.0 * (konjiki.mouth().y - konjiki.getY())));
+        log.addAll(List.of(took.contains(235) || took.contains(289), others, after, mayuri.getHealth() == mayuri.getMaxHealth()));
+        helper.assertTrue(log.equals(List.of(36L, true, List.of(0, 55), 20L, true, 0, 117, true)), "it gave " + log + " " + took);
         helper.succeed();
     }
 
