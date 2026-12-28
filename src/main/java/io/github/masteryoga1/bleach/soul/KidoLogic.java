@@ -64,6 +64,8 @@ public final class KidoLogic {
         TAKEN("message.bleach.visored.takeover.sealed"),
         /** It is in a gigai, which shuts its arts away. */
         GIGAI("message.bleach.kido.gigai"),
+        /** A Substitute in its body, where its arts are kept to soul form. */
+        IN_BODY("message.bleach.kido.in_body"),
         /** Its power is lent to a Human: Kidō will not answer to its name alone, only to its whole incantation. */
         LENT("message.bleach.kido.lent"),
         /** It knows no spell: none it can cast at its Kidō level. */
@@ -165,7 +167,7 @@ public final class KidoLogic {
             return Refusal.TAKEN;
         }
         if (SoulForm.artsShut(data)) {
-            return Refusal.GIGAI;
+            return shutBy(data);
         }
         if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
             return Refusal.BOUND;
@@ -178,11 +180,16 @@ public final class KidoLogic {
 
     /**
      * Whether a soul refused so may still choose its spell: one that may cast, or one kept from casting only for a
-     * while, by its Hollow, its gigai, its lent power (a lender picks the spell it will chant) or its bound arms.
+     * while, by its Hollow, its gigai or its body, its lent power (a lender picks the spell it will chant) or its bound arms.
      */
     public static boolean mayChoose(@Nullable Refusal refusal) {
         return refusal == null || refusal == Refusal.TAKEN || refusal == Refusal.LENT || refusal == Refusal.BOUND
-                || refusal == Refusal.GIGAI;
+                || refusal == Refusal.GIGAI || refusal == Refusal.IN_BODY;
+    }
+
+    /** What shuts away the arts of a soul whose arts are shut away ({@link SoulForm#artsShut}): a gigai, or its body. */
+    public static Refusal shutBy(SoulData data) {
+        return SoulForm.inGigai(data) ? Refusal.GIGAI : Refusal.IN_BODY;
     }
 
     /**

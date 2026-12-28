@@ -163,7 +163,7 @@ public final class QuincyLogic {
      */
     public static boolean canUsePowers(SoulData data) {
         return isAwakened(data) && (data.state() == SoulState.HUMAN || data.state() == SoulState.SHINIGAMI)
-                && !QuincyArtsLogic.isSealed(data) && !SoulForm.artsShut(data);
+                && !QuincyArtsLogic.isSealed(data) && !SoulForm.inGigai(data);
     }
 
     /**
@@ -186,7 +186,7 @@ public final class QuincyLogic {
         if (bloodline(data) == Bloodline.NONE && tier(data) == 0) {
             return "message.bleach.quincy_cross.no_blood";
         }
-        if (SoulForm.artsShut(data)) {
+        if (SoulForm.inGigai(data)) {
             return "message.bleach.quincy_cross.gigai";
         }
         if (isAwakened(data)) {

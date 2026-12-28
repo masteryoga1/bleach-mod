@@ -194,7 +194,10 @@ public final class SoulForm {
         }
         SoulData data = SoulLogic.get(player);
         boolean gigai = body.isGigai();
-        if (gigai && (isBusy(player, data) || QuincyArtsLogic.inLetzt(data) || QuincyArtsLogic.inVollstandig(data))) {
+        // Where its arts end as it gets in, none it cannot let go of at will may still run.
+        boolean shuts = gigai || strict() && ShinigamiLogic.isSubstitute(data);
+        if (shuts && isBusy(player, data)
+                || gigai && (QuincyArtsLogic.inLetzt(data) || QuincyArtsLogic.inVollstandig(data))) {
             return "busy";
         }
         Vec3 at = body.position();
@@ -232,7 +235,6 @@ public final class SoulForm {
     private static void join(Player player, SoulData data, float share) {
         if (data.body().kind() == BodyRecord.Kind.GIGAI) {
             data.setBody(BodyRecord.WORN);
-            endArts(player, data);
             shake(player);
             if (player instanceof ServerPlayer server) {
                 Milestones.grant(server, Milestones.GIGAI);
@@ -240,6 +242,9 @@ public final class SoulForm {
         } else {
             data.setBody(BodyRecord.NONE);
             player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
+        }
+        if (artsShut(data)) {
+            endArts(player, data);
         }
         settle(player, data);
     }
@@ -297,9 +302,22 @@ public final class SoulForm {
         }
     }
 
-    /** Whether this soul's arts are shut away: it is in a gigai, which lets none of them through. */
-    public static boolean artsShut(SoulData data) {
+    /** Whether a Substitute's Shinigami arts answer it only out of its body, by the config. */
+    public static boolean strict() {
+        return BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED) && BleachConfig.get(BleachConfig.SOUL_FORM_STRICT);
+    }
+
+    /** Whether this soul is in a gigai, which lets no art of any kind through. */
+    public static boolean inGigai(SoulData data) {
         return data.body().kind() == BodyRecord.Kind.WORN;
+    }
+
+    /**
+     * Whether this soul's Shinigami arts are shut away: it is in a gigai, or it is a Substitute in its own body where the
+     * config keeps those arts to soul form. There its Quincy and Fullbring arts, its reiatsu and its blade's edge stay.
+     */
+    public static boolean artsShut(SoulData data) {
+        return inGigai(data) || data.body().kind() == BodyRecord.Kind.NONE && ShinigamiLogic.isSubstitute(data) && strict();
     }
 
     /**
@@ -308,7 +326,7 @@ public final class SoulForm {
      * Espada at home and Runuganga above his sand see with their own eyes who walks onto their ground.
      */
     public static boolean hidden(SoulData data) {
-        return data.body().kind() == BodyRecord.Kind.WORN;
+        return inGigai(data);
     }
 
     public static void register(IEventBus bus) {
@@ -322,7 +340,7 @@ public final class SoulForm {
      */
     private static void onDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !SoulLogic.hasSoul(player)
-                || !artsShut(SoulLogic.get(player)) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || !inGigai(SoulLogic.get(player)) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || event.getNewDamage() < player.getHealth() + player.getAbsorptionAmount()
                 || player.isHolding(Items.TOTEM_OF_UNDYING)) {
             return;
@@ -338,12 +356,18 @@ public final class SoulForm {
         player.sendSystemMessage(line("gigai.burst").withStyle(ChatFormatting.DARK_RED));
     }
 
-    /** Whether a gigai shuts away the art this soul just called on, which it is told. */
+    /** Whether a gigai shuts away the art of any kind this soul just called on, which it is told. */
+    public static boolean gigaiShuts(Player player) {
+        return SoulLogic.hasSoul(player) && inGigai(SoulLogic.get(player)) && shuts(player);
+    }
+
+    /** Whether the Shinigami art this soul just called on is shut away ({@link #artsShut}), which it is told. */
     public static boolean shuts(Player player) {
         if (!SoulLogic.hasSoul(player) || !artsShut(SoulLogic.get(player))) {
             return false;
         }
-        tell(player, line("gigai.shut", Component.keybind(RELEASE_KEY)).withStyle(ChatFormatting.GRAY));
+        tell(player, (inGigai(SoulLogic.get(player)) ? line("gigai.shut", Component.keybind(RELEASE_KEY)) : line("shut"))
+                .withStyle(ChatFormatting.GRAY));
         return true;
     }
 
@@ -355,7 +379,10 @@ public final class SoulForm {
         }
     }
 
-    /** Ends all that this soul has going, as it gets into a gigai: its release, mask, spell, pressure, footing and a gate it turns. */
+    /**
+     * Ends all that this soul has going, as it gets in where its arts are shut away: its release, mask, spell, pressure,
+     * footing and a gate it turns.
+     */
     private static void endArts(Player player, SoulData data) {
         ShikaiEvents.forceSeal(player, data, null);
         if (VisoredLogic.isMasked(data)) {
@@ -395,12 +422,13 @@ public final class SoulForm {
         return Math.max(1, Math.round(share * 100.0F));
     }
 
-    /** The soul screen's row about the body or gigai a soul in this world has left, or is in, or null for neither. */
+    /** The soul screen's row about the body or gigai a soul in this world has left, or whose inside shuts its arts, or null. */
     @Nullable
     public static Component screenLine(SoulData data, ResourceKey<Level> here) {
         BodyRecord body = data.body();
         if (!body.kind().isApart()) {
-            return artsShut(data) ? Component.translatable("screen.bleach.soul.gigai.worn") : null;
+            return !artsShut(data) ? null
+                    : Component.translatable(inGigai(data) ? "screen.bleach.soul.gigai.worn" : "screen.bleach.soul.body.in");
         }
         BodyRecord.Place place = body.at().orElseThrow();
         BlockPos at = BlockPos.containing(place.pos());

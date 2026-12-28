@@ -5,13 +5,27 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
+import io.github.masteryoga1.bleach.soul.JinzenLogic;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.ReiatsuEvents;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Stat;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.List;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.gametest.framework.GameTest;
@@ -67,7 +81,8 @@ public final class SubstituteBadgeTests {
     /**
      * The Thirteenth's officer hands a Substitute its badge once it has purified five Hollows, tells one with fewer how many
      * are left, and hands no second to one that carries it; a Shinigami gets none, and no other division's officer gives
-     * any. Kisuke gives it only while the server keeps no ranks, and nobody while soul form is off.
+     * any. Kisuke gives it only while the server keeps no ranks, and nobody while soul form is off. Where a Substitute's arts
+     * are kept to soul form he gives it too, with no Hollow purified.
      */
     @GameTest(template = "field", timeoutTicks = 40)
     public static void theThirteenthGivesTheBadge(GameTestHelper helper) {
@@ -94,6 +109,7 @@ public final class SubstituteBadgeTests {
             assertGives(helper, kisuke, novice, WAIT, 2, 0);
             assertGives(helper, kisuke, substitute, NOTE, -1, 1);
         });
+        KidoTests.withConfig(BleachConfig.SOUL_FORM_STRICT, true, () -> assertGives(helper, kisuke, novice, NOTE, -1, 1));
         helper.succeed();
     }
 
@@ -153,6 +169,59 @@ public final class SubstituteBadgeTests {
         helper.assertTrue(shown(substitute, cry) && !shown(paged, cry) && !shown(human, cry),
                 "a tear near made the badges cry " + shown(substitute, cry) + ", " + shown(paged, cry) + ", "
                         + shown(human, cry));
+        helper.succeed();
+    }
+
+    /**
+     * Where the server keeps a Substitute's arts to soul form, in its body no key, spell, step, Jinzen or Konsō does more
+     * than say so, though its reiatsu still answers; out of it each works, and going back in ends its Shikai. With soul form
+     * off, or for a Shinigami, the rule is nothing.
+     */
+    @GameTest(template = "field", timeoutTicks = 40)
+    public static void strictlyOnlyOutOfTheBody(GameTestHelper helper) {
+        ServerPlayer soul = BankaiReleaseTests.joined(helper, ZanpakutoSpirits.ZABIMARU, SoulFormTests.HERE);
+        SoulData data = SoulLogic.get(soul);
+        SoulFormTests.stood(helper, soul, data);
+        data.setLevel(Stat.HOHO, 50);
+        long now = helper.getLevel().getGameTime();
+        PlusSpirit plus = helper.spawn(ModEntities.PLUS.get(), SoulFormTests.HERE);
+        List<Runnable> arts = List.of(() -> ShikaiEvents.onKey(soul, ZanpakutoKey.RELEASE),
+                () -> ShikaiEvents.onKey(soul, ZanpakutoKey.TECHNIQUE_PRESS), () -> ShikaiEvents.onKey(soul, ZanpakutoKey.MASK),
+                () -> FlashStep.perform(soul, 1.0F, 0.0F), () -> ShinigamiEvents.konsoPlus(soul, plus));
+        KidoTests.withConfig(BleachConfig.SOUL_FORM_STRICT, true, () -> {
+            helper.assertTrue(!SoulForm.artsShut(data), "a Shinigami is kept to soul form");
+            data.setState(SoulState.HUMAN);
+            data.setTier(PowerPath.SHINIGAMI, 1);
+            KidoTests.withConfig(BleachConfig.SOUL_FORM_ENABLED, false,
+                    () -> helper.assertTrue(!SoulForm.artsShut(data), "with soul form off its arts are kept to it"));
+            for (int art = 0; art < arts.size(); art++) {
+                Vec3 at = soul.position();
+                arts.get(art).run();
+                helper.assertTrue(TestPlayers.actionBar(soul).stream()
+                                .filter(line -> GateTests.says(line, "message.bleach.body.shut", -1)).count() == art + 1
+                                && soul.position().equals(at) && !plus.isDeparting()
+                                && BankaiReleaseTests.stage(soul.getMainHandItem()) == ZanpakutoStage.SEALED,
+                        "in its body art " + art + " was not shut away: " + TestPlayers.actionBar(soul));
+            }
+            helper.assertTrue(KidoLogic.mayCast(soul, data, now, KidoLogic.Form.NAME) == KidoLogic.Refusal.IN_BODY
+                            && "in_body".equals(JinzenLogic.refusal(soul, data, soul.getMainHandItem(), now))
+                            && !ShinigamiLogic.canUseReishiFooting(data, now) && !ShinigamiLogic.canFlashStep(data, now),
+                    "a spell, Jinzen, footing or a step is not shut away in its body");
+            soul.tickCount += 200;
+            ReiatsuEvents.toggleRelease(soul);
+            helper.assertTrue(data.isReiatsuReleased(), "its reiatsu is shut away in its body");
+            LeftBody body = SoulFormTests.left(helper, soul);
+            soul.setOnGround(true);
+            ShikaiEvents.onKey(soul, ZanpakutoKey.RELEASE);
+            helper.assertTrue(BankaiReleaseTests.stage(soul.getMainHandItem()) == ZanpakutoStage.SHIKAI
+                            && KidoLogic.mayCast(soul, data, now, KidoLogic.Form.NAME) == null
+                            && !"in_body".equals(JinzenLogic.refusal(soul, data, soul.getMainHandItem(), now))
+                            && ShinigamiLogic.canUseReishiFooting(data, now) && ShinigamiLogic.canFlashStep(data, now)
+                            && ShinigamiEvents.konsoPlus(soul, plus), "out of its body an art is still shut away");
+            helper.assertTrue(SoulForm.goBack(soul, body) == null
+                            && BankaiReleaseTests.stage(soul.getMainHandItem()) == ZanpakutoStage.SEALED,
+                    "back in its body its blade is " + BankaiReleaseTests.stage(soul.getMainHandItem()));
+        });
         helper.succeed();
     }
 }

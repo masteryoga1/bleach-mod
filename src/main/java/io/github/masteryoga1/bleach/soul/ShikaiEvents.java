@@ -129,7 +129,8 @@ public final class ShikaiEvents {
      * release and seal tear at a Menos's mask, or call out and end an Arrancar's Resurrección. M, the
      * Hollow mask, goes to {@link VisoredEvents#onMaskKey}, no blade needed, unless {@link SealEngine#undoes}. An Arrancar
      * whose arms a Bakudō binds fires no Bala; a Hollow so bound still calls down Negación, which is
-     * no art of the hands. A soul in a gigai has none of these: release gets it out.
+     * no art of the hands. A soul in a gigai has none of these: release gets it out. A Substitute kept to soul form has
+     * only its Fullbring in its body, and may still seal what is out and take a mask off.
      */
     public static void onKey(ServerPlayer player, ZanpakutoKey key) {
         if (!player.isAlive() || player.isSpectator()) {
@@ -147,7 +148,7 @@ public final class ShikaiEvents {
             return;
         }
         // In a gigai the release key lets the soul out, blade or none, and no other key does anything.
-        if (SoulForm.artsShut(data)) {
+        if (SoulForm.inGigai(data)) {
             if (key == ZanpakutoKey.RELEASE) {
                 SoulForm.stepOut(player);
             } else if (key != ZanpakutoKey.TECHNIQUE_RELEASE && key != ZanpakutoKey.TECHNIQUE_CANCEL) {
@@ -157,6 +158,11 @@ public final class ShikaiEvents {
         }
         // A Fullbringer's release comes first, unless its zanpakutō is in hand (see FullbringEvents.onKey).
         if (key == ZanpakutoKey.RELEASE && FullbringEvents.onKey(player, data, key)) {
+            return;
+        }
+        boolean calls = key == ZanpakutoKey.RELEASE || key == ZanpakutoKey.TECHNIQUE_PRESS
+                || key == ZanpakutoKey.MASK && !VisoredLogic.isMasked(data) && !VisoredLogic.takenOver(data);
+        if (calls && SoulForm.shuts(player)) {
             return;
         }
         switch (key) {

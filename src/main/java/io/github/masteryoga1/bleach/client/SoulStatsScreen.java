@@ -641,9 +641,11 @@ public final class SoulStatsScreen extends Screen {
         if (!key.equals("plus")) {
             // A soul that may enrol, or is training, is shown the way to the Academy too (see withWay).
             Component step = Component.translatable("screen.bleach.soul.next." + key);
-            Component badge = key.equals("substitute.named") ? SubstituteBadgeItem.whence(player, data) : null;
+            // Kept to soul form, a Substitute can take no other step before it has its badge.
+            boolean strict = SoulForm.strict() && key.startsWith("substitute");
+            Component badge = strict || key.equals("substitute.named") ? SubstituteBadgeItem.whence(player, data) : null;
             if (badge != null) {
-                return step.copy().append(" ").append(badge);
+                return strict ? badge : step.copy().append(" ").append(badge);
             }
             return key.equals("rukongai") || key.startsWith("student") ? withWay(step, player) : step;
         }
