@@ -204,7 +204,7 @@ public final class SenbonzakuraTests {
     }
 
     /** A foe's Cero of 8, half a block wide to each side, 6 blocks long to the west from here. */
-    private static void cero(GameTestHelper helper, Player foe, Vec3 from) {
+    static void cero(GameTestHelper helper, Player foe, Vec3 from) {
         CeroBeam.fire(helper.getLevel(), foe, null, from, new Vec3(-1.0, 0.0, 0.0),
                 new CeroBeam.Spec(8.0F, 6.0, 0.5F, 0.0F, 0.0F, 0, 0.0F, 0, 1, 0, false));
     }

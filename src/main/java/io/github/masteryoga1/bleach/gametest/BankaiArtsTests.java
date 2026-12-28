@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,7 +31,10 @@ public final class BankaiArtsTests {
 
     /** A mock stood at the field's west side in this spirit's Bankai, mastered to this stage and settled, its bar full. */
     static Player wielder(GameTestHelper helper, ResourceKey<ZanpakutoSpirit> key, int stage) {
-        Player player = BankaiReleaseTests.reached(helper, key);
+        return wielder(helper, BankaiReleaseTests.reached(helper, key), stage);
+    }
+
+    private static <T extends Player> T wielder(GameTestHelper helper, T player, int stage) {
         BankaiSpiritTests.stand(helper, player, new Vec3(1.5, 2.0, 4.5));
         BankaiReleaseTests.toBankai(helper, player);
         player.tickCount += ShikaiEvents.SETTLE_TICKS;
@@ -146,6 +150,50 @@ public final class BankaiArtsTests {
         ShikaiEvents.tickArt(helper.getLevel(), sealed, SoulLogic.get(sealed), now + 24);
         lost(helper, foe, 0.0, "after a seal, the husk");
         helper.assertTrue(!BankaiForms.serpentine(sealed, SoulLogic.get(sealed)), "the seal left the serpent");
+        helper.succeed();
+    }
+
+    /**
+     * Gōkei: a ball of petals 5 blocks to each side closes up about the husk he looks at, stays there, and 40 ticks on cuts
+     * all in it for 2 of a Getsuga Tenshō before its charge and half again in Bankai, 78.2 at 510. One that walks out before
+     * then is cut as it goes, once, for half, and one that comes in is cut with the rest. A blast through its middle, from
+     * within it too, scatters it, and one 4½ blocks aside of its middle does not.
+     */
+    @GameTest(template = "field")
+    public static void petalsCloseUpAndCutFromEverySide(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        double harm = 2.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 8, 4), leaves = stout(helper, 8, 7), enters = stout(helper, 8, 13);
+        Player byakuya = wielder(helper, ZanpakutoSpirits.SENBONZAKURA, 2);
+        SoulData data = SoulLogic.get(byakuya);
+        face(byakuya, foe);
+        comesTo(helper, byakuya, Result.ART, "Gōkei");
+        helper.assertTrue(ShikaiEvents.gather(byakuya) == ShikaiEvents.GatherResult.COOLDOWN, "his petals are free");
+        for (int tick = 1; tick <= 40; tick++) {
+            lost(helper, foe, 0.0, "before the ball closes, the husk");
+            lost(helper, leaves, tick > 20 ? harm / 2.0 : 0.0, "at tick " + tick + " the one that leaves");
+            if (tick == 20) {
+                leaves.setPos(leaves.position().add(0.0, 0.0, 4.0));
+            } else if (tick == 30) {
+                enters.setPos(enters.position().add(0.0, 0.0, -5.0));
+            }
+            ShikaiEvents.tickArt(helper.getLevel(), byakuya, data, now + tick);
+        }
+        lost(helper, foe, harm, "the husk in the ball");
+        lost(helper, enters, harm, "the one that came in");
+        lost(helper, leaves, harm / 2.0, "the one that left");
+        comesTo(helper, byakuya, Result.RESTING, "the key once it has closed");
+
+        ServerPlayer joined = wielder(helper, BankaiReleaseTests.joined(helper, ZanpakutoSpirits.SENBONZAKURA,
+                new Vec3(1.5, 2.0, 4.5)), 2);
+        face(joined, foe);
+        comesTo(helper, joined, Result.ART, "a joined soul's Gōkei");
+        Player ichigo = ZanpakutoTests.named(helper, ZanpakutoSpirits.ZANGETSU);
+        Vec3 middle = foe.getBoundingBox().getCenter();
+        SenbonzakuraTests.cero(helper, ichigo, middle.add(5.0, 0.0, 4.5));
+        comesTo(helper, joined, Result.BUSY, "the key after a blast past its middle");
+        SenbonzakuraTests.cero(helper, ichigo, middle);
+        comesTo(helper, joined, Result.RESTING, "the key after a blast from its middle");
         helper.succeed();
     }
 }
