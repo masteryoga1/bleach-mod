@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.KidoWard;
@@ -18,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -178,6 +180,145 @@ public final class ZankaTests {
         List<Object> yes = List.of(GatherResult.GATHERING, 765L);
         helper.assertTrue(log.equals(List.of(false, yes, true, false, false, List.of(GatherResult.COOLDOWN, 0L), 98, true, 0, true, true,
                 true, true, false, false)), "the robe gave " + log + " " + times);
+        helper.succeed();
+    }
+
+    /** The release key in Bankai calls the first of its arts, or sneaking the last; what it cost, in tenths. */
+    private static long calls(GameTestHelper helper, Player yama, boolean last) {
+        BankaiMasteryTests.master(yama, last ? 3 : 2);
+        SoulData data = SoulLogic.get(yama);
+        data.setReiryoku(data.maxReiryoku());
+        yama.setShiftKeyDown(last);
+        BankaiArtsTests.comesTo(helper, yama, ShikaiEvents.Result.ART, "the art");
+        return Math.round(10.0 * (data.maxReiryoku() - data.reiryoku()));
+    }
+
+    /**
+     * Kaka Jūmanokushi Daisōjin: for 20% six of the dead get up about him, stand for their first second, then run at the monsters
+     * they see, not at a nearer one behind stone, nor at a cow, and each burns one of them once for 0.35 of a Getsuga Tenshō's
+     * base and half again, 13.7 at a maximum of 510, and is ash. Nothing harms them. A cow he has just struck they burn, not one
+     * he struck long ago. With nobody to burn they are ash after 9 seconds, or as his Bankai ends. Kills: dead that burn twice,
+     * or him, or a cow; that go for whom they cannot get at; that stay.
+     */
+    @GameTest(template = "field")
+    public static void theDeadGetUp(GameTestHelper helper) {
+        // Walls all about, so that they see no monster of another test's either.
+        for (int i = 0; i < 16; i++) {
+            for (int y = 2; y < 8; y++) {
+                helper.setBlock(3, y, i, Blocks.STONE);
+                helper.setBlock(15, y, i, Blocks.STONE);
+                helper.setBlock(i, y, 0, Blocks.STONE);
+                helper.setBlock(i, y, 15, Blocks.STONE);
+            }
+        }
+        Husk foe = WhirlTests.husk(helper, 12.0, 8.0), hidden = WhirlTests.husk(helper, 1.5, 8.0);
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(9.0, 2.0, 11.0));
+        Player yama = yamamoto(helper, 6.5);
+        long cost = calls(helper, yama, false);
+        List<BurntDead> dead = dead(helper, yama);
+        List<Vec3> from = dead.stream().map(BurntDead::position).toList();
+        List<Integer> took = new ArrayList<>();
+        List<Object> log = new ArrayList<>(List.of(cost, dead.size(), from.stream().allMatch(at -> at.y == yama.getY()
+                && Math.abs(at.distanceTo(yama.position()) - 2.5) < 0.01), dead.getFirst().hurt(yama.damageSources().lava(), 100.0F)));
+        for (int tick = 1; tick <= 100; tick++) {
+            for (BurntDead each : dead) {
+                if (each.isRemoved()) {
+                    continue;
+                }
+                each.tickCount = tick;
+                each.tick();
+                int lost = WhirlTests.lost(foe);
+                if (lost > 0) {
+                    took.add(lost);
+                }
+            }
+            if (tick == BurntDead.RISES - 1) {
+                log.add(dead.stream().map(BurntDead::position).toList().equals(from));
+            }
+        }
+        log.addAll(List.of(took, dead.stream().allMatch(BurntDead::isRemoved), foe.isOnFire(), cow.getHealth() == cow.getMaxHealth(), WhirlTests.lost(hidden),
+                yama.getHealth() == yama.getMaxHealth()));
+        foe.discard();
+        BurntDead.rise(helper.getLevel(), yama, yama.position());
+        BurntDead idle = dead(helper, yama).getFirst();
+        idle.tickCount = BurntDead.LASTS - 1;
+        idle.tick();
+        log.add(idle.isRemoved());
+        idle.tickCount = BurntDead.LASTS;
+        idle.tick();
+        log.add(idle.isRemoved());
+        yama.setLastHurtMob(cow);
+        for (int ago : new int[] {200, 0}) {
+            yama.tickCount += ago;
+            BurntDead.rise(helper.getLevel(), yama, yama.position());
+            BurntDead fighter = dead(helper, yama).getFirst();
+            for (int tick = BurntDead.RISES; tick < 60 && !fighter.isRemoved(); tick++) {
+                fighter.tickCount = tick;
+                fighter.tick();
+            }
+            log.add(cow.getHealth() < cow.getMaxHealth());
+            fighter.discard();
+            yama.setLastHurtMob(cow);
+        }
+        BurntDead.rise(helper.getLevel(), yama, yama.position());
+        BurntDead left = dead(helper, yama).getFirst();
+        yama.tickCount += ShikaiEvents.SETTLE_TICKS;
+        ShikaiEvents.seal(yama);
+        left.tick();
+        log.add(left.isRemoved());
+        helper.assertTrue(log.equals(List.of(1020L, 6, true, false, true, List.of(137, 137, 137, 137, 137, 137), true, true, true,
+                0, true, false, true, false, true, true)), "the dead gave " + log);
+        helper.succeed();
+    }
+
+    /** The dead out about him. */
+    private static List<BurntDead> dead(GameTestHelper helper, Player yama) {
+        return helper.getLevel().getEntitiesOfClass(BurntDead.class, yama.getBoundingBox().inflate(6.0));
+    }
+
+    /** What each of these has lost, in tenths, once the ticks from one after the key to another have run; they are whole then. */
+    private static List<Integer> after(GameTestHelper helper, Player yama, List<Husk> foes, int first, int last) {
+        for (int tick = first; tick <= last; tick++) {
+            ShikaiEvents.tickArt(helper.getLevel(), yama, SoulLogic.get(yama), helper.getLevel().getGameTime() + tick);
+        }
+        return foes.stream().map(foe -> {
+            int lost = Math.round(10.0F * (foe.getMaxHealth() - foe.getHealth()));
+            foe.setHealth(foe.getMaxHealth());
+            foe.invulnerableTime = 0;
+            return lost;
+        }).toList();
+    }
+
+    /**
+     * Tenchi Kaijin: for half of his reiryoku he gathers the edge for a second, and then all in 20 blocks before him, a block
+     * and more to each side, take 6 of a Getsuga Tenshō's base and half again, 234.6 at a maximum of 510; nobody aside or
+     * behind stone does. Sealed as he gathers, there is no cut. Kills: a cut before its time, or more than one; another harm or
+     * price; one that goes through stone, or outlives his Bankai.
+     */
+    @GameTest(template = "field")
+    public static void allBeforeHimIsAsh(GameTestHelper helper) {
+        List<Husk> foes = List.of(WhirlTests.husk(helper, 5.0, 9.2), WhirlTests.husk(helper, 12.0, 8.0), WhirlTests.husk(helper, 7.0, 11.0));
+        foes.forEach(foe -> {
+            foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
+            foe.setHealth(1000.0F);
+        });
+        Player yama = yamamoto(helper, 1.5);
+        SoulData data = SoulLogic.get(yama);
+        List<Object> log = new ArrayList<>(List.of(calls(helper, yama, true), after(helper, yama, foes, 1, 19),
+                after(helper, yama, foes, 20, 40)));
+        ShikaiEvents.forgetWaits(data);
+        calls(helper, yama, true);
+        for (int y = 2; y < 6; y++) {
+            helper.setBlock(9, y, 8, Blocks.STONE);
+        }
+        log.add(after(helper, yama, foes, 1, 40));
+        ShikaiEvents.forgetWaits(data);
+        calls(helper, yama, true);
+        yama.tickCount += ShikaiEvents.SETTLE_TICKS;
+        ShikaiEvents.seal(yama);
+        log.add(after(helper, yama, foes, 1, 40));
+        helper.assertTrue(log.equals(List.of(2550L, List.of(0, 0, 0), List.of(2346, 2346, 0), List.of(2346, 0, 0),
+                List.of(0, 0, 0))), "the last cut gave " + log);
         helper.succeed();
     }
 }

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
@@ -930,6 +931,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("konjiki").toString()));
+
+    /** One of those Ryūjin Jakka has burned, got up at a word of his Bankai: no creature, and never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BurntDead>> BURNT_DEAD =
+            ENTITY_TYPES.register("burnt_dead", () -> EntityType.Builder
+                    .<BurntDead>of(BurntDead::new, MobCategory.MISC)
+                    .sized(0.6F, 1.99F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .build(BleachMod.id("burnt_dead").toString()));
 
     /** A Hell Butterfly loose in Seireitei: no creature, and never saved, as more come where one that sees them is. */
     public static final DeferredHolder<EntityType<?>, EntityType<HellButterfly>> HELL_BUTTERFLY =

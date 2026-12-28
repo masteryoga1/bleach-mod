@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AaronieroArts;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -37,9 +38,9 @@ public final class Zanka {
     public static final ResourceKey<DamageType> DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("zanka_no_tachi"));
     private static final CeroBeam.Kind EDGE = new CeroBeam.Kind(DAMAGE, true, Integer.MAX_VALUE);
-    /** How far the cut reaches, half how wide it is, how wide it is drawn, and for how many ticks. */
-    private static final double REACH = 9.0;
-    private static final float WIDE = 0.6F, DRAWN = 0.12F;
+    /** How far the cut reaches, and half how wide it is; how far up and down it is drawn, in lines how far apart and wide. */
+    private static final double REACH = 9.0, HIGH = 0.9, APART = 0.25;
+    private static final float WIDE = 0.6F, DRAWN = 0.09F;
     private static final int SEEN = 8, WHITE = 0xFFF2C0;
     /** How near the robe burns, from his middle, and the ticks from one burning to the next; how hard it throws. */
     private static final double NEAR = 3.0, THROWS = 0.6;
@@ -74,13 +75,24 @@ public final class Zanka {
         }
     }
 
-    /** One cut before him, through all in its line. */
+    /** Kyokujitsujin: one cut before him, through all in its line. */
     static void cut(ServerLevel level, Player wielder, SoulData data) {
+        cut(level, wielder, data, BleachConfig.get(BleachConfig.ZANKA_CUT_SHARE), REACH, WIDE, HIGH, SEEN);
+    }
+
+    /** A cut for this share, so far and so wide to each side, drawn so far up and down for so many ticks. */
+    static void cut(ServerLevel level, Player wielder, SoulData data, double share, double reach, float wide, double high,
+                    int seen) {
         Vec3 from = CeroBeam.muzzleOf(wielder, 1.0F);
-        float harm = ZanpakutoLogic.artDamage(data, BleachConfig.get(BleachConfig.ZANKA_CUT_SHARE), true);
+        float harm = ZanpakutoLogic.artDamage(data, share, true);
         CeroBeam.Shot shot = CeroBeam.fire(level, wielder, AaronieroArts.standIn(level, from), from, wielder.getLookAngle(),
-                new CeroBeam.Spec(harm, REACH, WIDE, 0.0F, 0.0F, 0, 0.0F, 0, 1, 0, false), EDGE);
-        CeroBeam.trace(level, wielder, shot, DRAWN, WHITE, SEEN);
+                new CeroBeam.Spec(harm, reach, wide, 0.0F, 0.0F, 0, 0.0F, 0, 1, 0, false), EDGE);
+        // One stroke, from over his shoulder to by his foot, so that he sees it too, who looks along it.
+        Vec3 stroke = new Vec3(0.0, 1.0, 0.0).add(Vec3.directionFromRotation(0.0F, wielder.getYRot() + 90.0F).scale(0.4));
+        for (double up = APART / 2.0 - high; up < high; up += APART) {
+            Vec3 off = stroke.scale(up), by = shot.from().add(off);
+            CeroBeam.trace(level, null, new CeroBeam.Shot(by, shot.to().add(off), false, false, List.of(), 0), DRAWN, WHITE, seen);
+        }
         for (LivingEntity each : shot.struck()) {
             Vec3 at = each.getBoundingBox().getCenter();
             SpiritSenses.particles(level, ParticleTypes.WHITE_ASH, at.x, at.y, at.z, 30, 0.3, 0.6, 0.3, 0.0);

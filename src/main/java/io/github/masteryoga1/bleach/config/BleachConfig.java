@@ -300,7 +300,7 @@ public final class BleachConfig {
             BANKAI_KUROI_GETSUGA_SHARE, BANKAI_ZETTAI_REIDO_SHARE, BANKAI_MUGETSU_SHARE,
             BANKAI_ZAGA_TEPPO_SHARE, BANKAI_SENKEI_SHARE, BANKAI_HAKUTEIKEN_SHARE,
             BANKAI_HYOTEN_HYAKKASO_SHARE, BANKAI_BUTO_RENJIN_SHARE, BANKAI_KOROSE_SHARE,
-            BANKAI_TOTSUGEKI_SHARE, BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE;
+            BANKAI_TOTSUGEKI_SHARE, BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE, BANKAI_DAISOJIN_SHARE, BANKAI_TENCHI_KAIJIN_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
@@ -2061,6 +2061,9 @@ public final class BleachConfig {
         BANKAI_TOTSUGEKI_SHARE = artShare(builder, "totsugeki", "Totsugeki, Konjiki Ashisogi Jizō's first art,", 1.6);
         BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE = artShare(builder, "makai_fukuin_shotai",
                 "each stab while Makai Fukuin Shōtai, Konjiki Ashisogi Jizō's last art, lasts,", 0.6);
+        BANKAI_DAISOJIN_SHARE = artShare(builder, "kaka_jumanokushi_daisojin",
+                "each of the six dead of Kaka Jūmanokushi Daisōjin, Zanka no Tachi's first art,", 0.35);
+        BANKAI_TENCHI_KAIJIN_SHARE = artShare(builder, "tenchi_kaijin", "Tenchi Kaijin, Zanka no Tachi's last art,", 6.0);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
