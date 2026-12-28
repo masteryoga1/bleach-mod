@@ -50,6 +50,8 @@ public final class Milestones {
     public static final String UTSUSEMI = "utsusemi";
     /** Stepped behind a foe with Senka. */
     public static final String SENKA = "senka";
+    /** Called up Shunkō. */
+    public static final String SHUNKO = "shunko";
     /** Stood on hardened reishi in mid-air. */
     public static final String REISHI_FOOTING = "reishi_footing";
     /** Holding a seat in a division of the Gotei 13, or a post. */

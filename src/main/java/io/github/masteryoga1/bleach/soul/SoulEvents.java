@@ -102,6 +102,7 @@ public final class SoulEvents {
         Tenshintai.register(bus);
         LeftBody.register(bus);
         UtsusemiImage.register(bus);
+        Shunko.register(bus);
         SoulForm.register(bus);
         KidoEvents.register(bus);
         TravelEvents.register(bus);
@@ -197,7 +198,7 @@ public final class SoulEvents {
      * Whether reiryoku refills this tick. Releasing reiatsu pours it out, so it does not refill until
      * the release ends and the reiatsu settles; standing on reishi footing paid in reiryoku, holding a
      * Shikai that can seal, a Bankai, an Arrancar's Resurrección, a Visored's mask or a drawn-out Fullbring, or
-     * weaving Ransōtengai's threads spends it as it comes; channelling Kaidō pours it out, and each pulse of it that does
+     * weaving Ransōtengai's threads spends it as it comes, as Shunkō does; channelling Kaidō pours it out, and each pulse of it that does
      * something rests it for a second after (see {@link KidoHeal}), as Gonzui does for a tick. A Quincy's footing is paid in
      * reishi instead. Shut in by Sekkiseki ({@link SekkisekiLogic}), or with its Saketsu pierced ({@link Senka}), it does not
      * refill at all.
@@ -214,7 +215,8 @@ public final class SoulEvents {
                 && !ArrancarLogic.released(data) && !VisoredLogic.isMasked(data) && !FullbringLogic.isDrawnOut(player, data)
                 && !FullbringEvents.hasRelease(player)
                 && data.kidoHeal == null
-                && now >= data.kidoHealRestUntil && !data.enclosed && !player.hasEffect(ModEffects.SAKETSU);
+                && now >= data.kidoHealRestUntil && !data.enclosed && !player.hasEffect(ModEffects.SAKETSU)
+                && !data.shunko;
     }
 
     /**
@@ -232,7 +234,7 @@ public final class SoulEvents {
             return;
         }
         if (stat == Stat.HAKUDA) {
-            event.setAmount(event.getAmount() + SoulLogic.hakudaBonus(data));
+            event.setAmount((event.getAmount() + SoulLogic.hakudaBonus(data)) * Shunko.strength(data));
         } else {
             event.setAmount(event.getAmount() * SoulLogic.zanjutsuMultiplier(data));
         }
@@ -290,7 +292,14 @@ public final class SoulEvents {
         // Damage soaked by absorption hearts still counts as a hit that landed.
         boolean landed = event.getNewDamage() > 0.0F
                 || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F;
-        if (stat == null || !landed || event.getEntity() == attacker || teachesNothing(event.getEntity())) {
+        if (stat == null || !landed || event.getEntity() == attacker) {
+            return;
+        }
+        if (stat == Stat.HAKUDA) {
+            Shunko.landed(attacker, data, event.getEntity(),
+                    event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION));
+        }
+        if (teachesNothing(event.getEntity())) {
             return;
         }
         // One grant per swing at most, so sweeping several mobs or spam-clicking does not train faster.
@@ -307,6 +316,10 @@ public final class SoulEvents {
                     ? HollowLogic.hitXp(true, hollow.wasMaskStruckAt(attacker.level().getGameTime()))
                     : event.getEntity() instanceof ArrancarNpc ? HollowLogic.hitXp(true, false) : 1;
             SoulLogic.addStatXp(attacker, data, stat, xp);
+            // Its blows are Kidō as well.
+            if (stat == Stat.HAKUDA && data.shunko) {
+                SoulLogic.addStatXp(attacker, data, Stat.KIDO, 1);
+            }
         }
     }
 

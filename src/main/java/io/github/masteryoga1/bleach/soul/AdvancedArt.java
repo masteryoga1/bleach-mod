@@ -19,7 +19,10 @@ public enum AdvancedArt {
     UTSUSEMI("key.bleach.flash_step", Map.of(Stat.HOHO, BleachConfig.UTSUSEMI_MIN_HOHO_LEVEL)),
     /** The flash step behind a foe with two thrusts at its end (see {@link Senka}). */
     SENKA("key.bleach.advanced_art", Map.of(Stat.HOHO, BleachConfig.SENKA_MIN_HOHO_LEVEL,
-            Stat.ZANJUTSU, BleachConfig.SENKA_MIN_ZANJUTSU_LEVEL));
+            Stat.ZANJUTSU, BleachConfig.SENKA_MIN_ZANJUTSU_LEVEL)),
+    /** Kidō driven into the limbs, for bare hands (see {@link Shunko}). */
+    SHUNKO("key.bleach.advanced_art", Map.of(Stat.HAKUDA, BleachConfig.SHUNKO_MIN_HAKUDA_LEVEL,
+            Stat.KIDO, BleachConfig.SHUNKO_MIN_KIDO_LEVEL));
 
     private final String key;
     private final Map<Stat, ModConfigSpec.IntValue> asks;
@@ -36,6 +39,8 @@ public enum AdvancedArt {
         }
         if (Senka.armed(player)) {
             Senka.perform(player, SoulLogic.get(player));
+        } else if (player.getMainHandItem().isEmpty()) {
+            Shunko.toggle(player, SoulLogic.get(player));
         } else {
             FlashStep.refuse(player, "message.bleach.advanced_art.hands");
         }

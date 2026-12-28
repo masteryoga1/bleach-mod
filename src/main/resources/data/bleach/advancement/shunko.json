@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:trained",
+  "display": {
+    "icon": {
+      "id": "minecraft:lightning_rod"
+    },
+    "title": {
+      "translate": "advancements.bleach.shunko.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.shunko.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "shunko": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "shunko"
+      }
+    }
+  }
+}

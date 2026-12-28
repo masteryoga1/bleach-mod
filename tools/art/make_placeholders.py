@@ -161,6 +161,7 @@ SILVER = rgb(206, 212, 222)
 SILVER_SHADE = rgb(140, 148, 162)
 REISHI = rgb(200, 232, 255)
 REISHI_CORE = rgb(250, 254, 255)
+SHUNKO_GLOW = rgb(70, 120, 210)
 REISHI_EDGE = rgb(110, 170, 230)
 QUINCY_WHITE = rgb(244, 246, 250)
 QUINCY_FOLD = rgb(206, 212, 224)
@@ -3371,6 +3372,38 @@ def blut_vene():
     return c
 
 
+def shunko(frame):
+    """A drawing function for one of Shunkō's four frames: bolts of lightning in the player skin layout, down the back and
+    round every side of both arms, with a ring of sparks about the shoulders. All else is clear."""
+    def draw():
+        c = Canvas(64, 64)
+
+        def bolt(left, top, wide, high, seed):
+            """A bolt down this part, that goes a pixel to one side or the other as it falls."""
+            x = (seed * 5 + frame * 3) % wide
+            for y in range(high):
+                beside = x + (1 if (seed + y + frame) % 2 else -1)
+                if 0 <= beside < wide:
+                    c.put(left + beside, top + y, SHUNKO_GLOW)
+                c.put(left + x, top + y, REISHI_CORE)
+                x = min(wide - 1, max(0, x + ((seed + frame) * 7 + y * y * 3 + y * seed) % 3 - 1))
+
+        for seed, left in enumerate((32, 36)):      # the back
+            bolt(left, 20, 4, 12, seed)
+        for seed, left in enumerate((20, 24)):      # the chest, only just
+            bolt(left, 20, 4, 4, seed + 2)
+        for seed in range(4):                       # the arms: the right's four sides, then the left's
+            bolt(40 + 4 * seed, 20, 4, 12, seed + 4)
+            bolt(32 + 4 * seed, 52, 4, 12, seed + 8)
+        for left, top, wide in ((16, 20, 24), (40, 20, 16), (32, 52, 16), (20, 17, 8), (44, 17, 4), (36, 49, 4)):
+            for x in range(wide):                   # the shoulders
+                if (x * 3 + frame * 5) % 7 < 3:
+                    c.put(left + x, top + (x + frame) % 2, REISHI_CORE if (x + frame) % 3 else SHUNKO_GLOW)
+        return c
+    draw.__name__ = "shunko_%d" % frame
+    return draw
+
+
 def sanrei_glove_icon():
     """The Sanrei Glove: a white glove with a blue cuff and a small silver cross on its back."""
     c = Canvas(16, 16)
@@ -4892,6 +4925,10 @@ TEXTURES = {
     "item/tenshintai.png": tenshintai_icon,
     "entity/heilig_pfeil.png": heilig_pfeil,
     "entity/blut_vene.png": blut_vene,
+    "entity/shunko_0.png": shunko(0),
+    "entity/shunko_1.png": shunko(1),
+    "entity/shunko_2.png": shunko(2),
+    "entity/shunko_3.png": shunko(3),
     "entity/tensa_zangetsu_coat.png": tensa_zangetsu_coat,
     "entity/hihio_zabimaru_pelt.png": hihio_zabimaru_pelt,
     "entity/hakka_no_togame_robe.png": hakka_no_togame_robe,

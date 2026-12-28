@@ -495,7 +495,7 @@ public final class ClientSmokeTest {
             OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
-            SENKA_AT = ADVANCED_AT + 35, RUN_ENDS_AT = SENKA_AT + 45;
+            SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, RUN_ENDS_AT = SHUNKO_AT + 45;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's and Shinsō's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, LAST_BLADE = 27;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -772,6 +772,8 @@ public final class ClientSmokeTest {
     private static int garbDrawn;
     /** The same of the armour of Complete Fullbring, as the soul drew out its sword. */
     private static int suitsDrawn;
+    /** How often Shunkō's bolts had been drawn as it was called up. */
+    private static int boltsDrawn;
     /** What the soul had on its chest before the badge's beat put the Shihakushō's top there, by its id. */
     private static String chestBefore;
     /** How many serpents had been drawn as Hihiō Zabimaru's lash went out. */
@@ -2674,6 +2676,22 @@ public final class ClientSmokeTest {
             }
             case SENKA_AT + 12 -> KeyMapping.click(BleachClient.ADVANCED_ART_KEY.getKey());
             case SENKA_AT + 36 -> shot(minecraft, "senka");
+            // It drops the blade and calls up Shunkō, seen from behind and then about its own arm, and lets it go.
+            case SHUNKO_AT -> {
+                command(minecraft, "bleach stat @s hakuda 25");
+                command(minecraft, "bleach stat @s kido 15");
+                command(minecraft, "bleach reiryoku @s 200 200");
+                command(minecraft, "item replace entity @s weapon.mainhand with minecraft:air");
+                command(minecraft, "tp @s ~ ~ ~ 0 0");
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                boltsDrawn = ShunkoLayer.drawnFrames();
+            }
+            case SHUNKO_AT + 8, SHUNKO_AT + 34 -> KeyMapping.click(BleachClient.ADVANCED_ART_KEY.getKey());
+            case SHUNKO_AT + 26 -> {
+                shot(minecraft, "shunko");
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            case SHUNKO_AT + 33 -> shot(minecraft, "shunko_arm");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3929,6 +3947,12 @@ public final class ClientSmokeTest {
                 "a flash step taken sneaking left no image on the client, drawn where the soul had stood");
         expectWithin(minecraft, SENKA_AT + 15, SENKA_AT + 34, () -> steppedBehind(minecraft, player),
                 "Senka did not bring the soul behind the villager, looking at its back");
+        expectWithin(minecraft, SHUNKO_AT + 9, SHUNKO_AT + 25,
+                () -> ShunkoLayer.shows(player) && ShunkoLayer.drawnFrames() > boltsDrawn && ShunkoLayer.FRAMES.stream()
+                        .allMatch(frame -> minecraft.getResourceManager().getResource(frame).isPresent()),
+                "Shunkō's lightning was not drawn about the soul");
+        expectWithin(minecraft, SHUNKO_AT + 35, SHUNKO_AT + 44, () -> !ShunkoLayer.shows(player),
+                "the key never let Shunkō go");
     }
 
     /** Whether the soul stands beyond the villager it looked at, turned about to face it. */
@@ -5091,6 +5115,8 @@ public final class ClientSmokeTest {
                 && !imageLeft(minecraft, player)
                 || ticksInWorld == SENKA_AT + 33 && !windowsPassed.contains(SENKA_AT + 15)
                 && !steppedBehind(minecraft, player)
+                || ticksInWorld == SHUNKO_AT + 24 && !windowsPassed.contains(SHUNKO_AT + 9) && !ShunkoLayer.shows(player)
+                || ticksInWorld == SHUNKO_AT + 43 && !windowsPassed.contains(SHUNKO_AT + 35) && ShunkoLayer.shows(player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

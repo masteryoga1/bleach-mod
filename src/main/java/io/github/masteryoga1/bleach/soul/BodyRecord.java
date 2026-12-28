@@ -81,6 +81,8 @@ public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health,
      * in the Shihakushō its power gives it, as a Substitute out of its body is.
      */
     public static final int LOOK_OUT = 1, LOOK_GIGAI = 2, LOOK_GARB = 4;
+    /** Shunkō is about it: the server alone knows, and tells its owner too (see {@link Shunko}). */
+    public static final int LOOK_SHUNKO = 8;
 
     // Read leniently, so a bad or missing value falls back to its default on its own.
     public static final Codec<BodyRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(

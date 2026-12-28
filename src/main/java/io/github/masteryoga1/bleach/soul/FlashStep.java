@@ -159,8 +159,11 @@ public final class FlashStep {
         return !SoulForm.gigaiShuts(player);
     }
 
-    /** Whether this soul may flash step now, but for its reiryoku and its wait: if not, it is told why. */
-    static boolean mayShunpo(ServerPlayer player, SoulData data, long now) {
+    /**
+     * Whether nothing keeps this soul from its Shinigami arts now: the body it is in, Gritz, the Hollow within, or a power
+     * lent away. If something does, it is told what.
+     */
+    static boolean mayUseArts(ServerPlayer player, SoulData data, long now) {
         if (SoulForm.shuts(player)) {
             return false;
         }
@@ -168,16 +171,26 @@ public final class FlashStep {
             refuse(player, "message.bleach.gritz.bound");
             return false;
         }
-        // The Hollow holding the body does not flash step for its host.
+        // The Hollow holding the body uses none of them for its host.
         if (VisoredLogic.takenOver(data)) {
             refuse(player, "message.bleach.visored.takeover.sealed");
             return false;
         }
+        if (ShinigamiLogic.hasShinigamiPower(data) && ShinigamiLogic.isPowerLent(data, now)) {
+            refuse(player, "message.bleach.power_lent");
+            return false;
+        }
+        return true;
+    }
+
+    /** Whether this soul may flash step now, but for its reiryoku and its wait: if not, it is told why. */
+    static boolean mayShunpo(ServerPlayer player, SoulData data, long now) {
+        if (!mayUseArts(player, data, now)) {
+            return false;
+        }
         if (!ShinigamiLogic.canFlashStep(data, now)) {
             // A Hollow is told that Sonído is an Arrancar's, not that it never learned Shunpo.
-            refuse(player, HollowPlayerLogic.isHollow(data) ? "message.bleach.sonido.hollow"
-                    : ShinigamiLogic.hasShinigamiPower(data) && ShinigamiLogic.isPowerLent(data, now)
-                    ? "message.bleach.power_lent" : "message.bleach.flash_step.untrained");
+            refuse(player, HollowPlayerLogic.isHollow(data) ? "message.bleach.sonido.hollow" : "message.bleach.flash_step.untrained");
             return false;
         }
         return true;
