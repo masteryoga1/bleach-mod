@@ -35,7 +35,7 @@ import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
  * Ryūjin Jakka, the oldest and strongest blade of fire. A full swing sets whom it lands on alight. The Technique key is
  * Taimatsu: a torch swung, and a front of flame that goes out before him and burns all in its way, once. Sneaking, it is
  * Jōkaku Enjō: a ring of fire about where he looks, that nobody but he goes through unburnt, or easily. While he holds it
- * released no fire harms him.
+ * released no fire harms him. In Bankai there are no flames, and both are {@link Zanka}'s.
  */
 public final class Ryujin implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ryujin_jakka"));
@@ -57,6 +57,7 @@ public final class Ryujin implements SpiritArt {
     }
 
     static void register(IEventBus bus) {
+        Zanka.register(bus);
         bus.addListener(EntityInvulnerabilityCheckEvent.class, event -> {
             if (event.getSource().is(DamageTypeTags.IS_FIRE) && event.getEntity() instanceof Player player && holds(player)) {
                 event.setInvulnerable(true);
@@ -77,6 +78,15 @@ public final class Ryujin implements SpiritArt {
     static void burn(LivingEntity body) {
         body.igniteForSeconds(BleachConfig.get(BleachConfig.RYUJIN_JAKKA_BURN_SECONDS));
         body.removeEffect(ModEffects.RIME);
+    }
+
+    /** Does a body this much harm by his fire, and sets it alight. True if it was hurt. */
+    static boolean scorch(ServerLevel level, Player wielder, LivingEntity body, float harm) {
+        boolean hurt = BankaiArts.strike(level, wielder, body, KIND, body.position(), harm);
+        if (hurt) {
+            burn(body);
+        }
+        return hurt;
     }
 
     // ---- The key ----
@@ -100,14 +110,25 @@ public final class Ryujin implements SpiritArt {
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - cost(wielder) * data.maxReiryoku()));
         data.gatherStartedAt = SoulData.NEVER; // The fire is always there: he gathers none.
         wielder.swing(InteractionHand.MAIN_HAND, true);
-        SpiritSenses.play(wielder, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.5F, 0.6F, false);
+        boolean remnant = BankaiForms.remnantFlame(wielder, data);
+        if (!remnant) {
+            SpiritSenses.play(wielder, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.5F, 0.6F, false);
+        }
         if (wielder.isShiftKeyDown()) {
             data.sneakArtReadyAt = now + 20L * BleachConfig.get(BleachConfig.RYUJIN_JAKKA_RING_WAIT_SECONDS);
+            if (remnant) {
+                Zanka.robe(wielder, data, now + 20L * BleachConfig.get(BleachConfig.RYUJIN_JAKKA_RING_SECONDS));
+                return;
+            }
             data.ring = new Ring(ground(wielder), now + 20L * BleachConfig.get(BleachConfig.RYUJIN_JAKKA_RING_SECONDS));
             ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.jokaku_enjo"));
             return;
         }
         data.artReadyAt = now + BleachConfig.get(BleachConfig.RYUJIN_JAKKA_WAIT_TICKS);
+        if (remnant && wielder.level() instanceof ServerLevel level) {
+            Zanka.cut(level, wielder, data);
+            return;
+        }
         data.cast = new Sweep(wielder.getEyePosition(), CeroBeam.muzzleOf(wielder, 1.0F), wielder.getLookAngle(), now,
                 new HashSet<>());
     }
@@ -139,11 +160,16 @@ public final class Ryujin implements SpiritArt {
     private record Sweep(Vec3 eyes, Vec3 from, Vec3 way, long since, Set<UUID> burnt) implements SpiritArt.Cast {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
+            if (BankaiForms.remnantFlame(wielder, data)) {
+                // His Bankai draws every flame in.
+                Cloud.end(data, now, 0);
+                return;
+            }
             double far = Math.min(REACH, (now - since) * PACE);
             float harm = harm(wielder, data, BleachConfig.get(BleachConfig.RYUJIN_JAKKA_SWEEP_SHARE));
             for (LivingEntity each : CeroBeam.inCone(level, wielder, eyes, DankuWall.Art.GETSUGA, from, way, far, WIDE)) {
-                if (burnt.add(each.getUUID()) && BankaiArts.strike(level, wielder, each, KIND, from, harm)) {
-                    burn(each);
+                if (burnt.add(each.getUUID())) {
+                    scorch(level, wielder, each, harm);
                 }
             }
             blaze(level, wielder, far);
@@ -183,14 +209,18 @@ public final class Ryujin implements SpiritArt {
     record Ring(Vec3 at, long until) {
     }
 
-    /** One tick of a soul with a ring about: it goes out in time, or as his Shikai ends, in hand or not, or as he leaves it. */
+    /**
+     * One tick of a soul with a ring about: it goes out in time, or as his Shikai ends, in hand or not, or as he leaves it, or
+     * as his Bankai draws all his fire into the blade.
+     */
     public static void mind(ServerLevel level, Player wielder, SoulData data, long now) {
         Ring ring = data.ring;
         if (ring == null) {
             return;
         }
         Vec3 at = ring.at;
-        if (now >= ring.until || wielder.position().distanceTo(at) > LEAVES || !wielder.isAlive() || !data.isShikaiActive()) {
+        if (now >= ring.until || wielder.position().distanceTo(at) > LEAVES || !wielder.isAlive() || !data.isShikaiActive()
+                || BankaiForms.remnantFlame(wielder, data)) {
             data.ring = null;
             SpiritSenses.play(level, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.0F, 0.6F, false);
             return;
@@ -204,10 +234,9 @@ public final class Ryujin implements SpiritArt {
             double from = off.length(), side = each.getBbWidth() / 2.0;
             if (Math.abs(from - RING) > THICK + side || !CeroBeam.inTheOpen(level, heart, each.getBoundingBox())
                     || DankuWall.shelters(level, heart, each.getBoundingBox().getCenter(), wielder, DankuWall.Art.GETSUGA)
-                    || !BankaiArts.strike(level, wielder, each, KIND, each.position(), harm)) {
+                    || !scorch(level, wielder, each, harm)) {
                 continue;
             }
-            burn(each);
             // Back to the side it came from: in, if its middle is in still.
             Vec3 back = from < RING ? off : off.scale(-1.0);
             each.knockback(THROWS, back.x, back.z);

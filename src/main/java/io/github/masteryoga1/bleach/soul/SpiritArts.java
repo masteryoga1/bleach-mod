@@ -46,7 +46,8 @@ public final class SpiritArts {
             WeightEffect.lay(target, wielder);
         } else if (ability == ZanpakutoSpirit.Ability.NUMBING && touches(wielder, target)) {
             Ashisogi.cut(wielder, target);
-        } else if (ability == ZanpakutoSpirit.Ability.FLAMES && touches(wielder, target)) {
+        } else if (ability == ZanpakutoSpirit.Ability.FLAMES && touches(wielder, target)
+                && !BankaiForms.remnantFlame(wielder, SoulLogic.get(wielder))) {
             Ryujin.burn(target);
         }
     }

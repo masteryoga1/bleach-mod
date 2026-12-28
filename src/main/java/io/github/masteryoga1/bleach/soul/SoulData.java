@@ -213,6 +213,8 @@ public final class SoulData {
     /** The ring of fire Ryūjin Jakka has about somewhere, or null ({@link Ryujin}). */
     @Nullable
     Ryujin.Ring ring;
+    /** Game time until which Zanka no Tachi's heat is about this soul as a robe ({@link Zanka}). */
+    long robedUntil = NEVER;
     /** Where the puddle he is last had room for his own body, or null ({@link LiquidEffect}). */
     @Nullable
     Vec3 solidAt;
