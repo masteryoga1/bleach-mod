@@ -60,6 +60,7 @@ public final class BossLedger extends SavedData {
         add(ShriekerComing.BOSS);
         add(GrandFisherComing.BOSS);
         add(RunugangaComing.BOSS);
+        add(TsuriganeComing.BOSS);
         EspadaKeeper.all().forEach(BossLedger::add);
     }
 

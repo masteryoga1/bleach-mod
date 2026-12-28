@@ -75,6 +75,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation YAMAMOTO_BEARD = layer("yamamoto_beard");
     /** Zabimaru drawn out, the baboon and its snake tail (see {@link ZabimaruSpiritModel}). */
     public static final ModelLayerLocation ZABIMARU_SPIRIT = layer("zabimaru_spirit");
+    public static final ModelLayerLocation TSURIGANE = layer("tsurigane");
 
     private BleachModelLayers() {
     }
@@ -121,5 +122,6 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(CAPTAIN_HAORI, HaoriModel::createLayer);
         event.registerLayerDefinition(YAMAMOTO_BEARD, BeardLayer::createLayer);
         event.registerLayerDefinition(ZABIMARU_SPIRIT, ZabimaruSpiritModel::createLayer);
+        event.registerLayerDefinition(TSURIGANE, TsuriganeModel::createLayer);
     }
 }

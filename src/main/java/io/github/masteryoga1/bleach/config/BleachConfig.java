@@ -647,6 +647,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue RUNUGANGA_PIT_SECONDS;
     public static final ModConfigSpec.DoubleValue RUNUGANGA_PIT_PULL;
     public static final ModConfigSpec.IntValue RUNUGANGA_PIT_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.DoubleValue TSURIGANE_HEALTH;
+    public static final ModConfigSpec.DoubleValue TSURIGANE_DAMAGE;
+    public static final ModConfigSpec.IntValue TSURIGANE_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_HEALTH;
     public static final ModConfigSpec.IntValue GRIMMJOW_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_CATCH_CHANCE;
@@ -3195,6 +3198,18 @@ public final class BleachConfig {
                         + " that devours it, never as a Menos; a plain Hollow counts it once, as any meal. The soul still"
                         + " rises one form at a time, and only where the server has room.")
                 .defineInRange("devour_count", 10, 1, 40);
+        builder.pop();
+        builder.push("tsurigane");
+        TSURIGANE_HEALTH = builder
+                .comment("Tsurigane's health.")
+                .defineInRange("health", 700.0, 1.0, 1_024.0);
+        TSURIGANE_DAMAGE = builder
+                .comment("Damage of Tsurigane's blow on Normal.")
+                .defineInRange("damage", 16.0, 0.0, 200.0);
+        TSURIGANE_RETURN_DAYS = builder
+                .comment("Game days, of twenty minutes whether anyone sleeps or not, before Tsurigane may come again after"
+                        + " it falls. 0 lets it come again at once.")
+                .defineInRange("return_days", 7, 0, 365);
         builder.pop();
         builder.push("runuganga");
         RUNUGANGA_HEALTH = builder
