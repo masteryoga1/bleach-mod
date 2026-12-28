@@ -224,6 +224,12 @@ TOBIUME_WRAP = rgb(208, 112, 140)
 TOBIUME_WRAP_DARK = rgb(150, 66, 94)
 TOBIUME_ROSE = rgb(255, 214, 222)
 TOBIUME_EMBER = rgb(255, 140, 84)
+JIZO_WRAP = rgb(76, 107, 74)
+JIZO_WRAP_DARK = rgb(48, 70, 52)
+JIZO_GOLD = rgb(232, 194, 74)
+JIZO_GOLD_LIGHT = rgb(255, 232, 150)
+JIZO_GOLD_DARK = rgb(158, 112, 36)
+JIZO_POISON = rgb(154, 95, 192)
 SHINSO_CLOTH = rgb(236, 240, 244)       # his spirit, wound in cloth as a short sword is in its bag
 SHINSO_CLOTH_SHADE = rgb(196, 206, 216)
 SHINSO_CLOTH_DARK = rgb(158, 172, 188)
@@ -798,6 +804,36 @@ def tobiume(released=False):
             c.put(x, y, STEEL)
         for x, y in ((6, 5), (11, 9), (9, 2)):
             c.put(x, y, TOBIUME_EMBER)
+    return c
+
+
+def ashisogi_jizo(released=False):
+    """Ashisogi Jizō: the Asauchi with a hilt the green of old bronze and a bright gold guard; released, a gold trident whose
+    three blades each bend their own way, out of the brow of a baby's face with its eyes shut."""
+    if not released:
+        return recoloured(asauchi, {WRAP: JIZO_WRAP, DIAMOND: JIZO_WRAP_DARK, GUARD: JIZO_GOLD})()
+    c = Canvas(32, 32)
+    for i in range(9):
+        c.put(1 + i, 30 - i, JIZO_WRAP)
+        c.put(2 + i, 30 - i, JIZO_WRAP if i % 3 else JIZO_WRAP_DARK)
+    # The three blades, each a crooked line two pixels broad, bright along its upper side.
+    for points in ([(14, 13), (12, 9), (15, 5), (13, 1)], [(17, 14), (20, 12), (22, 7), (25, 6), (30, 1)],
+                   [(18, 17), (22, 19), (26, 16), (30, 18)]):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            line(c, x0 + 1, y0 + 1, x1 + 1, y1 + 1, JIZO_GOLD_DARK)
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            line(c, x0 + 1, y0, x1 + 1, y1, JIZO_GOLD)
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            line(c, x0, y0, x1, y1, JIZO_GOLD_LIGHT)
+    for y in range(13, 24):  # The face: round, its eyes two dark lines, its mouth a violet one.
+        for x in range(8, 19):
+            away = (x - 13) ** 2 + (y - 18) ** 2
+            if away <= 27:
+                c.put(x, y, JIZO_GOLD_DARK if away > 20 else JIZO_GOLD_LIGHT if x + y < 28 else JIZO_GOLD)
+    for x, y in [(10, 17), (11, 18), (15, 18), (16, 17)]:
+        c.put(x, y, SHADE)
+    for x in (12, 13, 14):
+        c.put(x, 21, JIZO_POISON)
     return c
 
 
@@ -3587,6 +3623,31 @@ def weight_icon():
     return c
 
 
+def numb_legs_icon():
+    """The icon of legs that Ashisogi Jizō has cut: a leg and its foot, gold, a violet line across the knee."""
+    c = Canvas(18, 18)
+    c.rect(6, 1, 11, 14, JIZO_GOLD)
+    c.rect(10, 1, 11, 14, JIZO_GOLD_DARK)
+    c.rect(6, 13, 15, 17, JIZO_GOLD)
+    c.rect(6, 16, 15, 17, JIZO_GOLD_DARK)
+    line(c, 3, 9, 13, 5, JIZO_POISON)
+    line(c, 3, 10, 13, 6, JIZO_POISON)
+    return c
+
+
+def numb_arms_icon():
+    """The same of arms: a hand held up, its fingers apart, a violet line across the wrist."""
+    c = Canvas(18, 18)
+    c.rect(6, 7, 13, 17, JIZO_GOLD)
+    c.rect(12, 7, 13, 17, JIZO_GOLD_DARK)
+    for x, top in ((6, 2), (8, 1), (10, 1), (12, 3)):
+        c.rect(x, top, x + 1, 8, JIZO_GOLD)
+    line(c, 3, 8, 5, 10, JIZO_GOLD)
+    line(c, 3, 15, 15, 11, JIZO_POISON)
+    line(c, 3, 16, 15, 12, JIZO_POISON)
+    return c
+
+
 def saketsu_icon():
     """The icon of a Saketsu pierced by Senka: two links of the soul's chain, a white thrust through each."""
     c = Canvas(18, 18)
@@ -4983,6 +5044,8 @@ TEXTURES = {
     "item/kamishini_no_yari.png": kamishini_no_yari,
     "item/tobiume.png": tobiume,
     "item/tobiume_shikai.png": lambda: tobiume(True),
+    "item/ashisogi_jizo.png": ashisogi_jizo,
+    "item/ashisogi_jizo_shikai.png": lambda: ashisogi_jizo(True),
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,
@@ -5152,6 +5215,8 @@ TEXTURES = {
     "mob_effect/rime.png": rime_icon,
     "mob_effect/weight.png": weight_icon,
     "mob_effect/saketsu.png": saketsu_icon,
+    "mob_effect/numb_legs.png": numb_legs_icon,
+    "mob_effect/numb_arms.png": numb_arms_icon,
     "entity/sanrei_glove.png": sanrei_glove_layer,
     "entity/letzt_stil.png": letzt_stil,
     "entity/letzt_pfeil.png": letzt_pfeil,

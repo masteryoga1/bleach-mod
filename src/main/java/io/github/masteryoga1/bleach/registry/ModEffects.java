@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import io.github.masteryoga1.bleach.soul.HushEffect;
+import io.github.masteryoga1.bleach.soul.NumbEffect;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.SaketsuEffect;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
@@ -43,6 +44,11 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, RimeEffect> RIME = EFFECTS.register("rime", RimeEffect::new);
     /** Wabisuke's weight, one a level, shown to who bears it. See {@link WeightEffect}. */
     public static final DeferredHolder<MobEffect, WeightEffect> WEIGHT = EFFECTS.register("weight", WeightEffect::new);
+    /** The legs or the arms Ashisogi Jizō has cut, each shown to who has lost the use of them. See {@link NumbEffect}. */
+    public static final DeferredHolder<MobEffect, NumbEffect> NUMB_LEGS =
+            EFFECTS.register("numb_legs", () -> new NumbEffect(false));
+    public static final DeferredHolder<MobEffect, NumbEffect> NUMB_ARMS =
+            EFFECTS.register("numb_arms", () -> new NumbEffect(true));
 
     /** A Saketsu and Hakusui pierced by Senka, shown to who bears it. See {@link SaketsuEffect}. */
     public static final DeferredHolder<MobEffect, SaketsuEffect> SAKETSU = EFFECTS.register("saketsu", SaketsuEffect::new);

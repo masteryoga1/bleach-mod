@@ -324,14 +324,15 @@ public final class BleachConfig {
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
             HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE,
-            SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH, SHINSO_BANKAI_REACH, TOBIUME_BALL_SHARE, TOBIUME_NET_SHARE;
+            SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH, SHINSO_BANKAI_REACH, TOBIUME_BALL_SHARE, TOBIUME_NET_SHARE,
+            ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
             SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS,
             WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS, SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS,
             SODE_NO_SHIRAYUKI_THAW_TICKS, SHINSO_WAIT_TICKS, TOBIUME_WAIT_TICKS, TOBIUME_NET_WAIT_SECONDS,
-            TOBIUME_NET_LASTS_SECONDS;
+            TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2235,6 +2236,21 @@ public final class BleachConfig {
                 .defineInRange("net_wait_seconds", 8, 0, 600);
         TOBIUME_NET_LASTS_SECONDS = builder.comment("Seconds a net waits for fire before it comes undone.")
                 .defineInRange("net_lasts_seconds", 20, 1, 600);
+        builder.pop();
+        builder.comment("Ashisogi Jizō's cuts, which numb the arms or the legs, and the poison breathed with the Technique key.")
+                .push("ashisogi_jizo");
+        ASHISOGI_JIZO_NUMB_SECONDS = builder
+                .comment("Seconds a cut takes the use of the arms or the legs for, less on a body of more reiatsu.")
+                .defineInRange("numb_seconds", 5.0, 0.0, 60.0);
+        ASHISOGI_JIZO_HOLD_SECONDS = builder.comment("Seconds a cut holds a body whose arms and legs are numb already, the same.")
+                .defineInRange("hold_seconds", 2.0, 0.0, 10.0);
+        ASHISOGI_JIZO_BREATH_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that the poison does each half second.")
+                .defineInRange("breath_share", 0.14, 0.0, 10.0);
+        ASHISOGI_JIZO_BREATH_TICKS = builder.comment("Ticks the poison hangs in the air.")
+                .defineInRange("breath_ticks", 100, 10, 600);
+        ASHISOGI_JIZO_WAIT_TICKS = builder.comment("Ticks from one breath to the next.")
+                .defineInRange("wait_ticks", 160, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"
