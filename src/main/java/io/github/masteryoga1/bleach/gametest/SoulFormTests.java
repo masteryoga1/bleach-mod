@@ -3,17 +3,25 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
+import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
+import io.github.masteryoga1.bleach.soul.FullbringEvents;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -28,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -205,6 +214,50 @@ public final class SoulFormTests {
         helper.assertTrue(body.hurt(sources.playerAttack(other), 4.0F) && record(soul).health() < 1.0F,
                 "another's blow did not hurt the body, or its soul's record does not know: " + record(soul).health());
         helper.succeed();
+    }
+
+    /**
+     * Out of its body a soul's reiryoku refills faster; it can bond with nothing and draw out no Fullbring, and is told so;
+     * it feels its body hurt, once in a while, and its screen says where the body is and how hurt.
+     */
+    @GameTest(template = "field", timeoutTicks = 40)
+    public static void beingOutOfTheBody(GameTestHelper helper) {
+        SoulData data = ShinigamiTests.soul(SoulState.HUMAN, 80.0F);
+        data.setTier(PowerPath.FULLBRING, 1);
+        ServerPlayer soul = joined(helper, data);
+        FullbringBond bond = FullbringBond.start(soul.getUUID(), UUID.randomUUID());
+        data.setFullbring(data.fullbring().withBorn(true).withCherished(bond.id()));
+        ItemStack cherished = new ItemStack(Items.IRON_SWORD);
+        cherished.set(ModComponents.FULLBRING_BOND.get(), bond.withMinutes(FullbringLogic.bondMinutes()));
+        soul.setItemInHand(InteractionHand.MAIN_HAND, cherished);
+        long now = helper.getLevel().getGameTime();
+        double inside = ShinigamiLogic.regenMultiplier(soul, data, now);
+        helper.assertTrue(FullbringLogic.canBond(data) && FullbringLogic.canRelease(data)
+                && SoulForm.screenLine(data, helper.getLevel().dimension()) == null, "in its body it is no Fullbringer");
+        LeftBody body = left(helper, soul);
+        helper.assertTrue(Math.abs(ShinigamiLogic.regenMultiplier(soul, data, now) - inside * 1.25) < 1.0E-6,
+                "out of its body it refills " + ShinigamiLogic.regenMultiplier(soul, data, now) + " times as fast");
+        helper.assertTrue(!FullbringLogic.canBond(data) && !FullbringLogic.canRelease(data)
+                        && FullbringEvents.onKey(soul, data, ZanpakutoKey.RELEASE)
+                        && shown(soul, "message.bleach.fullbring.out_of_body") == 1 && !FullbringLogic.isReleased(cherished),
+                "out of its body it drew out its Fullbring, or was not told why not: " + TestPlayers.actionBar(soul));
+        for (int blow = 0; blow < 2; blow++) {
+            body.invulnerableTime = 0;
+            body.hurt(helper.getLevel().damageSources().lava(), 4.0F);
+        }
+        helper.assertTrue(shown(soul, "message.bleach.body.hurt") == 1, "hurt twice at once, the body told its soul "
+                + shown(soul, "message.bleach.body.hurt") + " times");
+        BlockPos at = body.blockPosition();
+        String here = String.valueOf(SoulForm.screenLine(data, helper.getLevel().dimension()));
+        helper.assertTrue(here.contains("screen.bleach.soul.body.at") && here.contains(String.valueOf(at.getX()))
+                && here.contains("60") && String.valueOf(SoulForm.screenLine(data, Level.NETHER)).contains("body.away"),
+                "the screen says " + here);
+        helper.succeed();
+    }
+
+    /** How often this soul was shown this line on its action bar. */
+    private static long shown(ServerPlayer soul, String key) {
+        return TestPlayers.actionBar(soul).stream().filter(line -> GateTests.says(line, key, -1)).count();
     }
 
     /**

@@ -295,6 +295,12 @@ public final class FullbringEvents {
         if (key != ZanpakutoKey.RELEASE) {
             return false;
         }
+        if (FullbringLogic.isAwakened(data) && data.body().kind() == BodyRecord.Kind.LEFT
+                && !FullbringLogic.atHand(player, data).isEmpty()
+                && !(player.getMainHandItem().getItem() instanceof ZanpakutoItem)) {
+            ShikaiEvents.tell(player, "message.bleach.fullbring.out_of_body");
+            return true;
+        }
         if (!FullbringLogic.canRelease(data) || player.getMainHandItem().getItem() instanceof ZanpakutoItem) {
             return false;
         }

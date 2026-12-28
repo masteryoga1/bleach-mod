@@ -90,6 +90,8 @@ public class LeftBody extends PathfinderMob {
     /** Its soul's player object, which a logout or a respawn replaces. Server side only. */
     @Nullable
     private Player owner;
+    /** When its soul was last told that it is being hurt, by the game time, or 0. */
+    private long alarmedAt;
 
     public LeftBody(EntityType<? extends LeftBody> type, Level level) {
         super(type, level);
@@ -282,11 +284,13 @@ public class LeftBody extends PathfinderMob {
                 || source.getEntity() instanceof Player striker && (striker == owner || !striker.canHarmPlayer(owner)));
     }
 
+    /** Hurt, its soul feels it and its record knows. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         if (hurt && isAlive() && named()) {
             write(SoulLogic.get(owner));
+            alarmedAt = SoulForm.bodyHurt(owner, healthShare(), alarmedAt);
         }
         return hurt;
     }

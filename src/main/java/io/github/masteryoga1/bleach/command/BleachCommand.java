@@ -548,6 +548,10 @@ public final class BleachCommand {
                 bond.affinity(ZanpakutoType.CONSTANT_RELEASE), effective.get(ZanpakutoType.CONSTANT_RELEASE)));
         line.accept(Component.translatable("commands.bleach.info.natures", Arrays.stream(Nature.values())
                 .map(nature -> nature.getSerializedName() + " " + bond.affinity(nature)).collect(Collectors.joining(", "))));
+        Component body = SoulForm.screenLine(data, player.level().dimension());
+        if (body != null) {
+            line.accept(body);
+        }
         QuincyProgress quincy = data.quincy();
         line.accept(Component.translatable("commands.bleach.info.quincy", QuincyLogic.bloodline(data).displayName(),
                 Component.translatable(quincy.decided()

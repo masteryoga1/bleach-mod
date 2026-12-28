@@ -313,6 +313,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue QUINCY_ECHT_CHANCE;
     public static final ModConfigSpec.BooleanValue SOUL_FORM_ENABLED;
     public static final ModConfigSpec.BooleanValue SOUL_FORM_BODY_CAN_DIE;
+    public static final ModConfigSpec.DoubleValue SOUL_FORM_REFILL_OUT;
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
     public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
@@ -2616,6 +2617,9 @@ public final class BleachConfig {
                         + " make of it, at once and with all it carries: a Substitute a Shinigami, another a Plus. One"
                         + " that death would leave alive, as an awakened Quincy, dies. Off, only the void kills one.")
                 .define("body_can_die", true);
+        SOUL_FORM_REFILL_OUT = builder
+                .comment("How many times as fast reiryoku refills for a living soul out of its body.")
+                .defineInRange("refill_out", 1.25, 0.0, 10.0);
         builder.pop();
 
         builder.push("fullbring");
