@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.entity.HoundHollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.Kototsu;
+import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
@@ -678,6 +679,16 @@ public final class ModEntities {
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("tenshintai").toString()));
 
+    /** A soul's body while the soul is out of it (see SoulForm). Its soul's record lays it out; a command can make none. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LeftBody>> LEFT_BODY =
+            ENTITY_TYPES.register("left_body", () -> EntityType.Builder
+                    .<LeftBody>of(LeftBody::new, MobCategory.MISC)
+                    .sized(LeftBody.WIDTH, LeftBody.HEIGHT)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("left_body").toString()));
+
     // ---- Pluses and the Garganta ----
 
     public static final DeferredHolder<EntityType<?>, EntityType<PlusSpirit>> PLUS =
@@ -942,6 +953,7 @@ public final class ModEntities {
         event.put(ESPADA_SERVANT.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
         event.put(SOUL_COPY.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE).build());
+        event.put(LEFT_BODY.get(), Mob.createMobAttributes().add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0).build());
         event.put(TITERE_DOLL.get(), Mob.createMobAttributes().build());
         event.put(ZOMMARI.get(), ArrancarNpc.createAttributes().build());
         event.put(NNOITRA.get(), Nnoitra.createAttributes().build());

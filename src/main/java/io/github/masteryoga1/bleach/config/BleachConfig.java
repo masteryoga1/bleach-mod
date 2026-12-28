@@ -311,6 +311,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.EnumValue<BloodlineMode> QUINCY_BLOODLINE_MODE;
     public static final ModConfigSpec.DoubleValue QUINCY_CHANCE;
     public static final ModConfigSpec.DoubleValue QUINCY_ECHT_CHANCE;
+    public static final ModConfigSpec.BooleanValue SOUL_FORM_ENABLED;
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
     public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
@@ -2603,6 +2604,12 @@ public final class BleachConfig {
                 .comment("How many times over the drain costs a Quincy who also has a Shinigami's power.")
                 .defineInRange("hybrid_drain_multiplier", 1.5, 0.0, 10.0);
         builder.pop();
+        builder.pop();
+
+        builder.push("soul_form");
+        SOUL_FORM_ENABLED = builder
+                .comment("Whether a living soul can leave its body. Off, one already out can still go back in.")
+                .define("enabled", true);
         builder.pop();
 
         builder.push("fullbring");
