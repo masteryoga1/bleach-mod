@@ -60,6 +60,7 @@ import io.github.masteryoga1.bleach.entity.TiburonWater;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
+import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
@@ -492,7 +493,8 @@ public final class ClientSmokeTest {
             KAMISHINI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, GOTEI_AT = KAMISHINI_AT + 70,
             OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
-            BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, RUN_ENDS_AT = FULLBRING_AT + 30;
+            BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
+            RUN_ENDS_AT = ADVANCED_AT + 35;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's and Shinsō's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, LAST_BLADE = 27;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1065,6 +1067,7 @@ public final class ClientSmokeTest {
         checkWitnesses(minecraft);
         checkBody(minecraft, player);
         checkFullbring(minecraft, player);
+        checkAdvancedArts(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2645,6 +2648,20 @@ public final class ClientSmokeTest {
                 BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
             }
             case FULLBRING_AT + 29 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            // A Shinigami sneaks and flash steps back from where it stood, and looks at the image it left there.
+            case ADVANCED_AT -> {
+                command(minecraft, "bleach soul @s shinigami");
+                command(minecraft, "bleach stat @s hoho 20");
+                command(minecraft, "bleach reiryoku @s 200 200");
+                command(minecraft, "tp @s ~ ~ ~ 180 0");
+            }
+            case ADVANCED_AT + 6 -> minecraft.options.keyShift.setDown(true);
+            case ADVANCED_AT + 12 -> {
+                dashFrom = player.position();
+                BleachNetwork.requestFlashStep(-1.0F, 0.0F);
+            }
+            case ADVANCED_AT + 13 -> minecraft.options.keyShift.setDown(false);
+            case ADVANCED_AT + 30 -> shot(minecraft, "utsusemi");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3894,6 +3911,18 @@ public final class ClientSmokeTest {
                 "the seal key never took Complete Fullbring's armour off on the client");
     }
 
+    /** The checks of the advanced arts of Hohō and Hakuda: the image Utsusemi leaves, drawn where the soul stood. */
+    private static void checkAdvancedArts(Minecraft minecraft, LocalPlayer player) {
+        expectWithin(minecraft, ADVANCED_AT + 14, ADVANCED_AT + 28, () -> imageLeft(minecraft, player),
+                "a flash step taken sneaking left no image on the client, drawn where the soul had stood");
+    }
+
+    private static boolean imageLeft(Minecraft minecraft, LocalPlayer player) {
+        UtsusemiImage image = nearest(minecraft, UtsusemiImage.class, 16.0, each -> each.owner() == player);
+        return image != null && UtsusemiImageRenderer.lastDrawn() == image.getId()
+                && image.position().distanceTo(dashFrom) < 0.1 && image.distanceTo(player) > 3.0F;
+    }
+
     private static boolean inCompleteFullbring(Minecraft minecraft, LocalPlayer player) {
         return FullbringLogic.completeLook(player).equals(Optional.of(FullbringKind.WEAPON))
                 && CompleteFullbringLayer.drawnFrames() > suitsDrawn
@@ -5037,6 +5066,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == FULLBRING_AT + 16 && !windowsPassed.contains(FULLBRING_AT + 5)
                 && !inCompleteFullbring(minecraft, player)
                 || ticksInWorld == FULLBRING_AT + 27 && !windowsPassed.contains(FULLBRING_AT + 19) && !outOfFullbring(player)
+                || ticksInWorld == ADVANCED_AT + 27 && !windowsPassed.contains(ADVANCED_AT + 14)
+                && !imageLeft(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

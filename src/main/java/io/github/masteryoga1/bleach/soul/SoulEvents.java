@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
+import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
@@ -99,6 +100,7 @@ public final class SoulEvents {
         Bout.register(bus);
         Tenshintai.register(bus);
         LeftBody.register(bus);
+        UtsusemiImage.register(bus);
         SoulForm.register(bus);
         KidoEvents.register(bus);
         TravelEvents.register(bus);

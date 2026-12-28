@@ -168,6 +168,7 @@ public final class SoulLogic {
         if (entity instanceof Player player) {
             player.displayClientMessage(Component.translatable("message.bleach.stat_level_up",
                     stat.displayName(), data.level(stat)), true);
+            AdvancedArt.tellLearned(player, data, stat, gained);
         }
     }
 

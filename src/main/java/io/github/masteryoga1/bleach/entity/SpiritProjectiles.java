@@ -25,7 +25,7 @@ public final class SpiritProjectiles {
 
     /**
      * Whether a projectile fired by {@code owner} may strike this creature: never its owner, anything
-     * riding with them or their tamed animals, never a Plus, a Shinigami or Kisuke Urahara, nor a player in creative
+     * riding with them, their tamed animals or their own Utsusemi image, never a Plus, a Shinigami or Kisuke Urahara, nor a player in creative
      * or spectator mode or one the owner may not harm (a teammate, with friendly fire off). The one exception is a
      * {@link DivisionOfficer}, whom the soul he fights may strike. A living
      * Quincy of the Human World is never struck, and their own arrows strike only the Hollows they
@@ -49,7 +49,7 @@ public final class SpiritProjectiles {
                 }
             }
         }
-        if (target instanceof QuincyNpc) {
+        if (target instanceof QuincyNpc || target instanceof UtsusemiImage image && image.owner() == owner) {
             return false;
         }
         if (target instanceof Hollow hollow && hollow.isPractice()

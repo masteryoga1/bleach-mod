@@ -34,7 +34,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * cooldown come from Hohō (see {@link ShinigamiLogic#flashStepDistance}). A Quincy's Hirenkyaku shares
  * the key, and the way the path is found and the landing (see {@link Hirenkyaku}). An awakened
  * Fullbringer in its own body who cannot flash step takes Bringer Light instead (see
- * {@link BringerLight}).
+ * {@link BringerLight}). Asked for while sneaking, it can leave the soul's image behind (see {@link Utsusemi}).
  */
 public final class FlashStep {
     /** How finely the path is checked. */
@@ -129,6 +129,10 @@ public final class FlashStep {
             return;
         }
         float cost = costFor(player, data);
+        boolean leavesImage = Utsusemi.answers(player, data, cost, now);
+        if (leavesImage) {
+            cost = Utsusemi.cost(cost);
+        }
         if (data.reiryoku() - cost < 0.5F) {
             refuse(player, "message.bleach.flash_step.too_weak");
             return;
@@ -154,9 +158,15 @@ public final class FlashStep {
         data.lastFlashStepAt = now;
         SoulLogic.addStatXp(player, data, Stat.HOHO, BleachConfig.get(BleachConfig.SHUNPO_HOHO_XP));
         Milestones.grant(player, Milestones.SHUNPO);
-        effects(level, start);
+        // Dust where the soul stood would give the image away.
+        if (leavesImage) {
+            Utsusemi.shed(player, data, now);
+        } else {
+            effects(level, start);
+        }
         effects(level, end);
-        level.playSound(null, start.x, start.y, start.z, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.5F, 1.6F);
+        Vec3 heard = leavesImage ? end : start;
+        level.playSound(null, heard.x, heard.y, heard.z, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.5F, 1.6F);
         land(player, data, path, onFooting, grounded);
     }
 

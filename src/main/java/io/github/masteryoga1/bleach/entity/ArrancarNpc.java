@@ -1368,6 +1368,10 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
      */
     @Override
     public boolean canAttack(LivingEntity target) {
+        // An image is fought as its soul is.
+        if (target instanceof UtsusemiImage image) {
+            return image.owner() != null && canAttack(image.owner());
+        }
         if (!super.canAttack(target) || target == this || target instanceof ArrancarNpc
                 || (leaderId != null && leaderId.equals(target.getUUID()))
                 || (target instanceof Player player && (player.isCreative() || player.isSpectator()))

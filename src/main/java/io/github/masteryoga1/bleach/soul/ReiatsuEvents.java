@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
+import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -235,12 +236,12 @@ public final class ReiatsuEvents {
 
     /**
      * Who the aura reaches: not the releaser, what they ride or carry, or their own pets; nothing that
-     * cannot be hurt (an Academy instructor, the Quincy Elder) or a training dummy; not players in
+     * cannot be hurt (an Academy instructor, the Quincy Elder), a training dummy or an image; not players in
      * creative or spectator mode; not players they could not hurt (PvP off, or a team with friendly
      * fire off); and, while either of two players is in a {@link Bout}, not the other.
      */
     private static boolean isAffected(ServerPlayer releaser, LivingEntity entity) {
-        if (entity.isInvulnerable() || entity instanceof TrainingDummy
+        if (entity.isInvulnerable() || entity instanceof TrainingDummy || entity instanceof UtsusemiImage
                 || entity.getRootVehicle() == releaser.getRootVehicle()) {
             return false;
         }

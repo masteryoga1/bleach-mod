@@ -116,6 +116,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue SHUNPO_MASTER_COOLDOWN_TICKS;
     public static final ModConfigSpec.IntValue SHUNPO_MASTERY_HOHO_LEVEL;
     public static final ModConfigSpec.IntValue SHUNPO_HOHO_XP;
+    public static final ModConfigSpec.IntValue UTSUSEMI_MIN_HOHO_LEVEL;
+    public static final ModConfigSpec.DoubleValue UTSUSEMI_COST_MULTIPLIER;
+    public static final ModConfigSpec.IntValue UTSUSEMI_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.IntValue UTSUSEMI_IMAGE_SECONDS;
 
     public static final ModConfigSpec.IntValue FOOTING_MIN_HOHO_LEVEL;
     public static final ModConfigSpec.DoubleValue FOOTING_DRAIN_FRACTION_PER_SECOND;
@@ -1419,6 +1423,20 @@ public final class BleachConfig {
         SHUNPO_HOHO_XP = builder
                 .comment("Hohō XP each flash step trains.")
                 .defineInRange("hoho_xp", 2, 0, 100);
+        builder.comment("Utsusemi, the flash step taken while sneaking that leaves an image behind.").push("utsusemi");
+        UTSUSEMI_MIN_HOHO_LEVEL = builder
+                .comment("Hohō level needed to leave an image.")
+                .defineInRange("min_hoho_level", 15, 0, 100);
+        UTSUSEMI_COST_MULTIPLIER = builder
+                .comment("What such a step costs, as a multiple of a plain flash step.")
+                .defineInRange("cost_multiplier", 2.0, 1.0, 20.0);
+        UTSUSEMI_COOLDOWN_SECONDS = builder
+                .comment("Seconds before the next image; a step taken sneaking in the meantime is a plain one.")
+                .defineInRange("cooldown_seconds", 8, 0, 600);
+        UTSUSEMI_IMAGE_SECONDS = builder
+                .comment("Seconds an image stands, and fools those after its soul, unless it is struck first.")
+                .defineInRange("image_seconds", 3, 1, 30);
+        builder.pop();
         builder.pop();
 
         builder.push("reishi_footing");

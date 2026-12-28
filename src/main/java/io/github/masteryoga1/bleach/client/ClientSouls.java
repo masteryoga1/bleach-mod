@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
+import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -70,6 +71,10 @@ public final class ClientSouls {
         }
         if (entity instanceof Player) {
             return appearance(entity).isSpirit();
+        }
+        // An image is seen by whoever sees its soul.
+        if (entity instanceof UtsusemiImage image) {
+            return image.owner() != null && isHiddenFromViewer(image.owner());
         }
         return entity.getType().is(SoulLogic.SPIRITS);
     }
