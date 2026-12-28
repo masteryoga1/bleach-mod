@@ -119,8 +119,8 @@ public final class Ryujin implements SpiritArt {
             return on.getEntity().position();
         }
         Vec3 at = met == null ? wielder.position() : met.getLocation().subtract(wielder.getLookAngle().scale(0.1));
-        return wielder.level().clip(new ClipContext(at, at.subtract(0.0, FALLS, 0.0), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, wielder)).getLocation();
+        return SpiritClip.clip(wielder.level(), new ClipContext(at, at.subtract(0.0, FALLS, 0.0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, wielder)).block().getLocation();
     }
 
     private static float harm(Player wielder, SoulData data, double share) {
@@ -129,8 +129,8 @@ public final class Ryujin implements SpiritArt {
 
     /** Whether fire goes from here to there: through no stone, and no Dankū raised against him. */
     private static boolean open(ServerLevel level, Player wielder, Vec3 from, Vec3 to) {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, wielder)).getType()
-                == HitResult.Type.MISS && !DankuWall.shelters(level, from, to, wielder, DankuWall.Art.GETSUGA);
+        return SpiritClip.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, wielder))
+                .block().getType() == HitResult.Type.MISS && !DankuWall.shelters(level, from, to, wielder, DankuWall.Art.GETSUGA);
     }
 
     // ---- Taimatsu ----
