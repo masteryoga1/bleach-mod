@@ -3529,6 +3529,18 @@ def weight_icon():
     return c
 
 
+def saketsu_icon():
+    """The icon of a Saketsu pierced by Senka: two links of the soul's chain, a white thrust through each."""
+    c = Canvas(18, 18)
+    for x, y in [(2, 2), (8, 8)]:
+        c.rect(x, y, x + 8, y + 8, SHADE)
+        c.rect(x + 1, y + 1, x + 7, y + 7, STEEL)
+        c.rect(x + 3, y + 3, x + 5, y + 5, CLEAR)
+    line(c, 9, 1, 1, 9, REISHI_CORE)
+    line(c, 16, 8, 8, 16, REISHI_CORE)
+    return c
+
+
 def sanrei_glove_layer():
     """The glove on the player's hand (SanreiGloveModel, one 4x6x4 box): white, with a blue cuff along
     the top row at the wrist, a line of knuckles low on the front, and a silver cross on the back."""
@@ -4903,6 +4915,7 @@ TEXTURES = {
     "mob_effect/senescencia.png": senescencia_icon,
     "mob_effect/rime.png": rime_icon,
     "mob_effect/weight.png": weight_icon,
+    "mob_effect/saketsu.png": saketsu_icon,
     "entity/sanrei_glove.png": sanrei_glove_layer,
     "entity/letzt_stil.png": letzt_stil,
     "entity/letzt_pfeil.png": letzt_pfeil,

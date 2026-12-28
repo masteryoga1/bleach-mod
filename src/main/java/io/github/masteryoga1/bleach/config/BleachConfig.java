@@ -121,6 +121,16 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue UTSUSEMI_COOLDOWN_SECONDS;
     public static final ModConfigSpec.IntValue UTSUSEMI_IMAGE_SECONDS;
 
+    public static final ModConfigSpec.IntValue SENKA_MIN_HOHO_LEVEL;
+    public static final ModConfigSpec.IntValue SENKA_MIN_ZANJUTSU_LEVEL;
+    public static final ModConfigSpec.DoubleValue SENKA_COST_FRACTION;
+    public static final ModConfigSpec.IntValue SENKA_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.DoubleValue SENKA_THRUST_SHARE;
+    public static final ModConfigSpec.IntValue SENKA_SEALED_SECONDS;
+    public static final ModConfigSpec.DoubleValue SENKA_REIATSU_LEFT;
+    public static final ModConfigSpec.DoubleValue SENKA_DRAWN_FRACTION;
+    public static final ModConfigSpec.IntValue SENKA_XP;
+
     public static final ModConfigSpec.IntValue FOOTING_MIN_HOHO_LEVEL;
     public static final ModConfigSpec.DoubleValue FOOTING_DRAIN_FRACTION_PER_SECOND;
     public static final ModConfigSpec.DoubleValue FOOTING_HOHO_DRAIN_REDUCTION_PER_LEVEL;
@@ -1436,6 +1446,36 @@ public final class BleachConfig {
         UTSUSEMI_IMAGE_SECONDS = builder
                 .comment("Seconds an image stands, and fools those after its soul, unless it is struck first.")
                 .defineInRange("image_seconds", 3, 1, 30);
+        builder.pop();
+        builder.comment("Senka, the flash step behind a foe with two thrusts of the zanpakutō at its end.").push("senka");
+        SENKA_MIN_HOHO_LEVEL = builder
+                .comment("Hohō level needed for it.")
+                .defineInRange("min_hoho_level", 20, 0, 100);
+        SENKA_MIN_ZANJUTSU_LEVEL = builder
+                .comment("Zanjutsu level needed for it.")
+                .defineInRange("min_zanjutsu_level", 15, 0, 100);
+        SENKA_COST_FRACTION = builder
+                .comment("Share of maximum reiryoku it costs.")
+                .defineInRange("cost_fraction", 0.12, 0.0, 1.0);
+        SENKA_COOLDOWN_SECONDS = builder
+                .comment("Seconds before the next.")
+                .defineInRange("cooldown_seconds", 15, 0, 600);
+        SENKA_THRUST_SHARE = builder
+                .comment("What each of its two thrusts does, as a share of a full blow of the blade in hand.")
+                .defineInRange("thrust_share", 0.75, 0.0, 10.0);
+        SENKA_SEALED_SECONDS = builder
+                .comment("Seconds the power of one it pierced is mostly sealed: weaker blows, less reiatsu, no reiryoku back.",
+                        "0 turns that off.")
+                .defineInRange("sealed_seconds", 6, 0, 120);
+        SENKA_REIATSU_LEFT = builder
+                .comment("Share of its reiatsu such a one has left meanwhile.")
+                .defineInRange("reiatsu_left", 0.75, 0.05, 1.0);
+        SENKA_DRAWN_FRACTION = builder
+                .comment("Share of its maximum reiryoku such a one loses at once, though never its last tenth.")
+                .defineInRange("drawn_fraction", 0.2, 0.0, 1.0);
+        SENKA_XP = builder
+                .comment("Hohō XP, and as much Zanjutsu XP, one that does harm trains.")
+                .defineInRange("xp", 4, 0, 100);
         builder.pop();
         builder.pop();
 

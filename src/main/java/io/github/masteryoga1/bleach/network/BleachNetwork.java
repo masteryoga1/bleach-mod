@@ -57,8 +57,9 @@ public final class BleachNetwork {
      * 42: whether a cherished object is drawn out in Complete Fullbring, in its bond.
      * 43: the souls felt, each with its kind, in place of the Pesquisa marks.
      * 44: the Sense key.
+     * 45: the advanced art key.
      */
-    private static final String VERSION = "44";
+    private static final String VERSION = "45";
 
     private BleachNetwork() {
     }
@@ -87,6 +88,7 @@ public final class BleachNetwork {
                 .playToServer(KidoKeyPayload.TYPE, KidoKeyPayload.STREAM_CODEC, KidoKeyPayload::handle)
                 .playToServer(GateKeyPayload.TYPE, GateKeyPayload.STREAM_CODEC, GateKeyPayload::handle)
                 .playToServer(SenseKeyPayload.TYPE, SenseKeyPayload.STREAM_CODEC, SenseKeyPayload::handle)
+                .playToServer(AdvancedArtPayload.TYPE, AdvancedArtPayload.STREAM_CODEC, AdvancedArtPayload::handle)
                 .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle);
     }
 
@@ -136,6 +138,11 @@ public final class BleachNetwork {
      */
     public static void sendSensed(ServerPlayer player, List<SensedPayload.Mark> marks, int ticks) {
         PacketDistributor.sendToPlayer(player, new SensedPayload(first(marks, Pesquisa.MAX_MARKS), ticks));
+    }
+
+    /** Tells the server the advanced art key was pressed. */
+    public static void requestAdvancedArt() {
+        PacketDistributor.sendToServer(AdvancedArtPayload.INSTANCE);
     }
 
     /** Tells the server the Sense key went down, or came up. */

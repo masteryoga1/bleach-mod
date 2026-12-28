@@ -87,12 +87,16 @@ public final class BleachClient {
 
     public static final KeyMapping FLASH_STEP_KEY = new KeyMapping("key.bleach.flash_step",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, KEY_CATEGORY);
+    public static final KeyMapping ADVANCED_ART_KEY = new KeyMapping("key.bleach.advanced_art",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, KEY_CATEGORY);
 
     /** The inner Hollow's placeholder skin, drawn by the art script: its host's white double, unmasked. */
     private static final ResourceLocation INNER_HOLLOW_TEXTURE = BleachMod.id("textures/entity/inner_hollow.png");
 
     /** Whether the release key was down last tick, so holding it (and key repeat) toggles only once. */
     private static boolean releaseKeyWasDown;
+    /** The same for the advanced art key, whose arts one press asks for once. */
+    private static boolean advancedArtKeyWasDown;
 
     public BleachClient(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.CLIENT, BleachClientConfig.SPEC);
@@ -137,6 +141,7 @@ public final class BleachClient {
         event.register(SOUL_SCREEN_KEY);
         event.register(REIATSU_RELEASE_KEY);
         event.register(FLASH_STEP_KEY);
+        event.register(ADVANCED_ART_KEY);
         event.register(ReishiFootingClient.REISHI_FOOTING_KEY);
         event.register(ZanpakutoKeys.RELEASE);
         event.register(ZanpakutoKeys.SEAL);
@@ -434,6 +439,16 @@ public final class BleachClient {
         if (flashStep && minecraft.player != null && minecraft.screen == null && minecraft.getConnection() != null) {
             BleachNetwork.requestFlashStep(minecraft.player.input.forwardImpulse, minecraft.player.input.leftImpulse);
         }
+
+        boolean advancedArt = false;
+        while (ADVANCED_ART_KEY.consumeClick()) {
+            advancedArt = true;
+        }
+        if (advancedArt && !advancedArtKeyWasDown && minecraft.player != null && minecraft.screen == null
+                && minecraft.getConnection() != null) {
+            BleachNetwork.requestAdvancedArt();
+        }
+        advancedArtKeyWasDown = ADVANCED_ART_KEY.isDown();
 
         ZanpakutoKeys.tick(minecraft);
         QuincyClient.tick(minecraft);

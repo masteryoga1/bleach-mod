@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
@@ -198,7 +199,8 @@ public final class SoulEvents {
      * Shikai that can seal, a Bankai, an Arrancar's Resurrección, a Visored's mask or a drawn-out Fullbring, or
      * weaving Ransōtengai's threads spends it as it comes; channelling Kaidō pours it out, and each pulse of it that does
      * something rests it for a second after (see {@link KidoHeal}), as Gonzui does for a tick. A Quincy's footing is paid in
-     * reishi instead. Shut in by Sekkiseki ({@link SekkisekiLogic}), it does not refill at all.
+     * reishi instead. Shut in by Sekkiseki ({@link SekkisekiLogic}), or with its Saketsu pierced ({@link Senka}), it does not
+     * refill at all.
      */
     public static boolean mayRegenerate(Player player, SoulData data) {
         return mayRegenerate(player, data, player.level().getGameTime());
@@ -212,7 +214,7 @@ public final class SoulEvents {
                 && !ArrancarLogic.released(data) && !VisoredLogic.isMasked(data) && !FullbringLogic.isDrawnOut(player, data)
                 && !FullbringEvents.hasRelease(player)
                 && data.kidoHeal == null
-                && now >= data.kidoHealRestUntil && !data.enclosed;
+                && now >= data.kidoHealRestUntil && !data.enclosed && !player.hasEffect(ModEffects.SAKETSU);
     }
 
     /**
@@ -288,8 +290,7 @@ public final class SoulEvents {
         // Damage soaked by absorption hearts still counts as a hit that landed.
         boolean landed = event.getNewDamage() > 0.0F
                 || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F;
-        if (stat == null || !landed || event.getEntity() == attacker || event.getEntity() instanceof EspadaCreature
-                || event.getEntity() instanceof Tesla) {
+        if (stat == null || !landed || event.getEntity() == attacker || teachesNothing(event.getEntity())) {
             return;
         }
         // One grant per swing at most, so sweeping several mobs or spam-clicking does not train faster.
@@ -307,6 +308,11 @@ public final class SoulEvents {
                     : event.getEntity() instanceof ArrancarNpc ? HollowLogic.hitXp(true, false) : 1;
             SoulLogic.addStatXp(attacker, data, stat, xp);
         }
+    }
+
+    /** Whether fighting this trains nobody: what serves an Espada, however much of it he calls up, and an image. */
+    static boolean teachesNothing(LivingEntity creature) {
+        return creature instanceof EspadaCreature || creature instanceof Tesla || creature instanceof UtsusemiImage;
     }
 
     /**

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -288,7 +289,8 @@ public final class DevourEvents {
         data.setHollow(hollow.withLastMealAt(now));
 
         float max = data.maxReiryoku();
-        double refill = SekkisekiLogic.held(data) ? 0.0 : max * BleachConfig.get(BleachConfig.DEVOUR_REIRYOKU_FRACTION);
+        double refill = SekkisekiLogic.held(data) || devourer.hasEffect(ModEffects.SAKETSU) ? 0.0
+                : max * BleachConfig.get(BleachConfig.DEVOUR_REIRYOKU_FRACTION);
         data.setReiryoku((float) Math.min(max, data.reiryoku() + refill));
         devourer.heal((float) (devourer.getMaxHealth() * BleachConfig.get(BleachConfig.DEVOUR_HEAL_FRACTION)));
 
