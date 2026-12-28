@@ -254,7 +254,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Shinsō's blade, which runs out far where its wielder looks, and swings after his look while it is held out. */
         EXTENDING("extending"),
         /** Tobiume's: balls of fire that burst, and a net of threads that waits for fire. */
-        FIREBALLS("fireballs");
+        FIREBALLS("fireballs"),
+        /** Ashisogi Jizō's: cuts that take the use of the legs or the arms, and a breath of poison. */
+        NUMBING("numbing");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

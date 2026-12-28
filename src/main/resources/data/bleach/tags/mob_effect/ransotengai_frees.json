@@ -8,6 +8,8 @@
     "bleach:amor_leg",
     "bleach:amor_arm",
     "bleach:rime",
-    "bleach:weight"
+    "bleach:weight",
+    "bleach:numb_legs",
+    "bleach:numb_arms"
   ]
 }

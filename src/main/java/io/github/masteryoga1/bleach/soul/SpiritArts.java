@@ -30,6 +30,7 @@ public final class SpiritArts {
             case WEIGHT -> Weights.ART;
             case EXTENDING -> Shinso.ART;
             case FIREBALLS -> Tobiume.ART;
+            case NUMBING -> Ashisogi.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
@@ -42,6 +43,8 @@ public final class SpiritArts {
             Crests.landed(wielder, target, harm);
         } else if (ability == ZanpakutoSpirit.Ability.WEIGHT && touches(wielder, target)) {
             WeightEffect.lay(target, wielder);
+        } else if (ability == ZanpakutoSpirit.Ability.NUMBING && touches(wielder, target)) {
+            Ashisogi.cut(wielder, target);
         }
     }
 
@@ -58,6 +61,11 @@ public final class SpiritArts {
         return Math.max(1, Math.round(most * Math.min(1.0F, ratio(from, on))));
     }
 
+    /** Ticks a state of so many seconds lasts on a body: as long as a Bakudō of his would, and none if it shrugs that off. */
+    static int lasts(LivingEntity from, LivingEntity on, double seconds) {
+        return KidoLogic.bindTicks((float) seconds, ratio(from, on));
+    }
+
     private static float ratio(LivingEntity from, LivingEntity on) {
         return KidoLogic.bindRatio(SoulLogic.reiatsu(from) * QuincyLogic.reiatsuFactor(from), on);
     }
@@ -69,7 +77,7 @@ public final class SpiritArts {
      */
     public static boolean hold(Player from, LivingEntity on, String key, double seconds, int colour) {
         long now = on.level().getGameTime();
-        int ticks = KidoLogic.bindTicks((float) seconds, ratio(from, on));
+        int ticks = lasts(from, on, seconds);
         if (ticks == 0 || on instanceof InnerHollow || !KidoLogic.mayBind(from, on) || KidoLogic.wary(on, key, now)
                 || !on.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, ticks, 0, false, false, false), from)) {
             return false;

@@ -37,6 +37,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -485,6 +486,16 @@ public abstract class Hollow extends Monster {
         }
         playSound(ModSounds.MASK_CRACK.get(), 1.0F, 0.9F + random.nextFloat() * 0.2F);
         return fresh;
+    }
+
+    /**
+     * Whether something harmful is at work in it: a potion's or an arrow's doing, or an effect of this mod's own. The game's
+     * own effects with no motes to see are none, as they are how it reels from a blow to the mask, staggers as it lands and
+     * bows to a stronger soul's reiatsu.
+     */
+    public boolean isAiling() {
+        return getActiveEffects().stream().anyMatch(ails -> ails.getEffect().value().getCategory() == MobEffectCategory.HARMFUL
+                && (ails.isVisible() || ails.getEffect().getRegisteredName().startsWith(BleachMod.MODID + ":")));
     }
 
     /**

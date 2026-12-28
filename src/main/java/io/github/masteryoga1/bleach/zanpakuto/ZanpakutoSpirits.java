@@ -53,6 +53,9 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> SHINSO = ResourceKey.create(REGISTRY, BleachMod.id("shinso"));
     /** Momo Hinamori's: a kidō type that throws balls of fire. */
     public static final ResourceKey<ZanpakutoSpirit> TOBIUME = ResourceKey.create(REGISTRY, BleachMod.id("tobiume"));
+    /** Mayuri Kurotsuchi's: a kidō type, by its poison, that takes the use of whatever limb it cuts. */
+    public static final ResourceKey<ZanpakutoSpirit> ASHISOGI_JIZO =
+            ResourceKey.create(REGISTRY, BleachMod.id("ashisogi_jizo"));
 
     private ZanpakutoSpirits() {
     }
