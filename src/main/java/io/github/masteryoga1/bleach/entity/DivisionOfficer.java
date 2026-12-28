@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
+import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BossLedger;
@@ -231,7 +232,8 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     }
 
     /**
-     * What his division does, who leads it, and how the visitor stands with it: as many as a dialogue holds. A Hollow or an
+     * What his division does, who leads it, and how the visitor stands with it, or to a Substitute, from the Thirteenth's,
+     * how it stands with its badge: as many as a dialogue holds. A Hollow or an
      * Arrancar is told none of it. The Captain-Commander tells whom it is for what his test asks, and nothing else.
      */
     @Override
@@ -245,8 +247,11 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
                 leader("captain", ShinigamiProgress.Gotei.CAPTAIN),
                 leader("lieutenant", ShinigamiProgress.Gotei.LIEUTENANT)));
         String standing = standing(visitor, data, view, now);
+        Component badge = givesBadges() ? SubstituteBadgeItem.note(data) : null;
         if (standing != null) {
             notes.add(Component.translatable(words(standing)));
+        } else if (badge != null) {
+            notes.add(badge);
         }
         return notes;
     }
@@ -289,15 +294,24 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         return DivisionPosts.get(level().getServer());
     }
 
+    /** Whether he is the one who gives Substitutes their badges: an officer of the Thirteenth, Jūshirō Ukitake's. */
+    private boolean givesBadges() {
+        return person() == Person.NOBODY && division() == Division.THIRTEENTH;
+    }
+
     /**
      * Each talk begins anew: what this visitor asked him in the last one no longer counts. A member without a Denreishinki,
-     * which its orders come on, is handed one. One of the First may have come to him with word.
+     * which its orders come on, is handed one, and by the Thirteenth's a Substitute the badge it has earned. One of the First
+     * may have come to him with word.
      */
     @Override
     protected void onDialogueOpened(ServerPlayer visitor) {
         asked.remove(visitor.getUUID());
         if (Gotei.enabled() && Gotei.division(SoulLogic.get(visitor)) != null) {
             DenreishinkiItem.giveIfMissing(visitor);
+        }
+        if (givesBadges()) {
+            SubstituteBadgeItem.giveIfEarned(visitor);
         }
         Orders.spoken(visitor, division());
     }

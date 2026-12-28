@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
+import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.Collections;
@@ -24,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.EntityType;
@@ -390,7 +392,7 @@ public final class GargantaEvents {
     /**
      * Called by a rift as it tears open: a scream across the sky, black ink and a swirl of portal
      * light for those who can see it, the milestone for aware souls nearby, a beep on every
-     * Denreishinki in range, and a chill in the blood of Quincy in range (see
+     * Denreishinki in range or a cry from a Substitute's badge, and a chill in the blood of Quincy in range (see
      * {@link QuincyEvents#senseHollows}). The first Hollow's rift also carries Fishbone D's roar. A
      * quiet rift, one of a Hollow Bait's that follows another closely, neither beeps nor chills, so a
      * bait's waves do not flood every pager and Quincy in range.
@@ -419,6 +421,7 @@ public final class GargantaEvents {
         }
         if (!rift.isQuiet()) {
             pingPagers(level, rift.position(), "message.bleach.denreishinki.arrival");
+            cryBadges(level, rift.position());
             QuincyEvents.senseHollows(level, rift.position());
         }
     }
@@ -463,9 +466,27 @@ public final class GargantaEvents {
         if (!player.isAlive() || player.isSpectator() || !pagerReaches(player, at, player.level().getGameTime())) {
             return;
         }
+        player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        pointTo(player, at, messageKey);
+    }
+
+    /** Every Substitute's badge as near to this tear cries out, but for one whose holder's Denreishinki beeps already. */
+    public static void cryBadges(ServerLevel level, Vec3 at) {
+        double range = BleachConfig.get(BleachConfig.DENREISHINKI_RANGE);
+        for (ServerPlayer player : level.players()) {
+            if (player.isAlive() && !player.isSpectator() && player.distanceToSqr(at) <= range * range
+                    && SoulLogic.hasSoul(player) && ShinigamiLogic.isSubstitute(SoulLogic.get(player))
+                    && SubstituteBadgeItem.carries(player) && !pagerReaches(player, at, level.getGameTime())) {
+                player.playNotifySound(SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
+                pointTo(player, at, "message.bleach.substitute_badge.cry");
+            }
+        }
+    }
+
+    /** Tells the player which way and roughly how far off this is. */
+    private static void pointTo(ServerPlayer player, Vec3 at, String messageKey) {
         double dx = at.x - player.getX();
         double dz = at.z - player.getZ();
-        player.playNotifySound(ModSounds.DENREISHINKI_PING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable(messageKey,
                 Component.translatable(ShinigamiLogic.compassKey(dx, dz)),
                 ShinigamiLogic.roundedDistance(Math.sqrt(dx * dx + dz * dz), 5L)), true);
