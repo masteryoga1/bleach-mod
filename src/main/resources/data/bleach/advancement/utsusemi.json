@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:shunpo",
+  "display": {
+    "icon": {
+      "id": "minecraft:phantom_membrane"
+    },
+    "title": {
+      "translate": "advancements.bleach.utsusemi.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.utsusemi.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "utsusemi": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "utsusemi"
+      }
+    }
+  }
+}

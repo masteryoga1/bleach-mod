@@ -141,6 +141,8 @@ public final class SoulData {
     long lastOfferAt = NEVER;
     /** Game time of this soul's last flash step, for the cooldown. */
     long lastFlashStepAt = NEVER;
+    /** Game time this soul's flash step can next leave its image behind ({@link Utsusemi}). */
+    long utsusemiReadyAt = NEVER;
     /** The Fishbone D hunting this soul as its first Hollow, once it has landed. */
     UUID firstHollowId;
     /** No Garganta opens near this soul before this game time: set on joining, respawning and changing dimension. */

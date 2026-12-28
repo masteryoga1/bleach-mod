@@ -46,6 +46,8 @@ public final class Milestones {
     public static final String KONSO = "konso";
     /** Flash stepped. */
     public static final String SHUNPO = "shunpo";
+    /** Left an image behind with Utsusemi. */
+    public static final String UTSUSEMI = "utsusemi";
     /** Stood on hardened reishi in mid-air. */
     public static final String REISHI_FOOTING = "reishi_footing";
     /** Holding a seat in a division of the Gotei 13, or a post. */

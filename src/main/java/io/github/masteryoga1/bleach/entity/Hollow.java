@@ -916,6 +916,10 @@ public abstract class Hollow extends Monster {
      */
     @Override
     public boolean canAttack(LivingEntity target) {
+        // An image is fought as its soul is.
+        if (target instanceof UtsusemiImage image) {
+            return image.owner() != null && canAttack(image.owner());
+        }
         if (isBaitFinale()) {
             return false;
         }
@@ -932,12 +936,13 @@ public abstract class Hollow extends Monster {
     }
 
     /**
-     * A practice Hollow takes no target but its own student, whoever would set one: a hurt hound's call to its pack, which
-     * asks no {@link #canAttack}, among them.
+     * A practice Hollow takes no target but its own student, or that one's image, whoever would set one: a hurt hound's
+     * call to its pack, which asks no {@link #canAttack}, among them.
      */
     @Override
     public void setTarget(@Nullable LivingEntity target) {
-        if (target == null || !isPractice() || target.getUUID().equals(trialOf)) {
+        LivingEntity meant = target instanceof UtsusemiImage image ? image.owner() : target;
+        if (target == null || !isPractice() || meant != null && meant.getUUID().equals(trialOf)) {
             super.setTarget(target);
         }
     }

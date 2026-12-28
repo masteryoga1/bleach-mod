@@ -109,6 +109,7 @@ public final class BleachClient {
         HollowPlayerClient.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);
         // The sky under Las Noches' dome, ticked before the smoke test so its beat reads this tick's tint.
         HuecoMundoEffects.registerTint(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onClientTickPre);
@@ -299,6 +300,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.TRIAL_BLADE.get(), TrialBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.TENSHINTAI.get(), TenshintaiRenderer::new);
         event.registerEntityRenderer(ModEntities.LEFT_BODY.get(), LeftBodyRenderer::new);
+        event.registerEntityRenderer(ModEntities.UTSUSEMI.get(), UtsusemiImageRenderer::new);
         // Spiders end on their backs when they die; the rest fall on their sides, all but the Gillian.
         event.registerEntityRenderer(ModEntities.SPIDER_HOLLOW.get(),
                 context -> new HollowRenderer<SpiderHollow, SpiderModel<SpiderHollow>>(context,

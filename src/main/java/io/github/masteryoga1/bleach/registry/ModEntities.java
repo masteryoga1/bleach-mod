@@ -67,6 +67,7 @@ import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
+import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.entity.Yammy;
@@ -76,6 +77,7 @@ import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -690,6 +692,19 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("left_body").toString()));
 
+    /** The image a soul leaves behind with Utsusemi, a player's size. Only the art makes one, never a command. */
+    public static final DeferredHolder<EntityType<?>, EntityType<UtsusemiImage>> UTSUSEMI =
+            ENTITY_TYPES.register("utsusemi", () -> EntityType.Builder
+                    .<UtsusemiImage>of(UtsusemiImage::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("utsusemi").toString()));
+
     // ---- Pluses and the Garganta ----
 
     public static final DeferredHolder<EntityType<?>, EntityType<PlusSpirit>> PLUS =
@@ -941,6 +956,7 @@ public final class ModEntities {
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(ACADEMY_INSTRUCTOR.get(), ShinigamiNpc.createAttributes().build());
         event.put(WOUNDED_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
+        event.put(UTSUSEMI.get(), LivingEntity.createLivingAttributes().build());
         event.put(TRAINING_DUMMY.get(), TrainingDummy.createAttributes().build());
         event.put(DUTY_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
