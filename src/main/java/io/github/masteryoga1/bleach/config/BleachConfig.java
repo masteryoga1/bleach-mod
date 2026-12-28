@@ -261,7 +261,7 @@ public final class BleachConfig {
             BANKAI_GOKEI_SHARE, BANKAI_SENNEN_HYORO_SHARE, BANKAI_SENNEN_HYORO_HOLD_SECONDS,
             BANKAI_KUROI_GETSUGA_SHARE, BANKAI_ZETTAI_REIDO_SHARE, BANKAI_MUGETSU_SHARE,
             BANKAI_ZAGA_TEPPO_SHARE, BANKAI_SENKEI_SHARE, BANKAI_HAKUTEIKEN_SHARE,
-            BANKAI_HYOTEN_HYAKKASO_SHARE;
+            BANKAI_HYOTEN_HYAKKASO_SHARE, BANKAI_BUTO_RENJIN_SHARE, BANKAI_KOROSE_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
@@ -286,7 +286,7 @@ public final class BleachConfig {
             SODE_NO_SHIRAYUKI_THIRD_SHARE, SODE_NO_SHIRAYUKI_RING_RADIUS, SUZUMEBACHI_SECOND_STING_SHARE,
             NEJIBANA_WAVE_SHARE, NEJIBANA_THRUST_SHARE, NEJIBANA_NEAR_SHARE, HAINEKO_CUT_SHARE, HAINEKO_SPEED,
             HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE,
-            SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH;
+            SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH, SHINSO_BANKAI_REACH;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -1891,6 +1891,9 @@ public final class BleachConfig {
                 "Hyōten Hyakkasō, Daiguren Hyōrinmaru's last art, all its flowers open,", 5.0);
         BANKAI_ZETTAI_REIDO_SHARE = artShare(builder, "zettai_reido",
                 "each of the four waves of Zettai Reido, Hakka no Togame's last art,", 0.75);
+        BANKAI_BUTO_RENJIN_SHARE = artShare(builder, "buto_renjin",
+                "each of the five thrusts of Butō: Renjin, Kamishini no Yari's first art,", 0.4);
+        BANKAI_KOROSE_SHARE = artShare(builder, "korose", "Korose, Kamishini no Yari's last art,", 5.0);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2056,6 +2059,8 @@ public final class BleachConfig {
         SHINSO_SWING_SHARE = builder.comment("The same to each it meets once it is out, as it swings.")
                 .defineInRange("swing_share", 0.4, 0.0, 10.0);
         SHINSO_REACH = builder.comment("Blocks it runs out.").defineInRange("reach", 24.0, 4.0, 64.0);
+        SHINSO_BANKAI_REACH = builder.comment("The same in his Bankai, Kamishini no Yari.")
+                .defineInRange("bankai_reach", 48.0, 4.0, 64.0);
         SHINSO_WAIT_TICKS = builder.comment("Ticks from its drawing back until it can run out again.")
                 .defineInRange("wait_ticks", 50, 0, 1_200);
         builder.pop(2);

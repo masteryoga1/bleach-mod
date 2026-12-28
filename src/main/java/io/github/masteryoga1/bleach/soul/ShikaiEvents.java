@@ -21,6 +21,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -91,7 +92,7 @@ public final class ShikaiEvents {
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
         TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE, ART, UNMASTERED,
-        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET;
+        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -796,6 +797,9 @@ public final class ShikaiEvents {
         }
         // Every tick, so a Bankai put out of hand, a soul replaced or a copy in hand takes its art off by the next.
         BankaiForms.keep(player, data);
+        if (player.level() instanceof ServerLevel level) {
+            Korose.show(level, data, now);
+        }
         if ((data.isGathering() || data.cast != null) && player.level() instanceof ServerLevel level) {
             tickArt(level, player, data, now);
         }
@@ -920,6 +924,10 @@ public final class ShikaiEvents {
     }
 
     static void tell(Player player, String key) {
-        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
+        tell(player, Component.translatable(key));
+    }
+
+    static void tell(Player player, MutableComponent line) {
+        player.displayClientMessage(line.withStyle(ChatFormatting.GRAY), true);
     }
 }

@@ -43,6 +43,7 @@ public final class BankaiArts {
             case GREAT_COLD -> last ? HyotenHyakkaso.ART : SennenHyoro.ART;
             case SPEED -> last ? Mugetsu.ART : KuroiGetsuga.ART;
             case WHITE_OUT -> last ? HakkaNoTogame.ZETTAI_REIDO : HakkaNoTogame.WHITE_OUT;
+            case GOD_SPEAR -> last ? Korose.ART : Renjin.ART;
             case NONE -> null;
         };
     }

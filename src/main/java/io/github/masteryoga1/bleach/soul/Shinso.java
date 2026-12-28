@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.LongBlade;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -25,18 +26,21 @@ import net.minecraft.world.phys.Vec3;
  * Shinsō's blade, which shoots out to a hundred times its length. The Technique key levels it, and a moment later it runs
  * out where he looks, through all in its way, and drives them back. While the key is held it stays out and swings after his
  * look, no faster than so long a blade can be swung, and cuts each it meets once. A wall is as far as it goes; a raised
- * shield, or a Dankū that holds, sends it back into the hilt, as does letting go or turning away from it.
+ * shield, or a Dankū that holds, sends it back into the hilt, as does letting go or turning away from it. Kamishini no
+ * Yari, his Bankai, is the same blade: it goes sooner, is out four times as fast and twice as far, and swings twice as fast.
  */
 public final class Shinso implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("shinso"));
     static final SpiritArt ART = new Shinso();
     private static final CeroBeam.Kind KIND = new CeroBeam.Kind(DAMAGE, true, Integer.MAX_VALUE);
     /** Ticks it is levelled before it goes, and can be held out from then on. */
-    public static final int LEVELLED = 5, HELD = 34;
+    public static final int LEVELLED = 5, GOD_LEVELLED = 2, HELD = 34;
     /** Its cost, of maximum reiryoku; how far to its side it strikes, in blocks; and how hard it drives a body back. */
     private static final float COST = 0.08F, WIDE = 0.2F, DRIVES = 0.9F;
-    /** Blocks it grows in a tick; degrees it swings in one; and between two of the lines it is asked along as it does. */
-    private static final double GROWS = 6.0, SWINGS = 6.0, APART = 1.5;
+    /** Blocks it grows in a tick, and degrees it swings in one, in Shikai and in Bankai. */
+    private static final double GROWS = 6.0, GOD_GROWS = 24.0, SWINGS = 6.0, GOD_SWINGS = 12.0;
+    /** The blocks between the tips of two of the lines it is asked along as it swings: under a body's breadth. */
+    private static final double APART = 0.6;
     /** The cosine between it and his look past which he has turned away from it: a little over a right angle. */
     private static final double TURNED = -0.2;
 
@@ -51,7 +55,8 @@ public final class Shinso implements SpiritArt {
     @Override
     public void press(Player wielder, SoulData data, long now) {
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - COST * data.maxReiryoku()));
-        data.cast = new Out(now + LEVELLED);
+        boolean god = BankaiForms.godSpear(wielder, data);
+        data.cast = new Out(now + (god ? GOD_LEVELLED : LEVELLED), god);
         SpiritSenses.play(wielder, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 1.8F, false);
     }
 
@@ -68,17 +73,30 @@ public final class Shinso implements SpiritArt {
                 .scale(1.0 / Math.sin(angle)).normalize();
     }
 
+    /** The blade along this line from here, so long, for this share of a Getsuga Tenshō, through all but whom it spares. */
+    static CeroBeam.Shot thrust(ServerLevel level, Player wielder, SoulData data, Vec3 from, Vec3 way, double length,
+                                double share, float drives, Predicate<LivingEntity> spares) {
+        float harm = ZanpakutoLogic.artDamage(data, share, BankaiForms.inBankai(wielder, data));
+        return CeroBeam.fire(level, wielder, AaronieroArts.standIn(level, from), from, way,
+                new CeroBeam.Spec(harm, length, WIDE, 0.0F, 0.0F, 0, drives, 0, 1, 0, false), KIND, spares);
+    }
+
     /** The one a soul has out, from the press until it draws back. What it has struck it strikes no more. */
     private static final class Out implements SpiritArt.Cast {
         private final long goesAt;
+        /** Whether it is Kamishini no Yari's. */
+        private final boolean god;
         private final Set<LivingEntity> met = new HashSet<>();
         private Vec3 way = Vec3.ZERO;
         private double length;
+        /** Whether this thrust has left its sliver, which is the first body's it meets, however far it goes on. */
+        private boolean slivered;
         @Nullable
         private LongBlade blade;
 
-        private Out(long goesAt) {
+        private Out(long goesAt, boolean god) {
             this.goesAt = goesAt;
+            this.god = god;
         }
 
         @Override
@@ -98,19 +116,21 @@ public final class Shinso implements SpiritArt {
                 drawBack(wielder, data, now);
                 return;
             }
-            double reach = BleachConfig.get(BleachConfig.SHINSO_REACH);
-            boolean thrusts = now - goesAt < Mth.ceil(reach / GROWS), stopped = false;
+            double reach = BleachConfig.get(god ? BleachConfig.SHINSO_BANKAI_REACH : BleachConfig.SHINSO_REACH);
+            double grows = god ? GOD_GROWS : GROWS;
+            boolean thrusts = now - goesAt < Mth.ceil(reach / grows), stopped = false;
             if (!thrusts && (!data.isGathering() || now - goesAt >= HELD || way.dot(look) < TURNED)) {
                 drawBack(wielder, data, now);
                 return;
             }
-            length = Math.min(length + GROWS, reach);
+            length = Math.min(length + grows, reach);
             if (thrusts) {
                 stopped = strikes(level, wielder, data, from, BleachConfig.get(BleachConfig.SHINSO_THRUST_SHARE), DRIVES);
             } else {
-                Vec3 goal = turned(way, look, SWINGS);
+                Vec3 goal = turned(way, look, god ? GOD_SWINGS : SWINGS);
+                double apart = Math.toDegrees(APART / reach);
                 do {
-                    way = turned(way, goal, APART);
+                    way = turned(way, goal, apart);
                     stopped = strikes(level, wielder, data, from, BleachConfig.get(BleachConfig.SHINSO_SWING_SHARE), 0.0F);
                 } while (!stopped && way != goal);
             }
@@ -127,10 +147,11 @@ public final class Shinso implements SpiritArt {
 
         /** Strikes along the line it lies on now, up to a wall. True if a shield or a Dankū turned it back. */
         private boolean strikes(ServerLevel level, Player wielder, SoulData data, Vec3 from, double share, float drives) {
-            float harm = ZanpakutoLogic.artDamage(data, share, BankaiForms.inBankai(wielder, data));
-            CeroBeam.Shot shot = CeroBeam.fire(level, wielder, AaronieroArts.standIn(level, from), from, way,
-                    new CeroBeam.Spec(harm, length, WIDE, 0.0F, 0.0F, 0, drives, 0, 1, 0, false), KIND, met::contains);
+            CeroBeam.Shot shot = thrust(level, wielder, data, from, way, length, share, drives, met::contains);
             met.addAll(shot.struck());
+            if (god && drives > 0.0F && !slivered) {
+                slivered = Korose.leave(wielder, data, shot.struck(), level.getGameTime());
+            }
             length = Math.min(length, shot.to().distanceTo(from));
             return shot.blocked();
         }
