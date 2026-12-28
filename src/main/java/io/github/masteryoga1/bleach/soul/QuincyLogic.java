@@ -157,13 +157,13 @@ public final class QuincyLogic {
     }
 
     /**
-     * Whether the soul can use its Quincy power now: awakened, alive or a Shinigami, and not sealed
+     * Whether the soul can use its Quincy power now: awakened, alive or a Shinigami, in no gigai, and not sealed
      * after Letzt Stil. The seal switches off everything that asks this: the bow, Hirenkyaku,
      * footing, Blut, gathering and Hollow poison taking hold.
      */
     public static boolean canUsePowers(SoulData data) {
         return isAwakened(data) && (data.state() == SoulState.HUMAN || data.state() == SoulState.SHINIGAMI)
-                && !QuincyArtsLogic.isSealed(data);
+                && !QuincyArtsLogic.isSealed(data) && !SoulForm.artsShut(data);
     }
 
     /**
@@ -185,6 +185,9 @@ public final class QuincyLogic {
     public static String drawRefusal(SoulData data, long now) {
         if (bloodline(data) == Bloodline.NONE && tier(data) == 0) {
             return "message.bleach.quincy_cross.no_blood";
+        }
+        if (SoulForm.artsShut(data)) {
+            return "message.bleach.quincy_cross.gigai";
         }
         if (isAwakened(data)) {
             if (data.state() != SoulState.HUMAN && data.state() != SoulState.SHINIGAMI) {

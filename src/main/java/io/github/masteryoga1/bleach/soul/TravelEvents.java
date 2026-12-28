@@ -90,7 +90,7 @@ public final class TravelEvents {
         SoulData data = SoulLogic.get(player);
         boolean turning = data.senkaimonOpensAt != SoulData.NEVER;
         return switch (key) {
-            case PRESS -> turning ? null : press(player, data, level, now);
+            case PRESS -> turning || SoulForm.shuts(player) ? null : press(player, data, level, now);
             // A key's now is the tick just ended, so a release one tick short of the turn's end still opens.
             case RELEASE -> !turning ? null
                     : now + 1 >= data.senkaimonOpensAt ? open(player, data, level, now) : slip(player, data);

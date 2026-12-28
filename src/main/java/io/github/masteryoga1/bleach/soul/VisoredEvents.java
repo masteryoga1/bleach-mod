@@ -1026,7 +1026,7 @@ public final class VisoredEvents {
     public static boolean startTakeover(Player player, SoulData data, boolean masked, long now) {
         if (!(player.level() instanceof ServerLevel level) || !VisoredLogic.enabled() || !VisoredLogic.isRooted(data)
                 || !ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isPowerLent(data, now)
-                || VisoredLogic.takenOver(data) || isDuelling(player) || !player.isAlive() || player.isCreative()
+                || SoulForm.artsShut(data) || VisoredLogic.takenOver(data) || isDuelling(player) || !player.isAlive() || player.isCreative()
                 || player.isSpectator() || Negacion.held(player)) {
             return false;
         }

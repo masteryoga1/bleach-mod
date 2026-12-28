@@ -147,7 +147,8 @@ public class LeftBody extends PathfinderMob {
         LeftBody body = new LeftBody(ModEntities.LEFT_BODY.get(), level);
         body.owner = owner;
         body.entityData.set(OWNER, Optional.of(owner.getUUID()));
-        body.setCustomName(owner.getName());
+        body.setCustomName(record.kind() == BodyRecord.Kind.GIGAI
+                ? Component.translatable("entity.bleach.left_body.gigai", owner.getName()) : owner.getName());
         body.moveTo(record.at().orElseThrow().pos(), record.yaw(), 0.0F);
         body.setDriven(record.driven());
         body.home(body.blockPosition());
@@ -201,7 +202,12 @@ public class LeftBody extends PathfinderMob {
     /** Whether its soul is here and alive and this is the body its record means. */
     private boolean named() {
         return owner != null && !owner.isRemoved() && owner.isAlive() && standing(owner.getUUID()) == this
-                && SoulLogic.get(owner).body().kind() == BodyRecord.Kind.LEFT;
+                && SoulLogic.get(owner).body().kind().isApart();
+    }
+
+    /** Whether this is a gigai, not a body its soul was born with. Server side. */
+    public boolean isGigai() {
+        return owner != null && SoulLogic.get(owner).body().kind() == BodyRecord.Kind.GIGAI;
     }
 
     /** Whether this is this soul's own body, as its record has it. */
@@ -241,7 +247,7 @@ public class LeftBody extends PathfinderMob {
     }
 
     /**
-     * Its soul goes back into it, or feeds an empty one a Soul Candy from either hand; anyone else is told whose it is, or
+     * Its soul goes back into it, folds it, or feeds an empty one a Soul Candy from either hand; anyone else is told whose it is, or
      * answered by its Gikon. Seen to here, before the item in hand is: a name tag would rename it, and be spent on it.
      */
     private static void onUsed(PlayerInteractEvent.EntityInteract event) {

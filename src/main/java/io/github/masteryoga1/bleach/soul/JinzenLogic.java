@@ -97,6 +97,9 @@ public final class JinzenLogic {
         if (!ZanpakutoLogic.maySit(data)) {
             return "cannot";
         }
+        if (SoulForm.artsShut(data)) {
+            return "gigai";
+        }
         if (ShinigamiLogic.isPowerLent(data, now)) {
             return "power_lent";
         }

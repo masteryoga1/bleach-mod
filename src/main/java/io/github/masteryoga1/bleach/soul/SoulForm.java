@@ -6,6 +6,8 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -32,12 +34,16 @@ import net.minecraft.world.phys.Vec3;
  * then ({@link SoulData#isSpirit}), which the unaware neither see nor touch, and keeps all it carries and wears; its body
  * lies where it left it ({@link LeftBody}), with the soul's own share of health, until the soul goes back in. What a soul
  * is ({@link SoulState}) does not change by it.
+ *
+ * <p>A gigai is the same turned about: a body made for a soul that has none ({@link BodyRecord#wearsGigai}). It is set down,
+ * and lies there as a left body does. In it the soul is no spirit, so everyone sees and touches it, and none of its arts
+ * works ({@link #artsShut}); the release key lets it out. A gigai has health of its own only while it lies empty.
  */
 public final class SoulForm {
     /** What kills a soul whose body has died and whose power or blood would have it alive: see {@link #bodyDied}. */
     public static final ResourceKey<DamageType> BODY_LOST =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("body_lost"));
-    private static final String LINE = "message.bleach.body.";
+    private static final String LINE = "message.bleach.body.", RELEASE_KEY = "key.bleach.zanpakuto_release";
     /** How long after telling a soul that its body is being hurt it is told again, in ticks. */
     private static final int ALARM_TICKS = 40;
     /** How far up the soul springs out of its body, in blocks a tick. */
@@ -49,27 +55,28 @@ public final class SoulForm {
     /**
      * Why this soul cannot leave its body now, as the end of a {@code message.bleach.body.} key, or null when it can: soul
      * form is off, it is out already, it has no body of its own (only the living do), it does not know of spirits yet, it
-     * is held or busy, or it does not stand on firm ground.
+     * is held or busy, or it does not stand on firm ground. One in a gigai is asked only the last two.
      */
     @Nullable
     public static String refusal(Player player, SoulData data) {
-        if (!BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED)) {
-            return "disabled";
-        }
-        if (data.body().kind() == BodyRecord.Kind.LEFT) {
-            return "already";
-        }
-        if (data.state() != SoulState.HUMAN) {
-            return "none";
-        }
-        if (!SoulLogic.isAware(data)) {
-            return "unaware";
+        if (data.body().kind() != BodyRecord.Kind.WORN) {
+            if (!BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED)) {
+                return "disabled";
+            }
+            if (data.body().kind() == BodyRecord.Kind.LEFT) {
+                return "already";
+            }
+            if (data.state() != SoulState.HUMAN) {
+                return "none";
+            }
+            if (!SoulLogic.isAware(data)) {
+                return "unaware";
+            }
         }
         if (isHeld(player)) {
             return "held";
         }
-        if (VisoredEvents.isDuelling(player) || VisoredLogic.takenOver(data) || BankaiTrial.trial(player.getUUID()) != null
-                || Bout.of(player) != null || FieldTrialEvents.running(player) || data.jinzen != null) {
+        if (isBusy(player, data)) {
             return "busy";
         }
         if (player.isPassenger() || player.isSleeping() || !player.onGround() || player.isInWater() || player.isInLava()
@@ -77,6 +84,13 @@ public final class SoulForm {
             return "unsteady";
         }
         return null;
+    }
+
+    /** In a fight, a trial or a Jinzen that is bound to the body it is in, or not master of itself. */
+    private static boolean isBusy(Player player, SoulData data) {
+        return VisoredEvents.isDuelling(player) || VisoredLogic.takenOver(data)
+                || BankaiTrial.trial(player.getUUID()) != null || Bout.of(player) != null
+                || FieldTrialEvents.running(player) || data.jinzen != null;
     }
 
     /** Dead or only watching, or held fast by a Negación, a Caja or a bind. */
@@ -87,7 +101,7 @@ public final class SoulForm {
 
     /**
      * The soul leaves its body, which drops where it stands, or stays on its feet with a Gikon in it, and is told how to
-     * get back in. The body has the share of health the soul has now.
+     * get back in. The body has the share of health the soul has now; a gigai is whole.
      *
      * @param driven whether a Soul Candy's Gikon has the body from now on
      * @return null once it is out, else why not (see {@link #refusal})
@@ -99,8 +113,10 @@ public final class SoulForm {
         if (refusal != null || !(player.level() instanceof ServerLevel level)) {
             return refusal;
         }
-        data.setBody(BodyRecord.left(BodyRecord.Place.of(player), player.getYRot(),
-                player.getHealth() / player.getMaxHealth(), driven));
+        boolean gigai = data.body().kind() == BodyRecord.Kind.WORN;
+        BodyRecord.Place here = BodyRecord.Place.of(player);
+        data.setBody(gigai ? BodyRecord.gigai(here, player.getYRot(), 1.0F, driven)
+                : BodyRecord.left(here, player.getYRot(), player.getHealth() / player.getMaxHealth(), driven));
         LeftBody.stand(level, player, data.body());
         SpiritSenses.particles(level, ParticleTypes.SOUL, player.getX(), player.getY(0.5), player.getZ(), 12, 0.3, 0.5, 0.3,
                 0.02);
@@ -110,19 +126,23 @@ public final class SoulForm {
         player.setDeltaMovement(player.getDeltaMovement().add(0.0, SPRING, 0.0));
         player.hurtMarked = true;
         settle(player, data);
-        tell(player, line(driven ? "left.driven" : "left").withStyle(ChatFormatting.AQUA));
-        if (player instanceof ServerPlayer server) {
+        tell(player, line(driven ? "left.driven" : gigai ? "gigai.left" : "left").withStyle(ChatFormatting.AQUA));
+        if (!gigai && player instanceof ServerPlayer server) {
             Milestones.grant(server, Milestones.OUT_OF_BODY);
         }
         return null;
     }
 
     /**
-     * This player uses this body with this in hand: its own soul feeds an empty one a Soul Candy, or goes back in, or hears
-     * why not; anyone else hears whose it is, or what the Gikon in it has to say.
+     * This player uses this body with this in hand: its own soul folds up a gigai, sneaking, or feeds an empty body a Soul
+     * Candy, or goes back in, or hears why not; anyone else hears whose it is, or what the Gikon in it has to say.
      */
     public static void used(Player player, LeftBody body, ItemStack held) {
         if (body.isOf(player) && !body.isSettled()) {
+            return;
+        }
+        if (body.isOf(player) && body.isGigai() && player.isShiftKeyDown()) {
+            fold(player, body);
             return;
         }
         if (body.isOf(player) && !body.isDriven() && held.getItem() instanceof SoulCandyItem) {
@@ -138,7 +158,8 @@ public final class SoulForm {
         if ("not_yours".equals(refusal) && body.isDriven()) {
             tell(player, body.chatter());
         } else if (refusal != null) {
-            tell(player, line(refusal, body.getName()).withStyle(ChatFormatting.GRAY));
+            tell(player, line("not_yours".equals(refusal) && body.isGigai() ? "gigai.not_yours" : refusal, body.getName())
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -149,7 +170,8 @@ public final class SoulForm {
 
     /**
      * The soul goes back into its body, and gets up where that lay, or where the soul stands if there is no room to stand
-     * up there. Each keeps the other's wounds: it has the smaller share of health of the two.
+     * up there. Each keeps the other's wounds: it has the smaller share of health of the two. In a gigai it has its own, and
+     * whatever art it had going ends.
      *
      * @return null once it is in, else why not
      */
@@ -161,6 +183,11 @@ public final class SoulForm {
         if (isHeld(player)) {
             return "held";
         }
+        SoulData data = SoulLogic.get(player);
+        boolean gigai = body.isGigai();
+        if (gigai && (isBusy(player, data) || QuincyArtsLogic.inLetzt(data) || QuincyArtsLogic.inVollstandig(data))) {
+            return "busy";
+        }
         Vec3 at = body.position();
         float share = body.healthShare();
         body.discard();
@@ -170,21 +197,21 @@ public final class SoulForm {
             player.teleportTo(at.x, at.y, at.z);
             player.fallDistance = 0.0F;
         }
-        join(player, SoulLogic.get(player), share);
+        join(player, data, share);
         SpiritSenses.play(player, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.7F, false);
-        tell(player, line("back").withStyle(ChatFormatting.AQUA));
+        tell(player, (gigai ? line("gigai.in", Component.keybind(RELEASE_KEY)) : line("back")).withStyle(ChatFormatting.AQUA));
         return null;
     }
 
     /**
      * An operator's way back: the soul is in its body again where the soul stands, wherever the body lay, with the smaller
-     * share of health of the two.
+     * share of health of the two, or in its gigai.
      *
      * @return false, changing nothing, for a soul with no body left anywhere
      */
     public static boolean recall(Player player) {
         SoulData data = SoulLogic.get(player);
-        if (data.body().kind() != BodyRecord.Kind.LEFT) {
+        if (!data.body().kind().isApart()) {
             return false;
         }
         LeftBody body = LeftBody.standing(player.getUUID());
@@ -192,12 +219,103 @@ public final class SoulForm {
         return true;
     }
 
-    /** The soul is in its body, which has this share of its health left. */
+    /** The soul is in its body, which has this share of its health left, or in its gigai. */
     private static void join(Player player, SoulData data, float share) {
-        data.setBody(BodyRecord.NONE);
-        player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
+        if (data.body().kind() == BodyRecord.Kind.GIGAI) {
+            data.setBody(BodyRecord.WORN);
+            endArts(player, data);
+        } else {
+            data.setBody(BodyRecord.NONE);
+            player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
+        }
         settle(player, data);
     }
+
+    // ---- The gigai ----
+
+    /**
+     * This soul's gigai is laid down here, whole. It has one: another it left standing somewhere is gone.
+     *
+     * @return null once it lies there, else why not, as {@link #refusal} says it
+     */
+    @Nullable
+    public static String setDown(ServerLevel level, Player player, Vec3 at) {
+        if (!SoulLogic.hasSoul(player)) {
+            return "gigai.none";
+        }
+        SoulData data = SoulLogic.get(player);
+        BodyRecord.Kind has = data.body().kind();
+        AABB box = ModEntities.LEFT_BODY.get().getDimensions().makeBoundingBox(at);
+        String refusal = !BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED) ? "disabled"
+                : !BodyRecord.wearsGigai(data.state()) ? "gigai.none"
+                : has == BodyRecord.Kind.WORN ? "gigai.worn"
+                : isHeld(player) ? "held"
+                : !level.noCollision(box) || level.containsAnyLiquid(box) ? "gigai.no_spot" : null;
+        if (refusal != null) {
+            return refusal;
+        }
+        data.setBody(BodyRecord.gigai(new BodyRecord.Place(level.dimension(), at), player.getYRot(), 1.0F, false));
+        LeftBody.stand(level, player, data.body());
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.ARMOR_STAND_PLACE, SoundSource.PLAYERS, 1.0F, 1.0F);
+        settle(player, data);
+        tell(player, line(has == BodyRecord.Kind.GIGAI ? "gigai.replaced" : "gigai.set_down").withStyle(ChatFormatting.AQUA));
+        return null;
+    }
+
+    /** Folds the soul's own gigai up into its inventory, or at its feet, whatever is left of it. A pill in it is lost. */
+    private static void fold(Player player, LeftBody body) {
+        SoulData data = SoulLogic.get(player);
+        body.discard();
+        data.setBody(BodyRecord.NONE);
+        ItemStack folded = new ItemStack(ModItems.GIGAI.get());
+        if (!player.getInventory().add(folded) && !folded.isEmpty()) {
+            player.drop(folded, false);
+        }
+        player.level().playSound(null, body.blockPosition(), SoundEvents.ARMOR_STAND_BREAK, SoundSource.PLAYERS, 1.0F, 1.0F);
+        settle(player, data);
+        tell(player, line("gigai.folded").withStyle(ChatFormatting.AQUA));
+    }
+
+    /** The release key, in a gigai: the soul gets out of it, or hears why not. */
+    public static void stepOut(Player player) {
+        String refusal = leave(player, false);
+        if (refusal != null) {
+            refuse(player, refusal);
+        }
+    }
+
+    /** Whether this soul's arts are shut away: it is in a gigai, which lets none of them through. */
+    public static boolean artsShut(SoulData data) {
+        return data.body().kind() == BodyRecord.Kind.WORN;
+    }
+
+    /** Whether a gigai shuts away the art this soul just called on, which it is told. */
+    public static boolean shuts(Player player) {
+        if (!SoulLogic.hasSoul(player) || !artsShut(SoulLogic.get(player))) {
+            return false;
+        }
+        tell(player, line("gigai.shut", Component.keybind(RELEASE_KEY)).withStyle(ChatFormatting.GRAY));
+        return true;
+    }
+
+    /** Ends all that this soul has going, as it gets into a gigai: its release, mask, spell, pressure, footing and a gate it turns. */
+    private static void endArts(Player player, SoulData data) {
+        ShikaiEvents.forceSeal(player, data, null);
+        if (VisoredLogic.isMasked(data)) {
+            VisoredEvents.endMask(player, data, VisoredEvents.MaskEnd.TAKEN_OFF, player.level().getGameTime());
+        }
+        KidoEvents.dropGather(player, data);
+        KidoHeal.stop(player, data, null);
+        data.senkaimonOpensAt = SoulData.NEVER;
+        if (player instanceof ServerPlayer server) {
+            ReishiFooting.end(server);
+            if (data.isReiatsuReleased()) {
+                ReiatsuEvents.seal(server, data);
+            }
+        }
+    }
+
+    // ---- What becomes of the body ----
 
     /**
      * The body this soul left has been hurt: the soul feels it, however far off it is, at most every {@link #ALARM_TICKS}.
@@ -211,7 +329,8 @@ public final class SoulForm {
             return last;
         }
         player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.2F);
-        tell(player, line("hurt", percent(share)).withStyle(ChatFormatting.RED));
+        boolean gigai = SoulLogic.get(player).body().kind() == BodyRecord.Kind.GIGAI;
+        tell(player, line(gigai ? "gigai.hurt" : "hurt", percent(share)).withStyle(ChatFormatting.RED));
         return now;
     }
 
@@ -219,16 +338,17 @@ public final class SoulForm {
         return Math.max(1, Math.round(share * 100.0F));
     }
 
-    /** The soul screen's row about the body a soul in this world has left, or null for one that has left none. */
+    /** The soul screen's row about the body or gigai a soul in this world has left, or is in, or null for neither. */
     @Nullable
     public static Component screenLine(SoulData data, ResourceKey<Level> here) {
         BodyRecord body = data.body();
-        if (body.kind() != BodyRecord.Kind.LEFT) {
-            return null;
+        if (!body.kind().isApart()) {
+            return artsShut(data) ? Component.translatable("screen.bleach.soul.gigai.worn") : null;
         }
         BodyRecord.Place place = body.at().orElseThrow();
         BlockPos at = BlockPos.containing(place.pos());
-        return Component.translatable("screen.bleach.soul.body", place.world().equals(here)
+        String row = body.kind() == BodyRecord.Kind.GIGAI ? "screen.bleach.soul.gigai" : "screen.bleach.soul.body";
+        return Component.translatable(row, place.world().equals(here)
                 ? Component.translatable("screen.bleach.soul.body.at", at.getX(), at.getY(), at.getZ())
                 : Component.translatable("screen.bleach.soul.body.away"), percent(body.health()));
     }
@@ -236,10 +356,17 @@ public final class SoulForm {
     /**
      * The body this living soul left has died: there is nothing to go back to. What death makes of the soul ({@link
      * SoulLogic#diesInto}) it is at once, where it stands, with all it carries: a Substitute a Shinigami, any other a Plus
-     * with a fresh Chain of Fate. A soul death would leave a living Human, as an awakened Quincy, dies an ordinary death.
+     * with a fresh Chain of Fate. A soul death would leave a living Human, as an awakened Quincy, dies an ordinary death. An
+     * empty gigai only breaks.
      */
     public static void bodyDied(Player player) {
         SoulData data = SoulLogic.get(player);
+        if (data.body().kind() == BodyRecord.Kind.GIGAI) {
+            data.setBody(BodyRecord.NONE);
+            settle(player, data);
+            player.sendSystemMessage(line("gigai.broken").withStyle(ChatFormatting.DARK_RED));
+            return;
+        }
         SoulState next = SoulLogic.diesInto(data);
         data.setBody(BodyRecord.NONE);
         if (next == null) {

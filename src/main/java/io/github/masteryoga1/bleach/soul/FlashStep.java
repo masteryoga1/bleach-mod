@@ -87,6 +87,9 @@ public final class FlashStep {
             refuse(player, "message.bleach.baraggan.hurry");
             return;
         }
+        if (SoulForm.shuts(player)) {
+            return;
+        }
         if (ArrancarLogic.isArrancar(data)) {
             Sonido.perform(player, data, forward, left, now);
             return;

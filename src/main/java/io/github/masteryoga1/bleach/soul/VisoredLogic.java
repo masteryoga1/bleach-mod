@@ -500,12 +500,13 @@ public final class VisoredLogic {
 
     /**
      * Whether a blow near death may let this soul's Hollow seize its body: the path on, rooted and not yet beaten, with
-     * its own Shinigami power not lent away, not already seized, and the spacing past.
+     * its own Shinigami power not lent away nor shut away in a gigai, not already seized, and the spacing past.
      */
     public static boolean mayBeTakenOver(SoulData data, long now) {
         ShinigamiProgress.Visored record = record(data);
         return enabled() && record.rooted() && !record.subdued() && ShinigamiLogic.hasShinigamiPower(data)
-                && !ShinigamiLogic.isPowerLent(data, now) && !takenOver(data) && takeoverSpaced(data, now);
+                && !ShinigamiLogic.isPowerLent(data, now) && !SoulForm.artsShut(data) && !takenOver(data)
+                && takeoverSpaced(data, now);
     }
 
     /**
