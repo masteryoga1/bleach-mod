@@ -2584,6 +2584,7 @@ public final class ClientSmokeTest {
                 standOut(minecraft, "ashisogi_jizo", 0);
             }
             case KONJIKI_AT + 31 -> command(minecraft, "tp @s ~ ~ ~ 0 0");
+            case KONJIKI_AT + 48 -> command(minecraft, "tp @s ~ ~ ~ 180 0");
             // A seat in the Gotei 13, on the soul screen that opens once the client knows of it, and given up again.
             case GOTEI_AT -> command(minecraft, "bleach gotei seat @s sixth 9");
             case GOTEI_AT + 10 -> {
