@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
@@ -10,6 +11,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
@@ -82,6 +84,9 @@ public final class BankaiArts {
         }
         ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.bankai_art", art.title()));
         art.begin(level, wielder, data, now);
+        if (wielder instanceof ServerPlayer player) {
+            Milestones.grant(player, Milestones.BANKAI_ART);
+        }
         return ShikaiEvents.Result.ART;
     }
 

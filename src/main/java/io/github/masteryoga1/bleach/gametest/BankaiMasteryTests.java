@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiMastery;
@@ -133,6 +134,9 @@ public final class BankaiMasteryTests {
                             + ZanpakutoLogic.bankaiReleaseCost(data, zabimaru) + " of " + cost);
         }
         reads(helper, data, MASTERED, List.of(3, 3));
+        helper.assertTrue(!HellGateTests.done(renji, "bankai_mastered"), "the last stage was marked before it came");
+        Milestones.check(renji, data);
+        helper.assertTrue(HellGateTests.done(renji, "bankai_mastered"), "the last stage has no advancement");
 
         BankaiReleaseTests.toBankai(helper, renji);
         strike(renji, stands(helper, EntityType.ZOMBIE));

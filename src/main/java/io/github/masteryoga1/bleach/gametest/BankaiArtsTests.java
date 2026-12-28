@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,6 +114,10 @@ public final class BankaiArtsTests {
         BankaiReleaseTests.toBankai(helper, renji);
         renji.tickCount += ShikaiEvents.SETTLE_TICKS;
         comesTo(helper, renji, Result.RESTING, "the key in the next Bankai");
+        for (String art : List.of("higa_zekko", "zaga_teppo", "kuroi_getsuga", "mugetsu", "gokei", "senkei", "hakuteiken",
+                "sennen_hyoro", "hyoten_hyakkaso", "hakka_no_togame", "zettai_reido")) {
+            helper.assertTrue(Language.getInstance().has("bankai_art.bleach." + art), art + " has no name");
+        }
         helper.succeed();
     }
 
@@ -273,6 +278,7 @@ public final class BankaiArtsTests {
             lost(helper, beside, 0.0, "from a bare blow the husk behind");
             foe.setHealth(200.0F);
             comesTo(helper, ichigo, Result.ART, "the key");
+            helper.assertTrue(HellGateTests.done(ichigo, "bankai_art"), "the first art called has no advancement");
         }).thenExecuteAfter(30, () -> {
             swing(ichigo, foe);
             lost(helper, foe, bare[0] + harm, "the husk struck");
