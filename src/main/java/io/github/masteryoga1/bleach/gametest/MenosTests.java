@@ -369,7 +369,8 @@ public final class MenosTests {
     public static void adjuchasEatWeakerHollowsToHeal(GameTestHelper helper) {
         // Spawned without finalizeSpawn, so at size 1 and reiatsu 900, well above the Hound's.
         Adjuchas adjuchas = helper.spawn(ModEntities.ADJUCHAS.get(), 3, 2, 8);
-        HoundHollow hound = QuincyTests.still(helper.spawnWithNoFreeWill(ModEntities.HOUND_HOLLOW.get(), 12, 2, 8));
+        // In the middle: nearer a wall, a leap over it can press the wide Adjuchas flat to the wall, where it finds no path.
+        HoundHollow hound = QuincyTests.still(helper.spawnWithNoFreeWill(ModEntities.HOUND_HOLLOW.get(), 8, 2, 8));
         // Made now rather than on the first tick, so the reiatsu compared below is the souls' and not their health.
         adjuchas.soul();
         hound.soul();
