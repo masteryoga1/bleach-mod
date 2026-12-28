@@ -4008,6 +4008,46 @@ def sode_no_shirayuki_spirit():
     return c
 
 
+# Tsurigane's boxes (TsuriganeModel) as (u, v, w, h, d), and its colours: old green bronze, copper seams, indigo rope.
+TSURI_WAIST = (0, 0, 22, 20, 22)
+TSURI_LIP = (0, 42, 26, 5, 26)
+TSURI_SHOULDER = (0, 73, 18, 6, 18)
+TSURI_CROWN = (72, 73, 10, 4, 10)
+TSURI_LEG = (0, 97, 6, 14, 6)
+TSURI_ARM = (24, 97, 6, 22, 6)
+TSURI_LOG = (48, 97, 5, 5, 26)
+TSURI_BRONZE = rgb(84, 126, 110)
+TSURI_PATINA = rgb(112, 158, 138)
+TSURI_DARK = rgb(52, 80, 74)
+TSURI_COPPER = rgb(186, 110, 62)
+TSURI_ROPE = rgb(58, 62, 128)
+TSURI_ROPE_LIGHT = rgb(88, 94, 168)
+TSURI_WOOD = rgb(122, 86, 54)
+TSURI_WOOD_DARK = rgb(92, 62, 38)
+
+
+def tsurigane():
+    """Mottled green bronze ruled with copper seams, rows of studs under the shoulder, rope on the arms, a wooden log."""
+    c = Canvas(128, 128)
+    for part in (TSURI_WAIST, TSURI_LIP, TSURI_SHOULDER, TSURI_CROWN, TSURI_LEG, TSURI_ARM):
+        box(c, *part, TSURI_BRONZE)
+    mottle(c, 0, 0, 128, 128, TSURI_PATINA, 7, seed=2)
+    mottle(c, 0, 0, 128, 128, TSURI_DARK, 11, seed=5)
+    for x0, y0, x1, y1 in faces(*TSURI_WAIST)[2:]:
+        c.rect(x0, y0 + 9, x1, y0 + 10, TSURI_COPPER)
+        c.rect(x0, y1 - 3, x1, y1 - 2, TSURI_COPPER)
+        c.rect(x0 + 10, y0 + 10, x0 + 12, y1 - 3, TSURI_COPPER)
+        paint_where(c, [(x0 + 1, y0 + 2, x1 - 1, y0 + 8)], TSURI_DARK, lambda x, y: (x - x0) % 3 == 0 and (y - y0) % 2 == 0)
+    for x0, y0, x1, y1 in faces(*TSURI_LIP)[2:]:
+        c.rect(x0, y1 - 1, x1, y1, TSURI_COPPER)
+    for x0, y0, x1, y1 in faces(*TSURI_ARM)[2:]:
+        c.rect(x0, y0 + 4, x1, y0 + 15, TSURI_ROPE)
+        paint_where(c, [(x0, y0 + 4, x1, y0 + 15)], TSURI_ROPE_LIGHT, lambda x, y: (x + y) % 3 == 0)
+    box(c, *TSURI_LOG, TSURI_WOOD)
+    paint_where(c, faces(*TSURI_LOG), TSURI_WOOD_DARK, lambda x, y: y % 3 == 0)
+    return c
+
+
 def zabimaru_spirit():
     """Zabimaru drawn out, on its model's 128x64 layout: red fur, in Hihiō Zabimaru's mane colour streaked with its gum,
     over the legs (a 5x12x5 box at 0, 0) and the long arms (5x25x5 at 0, 17), with dark palms and soles, the body
@@ -4772,6 +4812,7 @@ TEXTURES = {
     "entity/inner_hollow.png": inner_hollow,
     "entity/zangetsu_spirit.png": zangetsu_spirit,
     "entity/zabimaru_spirit.png": zabimaru_spirit,
+    "entity/tsurigane.png": tsurigane,
     "entity/senbonzakura_spirit.png": senbonzakura_spirit,
     "entity/sode_no_shirayuki_spirit.png": sode_no_shirayuki_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,

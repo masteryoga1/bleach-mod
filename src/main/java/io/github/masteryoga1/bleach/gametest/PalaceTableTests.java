@@ -524,7 +524,7 @@ public final class PalaceTableTests {
                         .anyMatch(row -> row.ground() == keeper.ground())),
                 "the keepers' grounds are not the rows', one each");
         List<String> listed = BossLedger.bosses().stream().map(boss -> boss.id()).toList();
-        List<String> order = Stream.concat(Stream.of("shrieker", "grand_fisher", "runuganga"),
+        List<String> order = Stream.concat(Stream.of("shrieker", "grand_fisher", "runuganga", "tsurigane"),
                 keepers.stream().map(EspadaKeeper::id)).toList();
         helper.assertTrue(listed.equals(order), "the ledger lists " + listed + ", not " + order);
         for (EspadaKeeper keeper : keepers) {
