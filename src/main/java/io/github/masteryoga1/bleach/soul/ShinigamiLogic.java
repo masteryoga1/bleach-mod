@@ -305,8 +305,8 @@ public final class ShinigamiLogic {
 
     /**
      * How fast this soul regenerates compared with normal: faster in the full Shihakushō for those it suits, or in the
-     * Academy's whole uniform for a student, once even in both, and out of its living body; slower while its power is lent, while Hollow poison is
-     * in a Quincy's blood, or while a Hollow is ravenous or starving.
+     * Academy's whole uniform for a student, once even in both, and out of its living body, or in a gigai; slower while its
+     * power is lent, while Hollow poison is in a Quincy's blood, or while a Hollow is ravenous or starving.
      */
     public static double regenMultiplier(LivingEntity entity, SoulData data, long now) {
         double multiplier = 1.0;
@@ -319,6 +319,8 @@ public final class ShinigamiLogic {
         }
         if (data.body().kind() == BodyRecord.Kind.LEFT) {
             multiplier *= BleachConfig.get(BleachConfig.SOUL_FORM_REFILL_OUT);
+        } else if (data.body().kind() == BodyRecord.Kind.WORN) {
+            multiplier *= BleachConfig.get(BleachConfig.SOUL_FORM_REFILL_GIGAI);
         }
         return multiplier * QuincyLogic.poisonRegenMultiplier(data) * HollowPlayerLogic.reiryokuRegenMultiplier(data);
     }

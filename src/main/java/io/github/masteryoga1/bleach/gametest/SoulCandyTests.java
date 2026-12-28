@@ -67,7 +67,7 @@ public final class SoulCandyTests {
         helper.assertTrue(body != null && body.isOf(soul) && body.isDriven() && SoulFormTests.record(soul).driven()
                 && body.getBbHeight() > 1.5F, "the body is not on its feet with a Gikon in it: " + body);
         helper.assertTrue(eats(soul).getCount() == 2 && told(soul, "already"), "a soul out of its body spent a pill");
-        helper.assertTrue(eats(other).getCount() == 2 && told(other, "none"), "a Shinigami spent a pill");
+        helper.assertTrue(eats(other).getCount() == 2 && told(other, "gigai.outside"), "a Shinigami spent a pill");
         other.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         other.interactOn(body, InteractionHand.MAIN_HAND);
         helper.assertTrue(told(other, "gikon"), "the Gikon said nothing: " + TestPlayers.actionBar(other));

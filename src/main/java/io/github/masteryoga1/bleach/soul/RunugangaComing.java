@@ -133,9 +133,12 @@ public final class RunugangaComing implements Boss {
         return comeNear(level, random, drawn.get(random.nextInt(drawn.size())));
     }
 
-    /** Whether this soul draws him: an intruder ({@link Runuganga#intrudes}) on his sand, above the Forest of Menos. */
+    /**
+     * Whether this soul draws him: an intruder ({@link Runuganga#intrudes}) on his sand, above the Forest of Menos, and in
+     * no gigai, though once up he fights whoever walks onto his ground.
+     */
     public static boolean draws(Player soul) {
-        return Runuganga.intrudes(soul) && soul.getY() >= HuecoMundoPlan.CAVERN_CEILING_Y
+        return Runuganga.intrudes(soul) && !SoulForm.hidden(SoulLogic.get(soul)) && soul.getY() >= HuecoMundoPlan.CAVERN_CEILING_Y
                 && Runuganga.onTheSand(soul.getBlockX(), soul.getBlockZ());
     }
 

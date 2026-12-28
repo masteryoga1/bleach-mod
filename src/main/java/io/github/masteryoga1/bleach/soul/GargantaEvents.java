@@ -135,7 +135,7 @@ public final class GargantaEvents {
 
     /**
      * Whether the world and this soul allow a Garganta near it now, the game-test server's refusal aside (for tests): the
-     * world allows it, and the soul is alive, in survival or adventure mode, aware and not an Arrancar, past its grace
+     * world allows it, and the soul is alive, in survival or adventure mode, aware, in no gigai and not an Arrancar, past its grace
      * after joining, not on a field trial, and not under an Academy instructor's protection. A Hollow player draws them
      * too, and they come as its rivals (see {@link HollowLogic#isRival}).
      */
@@ -146,7 +146,8 @@ public final class GargantaEvents {
             return false;
         }
         if (!player.isAlive() || !player.gameMode.isSurvival() || !SoulLogic.hasSoul(player)
-                || !SoulLogic.isAware(data) || data.state() == SoulState.ARRANCAR || now < data.arrivalGraceUntil
+                || !SoulLogic.isAware(data) || SoulForm.hidden(data) || data.state() == SoulState.ARRANCAR
+                || now < data.arrivalGraceUntil
                 || FieldTrialEvents.running(player)) {
             return false;
         }

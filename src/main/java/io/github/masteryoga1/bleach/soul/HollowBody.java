@@ -669,6 +669,7 @@ public final class HollowBody {
             return !hollow.isPurifying() && !hollow.isDeparting() && !hollow.isPractice();
         }
         return entity instanceof Player other && HollowPlayerLogic.survivalRules(other) && SoulLogic.hasSoul(other)
-                && SoulLogic.isAware(SoulLogic.get(other)) && !HollowPlayerLogic.isHollow(SoulLogic.get(other));
+                && SoulLogic.isAware(SoulLogic.get(other)) && !HollowPlayerLogic.isHollow(SoulLogic.get(other))
+                && !SoulForm.hidden(SoulLogic.get(other));
     }
 }

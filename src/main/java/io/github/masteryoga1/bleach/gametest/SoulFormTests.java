@@ -147,7 +147,8 @@ public final class SoulFormTests {
     /** Only a living soul that knows of spirits leaves its body, from firm ground, held by nothing, where soul form is on. */
     @GameTest(template = "field")
     public static void whoCannotLeaveTheirBody(GameTestHelper helper) {
-        for (Map.Entry<String, SoulData> each : Map.of("none", ShinigamiTests.soul(SoulState.SHINIGAMI, 80.0F),
+        for (Map.Entry<String, SoulData> each : Map.of("none", ShinigamiTests.soul(SoulState.PLUS, 80.0F),
+                "gigai.outside", ShinigamiTests.soul(SoulState.SHINIGAMI, 80.0F),
                 "unaware", ShinigamiTests.soul(SoulState.HUMAN, 5.0F)).entrySet()) {
             String said = SoulForm.leave(mock(helper, each.getValue()), false);
             helper.assertTrue(each.getKey().equals(said), "a soul to be told " + each.getKey() + " was told " + said);

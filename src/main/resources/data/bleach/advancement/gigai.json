@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:gigai"
+    },
+    "title": {
+      "translate": "advancements.bleach.gigai.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.gigai.description"
+    }
+  },
+  "criteria": {
+    "gigai": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gigai"
+      }
+    }
+  }
+}

@@ -59,7 +59,7 @@ public final class HollowLogic {
 
     /**
      * Whether Hollows hunt this creature: a player who can see them (not in creative or spectator
-     * mode, and not a Hollow or Arrancar unless the server says so), a Plus spirit that is not
+     * mode, in no gigai, and not a Hollow or Arrancar unless the server says so), a Plus spirit that is not
      * passing on, or the Quincy Hunter, who hunts them in turn, unless the server says not. The
      * unaware are hunted only if the server says so; nothing else is ever prey. A Hollow also hunts
      * its rival, the Hollow player that drew it (see {@link #isPreyFor}).
@@ -70,6 +70,9 @@ public final class HollowLogic {
                 return false;
             }
             SoulData data = SoulLogic.get(player);
+            if (SoulForm.hidden(data)) {
+                return false;
+            }
             if (data.state() == SoulState.HOLLOW || data.state() == SoulState.ARRANCAR) {
                 return BleachConfig.get(BleachConfig.HUNT_HOLLOW_PLAYERS);
             }

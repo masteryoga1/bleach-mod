@@ -99,6 +99,7 @@ public final class SoulEvents {
         Bout.register(bus);
         Tenshintai.register(bus);
         LeftBody.register(bus);
+        SoulForm.register(bus);
         KidoEvents.register(bus);
         TravelEvents.register(bus);
         DangaiEvents.register(bus);

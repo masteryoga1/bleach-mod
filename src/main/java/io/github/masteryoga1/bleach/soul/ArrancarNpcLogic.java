@@ -97,15 +97,15 @@ public final class ArrancarNpcLogic {
     /**
      * Whether Arrancar hunt a player with this soul: an aware Human (or any, with {@code huntUnaware}), a Shinigami,
      * an Academy student; never a Plus or another Rukongai soul; a Hollow, or an Arrancar below the Espada, only with
-     * {@code huntHollowPlayers}. A seated Espada never.
+     * {@code huntHollowPlayers}. A seated Espada never, nor a soul in a gigai.
      */
     public static boolean huntsSoul(SoulData data, boolean huntHollowPlayers, boolean huntUnaware) {
         return switch (data.state()) {
             case HUMAN -> SoulLogic.isAware(data) || huntUnaware;
-            case SHINIGAMI -> true;
+            case SHINIGAMI -> !SoulForm.hidden(data);
             // No Arrancar in canon hunts the souls of the dead; they are a Hollow's meal, not an Arrancar's quarry.
             case PLUS -> false;
-            case RUKONGAI -> ShinigamiLogic.isStudent(data);
+            case RUKONGAI -> ShinigamiLogic.isStudent(data) && !SoulForm.hidden(data);
             case HOLLOW -> huntHollowPlayers;
             // Lower ranks defer to an Espada, or fear one, whatever the server lets them hunt.
             case ARRANCAR -> huntHollowPlayers && ArrancarRank.of(data).kind() != ArrancarRank.Kind.ESPADA;

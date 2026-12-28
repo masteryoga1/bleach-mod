@@ -105,11 +105,11 @@ public final class DutyEvents {
 
     /**
      * Whether a soul that has passed on is due a visit to send it home: in the Overworld with no bed or anchor of its own
-     * there, with a home in Soul Society (see {@link HomeWorldRespawn#passedOnHome}), while the server sends souls home,
+     * there, in no gigai, which says it means to stay, with a home in Soul Society (see {@link HomeWorldRespawn#passedOnHome}), while the server sends souls home,
      * and its last visit {@code duty_revisit_minutes} ago or more. Public for game tests.
      */
     public static boolean dueHome(SoulData data, ResourceKey<Level> world, boolean spawnHere, long lastVisit, long now) {
-        return world == Level.OVERWORLD && !spawnHere && sendsHome() && HomeWorldRespawn.passedOnHome(data) != null
+        return world == Level.OVERWORLD && !spawnHere && data.body().kind() != BodyRecord.Kind.WORN && sendsHome() && HomeWorldRespawn.passedOnHome(data) != null
                 && now - lastVisit >= revisitTicks();
     }
 
