@@ -639,6 +639,11 @@ public final class ShikaiEvents {
         return crescent;
     }
 
+    /** A soul whose zanpakutō was reset waits for nothing that its last spirit's arts have left it to wait for. */
+    public static void forgetWaits(SoulData data) {
+        data.artReadyAt = data.chainReadyAt = data.thawsAt = data.firstArtReadyAt = data.lastArtReadyAt = SoulData.NEVER;
+    }
+
     /** Lets the gathered reiatsu go without a swing. */
     public static void cancelGather(Player player, SoulData data) {
         data.gatherStartedAt = ZanpakutoBond.NEVER;

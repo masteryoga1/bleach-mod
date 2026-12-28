@@ -1947,6 +1947,7 @@ public final class BleachCommand {
                 JinzenLogic.end(player, data);
             }
             data.setZanpakuto(ZanpakutoBond.NONE);
+            ShikaiEvents.forgetWaits(data);
             ZanpakutoEvents.reconcile(player, data);
             BleachNetwork.syncSoul(player, data);
         }

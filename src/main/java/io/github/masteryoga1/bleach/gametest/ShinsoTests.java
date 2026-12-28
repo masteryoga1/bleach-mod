@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.LongBlade;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.Korose;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
@@ -91,6 +92,11 @@ public final class ShinsoTests {
             GatherResult yes = GatherResult.GATHERING, wait = GatherResult.COOLDOWN;
             helper.assertTrue(log.equals(List.of(yes, 408, List.of(0, 0, 0, 0), List.of(182, 182, 0, 0),
                     List.of(0, 0, 182, 0), wait, List.of(15L), List.of(0, 0, 0, 0), true, wait, yes)), "the blade gave " + log);
+            // A soul whose zanpakutō is reset is not kept waiting by what its last spirit's art left.
+            Cloud.end(data, helper.getLevel().getGameTime(), 50);
+            helper.assertTrue(press(gin) == wait, "it went again at once");
+            ShikaiEvents.forgetWaits(data);
+            helper.assertTrue(press(gin) == yes, "a reset left a wait");
         }).thenSucceed();
     }
 
