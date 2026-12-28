@@ -15,12 +15,12 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Everything the mod knows about one soul: its state, its spiritual energy, its stats, which
  * powers have awakened, its record against Hollows, its bond with its zanpakutō, its Quincy
- * blood and its life as a Hollow. Stored as the {@link SoulAttachments#SOUL} attachment on players
+ * blood, its life as a Hollow and where its body is. Stored as the {@link SoulAttachments#SOUL} attachment on players
  * and on spirit mobs (Shinigami NPCs, Hollows, Pluses) and saved with them.
  * A player's own soul is also sent to their client so the HUD and stats screen can show it.
  *
- * <p>The codec holds 16 fields, the most {@code RecordCodecBuilder} takes, the last a pair of the Hollow and
- * Fullbring records: a new field goes inside one of the nested records ({@link HollowProgress} has room).
+ * <p>The codec holds 16 fields, the most {@code RecordCodecBuilder} takes, the last a nest of pairs of the Hollow,
+ * Fullbring and body records: a new field goes inside one of the nested records ({@link HollowProgress} has room).
  */
 public final class SoulData {
     static final long NEVER = Long.MIN_VALUE / 2;
@@ -50,11 +50,11 @@ public final class SoulData {
             HuntRecord.CODEC.lenientOptionalFieldOf("hunt", HuntRecord.NONE).forGetter(SoulData::hunt),
             ZanpakutoBond.CODEC.lenientOptionalFieldOf("zanpakuto", ZanpakutoBond.NONE).forGetter(SoulData::zanpakuto),
             QuincyProgress.CODEC.lenientOptionalFieldOf("quincy", QuincyProgress.NONE).forGetter(SoulData::quincy),
-            // The builder takes sixteen fields at most, so the last two share a slot and still save as two keys.
-            Codec.mapPair(
-                    HollowProgress.CODEC.lenientOptionalFieldOf("hollow", HollowProgress.NONE),
-                    FullbringProgress.CODEC.lenientOptionalFieldOf("fullbring", FullbringProgress.NONE))
-                    .forGetter(data -> Pair.of(data.hollow, data.fullbring))
+            // The builder takes sixteen fields at most, so the last three share a slot and still save as three keys.
+            Codec.mapPair(HollowProgress.CODEC.lenientOptionalFieldOf("hollow", HollowProgress.NONE),
+                    Codec.mapPair(FullbringProgress.CODEC.lenientOptionalFieldOf("fullbring", FullbringProgress.NONE),
+                            BodyRecord.CODEC.lenientOptionalFieldOf("body", BodyRecord.NONE)))
+                    .forGetter(data -> Pair.of(data.hollow, Pair.of(data.fullbring, data.body)))
     ).apply(instance, SoulData::new));
 
     private SoulState state = SoulState.HUMAN;
@@ -83,6 +83,8 @@ public final class SoulData {
     private HollowProgress hollow = HollowProgress.NONE;
     /** The Fullbring birth trait and the Fullbring's progress. */
     private FullbringProgress fullbring = FullbringProgress.NONE;
+    /** The body it left behind, or its gigai: see {@link BodyRecord}. */
+    private BodyRecord body = BodyRecord.NONE;
 
     // Server-side bookkeeping. Not saved or synced; it starts over when the player logs in or respawns.
     private boolean dirty = true;
@@ -385,7 +387,7 @@ public final class SoulData {
                      Map<Stat, Integer> levels, Map<Stat, Integer> xp, Map<PowerPath, Integer> tiers,
                      long lastCloseCallTime, int chainTicks, int chainMaxTicks, boolean reiatsuReleased,
                      ShinigamiProgress shinigami, HuntRecord hunt, ZanpakutoBond zanpakuto, QuincyProgress quincy,
-                     Pair<HollowProgress, FullbringProgress> hollowAndFullbring) {
+                     Pair<HollowProgress, Pair<FullbringProgress, BodyRecord>> rest) {
         this.state = state;
         this.initialized = initialized;
         this.maxReiryoku = Math.max(0.0F, maxReiryoku);
@@ -401,8 +403,10 @@ public final class SoulData {
         this.hunt = hunt;
         this.zanpakuto = zanpakuto;
         this.quincy = quincy;
-        this.hollow = hollowAndFullbring.getFirst();
-        this.fullbring = hollowAndFullbring.getSecond();
+        this.hollow = rest.getFirst();
+        this.fullbring = rest.getSecond().getFirst();
+        BodyRecord body = rest.getSecond().getSecond();
+        this.body = body.fits(state) ? body : BodyRecord.NONE;
     }
 
     /** A map keyed by enum name that skips names it does not recognise when reading. */
@@ -435,9 +439,21 @@ public final class SoulData {
         return state;
     }
 
+    /** Sets what the soul is. A body the new state cannot have is no longer its body (see {@link BodyRecord#fits}). */
     public void setState(SoulState state) {
         this.state = state;
+        if (!body.fits(state)) {
+            body = BodyRecord.NONE;
+        }
         markDirty();
+    }
+
+    /**
+     * Whether this soul is without a body about it, so only the spiritually aware can see and touch it: a soul in a
+     * spirit's state unless it is inside a gigai, and a living Human while it is out of its own body.
+     */
+    public boolean isSpirit() {
+        return state.isSpirit() ? body.kind() != BodyRecord.Kind.WORN : body.kind() == BodyRecord.Kind.LEFT;
     }
 
     /** False until the server gives a new player their starting reiryoku. */
@@ -649,6 +665,19 @@ public final class SoulData {
         }
     }
 
+    public BodyRecord body() {
+        return body;
+    }
+
+    /** Sets where its body is, if a soul in its state can have such a body; none if not. */
+    public void setBody(BodyRecord record) {
+        BodyRecord next = record.fits(state) ? record : BodyRecord.NONE;
+        if (!next.equals(body)) {
+            body = next;
+            markDirty();
+        }
+    }
+
     /**
      * Whether this soul is being torn apart by Hollow poison or a broken chain. Saved, so a death that
      * waits on the death screen through a logout or a restart still knows.
@@ -745,7 +774,7 @@ public final class SoulData {
     public SoulData copy() {
         return new SoulData(state, initialized, reiryoku, maxReiryoku, levels, xp, tiers, lastCloseCallTime,
                 chainTicks, chainMaxTicks, reiatsuReleased, shinigami, hunt, zanpakuto, quincy,
-                Pair.of(hollow, fullbring));
+                Pair.of(hollow, Pair.of(fullbring, body)));
     }
 
     /**

@@ -30,7 +30,7 @@ import org.joml.Vector3f;
 
 /**
  * Draws what a player's soul shows on the outside: a Plus's Chain of Fate hanging from the chest,
- * shorter as it wears away; a Hollow's bone mask in one of four shapes, its jaw hanging open while it
+ * shorter as it wears away, and whole on a living soul out of its body; a Hollow's bone mask in one of four shapes, its jaw hanging open while it
  * devours, cracked after a blow, and with red eyes while it is ravenous; an Arrancar's hole and the
  * remnant of its mask, and, released, its Hollow body and mask; and a Visored's Hollow mask while it is on,
  * a white skull with red stripes over the left eye, and, while its Hollow holds the body, half of it, which
@@ -84,7 +84,8 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         SoulAppearance look = ClientSouls.appearance(player);
         // Anything worn on the head (a helmet in creative, a skull, a carved pumpkin) sits where the mask is.
         boolean bareHead = player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
-        if (look.state() == SoulState.PLUS && look.chainFraction() > 0.0F) {
+        if ((look.state() == SoulState.PLUS || look.state() == SoulState.HUMAN && look.isSpirit())
+                && look.chainFraction() > 0.0F) {
             renderChain(poseStack, buffer, packedLight, player, look.chainFraction());
         } else if (look.state() == SoulState.HOLLOW && bareHead) {
             renderMask(poseStack, buffer, packedLight, player, look);
