@@ -36,10 +36,10 @@ public final class BankaiArts {
     @Nullable
     static BankaiArt of(ZanpakutoSpirit.BankaiAbility ability, boolean last) {
         return switch (ability) {
-            case SERPENT -> last ? null : HigaZekko.ART;
+            case SERPENT -> last ? ZagaTeppo.ART : HigaZekko.ART;
             case TWO_CLOUDS -> last ? null : Gokei.ART;
             case GREAT_COLD -> last ? null : SennenHyoro.ART;
-            case SPEED -> last ? null : KuroiGetsuga.ART;
+            case SPEED -> last ? Mugetsu.ART : KuroiGetsuga.ART;
             case WHITE_OUT -> last ? HakkaNoTogame.ZETTAI_REIDO : HakkaNoTogame.WHITE_OUT;
             case NONE -> null;
         };

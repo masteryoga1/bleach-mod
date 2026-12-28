@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.Result;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
@@ -75,8 +76,8 @@ public final class BankaiArtsTests {
 
     /**
      * The release key in Hihiō Zabimaru asks for its first art, and is refused in turn, with nothing paid: short of the
-     * second stage, with bound arms, short of its 15%, and with nobody before him; sneaking asks for a last art, which it
-     * has none of. Called, it costs its share at once; it is one art at a time, and rests after, whether sealed or not.
+     * second stage, with bound arms, short of its 15%, and with nobody before him; sneaking asks for its last art,
+     * which opens a stage later. Called, it costs its share at once; it is one art at a time, and rests after, whether sealed or not.
      */
     @GameTest(template = "field")
     public static void theReleaseKeyInBankaiCallsItsArt(GameTestHelper helper) {
@@ -96,7 +97,7 @@ public final class BankaiArtsTests {
         comesTo(helper, renji, Result.NO_TARGET, "the key with nobody in sight");
         face(renji, foe);
         renji.setShiftKeyDown(true);
-        comesTo(helper, renji, Result.ALREADY, "the key while sneaking");
+        comesTo(helper, renji, Result.UNMASTERED, "the key while sneaking");
         renji.setShiftKeyDown(false);
         helper.assertTrue(data.reiryoku() == data.maxReiryoku(), "the refusals cost " + (data.maxReiryoku() - data.reiryoku()));
 
@@ -343,6 +344,86 @@ public final class BankaiArtsTests {
         helper.assertTrue(other.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(BankaiForms.THAW_ID),
                 "she does not thaw after it");
         comesTo(helper, other, Result.RESTING, "the last art again");
+        helper.succeed();
+    }
+
+    /**
+     * Mugetsu: asked for while sneaking and at the last stage alone, for half his reiryoku; 40 ticks on it strikes all before
+     * him to 40 blocks and 25 degrees to each side, for 8 of a Getsuga Tenshō and half again in Bankai, 312.8 at 510, and
+     * takes his power, so that no release answers for 10 minutes; then it is his again. Sealed before then, he strikes
+     * nobody and keeps it.
+     */
+    @GameTest(template = "field")
+    public static void mugetsuTakesHisPowerWithIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        Husk foe = stout(helper, 13, 4), aside = stout(helper, 3, 13);
+        for (Husk each : new Husk[] {foe, aside}) {
+            each.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1_000.0);
+            each.setHealth(1_000.0F);
+        }
+        Player early = wielder(helper, ZanpakutoSpirits.ZANGETSU, 2);
+        early.setShiftKeyDown(true);
+        comesTo(helper, early, Result.UNMASTERED, "the last art at the second stage");
+        for (boolean seals : new boolean[] {true, false}) {
+            Player ichigo = wielder(helper, ZanpakutoSpirits.ZANGETSU, 3);
+            SoulData data = SoulLogic.get(ichigo);
+            face(ichigo, foe);
+            ichigo.setShiftKeyDown(true);
+            comesTo(helper, ichigo, Result.ART, "Mugetsu");
+            data.setReiatsuReleased(true);
+            ShikaiEvents.tickArt(level, ichigo, data, now + 39);
+            lost(helper, foe, 0.0, "a tick before it the husk");
+            if (seals) {
+                ShikaiEvents.forceSeal(ichigo, data, null);
+            }
+            ShikaiEvents.tickArt(level, ichigo, data, now + 40);
+            lost(helper, foe, seals ? 0.0 : 8.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0)), "the husk before him");
+            lost(helper, aside, 0.0, "the husk beside him");
+            helper.assertTrue(ShinigamiLogic.isPowerLent(data, now + 40) == !seals && !data.isBankaiActive()
+                    && !ShinigamiLogic.isPowerLent(data, now + 40 + 12_000), "sealed first: " + seals + ", his power is gone: "
+                    + ShinigamiLogic.isPowerLent(data, now + 40) + ", his Bankai is on: " + data.isBankaiActive());
+            helper.assertTrue(data.isReiatsuReleased() == seals, "his reiatsu still weighs on all, or a seal held it in");
+            ichigo.tickCount += ShikaiEvents.SETTLE_TICKS;
+            float most = data.maxReiryoku();
+            helper.assertTrue(seals || ShikaiEvents.release(ichigo) == Result.LENT
+                    && ShinigamiLogic.endLoanIfDue(data, now + 40 + 12_000) && data.maxReiryoku() == most,
+                    "the release answers, or his power does not come back whole");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Zaga Teppō: the hand holds the husk he looks at for 30 ticks, and 20 ticks on the fang does it 5 of a Getsuga Tenshō
+     * and half again in Bankai, 195.5 at 510, and one within 2½ blocks of it 0.4 of that; one more than 12 blocks off by then is spared. There is no serpent to call the first art with till 40 ticks later.
+     */
+    @GameTest(template = "field")
+    public static void theBaboonHoldsAndTheSnakeBites(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double harm = 5.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 7, 4), beside = stout(helper, 7, 6);
+        for (boolean goes : new boolean[] {false, true}) {
+            Player renji = wielder(helper, ZanpakutoSpirits.ZABIMARU, 3);
+            SoulData data = SoulLogic.get(renji);
+            face(renji, foe);
+            renji.setShiftKeyDown(true);
+            comesTo(helper, renji, Result.ART, "Zaga Teppō");
+            helper.assertTrue(goes || foe.getEffect(ModEffects.BAKUDO_HELD).getDuration() == 30, "the hand holds nobody");
+            ShikaiEvents.tickArt(level, renji, data, now + 19);
+            lost(helper, foe, 0.0, "a tick before the fang the husk");
+            if (goes) {
+                foe.setPos(foe.position().add(8.0, 0.0, 0.0));
+            }
+            ShikaiEvents.tickArt(level, renji, data, now + 20);
+            lost(helper, foe, goes ? 0.0 : harm, "the husk in the hand");
+            lost(helper, beside, goes ? 0.0 : 0.4 * harm, "the husk beside it");
+            renji.setShiftKeyDown(false);
+            data.setReiryoku(data.maxReiryoku());
+            comesTo(helper, renji, Result.BUSY, "the first art while the serpent draws back");
+            foe.setHealth(200.0F);
+            beside.setHealth(200.0F);
+        }
         helper.succeed();
     }
 

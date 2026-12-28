@@ -425,13 +425,18 @@ public final class Bout {
                 : player != asker || player.level() != officer.level() || player.isSpectator() || player.isCreative()
                 ? End.LEFT
                 : VisoredLogic.takenOver(data) ? End.TAKEN_OVER
-                : !Gotei.mayServe(data, now) ? End.UNFIT
+                : !Gotei.mayServe(data, now) && !(spent(data, now) && officer.isAlive() && officer.beaten()) ? End.UNFIT
                 : seat != 0 && (Gotei.division(data) != division || Gotei.record(data).seat() != from) ? End.CALLED_OFF
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
                 : !officer.isAlive() ? End.GONE
                 : officer.beaten() ? End.WON
                 : now >= endsAt ? End.OVER : null;
+    }
+
+    /** Whether its power went out with a blow, as with Mugetsu, which may have been the one that won it the bout. */
+    private static boolean spent(SoulData data, long now) {
+        return ShinigamiLogic.isPowerLent(data, now) && !VisoredLogic.takenOver(data) && Gotei.outsider(data) == null;
     }
 
     private void run(boolean away, long now) {

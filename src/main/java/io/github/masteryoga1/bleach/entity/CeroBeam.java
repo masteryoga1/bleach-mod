@@ -83,7 +83,7 @@ public class CeroBeam extends Entity {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("cero"));
     /** The red of a Menos's Cero. */
     public static final int MENOS_RED = 0xDB141F;
-    /** The near-white heart of the orb and the beam, in every colour but two ({@link #core}). */
+    /** The near-white heart of the orb and the beam, in every colour but three ({@link #core}). */
     public static final int HOT_CORE = 0xFFE0E0;
     /** The pale green edge of a Cero Oscuras, which no other beam may have, as it says that the heart is black. */
     public static final int OSCURAS_EDGE = 0x8CFFB4;
@@ -91,6 +91,8 @@ public class CeroBeam extends Entity {
     public static final int BLACK_CORE = 0x060A08;
     /** The red edge of Ira's Cero, no other beam's either: it says so too. */
     public static final int IRA_EDGE = 0xD01030;
+    /** The violet edge of Mugetsu's dark, and of nothing else: black at heart like those two. */
+    public static final int MUGETSU_EDGE = 0x3A1450;
     /** Ticks a fired beam stays to be seen, fading all the while. */
     public static final int FADE_TICKS = 12;
     /** The longest a summoned picture of a beam stays, in ticks. */
@@ -450,9 +452,9 @@ public class CeroBeam extends Entity {
         return entityData.get(DATA_COLOUR);
     }
 
-    /** The heart of a beam of this colour, in its orb and along it: black in a Cero Oscuras's and Ira's, hot in any other. */
+    /** The heart of a beam of this colour, in its orb and along it: black in a Cero Oscuras's, Ira's and Mugetsu's, or hot. */
     public static int core(int colour) {
-        return colour == OSCURAS_EDGE || colour == IRA_EDGE ? BLACK_CORE : HOT_CORE;
+        return colour == OSCURAS_EDGE || colour == IRA_EDGE || colour == MUGETSU_EDGE ? BLACK_CORE : HOT_CORE;
     }
 
     /** From the muzzle to where the beam stopped; zero before it fires. */

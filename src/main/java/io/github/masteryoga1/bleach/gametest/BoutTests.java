@@ -660,6 +660,7 @@ public final class BoutTests {
      * A member that beats its own hall's officer is in the Third Seat, with its orders counted from none again, its day's
      * try used up and the order it has out still out. The officer has a line for it, and in the Eleventh one more as they
      * begin. A bout that an operator begins wins a Ninth Seat nothing, nor a Fourth with its orders done, and takes no try.
+     * One that beats him with a blow that takes its own power, as Mugetsu does, has won all the same.
      */
     @GameTest(template = "field", timeoutTicks = 20)
     public static void theThirdSeatIsWonOnce(GameTestHelper helper) {
@@ -679,6 +680,12 @@ public final class BoutTests {
             helper.assertTrue(idle.end() == Bout.End.WON && idle.left().equals(record(Division.SIXTH, seat, 2))
                     && told(idle.told(), "chat.type.text") == 0, "an operator's bout came to " + idle);
         }
+        BiConsumer<Player, DivisionOfficer> spends = (member, officer) -> SoulLogic.get(member).setShinigami(SoulLogic
+                .get(member).shinigami().withPowerLentUntil(HollowPlayerTests.now(helper) + 100L));
+        Bout.End spent = fight(helper, record(Division.SIXTH, 4, 2), true, beats.andThen(spends)).end();
+        Bout.End lent = fight(helper, record(Division.SIXTH, 4, 2), true, spends).end();
+        helper.assertTrue(spent == Bout.End.WON && lent == Bout.End.UNFIT, "one that beat him with the last of its power came"
+                + " to " + spent + ", one that only lost it to " + lent);
         helper.succeed();
     }
 
