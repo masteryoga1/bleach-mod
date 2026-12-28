@@ -51,7 +51,7 @@ public final class Tobiume implements SpiritArt {
 
     @Override
     public long readyAt(Player wielder, SoulData data) {
-        return wielder.isShiftKeyDown() ? data.netReadyAt : data.artReadyAt;
+        return wielder.isShiftKeyDown() ? data.sneakArtReadyAt : data.artReadyAt;
     }
 
     @Override
@@ -60,7 +60,7 @@ public final class Tobiume implements SpiritArt {
         data.gatherStartedAt = SoulData.NEVER; // He gathers nothing, however long the key is down.
         wielder.swing(InteractionHand.MAIN_HAND, true);
         if (wielder.isShiftKeyDown()) {
-            data.netReadyAt = now + 20L * BleachConfig.get(BleachConfig.TOBIUME_NET_WAIT_SECONDS);
+            data.sneakArtReadyAt = now + 20L * BleachConfig.get(BleachConfig.TOBIUME_NET_WAIT_SECONDS);
             // Off the wall or the body he looks at, so that what is about that is not behind it.
             Vec3 at = GintoSpells.look(wielder, WEAVES).getLocation().subtract(wielder.getLookAngle().scale(0.5));
             data.net = new Net(at, now + WOVEN, now + 20L * BleachConfig.get(BleachConfig.TOBIUME_NET_LASTS_SECONDS));

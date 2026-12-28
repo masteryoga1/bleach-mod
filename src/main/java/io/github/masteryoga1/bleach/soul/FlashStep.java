@@ -147,6 +147,10 @@ public final class FlashStep {
             refuse(player, "message.bleach.bakudo.held");
             return false;
         }
+        if (player.hasEffect(ModEffects.LIQUID)) {
+            refuse(player, "message.bleach.getsuga.liquid");
+            return false;
+        }
         if (player.hasEffect(ModEffects.AMOR_LEG)) {
             refuse(player, "message.bleach.amor.leg");
             return false;

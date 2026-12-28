@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Ashisogi;
+import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
@@ -16,6 +17,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,6 +30,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -133,6 +137,86 @@ public final class AshisogiTests {
         GatherResult yes = GatherResult.GATHERING, wait = GatherResult.COOLDOWN;
         helper.assertTrue(log.equals(List.of(yes, 408L, wait, List.of(0, 0, 0, 0), List.of(36, 0, 0, 0), 100, 0,
                 List.of(36, 328, 0, 0), 0, List.of(0, 0, 0, 0))), "the poison gave " + log);
+        helper.succeed();
+    }
+
+    /** Whether a blow of this husk's does him any harm, as things are. */
+    private static boolean strikes(Husk foe, Player at) {
+        at.invulnerableTime = 0;
+        at.setHealth(at.getMaxHealth());
+        return at.hurt(foe.damageSources().mobAttack(foe), 4.0F);
+    }
+
+    /**
+     * Sneaking, he turns to liquid for 3 seconds at 15%, with his poison out or not: 0.27 blocks tall, out of a bind that held
+     * his legs. The husk that hunted him loses him and cannot take him up again; no blow or poison harms him, the void still
+     * does; he strikes nothing, and the key does nothing. Himself again, he can be struck and can strike, and waits 40 seconds
+     * for the next, but not for a breath. Kills: a puddle that can be hurt, bitten or bound, or that cuts; one with no price or
+     * wait; a wait of one key for the other.
+     */
+    @GameTest(template = "field")
+    public static void aPuddleIsOutOfReach(GameTestHelper helper) {
+        Husk foe = WhirlTests.husk(helper, 8.0, 4.5);
+        Player mayuri = WhirlTests.wielder(helper, ZanpakutoSpirits.ASHISOGI_JIZO, 6.5);
+        SoulData data = SoulLogic.get(mayuri);
+        List<Object> log = new ArrayList<>(List.of(press(mayuri), strikes(foe, mayuri)));
+        foe.setTarget(mayuri);
+        mayuri.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 100));
+        mayuri.setShiftKeyDown(true);
+        log.addAll(List.of(foe.getTarget() == mayuri, press(mayuri), Math.round(100.0F * data.reiryoku() / data.maxReiryoku()),
+                left(mayuri, ModEffects.LIQUID), left(mayuri, ModEffects.BAKUDO_HELD)));
+        mayuri.refreshDimensions(); // As its own tick does.
+        log.addAll(List.of(Math.round(100.0F * mayuri.getBbHeight()), foe.getTarget() == null));
+        foe.setTarget(mayuri);
+        mayuri.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
+        log.addAll(List.of(foe.getTarget() == mayuri, strikes(foe, mayuri), left(mayuri, MobEffects.POISON),
+                mayuri.hurt(mayuri.damageSources().fellOutOfWorld(), 1.0F), blow(mayuri, foe, 0.0F, true), WhirlTests.lost(foe),
+                press(mayuri), HollowCero.start(mayuri, data, helper.getLevel().getGameTime())));
+        mayuri.removeEffect(ModEffects.LIQUID);
+        mayuri.refreshDimensions();
+        log.addAll(List.of(strikes(foe, mayuri), Math.round(100.0F * mayuri.getBbHeight()), press(mayuri)));
+        mayuri.setShiftKeyDown(false);
+        ShikaiEvents.forgetWaits(data);
+        log.add(press(mayuri)); // The first breath is still out.
+        Player nemu = WhirlTests.wielder(helper, ZanpakutoSpirits.ASHISOGI_JIZO, 6.5);
+        nemu.setShiftKeyDown(true);
+        log.add(press(nemu));
+        nemu.removeEffect(ModEffects.LIQUID);
+        nemu.setShiftKeyDown(false);
+        log.add(press(nemu));
+        GatherResult yes = GatherResult.GATHERING, wait = GatherResult.COOLDOWN;
+        helper.assertTrue(log.equals(List.of(yes, true, true, yes, 85, 60, 0, 27, true, false, false, 0, true, List.of(0, 0, 0), 0,
+                GatherResult.LIQUID, HollowCero.Refusal.LIQUID, true, 180, wait, wait, yes, yes)), "the puddle gave " + log);
+        helper.succeed();
+    }
+
+    /**
+     * A puddle fits under a slab, and he is himself again where he last had the room to lie down: back outside if under the
+     * slab he has none, and where he is in a gap of a whole block. Kills: a body left in stone, or one sent back from where it
+     * fits.
+     */
+    @GameTest(template = "field")
+    public static void aPuddleIsHimselfAgainWhereHeFits(GameTestHelper helper) {
+        Player mayuri = WhirlTests.wielder(helper, ZanpakutoSpirits.ASHISOGI_JIZO, 4.5);
+        Vec3 out = mayuri.position();
+        List<Object> log = new ArrayList<>();
+        for (double gap : List.of(0.5, 1.0)) {
+            BlockPos over = BlockPos.containing(out).east(3).above(gap < 1.0 ? 0 : 1);
+            helper.getLevel().setBlockAndUpdate(over, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,
+                    gap < 1.0 ? SlabType.TOP : SlabType.BOTTOM));
+            Vec3 under = new Vec3(over.getX() + 0.5, out.y, over.getZ() + 0.5);
+            mayuri.setPos(out);
+            mayuri.addEffect(new MobEffectInstance(ModEffects.LIQUID, 60));
+            ModEffects.LIQUID.get().applyEffectTick(mayuri, 0);
+            mayuri.refreshDimensions(); // As its own tick does.
+            mayuri.setPos(under);
+            ModEffects.LIQUID.get().applyEffectTick(mayuri, 0);
+            log.add(helper.getLevel().noCollision(mayuri));
+            mayuri.removeEffect(ModEffects.LIQUID);
+            log.add(mayuri.position().distanceTo(under) < 0.01 ? "under" : mayuri.position().distanceTo(out) < 0.01 ? "out" : "lost");
+            helper.getLevel().setBlockAndUpdate(over, Blocks.AIR.defaultBlockState());
+        }
+        helper.assertTrue(log.equals(List.of(true, "out", true, "under")), "the puddle was himself again " + log);
         helper.succeed();
     }
 

@@ -146,9 +146,9 @@ public final class BakudoEffect extends MobEffect {
         return held;
     }
 
-    /** Whether this creature's arms are bound. Both sides, though a client knows only its own player's and mount's. */
+    /** Whether this creature's arms are bound, or it is a puddle and has none. Both sides, though a client knows only its own player's and mount's. */
     public static boolean bound(LivingEntity entity) {
-        return entity.hasEffect(ModEffects.BAKUDO_BOUND);
+        return entity.hasEffect(ModEffects.BAKUDO_BOUND) || entity.hasEffect(ModEffects.LIQUID);
     }
 
     /** Whether this creature is held where it stands. Both sides, as {@link #bound}. */
@@ -403,6 +403,7 @@ public final class BakudoEffect extends MobEffect {
         bus.addListener(BakudoEffect::onJump);
         bus.addListener(BakudoEffect::onMount);
         AmorEffect.register(bus);
+        LiquidEffect.register(bus);
     }
 
     /**
@@ -558,7 +559,8 @@ public final class BakudoEffect extends MobEffect {
             return false;
         }
         if (!player.level().isClientSide()) {
-            player.displayClientMessage(Component.translatable(REFUSED_KEY).withStyle(ChatFormatting.GRAY), true);
+            player.displayClientMessage(Component.translatable(player.hasEffect(ModEffects.LIQUID) ? "message.bleach.getsuga.liquid"
+                    : REFUSED_KEY).withStyle(ChatFormatting.GRAY), true);
         }
         return true;
     }

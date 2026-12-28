@@ -57,7 +57,7 @@ public final class BankaiArts {
         if (BankaiMastery.stage(data) < (last ? LAST_STAGE : FIRST_STAGE)) {
             return ShikaiEvents.Result.UNMASTERED;
         }
-        if (wielder.hasEffect(ModEffects.BAKUDO_BOUND) || wielder.hasEffect(ModEffects.AMOR_ARM)) {
+        if (BakudoEffect.bound(wielder) || wielder.hasEffect(ModEffects.AMOR_ARM)) {
             return ShikaiEvents.Result.BOUND;
         }
         if (data.cast != null && data.cast.again(level, wielder, data, now)) {

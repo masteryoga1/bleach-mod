@@ -105,7 +105,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED;
+        BOUND, LIQUID, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);
@@ -126,6 +126,7 @@ public final class ShikaiEvents {
             SoulData data = SoulLogic.get(event.getEntity());
             Cloud.end(data, event.getEntity().level().getGameTime(), Cloud.REST_TICKS);
             data.net = null;
+            data.solidAt = null;
         });
     }
 
@@ -512,6 +513,9 @@ public final class ShikaiEvents {
         if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
             return GatherResult.BOUND;
         }
+        if (player.hasEffect(ModEffects.LIQUID)) {
+            return GatherResult.LIQUID;
+        }
         if (player.hasEffect(ModEffects.AMOR_ARM)) {
             return GatherResult.TAKEN;
         }
@@ -644,7 +648,7 @@ public final class ShikaiEvents {
 
     /** A soul whose zanpakutō was reset waits for nothing that its last spirit's arts have left it to wait for. */
     public static void forgetWaits(SoulData data) {
-        data.artReadyAt = data.chainReadyAt = data.netReadyAt = data.thawsAt = SoulData.NEVER;
+        data.artReadyAt = data.chainReadyAt = data.sneakArtReadyAt = data.thawsAt = SoulData.NEVER;
         data.firstArtReadyAt = data.lastArtReadyAt = data.senkaReadyAt = data.shunkoReadyAt = SoulData.NEVER;
     }
 

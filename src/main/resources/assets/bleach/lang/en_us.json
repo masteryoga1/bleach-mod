@@ -215,6 +215,7 @@
   "effect.bleach.weight": "Weight",
   "effect.bleach.numb_legs": "Numb Legs",
   "effect.bleach.numb_arms": "Numb Arms",
+  "effect.bleach.liquid": "Liquid Body",
   "effect.bleach.saketsu": "Saketsu Pierced",
 
   "subtitles.bleach.entity.hollow.ambient": "Hollow howls",
@@ -1539,6 +1540,7 @@
   "message.bleach.cero.too_weak": "Too little reiryoku left to gather a Cero.",
   "message.bleach.cero.fizzled": "The Cero fizzles out before it has gathered.",
   "message.bleach.cero.held": "Held in the light, you cannot gather a Cero.",
+  "message.bleach.cero.liquid": "You are a puddle, and puddles have no mouths",
   "message.bleach.cero.untrained": "Your mask has not been worn long enough to gather its Cero.",
   "message.bleach.cero.unmasked": "Put your Hollow mask on to gather a Cero.",
   "message.bleach.gran_rey_cero.held": "Held in the light, you cannot gather a Gran Rey Cero.",
@@ -1822,6 +1824,7 @@
   "message.bleach.getsuga.too_weak": "Not enough reiryoku for that technique",
   "message.bleach.getsuga.already_gathering": "Your reiatsu is already gathering",
   "message.bleach.getsuga.bound": "Your arms are bound",
+  "message.bleach.getsuga.liquid": "You are a puddle, and puddles have no hands",
   "message.bleach.getsuga.taken": "Your blade hand will not obey you",
   "message.bleach.getsuga.no_ground": "There is no ground there to dance on",
   "message.bleach.getsuga.not_yet": "Not yet: wait for the beat",

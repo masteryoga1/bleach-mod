@@ -62,7 +62,7 @@ public final class Senka {
             AdvancedArt.SENKA.tellUnlearned(player);
             return;
         }
-        if (player.hasEffect(ModEffects.BAKUDO_BOUND) || player.hasEffect(ModEffects.AMOR_ARM)) {
+        if (BakudoEffect.bound(player) || player.hasEffect(ModEffects.AMOR_ARM)) {
             FlashStep.refuse(player, ShikaiEvents.Result.BOUND.messageKey());
             return;
         }

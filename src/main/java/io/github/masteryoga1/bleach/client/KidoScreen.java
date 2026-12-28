@@ -5,7 +5,7 @@ import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.network.KidoKeyPayload;
-import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
@@ -361,7 +361,7 @@ public final class KidoScreen extends Screen {
         if (SoulForm.artsShut(data)) {
             return refusal(KidoLogic.shutBy(data));
         }
-        if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
+        if (BakudoEffect.bound(player)) {
             return refusal(KidoLogic.Refusal.BOUND);
         }
         if (ShinigamiLogic.isPowerLent(data, player.level().getGameTime())) {

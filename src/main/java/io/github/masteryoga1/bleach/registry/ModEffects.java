@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import io.github.masteryoga1.bleach.soul.HushEffect;
+import io.github.masteryoga1.bleach.soul.LiquidEffect;
 import io.github.masteryoga1.bleach.soul.NumbEffect;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.SaketsuEffect;
@@ -49,6 +50,9 @@ public final class ModEffects {
             EFFECTS.register("numb_legs", () -> new NumbEffect(false));
     public static final DeferredHolder<MobEffect, NumbEffect> NUMB_ARMS =
             EFFECTS.register("numb_arms", () -> new NumbEffect(true));
+
+    /** A body Ashisogi Jizō has turned to liquid, shown to whose it is. See {@link LiquidEffect}. */
+    public static final DeferredHolder<MobEffect, LiquidEffect> LIQUID = EFFECTS.register("liquid", LiquidEffect::new);
 
     /** A Saketsu and Hakusui pierced by Senka, shown to who bears it. See {@link SaketsuEffect}. */
     public static final DeferredHolder<MobEffect, SaketsuEffect> SAKETSU = EFFECTS.register("saketsu", SaketsuEffect::new);

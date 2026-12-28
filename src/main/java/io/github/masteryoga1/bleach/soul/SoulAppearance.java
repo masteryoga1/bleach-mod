@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -145,6 +146,7 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         return new SoulAppearance(soul.state(), soul.chainFraction(), soul.reiatsuReleased(),
                 ShinigamiLogic.sheathedModel(entity), soul.blut(), soul.quincyLook(),
                 HollowPlayerLogic.hollowLook(data, now), GoteiLook.of(data, now),
-                soul.bodyLook() | (data.shunko ? BodyRecord.LOOK_SHUNKO : 0));
+                soul.bodyLook() | (data.shunko ? BodyRecord.LOOK_SHUNKO : 0)
+                        | (entity.hasEffect(ModEffects.LIQUID) ? BodyRecord.LOOK_LIQUID : 0));
     }
 }
