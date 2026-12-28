@@ -37,7 +37,7 @@ public final class BankaiArts {
     static BankaiArt of(ZanpakutoSpirit.BankaiAbility ability, boolean last) {
         return switch (ability) {
             case SERPENT -> last ? ZagaTeppo.ART : HigaZekko.ART;
-            case TWO_CLOUDS -> last ? null : Gokei.ART;
+            case TWO_CLOUDS -> last ? Senkei.ART : Gokei.ART;
             case GREAT_COLD -> last ? null : SennenHyoro.ART;
             case SPEED -> last ? Mugetsu.ART : KuroiGetsuga.ART;
             case WHITE_OUT -> last ? HakkaNoTogame.ZETTAI_REIDO : HakkaNoTogame.WHITE_OUT;
@@ -56,6 +56,9 @@ public final class BankaiArts {
         }
         if (wielder.hasEffect(ModEffects.BAKUDO_BOUND) || wielder.hasEffect(ModEffects.AMOR_ARM)) {
             return ShikaiEvents.Result.BOUND;
+        }
+        if (data.cast != null && data.cast.again(level, wielder, data, now)) {
+            return ShikaiEvents.Result.ART;
         }
         if (data.cast != null || data.isGathering() || HollowCero.charging(data)) {
             return ShikaiEvents.Result.BUSY;
