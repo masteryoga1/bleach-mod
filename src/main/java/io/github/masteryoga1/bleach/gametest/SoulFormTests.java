@@ -119,8 +119,9 @@ public final class SoulFormTests {
                 "the body lay at " + lay + " with " + body.healthShare() + " of its health");
         helper.assertTrue(body.getBbHeight() < 0.5F, "the body is " + body.getBbHeight() + " blocks high, lying down");
         helper.assertTrue(SoulLogic.isSpirit(soul) && !SoulLogic.isSpirit(body) && data.state() == SoulState.HUMAN
-                        && (SoulAppearance.of(soul, data).bodyLook() & BodyRecord.LOOK_OUT) != 0,
-                "a soul out of its body is no spirit, its body is one, or it does not show");
+                        && SoulAppearance.of(soul, data).bodyLook() == (BodyRecord.LOOK_OUT | BodyRecord.LOOK_GARB)
+                        && SoulAppearance.of(soul, data).chainFraction() == 0.0F,
+                "a soul out of its body is no spirit, its body is one, or it does not show in its uniform");
         helper.assertTrue("already".equals(SoulForm.leave(soul, false)), "a soul out of its body left it again");
         other.setItemInHand(InteractionHand.MAIN_HAND, tag());
         other.interactOn(body, InteractionHand.MAIN_HAND);
