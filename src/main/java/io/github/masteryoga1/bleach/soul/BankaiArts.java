@@ -39,7 +39,8 @@ public final class BankaiArts {
             case SERPENT -> last ? null : HigaZekko.ART;
             case TWO_CLOUDS -> last ? null : Gokei.ART;
             case GREAT_COLD -> last ? null : SennenHyoro.ART;
-            case NONE, SPEED, WHITE_OUT -> null;
+            case SPEED -> last ? null : KuroiGetsuga.ART;
+            case NONE, WHITE_OUT -> null;
         };
     }
 

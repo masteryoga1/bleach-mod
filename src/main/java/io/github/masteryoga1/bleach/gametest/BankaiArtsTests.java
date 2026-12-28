@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
@@ -11,6 +12,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -236,5 +238,56 @@ public final class BankaiArtsTests {
             beside.discard();
         }
         helper.succeed();
+    }
+
+    /**
+     * The black Getsuga held on Tensa Zangetsu: a full swing bursts on the husk it meets and on one two blocks beside it, for
+     * a quarter of a Getsuga Tenshō and half again in Bankai, 9.8 at 510, on top of the blow; one further off is spared, and
+     * a swing hurried after the first bursts nothing. The Technique key sends it off the blade at once, as a crescent
+     * gathered in full. It is gone from the blade after 160 ticks.
+     */
+    @GameTest(template = "field")
+    public static void getsugaHeldOnTheBladeBurstsWithEachBlow(GameTestHelper helper) {
+        ServerPlayer ichigo = wielder(helper, BankaiReleaseTests.joined(helper, ZanpakutoSpirits.ZANGETSU,
+                new Vec3(1.5, 2.0, 4.5)), 2);
+        double harm = 0.25 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 3, 4), beside = stout(helper, 5, 4), apart = stout(helper, 8, 4);
+        float[] bare = new float[1];
+        helper.startSequence().thenExecuteAfter(30, () -> {
+            swing(ichigo, foe);
+            bare[0] = 200.0F - foe.getHealth();
+            lost(helper, beside, 0.0, "from a bare blow the husk behind");
+            foe.setHealth(200.0F);
+            comesTo(helper, ichigo, Result.ART, "the key");
+        }).thenExecuteAfter(30, () -> {
+            swing(ichigo, foe);
+            lost(helper, foe, bare[0] + harm, "the husk struck");
+            lost(helper, beside, harm, "the husk behind it");
+            lost(helper, apart, 0.0, "the husk further off");
+            swing(ichigo, foe);
+            lost(helper, beside, harm, "after a hurried swing the husk behind it");
+        }).thenExecuteAfter(30, () -> {
+            long now = helper.getLevel().getGameTime();
+            helper.assertTrue(ShikaiEvents.gather(ichigo) == ShikaiEvents.GatherResult.GATHERING
+                    && ShikaiEvents.fire(ichigo) == null, "the key sent nothing off, or left it gathered too");
+            List<GetsugaTensho> crescents = helper.getLevel().getEntitiesOfClass(GetsugaTensho.class,
+                    ichigo.getBoundingBox().inflate(3.0));
+            helper.assertTrue(crescents.size() == 1 && crescents.getFirst().charge() == 1.0F, "it came off as " + crescents);
+            crescents.getFirst().discard();
+            swing(ichigo, foe);
+            lost(helper, beside, harm, "with the crescent loosed the husk behind it");
+            Player other = wielder(helper, ZanpakutoSpirits.ZANGETSU, 2);
+            comesTo(helper, other, Result.ART, "another's key");
+            ShikaiEvents.tickArt(helper.getLevel(), other, SoulLogic.get(other), now + 159);
+            comesTo(helper, other, Result.BUSY, "the key a tick before it is gone");
+            ShikaiEvents.tickArt(helper.getLevel(), other, SoulLogic.get(other), now + 160);
+            comesTo(helper, other, Result.RESTING, "the key once it is gone");
+        }).thenSucceed();
+    }
+
+    private static void swing(Player player, Husk foe) {
+        foe.invulnerableTime = 0;
+        player.setOnGround(true);
+        player.attack(foe);
     }
 }

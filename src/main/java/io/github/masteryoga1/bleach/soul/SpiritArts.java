@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 /** Which art each spirit's ability is, and what they share. */
 public final class SpiritArts {
     /** The share of a swing past which vanilla has it sweep: hurried blows, which land more often, lay nothing. */
-    private static final float FULL_SWING = 0.9F;
+    static final float FULL_SWING = 0.9F;
 
     private SpiritArts() {
     }
