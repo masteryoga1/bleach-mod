@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -323,6 +324,10 @@ public final class VisoredHoldTests {
             helper.assertFalse(VisoredLogic.mayBeTakenOver(SoulLogic.get(plain), now), "a soul with no Hollow may be seized");
             helper.assertFalse(VisoredLogic.mayBeTakenOver(lent, now), "a soul whose power is lent may be seized");
             helper.assertFalse(VisoredLogic.mayBeTakenOver(SoulLogic.get(fallen), now), "a Hollow may be seized");
+            data.setBody(BodyRecord.WORN);
+            helper.assertFalse(VisoredLogic.mayBeTakenOver(data, now) || VisoredEvents.startTakeover(host, data, false, now),
+                    "a soul in a gigai may be seized");
+            data.setBody(BodyRecord.NONE);
             withConfig(BleachConfig.VISORED_ENABLED, false, () -> helper.assertFalse(VisoredLogic.mayBeTakenOver(data, now),
                     "a rooted Hollow may seize its host with the path off"));
 

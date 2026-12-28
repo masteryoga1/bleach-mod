@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.Stat;
 import java.util.ArrayList;
 import java.util.List;
@@ -356,6 +357,9 @@ public final class KidoScreen extends Screen {
         SoulData data = view.data();
         if ((ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_TAKEN_OVER) != 0) {
             return refusal(KidoLogic.Refusal.TAKEN);
+        }
+        if (SoulForm.artsShut(data)) {
+            return refusal(KidoLogic.Refusal.GIGAI);
         }
         if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
             return refusal(KidoLogic.Refusal.BOUND);

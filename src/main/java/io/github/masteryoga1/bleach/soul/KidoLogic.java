@@ -62,6 +62,8 @@ public final class KidoLogic {
         UNTRAINED("message.bleach.kido.untrained"),
         /** Its Hollow holds its body; told the way back, as every sealed Shinigami art is. */
         TAKEN("message.bleach.visored.takeover.sealed"),
+        /** It is in a gigai, which shuts its arts away. */
+        GIGAI("message.bleach.kido.gigai"),
         /** Its power is lent to a Human: Kidō will not answer to its name alone, only to its whole incantation. */
         LENT("message.bleach.kido.lent"),
         /** It knows no spell: none it can cast at its Kidō level. */
@@ -162,6 +164,9 @@ public final class KidoLogic {
         if (VisoredLogic.takenOver(data)) {
             return Refusal.TAKEN;
         }
+        if (SoulForm.artsShut(data)) {
+            return Refusal.GIGAI;
+        }
         if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
             return Refusal.BOUND;
         }
@@ -173,10 +178,11 @@ public final class KidoLogic {
 
     /**
      * Whether a soul refused so may still choose its spell: one that may cast, or one kept from casting only for a
-     * while, by its Hollow, its lent power (a lender picks the spell it will chant) or its bound arms.
+     * while, by its Hollow, its gigai, its lent power (a lender picks the spell it will chant) or its bound arms.
      */
     public static boolean mayChoose(@Nullable Refusal refusal) {
-        return refusal == null || refusal == Refusal.TAKEN || refusal == Refusal.LENT || refusal == Refusal.BOUND;
+        return refusal == null || refusal == Refusal.TAKEN || refusal == Refusal.LENT || refusal == Refusal.BOUND
+                || refusal == Refusal.GIGAI;
     }
 
     /**

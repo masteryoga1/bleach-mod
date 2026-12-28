@@ -303,6 +303,12 @@ SOUL_CANDY_WHITE = rgb(244, 244, 248)
 SOUL_CANDY_PINK = rgb(240, 132, 172)
 SOUL_CANDY_SHADE = rgb(206, 98, 140)
 SOUL_CANDY_GREEN = rgb(96, 190, 110)
+# A gigai, folded: a body's skin in a plain wrap tied with cord.
+GIGAI_SKIN = rgb(232, 190, 156)
+GIGAI_HAIR = rgb(58, 44, 40)
+GIGAI_WRAP = rgb(150, 168, 186)
+GIGAI_WRAP_SHADE = rgb(118, 134, 152)
+GIGAI_CORD = rgb(70, 60, 54)
 # A Substitute's badge: a five-sided plate of dark wood with a pale skull on it.
 DAIKOSHO_WOOD = rgb(112, 74, 44)
 DAIKOSHO_EDGE = rgb(74, 46, 26)
@@ -3765,6 +3771,20 @@ def soul_candy_icon():
     return c
 
 
+def gigai_icon():
+    """A folded gigai: a head with dark hair and shut eyes over a body rolled in a plain wrap, tied with two cords."""
+    c = Canvas(16, 16)
+    c.rect(5, 1, 11, 6, GIGAI_SKIN)
+    c.rect(5, 1, 11, 3, GIGAI_HAIR)
+    c.rect(6, 4, 7, 5, GIGAI_HAIR)
+    c.rect(9, 4, 10, 5, GIGAI_HAIR)
+    c.rect(4, 6, 12, 15, GIGAI_WRAP)
+    c.rect(10, 6, 12, 15, GIGAI_WRAP_SHADE)
+    c.rect(4, 8, 12, 9, GIGAI_CORD)
+    c.rect(4, 12, 12, 13, GIGAI_CORD)
+    return c
+
+
 def substitute_badge_icon():
     """A Substitute's badge: a five-sided plate of dark wood, its point down, with a pale skull on it."""
     c = Canvas(16, 16)
@@ -4659,6 +4679,7 @@ TEXTURES = {
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
     "item/soul_candy.png": soul_candy_icon,
+    "item/gigai.png": gigai_icon,
     "item/substitute_badge.png": substitute_badge_icon,
     "item/tenshintai.png": tenshintai_icon,
     "entity/heilig_pfeil.png": heilig_pfeil,

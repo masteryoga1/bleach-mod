@@ -292,6 +292,9 @@ public final class ReiatsuEvents {
         if (sinceLastChange < MIN_TOGGLE_INTERVAL_TICKS) {
             return;
         }
+        if (SoulForm.shuts(player)) {
+            return;
+        }
         if (data.isReiatsuReleased()) {
             seal(player, data);
             player.displayClientMessage(Component.translatable("message.bleach.reiatsu_sealed")

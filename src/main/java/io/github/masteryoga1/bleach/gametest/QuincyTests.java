@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
@@ -272,6 +273,9 @@ public final class QuincyTests {
             helper.assertTrue(QuincyLogic.canAwaken(draw.data()) == draw.canAwaken(),
                     "a " + draw.who() + (draw.canAwaken() ? " cannot" : " can") + " awaken");
         }
+        SoulData inGigai = in(SoulState.SHINIGAMI, quincy(Bloodline.GEMISCHT, 1, 40.0F));
+        inGigai.setBody(BodyRecord.WORN);
+        helper.assertTrue((prefix + "gigai").equals(QuincyLogic.drawRefusal(inGigai)), "a soul in a gigai draws on the Cross");
         helper.succeed();
     }
 

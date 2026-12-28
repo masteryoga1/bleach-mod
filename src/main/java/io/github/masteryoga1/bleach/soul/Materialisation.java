@@ -81,9 +81,10 @@ public final class Materialisation {
         return BankaiLogic.mayHold(data) && hasPower(data, now);
     }
 
-    /** Whether this soul's power is its own now: it can wield a zanpakutō, and its power is neither lent nor seized. */
+    /** Whether this soul's power is its own now: it can wield a zanpakutō, and it is not lent, seized or shut in a gigai. */
     private static boolean hasPower(SoulData data, long now) {
-        return ZanpakutoLogic.canWield(data) && !ShinigamiLogic.isPowerLent(data, now) && !VisoredLogic.takenOver(data);
+        return ZanpakutoLogic.canWield(data) && !ShinigamiLogic.isPowerLent(data, now) && !VisoredLogic.takenOver(data)
+                && !SoulForm.artsShut(data);
     }
 
     /**

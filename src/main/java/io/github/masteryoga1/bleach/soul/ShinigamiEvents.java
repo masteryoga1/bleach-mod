@@ -358,7 +358,7 @@ public final class ShinigamiEvents {
             return false;
         }
         SoulData data = SoulLogic.get(performer);
-        if (!SoulLogic.isAware(data)) {
+        if (!SoulLogic.isAware(data) || SoulForm.shuts(performer)) {
             return false;
         }
         long now = performer.level().getGameTime();
@@ -446,7 +446,9 @@ public final class ShinigamiEvents {
         }
         SoulData giverData = SoulLogic.get(giver);
         SoulData targetData = SoulLogic.get(target);
-        if (!SoulLogic.isAware(giverData)) {
+        boolean offers = targetData.state() == SoulState.PLUS
+                || targetData.state() == SoulState.HUMAN && giverData.state() == SoulState.SHINIGAMI;
+        if (!SoulLogic.isAware(giverData) || offers && SoulForm.shuts(giver)) {
             return;
         }
         long now = giver.level().getGameTime();
@@ -554,8 +556,8 @@ public final class ShinigamiEvents {
             return true;
         }
         SoulData offererData = SoulLogic.get(offerer);
-        // The Hollow holding the offerer's body gives nothing: neither Konsō nor its power.
-        if (VisoredLogic.takenOver(offererData)) {
+        // The Hollow holding the offerer's body gives nothing, neither Konsō nor its power, nor does one now in a gigai.
+        if (VisoredLogic.takenOver(offererData) || SoulForm.artsShut(offererData)) {
             return true;
         }
         switch (offer.kind()) {

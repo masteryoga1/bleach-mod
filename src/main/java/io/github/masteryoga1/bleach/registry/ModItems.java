@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.EmptyGintoItem;
+import io.github.masteryoga1.bleach.item.GigaiItem;
 import io.github.masteryoga1.bleach.item.GintoItem;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
@@ -204,6 +205,10 @@ public final class ModItems {
     /** A Soul Candy, or Gikongan: eaten, it knocks the soul out of its body. See {@link SoulCandyItem}. */
     public static final DeferredItem<SoulCandyItem> SOUL_CANDY = ITEMS.register("soul_candy",
             () -> new SoulCandyItem(new Item.Properties().stacksTo(16)));
+
+    /** A gigai, folded: a body for a soul that has none. See {@link GigaiItem}. */
+    public static final DeferredItem<GigaiItem> GIGAI = ITEMS.register("gigai",
+            () -> new GigaiItem(new Item.Properties().stacksTo(1)));
 
     /** A Substitute Shinigami's badge. See {@link SubstituteBadgeItem}. */
     public static final DeferredItem<SubstituteBadgeItem> SUBSTITUTE_BADGE = ITEMS.register("substitute_badge",
