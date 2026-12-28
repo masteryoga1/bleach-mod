@@ -255,6 +255,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BANKAI_TENSHINTAI_PRICE;
     public static final ModConfigSpec.IntValue BANKAI_ROAD_HOURS;
     public static final ModConfigSpec.DoubleValue BANKAI_ROAD_MIN_MAX_REIRYOKU;
+    public static final ModConfigSpec.IntValue BANKAI_MASTERY_FIRST_MINUTES, BANKAI_MASTERY_SECOND_MINUTES,
+            BANKAI_MASTERY_THIRD_MINUTES;
+    public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
     public static final ModConfigSpec.DoubleValue GETSUGA_DAMAGE_PER_ROOT_REIRYOKU;
@@ -1853,6 +1856,20 @@ public final class BleachConfig {
         BANKAI_ROAD_MIN_MAX_REIRYOKU = builder
                 .comment("Maximum reiryoku a soul needs before its spirit steps out of the blade for it by the slow road.")
                 .defineInRange("min_max_reiryoku", 1_000.0, 0.0, 10_000.0);
+        builder.pop();
+        builder.push("mastery");
+        BANKAI_MASTERY_FIRST_MINUTES = builder
+                .comment("Minutes a soul must have fought in its Bankai, in all, for the first stage of its mastery. Only time"
+                        + " within 10 seconds of a blow given or taken counts.")
+                .defineInRange("first_stage_minutes", 5, 0, 10_000);
+        BANKAI_MASTERY_SECOND_MINUTES = builder.comment("The same for the second stage, never fewer than for the first.")
+                .defineInRange("second_stage_minutes", 15, 0, 10_000);
+        BANKAI_MASTERY_THIRD_MINUTES = builder.comment("The same for the third and last, never fewer than for the second.")
+                .defineInRange("third_stage_minutes", 40, 0, 10_000);
+        BANKAI_MASTERY_EASE = builder
+                .comment("How much less a Bankai costs to call and drains with each stage (0.15 = 15% less, 45% at the last)."
+                        + " It always keeps a tenth.")
+                .defineInRange("ease_per_stage", 0.15, 0.0, 0.3);
         builder.pop();
         builder.pop();
 

@@ -32,6 +32,7 @@ import io.github.masteryoga1.bleach.soul.BaitLogic;
 import io.github.masteryoga1.bleach.soul.BaitSite;
 import io.github.masteryoga1.bleach.soul.BaitSites;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
+import io.github.masteryoga1.bleach.soul.BankaiMastery;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Bout;
@@ -184,6 +185,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    road over)
  * /bleach zanpakuto &lt;players&gt; bankai spirit   (draws the spirit out before its wielder)
  * /bleach zanpakuto &lt;players&gt; bankai trial    (begins the Bankai trial: a bout with the spirit, beaten to win)
+ * /bleach zanpakuto &lt;players&gt; bankai mastery &lt;0..3&gt;   (how well a Bankai already reached is mastered)
  * /bleach zanpakuto &lt;players&gt; reset
  * /bleach visored &lt;players&gt; &lt;root|ready|duel|subdue|mask|unmask|takeover|reset&gt;
  *                                    (duel fights here, rooting as needed)
@@ -422,7 +424,11 @@ public final class BleachCommand {
                                         .then(Commands.literal("spirit")
                                                 .executes(BleachCommand::callSpirit))
                                         .then(Commands.literal("trial")
-                                                .executes(BleachCommand::beginBankaiTrial)))
+                                                .executes(BleachCommand::beginBankaiTrial))
+                                        .then(Commands.literal("mastery")
+                                                .then(Commands.argument("stage",
+                                                                IntegerArgumentType.integer(0, BankaiMastery.STAGES))
+                                                        .executes(BleachCommand::setBankaiMastery))))
                                 .then(Commands.literal("reset")
                                         .executes(BleachCommand::resetZanpakuto))))
                 .then(Commands.literal("visored")
@@ -1839,6 +1845,28 @@ public final class BleachCommand {
         if (count > 0) {
             String key = grant ? "commands.bleach.zanpakuto.bankai.grant" : "commands.bleach.zanpakuto.bankai.revoke";
             context.getSource().sendSuccess(() -> Component.translatable(key, count), true);
+        }
+        return count;
+    }
+
+    /** Sets how well each soul has mastered its Bankai: as if it had fought in it just so long. None for one without. */
+    private static int setBankaiMastery(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        int stage = IntegerArgumentType.getInteger(context, "stage"), changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            ZanpakutoBond bond = data.zanpakuto();
+            if (!bond.bankai().achieved()) {
+                refuseArts(context.getSource(), player, Component.translatable("commands.bleach.zanpakuto.bankai.mastery.none"));
+                continue;
+            }
+            data.setZanpakuto(bond.withBankai(bond.bankai().withMastery(BankaiMastery.ticksFor(stage))));
+            BleachNetwork.syncSoul(player, data);
+            changed++;
+        }
+        int count = changed;
+        if (count > 0) {
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.zanpakuto.bankai.mastery", stage,
+                    count), true);
         }
         return count;
     }

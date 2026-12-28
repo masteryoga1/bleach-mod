@@ -110,6 +110,10 @@ public final class SoulData {
     int lastReleaseChangeTick = -1000;
     /** Ticks in Shikai counted towards the slow road and not yet written onto the Bankai record ({@link SlowRoad}). */
     int roadTicks;
+    /** Ticks fought in Bankai and not yet written onto the Bankai record ({@link BankaiMastery}). */
+    int masteryTicks;
+    /** Game time of the last blow of a fight this soul was in ({@link BankaiMastery}). */
+    long foughtAt = NEVER;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */
