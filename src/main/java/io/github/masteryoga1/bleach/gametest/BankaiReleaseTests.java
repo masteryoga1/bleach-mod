@@ -222,9 +222,10 @@ public final class BankaiReleaseTests {
     /**
      * Bankai is asked what Shikai is asked, in turn: a soul that has not reached it is told its blade is released
      * already, as before; it waits for the Shikai to settle; a soul whose power is lent, or whose Hollow holds its body,
-     * cannot call it; and one that would keep less than half a point is too weak. Called, it is released already too,
-     * and the seal key seals it all the way, to its sealed form. A Substitute calls it as a Shinigami does. A blade
-     * holding a spirit the soul no longer has names no Bankai, so the key answers as it did before.
+     * cannot call it; and one that would keep less than half a point is too weak. Called, the key asks for an art
+     * of it, which it has not mastered, and the seal key seals it all the way, to its sealed form. A Substitute
+     * calls it as a Shinigami does. A blade holding a spirit the soul no longer has names no Bankai, so the key answers as
+     * it did before.
      */
     @GameTest(template = "empty")
     public static void bankaiIsAskedInTurnAndSealsAllTheWay(GameTestHelper helper) {
@@ -258,7 +259,7 @@ public final class BankaiReleaseTests {
         data.setReiryoku(data.maxReiryoku());
         released(helper, renji, ShikaiEvents.Result.BANKAI, "Bankai");
         renji.tickCount += ShikaiEvents.SETTLE_TICKS;
-        released(helper, renji, ShikaiEvents.Result.ALREADY, "the key again in Bankai");
+        released(helper, renji, ShikaiEvents.Result.UNMASTERED, "the key again in Bankai");
         helper.assertTrue(ShikaiEvents.seal(renji) == ShikaiEvents.Result.SEALED && stage(blade) == ZanpakutoStage.SEALED
                         && ZanpakutoTests.model(blade) == 2 && !data.isShikaiActive()
                         && blade.getComponentsPatch().get(DataComponents.ATTRIBUTE_MODIFIERS) == null,

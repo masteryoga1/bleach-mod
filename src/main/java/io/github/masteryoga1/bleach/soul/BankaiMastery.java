@@ -61,7 +61,20 @@ public final class BankaiMastery {
         if (stage(data) > before) {
             player.sendSystemMessage(Component.translatable("message.bleach.bankai.mastery.risen", bond.bankai().name(),
                     stage(data), STAGES));
+            tellArt(player, data);
             player.playNotifySound(ModSounds.ZANPAKUTO_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.4F);
+        }
+    }
+
+    /** Tells it how to call the art that this stage opens, if its Bankai has one. */
+    private static void tellArt(Player player, SoulData data) {
+        boolean last = stage(data) == BankaiArts.LAST_STAGE;
+        BankaiArt art = last || stage(data) == BankaiArts.FIRST_STAGE
+                ? BankaiForms.held(player, data).map(ability -> BankaiArts.of(ability, last)).orElse(null) : null;
+        if (art != null) {
+            player.sendSystemMessage(Component.translatable(last ? "message.bleach.bankai.mastery.last_art"
+                    : "message.bleach.bankai.mastery.first_art", Component.keybind("key.bleach.zanpakuto_release"), art.title())
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 
