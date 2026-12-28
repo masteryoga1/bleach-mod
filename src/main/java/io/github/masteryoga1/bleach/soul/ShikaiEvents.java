@@ -84,12 +84,14 @@ public final class ShikaiEvents {
     private static final float BLACK_FIRE_PITCH = 0.85F;
 
     /**
-     * What came of asking to release or seal. Every one but {@link #RELEASED}, {@link #SEALED},
-     * {@link #BANKAI} and {@link #STEPPED_DOWN}, which are shown their own way, is told to the player.
+     * What came of asking to release or seal, or, in Bankai, for one of its arts. Every one but {@link #RELEASED},
+     * {@link #SEALED}, {@link #BANKAI}, {@link #STEPPED_DOWN} and {@link #ART}, which are shown their own way, is told to the
+     * player.
      */
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
-        TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE;
+        TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE, ART, UNMASTERED,
+        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -168,7 +170,7 @@ public final class ShikaiEvents {
         switch (key) {
             case RELEASE -> {
                 Result result = release(player);
-                if (result != Result.RELEASED && result != Result.BANKAI) {
+                if (result != Result.RELEASED && result != Result.BANKAI && result != Result.ART) {
                     tell(player, result.messageKey());
                 }
             }
@@ -210,7 +212,8 @@ public final class ShikaiEvents {
      * Calls out the held zanpakutō's name. The first check that fails wins; on success the soul pays
      * the release cost and the blade takes its Shikai form. A constant release, like Zangetsu's, is
      * for good: its Shikai never drains and never seals. A blade in Shikai, constant or not, whose
-     * soul has reached the Bankai its spirit names is called on into Bankai instead (see {@link #bankai}).
+     * soul has reached the Bankai its spirit names is called on into Bankai instead (see {@link #bankai}), and one in
+     * Bankai gives an art of it ({@link BankaiArts#call}).
      */
     public static Result release(Player player) {
         SoulData data = SoulLogic.get(player);
@@ -238,7 +241,7 @@ public final class ShikaiEvents {
             return Result.SETTLING;
         }
         if (blade.stage() == ZanpakutoStage.BANKAI) {
-            return Result.ALREADY;
+            return BankaiArts.call(player, data, player.isShiftKeyDown(), now);
         }
         Optional<ZanpakutoSpirit> found = spiritOf(player, data, blade);
         Optional<Component> bankaiName = found.flatMap(BankaiLogic::nameOf);
@@ -539,7 +542,7 @@ public final class ShikaiEvents {
             return GatherResult.TOO_WEAK;
         }
         // One art at a time: a Cero gathering at the mask holds the soul's reiatsu as a Getsuga Tenshō would.
-        if (data.isGathering() || HollowCero.charging(data)) {
+        if (data.isGathering() || data.cast != null && art == null || HollowCero.charging(data)) {
             return GatherResult.ALREADY_GATHERING;
         }
         if (art != null && !art.hasGround(player, data)) {

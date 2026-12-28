@@ -1,0 +1,151 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents.Result;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Tests for the arts a mastered Bankai gives on the release key, called by a mock and moved by the tick the game gives. */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class BankaiArtsTests {
+    private BankaiArtsTests() {
+    }
+
+    /** A mock stood at the field's west side in this spirit's Bankai, mastered to this stage and settled, its bar full. */
+    static Player wielder(GameTestHelper helper, ResourceKey<ZanpakutoSpirit> key, int stage) {
+        Player player = BankaiReleaseTests.reached(helper, key);
+        BankaiSpiritTests.stand(helper, player, new Vec3(1.5, 2.0, 4.5));
+        BankaiReleaseTests.toBankai(helper, player);
+        player.tickCount += ShikaiEvents.SETTLE_TICKS;
+        BankaiMasteryTests.master(player, stage);
+        SoulData data = SoulLogic.get(player);
+        data.setReiryoku(data.maxReiryoku());
+        return player;
+    }
+
+    /** A husk with 200 health and no armour, so that what strikes it can be read. */
+    static Husk stout(GameTestHelper helper, int x, int z) {
+        Husk husk = MenosTests.husk(helper, x, z);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        husk.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        husk.setHealth(200.0F);
+        return husk;
+    }
+
+    static void face(Player player, LivingEntity on) {
+        QuincyArtsTests.face(player, on.getBoundingBox().getCenter());
+    }
+
+    static void comesTo(GameTestHelper helper, Player player, Result expected, String what) {
+        BankaiReleaseTests.released(helper, player, expected, what);
+    }
+
+    static void lost(GameTestHelper helper, LivingEntity body, double harm, String what) {
+        float lost = body.getMaxHealth() - body.getHealth();
+        helper.assertTrue(Math.abs(lost - harm) < 0.05, what + " lost " + lost + ", not " + harm);
+    }
+
+    /**
+     * The release key in Hihiō Zabimaru asks for its first art, and is refused in turn, with nothing paid: short of the
+     * second stage, with bound arms, short of its 15%, and with nobody before him; sneaking asks for a last art, which it
+     * has none of. Called, it costs its share at once; it is one art at a time, and rests after, whether sealed or not.
+     */
+    @GameTest(template = "field")
+    public static void theReleaseKeyInBankaiCallsItsArt(GameTestHelper helper) {
+        Player renji = wielder(helper, ZanpakutoSpirits.ZABIMARU, 1);
+        SoulData data = SoulLogic.get(renji);
+        Husk foe = stout(helper, 8, 4);
+        face(renji, foe);
+        comesTo(helper, renji, Result.UNMASTERED, "the key at the first stage");
+        BankaiMasteryTests.master(renji, 2);
+        renji.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 20));
+        comesTo(helper, renji, Result.BOUND, "the key with bound arms");
+        renji.removeEffect(ModEffects.BAKUDO_BOUND);
+        data.setReiryoku(data.maxReiryoku() * 0.15F);
+        comesTo(helper, renji, Result.ART_TOO_WEAK, "the key short of its cost");
+        data.setReiryoku(data.maxReiryoku());
+        QuincyArtsTests.face(renji, renji.getEyePosition().add(0.0, 5.0, 0.0));
+        comesTo(helper, renji, Result.NO_TARGET, "the key with nobody in sight");
+        face(renji, foe);
+        renji.setShiftKeyDown(true);
+        comesTo(helper, renji, Result.ALREADY, "the key while sneaking");
+        renji.setShiftKeyDown(false);
+        helper.assertTrue(data.reiryoku() == data.maxReiryoku(), "the refusals cost " + (data.maxReiryoku() - data.reiryoku()));
+
+        comesTo(helper, renji, Result.ART, "the key");
+        helper.assertTrue(Math.abs(data.reiryoku() / data.maxReiryoku() - 0.85F) < 1.0E-3, "it left " + data.reiryoku()
+                + " of " + data.maxReiryoku());
+        comesTo(helper, renji, Result.BUSY, "the key with the fangs out");
+        ShikaiEvents.tickArt(helper.getLevel(), renji, data, helper.getLevel().getGameTime() + 24);
+        comesTo(helper, renji, Result.RESTING, "the key once they have closed");
+        ShikaiEvents.forceSeal(renji, data, null);
+        renji.tickCount += ShikaiEvents.SETTLE_TICKS;
+        data.setReiryoku(data.maxReiryoku());
+        BankaiReleaseTests.toBankai(helper, renji);
+        renji.tickCount += ShikaiEvents.SETTLE_TICKS;
+        comesTo(helper, renji, Result.RESTING, "the key in the next Bankai");
+        helper.succeed();
+    }
+
+    /**
+     * Higa Zekkō: its fangs hang about the husk he looks at for 24 ticks and then stab, once, it and a second within two
+     * blocks of it, for 1.5 of a Getsuga Tenshō before its charge and half again in Bankai, 58.64 at a maximum of 510; one
+     * further off is spared. Who runs, a sprint's 0.28 a tick, is out of them, and who walks, 0.2, is not. Sealed in that
+     * time, they stab nobody. Meanwhile his reach is not the serpent's.
+     */
+    @GameTest(template = "field")
+    public static void fangsStabFromAllSidesWhoDoesNotRun(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        double harm = 1.5 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 8, 4), beside = stout(helper, 8, 6), apart = stout(helper, 8, 9);
+        Player renji = wielder(helper, ZanpakutoSpirits.ZABIMARU, 2);
+        double reach = renji.entityInteractionRange();
+        for (double pace : new double[] {0.0, 0.2, 0.28}) {
+            Player caller = pace == 0.0 ? renji : wielder(helper, ZanpakutoSpirits.ZABIMARU, 2);
+            SoulData data = SoulLogic.get(caller);
+            Vec3 stood = foe.position();
+            foe.setHealth(200.0F);
+            face(caller, foe);
+            comesTo(helper, caller, Result.ART, "Higa Zekkō");
+            helper.assertTrue(Math.abs(reach - caller.entityInteractionRange() - 9.0) < 1.0E-3,
+                    "with the serpent apart he reaches " + caller.entityInteractionRange() + ", not 9 less than " + reach);
+            for (int tick = 1; tick <= 24; tick++) {
+                lost(helper, foe, 0.0, "before the fangs close, the husk");
+                foe.setPos(foe.position().add(pace, 0.0, 0.0));
+                ShikaiEvents.tickArt(helper.getLevel(), caller, data, now + tick);
+            }
+            lost(helper, foe, pace > 0.25 ? 0.0 : harm, "at a pace of " + pace + " the husk");
+            foe.setPos(stood);
+            foe.invulnerableTime = 0;
+        }
+        lost(helper, beside, harm, "the husk beside it");
+        lost(helper, apart, 0.0, "the husk further off");
+
+        Player sealed = wielder(helper, ZanpakutoSpirits.ZABIMARU, 2);
+        foe.setHealth(200.0F);
+        face(sealed, foe);
+        comesTo(helper, sealed, Result.ART, "Higa Zekkō");
+        ShikaiEvents.forceSeal(sealed, SoulLogic.get(sealed), null);
+        ShikaiEvents.tickArt(helper.getLevel(), sealed, SoulLogic.get(sealed), now + 24);
+        lost(helper, foe, 0.0, "after a seal, the husk");
+        helper.assertTrue(!BankaiForms.serpentine(sealed, SoulLogic.get(sealed)), "the seal left the serpent");
+        helper.succeed();
+    }
+}

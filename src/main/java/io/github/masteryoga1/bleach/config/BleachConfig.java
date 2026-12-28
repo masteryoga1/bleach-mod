@@ -257,7 +257,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BANKAI_ROAD_MIN_MAX_REIRYOKU;
     public static final ModConfigSpec.IntValue BANKAI_MASTERY_FIRST_MINUTES, BANKAI_MASTERY_SECOND_MINUTES,
             BANKAI_MASTERY_THIRD_MINUTES;
-    public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE;
+    public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE, BANKAI_HIGA_ZEKKO_SHARE;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
     public static final ModConfigSpec.DoubleValue GETSUGA_DAMAGE_PER_ROOT_REIRYOKU;
@@ -1870,6 +1870,10 @@ public final class BleachConfig {
                 .comment("How much less a Bankai costs to call and drains with each stage (0.15 = 15% less, 45% at the last)."
                         + " It always keeps a tenth.")
                 .defineInRange("ease_per_stage", 0.15, 0.0, 0.3);
+        BANKAI_HIGA_ZEKKO_SHARE = builder
+                .comment("What Higa Zekkō, Hihiō Zabimaru's first art, does to each it stabs, as a share of a Getsuga Tenshō"
+                        + " before its charge, in Bankai.")
+                .defineInRange("higa_zekko_share", 1.5, 0.1, 10.0);
         builder.pop();
         builder.pop();
 

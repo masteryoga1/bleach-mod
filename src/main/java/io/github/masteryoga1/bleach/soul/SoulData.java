@@ -114,6 +114,8 @@ public final class SoulData {
     int masteryTicks;
     /** Game time of the last blow of a fight this soul was in ({@link BankaiMastery}). */
     long foughtAt = NEVER;
+    /** Game time from which the first art of this soul's Bankai can be called, and its last ({@link BankaiArts}). */
+    long firstArtReadyAt = NEVER, lastArtReadyAt = NEVER;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */
