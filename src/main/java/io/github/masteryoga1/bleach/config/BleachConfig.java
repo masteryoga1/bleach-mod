@@ -312,6 +312,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue QUINCY_CHANCE;
     public static final ModConfigSpec.DoubleValue QUINCY_ECHT_CHANCE;
     public static final ModConfigSpec.BooleanValue SOUL_FORM_ENABLED;
+    public static final ModConfigSpec.BooleanValue SOUL_FORM_BODY_CAN_DIE;
     public static final ModConfigSpec.DoubleValue FULLBRING_BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue FULLBRING_BOND_MINUTES;
     public static final ModConfigSpec.DoubleValue FULLBRING_AWAKEN_GROWTH;
@@ -2610,6 +2611,11 @@ public final class BleachConfig {
         SOUL_FORM_ENABLED = builder
                 .comment("Whether a living soul can leave its body. Off, one already out can still go back in.")
                 .define("enabled", true);
+        SOUL_FORM_BODY_CAN_DIE = builder
+                .comment("Whether a body its soul has left can be hurt and killed. Its soul then becomes what death would"
+                        + " make of it, at once and with all it carries: a Substitute a Shinigami, another a Plus. One"
+                        + " that death would leave alive, as an awakened Quincy, dies. Off, only the void kills one.")
+                .define("body_can_die", true);
         builder.pop();
 
         builder.push("fullbring");

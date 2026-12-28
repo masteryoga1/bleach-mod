@@ -30,6 +30,7 @@ import io.github.masteryoga1.bleach.entity.HollowMask;
 import io.github.masteryoga1.bleach.entity.IceDragon;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.Kototsu;
+import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
@@ -82,6 +83,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
 import io.github.masteryoga1.bleach.soul.Division;
@@ -482,7 +484,7 @@ public final class ClientSmokeTest {
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
             GOTEI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
-            RUN_ENDS_AT = WITNESSES_AT + 25;
+            BODY_AT = WITNESSES_AT + 25, RUN_ENDS_AT = BODY_AT + 30;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's and Shirayuki's; the last of any Shikai. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, LAST_BLADE = 19;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1048,6 +1050,7 @@ public final class ClientSmokeTest {
         checkHaori(minecraft, player);
         checkCommander(minecraft, player);
         checkWitnesses(minecraft);
+        checkBody(minecraft, player);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2590,6 +2593,17 @@ public final class ClientSmokeTest {
             // The two who watch a captain's test, one after the other, as the client keeps only whom it drew last.
             case WITNESSES_AT -> command(minecraft, "summon bleach:division_officer ~-1 ~ ~-3 {Person:2}");
             case WITNESSES_AT + 10 -> command(minecraft, "summon bleach:division_officer ~1 ~ ~-3 {Person:3}");
+            // A living Substitute leaves its body, seen from behind with the body at its feet, and goes back in.
+            case BODY_AT -> {
+                command(minecraft, "bleach soul @s human");
+                command(minecraft, "bleach body @s leave");
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case BODY_AT + 18 -> {
+                shot(minecraft, "left_body");
+                command(minecraft, "bleach body @s return");
+            }
+            case BODY_AT + 28 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3797,6 +3811,24 @@ public final class ClientSmokeTest {
                 "the two witnesses killed by command still stood on the client");
     }
 
+    /** The checks of the soul out of its body: the body drawn at its feet, the soul shown as out, then neither. */
+    private static void checkBody(Minecraft minecraft, LocalPlayer player) {
+        expectWithin(minecraft, BODY_AT + 2, BODY_AT + 16, () -> bodyLies(minecraft, player),
+                "the body the soul left was not drawn at its feet in its skin, or the soul does not show as out of it");
+        expectWithin(minecraft, BODY_AT + 20, BODY_AT + 28, () -> backInBody(minecraft, player),
+                "the body still lay on the client, or the soul still showed as out, once it was back in");
+    }
+
+    private static boolean bodyLies(Minecraft minecraft, LocalPlayer player) {
+        LeftBody body = nearest(minecraft, LeftBody.class, 4.0, Entity::isAlive);
+        return body != null && LeftBodyRenderer.lastDrawn() == body.getId()
+                && (ClientSouls.appearance(player).bodyLook() & BodyRecord.LOOK_OUT) != 0;
+    }
+
+    private static boolean backInBody(Minecraft minecraft, LocalPlayer player) {
+        return spiritGone(minecraft, LeftBody.class) && ClientSouls.appearance(player).bodyLook() == 0;
+    }
+
     /** Whether the client last drew the Captain-Commander, and a haori since he was summoned, in textures the game has. */
     private static boolean commanderDrawn(Minecraft minecraft) {
         return GoteiLayer.haoriFrames() > haoriDrawn
@@ -4881,6 +4913,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == WITNESSES_AT + 18 && !windowsPassed.contains(WITNESSES_AT + 11)
                 && !officerDrawn(minecraft, each -> each.person() == DivisionOfficer.Person.UKITAKE)
                 || ticksInWorld == WITNESSES_AT + 23 && !spiritGone(minecraft, DivisionOfficer.class)
+                || ticksInWorld == BODY_AT + 15 && !windowsPassed.contains(BODY_AT + 2) && !bodyLies(minecraft, player)
+                || ticksInWorld == BODY_AT + 27 && !windowsPassed.contains(BODY_AT + 20) && !backInBody(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

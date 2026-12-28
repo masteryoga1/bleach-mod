@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -334,18 +335,15 @@ public final class SoulLogic {
             // A Hollow is never a Human or a Plus, so nothing below touches it.
             HollowBody.afterDeath(old, next);
         }
-        boolean intoSpirit = old.state() == SoulState.HUMAN && BleachConfig.get(BleachConfig.DEATH_INTO_PLUS);
-        if (intoSpirit && old.tier(PowerPath.SHINIGAMI) > 0) {
-            next.setState(SoulState.SHINIGAMI);
-            next.clearChain();
-            next.becameShinigami = true;
-        } else if (intoSpirit && QuincyLogic.isAwakened(old) && !BleachConfig.get(BleachConfig.QUINCY_DEATH_INTO_PLUS)) {
+        SoulState passed = diesInto(old);
+        if (passed != null) {
+            passOn(next, passed);
+            next.becameShinigami = passed == SoulState.SHINIGAMI;
+            next.becamePlus = passed == SoulState.PLUS;
+        } else if (old.state() == SoulState.HUMAN && BleachConfig.get(BleachConfig.DEATH_INTO_PLUS)
+                && QuincyLogic.isAwakened(old)) {
             next.clearChain();
             next.quincyReborn = true;
-        } else if (intoSpirit && (BleachConfig.get(BleachConfig.ALWAYS_BECOME_PLUS) || isAware(old))) {
-            next.setState(SoulState.PLUS);
-            next.startChain(chainLifeTicks());
-            next.becamePlus = true;
         } else if (old.state() == SoulState.PLUS && next.chainMaxTicks() > 0) {
             int cost = BleachConfig.get(BleachConfig.PLUS_DEATH_CHAIN_COST_SECONDS) * 20;
             if (next.chainTicks() - cost <= 0 && QuincyLogic.isAwakened(old) && BleachConfig.get(BleachConfig.HOLLOWFICATION)) {
@@ -356,6 +354,33 @@ public final class SoulLogic {
             next.setChainTicks(Math.max(1, next.chainTicks() - cost));
         }
         return next;
+    }
+
+    /**
+     * What a living soul is once its body has died, or null when it stays a living Human ({@code death_into_plus} off, an
+     * awakened Quincy's blood, or a soul that knows nothing of spirits) or is not one now: see {@link #afterDeath}.
+     */
+    @Nullable
+    public static SoulState diesInto(SoulData data) {
+        if (data.state() != SoulState.HUMAN || !BleachConfig.get(BleachConfig.DEATH_INTO_PLUS)) {
+            return null;
+        }
+        if (data.tier(PowerPath.SHINIGAMI) > 0) {
+            return SoulState.SHINIGAMI;
+        }
+        if (QuincyLogic.isAwakened(data) && !BleachConfig.get(BleachConfig.QUINCY_DEATH_INTO_PLUS)) {
+            return null;
+        }
+        return BleachConfig.get(BleachConfig.ALWAYS_BECOME_PLUS) || isAware(data) ? SoulState.PLUS : null;
+    }
+
+    /** Makes a living soul what {@link #diesInto} says its body's death makes of it: a Plus gets a fresh chain. */
+    static void passOn(SoulData data, SoulState passed) {
+        data.setState(passed);
+        data.clearChain();
+        if (passed == SoulState.PLUS) {
+            data.startChain(chainLifeTicks());
+        }
     }
 
     /**

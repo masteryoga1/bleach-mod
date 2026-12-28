@@ -75,6 +75,7 @@ import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulEvents;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
@@ -432,6 +433,10 @@ public final class BleachCommand {
                                 .then(Commands.argument("action", StringArgumentType.word())
                                         .suggests(VISORED_ACTIONS)
                                         .executes(BleachCommand::visored))))
+                .then(Commands.literal("body")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("leave").executes(BleachCommand::leaveBody))
+                                .then(Commands.literal("return").executes(BleachCommand::returnToBody))))
                 .then(Commands.literal("fullbring")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("born")
@@ -2054,6 +2059,44 @@ public final class BleachCommand {
         if (count > 0) {
             context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.visored.success",
                     "train", count), true);
+        }
+        return count;
+    }
+
+    // ---- /bleach body ----
+
+    /** These souls leave their bodies, by the rules a soul leaves its own by; the first that cannot is named, and why. */
+    private static int leaveBody(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        int left = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            String refusal = SoulForm.leave(player);
+            if (refusal == null) {
+                left++;
+            } else {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.body.refused",
+                        player.getDisplayName(), SoulForm.line(refusal, player.getDisplayName())));
+            }
+        }
+        return bodies(context, "leave", left);
+    }
+
+    /** These souls are in their bodies again, where the souls stand, wherever the bodies lay. */
+    private static int returnToBody(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        int back = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            if (SoulForm.recall(player)) {
+                back++;
+            } else {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.body.not_out",
+                        player.getDisplayName()));
+            }
+        }
+        return bodies(context, "return", back);
+    }
+
+    private static int bodies(CommandContext<CommandSourceStack> context, String action, int count) {
+        if (count > 0) {
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.body." + action, count), true);
         }
         return count;
     }

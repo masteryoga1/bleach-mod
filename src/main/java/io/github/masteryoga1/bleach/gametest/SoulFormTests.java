@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
@@ -11,6 +12,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -19,6 +21,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,8 +33,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Tests for a soul out of its body: leaving it and who may not, going back in with the worse of two sets of wounds, and the
- * body laid out again by its soul's ticks.
+ * Tests for a soul out of its body: leaving it and who may not, going back in with the worse of two sets of wounds, the
+ * body laid out again by its soul's ticks, who can harm it, and what its death makes of its soul.
  */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -158,7 +162,7 @@ public final class SoulFormTests {
         Player soul = mock(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
         SoulData data = SoulLogic.get(soul);
         LeftBody first = left(helper, soul);
-        first.setHealth(15.0F);
+        first.hurt(helper.getLevel().damageSources().lava(), 5.0F);
         Vec3 moved = helper.absoluteVec(THERE);
         first.moveTo(moved.x, moved.y, moved.z);
         LeftBody.keep(soul, data);
@@ -170,11 +174,74 @@ public final class SoulFormTests {
         helper.assertTrue(second != null && second != first && second.isOf(soul)
                         && second.position().distanceTo(moved) < 0.01 && Math.abs(second.getHealth() - 15.0F) < 0.01F,
                 "the body was not laid out again as it lay: " + second);
-        data.setBody(BodyRecord.NONE);
+        helper.assertTrue(SoulForm.recall(soul) && Math.abs(soul.getHealth() - 15.0F) < 0.01F && !SoulForm.recall(soul),
+                "called back, the soul has " + soul.getHealth() + " health");
         helper.runAfterDelay(3, () -> {
             helper.assertTrue(second.isRemoved(), "a body with its soul back in it still lies there");
-            helper.assertTrue(!ModEntities.LEFT_BODY.get().canSerialize(), "a body would be saved with its chunk");
             helper.succeed();
         });
+    }
+
+    /**
+     * Its own soul cannot harm a body, nor a fall, water or potions; another's blow can, unless bodies cannot
+     * die or nothing hurts its soul.
+     */
+    @GameTest(template = "field")
+    public static void whoCanHarmABody(GameTestHelper helper) {
+        Player soul = mock(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
+        Player other = mock(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
+        LeftBody body = left(helper, soul);
+        DamageSources sources = helper.getLevel().damageSources();
+        for (DamageSource harmless : List.of(sources.playerAttack(soul), sources.fall(), sources.drown(), sources.inWall())) {
+            helper.assertTrue(!body.hurt(harmless, 4.0F), "a body was hurt by " + harmless.getMsgId());
+        }
+        KidoTests.withConfig(BleachConfig.SOUL_FORM_BODY_CAN_DIE, false, () -> helper.assertTrue(
+                !body.hurt(sources.playerAttack(other), 4.0F), "a body that cannot die was hurt"));
+        soul.getAbilities().invulnerable = true;
+        helper.assertTrue(!body.hurt(sources.lava(), 4.0F), "a body was hurt while nothing hurts its soul");
+        soul.getAbilities().invulnerable = false;
+        helper.assertTrue(!body.isAffectedByPotions(), "a splash potion works on a body");
+        helper.assertTrue(body.hurt(sources.playerAttack(other), 4.0F) && record(soul).health() < 1.0F,
+                "another's blow did not hurt the body, or its soul's record does not know: " + record(soul).health());
+        helper.succeed();
+    }
+
+    /**
+     * A body killed leaves its soul nothing to go back to: at once, with no death, a Substitute is a Shinigami and another
+     * Human a Plus with a chain; an awakened Quincy, whose blood would have it wake alive, dies.
+     */
+    @GameTest(template = "field")
+    public static void aDeadBodyPassesItsSoulOn(GameTestHelper helper) {
+        Map<SoulData, SoulState> made = Map.of(ShinigamiTests.substitute(80.0F), SoulState.SHINIGAMI,
+                ShinigamiTests.soul(SoulState.HUMAN, 80.0F), SoulState.PLUS);
+        made.forEach((soul, state) -> {
+            Player player = mock(helper, soul);
+            left(helper, player).hurt(helper.getLevel().damageSources().lava(), 100.0F);
+            helper.assertTrue(player.isAlive() && soul.state() == state && soul.body().equals(BodyRecord.NONE)
+                    && soul.chainMaxTicks() > 0 == (state == SoulState.PLUS), "a soul to be a " + state + " is a "
+                    + soul.state() + ", alive: " + player.isAlive());
+        });
+        Player quincy = mock(helper, QuincyTests.quincy(Bloodline.ECHT, 1, 80.0F));
+        left(helper, quincy).hurt(helper.getLevel().damageSources().lava(), 100.0F);
+        helper.assertTrue(quincy.isDeadOrDying() && record(quincy).equals(BodyRecord.NONE),
+                "a Quincy whose body died lives on, " + SoulLogic.get(quincy).state());
+        helper.succeed();
+    }
+
+    /** The commands: out, not out twice, and back in from anywhere, each said. */
+    @GameTest(template = "field")
+    public static void theBodyCommands(GameTestHelper helper) {
+        ServerPlayer soul = joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
+        String tag = "soul_form_commands", who = "@a[tag=" + tag + ",limit=1]";
+        soul.addTag(tag);
+        for (String[] each : new String[][] {{"leave", "commands.bleach.body.leave"}, {"leave", "commands.bleach.body.refused"},
+                {"return", "commands.bleach.body.return"}, {"return", "commands.bleach.body.not_out"}}) {
+            List<Component> said = GateTests.run(helper.getLevel(), "bleach body " + who + " " + each[0]);
+            helper.assertTrue(said.stream().anyMatch(line -> GateTests.says(line, each[1], -1)),
+                    "body " + each[0] + " did not say " + each[1] + " but " + said);
+        }
+        helper.assertTrue(record(soul).equals(BodyRecord.NONE), "the soul is still out: " + record(soul));
+        helper.assertTrue(!ModEntities.LEFT_BODY.get().canSerialize(), "a body would be saved with its chunk");
+        helper.succeed();
     }
 }
