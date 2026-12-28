@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,6 +21,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -32,13 +34,19 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -60,6 +68,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * ({@link #keep}) wherever the record says, in whatever world that is. What becomes of it here, a wound or a shove, is
  * written back to the record. One the record no longer names goes on its next tick.
  *
+ * <p>Now and then a pill holds no Gikon but Kon, a Mod Soul, made to fight with legs like no other's ({@link #isKon}): the
+ * body then leaps about further off, and goes for the small Hollows near it, whom it kicks away but never kills.
+ *
  * <p>It is flesh, not a spirit: everyone sees it and can harm it who could harm its soul as a player. Its own soul uses it
  * to go back in ({@link SoulForm#goBack}); killed, it takes its soul's life with it ({@link SoulForm#bodyDied}).
  */
@@ -74,7 +85,12 @@ public class LeftBody extends PathfinderMob {
     private static final EntityDimensions UPRIGHT = EntityDimensions.scalable(0.6F, 1.8F).withEyeHeight(1.62F);
     private static final int VANISH_PARTICLES = 12;
     /** How far a Gikon walks its body from where the soul left it, and from how far off it is brought back, in blocks. */
-    private static final int ROAMS = 6, STRAYED = 24;
+    private static final int ROAMS = 6, KON_ROAMS = 12, STRAYED = 24;
+    /** Kon's kick: its harm, how hard it shoves, and up how fast; and how he jumps, a player's jump being 0.42. */
+    private static final float KICK = 4.0F;
+    private static final double SHOVE = 1.2, LIFT = 0.35, KON_JUMP = 0.75;
+    /** About how many ticks Kon walks between two leaps for the joy of it. */
+    private static final int LEAPS_EVERY = 50;
     /** From how far off it runs from a hostile creature, in blocks. */
     private static final float FLEES = 8.0F;
     /** How many things a Gikon has to say to one who speaks to its body. */
@@ -90,6 +106,8 @@ public class LeftBody extends PathfinderMob {
     /** Its soul's player object, which a logout or a respawn replaces. Server side only. */
     @Nullable
     private Player owner;
+    /** Whether it is Kon who has it, not a Gikon. Server side only. */
+    private boolean kon;
     /** When its soul was last told that it is being hurt, by the game time, or 0. */
     private long alarmedAt;
 
@@ -106,7 +124,36 @@ public class LeftBody extends PathfinderMob {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new PanicGoal(this, 1.3));
-        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, LivingEntity.class, FLEES, 1.0, 1.3, Enemy.class::isInstance) {
+        goalSelector.addGoal(2, flees(Enemy.class::isInstance));
+        goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.8));
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+    }
+
+    /** Kon's way instead: he runs only from what is too big for him, or once badly hurt. */
+    private void possess() {
+        kon = true;
+        getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(KON_JUMP);
+        goalSelector.removeAllGoals(goal -> true);
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new PanicGoal(this, 1.6) {
+            @Override
+            protected boolean shouldPanic() {
+                return healthShare() < 0.5F && super.shouldPanic();
+            }
+        });
+        goalSelector.addGoal(2, flees(foe -> foe instanceof Enemy && !fights(foe)));
+        goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.5F));
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.5, true));
+        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.3));
+        goalSelector.addGoal(6, new RandomStrollGoal(this, 1.2, 40));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Hollow.class, 10, true, false, this::fights));
+    }
+
+    private Goal flees(Predicate<LivingEntity> foes) {
+        return new AvoidEntityGoal<>(this, LivingEntity.class, FLEES, 1.0, 1.3, foes) {
             /** It may run out of its bounds: within them it finds so few spots that it stands there for seconds. */
             @Override
             public boolean canUse() {
@@ -117,12 +164,57 @@ public class LeftBody extends PathfinderMob {
                 restrictTo(home, bounds);
                 return runs;
             }
-        });
-        goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.8));
-        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6));
-        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F));
-        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        };
     }
+
+    // ---- Kon ----
+
+    /** Whether it is Kon, the Mod Soul, who has this body. Server side. */
+    public boolean isKon() {
+        return kon;
+    }
+
+    /** Whether Kon takes this one on now: not once his host's body has lost half its health, which is all he will risk. */
+    private boolean fights(LivingEntity foe) {
+        return healthShare() >= 0.5F && kicks(foe);
+    }
+
+    /** Whom Kon takes on: a Hollow no bigger than himself, wild, and neither leaving nor a student's practice one. */
+    private static boolean kicks(LivingEntity foe) {
+        return foe instanceof Hollow hollow && hollow.isAlive() && switch (hollow.kind()) {
+            case SPIDER, HEXAPODUS, HOUND, SERPENT, FISHBONE_D -> !hollow.isPractice() && !hollow.isBaitHeld()
+                    && !hollow.isPurifying() && !hollow.isDeparting();
+            default -> false;
+        };
+    }
+
+    /** His kick sends it flying, and leaves it alive whatever makes a blow harder: at most half of what it has to spare. */
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        if (!(target instanceof LivingEntity foe) || !kicks(foe)) {
+            return false;
+        }
+        float harm = Math.min(KICK, (foe.getHealth() - 1.0F) / 2.0F);
+        if (harm > 0.0F) {
+            foe.hurt(damageSources().mobAttack(this), harm);
+        }
+        foe.knockback(SHOVE, getX() - foe.getX(), getZ() - foe.getZ());
+        foe.push(0.0, LIFT, 0.0);
+        playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 1.2F);
+        return true;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (kon && getTarget() != null && !fights(getTarget())) {
+            setTarget(null);
+        }
+        if (kon && onGround() && getNavigation().isInProgress() && getRandom().nextInt(LEAPS_EVERY) == 0) {
+            getJumpControl().jump();
+        }
+    }
+
 
     /** A body leaving its world is no longer its soul's; a stopped server's are gone with it. */
     public static void register(IEventBus bus) {
@@ -151,7 +243,10 @@ public class LeftBody extends PathfinderMob {
                 ? Component.translatable("entity.bleach.left_body.gigai", owner.getName()) : owner.getName());
         body.moveTo(record.at().orElseThrow().pos(), record.yaw(), 0.0F);
         body.setDriven(record.driven());
-        body.home(body.blockPosition());
+        if (record.kon()) {
+            body.possess();
+        }
+        body.restrictTo(body.blockPosition(), record.kon() ? KON_ROAMS : ROAMS);
         for (int up = 0; record.driven() && up < ROAMS && !level.noCollision(body); up++) {
             body.setPos(body.getX(), Math.floor(body.getY()) + 1.0, body.getZ());
         }
@@ -341,14 +436,9 @@ public class LeftBody extends PathfinderMob {
         refreshDimensions();
     }
 
-    /** About where a Gikon walks it. */
-    private void home(BlockPos at) {
-        restrictTo(at, ROAMS);
-    }
-
-    /** One of the things its Gikon says. */
+    /** One of the things its Gikon, or Kon, says. */
     public Component chatter() {
-        return SoulForm.line("gikon." + getRandom().nextInt(LINES), getName());
+        return SoulForm.line((kon ? "kon." : "gikon.") + getRandom().nextInt(LINES), getName());
     }
 
     /** Whose body it is, on either side. */

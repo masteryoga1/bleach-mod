@@ -25,8 +25,9 @@ import net.minecraft.world.phys.Vec3;
  * @param yaw    which way it faces there
  * @param health the share of its health it has left, 0 to 1
  * @param driven whether a Gikon, the artificial soul in a Soul Candy, runs it while its soul is out
+ * @param kon    whether that is no Gikon but Kon, the Mod Soul
  */
-public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health, boolean driven) {
+public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health, boolean driven, boolean kon) {
     /** How a soul stands with a body. */
     public enum Kind implements StringRepresentable {
         /** As its {@link SoulState} says: a living Human in its own body, any other soul in none. */
@@ -72,8 +73,8 @@ public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health,
         }
     }
 
-    public static final BodyRecord NONE = new BodyRecord(Kind.NONE, Optional.empty(), 0.0F, 1.0F, false);
-    public static final BodyRecord WORN = new BodyRecord(Kind.WORN, Optional.empty(), 0.0F, 1.0F, false);
+    public static final BodyRecord NONE = new BodyRecord(Kind.NONE, Optional.empty(), 0.0F, 1.0F, false, false);
+    public static final BodyRecord WORN = new BodyRecord(Kind.WORN, Optional.empty(), 0.0F, 1.0F, false, false);
 
     /**
      * The bits of {@link SoulAppearance#bodyLook}: a living soul out of its body, a soul inside a gigai, and a soul dressed
@@ -87,7 +88,8 @@ public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health,
             Place.CODEC.lenientOptionalFieldOf("at").forGetter(BodyRecord::at),
             Codec.FLOAT.lenientOptionalFieldOf("yaw", 0.0F).forGetter(BodyRecord::yaw),
             Codec.FLOAT.lenientOptionalFieldOf("health", 1.0F).forGetter(BodyRecord::health),
-            Codec.BOOL.lenientOptionalFieldOf("driven", false).forGetter(BodyRecord::driven)
+            Codec.BOOL.lenientOptionalFieldOf("driven", false).forGetter(BodyRecord::driven),
+            Codec.BOOL.lenientOptionalFieldOf("kon", false).forGetter(BodyRecord::kon)
     ).apply(instance, BodyRecord::new));
 
     /** A body apart that is nowhere is no body, and one that is not apart keeps nothing of a place. */
@@ -101,32 +103,33 @@ public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health,
             health = 1.0F;
             driven = false;
         }
+        kon &= driven;
         health = Mth.clamp(health, 0.0F, 1.0F);
     }
 
     /** A living Human's own body, left here with this share of its health. */
     public static BodyRecord left(Place at, float yaw, float health, boolean driven) {
-        return new BodyRecord(Kind.LEFT, Optional.of(at), yaw, health, driven);
+        return new BodyRecord(Kind.LEFT, Optional.of(at), yaw, health, driven, false);
     }
 
     /** A gigai standing here with nobody in it. */
     public static BodyRecord gigai(Place at, float yaw, float health, boolean driven) {
-        return new BodyRecord(Kind.GIGAI, Optional.of(at), yaw, health, driven);
+        return new BodyRecord(Kind.GIGAI, Optional.of(at), yaw, health, driven, false);
     }
 
     /** The same body, moved here. */
     public BodyRecord movedTo(Place place, float facing) {
-        return new BodyRecord(kind, Optional.of(place), facing, health, driven);
+        return new BodyRecord(kind, Optional.of(place), facing, health, driven, kon);
     }
 
     /** The same body with this share of its health left. */
     public BodyRecord withHealth(float share) {
-        return new BodyRecord(kind, at, yaw, share, driven);
+        return new BodyRecord(kind, at, yaw, share, driven, kon);
     }
 
-    /** The same body, with a Gikon in it or not. */
-    public BodyRecord withDriven(boolean gikon) {
-        return new BodyRecord(kind, at, yaw, health, gikon);
+    /** The same body, with the soul of a pill in it now. */
+    public BodyRecord withPill(boolean modSoul) {
+        return new BodyRecord(kind, at, yaw, health, true, modSoul);
     }
 
     /** Whether a soul in this state can have this: only the living leave a body, and only a soul that {@link #wearsGigai} has one. */
