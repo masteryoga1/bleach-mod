@@ -757,6 +757,8 @@ public final class ClientSmokeTest {
     private static int badgesDrawn;
     /** The same of haori, and of the captain. */
     private static int haoriDrawn;
+    /** The same of the kosode a Substitute's soul is dressed in, as it left its body. */
+    private static int garbDrawn;
     /** What the soul had on its chest before the badge's beat put the Shihakushō's top there, by its id. */
     private static String chestBefore;
     /** How many serpents had been drawn as Hihiō Zabimaru's lash went out. */
@@ -2593,8 +2595,11 @@ public final class ClientSmokeTest {
             // The two who watch a captain's test, one after the other, as the client keeps only whom it drew last.
             case WITNESSES_AT -> command(minecraft, "summon bleach:division_officer ~-1 ~ ~-3 {Person:2}");
             case WITNESSES_AT + 10 -> command(minecraft, "summon bleach:division_officer ~1 ~ ~-3 {Person:3}");
-            // A living Substitute leaves its body, seen from behind with the body at its feet, and goes back in.
+            // A living Substitute with nothing on its chest leaves its body, seen from behind in the Shihakushō with the body at
+            // its feet, and goes back in.
             case BODY_AT -> {
+                garbDrawn = ShihakushoLayer.drawnFrames();
+                command(minecraft, "item replace entity @s armor.chest with air");
                 command(minecraft, "bleach soul @s human");
                 command(minecraft, "bleach body @s leave");
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -2603,7 +2608,10 @@ public final class ClientSmokeTest {
                 shot(minecraft, "left_body");
                 command(minecraft, "bleach body @s return");
             }
-            case BODY_AT + 28 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            case BODY_AT + 28 -> {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3814,7 +3822,7 @@ public final class ClientSmokeTest {
     /** The checks of the soul out of its body: the body drawn at its feet, the soul shown as out, then neither. */
     private static void checkBody(Minecraft minecraft, LocalPlayer player) {
         expectWithin(minecraft, BODY_AT + 2, BODY_AT + 16, () -> bodyLies(minecraft, player),
-                "the body the soul left was not drawn at its feet in its skin, or the soul does not show as out of it");
+                "the body the soul left was not drawn at its feet in its skin, or the soul does not show as out of it in the Shihakushō");
         expectWithin(minecraft, BODY_AT + 20, BODY_AT + 28, () -> backInBody(minecraft, player),
                 "the body still lay on the client, or the soul still showed as out, once it was back in");
     }
@@ -3822,7 +3830,9 @@ public final class ClientSmokeTest {
     private static boolean bodyLies(Minecraft minecraft, LocalPlayer player) {
         LeftBody body = nearest(minecraft, LeftBody.class, 4.0, Entity::isAlive);
         return body != null && LeftBodyRenderer.lastDrawn() == body.getId()
-                && (ClientSouls.appearance(player).bodyLook() & BodyRecord.LOOK_OUT) != 0;
+                && ClientSouls.appearance(player).bodyLook() == (BodyRecord.LOOK_OUT | BodyRecord.LOOK_GARB)
+                && ShihakushoLayer.drawnFrames() > garbDrawn
+                && minecraft.getResourceManager().getResource(ShihakushoLayer.OUTER).isPresent();
     }
 
     private static boolean backInBody(Minecraft minecraft, LocalPlayer player) {

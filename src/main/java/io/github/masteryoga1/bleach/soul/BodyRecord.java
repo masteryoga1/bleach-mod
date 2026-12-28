@@ -75,8 +75,11 @@ public record BodyRecord(Kind kind, Optional<Place> at, float yaw, float health,
     public static final BodyRecord NONE = new BodyRecord(Kind.NONE, Optional.empty(), 0.0F, 1.0F, false);
     public static final BodyRecord WORN = new BodyRecord(Kind.WORN, Optional.empty(), 0.0F, 1.0F, false);
 
-    /** The bits of {@link SoulAppearance#bodyLook}: a living soul out of its body, and a soul inside a gigai. */
-    public static final int LOOK_OUT = 1, LOOK_GIGAI = 2;
+    /**
+     * The bits of {@link SoulAppearance#bodyLook}: a living soul out of its body, a soul inside a gigai, and a soul dressed
+     * in the Shihakushō its power gives it, as a Substitute out of its body is.
+     */
+    public static final int LOOK_OUT = 1, LOOK_GIGAI = 2, LOOK_GARB = 4;
 
     // Read leniently, so a bad or missing value falls back to its default on its own.
     public static final Codec<BodyRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(

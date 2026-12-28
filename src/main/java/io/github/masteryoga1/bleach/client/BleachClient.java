@@ -372,18 +372,21 @@ public final class BleachClient {
 
     /**
      * Adds a Hollow's body (the hole, dark forearms and claws, and a Vasto Lorde's bone), the chain and mask layer, an
-     * Arrancar's number tattoo, the sheathed blade, a Bankai's coat, a Gotei post's token, Blut Vene's veins and the
-     * Quincy arts (the Sanrei Glove, Letzt Stil's burning lines, and Vollständig's wings and halo) to both player
-     * models (wide and slim arms). The body goes under the mask, and the tattoo over a released Arrancar's body. The
-     * sheath takes the look of the blade the player carries, the coat the look of the blade in its hand, and the arts
-     * the look of the Quincy, as their appearance tells. The bodies a Gillian or Adjuchas player is drawn in instead
-     * are built afresh here too, since this comes again with every resource reload.
+     * Arrancar's number tattoo, a Substitute's Shihakushō out of its body, the sheathed blade, a Bankai's coat, a Gotei
+     * post's token, Blut Vene's veins and the Quincy arts (the Sanrei Glove, Letzt Stil's burning lines, and
+     * Vollständig's wings and halo) to both player models (wide and slim arms). The body goes under the mask, and the
+     * tattoo over a released Arrancar's body. The sheath takes the look of the blade the player carries, the coat the
+     * look of the blade in its hand, and the arts the look of the Quincy, as their appearance tells. The bodies a Gillian
+     * or Adjuchas player is drawn in instead are built afresh here too, since this comes again with every resource
+     * reload.
      */
     private static void addLayers(EntityRenderersEvent.AddLayers event) {
         MenosPlayerRenderer.build(event.getContext());
         for (PlayerSkin.Model skin : event.getSkins()) {
             EntityRenderer<? extends Player> renderer = event.getSkin(skin);
             if (renderer instanceof PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new ShihakushoLayer(playerRenderer, event.getEntityModels(),
+                        skin == PlayerSkin.Model.SLIM));
                 playerRenderer.addLayer(new HollowBodyLayer(playerRenderer));
                 playerRenderer.addLayer(new SoulLayer(playerRenderer, event.getEntityModels()));
                 // The model cannot say whether its arms are slim, so the layer is told which renderer it is on.

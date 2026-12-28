@@ -117,14 +117,16 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
      * that only the server's moment-to-moment bookkeeping gives (the jaw and the crack), and the post, which
      * may show only while the server says so: of the Hollow's look, only the red eyes of hunger, which the
      * saved soul tells. A living soul out of its body with no Shinigami's power shows its Chain of Fate whole, as it
-     * still ties it to the body it left.
+     * still ties it to the body it left; a Substitute is dressed in the Shihakushō instead.
      */
     public static SoulAppearance of(SoulData data) {
-        boolean tied = data.body().kind() == BodyRecord.Kind.LEFT && !ShinigamiLogic.hasShinigamiPower(data);
+        boolean out = data.body().kind() == BodyRecord.Kind.LEFT, dressed = out && ShinigamiLogic.hasShinigamiPower(data);
+        boolean tied = out && !dressed;
         float chain = tied ? 1.0F : data.chainMaxTicks() <= 0 ? 0.0F
                 : Mth.ceil(data.chainFraction() * CHAIN_STEPS) / (float) CHAIN_STEPS;
         return new SoulAppearance(data.state(), chain, data.isReiatsuReleased(), -1, QuincyLogic.activeBlut(data),
-                QuincyArtsLogic.quincyLook(data), HollowPlayerLogic.hollowLook(data), 0, data.body().look());
+                QuincyArtsLogic.quincyLook(data), HollowPlayerLogic.hollowLook(data), 0,
+                data.body().look() | (dressed ? BodyRecord.LOOK_GARB : 0));
     }
 
     /**
