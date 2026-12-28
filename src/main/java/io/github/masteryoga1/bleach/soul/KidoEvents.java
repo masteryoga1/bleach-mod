@@ -728,6 +728,10 @@ public final class KidoEvents {
         CeroBeam.burstAt(level, player, bolt, shot, aim, spec, kind);
         if (effect.burnSeconds() > 0.0F) {
             burn(player, spell, share, shot, CeroBeam.sourceOf(level, player, bolt, kind));
+            if (!player.isCreative() && shot.struck().stream().anyMatch(target -> target instanceof Hollow)) {
+                ZanpakutoEvents.onHollowBurnt(player, data, level.getGameTime());
+            }
+            Tobiume.touch(level, player, from, shot.to());
         }
         CeroBeam.trace(level, player, shot, spec.radius(), look.colour(), TRACE_TICKS);
         player.swing(InteractionHand.MAIN_HAND, true);

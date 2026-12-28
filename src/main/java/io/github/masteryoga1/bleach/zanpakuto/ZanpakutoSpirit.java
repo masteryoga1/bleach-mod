@@ -252,7 +252,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Wabisuke's weight on whoever it touches, a raised shield or none, until its hook lifts the bowed head. */
         WEIGHT("weight"),
         /** Shinsō's blade, which runs out far where its wielder looks, and swings after his look while it is held out. */
-        EXTENDING("extending");
+        EXTENDING("extending"),
+        /** Tobiume's: balls of fire that burst, and a net of threads that waits for fire. */
+        FIREBALLS("fireballs");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

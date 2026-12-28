@@ -51,6 +51,8 @@ public final class ZanpakutoSpirits {
 
     /** Gin Ichimaru's: a power type whose short blade runs out a hundred times its length. */
     public static final ResourceKey<ZanpakutoSpirit> SHINSO = ResourceKey.create(REGISTRY, BleachMod.id("shinso"));
+    /** Momo Hinamori's: a kidō type that throws balls of fire. */
+    public static final ResourceKey<ZanpakutoSpirit> TOBIUME = ResourceKey.create(REGISTRY, BleachMod.id("tobiume"));
 
     private ZanpakutoSpirits() {
     }

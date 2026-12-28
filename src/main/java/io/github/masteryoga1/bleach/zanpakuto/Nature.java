@@ -26,7 +26,9 @@ public enum Nature implements StringRepresentable {
     /** It hunts, and sits in Jinzen, in rain or water. */
     TIDE("tide", ZanpakutoType.KIDO),
     /** It hunts, and sits in Jinzen, in dry heat. */
-    ASH("ash", ZanpakutoType.KIDO);
+    ASH("ash", ZanpakutoType.KIDO),
+    /** It burns its foe with Kidō. */
+    SPARK("spark", ZanpakutoType.KIDO);
 
     public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
 

@@ -122,8 +122,11 @@ public final class ShikaiEvents {
         bus.addListener(ShikaiEvents::onDeath);
         bus.addListener(ShikaiEvents::onLoggedOut);
         // What a soul has out in one world is lost with it: its place means nothing in another.
-        bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> Cloud.end(SoulLogic.get(event.getEntity()),
-                event.getEntity().level().getGameTime(), Cloud.REST_TICKS));
+        bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
+            SoulData data = SoulLogic.get(event.getEntity());
+            Cloud.end(data, event.getEntity().level().getGameTime(), Cloud.REST_TICKS);
+            data.net = null;
+        });
     }
 
     /**
@@ -641,7 +644,8 @@ public final class ShikaiEvents {
 
     /** A soul whose zanpakutō was reset waits for nothing that its last spirit's arts have left it to wait for. */
     public static void forgetWaits(SoulData data) {
-        data.artReadyAt = data.chainReadyAt = data.thawsAt = data.firstArtReadyAt = data.lastArtReadyAt = SoulData.NEVER;
+        data.artReadyAt = data.chainReadyAt = data.netReadyAt = data.thawsAt = SoulData.NEVER;
+        data.firstArtReadyAt = data.lastArtReadyAt = SoulData.NEVER;
     }
 
     /** Lets the gathered reiatsu go without a swing. */
@@ -804,6 +808,7 @@ public final class ShikaiEvents {
         BankaiForms.keep(player, data);
         if (player.level() instanceof ServerLevel level) {
             Korose.show(level, data, now);
+            Tobiume.mind(level, player, data, now);
         }
         if ((data.isGathering() || data.cast != null) && player.level() instanceof ServerLevel level) {
             tickArt(level, player, data, now);

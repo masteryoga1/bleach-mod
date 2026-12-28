@@ -218,6 +218,10 @@ SHINSO_WRAP_DARK = rgb(98, 132, 160)
 SHINSO_GUARD = rgb(200, 178, 122)
 SHINSO_GLEAM = rgb(248, 251, 255)
 KAMISHINI_CAST = rgb(178, 222, 194)
+TOBIUME_WRAP = rgb(208, 112, 140)
+TOBIUME_WRAP_DARK = rgb(150, 66, 94)
+TOBIUME_ROSE = rgb(255, 214, 222)
+TOBIUME_EMBER = rgb(255, 140, 84)
 SHINSO_CLOTH = rgb(236, 240, 244)       # his spirit, wound in cloth as a short sword is in its bag
 SHINSO_CLOTH_SHADE = rgb(196, 206, 216)
 SHINSO_CLOTH_DARK = rgb(158, 172, 188)
@@ -780,6 +784,19 @@ def kamishini_no_yari():
     """Kamishini no Yari: Shinsō as it is released, for his Bankai keeps its shape, with a green cast on the blade's back,
     after what is in it."""
     return recoloured(lambda: shinso(True), {EDGE: KAMISHINI_CAST}, "cast")()
+
+
+def tobiume(released=False):
+    """Tobiume: a sword with a hilt the pink of plum blossom and a bronze guard; released, a straight blade, pale rose along
+    the edge, with a short prong out of either side a third of the way up, and another, higher, on the one side."""
+    c = recoloured(asauchi, {WRAP: TOBIUME_WRAP, DIAMOND: TOBIUME_WRAP_DARK, GUARD: BRONZE})()
+    if released:
+        c = recoloured(lambda: c, {EDGE: TOBIUME_ROSE}, "rose")()
+        for x, y in ((6, 7), (6, 6), (9, 9), (10, 9), (9, 4), (9, 3)):
+            c.put(x, y, STEEL)
+        for x, y in ((6, 5), (11, 9), (9, 2)):
+            c.put(x, y, TOBIUME_EMBER)
+    return c
 
 
 def long_blade():
@@ -4721,6 +4738,8 @@ TEXTURES = {
     "item/shinso.png": shinso,
     "item/shinso_shikai.png": lambda: shinso(True),
     "item/kamishini_no_yari.png": kamishini_no_yari,
+    "item/tobiume.png": tobiume,
+    "item/tobiume_shikai.png": lambda: tobiume(True),
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,

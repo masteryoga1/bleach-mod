@@ -476,7 +476,11 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit shinso = spirit(helper, ZanpakutoSpirits.SHINSO);
         helper.assertTrue(shinso.type() == ZanpakutoType.POWER && shinso.shikai().equals(new ZanpakutoSpirit.Form(
                 24, 5.0F, 1.9F, 0.0F)) && shinso.ability() == ZanpakutoSpirit.Ability.EXTENDING, "it is " + shinso);
-        helper.assertTrue(spirits.size() == 10 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit tobiume = spirit(helper, ZanpakutoSpirits.TOBIUME);
+        helper.assertTrue(tobiume.type() == ZanpakutoType.KIDO && tobiume.shikai().equals(new ZanpakutoSpirit.Form(
+                27, 6.0F, 1.6F, 0.0F)) && tobiume.ability() == ZanpakutoSpirit.Ability.FIREBALLS
+                && tobiume.bankai().isEmpty(), "it is " + tobiume);
+        helper.assertTrue(spirits.size() == 11 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -518,6 +522,8 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.HORNET, 20), ZanpakutoSpirits.SUZUMEBACHI, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.BURDEN, 20), ZanpakutoSpirits.WABISUKE, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.SPEAR, 20), ZanpakutoSpirits.SHINSO, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.SPARK, 20), ZanpakutoSpirits.TOBIUME, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.TOBIUME, 20, 70);
         // With no habit, a hint of one, or two much alike, souls part.
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 25, 90);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 25, 90);

@@ -29,6 +29,7 @@ public final class SpiritArts {
             case ASH -> Ash.ART;
             case WEIGHT -> Weights.ART;
             case EXTENDING -> Shinso.ART;
+            case FIREBALLS -> Tobiume.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
