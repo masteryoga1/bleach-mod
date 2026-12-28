@@ -107,7 +107,7 @@ public record Cloud(double reach, DoubleValue speed, @Nullable DoubleSupplier dr
     }
 
     /** Ends what this soul has out, if anything, where it is, and the hold with it; and the crest its sting has left. */
-    static void end(SoulData data, long now, int rest) {
+    public static void end(SoulData data, long now, int rest) {
         data.crest = null;
         if (data.cast != null) {
             data.artReadyAt = data.cast.rests() ? now + rest : data.artReadyAt;

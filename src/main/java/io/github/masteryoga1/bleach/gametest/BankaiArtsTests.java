@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
@@ -16,6 +17,7 @@ import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -283,6 +285,54 @@ public final class BankaiArtsTests {
             ShikaiEvents.tickArt(helper.getLevel(), other, SoulLogic.get(other), now + 160);
             comesTo(helper, other, Result.RESTING, "the key once it is gone");
         }).thenSucceed();
+    }
+
+    /**
+     * Hakka no Togame's white-out called again falls as the first does, 40 ticks on, for its own harm, and thaws as long,
+     * with no other art till then. Zettai Reido: four waves of cold, a second apart, on all within 3½ blocks of her as she
+     * goes, each for three quarters of a Getsuga Tenshō and half again in Bankai, 29.3 at 510, and three coats, which hold a
+     * body; then she thaws twice as long, but not if she is sealed before the last.
+     */
+    @GameTest(template = "field")
+    public static void whiteOutAgainAndAbsoluteZero(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double root = 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 8, 4);
+        Player rukia = wielder(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 3);
+        SoulData data = SoulLogic.get(rukia);
+        Cloud.end(data, now, 0); // The one that came with the call.
+        face(rukia, foe);
+        comesTo(helper, rukia, Result.ART, "Hakka no Togame");
+        ShikaiEvents.tickArt(level, rukia, data, now + 39);
+        lost(helper, foe, 0.0, "a tick before the white-out the husk");
+        ShikaiEvents.tickArt(level, rukia, data, now + 40);
+        lost(helper, foe, 1.2 * root, "in the white-out the husk");
+        data.setReiryoku(data.maxReiryoku());
+        rukia.setShiftKeyDown(true);
+        comesTo(helper, rukia, Result.RESTING, "the last art while she thaws");
+
+        Player other = wielder(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI, 3);
+        SoulData hers = SoulLogic.get(other);
+        Cloud.end(hers, now, 0);
+        other.setShiftKeyDown(true);
+        foe.setHealth(200.0F);
+        Husk near = stout(helper, 4, 4);
+        comesTo(helper, other, Result.ART, "Zettai Reido");
+        for (int tick = 1; tick <= 80; tick++) {
+            if (tick == 70) {
+                BankaiSpiritTests.stand(helper, other, new Vec3(6.5, 2.0, 4.5)); // Now the further one is near too.
+            }
+            near.invulnerableTime = foe.invulnerableTime = 0;
+            ShikaiEvents.tickArt(level, other, hers, now + tick);
+            lost(helper, near, tick / 20 * 0.75 * root, "at tick " + tick + " the husk near her");
+            lost(helper, foe, tick < 80 ? 0.0 : 0.75 * root, "at tick " + tick + " the husk further off");
+        }
+        helper.assertTrue(near.hasEffect(ModEffects.BAKUDO_HELD), "absolute zero held nobody");
+        helper.assertTrue(other.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(BankaiForms.THAW_ID),
+                "she does not thaw after it");
+        comesTo(helper, other, Result.RESTING, "the last art again");
+        helper.succeed();
     }
 
     private static void swing(Player player, Husk foe) {

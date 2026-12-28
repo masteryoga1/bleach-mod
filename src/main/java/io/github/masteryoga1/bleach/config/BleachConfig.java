@@ -259,7 +259,7 @@ public final class BleachConfig {
             BANKAI_MASTERY_THIRD_MINUTES;
     public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE, BANKAI_HIGA_ZEKKO_SHARE,
             BANKAI_GOKEI_SHARE, BANKAI_SENNEN_HYORO_SHARE, BANKAI_SENNEN_HYORO_HOLD_SECONDS,
-            BANKAI_KUROI_GETSUGA_SHARE;
+            BANKAI_KUROI_GETSUGA_SHARE, BANKAI_ZETTAI_REIDO_SHARE;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
     public static final ModConfigSpec.DoubleValue GETSUGA_DAMAGE_PER_ROOT_REIRYOKU;
@@ -1876,6 +1876,8 @@ public final class BleachConfig {
         BANKAI_GOKEI_SHARE = artShare(builder, "gokei", "Gōkei, Senbonzakura Kageyoshi's first art,", 2.0);
         BANKAI_KUROI_GETSUGA_SHARE = artShare(builder, "kuroi_getsuga",
                 "each full blow with the black Getsuga held on the blade, Tensa Zangetsu's first art,", 0.25);
+        BANKAI_ZETTAI_REIDO_SHARE = artShare(builder, "zettai_reido",
+                "each of the four waves of Zettai Reido, Hakka no Togame's last art,", 0.75);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō holds a body no stronger than its wielder; a stronger one less, or not at all.")

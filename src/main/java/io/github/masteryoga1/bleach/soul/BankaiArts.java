@@ -40,7 +40,8 @@ public final class BankaiArts {
             case TWO_CLOUDS -> last ? null : Gokei.ART;
             case GREAT_COLD -> last ? null : SennenHyoro.ART;
             case SPEED -> last ? null : KuroiGetsuga.ART;
-            case NONE, WHITE_OUT -> null;
+            case WHITE_OUT -> last ? HakkaNoTogame.ZETTAI_REIDO : HakkaNoTogame.WHITE_OUT;
+            case NONE -> null;
         };
     }
 
