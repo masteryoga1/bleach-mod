@@ -66,30 +66,13 @@ public final class FlashStep {
      * Shunpo. A soul held by a Bakudō cannot flash step at all.
      */
     public static void perform(ServerPlayer player, float forward, float left) {
-        if (!SoulLogic.hasSoul(player) || !player.isAlive() || player.isSpectator() || player.isPassenger()
-                || player.isSleeping() || player.isFallFlying()) {
+        // Before Sonído and Hirenkyaku, so all three meet the hold.
+        if (!isFree(player)) {
             return;
         }
         SoulData data = SoulLogic.get(player);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        // Before Sonído and Hirenkyaku, so all three meet the hold; arms that are only bound still step.
-        if (player.hasEffect(ModEffects.BAKUDO_HELD)) {
-            refuse(player, "message.bleach.bakudo.held");
-            return;
-        }
-        if (player.hasEffect(ModEffects.AMOR_LEG)) {
-            refuse(player, "message.bleach.amor.leg");
-            return;
-        }
-        // Only a step begun in Baraggan's ring: one begun outside may end in it.
-        if (player.hasEffect(ModEffects.HUSH)) {
-            refuse(player, "message.bleach.baraggan.hurry");
-            return;
-        }
-        if (SoulForm.gigaiShuts(player)) {
-            return;
-        }
         if (ArrancarLogic.isArrancar(data)) {
             Sonido.perform(player, data, forward, left, now);
             return;
@@ -106,26 +89,7 @@ public final class FlashStep {
             BringerLight.perform(player, data, forward, left);
             return;
         }
-        if (SoulForm.shuts(player)) {
-            return;
-        }
-        if (now - data.lastFlashStepAt < ShinigamiLogic.flashStepCooldownTicks(data)) {
-            return;
-        }
-        if (player.hasEffect(ModEffects.GRITZ)) {
-            refuse(player, "message.bleach.gritz.bound");
-            return;
-        }
-        // The Hollow holding the body does not flash step for its host.
-        if (VisoredLogic.takenOver(data)) {
-            refuse(player, "message.bleach.visored.takeover.sealed");
-            return;
-        }
-        if (!ShinigamiLogic.canFlashStep(data, now)) {
-            // A Hollow is told that Sonído is an Arrancar's, not that it never learned Shunpo.
-            refuse(player, HollowPlayerLogic.isHollow(data) ? "message.bleach.sonido.hollow"
-                    : ShinigamiLogic.hasShinigamiPower(data) && ShinigamiLogic.isPowerLent(data, now)
-                    ? "message.bleach.power_lent" : "message.bleach.flash_step.untrained");
+        if (!mayShunpo(player, data, now) || now - data.lastFlashStepAt < ShinigamiLogic.flashStepCooldownTicks(data)) {
             return;
         }
         float cost = costFor(player, data);
@@ -171,6 +135,55 @@ public final class FlashStep {
     }
 
     /**
+     * Whether this player has a soul and a body that could dash now, by whichever art. Held by a Bakudō, by one of Zommari's
+     * eyes or in Baraggan's ring, or in a gigai, it is told so; arms that are only bound still step.
+     */
+    static boolean isFree(ServerPlayer player) {
+        if (!SoulLogic.hasSoul(player) || !player.isAlive() || player.isSpectator() || player.isPassenger()
+                || player.isSleeping() || player.isFallFlying()) {
+            return false;
+        }
+        if (player.hasEffect(ModEffects.BAKUDO_HELD)) {
+            refuse(player, "message.bleach.bakudo.held");
+            return false;
+        }
+        if (player.hasEffect(ModEffects.AMOR_LEG)) {
+            refuse(player, "message.bleach.amor.leg");
+            return false;
+        }
+        // Only a step begun in Baraggan's ring: one begun outside may end in it.
+        if (player.hasEffect(ModEffects.HUSH)) {
+            refuse(player, "message.bleach.baraggan.hurry");
+            return false;
+        }
+        return !SoulForm.gigaiShuts(player);
+    }
+
+    /** Whether this soul may flash step now, but for its reiryoku and its wait: if not, it is told why. */
+    static boolean mayShunpo(ServerPlayer player, SoulData data, long now) {
+        if (SoulForm.shuts(player)) {
+            return false;
+        }
+        if (player.hasEffect(ModEffects.GRITZ)) {
+            refuse(player, "message.bleach.gritz.bound");
+            return false;
+        }
+        // The Hollow holding the body does not flash step for its host.
+        if (VisoredLogic.takenOver(data)) {
+            refuse(player, "message.bleach.visored.takeover.sealed");
+            return false;
+        }
+        if (!ShinigamiLogic.canFlashStep(data, now)) {
+            // A Hollow is told that Sonído is an Arrancar's, not that it never learned Shunpo.
+            refuse(player, HollowPlayerLogic.isHollow(data) ? "message.bleach.sonido.hollow"
+                    : ShinigamiLogic.hasShinigamiPower(data) && ShinigamiLogic.isPowerLent(data, now)
+                    ? "message.bleach.power_lent" : "message.bleach.flash_step.untrained");
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * How far this soul's flash step goes now, in blocks: as far as its Hohō takes it, a quarter shorter for each level
      * of Slowness, and further in a Bankai of speed, after Hohō's longest ({@link BankaiForms#shunpoDistanceFactor}).
      */
@@ -192,10 +205,16 @@ public final class FlashStep {
      * @param onFooting whether the player is standing on reishi footing now
      */
     static DashPath sweepFor(ServerPlayer player, Vec3 direction, double distance, boolean grounded, boolean onFooting) {
+        return sweepFrom(player, player.getBoundingBox(), direction, distance, grounded, onFooting);
+    }
+
+    /** The same from where the player's body would be in this box. */
+    static DashPath sweepFrom(ServerPlayer player, AABB box, Vec3 direction, double distance, boolean grounded,
+                              boolean onFooting) {
         FootingState footing = player.getData(SoulAttachments.FOOTING);
         try {
             footing.active = false;
-            return sweep(player.serverLevel(), player, player.getBoundingBox(), direction, distance, grounded);
+            return sweep(player.serverLevel(), player, box, direction, distance, grounded);
         } finally {
             footing.active = onFooting;
         }
@@ -230,8 +249,8 @@ public final class FlashStep {
         }
     }
 
-    static void refuse(ServerPlayer player, String key) {
-        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
+    static void refuse(ServerPlayer player, String key, Object... arguments) {
+        player.displayClientMessage(Component.translatable(key, arguments).withStyle(ChatFormatting.GRAY), true);
     }
 
     /** The motes of a flash step, at either end of it. */

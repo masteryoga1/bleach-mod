@@ -223,14 +223,17 @@ public final class SoulLogic {
     /**
      * A creature's spiritual pressure: maximum reiryoku for a soul (players and spirit mobs alike),
      * weighed by a Quincy's form (see {@link QuincyArtsLogic#reiatsuFactor}) and a Visored's mask (see
-     * {@link VisoredLogic#reiatsuFactor}), and max health for creatures without one; a copy's is its Espada's.
+     * {@link VisoredLogic#reiatsuFactor}), and max health for creatures without one; a copy's is its Espada's. Less is left with
+     * the Saketsu pierced (see {@link SaketsuEffect}).
      */
     public static float reiatsu(LivingEntity entity) {
         if (!hasSoul(entity)) {
-            return entity instanceof SoulCopy copy && copy.owner() != null ? reiatsu(copy.owner()) : entity.getMaxHealth();
+            return SaketsuEffect.left(entity, entity instanceof SoulCopy copy && copy.owner() != null ? reiatsu(copy.owner())
+                    : entity.getMaxHealth());
         }
         SoulData data = get(entity);
-        return (float) (data.maxReiryoku() * QuincyArtsLogic.reiatsuFactor(data) * VisoredLogic.reiatsuFactor(data));
+        return SaketsuEffect.left(entity,
+                (float) (data.maxReiryoku() * QuincyArtsLogic.reiatsuFactor(data) * VisoredLogic.reiatsuFactor(data)));
     }
 
     /**

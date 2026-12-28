@@ -143,6 +143,8 @@ public final class SoulData {
     long lastFlashStepAt = NEVER;
     /** Game time this soul's flash step can next leave its image behind ({@link Utsusemi}). */
     long utsusemiReadyAt = NEVER;
+    /** Game time it can next step behind a foe with {@link Senka}. */
+    long senkaReadyAt = NEVER;
     /** The Fishbone D hunting this soul as its first Hollow, once it has landed. */
     UUID firstHollowId;
     /** No Garganta opens near this soul before this game time: set on joining, respawning and changing dimension. */

@@ -146,6 +146,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
@@ -494,7 +495,7 @@ public final class ClientSmokeTest {
             OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
-            RUN_ENDS_AT = ADVANCED_AT + 35;
+            SENKA_AT = ADVANCED_AT + 35, RUN_ENDS_AT = SENKA_AT + 45;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's and Shinsō's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, LAST_BLADE = 27;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -2662,6 +2663,17 @@ public final class ClientSmokeTest {
             }
             case ADVANCED_AT + 13 -> minecraft.options.keyShift.setDown(false);
             case ADVANCED_AT + 30 -> shot(minecraft, "utsusemi");
+            // It steps round behind a villager that faces it, with the key, and looks at its back.
+            case SENKA_AT -> {
+                command(minecraft, "bleach stat @s zanjutsu 15");
+                command(minecraft, "bleach reiryoku @s 200 200");
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:asauchi");
+                command(minecraft, "execute at @s run summon villager ~ ~ ~-4 {NoAI:1b,Rotation:[0f,0f],"
+                        + "attributes:[{id:\"minecraft:generic.max_health\",base:100}],Health:100f}");
+                dashFrom = player.position();
+            }
+            case SENKA_AT + 12 -> KeyMapping.click(BleachClient.ADVANCED_ART_KEY.getKey());
+            case SENKA_AT + 36 -> shot(minecraft, "senka");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -3915,6 +3927,15 @@ public final class ClientSmokeTest {
     private static void checkAdvancedArts(Minecraft minecraft, LocalPlayer player) {
         expectWithin(minecraft, ADVANCED_AT + 14, ADVANCED_AT + 28, () -> imageLeft(minecraft, player),
                 "a flash step taken sneaking left no image on the client, drawn where the soul had stood");
+        expectWithin(minecraft, SENKA_AT + 15, SENKA_AT + 34, () -> steppedBehind(minecraft, player),
+                "Senka did not bring the soul behind the villager, looking at its back");
+    }
+
+    /** Whether the soul stands beyond the villager it looked at, turned about to face it. */
+    private static boolean steppedBehind(Minecraft minecraft, LocalPlayer player) {
+        Villager foe = nearest(minecraft, Villager.class, 3.0, Entity::isAlive);
+        return foe != null && player.getZ() < foe.getZ() - 0.6 && dashFrom.z > foe.getZ()
+                && player.getLookAngle().z > 0.8;
     }
 
     private static boolean imageLeft(Minecraft minecraft, LocalPlayer player) {
@@ -5068,6 +5089,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == FULLBRING_AT + 27 && !windowsPassed.contains(FULLBRING_AT + 19) && !outOfFullbring(player)
                 || ticksInWorld == ADVANCED_AT + 27 && !windowsPassed.contains(ADVANCED_AT + 14)
                 && !imageLeft(minecraft, player)
+                || ticksInWorld == SENKA_AT + 33 && !windowsPassed.contains(SENKA_AT + 15)
+                && !steppedBehind(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

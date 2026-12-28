@@ -5,6 +5,8 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -14,7 +16,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public enum AdvancedArt {
     /** The flash step that leaves an image behind (see {@link Utsusemi}). */
-    UTSUSEMI("key.bleach.flash_step", Map.of(Stat.HOHO, BleachConfig.UTSUSEMI_MIN_HOHO_LEVEL));
+    UTSUSEMI("key.bleach.flash_step", Map.of(Stat.HOHO, BleachConfig.UTSUSEMI_MIN_HOHO_LEVEL)),
+    /** The flash step behind a foe with two thrusts at its end (see {@link Senka}). */
+    SENKA("key.bleach.advanced_art", Map.of(Stat.HOHO, BleachConfig.SENKA_MIN_HOHO_LEVEL,
+            Stat.ZANJUTSU, BleachConfig.SENKA_MIN_ZANJUTSU_LEVEL));
 
     private final String key;
     private final Map<Stat, ModConfigSpec.IntValue> asks;
@@ -24,10 +29,35 @@ public enum AdvancedArt {
         this.asks = asks;
     }
 
+    /** The advanced art key: what the hand holds says which art it asks for. */
+    public static void onKey(ServerPlayer player) {
+        if (!SoulLogic.hasSoul(player)) {
+            return;
+        }
+        if (Senka.armed(player)) {
+            Senka.perform(player, SoulLogic.get(player));
+        } else {
+            FlashStep.refuse(player, "message.bleach.advanced_art.hands");
+        }
+    }
+
     /** Whether this soul knows it: trained in the Shinigami arts, with every level it asks. */
     public boolean knownTo(SoulData data) {
         return ShinigamiLogic.spirituallyTrained(data)
                 && asks.entrySet().stream().allMatch(ask -> data.level(ask.getKey()) >= BleachConfig.get(ask.getValue()));
+    }
+
+    /** Tells a soul that asked for it what it asks. */
+    void tellUnlearned(ServerPlayer player) {
+        MutableComponent levels = Component.empty();
+        for (Stat stat : Stat.values()) {
+            if (asks.containsKey(stat)) {
+                levels.append(levels.getSiblings().isEmpty() ? "" : ", ").append(stat.displayName())
+                        .append(" " + BleachConfig.get(asks.get(stat)));
+            }
+        }
+        FlashStep.refuse(player, "message.bleach.advanced_art.unlearned",
+                Component.translatable("art.bleach." + name().toLowerCase(Locale.ROOT)), levels);
     }
 
     /** Tells this soul of each art that this stat's rise, by so many levels, has just brought it. */

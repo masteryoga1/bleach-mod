@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:shunpo",
+  "display": {
+    "icon": {
+      "id": "minecraft:pink_petals"
+    },
+    "title": {
+      "translate": "advancements.bleach.senka.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.senka.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "senka": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "senka"
+      }
+    }
+  }
+}
