@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -16,18 +17,23 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
@@ -37,7 +43,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * ({@link #keep}) wherever the record says, in whatever world that is. What becomes of it here, a wound or a shove, is
  * written back to the record. One the record no longer names goes on its next tick.
  *
- * <p>It is flesh, not a spirit: everyone sees it. Its own soul uses it to go back in ({@link SoulForm#goBack}).
+ * <p>It is flesh, not a spirit: everyone sees it and can harm it who could harm its soul as a player. Its own soul uses it
+ * to go back in ({@link SoulForm#goBack}); killed, it takes its soul's life with it ({@link SoulForm#bodyDied}).
  */
 public class LeftBody extends PathfinderMob {
     /** How often, in a soul's own ticks, its body is looked for and laid out again. */
@@ -63,6 +70,7 @@ public class LeftBody extends PathfinderMob {
     public static void register(IEventBus bus) {
         // Last, so whatever keeps a player from using anything keeps it from this too.
         bus.addListener(EventPriority.LOWEST, LeftBody::onUsed);
+        bus.addListener(LeftBody::onHooked);
         bus.addListener(LeftBody::onLeave);
         bus.addListener(LeftBody::onServerStopped);
     }
@@ -172,10 +180,50 @@ public class LeftBody extends PathfinderMob {
         event.setCancellationResult(InteractionResult.sidedSuccess(client));
     }
 
-    /** Nothing harms it. */
+    /** A fishing line passes it by: whoever may not strike it could reel it into lava. */
+    private static void onHooked(ProjectileImpactEvent event) {
+        if (event.getProjectile() instanceof FishingHook && event.getRayTraceResult() instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LeftBody) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Its own soul cannot harm it, nor can a player who could not harm its soul; with {@code [soul_form] body_can_die} off,
+     * or while its soul is in a game mode that nothing hurts, nothing can but the void. It neither drowns nor stifles, and no fall or shove hurts it, for want of anyone to get it
+     * out.
+     */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return true;
+        if (super.isInvulnerableTo(source)) {
+            return true;
+        }
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        return !BleachConfig.get(BleachConfig.SOUL_FORM_BODY_CAN_DIE) || source.is(DamageTypeTags.IS_FALL)
+                || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypes.IN_WALL)
+                || source.is(DamageTypes.CRAMMING) || owner != null && (owner.getAbilities().invulnerable
+                || source.getEntity() instanceof Player striker && (striker == owner || !striker.canHarmPlayer(owner)));
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && isAlive() && named()) {
+            write(SoulLogic.get(owner));
+        }
+        return hurt;
+    }
+
+    /** Dead by anything but a command, its soul's life in it goes too. */
+    @Override
+    public void die(DamageSource source) {
+        boolean mine = named();
+        super.die(source);
+        if (dead && mine) {
+            SoulForm.bodyDied(owner);
+        }
     }
 
     /** The kill command only clears it away: its soul lays it out again. */

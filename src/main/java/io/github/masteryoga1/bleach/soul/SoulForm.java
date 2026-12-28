@@ -1,17 +1,22 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -24,6 +29,9 @@ import net.minecraft.world.phys.Vec3;
  * is ({@link SoulState}) does not change by it.
  */
 public final class SoulForm {
+    /** What kills a soul whose body has died and whose power or blood would have it alive: see {@link #bodyDied}. */
+    public static final ResourceKey<DamageType> BODY_LOST =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("body_lost"));
     private static final String LINE = "message.bleach.body.";
     /** How far up the soul springs out of its body, in blocks a tick. */
     private static final double SPRING = 0.3;
@@ -135,11 +143,51 @@ public final class SoulForm {
         return null;
     }
 
+    /**
+     * An operator's way back: the soul is in its body again where the soul stands, wherever the body lay, with the smaller
+     * share of health of the two.
+     *
+     * @return false, changing nothing, for a soul with no body left anywhere
+     */
+    public static boolean recall(Player player) {
+        SoulData data = SoulLogic.get(player);
+        if (data.body().kind() != BodyRecord.Kind.LEFT) {
+            return false;
+        }
+        LeftBody body = LeftBody.standing(player.getUUID());
+        join(player, data, body == null ? data.body().health() : body.healthShare());
+        return true;
+    }
+
     /** The soul is in its body, which has this share of its health left. */
     private static void join(Player player, SoulData data, float share) {
         data.setBody(BodyRecord.NONE);
         player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
         settle(player, data);
+    }
+
+    /**
+     * The body this living soul left has died: there is nothing to go back to. What death makes of the soul ({@link
+     * SoulLogic#diesInto}) it is at once, where it stands, with all it carries: a Substitute a Shinigami, any other a Plus
+     * with a fresh Chain of Fate. A soul death would leave a living Human, as an awakened Quincy, dies an ordinary death.
+     */
+    public static void bodyDied(Player player) {
+        SoulData data = SoulLogic.get(player);
+        SoulState next = SoulLogic.diesInto(data);
+        data.setBody(BodyRecord.NONE);
+        if (next == null) {
+            settle(player, data);
+            player.hurt(new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(BODY_LOST)), Float.MAX_VALUE);
+            return;
+        }
+        SoulLogic.passOn(data, next);
+        SoulLogic.applyStatModifiers(player, data);
+        settle(player, data);
+        player.playNotifySound(SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.5F);
+        player.sendSystemMessage(line("died").withStyle(ChatFormatting.DARK_RED));
+        player.sendSystemMessage(line("died." + next.getSerializedName()).withStyle(ChatFormatting.GRAY,
+                ChatFormatting.ITALIC));
     }
 
     /** Sends the soul to its own client; those about it hear of its new look with its next tick. */
