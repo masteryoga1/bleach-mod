@@ -73,9 +73,10 @@ public final class SoulFormTests {
 
     /** This soul leaves its body, or the test fails saying why it could not; the body. */
     static LeftBody left(GameTestHelper helper, Player soul) {
-        String refusal = SoulForm.leave(soul);
+        String refusal = SoulForm.leave(soul, false);
         LeftBody body = LeftBody.standing(soul.getUUID());
         helper.assertTrue(refusal == null && body != null && body.isOf(soul), "the soul did not leave its body: " + refusal);
+        body.tickCount = LeftBody.SETTLE_TICKS;
         return body;
     }
 
@@ -111,7 +112,7 @@ public final class SoulFormTests {
         helper.assertTrue(SoulLogic.isSpirit(soul) && !SoulLogic.isSpirit(body) && data.state() == SoulState.HUMAN
                         && (SoulAppearance.of(soul, data).bodyLook() & BodyRecord.LOOK_OUT) != 0,
                 "a soul out of its body is no spirit, its body is one, or it does not show");
-        helper.assertTrue("already".equals(SoulForm.leave(soul)), "a soul out of its body left it again");
+        helper.assertTrue("already".equals(SoulForm.leave(soul, false)), "a soul out of its body left it again");
         other.setItemInHand(InteractionHand.MAIN_HAND, tag());
         other.interactOn(body, InteractionHand.MAIN_HAND);
         helper.assertTrue(other.getMainHandItem().getCount() == 1 && body.getName().equals(soul.getName()),
@@ -139,15 +140,15 @@ public final class SoulFormTests {
     public static void whoCannotLeaveTheirBody(GameTestHelper helper) {
         for (Map.Entry<String, SoulData> each : Map.of("none", ShinigamiTests.soul(SoulState.SHINIGAMI, 80.0F),
                 "unaware", ShinigamiTests.soul(SoulState.HUMAN, 5.0F)).entrySet()) {
-            String said = SoulForm.leave(mock(helper, each.getValue()));
+            String said = SoulForm.leave(mock(helper, each.getValue()), false);
             helper.assertTrue(each.getKey().equals(said), "a soul to be told " + each.getKey() + " was told " + said);
         }
         Player soul = mock(helper, ShinigamiTests.soul(SoulState.HUMAN, 80.0F));
         soul.setOnGround(false);
-        helper.assertTrue("unsteady".equals(SoulForm.leave(soul)), "a soul in the air left its body");
+        helper.assertTrue("unsteady".equals(SoulForm.leave(soul, false)), "a soul in the air left its body");
         soul.setOnGround(true);
         KidoTests.withConfig(BleachConfig.SOUL_FORM_ENABLED, false,
-                () -> helper.assertTrue("disabled".equals(SoulForm.leave(soul)), "a soul left its body with it turned off"));
+                () -> helper.assertTrue("disabled".equals(SoulForm.leave(soul, false)), "a soul left its body with it turned off"));
         helper.assertTrue(record(soul).equals(BodyRecord.NONE), "a refused soul has a body somewhere: " + record(soul));
         left(helper, soul);
         helper.succeed();

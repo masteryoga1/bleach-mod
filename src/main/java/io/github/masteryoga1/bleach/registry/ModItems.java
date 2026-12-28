@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.item.QuincyGarbItem;
 import io.github.masteryoga1.bleach.item.SanreiGloveItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
+import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import java.util.List;
@@ -198,6 +199,10 @@ public final class ModItems {
     /** A mask fragment, a filled Gintō and bone meal: crushed, it draws Hollows. See {@link HollowBaitItem}. */
     public static final DeferredItem<HollowBaitItem> HOLLOW_BAIT = ITEMS.register("hollow_bait",
             () -> new HollowBaitItem(new Item.Properties().stacksTo(16)));
+
+    /** A Soul Candy, or Gikongan: eaten, it knocks the soul out of its body. See {@link SoulCandyItem}. */
+    public static final DeferredItem<SoulCandyItem> SOUL_CANDY = ITEMS.register("soul_candy",
+            () -> new SoulCandyItem(new Item.Properties().stacksTo(16)));
 
     /** A Tenshintai, folded, to be set down as the doll. See {@link TenshintaiItem}. */
     public static final DeferredItem<TenshintaiItem> TENSHINTAI = ITEMS.register("tenshintai",

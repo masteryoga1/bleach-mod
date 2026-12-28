@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -19,6 +21,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -79,20 +82,21 @@ public final class SoulForm {
     }
 
     /**
-     * The soul leaves its body, which drops where it stands, and is told how to get back in. The body has the share of
-     * health the soul has now.
+     * The soul leaves its body, which drops where it stands, or stays on its feet with a Gikon in it, and is told how to
+     * get back in. The body has the share of health the soul has now.
      *
+     * @param driven whether a Soul Candy's Gikon has the body from now on
      * @return null once it is out, else why not (see {@link #refusal})
      */
     @Nullable
-    public static String leave(Player player) {
+    public static String leave(Player player, boolean driven) {
         SoulData data = SoulLogic.get(player);
         String refusal = refusal(player, data);
         if (refusal != null || !(player.level() instanceof ServerLevel level)) {
             return refusal;
         }
         data.setBody(BodyRecord.left(BodyRecord.Place.of(player), player.getYRot(),
-                player.getHealth() / player.getMaxHealth(), false));
+                player.getHealth() / player.getMaxHealth(), driven));
         LeftBody.stand(level, player, data.body());
         SpiritSenses.particles(level, ParticleTypes.SOUL, player.getX(), player.getY(0.5), player.getZ(), 12, 0.3, 0.5, 0.3,
                 0.02);
@@ -102,16 +106,41 @@ public final class SoulForm {
         player.setDeltaMovement(player.getDeltaMovement().add(0.0, SPRING, 0.0));
         player.hurtMarked = true;
         settle(player, data);
-        tell(player, line("left").withStyle(ChatFormatting.AQUA));
+        tell(player, line(driven ? "left.driven" : "left").withStyle(ChatFormatting.AQUA));
+        if (player instanceof ServerPlayer server) {
+            Milestones.grant(server, Milestones.OUT_OF_BODY);
+        }
         return null;
     }
 
-    /** This player uses this body: its own soul goes back in, or hears why not, and anyone else hears whose it is. */
-    public static void used(Player player, LeftBody body) {
+    /**
+     * This player uses this body with this in hand: its own soul feeds an empty one a Soul Candy, or goes back in, or hears
+     * why not; anyone else hears whose it is, or what the Gikon in it has to say.
+     */
+    public static void used(Player player, LeftBody body, ItemStack held) {
+        if (body.isOf(player) && !body.isSettled()) {
+            return;
+        }
+        if (body.isOf(player) && !body.isDriven() && held.getItem() instanceof SoulCandyItem) {
+            SoulData data = SoulLogic.get(player);
+            held.consume(1, player);
+            data.setBody(data.body().withDriven(true));
+            LeftBody.stand((ServerLevel) body.level(), player, data.body().withHealth(body.healthShare()));
+            body.level().playSound(null, body.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.0F, 1.2F);
+            tell(player, line("fed").withStyle(ChatFormatting.AQUA));
+            return;
+        }
         String refusal = goBack(player, body);
-        if (refusal != null) {
+        if ("not_yours".equals(refusal) && body.isDriven()) {
+            tell(player, body.chatter());
+        } else if (refusal != null) {
             tell(player, line(refusal, body.getName()).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /** Tells the soul why it stays in its body (see {@link #refusal}). */
+    public static void refuse(Player player, String refusal) {
+        tell(player, line(refusal).withStyle(ChatFormatting.GRAY));
     }
 
     /**

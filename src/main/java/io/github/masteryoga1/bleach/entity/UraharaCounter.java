@@ -12,8 +12,10 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -40,15 +42,18 @@ import net.minecraft.world.level.Level;
 public final class UraharaCounter extends Marker implements Merchant {
     /** The merchant screen's title, the shop's name. */
     private static final String TITLE = "container.bleach.urahara_shop";
-    /** His word with a Tenshintai sold. */
-    private static final String DOLL_WORD = "message.bleach.urahara.tenshintai";
+    /** His word with a Tenshintai sold, and with a Soul Candy. */
+    private static final String DOLL_WORD = "message.bleach.urahara.tenshintai",
+            CANDY_WORD = "message.bleach.urahara.soul_candy";
+    /** Emeralds for a Soul Candy: a pill a time out of the body, so it is cheap. */
+    public static final int CANDY_PRICE = 2;
     /** Emeralds for a Denreishinki: a librarian's compass costs 4, and the pager takes a little more iron and a shard. */
     public static final int DENREISHINKI_PRICE = 5;
     /** Emeralds for Hollow Bait, as rare as a mask fragment and a filled Gintō make it. */
     public static final int BAIT_PRICE = 16;
     /** How many Hollow Bait he sells a soul in a day. */
     public static final int BAIT_A_DAY = 1;
-    /** The Denreishinki's stock: it never runs out. */
+    /** The Denreishinki's stock, and the Soul Candy's: it never runs out. */
     public static final int UNLIMITED = Integer.MAX_VALUE;
     /** How many Tenshintai he sells a soul at a time. */
     public static final int DOLLS_AT_ONCE = 1;
@@ -65,7 +70,7 @@ public final class UraharaCounter extends Marker implements Merchant {
         this.keeper = keeper;
         this.customer = customer;
         this.wares = wares;
-        this.offers = offersFor(wares, baitSoldToday(customer, keeper.level()), carriesDoll(customer));
+        this.offers = offersFor(wares, soldOut(customer, keeper.level()));
     }
 
     /** Opens the merchant screen on his wares for this soul, if he sells it any. Server side, once the press is checked. */
@@ -77,13 +82,17 @@ public final class UraharaCounter extends Marker implements Merchant {
     }
 
     /**
-     * What he sells this soul, cheaper first: a Denreishinki to a soul it answers to; while the server allows bait,
+     * What he sells this soul, cheaper first: Soul Candy to one with a body to leave, who knows of spirits, while the server
+     * has soul form on; a Denreishinki to a soul it answers to; while the server allows bait,
      * Hollow Bait to one that could crush it somewhere, some day (aware, and no Hollow or Arrancar: its first refusals);
      * and a Tenshintai to one whose spirit could be drawn out to be fought for its Bankai ({@link Materialisation#mayCall}:
      * it knows the name and its power is its own), short of a Bankai that its spirit gives, with no doll on its record.
      */
     public static List<Item> waresFor(SoulData soul, long now, Level level) {
-        List<Item> wares = new ArrayList<>(3);
+        List<Item> wares = new ArrayList<>(4);
+        if (BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED) && soul.state() == SoulState.HUMAN && SoulLogic.isAware(soul)) {
+            wares.add(ModItems.SOUL_CANDY.get());
+        }
         if (DenreishinkiItem.canRead(soul, now)) {
             wares.add(ModItems.DENREISHINKI.get());
         }
@@ -101,20 +110,50 @@ public final class UraharaCounter extends Marker implements Merchant {
 
     /**
      * His offers for these wares, one of each for emeralds alone, at prices no demand or reputation moves and with no xp:
-     * the Denreishinki without end, the bait one a day, already sold out when the soul bought it today, and the doll one
-     * at a time, sold out while the soul carries one (so once bought it is sold out on the screen it was bought on,
-     * which stays open, his wares for the soul being the same until the doll is set down).
+     * the Soul Candy and the Denreishinki without end, the bait one a day, already sold out when the soul bought it today,
+     * and the doll one at a time, sold out while the soul carries one (so once bought it is sold out on the screen it was
+     * bought on, which stays open, his wares for the soul being the same until the doll is set down).
      */
-    public static MerchantOffers offersFor(List<Item> wares, boolean baitSoldToday, boolean dollCarried) {
+    public static MerchantOffers offersFor(List<Item> wares, Set<Item> soldOut) {
         MerchantOffers offers = new MerchantOffers();
         for (Item ware : wares) {
-            boolean bait = ware == ModItems.HOLLOW_BAIT.get(), doll = ware == ModItems.TENSHINTAI.get();
-            int price = bait ? BAIT_PRICE : doll ? dollPrice() : DENREISHINKI_PRICE;
-            int stock = bait ? BAIT_A_DAY : doll ? DOLLS_AT_ONCE : UNLIMITED;
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, price), Optional.empty(), new ItemStack(ware),
-                    bait && baitSoldToday || doll && dollCarried ? stock : 0, stock, 0, 0.0F));
+            Terms terms = termsOf(ware);
+            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, terms.price()), Optional.empty(), new ItemStack(ware),
+                    soldOut.contains(ware) ? terms.stock() : 0, terms.stock(), 0, 0.0F));
         }
         return offers;
+    }
+
+    /** What a ware costs in emeralds, and how many of it a screen sells. */
+    private record Terms(int price, int stock) {
+    }
+
+    private static Terms termsOf(Item ware) {
+        if (ware == ModItems.SOUL_CANDY.get()) {
+            return new Terms(CANDY_PRICE, UNLIMITED);
+        }
+        if (ware == ModItems.DENREISHINKI.get()) {
+            return new Terms(DENREISHINKI_PRICE, UNLIMITED);
+        }
+        if (ware == ModItems.HOLLOW_BAIT.get()) {
+            return new Terms(BAIT_PRICE, BAIT_A_DAY);
+        }
+        if (ware == ModItems.TENSHINTAI.get()) {
+            return new Terms(dollPrice(), DOLLS_AT_ONCE);
+        }
+        throw new IllegalArgumentException("Urahara has no price for " + ware);
+    }
+
+    /** Which of his wares this soul has had its share of. */
+    private static Set<Item> soldOut(Player customer, Level level) {
+        Set<Item> soldOut = new HashSet<>();
+        if (baitSoldToday(customer, level)) {
+            soldOut.add(ModItems.HOLLOW_BAIT.get());
+        }
+        if (carriesDoll(customer)) {
+            soldOut.add(ModItems.TENSHINTAI.get());
+        }
+        return soldOut;
     }
 
     /** Emeralds for a Tenshintai ({@code [bankai.tenshintai] price}). */
@@ -163,13 +202,18 @@ public final class UraharaCounter extends Marker implements Merchant {
 
     /**
      * A sale: its offer's stock goes down, and bait sold is noted on the soul, so it is sold out until another day; with
-     * a Tenshintai sold he says how it is used, and where best: the cavern under Sōkyoku Hill, with its spring.
+     * a Tenshintai sold he says how it is used, and where best: the cavern under Sōkyoku Hill, with its spring; and with
+     * the first Soul Candy a screen sells, what that does.
      */
     @Override
     public void notifyTrade(MerchantOffer offer) {
         offer.increaseUses();
         if (offer.getResult().is(ModItems.HOLLOW_BAIT.get())) {
             customer.setData(SoulAttachments.SHOP_BAIT_DAY, day(keeper.level()));
+        }
+        if (offer.getResult().is(ModItems.SOUL_CANDY.get()) && offer.getUses() == 1) {
+            customer.sendSystemMessage(Component.translatable(CANDY_WORD)
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
         if (offer.getResult().is(ModItems.TENSHINTAI.get())) {
             customer.sendSystemMessage(Component.translatable(DOLL_WORD, Tenshintai.windowDays())

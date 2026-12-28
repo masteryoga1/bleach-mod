@@ -34,7 +34,7 @@ public final class SoulLogic {
 
     /**
      * Creature types that are no spirits but can see them, and whose bodies and arrows meet theirs:
-     * the living Quincy NPCs. Everyone sees them, and they see and fight Hollows.
+     * the living Quincy NPCs, which fight Hollows, and a body its soul has left, which runs from them. Everyone sees them.
      */
     public static final TagKey<EntityType<?>> SPIRIT_SIGHTED = TagKey.create(Registries.ENTITY_TYPE,
             BleachMod.id("spirit_sighted"));
