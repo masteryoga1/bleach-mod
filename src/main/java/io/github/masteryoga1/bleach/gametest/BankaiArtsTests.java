@@ -76,8 +76,8 @@ public final class BankaiArtsTests {
 
     /**
      * The release key in Hihiō Zabimaru asks for its first art, and is refused in turn, with nothing paid: short of the
-     * second stage, with bound arms, short of its 15%, and with nobody before him; sneaking asks for a last art, which it
-     * has none of. Called, it costs its share at once; it is one art at a time, and rests after, whether sealed or not.
+     * second stage, with bound arms, short of its 15%, and with nobody before him; sneaking asks for its last art,
+     * which opens a stage later. Called, it costs its share at once; it is one art at a time, and rests after, whether sealed or not.
      */
     @GameTest(template = "field")
     public static void theReleaseKeyInBankaiCallsItsArt(GameTestHelper helper) {
@@ -97,7 +97,7 @@ public final class BankaiArtsTests {
         comesTo(helper, renji, Result.NO_TARGET, "the key with nobody in sight");
         face(renji, foe);
         renji.setShiftKeyDown(true);
-        comesTo(helper, renji, Result.ALREADY, "the key while sneaking");
+        comesTo(helper, renji, Result.UNMASTERED, "the key while sneaking");
         renji.setShiftKeyDown(false);
         helper.assertTrue(data.reiryoku() == data.maxReiryoku(), "the refusals cost " + (data.maxReiryoku() - data.reiryoku()));
 
@@ -389,6 +389,40 @@ public final class BankaiArtsTests {
             helper.assertTrue(seals || ShikaiEvents.release(ichigo) == Result.LENT
                     && ShinigamiLogic.endLoanIfDue(data, now + 40 + 12_000) && data.maxReiryoku() == most,
                     "the release answers, or his power does not come back whole");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Zaga Teppō: the hand holds the husk he looks at for 30 ticks, and 20 ticks on the fang does it 5 of a Getsuga Tenshō
+     * and half again in Bankai, 195.5 at 510, and one within 2½ blocks of it 0.4 of that; one more than 12 blocks off by then is spared. There is no serpent to call the first art with till 40 ticks later.
+     */
+    @GameTest(template = "field")
+    public static void theBaboonHoldsAndTheSnakeBites(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double harm = 5.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 7, 4), beside = stout(helper, 7, 6);
+        for (boolean goes : new boolean[] {false, true}) {
+            Player renji = wielder(helper, ZanpakutoSpirits.ZABIMARU, 3);
+            SoulData data = SoulLogic.get(renji);
+            face(renji, foe);
+            renji.setShiftKeyDown(true);
+            comesTo(helper, renji, Result.ART, "Zaga Teppō");
+            helper.assertTrue(goes || foe.getEffect(ModEffects.BAKUDO_HELD).getDuration() == 30, "the hand holds nobody");
+            ShikaiEvents.tickArt(level, renji, data, now + 19);
+            lost(helper, foe, 0.0, "a tick before the fang the husk");
+            if (goes) {
+                foe.setPos(foe.position().add(8.0, 0.0, 0.0));
+            }
+            ShikaiEvents.tickArt(level, renji, data, now + 20);
+            lost(helper, foe, goes ? 0.0 : harm, "the husk in the hand");
+            lost(helper, beside, goes ? 0.0 : 0.4 * harm, "the husk beside it");
+            renji.setShiftKeyDown(false);
+            data.setReiryoku(data.maxReiryoku());
+            comesTo(helper, renji, Result.BUSY, "the first art while the serpent draws back");
+            foe.setHealth(200.0F);
+            beside.setHealth(200.0F);
         }
         helper.succeed();
     }
