@@ -166,7 +166,7 @@ public final class Dances implements SpiritArt {
 
     /** From now on, for so many times its ticks, she goes at half pace and dances no dance. */
     static void thaw(Player wielder, SoulData data, long now, int times) {
-        data.thawsAt = now + (long) times * BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_THAW_TICKS);
+        data.thawsAt = Math.max(data.thawsAt, now + (long) times * BleachConfig.get(BleachConfig.SODE_NO_SHIRAYUKI_THAW_TICKS));
         data.artReadyAt = Math.max(data.artReadyAt, data.thawsAt);
         BankaiForms.keep(wielder, data);
         ShikaiEvents.tell(wielder, "message.bleach.dances.thaw");

@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiSwords;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -722,6 +723,9 @@ public final class BankaiTrialTests {
                             && !BankaiSpiritTests.told(watching, BARRIER),
                     "the ring pushed the soul inside by " + bystander.getDeltaMovement() + " and the one in creative mode by "
                             + watching.getDeltaMovement() + ", or told the wrong one why");
+            helper.assertTrue(KidoLogic.mayBind(ichigo, spirit) && !KidoLogic.mayBind(ichigo, inside)
+                            && !KidoLogic.mayBind(bystander, spirit) && !KidoLogic.mayBind(bystander, ichigo)
+                            && KidoLogic.mayBind(bystander, inside), "a bind reaches into the bout or out of it, or not in it");
             helper.assertTrue(ichigo.startRiding(boat, true), "the wielder could not get into the boat");
             BankaiTrial.tick(ichigo, data, now + 1L);
             helper.assertTrue(!ichigo.isPassenger(), "the wielder rode on in its bout");

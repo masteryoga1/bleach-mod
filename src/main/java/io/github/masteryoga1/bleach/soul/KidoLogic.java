@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -524,10 +525,10 @@ public final class KidoLogic {
     /**
      * Whether this caster may bind this creature at all. Never itself, the dead, a spectator, or one held by Negación
      * or a Caja; while the caster or a player it aims at fights its inner Hollow, only that Hollow (nothing reaches into
-     * the duel or out of it); never a creative player. A body seized by its Hollow may always be bound, whatever the
-     * PvP and team rules; anything else as a Hadō may strike it ({@link CeroBeam#mayStrike}), so never the caster's
-     * mount or pets, a Plus, a Shinigami or Quincy NPC, a practice Hollow not its own, or a player the caster may not
-     * harm. Server side.
+     * the duel or out of it), and a soul in its Bankai trial and its spirit only each other, as with blows; never a
+     * creative player. A body seized by its Hollow may always be bound, whatever the PvP and team rules; anything else
+     * as a Hadō may strike it ({@link CeroBeam#mayStrike}), so never the caster's mount or pets, a Plus, a Shinigami or
+     * Quincy NPC, a practice Hollow not its own, or a player the caster may not harm. Server side.
      */
     public static boolean mayBind(Player caster, LivingEntity target) {
         if (target == caster || !target.isAlive() || target.isSpectator() || Negacion.held(target)) {
@@ -535,6 +536,11 @@ public final class KidoLogic {
         }
         if (VisoredEvents.isDuelling(caster) || target instanceof Player host && VisoredEvents.isDuelling(host)) {
             return target instanceof InnerHollow;
+        }
+        BankaiTrial.Trial trial = BankaiTrial.trial(caster.getUUID());
+        if (trial != null && target != trial.spirit() || target instanceof Player tried && BankaiTrial.trial(tried.getUUID()) != null
+                || target instanceof MaterialisedSpirit spirit && !caster.getUUID().equals(spirit.wielderId())) {
+            return false;
         }
         if (target instanceof Player player && player.isCreative()) {
             return false;

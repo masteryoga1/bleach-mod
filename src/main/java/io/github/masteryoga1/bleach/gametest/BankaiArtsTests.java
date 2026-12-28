@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.TickRateManager;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -118,7 +119,7 @@ public final class BankaiArtsTests {
      * Higa Zekkō: its fangs hang about the husk he looks at for 24 ticks and then stab, once, it and a second within two
      * blocks of it, for 1.5 of a Getsuga Tenshō before its charge and half again in Bankai, 58.64 at a maximum of 510; one
      * further off is spared. Who runs, a sprint's 0.28 a tick, is out of them, and who walks, 0.2, is not. Sealed in that
-     * time, they stab nobody. Meanwhile his reach is not the serpent's.
+     * time, they stab nobody, nor while the world is frozen. Meanwhile his reach is not the serpent's.
      */
     @GameTest(template = "field")
     public static void fangsStabFromAllSidesWhoDoesNotRun(GameTestHelper helper) {
@@ -152,6 +153,16 @@ public final class BankaiArtsTests {
         foe.setHealth(200.0F);
         face(sealed, foe);
         comesTo(helper, sealed, Result.ART, "Higa Zekkō");
+        TickRateManager clock = helper.getLevel().tickRateManager();
+        clock.setFrozen(true);
+        clock.tick(); // As the server's next tick does, which is when a freeze takes hold.
+        try {
+            ShikaiEvents.tickArt(helper.getLevel(), sealed, SoulLogic.get(sealed), now + 24);
+        } finally {
+            clock.setFrozen(false);
+            clock.tick();
+        }
+        lost(helper, foe, 0.0, "in a frozen world, the husk");
         ShikaiEvents.forceSeal(sealed, SoulLogic.get(sealed), null);
         ShikaiEvents.tickArt(helper.getLevel(), sealed, SoulLogic.get(sealed), now + 24);
         lost(helper, foe, 0.0, "after a seal, the husk");
