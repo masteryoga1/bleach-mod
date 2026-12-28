@@ -145,6 +145,10 @@ public final class SoulData {
     long utsusemiReadyAt = NEVER;
     /** Game time it can next step behind a foe with {@link Senka}. */
     long senkaReadyAt = NEVER;
+    /** Whether it holds {@link Shunko} now, the blow whose shock is still to go on, and when it can next be called up. */
+    boolean shunko;
+    Shunko.Shock shock;
+    long shunkoReadyAt = NEVER;
     /** The Fishbone D hunting this soul as its first Hollow, once it has landed. */
     UUID firstHollowId;
     /** No Garganta opens near this soul before this game time: set on joining, respawning and changing dimension. */

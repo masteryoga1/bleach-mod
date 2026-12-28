@@ -131,6 +131,18 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SENKA_DRAWN_FRACTION;
     public static final ModConfigSpec.IntValue SENKA_XP;
 
+    public static final ModConfigSpec.IntValue SHUNKO_MIN_HAKUDA_LEVEL;
+    public static final ModConfigSpec.IntValue SHUNKO_MIN_KIDO_LEVEL;
+    public static final ModConfigSpec.DoubleValue SHUNKO_CALL_FRACTION;
+    public static final ModConfigSpec.DoubleValue SHUNKO_DRAIN_FRACTION_PER_SECOND;
+    public static final ModConfigSpec.DoubleValue SHUNKO_HAKUDA_DRAIN_REDUCTION_PER_LEVEL;
+    public static final ModConfigSpec.DoubleValue SHUNKO_BLOW_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue SHUNKO_SHOCK_SHARE;
+    public static final ModConfigSpec.DoubleValue SHUNKO_THROW_BONUS;
+    public static final ModConfigSpec.DoubleValue SHUNKO_SPEED_BONUS;
+    public static final ModConfigSpec.DoubleValue SHUNKO_BURST_RADIUS;
+    public static final ModConfigSpec.IntValue SHUNKO_REST_SECONDS;
+
     public static final ModConfigSpec.IntValue FOOTING_MIN_HOHO_LEVEL;
     public static final ModConfigSpec.DoubleValue FOOTING_DRAIN_FRACTION_PER_SECOND;
     public static final ModConfigSpec.DoubleValue FOOTING_HOHO_DRAIN_REDUCTION_PER_LEVEL;
@@ -1477,6 +1489,42 @@ public final class BleachConfig {
                 .comment("Hohō XP, and as much Zanjutsu XP, one that does harm trains.")
                 .defineInRange("xp", 4, 0, 100);
         builder.pop();
+        builder.pop();
+
+        builder.comment("Shunkō, Kidō driven into the limbs, for bare hands.").push("shunko");
+        SHUNKO_MIN_HAKUDA_LEVEL = builder
+                .comment("Hakuda level needed for it.")
+                .defineInRange("min_hakuda_level", 25, 0, 100);
+        SHUNKO_MIN_KIDO_LEVEL = builder
+                .comment("Kidō level needed for it.")
+                .defineInRange("min_kido_level", 15, 0, 100);
+        SHUNKO_CALL_FRACTION = builder
+                .comment("Share of maximum reiryoku it costs to call up.")
+                .defineInRange("call_fraction", 0.06, 0.0, 1.0);
+        SHUNKO_DRAIN_FRACTION_PER_SECOND = builder
+                .comment("Share of maximum reiryoku it takes each second, before Hakuda lowers it.")
+                .defineInRange("drain_fraction_per_second", 0.02, 0.0, 1.0);
+        SHUNKO_HAKUDA_DRAIN_REDUCTION_PER_LEVEL = builder
+                .comment("How much each Hakuda level lowers that (0.01 = 1% less). It never falls below half.")
+                .defineInRange("hakuda_drain_reduction_per_level", 0.01, 0.0, 1.0);
+        SHUNKO_BLOW_MULTIPLIER = builder
+                .comment("How many times as hard a bare blow strikes meanwhile.")
+                .defineInRange("blow_multiplier", 1.5, 1.0, 20.0);
+        SHUNKO_SHOCK_SHARE = builder
+                .comment("Share of such a blow's harm that goes on into those within 3 blocks behind what it struck. 0 turns that off.")
+                .defineInRange("shock_share", 0.5, 0.0, 10.0);
+        SHUNKO_THROW_BONUS = builder
+                .comment("How much further such a blow throws, as levels of Knockback.")
+                .defineInRange("throw_bonus", 1.0, 0.0, 5.0);
+        SHUNKO_SPEED_BONUS = builder
+                .comment("How much faster the soul is meanwhile (0.15 = 15%).")
+                .defineInRange("speed_bonus", 0.15, 0.0, 5.0);
+        SHUNKO_BURST_RADIUS = builder
+                .comment("How near a creature must stand to be thrown back as it is called up, in blocks.")
+                .defineInRange("burst_radius", 3.0, 0.0, 16.0);
+        SHUNKO_REST_SECONDS = builder
+                .comment("Seconds after it ends before it can be called up again.")
+                .defineInRange("rest_seconds", 5, 0, 600);
         builder.pop();
 
         builder.push("reishi_footing");

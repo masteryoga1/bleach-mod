@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -23,7 +24,7 @@ public final class ClientSouls {
      * The local player's Hollow jaw (and how long its hold is), cracked mask and the half mask its inner Hollow
      * forms when it seizes the body come from the server too, which alone knows them, and so does an Arrancar's
      * Resurrección, with the Vasto Lorde's bone it brings back to one that rose from a Vasto Lorde. A post in the
-     * Gotei 13 is all the server's to tell.
+     * Gotei 13 is all the server's to tell, and so is Shunkō.
      */
     public static SoulAppearance appearance(Entity entity) {
         LocalPlayer self = Minecraft.getInstance().player;
@@ -40,7 +41,8 @@ public final class ClientSouls {
             }
             SoulAppearance sent = self.hasData(SoulAttachments.APPEARANCE)
                     ? self.getData(SoulAttachments.APPEARANCE) : SoulAppearance.NONE;
-            return own.withHollowLook(own.hollowLook() | (sent.hollowLook() & fromServer)).withGoteiLook(sent.goteiLook());
+            return own.withHollowLook(own.hollowLook() | (sent.hollowLook() & fromServer)).withGoteiLook(sent.goteiLook())
+                    .withBodyLook(own.bodyLook() | (sent.bodyLook() & BodyRecord.LOOK_SHUNKO));
         }
         return entity.hasData(SoulAttachments.APPEARANCE)
                 ? entity.getData(SoulAttachments.APPEARANCE)

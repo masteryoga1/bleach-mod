@@ -25,8 +25,8 @@ import net.minecraft.world.entity.LivingEntity;
  * @param hollowLook  the Hollow's look, as the {@code LOOK_} bits of {@link HollowPlayerLogic}: devouring (the jaw
  *                    hangs open), the mask cracked, ravenous (red eyes)
  * @param goteiLook   the number of the post the soul shows in the Gotei 13 ({@link GoteiLook#post}), or 0 for none
- * @param bodyLook    whether a living soul is out of its body, or another's is in a gigai, as the {@code LOOK_} bits of
- *                    {@link BodyRecord}
+ * @param bodyLook    whether a living soul is out of its body, or another's is in a gigai, and whether Shunkō is about
+ *                    it, as the {@code LOOK_} bits of {@link BodyRecord}
  */
 public record SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel,
                              BlutMode blut, int quincyLook, int hollowLook, int goteiLook, int bodyLook) {
@@ -106,6 +106,12 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
                 bodyLook);
     }
 
+    /** The same appearance with these body look bits instead. */
+    public SoulAppearance withBodyLook(int look) {
+        return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, goteiLook,
+                look);
+    }
+
     /** The same appearance with the post of this number instead. */
     public SoulAppearance withGoteiLook(int number) {
         return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, number,
@@ -138,6 +144,7 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         long now = entity.level().getGameTime();
         return new SoulAppearance(soul.state(), soul.chainFraction(), soul.reiatsuReleased(),
                 ShinigamiLogic.sheathedModel(entity), soul.blut(), soul.quincyLook(),
-                HollowPlayerLogic.hollowLook(data, now), GoteiLook.of(data, now), soul.bodyLook());
+                HollowPlayerLogic.hollowLook(data, now), GoteiLook.of(data, now),
+                soul.bodyLook() | (data.shunko ? BodyRecord.LOOK_SHUNKO : 0));
     }
 }

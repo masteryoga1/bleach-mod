@@ -114,6 +114,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);
+        NeoForge.EVENT_BUS.addListener(ShunkoLayer::onRenderArm);
         // The sky under Las Noches' dome, ticked before the smoke test so its beat reads this tick's tint.
         HuecoMundoEffects.registerTint(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onClientTickPre);
@@ -408,6 +409,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new GoteiLayer<>(playerRenderer, event.getEntityModels(),
                         player -> ClientSouls.appearance(player).goteiLook()));
                 playerRenderer.addLayer(new BlutLayer(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new ShunkoLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SanreiGloveLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new LetztStilLayer(playerRenderer));
                 playerRenderer.addLayer(new VollstandigLayer(playerRenderer, event.getEntityModels()));
