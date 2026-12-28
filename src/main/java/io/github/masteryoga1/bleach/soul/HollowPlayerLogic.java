@@ -66,6 +66,10 @@ public final class HollowPlayerLogic {
      * one is on. Server-side only; its owner's client is sent it (see ClientSouls).
      */
     public static final int LOOK_TAKEN_OVER = 1 << 17;
+    /** Where the shape of the soul's Visored mask starts (see {@link VisoredMask}): it may stand with no mask on. */
+    public static final int LOOK_SHAPE_SHIFT = 18;
+    /** The four bits that hold it, from {@link #LOOK_SHAPE_SHIFT} up. */
+    public static final int LOOK_SHAPE_MASK = 0xF << LOOK_SHAPE_SHIFT;
     /** How many mask shapes there are: 0 skull, 1 fanged, 2 horned, 3 beaked. */
     public static final int MASK_VARIANTS = 4;
     /** The food level a starving Hollow is held at: exactly the client's own limit for sprinting. */
@@ -304,12 +308,14 @@ public final class HollowPlayerLogic {
 
     /**
      * The look bits the soul's saved data gives, so its owner's client can work them out too: red eyes
-     * while hungry, the Menos form, an Arrancar's tattooed number, and a Visored's mask while it is on.
+     * while hungry, the Menos form, an Arrancar's tattooed number, a Visored's mask while it is on, and the shape its
+     * mask took, mask on or off, as the half mask a takeover forms has it too.
      */
     public static int hollowLook(SoulData data) {
         int look = isHollow(data) && data.hollow().hungerStarted() && band(data) != Band.FED ? LOOK_RAVENOUS : 0;
         return look | HollowTier.of(data).lookBit() | ArrancarRank.lookBits(data)
-                | (VisoredLogic.isMasked(data) ? LOOK_MASK : 0);
+                | (VisoredLogic.isMasked(data) ? LOOK_MASK : 0)
+                | VisoredLogic.record(data).maskShape().map(VisoredMask::lookBits).orElse(0);
     }
 
     /**

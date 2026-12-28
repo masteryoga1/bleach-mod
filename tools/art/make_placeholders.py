@@ -182,6 +182,7 @@ EYE_RED = rgb(230, 40, 40)
 VISORED_BONE = rgb(244, 242, 236)
 VISORED_SHADE = rgb(206, 202, 192)
 MASK_RED = rgb(176, 30, 36)
+MASK_INK = rgb(44, 40, 46)              # the dark lines and bands of the Visored's own masks
 BAIT_WHITE = rgb(226, 220, 206)
 BAIT_EDGE = rgb(150, 140, 124)
 BAIT_RED = rgb(150, 30, 36)
@@ -4306,11 +4307,32 @@ def hollow_player_mask_eyes():
     return c
 
 
-def visored_mask():
-    """A Visored's mask (HollowMaskModel's skull: the plate and the shut jaw): whiter bone than a Hollow's, with two
-    red stripes down over the wearer's left eye, which is the texture's right (the plate's front is x 1-9, y 1-7;
-    its eye holes are x 2-3 and x 7-8 at y 3-4; the jaw's front, x 1-7, sits under the plate's x 2-8)."""
-    c = recoloured(hollow_player_mask, {BONE: VISORED_BONE, BONE_SHADE: VISORED_SHADE}, "visored_mask_base")()
+# The Visored's own masks (VisoredMaskModel), each on a 64x32 net of its own, in whiter bone than a Hollow's. A face plate
+# is 9 wide and its front starts at x 1, y 1, the wearer's right first; x 5 is its middle. Each comes with the boxes that
+# lie across the middle of the face, whose right half a half mask leaves out.
+VISORED_PLATE, VISORED_FACE = (0, 0, 9, 7, 1), (0, 0, 9, 9, 1)
+
+
+def visored_plate(plate, *boxes):
+    """A canvas with this plate in bone, its rim and back in shade, and each of these further boxes in bone."""
+    c = Canvas(64, 32)
+    box(c, *plate, VISORED_SHADE)
+    x0, y0, x1, y1 = faces(*plate)[3]
+    c.rect(x0, y0, x1, y1, VISORED_BONE)
+    for each in boxes:
+        box(c, *each, VISORED_BONE)
+    return c
+
+
+def visored_skull():
+    """The plain skull, the plate and the shut jaw of a Hollow player's mask: eye holes at x 2-3 and 7-8, y 3-4, and the
+    jaw's front at x 1-7, y 9-10, under the plate's x 2-8."""
+    return recoloured(hollow_player_mask, {BONE: VISORED_BONE, BONE_SHADE: VISORED_SHADE}, "visored_skull_base")()
+
+
+def visored_striped():
+    """Ichigo's: the skull with two red stripes down over the wearer's left eye, which is the texture's right."""
+    c = visored_skull()
     for y in (1, 2, 5, 6, 7):            # through the eye hole, above and below it
         c.put(7, y, MASK_RED)
     for y in range(1, 8):                # beside it, at the plate's edge
@@ -4319,23 +4341,175 @@ def visored_mask():
     return c
 
 
-# The wearer's right half of the Visored mask's nets: the plate (texOffs 0, 0; 9 x 7 x 1) and the jaw (0, 8; 7 x 2 x 1).
-# Top, bottom and front run from the wearer's right at the texture's left; the back runs the other way; the right-side
-# face goes whole. The middle columns (the plate's x 5, the jaw's x 4, and their mirrors) stay.
-HALF_MASK_CLEARED = [
-    (1, 0, 5, 1), (10, 0, 14, 1), (0, 1, 1, 8), (1, 1, 5, 8), (16, 1, 20, 8),   # plate: top, bottom, side, front, back
-    (1, 8, 4, 9), (8, 8, 11, 9), (0, 9, 1, 11), (1, 9, 4, 11), (13, 9, 16, 11),  # jaw: the same five
-]
-
-
-def visored_half_mask():
-    """The half mask the Hollow forms when it seizes a soul before it is beaten (Ch. 165): the Visored's mask on the
-    wearer's left half only, with the red stripes over the left eye. Every face of the plate and the jaw loses its
-    wearer's-right half (see HALF_MASK_CLEARED), so the cut-out skull shows only the left."""
-    c = visored_mask()
-    for x0, y0, x1, y1 in HALF_MASK_CLEARED:
-        c.rect(x0, y0, x1, y1, CLEAR)
+def visored_pharaoh():
+    """Shinji's: long eyes drawn out in black, a shut row of teeth, and a hood banded in black."""
+    crown, neck, lappet = (20, 0, 11, 1, 9), (0, 10, 11, 12, 1), (24, 10, 1, 10, 8)
+    c = visored_plate(VISORED_FACE, crown, neck, lappet)
+    for hood in (crown, neck, lappet):
+        paint_where(c, faces(*hood), MASK_INK, lambda x, y: y % 2 == 0)
+    c.rect(29, 9, 40, 10, VISORED_BONE)  # the band over the brow
+    c.rect(40, 0, 51, 9, VISORED_SHADE)  # the crown's underside
+    for x in (2, 3, 7, 8):
+        c.put(x, 4, VOID)
+        c.put(x, 2, MASK_INK)
+    for x in (1, 9):                     # the paint at the eyes' outer corners
+        c.put(x, 5, MASK_INK)
+    c.rect(5, 4, 6, 7, VISORED_SHADE)    # the nose
+    for x in range(2, 9):
+        c.put(x, 8, MASK_INK if x % 2 else TOOTH)
+    c.rect(2, 9, 9, 10, VISORED_SHADE)
     return c
+
+
+def visored_lozenge():
+    """Lisa's: rows of a lozenge, blank but for a tall black cross."""
+    rows = [(0, 0, 9, 3, 1), (20, 0, 7, 1, 1), (36, 0, 5, 1, 1), (48, 0, 3, 1, 1), (56, 0, 1, 1, 1)]
+    c = Canvas(64, 32)
+    for row in rows:
+        box(c, *row, VISORED_SHADE)
+        x0, y0, x1, y1 = faces(*row)[3]
+        c.rect(x0, y0, x1, y1, VISORED_BONE)
+    c.rect(2, 2, 9, 3, VOID)             # the cross: along the eyes, and up and down over the rows beside them
+    c.rect(5, 1, 6, 4, VOID)
+    c.put(24, 1, VOID)
+    c.put(39, 1, VOID)
+    return c
+
+
+def visored_guard():
+    """Kensei's: a flat guard with six slits in two columns, and its bands, shaded along the lower edge."""
+    band, end = (20, 0, 1, 2, 9), (40, 0, 4, 2, 1)
+    c = visored_plate(VISORED_FACE, band, end)
+    for y in (3, 5, 7):
+        c.rect(2, y, 5, y + 1, VOID)
+        c.rect(6, y, 9, y + 1, VOID)
+    for x, y in ((1, 1), (9, 1), (1, 9), (9, 9)):    # the corners, turned away from the light
+        c.put(x, y, VISORED_SHADE)
+    c.rect(20, 10, 40, 11, VISORED_SHADE)
+    c.rect(40, 2, 50, 3, VISORED_SHADE)
+    return c
+
+
+def visored_hornet():
+    """Mashiro's: black many-sided eyes with a glint, a banded brow, a ridged muzzle, and black jaws and feelers."""
+    muzzle, eye = (0, 8, 5, 3, 1), (20, 0, 3, 5, 2)
+    c = visored_plate(VISORED_PLATE, muzzle)
+    box(c, *eye, MASK_INK)
+    mottle(c, 20, 0, 30, 7, VOID, 2)
+    c.put(23, 3, VISORED_SHADE)
+    for part in ((30, 0, 1, 3, 1), (34, 0, 1, 4, 1), (38, 0, 1, 3, 1)):
+        box(c, *part, MASK_INK)
+    for y in (1, 3):                     # the bands between the eyes
+        c.rect(4, y, 7, y + 1, MASK_INK)
+    for x in (2, 4):                     # the muzzle's ridges, and the mouth under it
+        c.rect(x, 9, x + 1, 11, VISORED_SHADE)
+    c.rect(2, 11, 5, 12, VOID)
+    return c
+
+
+def visored_horned():
+    """Hiyori's: the skull with a row of small lozenges over the eyes, and a horn ringed at its root."""
+    c = visored_skull()
+    box(c, 20, 0, 3, 2, 2, VISORED_SHADE)
+    box(c, 30, 0, 1, 4, 1, VISORED_BONE)
+    c.rect(20, 3, 30, 4, MASK_LINE)
+    c.put(5, 1, VISORED_BONE)
+    for x in range(1, 10):
+        c.put(x, 2, MASK_INK if x % 2 else VISORED_BONE)
+    return c
+
+
+def visored_mouth(c, gum):
+    """The broad open mouth an oni and a demon share (9 x 3 x 2 at 0, 8): a row of teeth between two lips."""
+    box(c, 0, 8, 9, 3, 2, VISORED_BONE)
+    c.rect(0, 11, 22, 12, gum)
+    for x in range(2, 11):
+        c.put(x, 11, TOOTH if x % 2 else VOID)
+
+
+def visored_demon():
+    """Hachigen's: round eyes ringed in red, furrows about a broad nose, tusks, and spikes with pale tips."""
+    c = visored_plate(VISORED_PLATE, (28, 0, 3, 2, 2))
+    visored_mouth(c, MASK_RED)
+    box(c, 20, 0, 3, 3, 1, VISORED_BONE)
+    c.rect(21, 2, 24, 3, MASK_RED)
+    c.rect(22, 1, 23, 4, MASK_RED)
+    c.put(22, 2, VOID)
+    c.put(30, 3, VOID)                   # the nostrils
+    c.put(32, 3, VOID)
+    box(c, 38, 0, 1, 3, 1, TOOTH)
+    box(c, 42, 0, 1, 4, 1, VISORED_SHADE)
+    c.rect(42, 0, 46, 2, VISORED_BONE)
+    for x in (2, 4, 6, 8):               # the furrows of the brow, and under the eyes
+        c.put(x, 1, MASK_INK)
+    for x in (1, 9):
+        c.put(x, 6, MASK_INK)
+    return c
+
+
+def visored_beaked():
+    """Rose's: round eyes set in dark rims, a seam down the brow, and the beak, with a line along it and two slits."""
+    beak, length, tip = (20, 0, 5, 4, 2), (34, 0, 3, 3, 3), (46, 0, 1, 2, 3)
+    c = visored_plate(VISORED_FACE, beak, length, tip)
+    for x in (2, 7):
+        c.rect(x, 3, x + 2, 5, VOID)
+        c.rect(x, 5, x + 2, 6, MASK_LINE)
+        c.rect(x, 2, x + 2, 3, MASK_LINE)
+    c.rect(5, 1, 6, 3, VISORED_SHADE)
+    for x0, x1, y in ((20, 22, 4), (27, 29, 4), (34, 37, 5), (40, 43, 5), (46, 49, 4), (50, 53, 4)):
+        c.rect(x0, y, x1, y + 1, MASK_INK)    # where the beak shuts, on both its sides
+    c.put(35, 3, VOID)
+    c.put(41, 3, VOID)
+    return c
+
+
+def visored_oni():
+    """Love's: narrow eyes under a brow drawn down to the middle, fangs, and horns ringed in black."""
+    c = visored_plate(VISORED_PLATE, (20, 0, 9, 2, 1), (40, 0, 3, 2, 1), (60, 0, 1, 2, 1))
+    visored_mouth(c, MASK_INK)
+    for x in (2, 3, 7, 8):
+        c.put(x, 4, VOID)
+    for x in (1, 9):
+        c.put(x, 5, MASK_INK)
+    for x, y in ((21, 1), (22, 1), (23, 2), (24, 2), (26, 2), (27, 2), (28, 1), (29, 1)):    # the brows
+        c.put(x, y, MASK_INK)
+    c.rect(40, 2, 48, 3, VISORED_SHADE)
+    box(c, 48, 0, 2, 3, 2, VISORED_SHADE)
+    c.rect(48, 3, 56, 4, MASK_INK)
+    box(c, 56, 0, 1, 3, 1, VISORED_BONE)
+    return c
+
+
+VISORED_MASKS = {
+    "striped": (visored_striped, [VISORED_PLATE, (0, 8, 7, 2, 1)]),
+    "pharaoh": (visored_pharaoh, [VISORED_FACE, (20, 0, 11, 1, 9), (0, 10, 11, 12, 1)]),
+    "lozenge": (visored_lozenge, [(0, 0, 9, 3, 1), (20, 0, 7, 1, 1), (36, 0, 5, 1, 1), (48, 0, 3, 1, 1), (56, 0, 1, 1, 1)]),
+    "guard": (visored_guard, [VISORED_FACE]),
+    "hornet": (visored_hornet, [VISORED_PLATE, (0, 8, 5, 3, 1)]),
+    "horned": (visored_horned, [VISORED_PLATE, (0, 8, 7, 2, 1), (20, 0, 3, 2, 2), (30, 0, 1, 4, 1)]),
+    "demon": (visored_demon, [VISORED_PLATE, (0, 8, 9, 3, 2), (28, 0, 3, 2, 2), (42, 0, 1, 4, 1)]),
+    "beaked": (visored_beaked, [VISORED_FACE, (20, 0, 5, 4, 2), (34, 0, 3, 3, 3), (46, 0, 1, 2, 3)]),
+    "oni": (visored_oni, [VISORED_PLATE, (0, 8, 9, 3, 2), (20, 0, 9, 2, 1), (40, 0, 3, 2, 1)]),
+}
+
+
+def visored_half(draw, middle):
+    """The half mask the Hollow forms when it seizes a soul before it is beaten (Ch. 165): the soul's own mask on the
+    wearer's left alone. Each box across the middle of the face loses the wearer's right half of its net, but for the
+    middle column of an odd one: top, bottom and front run from the wearer's right, the back the other way, and the
+    right side goes whole."""
+    def half():
+        c = draw()
+        for u, v, w, h, d in middle:
+            top, bottom, right, front, _, back = faces(u, v, w, h, d)
+            for x0, y0, _, y1 in (top, bottom, front):
+                c.rect(x0, y0, x0 + w // 2, y1, CLEAR)
+            c.rect(back[2] - w // 2, back[1], back[2], back[3], CLEAR)
+            if w > 1:
+                c.rect(*right, CLEAR)
+        return c
+    half.__name__ = draw.__name__ + "_half"
+    return half
 
 
 def mask_edge_reach(x, y):
@@ -5026,8 +5200,8 @@ TEXTURES = {
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,
-    "entity/visored_mask.png": visored_mask,
-    "entity/visored_half_mask.png": visored_half_mask,
+    **{"entity/visored_mask/%s.png" % name: draw for name, (draw, _) in VISORED_MASKS.items()},
+    **{"entity/visored_mask/%s_half.png" % name: visored_half(*mask) for name, mask in VISORED_MASKS.items()},
     "misc/hollow_mask_edge.png": hollow_mask_edge,
     "misc/hollow_mask_edge_cracked.png": hollow_mask_edge_cracked,
     "block/sekkiseki.png": sekkiseki,

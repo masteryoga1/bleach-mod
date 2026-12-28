@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -811,8 +812,8 @@ public final class VisoredEvents {
      * <p>The first check that fails gives the result: no Hollow at all (a soul that presses an unused key), one not
      * yet beaten (which covers a soul in its fight), the path off, no Shinigami power or lent away, the mask already
      * on, held by Negación or a Caja, the wait after the last mask, and a cost that would leave less than
-     * {@link ZanpakutoLogic#RESERVE}; creative skips the wait and the cost. Then it pays, writes the record, puts the
-     * boosts on, and the hand is drawn across the face in black reiatsu, with the sculk's charge, pitched low.
+     * {@link ZanpakutoLogic#RESERVE}; creative skips the wait and the cost. Then it pays, writes the record, settles the
+     * mask's shape if this is its first, puts the boosts on, and the hand is drawn across the face in black reiatsu, with the sculk's charge, pitched low.
      */
     public static MaskStart putOnMask(Player player, SoulData data, long now, boolean force) {
         ShinigamiProgress.Visored record = VisoredLogic.record(data);
@@ -849,6 +850,7 @@ public final class VisoredEvents {
         VisoredLogic.setRecord(data, record.withMaskChangedAt(now)
                 .withMaskEndsAt(now + VisoredLogic.maskDurationTicks(record.maskTrainedTicks())));
         data.maskDamageShare = 0.0F;
+        settleMask(player, data);
         applyMaskBody(player);
         // The hand drawn across the face; the swinging player sees it too.
         player.swing(InteractionHand.MAIN_HAND, true);
@@ -859,6 +861,20 @@ public final class VisoredEvents {
         }
         SpiritSenses.play(player, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.PLAYERS, 1.0F, 0.7F, false);
         return MaskStart.PUT_ON;
+    }
+
+    /**
+     * The first time this soul's Hollow forms its mask, half or whole, it takes the shape that is the soul's
+     * ({@link VisoredMask#of}), which is told in chat, and keeps it from then on, whatever the soul becomes best at. A
+     * Visored from before masks had shapes has its settled the next time it calls one.
+     */
+    private static void settleMask(Player player, SoulData data) {
+        ShinigamiProgress.Visored record = VisoredLogic.record(data);
+        if (record.maskShape().isEmpty()) {
+            VisoredMask shape = VisoredMask.of(data, player.getUUID());
+            VisoredLogic.setRecord(data, record.withMaskShape(Optional.of(shape)));
+            chat(player, "mask.shape", GOLDEN, shape.displayName());
+        }
     }
 
     /** Tells a refusal on the action bar, in grey; WAITING with the whole seconds left. */
@@ -1043,6 +1059,7 @@ public final class VisoredEvents {
         SpiritSenses.play(player, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.PLAYERS, 1.0F, TAKEOVER_PITCH, false);
         SpiritSenses.play(player, ModSounds.HOLLOW_AMBIENT.get(), SoundSource.PLAYERS, 0.8F, 1.2F, false);
         chat(player, "takeover.begun", SEIZED, Component.keybind("key.bleach.visored_mask"));
+        settleMask(player, data);
         speak(player, masked ? "takeover.masked" : "takeover");
         if (player instanceof ServerPlayer serverPlayer) {
             Milestones.grant(serverPlayer, Milestones.TAKEN_OVER);

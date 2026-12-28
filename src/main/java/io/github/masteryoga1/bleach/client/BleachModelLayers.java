@@ -63,6 +63,8 @@ public final class BleachModelLayers {
     private static final CubeDeformation VEIN_SHELL_SIZE = new CubeDeformation(1.25F);
     /** A Hollow player's bone mask, worn on the head (see {@link HollowMaskModel}). */
     public static final ModelLayerLocation HOLLOW_PLAYER_MASK = layer("hollow_player_mask");
+    /** A Visored's Hollow mask, in each of its shapes (see {@link VisoredMaskModel}). */
+    public static final ModelLayerLocation VISORED_MASK = layer("visored_mask");
     /** A Bankai's coat, over the garb and armour and under Blut Vene's shell (see {@link BankaiCoatModel}). */
     public static final ModelLayerLocation BANKAI_COAT = layer("bankai_coat");
     /** Hihiō Zabimaru's pelt, worn as the coat is (see {@link BankaiPeltModel}). */
@@ -117,6 +119,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(VEIN_SHELL,
                 () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(VEIN_SHELL_SIZE), 64, 64));
         event.registerLayerDefinition(HOLLOW_PLAYER_MASK, HollowMaskModel::createLayer);
+        event.registerLayerDefinition(VISORED_MASK, VisoredMaskModel::createLayer);
         event.registerLayerDefinition(BANKAI_COAT, BankaiCoatModel::createLayer);
         event.registerLayerDefinition(BANKAI_PELT, BankaiPeltModel::createLayer);
         event.registerLayerDefinition(COMPLETE_FULLBRING, CompleteFullbringModel::createLayer);

@@ -361,23 +361,27 @@ public final class SoulStatsScreen extends Screen {
     }
 
     /**
-     * A Visored's two rows: its mask (on, with the time left; forming again, with the wait; or ready) and the masked
-     * Cero (the time its masks have been worn of the time it needs, or the key, once it has it).
+     * A Visored's two rows: its mask, by the name of its shape once it has one (on, with the time left; forming again,
+     * with the wait; or ready) and the masked Cero (the time its masks have been worn of the time it needs, or the key, once it has it).
      *
      * @return where the next row starts
      */
     private int visoredRows(@Nullable GuiGraphics graphics, Player player, SoulData data, int left, int y, int line) {
         long now = player.level().getGameTime();
         ShinigamiProgress.Visored record = VisoredLogic.record(data);
+        Component name = record.maskShape()
+                .map(shape -> Component.translatable("screen.bleach.soul.visored.mask.shaped", shape.displayName()))
+                .orElseGet(() -> Component.translatable("screen.bleach.soul.visored.mask"));
         Component mask;
         int colour = GREY;
         if (record.masked()) {
-            mask = Component.translatable("screen.bleach.soul.visored.masked", duration(record.maskEndsAt() - now));
+            mask = Component.translatable("screen.bleach.soul.visored.masked", name, duration(record.maskEndsAt() - now));
             colour = WHITE;
         } else if (now < record.maskReadyAt()) {
-            mask = Component.translatable("screen.bleach.soul.visored.waiting", duration(record.maskReadyAt() - now));
+            mask = Component.translatable("screen.bleach.soul.visored.waiting", name,
+                    duration(record.maskReadyAt() - now));
         } else {
-            mask = Component.translatable("screen.bleach.soul.visored.ready");
+            mask = Component.translatable("screen.bleach.soul.visored.ready", name);
         }
         text(graphics, mask, left, y, colour);
         y += line;

@@ -59,7 +59,7 @@ public final class BleachNetwork {
      * 44: the Sense key.
      * 45: the advanced art key.
      */
-    private static final String VERSION = "45";
+    private static final String VERSION = "46";
 
     private BleachNetwork() {
     }

@@ -111,6 +111,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.soul.VisoredMask;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.DangaiPlan;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
@@ -495,7 +496,8 @@ public final class ClientSmokeTest {
             OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
-            SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, RUN_ENDS_AT = SHUNKO_AT + 45;
+            SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
+            HALF_MASK_AT = MASKS_AT + 60, RUN_ENDS_AT = HALF_MASK_AT + 20;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's and Shinsō's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, LAST_BLADE = 27;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
@@ -1071,6 +1073,7 @@ public final class ClientSmokeTest {
         checkBody(minecraft, player);
         checkFullbring(minecraft, player);
         checkAdvancedArts(minecraft, player);
+        checkMasks(minecraft);
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2692,6 +2695,29 @@ public final class ClientSmokeTest {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             }
             case SHUNKO_AT + 33 -> shot(minecraft, "shunko_arm");
+            // A Visored puts its mask on, its face seen near to, and wears each shape for six ticks; then a Hollow not yet
+            // beaten forms half of one.
+            case MASKS_AT -> {
+                command(minecraft, "bleach visored @s reset");
+                command(minecraft, "bleach visored @s subdue");
+                command(minecraft, "bleach visored @s mask");
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                minecraft.options.fov().set(30);
+                minecraft.options.hideGui = true;
+            }
+            case HALF_MASK_AT -> {
+                command(minecraft, "bleach visored @s reset");
+                command(minecraft, "bleach visored @s root");
+                command(minecraft, "effect clear @s");
+                command(minecraft, "bleach visored @s shape " + VisoredMask.PHARAOH.getSerializedName());
+                command(minecraft, "bleach visored @s takeover");
+            }
+            case HALF_MASK_AT + 18 -> {
+                command(minecraft, "bleach visored @s reset");
+                minecraft.options.fov().set(70);
+                minecraft.options.hideGui = false;
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -2705,6 +2731,10 @@ public final class ClientSmokeTest {
                 minecraft.stop();
             }
             default -> {
+                int since = ticksInWorld - MASKS_AT - 6;
+                if (since >= 0 && ticksInWorld < HALF_MASK_AT && since % 6 == 0) {
+                    command(minecraft, "bleach visored @s shape " + VisoredMask.values()[since / 6].getSerializedName());
+                }
             }
         }
     }
@@ -3955,6 +3985,31 @@ public final class ClientSmokeTest {
                 "the key never let Shunkō go");
     }
 
+    /** The checks of the Visored's masks: each shape in its turn, and the left half of one, all drawn on the soul. */
+    private static void checkMasks(Minecraft minecraft) {
+        for (VisoredMask shape : VisoredMask.values()) {
+            int at = MASKS_AT + 7 + 6 * shape.ordinal();
+            if (expectWithin(minecraft, at, at + 4, () -> SoulLayer.drewVisoredMask(shape, false),
+                    "the Visored's mask was not drawn as the " + shape.getSerializedName() + " one")) {
+                shot(minecraft, "visored_mask_" + shape.getSerializedName());
+            }
+        }
+        if (expectWithin(minecraft, HALF_MASK_AT + 2, HALF_MASK_AT + 16,
+                () -> SoulLayer.drewVisoredMask(VisoredMask.PHARAOH, true),
+                "the half mask a Hollow formed was not drawn as half of its host's own")) {
+            shot(minecraft, "visored_half_mask_pharaoh");
+        }
+    }
+
+    /** Whether a mask's window is about to run out with the mask not yet drawn. */
+    private static boolean maskLate() {
+        int since = ticksInWorld - MASKS_AT - 7;
+        if (ticksInWorld >= HALF_MASK_AT) {
+            return ticksInWorld == HALF_MASK_AT + 15 && !windowsPassed.contains(HALF_MASK_AT + 2);
+        }
+        return since >= 0 && since % 6 == 3 && !windowsPassed.contains(ticksInWorld - 3);
+    }
+
     /** Whether the soul stands beyond the villager it looked at, turned about to face it. */
     private static boolean steppedBehind(Minecraft minecraft, LocalPlayer player) {
         Villager foe = nearest(minecraft, Villager.class, 3.0, Entity::isAlive);
@@ -5117,6 +5172,7 @@ public final class ClientSmokeTest {
                 && !steppedBehind(minecraft, player)
                 || ticksInWorld == SHUNKO_AT + 24 && !windowsPassed.contains(SHUNKO_AT + 9) && !ShunkoLayer.shows(player)
                 || ticksInWorld == SHUNKO_AT + 43 && !windowsPassed.contains(SHUNKO_AT + 35) && ShunkoLayer.shows(player)
+                || maskLate()
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

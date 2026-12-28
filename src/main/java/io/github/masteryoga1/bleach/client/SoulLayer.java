@@ -11,6 +11,10 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredMask;
+import java.util.EnumMap;
+import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -33,7 +37,7 @@ import org.joml.Vector3f;
  * shorter as it wears away, and whole on a living soul out of its body; a Hollow's bone mask in one of four shapes, its jaw hanging open while it
  * devours, cracked after a blow, and with red eyes while it is ravenous; an Arrancar's hole and the
  * remnant of its mask, and, released, its Hollow body and mask; and a Visored's Hollow mask while it is on,
- * a white skull with red stripes over the left eye, and, while its Hollow holds the body, half of it, which
+ * in the shape that is its own ({@link VisoredMask}), and, while its Hollow holds the body, half of it, which
  * only those who see spirits see. The chain is built from vanilla models; the masks, the hole and the Hollow
  * body are placeholder art drawn by the art script.
  * The hole and the remnant are drawn by two helpers that an Arrancar NPC's renderer borrows too
@@ -43,13 +47,8 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
     public static final ResourceLocation MASK = BleachMod.id("textures/entity/hollow_player_mask.png");
     public static final ResourceLocation MASK_CRACKED = BleachMod.id("textures/entity/hollow_player_mask_cracked.png");
     public static final ResourceLocation MASK_EYES = BleachMod.id("textures/entity/hollow_player_mask_eyes.png");
-    /** A Visored's mask, on the skull's plate and jaw: whiter than a Hollow's, red-striped, with no cracked look. */
-    public static final ResourceLocation VISORED_MASK = BleachMod.id("textures/entity/visored_mask.png");
-    /**
-     * The half mask the Hollow forms when it seizes a soul before it is beaten: the Visored's mask, on the left half
-     * only (Ch. 165).
-     */
-    public static final ResourceLocation VISORED_HALF_MASK = BleachMod.id("textures/entity/visored_half_mask.png");
+    /** A Visored's masks by shape, whiter than a Hollow's, and the left half of each, which its Hollow forms alone. */
+    private static final Map<VisoredMask, ResourceLocation> VISORED_MASKS = visoredMasks(""), VISORED_HALVES = visoredMasks("_half");
     /** An Arrancar's hole, on the body and jacket in the skin's layout, clear everywhere else. */
     public static final ResourceLocation HOLE = BleachMod.id("textures/entity/arrancar_hole.png");
     /**
@@ -66,12 +65,27 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
     /** Full brightness for the glowing eyes, as vanilla's EyesLayer passes it. */
     private static final int EYES_LIGHT = 15728640;
 
+    /** The last Visored's mask drawn and whether it was half of one, for the client smoke test; null before the first. */
+    @Nullable
+    private static VisoredMask lastVisoredMask;
+    private static boolean lastVisoredHalf;
+
     private final HollowMaskModel mask;
+    private final VisoredMaskModel visoredMask;
 
     public SoulLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent,
                      EntityModelSet models) {
         super(parent);
         this.mask = new HollowMaskModel(models.bakeLayer(BleachModelLayers.HOLLOW_PLAYER_MASK));
+        this.visoredMask = new VisoredMaskModel(models.bakeLayer(BleachModelLayers.VISORED_MASK));
+    }
+
+    private static Map<VisoredMask, ResourceLocation> visoredMasks(String suffix) {
+        Map<VisoredMask, ResourceLocation> masks = new EnumMap<>(VisoredMask.class);
+        for (VisoredMask mask : VisoredMask.values()) {
+            masks.put(mask, BleachMod.id("textures/entity/visored_mask/" + mask.getSerializedName() + suffix + ".png"));
+        }
+        return masks;
     }
 
     @Override
@@ -105,8 +119,8 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
                 && viewerSeesSpirits()) {
             // Only those who see spirits see it: a Substitute's living body is seen by all, but not its mask. A mask that is
             // on covers the half one a takeover forms.
-            renderVisoredMask(poseStack, buffer, packedLight, player,
-                    (look.hollowLook() & HollowPlayerLogic.LOOK_MASK) != 0 ? VISORED_MASK : VISORED_HALF_MASK);
+            renderVisoredMask(poseStack, buffer, packedLight, player, VisoredMask.inLook(look.hollowLook()),
+                    (look.hollowLook() & HollowPlayerLogic.LOOK_MASK) == 0);
         }
     }
 
@@ -146,20 +160,26 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
     }
 
     /**
-     * A Visored's Hollow mask on the posed head: the plain skull's plate and its shut jaw, in this texture, the
-     * Visored's own or the half of it a takeover forms, whose clear half on the wearer's right the cut-out leaves out.
+     * A Visored's Hollow mask on the posed head, in this shape, whole or the left half of it a takeover forms (Ch. 165).
      * It takes the scene's light, with no eyes that glow, and has no cracked look of its own: a crack shows only from
      * inside, in the wearer's first-person edge.
      */
     private void renderVisoredMask(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
-                                   AbstractClientPlayer player, ResourceLocation texture) {
+                                   AbstractClientPlayer player, VisoredMask shape, boolean half) {
         poseStack.pushPose();
         getParentModel().getHead().translateAndRotate(poseStack);
-        // Shape 0 is the plain skull: the plate and the jaw, with no tusks, horns or beak.
-        mask.setup(0, false);
-        mask.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(texture)), packedLight,
+        visoredMask.setup(shape, half);
+        lastVisoredMask = shape;
+        lastVisoredHalf = half;
+        visoredMask.renderToBuffer(poseStack,
+                buffer.getBuffer(RenderType.entityCutoutNoCull((half ? VISORED_HALVES : VISORED_MASKS).get(shape))), packedLight,
                 LivingEntityRenderer.getOverlayCoords(player, 0.0F), -1);
         poseStack.popPose();
+    }
+
+    /** Whether the last Visored's mask drawn was this one, whole or half. */
+    static boolean drewVisoredMask(VisoredMask shape, boolean half) {
+        return lastVisoredMask == shape && lastVisoredHalf == half;
     }
 
     /**
