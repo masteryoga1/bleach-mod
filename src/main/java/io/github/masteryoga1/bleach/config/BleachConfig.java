@@ -260,7 +260,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BANKAI_MASTERY_EASE, BANKAI_HIGA_ZEKKO_SHARE,
             BANKAI_GOKEI_SHARE, BANKAI_SENNEN_HYORO_SHARE, BANKAI_SENNEN_HYORO_HOLD_SECONDS,
             BANKAI_KUROI_GETSUGA_SHARE, BANKAI_ZETTAI_REIDO_SHARE, BANKAI_MUGETSU_SHARE,
-            BANKAI_ZAGA_TEPPO_SHARE;
+            BANKAI_ZAGA_TEPPO_SHARE, BANKAI_SENKEI_SHARE, BANKAI_HAKUTEIKEN_SHARE,
+            BANKAI_HYOTEN_HYAKKASO_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
@@ -1883,11 +1884,15 @@ public final class BleachConfig {
                 .comment("Minutes a soul is without its Shinigami power once it has loosed Mugetsu; 0 for no such price.")
                 .defineInRange("mugetsu_powerless_minutes", 10, 0, 1_440);
         BANKAI_ZAGA_TEPPO_SHARE = artShare(builder, "zaga_teppo", "Zaga Teppō, Hihiō Zabimaru's last art,", 5.0);
+        BANKAI_SENKEI_SHARE = artShare(builder, "senkei", "each sword of Senkei, Senbonzakura Kageyoshi's last art,", 0.3);
+        BANKAI_HAKUTEIKEN_SHARE = artShare(builder, "hakuteiken", "Shūkei: Hakuteiken, the thrust that ends Senkei,", 3.5);
+        BANKAI_HYOTEN_HYAKKASO_SHARE = artShare(builder, "hyoten_hyakkaso",
+                "Hyōten Hyakkasō, Daiguren Hyōrinmaru's last art, all its flowers open,", 5.0);
         BANKAI_ZETTAI_REIDO_SHARE = artShare(builder, "zettai_reido",
                 "each of the four waves of Zettai Reido, Hakka no Togame's last art,", 0.75);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
-                .comment("Seconds Sennen Hyōrō holds a body no stronger than its wielder; a stronger one less, or not at all.")
+                .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
                 .defineInRange("sennen_hyoro_hold_seconds", 4.0, 0.0, 15.0);
         builder.pop();
         builder.pop();

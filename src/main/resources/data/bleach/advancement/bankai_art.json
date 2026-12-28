@@ -1,0 +1,26 @@
+{
+  "parent": "bleach:bankai",
+  "display": {
+    "icon": {
+      "id": "bleach:asauchi",
+      "components": {
+        "minecraft:custom_model_data": 5
+      }
+    },
+    "title": {
+      "translate": "advancements.bleach.bankai_art.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.bankai_art.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "bankai_art": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "bankai_art"
+      }
+    }
+  }
+}

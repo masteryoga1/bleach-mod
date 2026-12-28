@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
@@ -10,6 +11,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
@@ -37,8 +39,8 @@ public final class BankaiArts {
     static BankaiArt of(ZanpakutoSpirit.BankaiAbility ability, boolean last) {
         return switch (ability) {
             case SERPENT -> last ? ZagaTeppo.ART : HigaZekko.ART;
-            case TWO_CLOUDS -> last ? null : Gokei.ART;
-            case GREAT_COLD -> last ? null : SennenHyoro.ART;
+            case TWO_CLOUDS -> last ? Senkei.ART : Gokei.ART;
+            case GREAT_COLD -> last ? HyotenHyakkaso.ART : SennenHyoro.ART;
             case SPEED -> last ? Mugetsu.ART : KuroiGetsuga.ART;
             case WHITE_OUT -> last ? HakkaNoTogame.ZETTAI_REIDO : HakkaNoTogame.WHITE_OUT;
             case NONE -> null;
@@ -56,6 +58,9 @@ public final class BankaiArts {
         }
         if (wielder.hasEffect(ModEffects.BAKUDO_BOUND) || wielder.hasEffect(ModEffects.AMOR_ARM)) {
             return ShikaiEvents.Result.BOUND;
+        }
+        if (data.cast != null && data.cast.again(level, wielder, data, now)) {
+            return ShikaiEvents.Result.ART;
         }
         if (data.cast != null || data.isGathering() || HollowCero.charging(data)) {
             return ShikaiEvents.Result.BUSY;
@@ -79,6 +84,9 @@ public final class BankaiArts {
         }
         ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.bankai_art", art.title()));
         art.begin(level, wielder, data, now);
+        if (wielder instanceof ServerPlayer player) {
+            Milestones.grant(player, Milestones.BANKAI_ART);
+        }
         return ShikaiEvents.Result.ART;
     }
 

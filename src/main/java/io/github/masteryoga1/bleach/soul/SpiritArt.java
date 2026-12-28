@@ -52,6 +52,11 @@ interface SpiritArt {
             return this;
         }
 
+        /** The release key goes down in Bankai with it out: true if that did something with it. */
+        default boolean again(ServerLevel level, Player wielder, SoulData data, long now) {
+            return false;
+        }
+
         /** What its wielder is told when one does. */
         default String scattered() {
             return "message.bleach.art.scattered";

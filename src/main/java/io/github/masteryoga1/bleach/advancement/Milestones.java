@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.BankaiMastery;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
@@ -79,6 +80,10 @@ public final class Milestones {
     public static final String GETSUGA_TENSHO = "getsuga_tensho";
     /** Released a Bankai. Granted when it happens, with no catch-up, as nothing saved says it ever was. */
     public static final String BANKAI = "bankai";
+    /** Called an art out of a mastered Bankai. Granted when it happens, as Bankai is. */
+    public static final String BANKAI_ART = "bankai_art";
+    /** Came to the last stage of its Bankai's mastery. */
+    public static final String BANKAI_MASTERED = "bankai_mastered";
     /** Awakened the Quincy power: Quincy tier 1. */
     public static final String QUINCY = "quincy";
     /** Struck a spirit with a Heilig Pfeil. Granted when it happens, as are the four below. */
@@ -296,6 +301,9 @@ public final class Milestones {
         }
         if (bond.named()) {
             trigger.trigger(player, ZANPAKUTO_NAME);
+        }
+        if (bond.bankai().achieved() && BankaiMastery.stage(data) == BankaiMastery.STAGES) {
+            trigger.trigger(player, BANKAI_MASTERED);
         }
         if (bond.firstReleaseDone()) {
             trigger.trigger(player, SHIKAI);

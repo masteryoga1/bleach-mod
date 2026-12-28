@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,6 +114,10 @@ public final class BankaiArtsTests {
         BankaiReleaseTests.toBankai(helper, renji);
         renji.tickCount += ShikaiEvents.SETTLE_TICKS;
         comesTo(helper, renji, Result.RESTING, "the key in the next Bankai");
+        for (String art : List.of("higa_zekko", "zaga_teppo", "kuroi_getsuga", "mugetsu", "gokei", "senkei", "hakuteiken",
+                "sennen_hyoro", "hyoten_hyakkaso", "hakka_no_togame", "zettai_reido")) {
+            helper.assertTrue(Language.getInstance().has("bankai_art.bleach." + art), art + " has no name");
+        }
         helper.succeed();
     }
 
@@ -273,6 +278,7 @@ public final class BankaiArtsTests {
             lost(helper, beside, 0.0, "from a bare blow the husk behind");
             foe.setHealth(200.0F);
             comesTo(helper, ichigo, Result.ART, "the key");
+            helper.assertTrue(HellGateTests.done(ichigo, "bankai_art"), "the first art called has no advancement");
         }).thenExecuteAfter(30, () -> {
             swing(ichigo, foe);
             lost(helper, foe, bare[0] + harm, "the husk struck");
@@ -423,6 +429,99 @@ public final class BankaiArtsTests {
             comesTo(helper, renji, Result.BUSY, "the first art while the serpent draws back");
             foe.setHealth(200.0F);
             beside.setHealth(200.0F);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Senkei: each second one sword flies at the husk in the ring that he looks at, and no other, for 0.3 of a Getsuga
+     * Tenshō and half again in Bankai, 11.7 at 510, and three cut the one that goes out of the ring. The release key again
+     * is Hakuteiken: 15 ticks on, a thrust 16 blocks long through all before him, for 3.5 of it, 136.8, and the ring is
+     * gone. Left alone the ring goes after 200 ticks.
+     */
+    @GameTest(template = "field")
+    public static void aThousandSwordsAndThenOne(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double sword = 0.3 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0)), thrust = 3.5 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 7, 4), behind = stout(helper, 10, 4), leaves = stout(helper, 4, 9);
+        Player byakuya = wielder(helper, ZanpakutoSpirits.SENBONZAKURA, 3);
+        SoulData data = SoulLogic.get(byakuya);
+        face(byakuya, foe);
+        byakuya.setShiftKeyDown(true);
+        comesTo(helper, byakuya, Result.ART, "Senkei");
+        for (int tick = 1; tick <= 60; tick++) {
+            if (tick == 50) {
+                leaves.setPos(leaves.position().add(12.0, 0.0, 6.0));
+            }
+            foe.invulnerableTime = 0;
+            ShikaiEvents.tickArt(level, byakuya, data, now + tick);
+            lost(helper, foe, tick / 20 * sword, "at tick " + tick + " the husk he looks at");
+        }
+        lost(helper, behind, 0.0, "the husk he does not look at");
+        lost(helper, leaves, 3.0 * sword, "the one that went out");
+        foe.setHealth(200.0F);
+        foe.invulnerableTime = 0;
+        byakuya.setShiftKeyDown(false);
+        float left = data.reiryoku();
+        comesTo(helper, byakuya, Result.ART, "the key again");
+        helper.assertTrue(data.reiryoku() == left, "Hakuteiken cost " + (left - data.reiryoku()));
+        comesTo(helper, byakuya, Result.BUSY, "the key a third time");
+        ShikaiEvents.tickArt(level, byakuya, data, now + 14);
+        lost(helper, foe, 0.0, "a tick before the thrust the husk");
+        ShikaiEvents.tickArt(level, byakuya, data, now + 15);
+        lost(helper, foe, thrust, "the husk before him");
+        lost(helper, behind, thrust, "the husk behind that");
+        byakuya.setShiftKeyDown(true);
+        comesTo(helper, byakuya, Result.RESTING, "Senkei again");
+
+        Player other = wielder(helper, ZanpakutoSpirits.SENBONZAKURA, 3);
+        other.setShiftKeyDown(true);
+        comesTo(helper, other, Result.ART, "another's Senkei");
+        ShikaiEvents.tickArt(level, other, SoulLogic.get(other), now + 200);
+        comesTo(helper, other, Result.RESTING, "the key once the ring is gone");
+        helper.succeed();
+    }
+
+    /**
+     * Hyōten Hyakkasō: a flower a second opens on each body in the snow, and after the eighth they freeze: the husk that
+     * stood there throughout for 5 of a Getsuga Tenshō and half again in Bankai, 195.5 at 510, and is held for 4 seconds,
+     * and the one that left after two for a quarter of that, though it is out of the snow; one that was never in it takes
+     * nothing. Sealed before the last, it freezes nobody.
+     */
+    @GameTest(template = "field")
+    public static void aHundredFlowersFreezeAtOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double harm = 5.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 5, 4), leaves = stout(helper, 5, 6), apart = stout(helper, 15, 4);
+        apart.setPos(apart.position().add(4.0, 0.0, 0.0));
+        for (boolean seals : new boolean[] {true, false}) {
+            Player toshiro = wielder(helper, ZanpakutoSpirits.HYORINMARU, 3);
+            SoulData data = SoulLogic.get(toshiro);
+            Vec3 stood = leaves.position();
+            face(toshiro, foe);
+            toshiro.setShiftKeyDown(true);
+            comesTo(helper, toshiro, Result.ART, "Hyōten Hyakkasō");
+            for (int tick = 1; tick <= 160; tick++) {
+                if (tick == 50) {
+                    leaves.setPos(leaves.position().add(12.0, 0.0, 0.0));
+                }
+                lost(helper, foe, 0.0, "before the last flower the husk");
+                if (tick == 160 && seals) {
+                    ShikaiEvents.forceSeal(toshiro, data, null);
+                }
+                ShikaiEvents.tickArt(level, toshiro, data, now + tick);
+            }
+            lost(helper, foe, seals ? 0.0 : harm, "the husk that stood in the snow");
+            lost(helper, leaves, seals ? 0.0 : 0.25 * harm, "the one that left");
+            lost(helper, apart, 0.0, "the one that was never in it");
+            MobEffectInstance held = foe.getEffect(ModEffects.BAKUDO_HELD);
+            helper.assertTrue(seals || held != null && held.getDuration() == 80 && !leaves.hasEffect(ModEffects.BAKUDO_HELD),
+                    "the ice holds the first by " + held + ", the other by " + leaves.getEffect(ModEffects.BAKUDO_HELD));
+            leaves.setPos(stood);
+            foe.removeAllEffects(); // Its rime, which more of it would make the hold.
+            leaves.removeAllEffects();
         }
         helper.succeed();
     }
