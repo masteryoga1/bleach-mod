@@ -1082,6 +1082,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue KONSO_INNER_BIAS;
     public static final ModConfigSpec.BooleanValue HOME_WORLD_RESPAWN;
     public static final ModConfigSpec.BooleanValue DISTRICT_NAMES;
+    public static final ModConfigSpec.IntValue HELL_BUTTERFLIES;
     public static final ModConfigSpec.DoubleValue HUECO_MUNDO_HUNGER_SHARE;
     public static final ModConfigSpec.BooleanValue HUECO_MUNDO_NATURAL_SPAWNS;
     public static final ModConfigSpec.IntValue HUECO_MUNDO_RESIDENTS;
@@ -4714,6 +4715,10 @@ public final class BleachConfig {
                         + " Seireiheki, or the Rukongai's district and region, with the name canon gives it where it has"
                         + " one.")
                 .define("district_names", true);
+        HELL_BUTTERFLIES = builder
+                .comment("How many Hell Butterflies flit about each soul that sees spirits in Seireitei (0 for none). They"
+                        + " come one a second, not with mob spawning off, do nothing but look the part, and none is saved.")
+                .defineInRange("hell_butterflies", 10, 0, 40);
         builder.pop();
 
         builder.push("hueco_mundo");

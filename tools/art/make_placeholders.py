@@ -1824,6 +1824,30 @@ def hell_butterfly():
     return c
 
 
+# A Hell Butterfly (HellButterflyModel), as (u, v, w, h, d): its body, its feelers and a wing (the left one mirrored).
+BUTTERFLY_BODY = (0, 0, 1, 1, 5)
+BUTTERFLY_FEELERS = (14, 0, 3, 0, 2)
+BUTTERFLY_WING = (0, 8, 5, 0, 7)
+# The right wing seen from above, its tip at the left and its front at the bottom: black, purple within, clear outside.
+BUTTERFLY_WING_ROWS = (".#...", ".##..", ".#o##", "..#o#", "##oo#", "#ooo#", "####.")
+
+
+def loose_hell_butterfly():
+    """A Jigokuchō on the wing: a black body, and black swallowtail wings with purple in the middle of them."""
+    c = Canvas(32, 16)
+    box(c, *BUTTERFLY_BODY, BLACK)
+    # Of the feelers and the wings only the top is drawn, seen from below too.
+    x0, y0, x1, y1 = faces(*BUTTERFLY_FEELERS)[0]
+    for x, y in ((x0 + 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1)):   # out from the head to two tips in front
+        c.put(x, y, BLACK)
+    x0, y0, _, _ = faces(*BUTTERFLY_WING)[0]
+    for dy, row in enumerate(BUTTERFLY_WING_ROWS):
+        for dx, pixel in enumerate(row):
+            if pixel != ".":
+                c.put(x0 + dx, y0 + dy, PURPLE if pixel == "o" else BLACK)
+    return c
+
+
 def quincy_cross():
     """The Quincy Cross: a silver cross on a short chain, with a pale blue stone where the arms meet."""
     c = Canvas(16, 16)
@@ -5016,6 +5040,7 @@ TEXTURES = {
     "entity/garganta.png": garganta,
     "entity/getsuga_tensho.png": getsuga_tensho,
     "entity/zabimaru_segment.png": zabimaru_segment,
+    "entity/hell_butterfly.png": loose_hell_butterfly,
     "entity/long_blade.png": long_blade,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,

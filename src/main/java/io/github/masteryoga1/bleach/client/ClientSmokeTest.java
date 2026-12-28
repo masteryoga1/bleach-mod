@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
+import io.github.masteryoga1.bleach.entity.HellButterfly;
 import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowMask;
@@ -2046,6 +2047,19 @@ public final class ClientSmokeTest {
             // Back to the lawn, where the gate home opens.
             case 7100 -> command(minecraft, LAWN_TP);
             case 7190 -> holdArrival(minecraft, false);
+            // The Hell Butterflies: one let out close by for its picture, and with mob spawning on for a moment, others that
+            // come by themselves.
+            case 7195 -> {
+                command(minecraft, "gamerule doMobSpawning true");
+                command(minecraft, "summon bleach:hell_butterfly ~1 ~1.5 ~3.5");
+            }
+            case 7206 -> shot(minecraft, "hell_butterfly");
+            // Away with them, and facing south again for the gate home.
+            case 7300 -> {
+                command(minecraft, "gamerule doMobSpawning false");
+                command(minecraft, "kill @e[type=bleach:hell_butterfly]");
+                command(minecraft, LAWN_TP);
+            }
             // Home by a gate opened in Soul Society. The first gate's wait of 600 server ticks from about 6631 has run
             // by about 7231, 89 ticks before the press, unless a stall cost the server ticks, which the clock then waits
             // out before the press; the gate opens about 7351, two blocks south.
@@ -3326,6 +3340,14 @@ public final class ClientSmokeTest {
                         + minecraft.level.dimension().location() + " at " + player.blockPosition().toShortString() + ")");
         expectWithin(minecraft, 7105, 7180, () -> onLawn(minecraft, player),
                 "the tp never stood the player on the lawn again before the gate home");
+        HellButterfly butterfly = ticksInWorld >= 7197 && ticksInWorld <= 7206
+                ? nearest(minecraft, HellButterfly.class, SUMMONED_RANGE, Entity::isAlive) : null;
+        if (butterfly != null) {
+            look(minecraft, butterfly.getBoundingBox().getCenter());
+        }
+        expectWithin(minecraft, 7197, 7205, () -> butterfly != null, "the Hell Butterfly let out by the player never showed");
+        expectWithin(minecraft, 7215, 7299, () -> count(minecraft, HellButterfly.class, 64.0) >= 2,
+                "no Hell Butterfly came by itself about a soul in Seireitei");
         // The cooldown line shows here instead if the first gate's wait had not run.
         expectWithin(minecraft, 7323, 7348, () -> actionBarShows(turning),
                 "in Soul Society, holding the Gate key never turned the blade (the action bar's last lines: "

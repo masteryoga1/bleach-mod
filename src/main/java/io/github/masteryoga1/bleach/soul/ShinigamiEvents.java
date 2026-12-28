@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.world.BarracksSite;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.GateHouses;
 import io.github.masteryoga1.bleach.world.GateState;
+import io.github.masteryoga1.bleach.world.HellButterflies;
 import io.github.masteryoga1.bleach.world.HillWorks;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
@@ -121,6 +122,8 @@ public final class ShinigamiEvents {
         bus.addListener(UraharaRoom::onChunkLoad);
         bus.addListener(UraharaRoom::onServerTick);
         bus.addListener(UraharaRoom::onServerStopped);
+        // The Hell Butterflies let out in Seireitei about each soul that sees them.
+        bus.addListener(HellButterflies::onServerTick);
         // Las Noches in Hueco Mundo, a chunk at a time; a soul it is laid over or shuts in, or that joins inside it, is set
         // down outside its wall.
         bus.addListener(LasNoches::onChunkLoad);
