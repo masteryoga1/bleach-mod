@@ -313,6 +313,13 @@ public final class ZanpakutoEvents {
         giveBond(killer, data, ZanpakutoLogic.purificationBond(hollow.soul().maxReiryoku()), now, true);
     }
 
+    /** A Hadō that burns struck a Hollow, cast with a nameless Asauchi about the soul: it stirs what likes a fire. */
+    public static void onHollowBurnt(Player player, SoulData data, long now) {
+        if (ZanpakutoLogic.carriesUnboundAsauchi(player)) {
+            stir(data, Nature.SPARK, 1, now);
+        }
+    }
+
     /** A fresh blow to a Hollow's mask with a nameless Asauchi in hand leans to power, and stirs its fang. */
     public static void onMaskStrike(Player player) {
         if (ZanpakutoLogic.isUnboundAsauchi(player.getMainHandItem())) {

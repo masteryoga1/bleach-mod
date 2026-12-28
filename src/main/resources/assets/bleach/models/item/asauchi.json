@@ -28,6 +28,8 @@
     {"predicate": {"custom_model_data": 22}, "model": "bleach:item/hakka_no_togame"},
     {"predicate": {"custom_model_data": 23}, "model": "bleach:item/shinso"},
     {"predicate": {"custom_model_data": 24}, "model": "bleach:item/shinso_shikai"},
-    {"predicate": {"custom_model_data": 25}, "model": "bleach:item/kamishini_no_yari"}
+    {"predicate": {"custom_model_data": 25}, "model": "bleach:item/kamishini_no_yari"},
+    {"predicate": {"custom_model_data": 26}, "model": "bleach:item/tobiume"},
+    {"predicate": {"custom_model_data": 27}, "model": "bleach:item/tobiume_shikai"}
   ]
 }

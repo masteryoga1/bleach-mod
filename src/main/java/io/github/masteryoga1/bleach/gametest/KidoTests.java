@@ -249,7 +249,7 @@ public final class KidoTests {
         return KidoSpell.registry(helper.getLevel()).orElseThrow();
     }
 
-    private static Holder.Reference<KidoSpell> spell(GameTestHelper helper, ResourceKey<KidoSpell> key) {
+    static Holder.Reference<KidoSpell> spell(GameTestHelper helper, ResourceKey<KidoSpell> key) {
         return spells(helper).getHolderOrThrow(key);
     }
 
