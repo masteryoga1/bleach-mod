@@ -488,10 +488,14 @@ public abstract class Hollow extends Monster {
         return fresh;
     }
 
-    /** Whether something harmful is at work in it, other than its own reeling from a blow to the mask. */
+    /**
+     * Whether something harmful is at work in it: a potion's or an arrow's doing, or an effect of this mod's own. The game's
+     * own effects with no motes to see are none, as they are how it reels from a blow to the mask, staggers as it lands and
+     * bows to a stronger soul's reiatsu.
+     */
     public boolean isAiling() {
         return getActiveEffects().stream().anyMatch(ails -> ails.getEffect().value().getCategory() == MobEffectCategory.HARMFUL
-                && !(ails.is(MobEffects.MOVEMENT_SLOWDOWN) && ails.getAmplifier() == SLOWNESS_III && !ails.isVisible()));
+                && (ails.isVisible() || ails.getEffect().getRegisteredName().startsWith(BleachMod.MODID + ":")));
     }
 
     /**

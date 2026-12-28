@@ -138,14 +138,14 @@ public final class AshisogiTests {
 
     /**
      * A Hollow purified while something harmful is at work in it, a potion or a bind, is 2 towards Ashisogi Jizō, and one with
-     * something good for it, or reeling from a blow to its mask, none. Kills: any effect, or none asked for.
+     * something good for it, reeling from a blow to its mask or bowed by reiatsu, none. Kills: any effect, or none asked for.
      */
     @GameTest(template = "field")
     public static void anAilingHollowLeansToIt(GameTestHelper helper) {
         List<Integer> leant = new ArrayList<>();
         for (Consumer<Hollow> done : List.<Consumer<Hollow>>of(
                 hollow -> hollow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100)),
-                hollow -> hollow.onMaskStruck(helper.getLevel().getGameTime()),
+                hollow -> hollow.onMaskStruck(helper.getLevel().getGameTime()), hollow -> SoulLogic.applyPressure(hollow, 1.0E6F),
                 hollow -> hollow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100)),
                 hollow -> hollow.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 100)))) {
             Hollow hollow = HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 8, 8);
@@ -157,7 +157,7 @@ public final class AshisogiTests {
             leant.add(data.zanpakuto().affinity(Nature.VENOM));
             hollow.discard();
         }
-        helper.assertTrue(leant.equals(List.of(0, 0, 2, 2)), "speed, a struck mask, weakness and a bind leant it " + leant);
+        helper.assertTrue(leant.equals(List.of(0, 0, 0, 2, 2)), "speed, a struck mask, pressure, weakness and a bind leant it " + leant);
         helper.succeed();
     }
 }
