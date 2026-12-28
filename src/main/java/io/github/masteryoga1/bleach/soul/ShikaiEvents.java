@@ -126,6 +126,7 @@ public final class ShikaiEvents {
             SoulData data = SoulLogic.get(event.getEntity());
             Cloud.end(data, event.getEntity().level().getGameTime(), Cloud.REST_TICKS);
             data.net = null;
+            data.ring = null;
             data.solidAt = null;
         });
     }
@@ -813,6 +814,7 @@ public final class ShikaiEvents {
         if (player.level() instanceof ServerLevel level) {
             Korose.show(level, data, now);
             Tobiume.mind(level, player, data, now);
+            Ryujin.mind(level, player, data, now);
         }
         if ((data.isGathering() || data.cast != null) && player.level() instanceof ServerLevel level) {
             tickArt(level, player, data, now);

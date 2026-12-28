@@ -40,6 +40,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook TOBIUME = new SheathLook(false, 0x4A2030, 0xB08A54, 0xD0708C, 0.68F, 0.08F);
     /** Ashisogi Jizō, sealed or released: a dark violet saya, bright gold fittings and a hilt the green of old bronze. */
     public static final SheathLook ASHISOGI_JIZO = new SheathLook(false, 0x2C2038, 0xE0B23C, 0x4C6B4A, 0.66F, 0.09F);
+    /** Ryūjin Jakka, sealed or released: a saya of dark red-brown wood, old gold fittings and a dark purple hilt. */
+    public static final SheathLook RYUJIN_JAKKA = new SheathLook(false, 0x3A1C16, 0xB98A3A, 0x4A2F5E, 0.66F, 0.09F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -64,6 +66,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 23, 24 -> SHINSO;
             case 26, 27 -> TOBIUME;
             case 28, 29 -> ASHISOGI_JIZO;
+            case 30, 31 -> RYUJIN_JAKKA;
             default -> ASAUCHI;
         };
     }

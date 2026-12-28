@@ -483,7 +483,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit ashisogi = spirit(helper, ZanpakutoSpirits.ASHISOGI_JIZO);
         helper.assertTrue(ashisogi.type() == ZanpakutoType.KIDO && ashisogi.shikai().equals(new ZanpakutoSpirit.Form(
                 29, 6.0F, 1.4F, 0.0F)) && ashisogi.ability() == ZanpakutoSpirit.Ability.NUMBING, "it is " + ashisogi);
-        helper.assertTrue(spirits.size() == 12 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit ryujin = spirit(helper, ZanpakutoSpirits.RYUJIN_JAKKA);
+        helper.assertTrue(ryujin.type() == ZanpakutoType.KIDO && ryujin.shikai().equals(new ZanpakutoSpirit.Form(
+                31, 7.5F, 1.3F, 0.0F)) && ryujin.ability() == ZanpakutoSpirit.Ability.FLAMES, "it is " + ryujin);
+        helper.assertTrue(spirits.size() == 13 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -527,6 +530,11 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.SPEAR, 20), ZanpakutoSpirits.SHINSO, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.SPARK, 20), ZanpakutoSpirits.TOBIUME, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.VENOM, 20), ZanpakutoSpirits.ASHISOGI_JIZO, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.PYRE, 20), ZanpakutoSpirits.RYUJIN_JAKKA, 200, 200);
+        // The strongest fire comes to nobody who has not burnt for it, and more than for anything else.
+        assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.RYUJIN_JAKKA, 0, 0);
+        past(data, 0, 40, 0, Nature.PYRE, 20).setZanpakuto(data.zanpakuto().withAffinity(Nature.ASH, 20));
+        assertMeet(helper, spirits, data, ZanpakutoSpirits.HAINEKO, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.TOBIUME, 15, 70);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.ASHISOGI_JIZO, 15, 70);
         // With no habit, a hint of one, or two much alike, souls part.

@@ -31,6 +31,7 @@ public final class SpiritArts {
             case EXTENDING -> Shinso.ART;
             case FIREBALLS -> Tobiume.ART;
             case NUMBING -> Ashisogi.ART;
+            case FLAMES -> Ryujin.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
@@ -45,6 +46,8 @@ public final class SpiritArts {
             WeightEffect.lay(target, wielder);
         } else if (ability == ZanpakutoSpirit.Ability.NUMBING && touches(wielder, target)) {
             Ashisogi.cut(wielder, target);
+        } else if (ability == ZanpakutoSpirit.Ability.FLAMES && touches(wielder, target)) {
+            Ryujin.burn(target);
         }
     }
 

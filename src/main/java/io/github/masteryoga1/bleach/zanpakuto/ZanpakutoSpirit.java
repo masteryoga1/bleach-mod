@@ -256,7 +256,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Tobiume's: balls of fire that burst, and a net of threads that waits for fire. */
         FIREBALLS("fireballs"),
         /** Ashisogi Jizō's: cuts that take the use of the legs or the arms, and a breath of poison. */
-        NUMBING("numbing");
+        NUMBING("numbing"),
+        /** Ryūjin Jakka's: blows that set alight, a front of flame, and a ring of it. */
+        FLAMES("flames");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

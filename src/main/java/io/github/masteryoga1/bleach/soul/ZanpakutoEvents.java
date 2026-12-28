@@ -49,7 +49,7 @@ public final class ZanpakutoEvents {
     /** How far a Hollow's box is from the eyes, in blocks, for a blow to have met it at the end of an arm's three. */
     private static final double AT_REACH = 2.25;
     private static final int PURIFICATION_LEAN = 2;
-    private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2;
+    private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2, BURNING_PYRE = 2;
     /** What a purification or a Jinzen stirs of the nature of its place. */
     private static final int PLACE_NATURE = 2;
     private static final long TICKS_PER_MINUTE = 1200L;
@@ -311,6 +311,9 @@ public final class ZanpakutoEvents {
         }
         if (hollow.isAiling()) {
             stir(data, Nature.VENOM, AILING_VENOM, now);
+        }
+        if (killer.isOnFire()) {
+            stir(data, Nature.PYRE, BURNING_PYRE, now);
         }
         ZanpakutoLogic.placeNature(killer).ifPresent(nature -> stir(data, nature, PLACE_NATURE, now));
         giveBond(killer, data, ZanpakutoLogic.purificationBond(hollow.soul().maxReiryoku()), now, true);

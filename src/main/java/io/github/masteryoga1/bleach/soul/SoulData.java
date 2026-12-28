@@ -206,6 +206,9 @@ public final class SoulData {
     /** The net Tobiume has out, or null ({@link Tobiume}). */
     @Nullable
     Tobiume.Net net;
+    /** The ring of fire Ryūjin Jakka has about somewhere, or null ({@link Ryujin}). */
+    @Nullable
+    Ryujin.Ring ring;
     /** Where the puddle he is last had room for his own body, or null ({@link LiquidEffect}). */
     @Nullable
     Vec3 solidAt;

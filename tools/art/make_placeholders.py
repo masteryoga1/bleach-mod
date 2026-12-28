@@ -232,6 +232,13 @@ JIZO_GOLD_DARK = rgb(158, 112, 36)
 JIZO_POISON = rgb(154, 95, 192)
 JIZO_POISON_LIGHT = rgb(206, 158, 232)
 JIZO_POISON_DARK = rgb(98, 52, 132)
+RYUJIN_WRAP = rgb(86, 58, 112)
+RYUJIN_WRAP_DARK = rgb(52, 34, 72)
+RYUJIN_GUARD = rgb(150, 112, 52)
+RYUJIN_WHITE = rgb(255, 246, 196)      # his flames, from the blade out
+RYUJIN_YELLOW = rgb(255, 204, 72)
+RYUJIN_ORANGE = rgb(244, 126, 32)
+RYUJIN_RED = rgb(196, 48, 20)
 SHINSO_CLOTH = rgb(236, 240, 244)       # his spirit, wound in cloth as a short sword is in its bag
 SHINSO_CLOTH_SHADE = rgb(196, 206, 216)
 SHINSO_CLOTH_DARK = rgb(158, 172, 188)
@@ -836,6 +843,31 @@ def ashisogi_jizo(released=False):
         c.put(x, y, SHADE)
     for x in (12, 13, 14):
         c.put(x, 21, JIZO_POISON)
+    return c
+
+
+def ryujin_jakka(released=False):
+    """Ryūjin Jakka: a plain sword with a dark purple hilt and an old bronze guard; released, no steel is left to see of it but
+    a white-hot core, and tongues of flame go up off the whole length of it."""
+    if not released:
+        return recoloured(asauchi, {WRAP: RYUJIN_WRAP, DIAMOND: RYUJIN_WRAP_DARK, GUARD: RYUJIN_GUARD})()
+    c = Canvas(32, 32)
+    # Each tongue goes straight up from its place on the blade, red at the tip.
+    for i, high in enumerate([3, 5, 4, 7, 5, 9, 6, 8, 11, 7, 9, 6, 8, 5, 7, 4, 5, 3]):
+        x, y = 11 + i, 21 - i
+        for up in range(high):
+            share = up / high
+            c.put(x, y - up, RYUJIN_YELLOW if share < 0.35 else RYUJIN_ORANGE if share < 0.7 else RYUJIN_RED)
+        c.put(x + 1, y + 1, RYUJIN_ORANGE)
+        c.put(x + 2, y + 1, RYUJIN_RED if i % 3 else CLEAR)
+    line(c, 10, 22, 28, 4, RYUJIN_WHITE)
+    line(c, 10, 23, 28, 5, RYUJIN_YELLOW)
+    line(c, 6, 20, 12, 26, RYUJIN_GUARD)
+    line(c, 7, 20, 12, 25, RYUJIN_GUARD)
+    for i in range(8):
+        c.put(1 + i, 31 - i, RYUJIN_WRAP_DARK if i % 3 == 1 else RYUJIN_WRAP)
+        c.put(1 + i, 30 - i, RYUJIN_WRAP)
+        c.put(2 + i, 31 - i, RYUJIN_WRAP_DARK)
     return c
 
 
@@ -5079,6 +5111,8 @@ TEXTURES = {
     "item/tobiume_shikai.png": lambda: tobiume(True),
     "item/ashisogi_jizo.png": ashisogi_jizo,
     "item/ashisogi_jizo_shikai.png": lambda: ashisogi_jizo(True),
+    "item/ryujin_jakka.png": ryujin_jakka,
+    "item/ryujin_jakka_shikai.png": lambda: ryujin_jakka(True),
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,

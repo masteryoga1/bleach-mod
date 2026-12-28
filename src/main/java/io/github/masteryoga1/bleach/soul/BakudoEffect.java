@@ -404,6 +404,7 @@ public final class BakudoEffect extends MobEffect {
         bus.addListener(BakudoEffect::onMount);
         AmorEffect.register(bus);
         LiquidEffect.register(bus);
+        Ryujin.register(bus);
     }
 
     /**

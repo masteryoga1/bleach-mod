@@ -56,6 +56,9 @@ public final class ZanpakutoSpirits {
     /** Mayuri Kurotsuchi's: a kidō type, by its poison, that takes the use of whatever limb it cuts. */
     public static final ResourceKey<ZanpakutoSpirit> ASHISOGI_JIZO =
             ResourceKey.create(REGISTRY, BleachMod.id("ashisogi_jizo"));
+    /** Genryūsai Yamamoto's: a kidō type, the strongest of fire, which comes only to a soul that has burnt for it. */
+    public static final ResourceKey<ZanpakutoSpirit> RYUJIN_JAKKA =
+            ResourceKey.create(REGISTRY, BleachMod.id("ryujin_jakka"));
 
     private ZanpakutoSpirits() {
     }
