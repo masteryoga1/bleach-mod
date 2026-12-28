@@ -26,7 +26,8 @@ import net.minecraft.world.item.ItemStack;
  * its owner reaches far further, except while the serpent draws back after a lash ({@code ShikaiEvents.lash}). Senbonzakura
  * Kageyoshi's gives the body nothing: it is in what the Technique key sends out ({@link Petals}). Daiguren Hyōrinmaru's
  * is the great cold: no fall harms its owner, and the rest is in the coats he lays ({@link RimeEffect#lay}). Hakka no
- * Togame's is the white-out its call begins ({@link Dances.WhiteOut}), and what the body bears here is its price. Each
+ * Togame's is the white-out its call begins ({@link Dances.WhiteOut}), and what the body bears here is its price.
+ * Kamishini no Yari gives the body nothing: its blade runs out further and faster ({@link Shinso}). Each
  * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
  * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -131,6 +132,11 @@ public final class BankaiForms {
     /** Whether the soul holds a Bankai of the great cold, as Daiguren Hyōrinmaru is. */
     static boolean greatCold(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.GREAT_COLD;
+    }
+
+    /** Whether the soul holds Shinsō's Bankai, whose blade runs out further and faster. */
+    static boolean godSpear(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.GOD_SPEAR;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.shinso.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.shinso.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.shinso.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.shinso.bankai"},
+    "model": 25,
+    "ability": "god_spear",
+    "entity": "bleach:person_spirit"
   }
 }

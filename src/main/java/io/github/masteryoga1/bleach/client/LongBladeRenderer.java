@@ -26,6 +26,8 @@ public final class LongBladeRenderer extends EntityRenderer<LongBlade> {
     /** How long its point is, and how far under the middle of his own view its hilt is. */
     private static final float POINT = 0.8F, HELD = -1.05F;
 
+    private static int drawn;
+
     public LongBladeRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
@@ -42,6 +44,7 @@ public final class LongBladeRenderer extends EntityRenderer<LongBlade> {
         Vec3 hand = ZabimaruLashRenderer.handPosition(entityRenderDispatcher, owner, partialTick, HELD).subtract(tip);
         float length = (float) hand.length();
         if (length > 0.1F) {
+            drawn++;
             VertexConsumer steel = buffer.getBuffer(TYPE);
             poseStack.pushPose();
             poseStack.mulPose(Axis.YP.rotation((float) Mth.atan2(hand.x, hand.z)));
@@ -53,6 +56,11 @@ public final class LongBladeRenderer extends EntityRenderer<LongBlade> {
             poseStack.popPose();
         }
         super.render(blade, entityYaw, partialTick, poseStack, buffer, packedLight);
+    }
+
+    /** How many times such a blade has been drawn since the game started: the smoke test reads it. */
+    public static int frames() {
+        return drawn;
     }
 
     /** Its two sides, back and edge between these distances from its tip. All are lit as if from above, as steel gleams. */

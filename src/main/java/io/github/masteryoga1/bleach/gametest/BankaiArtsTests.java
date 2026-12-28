@@ -115,7 +115,8 @@ public final class BankaiArtsTests {
         renji.tickCount += ShikaiEvents.SETTLE_TICKS;
         comesTo(helper, renji, Result.RESTING, "the key in the next Bankai");
         for (String art : List.of("higa_zekko", "zaga_teppo", "kuroi_getsuga", "mugetsu", "gokei", "senkei", "hakuteiken",
-                "sennen_hyoro", "hyoten_hyakkaso", "hakka_no_togame", "zettai_reido")) {
+                "sennen_hyoro", "hyoten_hyakkaso", "hakka_no_togame", "zettai_reido", "buto_renjin",
+                "korose")) {
             helper.assertTrue(Language.getInstance().has("bankai_art.bleach." + art), art + " has no name");
         }
         helper.succeed();

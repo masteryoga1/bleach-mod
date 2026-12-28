@@ -217,6 +217,10 @@ SHINSO_WRAP = rgb(143, 178, 204)
 SHINSO_WRAP_DARK = rgb(98, 132, 160)
 SHINSO_GUARD = rgb(200, 178, 122)
 SHINSO_GLEAM = rgb(248, 251, 255)
+KAMISHINI_CAST = rgb(178, 222, 194)
+SHINSO_CLOTH = rgb(236, 240, 244)       # his spirit, wound in cloth as a short sword is in its bag
+SHINSO_CLOTH_SHADE = rgb(196, 206, 216)
+SHINSO_CLOTH_DARK = rgb(158, 172, 188)
 # The eyes and lips of the dead lieutenant's face Aaroniero takes, and the glass and small heads under it.
 AARONIERO_EYE = rgb(64, 150, 138)
 AARONIERO_LIP = rgb(188, 160, 148)
@@ -770,6 +774,12 @@ def shinso(released=False):
         c = recoloured(lambda: c, {STEEL: SHINSO_GLEAM, SHADE: EDGE, EDGE: SHINSO_GLEAM}, "gleam")()
         line(c, 11, 4, 15, 0, SHINSO_GLEAM)
     return c
+
+
+def kamishini_no_yari():
+    """Kamishini no Yari: Shinsō as it is released, for his Bankai keeps its shape, with a green cast on the blade's back,
+    after what is in it."""
+    return recoloured(lambda: shinso(True), {EDGE: KAMISHINI_CAST}, "cast")()
 
 
 def long_blade():
@@ -4140,6 +4150,37 @@ def sode_no_shirayuki_spirit():
     return c
 
 
+def shinso_spirit():
+    """Shinsō drawn out, in the player skin layout with wide arms: somebody thin, wound from crown to foot in white cloth as
+    a short sword is, with its blue cord about his neck, waist and wrists. Of a face there is only the smile."""
+    c = Canvas(64, 64)
+
+    def wound(u, v, w, h, d, step):
+        """Bands of cloth round a box of this net, each a pixel lower to the right, with a shadow under its edge."""
+        box(c, u, v, w, h, d, SHINSO_CLOTH)
+        for x in range(u, u + 2 * (w + d)):
+            for y in range(v + d, v + d + h):
+                if (y - v - d + (x - u) // 4) % step == 0:
+                    c.put(x, y, SHINSO_CLOTH_SHADE)
+
+    wound(0, 0, 8, 8, 8, 3)
+    for x, y in ((9, 13), (10, 14), (11, 14), (12, 14), (13, 14), (14, 13)):    # the smile, ear to ear
+        c.put(x, y, VOID)
+    for u, v, w in ((16, 16, 8), (40, 16, 4), (32, 48, 4), (0, 16, 4), (16, 48, 4)):
+        wound(u, v, w, 12, 4, 4)
+    c.rect(16, 20, 40, 21, SHINSO_WRAP)         # the cord: at his neck, his waist with its knot, and his wrists
+    c.rect(16, 28, 40, 29, SHINSO_WRAP)
+    c.rect(23, 27, 25, 31, SHINSO_WRAP_DARK)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 12, u + 16, v + 13, SHINSO_WRAP)
+    for u, v in ((0, 16), (16, 48)):            # his feet, in the shade of the rest
+        c.rect(u, v + 14, u + 16, v + 16, SHINSO_CLOTH_DARK)
+    box(c, 16, 32, 8, 12, 4, CLEAR)
+    for x, foot in ((33, 46), (34, 48), (37, 44)):      # the cloth's loose ends, down his back
+        c.rect(x, 36, x + 1, foot, SHINSO_CLOTH_SHADE)
+    return c
+
+
 def zabimaru_spirit():
     """Zabimaru drawn out, on its model's 128x64 layout: red fur, in Hihiō Zabimaru's mane colour streaked with its gum,
     over the legs (a 5x12x5 box at 0, 0) and the long arms (5x25x5 at 0, 17), with dark palms and soles, the body
@@ -4679,6 +4720,7 @@ TEXTURES = {
     "item/wabisuke_shikai.png": lambda: wabisuke(True),
     "item/shinso.png": shinso,
     "item/shinso_shikai.png": lambda: shinso(True),
+    "item/kamishini_no_yari.png": kamishini_no_yari,
     "item/suzumebachi.png": suzumebachi,
     "item/suzumebachi_shikai.png": lambda: suzumebachi(True),
     "item/shihakusho_kosode.png": kosode_icon,
@@ -4911,6 +4953,7 @@ TEXTURES = {
     "entity/zabimaru_spirit.png": zabimaru_spirit,
     "entity/senbonzakura_spirit.png": senbonzakura_spirit,
     "entity/sode_no_shirayuki_spirit.png": sode_no_shirayuki_spirit,
+    "entity/shinso_spirit.png": shinso_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

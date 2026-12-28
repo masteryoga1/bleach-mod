@@ -330,7 +330,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Daiguren Hyōrinmaru's: a cold of which no touch lays less than two coats, and a fall that harms nobody. */
         GREAT_COLD("great_cold"),
         /** Hakka no Togame's: all before its wielder frozen white, once, soon after the call, and he half with them. */
-        WHITE_OUT("white_out");
+        WHITE_OUT("white_out"),
+        /** Kamishini no Yari's: Shinsō's blade, twice as long and out before it can be seen to move. */
+        GOD_SPEAR("god_spear");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 
