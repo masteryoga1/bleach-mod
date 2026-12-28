@@ -62,7 +62,7 @@ public final class FullbringLogic {
 
     /** Whether this soul can bond with an object now: it was born a Fullbringer and lives in its own body. */
     public static boolean canBond(SoulData data) {
-        return isBorn(data) && data.state() == SoulState.HUMAN;
+        return isBorn(data) && inOwnBody(data);
     }
 
     /** The bond on this stack, if it has one. */
@@ -134,7 +134,12 @@ public final class FullbringLogic {
 
     /** Whether the soul can release its Fullbring now: awakened, living in its own body, and not held by its Hollow. */
     public static boolean canRelease(SoulData data) {
-        return isAwakened(data) && data.state() == SoulState.HUMAN && !VisoredLogic.takenOver(data);
+        return isAwakened(data) && inOwnBody(data) && !VisoredLogic.takenOver(data);
+    }
+
+    /** Whether this is a living soul in the body it was born with: a Fullbring answers from nowhere else. */
+    private static boolean inOwnBody(SoulData data) {
+        return data.state() == SoulState.HUMAN && !data.isSpirit();
     }
 
     /**

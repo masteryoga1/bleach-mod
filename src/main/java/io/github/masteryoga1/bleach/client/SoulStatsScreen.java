@@ -35,6 +35,7 @@ import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
@@ -60,7 +61,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The soul screen: state, a member's division, seat and order, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger,
+ * The soul screen: state, the body a living soul has left, a member's division, seat and order, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger,
  * the zanpakutō (or until it has a name, the Asauchi bond; for an Arrancar, its own blade and whether it is released), a
  * Visored's Hollow mask and how near it is to the masked Cero, whether a Hollow rooted in the soul has its
  * body or may seize it (and, when a server lets lost fights make a Hollow, how many it has won), Hollows
@@ -191,6 +192,15 @@ public final class SoulStatsScreen extends Screen {
                 : ShinigamiLogic.isStudent(data) ? "screen.bleach.soul.state.student" : "screen.bleach.soul.state";
         text(graphics, Component.translatable(stateKey, data.state().displayName()), left, y, WHITE);
         y += line;
+        Component body = SoulForm.screenLine(data, player.level().dimension());
+        if (body != null) {
+            for (FormattedCharSequence part : font.split(body, PANEL_WIDTH)) {
+                if (graphics != null) {
+                    graphics.drawString(font, part, left, y, data.body().health() < 0.5F ? ENCROACHING : GREY);
+                }
+                y += line;
+            }
+        }
         Component place = Gotei.screenLine(data);
         if (place != null) {
             text(graphics, place, left, y, WHITE);

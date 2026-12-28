@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,6 +38,8 @@ public final class SoulForm {
     public static final ResourceKey<DamageType> BODY_LOST =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("body_lost"));
     private static final String LINE = "message.bleach.body.";
+    /** How long after telling a soul that its body is being hurt it is told again, in ticks. */
+    private static final int ALARM_TICKS = 40;
     /** How far up the soul springs out of its body, in blocks a tick. */
     private static final double SPRING = 0.3;
 
@@ -193,6 +197,40 @@ public final class SoulForm {
         data.setBody(BodyRecord.NONE);
         player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
         settle(player, data);
+    }
+
+    /**
+     * The body this soul left has been hurt: the soul feels it, however far off it is, at most every {@link #ALARM_TICKS}.
+     *
+     * @param last when it was last told, by the game time, or 0
+     * @return when it was last told, now if it was now
+     */
+    public static long bodyHurt(Player player, float share, long last) {
+        long now = player.level().getGameTime();
+        if (last != 0L && now - last < ALARM_TICKS) {
+            return last;
+        }
+        player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.2F);
+        tell(player, line("hurt", percent(share)).withStyle(ChatFormatting.RED));
+        return now;
+    }
+
+    private static int percent(float share) {
+        return Math.max(1, Math.round(share * 100.0F));
+    }
+
+    /** The soul screen's row about the body a soul in this world has left, or null for one that has left none. */
+    @Nullable
+    public static Component screenLine(SoulData data, ResourceKey<Level> here) {
+        BodyRecord body = data.body();
+        if (body.kind() != BodyRecord.Kind.LEFT) {
+            return null;
+        }
+        BodyRecord.Place place = body.at().orElseThrow();
+        BlockPos at = BlockPos.containing(place.pos());
+        return Component.translatable("screen.bleach.soul.body", place.world().equals(here)
+                ? Component.translatable("screen.bleach.soul.body.at", at.getX(), at.getY(), at.getZ())
+                : Component.translatable("screen.bleach.soul.body.away"), percent(body.health()));
     }
 
     /**
