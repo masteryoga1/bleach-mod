@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.HoundHollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
+import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
@@ -917,6 +918,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("senkaimon").toString()));
+
+    /** Ashisogi Jizō's Bankai, a great caterpillar beside its wielder: no creature, and never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Konjiki>> KONJIKI =
+            ENTITY_TYPES.register("konjiki", () -> EntityType.Builder
+                    .<Konjiki>of(Konjiki::new, MobCategory.MISC)
+                    .sized(2.5F, 3.2F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("konjiki").toString()));
 
     /** A Hell Butterfly loose in Seireitei: no creature, and never saved, as more come where one that sees them is. */
     public static final DeferredHolder<EntityType<?>, EntityType<HellButterfly>> HELL_BUTTERFLY =

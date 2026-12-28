@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.entity.Konjiki;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -119,6 +120,9 @@ public final class SoulData {
     /** What Kamishini no Yari has left in the last body it ran through ({@link Korose}), or null. */
     @Nullable
     Korose.Sliver sliver;
+    /** The caterpillar that Ashisogi Jizō's Bankai has out beside this soul ({@link Ashisogi#mind}), if any. */
+    @Nullable
+    Konjiki konjiki;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */

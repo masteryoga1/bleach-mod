@@ -230,6 +230,9 @@ JIZO_GOLD = rgb(232, 194, 74)
 JIZO_GOLD_LIGHT = rgb(255, 232, 150)
 JIZO_GOLD_DARK = rgb(158, 112, 36)
 JIZO_POISON = rgb(154, 95, 192)
+JIZO_CAPE = rgb(168, 34, 40)
+JIZO_CAPE_DARK = rgb(112, 18, 30)
+JIZO_BLUSH = rgb(240, 158, 96)
 JIZO_POISON_LIGHT = rgb(206, 158, 232)
 JIZO_POISON_DARK = rgb(98, 52, 132)
 RYUJIN_WRAP = rgb(86, 58, 112)
@@ -844,6 +847,11 @@ def ashisogi_jizo(released=False):
     for x in (12, 13, 14):
         c.put(x, 21, JIZO_POISON)
     return c
+
+
+def konjiki_ashisogi_jizo():
+    """Konjiki Ashisogi Jizō's blade: the trident still, its gold gone violet with the poison its Bankai breathes."""
+    return recoloured(lambda: ashisogi_jizo(True), {JIZO_GOLD_DARK: JIZO_POISON_DARK, JIZO_GOLD: JIZO_POISON}, "konjiki")()
 
 
 def ryujin_jakka(released=False):
@@ -4394,6 +4402,69 @@ def shinso_spirit():
     return c
 
 
+def ashisogi_jizo_spirit():
+    """Ashisogi Jizō drawn out, in the player skin layout with wide arms: somebody all of gold with a baby's face, its eyes
+    shut and its mouth violet, in a red cape with bare gold hands and feet."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, JIZO_GOLD)
+    mottle(c, 0, 8, 32, 16, JIZO_GOLD_LIGHT, 7)
+    for x, y, colour in ((9, 12, SHADE), (10, 12, SHADE), (13, 12, SHADE), (14, 12, SHADE), (9, 13, JIZO_BLUSH),
+                         (14, 13, JIZO_BLUSH), (11, 14, JIZO_POISON), (12, 14, JIZO_POISON)):
+        c.put(x, y, colour)
+    for u, v, w in ((16, 16, 8), (40, 16, 4), (32, 48, 4), (0, 16, 4), (16, 48, 4)):
+        box(c, u, v, w, 12, 4, JIZO_GOLD)
+        mottle(c, u, v + 4, u + 2 * (w + 4), v + 16, JIZO_GOLD_DARK, 9, u)
+    box(c, 16, 32, 8, 12, 4, JIZO_CAPE)             # the cape: over his body and down to his elbows, open in front
+    c.rect(23, 37, 25, 48, CLEAR)
+    c.rect(16, 46, 40, 47, JIZO_CAPE_DARK)
+    for u, v in ((40, 32), (48, 48)):
+        box(c, u, v, 4, 12, 4, JIZO_CAPE)
+        c.rect(u, v + 10, u + 16, v + 11, JIZO_CAPE_DARK)
+        c.rect(u, v + 11, u + 16, v + 16, CLEAR)
+    return c
+
+
+def konjiki():
+    """Konjiki Ashisogi Jizō on its model's 128x72 layout: the baby's head (14x14x13 at 0, 0) in gold, its eyes shut, blushing,
+    with a violet mouth; the silver halo behind it (26x26 at 56, 0), a ring with studs; the chest in its red cape (16x13x9 at
+    0, 28); the banded segments (12x11x8 at 50, 28, 10x9x7 at 0, 50 and 7x7x7 at 34, 50); a leg (3x4x3 at 62, 50); and a blade
+    of its chest (1x1x10 at 62, 58)."""
+    c = Canvas(128, 72)
+    box(c, 0, 0, 14, 14, 13, JIZO_GOLD)
+    mottle(c, 0, 0, 54, 27, JIZO_GOLD_LIGHT, 11)
+    for x0 in (14, 21):                             # the shut eyes, a cheek under each, and the mouth between
+        for x, y in ((x0, 19), (x0 + 1, 20), (x0 + 2, 20), (x0 + 3, 20), (x0 + 4, 19)):
+            c.put(x, y, SHADE)
+        c.rect(x0 + 1, 22, x0 + 4, 24, JIZO_BLUSH)
+    c.rect(18, 23, 22, 25, JIZO_POISON_DARK)
+    c.rect(19, 24, 21, 25, JIZO_POISON_LIGHT)
+    c.rect(19, 14, 21, 15, JIZO_GOLD_DARK)          # the mark on its brow
+    for y in range(26):
+        for x in range(26):
+            away = (2 * x - 25) ** 2 + (2 * y - 25) ** 2
+            if 400 <= away <= 625:
+                c.put(56 + x, y, SILVER if away < 540 else SILVER_SHADE)
+            elif 256 <= away <= 400 and (abs(2 * x - 25) < 3 or abs(2 * y - 25) < 3 or abs(abs(2 * x - 25) - abs(2 * y - 25)) < 2):
+                c.put(56 + x, y, SILVER_SHADE)      # studs on the inner side, eight round it
+    box(c, 0, 28, 16, 13, 9, JIZO_CAPE)
+    for x in range(0, 50, 4):                       # its folds
+        c.rect(x, 37, x + 1, 50, JIZO_CAPE_DARK)
+    c.rect(0, 48, 50, 50, JIZO_CAPE_DARK)
+    c.rect(14, 37, 20, 48, JIZO_GOLD)               # open over the chest
+    for u, v, w, h, d in ((50, 28, 12, 11, 8), (0, 50, 10, 9, 7), (34, 50, 7, 7, 7)):
+        box(c, u, v, w, h, d, JIZO_GOLD)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, JIZO_GOLD_LIGHT, 13, u)
+        c.rect(u, v + d, u + 1, v + d + h, JIZO_GOLD_DARK)                      # a band where it meets the next
+        c.rect(u + 2 * d + w - 1, v + d, u + 2 * d + w, v + d + h, JIZO_GOLD_DARK)
+        c.rect(u + d, v, u + d + 2 * w, v + 1, JIZO_GOLD_DARK)
+        for x0 in (u + d // 2 - 1, u + d + w + d // 2 - 1):                      # a violet eyespot on either side
+            c.rect(x0, v + d + 3, x0 + 3, v + d + 6, JIZO_POISON)
+            c.put(x0 + 1, v + d + 4, JIZO_POISON_LIGHT)
+    box(c, 62, 50, 3, 4, 3, JIZO_GOLD_DARK)
+    box(c, 62, 58, 1, 1, 10, SILVER)
+    return c
+
+
 def zabimaru_spirit():
     """Zabimaru drawn out, on its model's 128x64 layout: red fur, in Hihiō Zabimaru's mane colour streaked with its gum,
     over the legs (a 5x12x5 box at 0, 0) and the long arms (5x25x5 at 0, 17), with dark palms and soles, the body
@@ -5111,6 +5182,7 @@ TEXTURES = {
     "item/tobiume_shikai.png": lambda: tobiume(True),
     "item/ashisogi_jizo.png": ashisogi_jizo,
     "item/ashisogi_jizo_shikai.png": lambda: ashisogi_jizo(True),
+    "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
     "item/ryujin_jakka.png": ryujin_jakka,
     "item/ryujin_jakka_shikai.png": lambda: ryujin_jakka(True),
     "item/suzumebachi.png": suzumebachi,
@@ -5356,6 +5428,8 @@ TEXTURES = {
     "entity/senbonzakura_spirit.png": senbonzakura_spirit,
     "entity/sode_no_shirayuki_spirit.png": sode_no_shirayuki_spirit,
     "entity/shinso_spirit.png": shinso_spirit,
+    "entity/ashisogi_jizo_spirit.png": ashisogi_jizo_spirit,
+    "entity/konjiki.png": konjiki,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -30,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * ({@link NumbEffect}): the arms if he looks at the upper half of a body, the legs if at the lower, and once all four are
  * numb the next holds the body fast. The Technique key has the face breathe out a poison, which drifts from it, spreads and
  * hangs in the air, and in which whatever is numb stays numb. Sneaking, he runs it into himself instead, and is liquid for a
- * moment ({@link LiquidEffect}).
+ * moment ({@link LiquidEffect}). In Bankai {@link Konjiki} is out beside him, and breathes for him, twice as far and as wide.
  */
 public final class Ashisogi implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE =
@@ -50,6 +51,8 @@ public final class Ashisogi implements SpiritArt {
     private static final int DRIFTING = 25, CHOKES = 10;
     /** How near his eyes it is not drawn, or he would see nothing else as it leaves the blade. */
     private static final double UNDRAWN = 2.5;
+    /** How far off what he looks at may be for Konjiki to breathe at it. */
+    private static final double LOOKS = 32.0;
 
     private Ashisogi() {
     }
@@ -75,6 +78,36 @@ public final class Ashisogi implements SpiritArt {
         Vec3 middle = body.getCenter();
         double far = middle.subtract(eyes).horizontalDistance(), level = look.horizontalDistance();
         return level < 1.0E-4 ? look.y > 0.0 : eyes.y + look.y / level * far >= middle.y;
+    }
+
+    // ---- Konjiki ----
+
+    /** Has it out beside him while he holds his Bankai; it goes by itself once he does not. */
+    static void mind(ServerLevel level, Player wielder, SoulData data) {
+        Konjiki old = data.konjiki;
+        if (old != null && !old.isRemoved() && !old.lost(wielder) || !BankaiForms.caterpillar(wielder, data)) {
+            return;
+        }
+        Konjiki next = Konjiki.out(level, wielder);
+        if (old != null && (next != null || old.level() != level)) {
+            old.discard();
+        }
+        data.konjiki = next == null && old != null && !old.isRemoved() ? old : next;
+    }
+
+    /** Whether this one is his, and he holds his Bankai. */
+    public static boolean has(Player wielder, Konjiki konjiki) {
+        SoulData data = SoulLogic.get(wielder);
+        return data.konjiki == konjiki && BankaiForms.caterpillar(wielder, data);
+    }
+
+    /** Its blades run into this body from here, for this share of a Getsuga Tenshō, and take the use of its legs. */
+    public static void stab(ServerLevel level, Player wielder, LivingEntity body, Vec3 from, double share) {
+        if (BankaiArts.strike(level, wielder, body, KIND, from, ZanpakutoLogic.artDamage(SoulLogic.get(wielder), share, true))
+                && body.isAlive()) {
+            NumbEffect.lay(body, false, wielder);
+        }
+        SpiritSenses.play(body, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 1.0F, 0.8F, false);
     }
 
     // ---- The breath ----
@@ -111,16 +144,23 @@ public final class Ashisogi implements SpiritArt {
             return;
         }
         data.artReadyAt = now + BleachConfig.get(BleachConfig.ASHISOGI_JIZO_WAIT_TICKS);
-        data.cast = new Breath(CeroBeam.muzzleOf(wielder, 1.0F), wielder.getLookAngle(), BEGINS, now);
+        if (BankaiForms.caterpillar(wielder, data)) {
+            // From his own blade where Konjiki is not by, or has its head in the stone of a low roof.
+            Vec3 mouth = data.konjiki != null && !data.konjiki.isRemoved() && data.konjiki.breathesFor(wielder)
+                    ? data.konjiki.mouth() : CeroBeam.muzzleOf(wielder, 1.0F);
+            data.cast = new Breath(mouth, GintoSpells.look(wielder, LOOKS).getLocation().subtract(mouth).normalize(), BEGINS, 2, now);
+        } else {
+            data.cast = new Breath(CeroBeam.muzzleOf(wielder, 1.0F), wielder.getLookAngle(), BEGINS, 1, now);
+        }
         SpiritSenses.play(wielder, SoundEvents.GHAST_AMBIENT, SoundSource.PLAYERS, 0.8F, 1.6F, false);
     }
 
-    /** The poison about this middle, so far to each side of it, breathed out this way at this game time. */
-    record Breath(Vec3 at, Vec3 way, double wide, long since) implements SpiritArt.Cast {
+    /** The poison about this middle, so far to each side, breathed out this way, by so great a mouth, at this game time. */
+    record Breath(Vec3 at, Vec3 way, double wide, int great, long since) implements SpiritArt.Cast {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             long age = now - since;
-            Vec3 to = age > DRIFTING ? at : at.add(way.scale(DRIFTS));
+            Vec3 to = age > DRIFTING ? at : at.add(way.scale(DRIFTS * great));
             SpiritClip.Hit hit = SpiritClip.clip(level, new ClipContext(at, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, wielder));
             if (hit.negated()) {
@@ -133,14 +173,14 @@ public final class Ashisogi implements SpiritArt {
             }
             boolean stopped = hit.block().getType() != HitResult.Type.MISS
                     || DankuWall.shelters(level, at, to, wielder, DankuWall.Art.GETSUGA);
-            Breath next = new Breath(stopped ? at : to, way, Math.min(WIDEST, wide + SPREADS), since);
+            Breath next = new Breath(stopped ? at : to, way, Math.min(WIDEST * great, wide + SPREADS * great), great, since);
             data.cast = next;
             if (age % CHOKES == 0) {
                 next.choke(level, wielder, data);
             }
             if (age % 2 == 0 && next.at.distanceTo(wielder.getEyePosition()) >= UNDRAWN) {
                 double spread = next.wide * 0.45;
-                SpiritSenses.particles(level, PURPLE, next.at.x, next.at.y, next.at.z, 6 + (int) (6 * next.wide), spread, spread,
+                SpiritSenses.particles(level, PURPLE, next.at.x, next.at.y, next.at.z, 6 + (int) (6 * next.wide * great), spread, spread,
                         spread, 0.0);
                 SpiritSenses.particles(level, ParticleTypes.WITCH, next.at.x, next.at.y, next.at.z, 2, spread, spread, spread, 0.0);
             }
