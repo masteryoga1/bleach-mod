@@ -477,6 +477,49 @@ public final class BankaiArtsTests {
         helper.succeed();
     }
 
+    /**
+     * Hyōten Hyakkasō: a flower a second opens on each body in the snow, and after the eighth they freeze: the husk that
+     * stood there throughout for 5 of a Getsuga Tenshō and half again in Bankai, 195.5 at 510, and is held for 4 seconds,
+     * and the one that left after two for a quarter of that, though it is out of the snow; one that was never in it takes
+     * nothing. Sealed before the last, it freezes nobody.
+     */
+    @GameTest(template = "field")
+    public static void aHundredFlowersFreezeAtOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long now = level.getGameTime();
+        double harm = 5.0 * 1.5 * (8.0 + 0.8 * Math.sqrt(510.0));
+        Husk foe = stout(helper, 5, 4), leaves = stout(helper, 5, 6), apart = stout(helper, 15, 4);
+        apart.setPos(apart.position().add(4.0, 0.0, 0.0));
+        for (boolean seals : new boolean[] {true, false}) {
+            Player toshiro = wielder(helper, ZanpakutoSpirits.HYORINMARU, 3);
+            SoulData data = SoulLogic.get(toshiro);
+            Vec3 stood = leaves.position();
+            face(toshiro, foe);
+            toshiro.setShiftKeyDown(true);
+            comesTo(helper, toshiro, Result.ART, "Hyōten Hyakkasō");
+            for (int tick = 1; tick <= 160; tick++) {
+                if (tick == 50) {
+                    leaves.setPos(leaves.position().add(12.0, 0.0, 0.0));
+                }
+                lost(helper, foe, 0.0, "before the last flower the husk");
+                if (tick == 160 && seals) {
+                    ShikaiEvents.forceSeal(toshiro, data, null);
+                }
+                ShikaiEvents.tickArt(level, toshiro, data, now + tick);
+            }
+            lost(helper, foe, seals ? 0.0 : harm, "the husk that stood in the snow");
+            lost(helper, leaves, seals ? 0.0 : 0.25 * harm, "the one that left");
+            lost(helper, apart, 0.0, "the one that was never in it");
+            MobEffectInstance held = foe.getEffect(ModEffects.BAKUDO_HELD);
+            helper.assertTrue(seals || held != null && held.getDuration() == 80 && !leaves.hasEffect(ModEffects.BAKUDO_HELD),
+                    "the ice holds the first by " + held + ", the other by " + leaves.getEffect(ModEffects.BAKUDO_HELD));
+            leaves.setPos(stood);
+            foe.removeAllEffects(); // Its rime, which more of it would make the hold.
+            leaves.removeAllEffects();
+        }
+        helper.succeed();
+    }
+
     private static void swing(Player player, Husk foe) {
         foe.invulnerableTime = 0;
         player.setOnGround(true);
