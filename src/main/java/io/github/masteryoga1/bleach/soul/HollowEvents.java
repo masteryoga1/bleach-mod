@@ -130,7 +130,7 @@ public final class HollowEvents {
         } else if (victim instanceof Hollow hollow && cause instanceof Player player && SoulLogic.hasSoul(player)) {
             countBodyHit(player, hollow);
             ZanpakutoEvents.onHollowStruck(player, event.getSource());
-            ZanpakutoEvents.onHollowFlanked(player, hollow, event.getSource(), hollow.level().getGameTime());
+            ZanpakutoEvents.onHollowCut(player, hollow, event.getSource(), hollow.level().getGameTime());
         }
     }
 

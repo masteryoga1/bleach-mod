@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -77,7 +78,7 @@ public final class ZabimaruLashRenderer extends EntityRenderer<ZabimaruLash> {
         float reachTicks = lash.isSerpent() ? SERPENT_REACH_TICKS : REACH_TICKS;
         float out = Mth.clamp(Math.min(age, lash.lifeTicks() - age) / reachTicks, 0.0F, 1.0F);
         // The pose's origin is the lash itself, where the blow landed.
-        Vec3 hand = handPosition(owner, partialTick).subtract(lash.getPosition(partialTick));
+        Vec3 hand = handPosition(entityRenderDispatcher, owner, partialTick).subtract(lash.getPosition(partialTick));
         Vec3 reach = hand.scale(-out);
         if (out > 0.0F && reach.lengthSqr() > 1.0E-4) {
             float yaw = (float) Mth.atan2(reach.x, reach.z);
@@ -140,12 +141,17 @@ public final class ZabimaruLashRenderer extends EntityRenderer<ZabimaruLash> {
      * The wielder's sword hand. Seen from outside, it is at the side of the body at {@link #HAND_HEIGHT};
      * in first person, the line starts where the held item shows, low at the side of the view.
      */
-    private Vec3 handPosition(Entity owner, float partialTick) {
+    static Vec3 handPosition(EntityRenderDispatcher entityRenderDispatcher, Entity owner, float partialTick) {
+        return handPosition(entityRenderDispatcher, owner, partialTick, -0.1F);
+    }
+
+    /** The same, so far above the middle of his own view in first person. */
+    static Vec3 handPosition(EntityRenderDispatcher entityRenderDispatcher, Entity owner, float partialTick, float height) {
         int side = owner instanceof LivingEntity living && living.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
         if (owner == Minecraft.getInstance().player && entityRenderDispatcher.camera != null
                 && entityRenderDispatcher.options.getCameraType().isFirstPerson()) {
             double fovScale = 960.0 / entityRenderDispatcher.options.fov().get();
-            Vec3 offset = entityRenderDispatcher.camera.getNearPlane().getPointOnPlane(side * 0.525F, -0.1F).scale(fovScale);
+            Vec3 offset = entityRenderDispatcher.camera.getNearPlane().getPointOnPlane(side * 0.525F, height).scale(fovScale);
             return owner.getEyePosition(partialTick).add(offset);
         }
         float bodyYaw = owner instanceof LivingEntity body

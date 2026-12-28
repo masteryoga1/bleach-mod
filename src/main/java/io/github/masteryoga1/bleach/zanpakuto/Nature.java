@@ -17,6 +17,8 @@ public enum Nature implements StringRepresentable {
     HORNET("hornet", ZanpakutoType.POWER),
     /** It takes the blows and stands: with half its health gone, or more, it purifies. */
     BURDEN("burden", ZanpakutoType.POWER),
+    /** It keeps its foe at the very end of its reach. */
+    SPEAR("spear", ZanpakutoType.POWER),
     /** It hunts, and sits in Jinzen, in the cold. */
     FROST("frost", ZanpakutoType.KIDO),
     /** It sits in Jinzen by night, where the sky's light falls unbroken. */

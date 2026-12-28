@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
+import io.github.masteryoga1.bleach.entity.LongBlade;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
@@ -814,6 +815,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(20)
                     .build(BleachMod.id("zabimaru_lash").toString()));
+
+    /** Shinsō's blade while it is run out, for show as the lash is. Its tip is told of every tick, as it swings. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LongBlade>> LONG_BLADE =
+            ENTITY_TYPES.register("long_blade", () -> EntityType.Builder
+                    .<LongBlade>of(LongBlade::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("long_blade").toString()));
 
     // ---- Quincy techniques ----
 

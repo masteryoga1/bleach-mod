@@ -28,6 +28,7 @@ public final class SpiritArts {
             case WHIRLING_WATER -> Whirl.ART;
             case ASH -> Ash.ART;
             case WEIGHT -> Weights.ART;
+            case EXTENDING -> Shinso.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

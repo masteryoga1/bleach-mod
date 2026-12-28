@@ -91,10 +91,15 @@ public class ZabimaruLash extends Entity {
 
     private static ZabimaruLash create(Level level, LivingEntity owner, Vec3 at) {
         ZabimaruLash lash = new ZabimaruLash(ModEntities.ZABIMARU_LASH.get(), level);
-        lash.moveTo(at.x, at.y, at.z, owner.getYRot(), 0.0F);
-        lash.entityData.set(DATA_OWNER, owner.getId());
-        lash.spawnedFor = owner;
+        lash.leave(owner, at);
         return lash;
+    }
+
+    /** Has it be this wielder's, its far end here. */
+    protected void leave(LivingEntity owner, Vec3 at) {
+        moveTo(at.x, at.y, at.z, owner.getYRot(), 0.0F);
+        entityData.set(DATA_OWNER, owner.getId());
+        spawnedFor = owner;
     }
 
     /**

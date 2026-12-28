@@ -49,6 +49,9 @@ public final class ZanpakutoSpirits {
     /** Izuru Kira's: a power type whose blade makes heavy what it touches. */
     public static final ResourceKey<ZanpakutoSpirit> WABISUKE = ResourceKey.create(REGISTRY, BleachMod.id("wabisuke"));
 
+    /** Gin Ichimaru's: a power type whose short blade runs out a hundred times its length. */
+    public static final ResourceKey<ZanpakutoSpirit> SHINSO = ResourceKey.create(REGISTRY, BleachMod.id("shinso"));
+
     private ZanpakutoSpirits() {
     }
 
