@@ -13,8 +13,8 @@ import net.minecraft.world.entity.LivingEntity;
  * The part of another player's soul that a client needs in order to draw them: whether they are a
  * spirit, how much Chain of Fate is left, whether their reiatsu is released, which zanpakutō, if
  * any, hangs sheathed at their hip or across their back (other clients never see a player's hotbar),
- * the Blut a Quincy is calling on, how a Quincy's arts show on them, how a Hollow's mask looks, and the
- * post they show in the Gotei 13. Players get this about others, never the full {@link SoulData}, and
+ * the Blut a Quincy is calling on, how a Quincy's arts show on them, how a Hollow's mask looks, the
+ * post they show in the Gotei 13, and whether they are out of their body or in a gigai. Players get this about others, never the full {@link SoulData}, and
  * about themselves only for what their own soul does not tell them (the Hollow's jaw and cracked mask, and
  * whether a post may show, which only the server knows).
  *
@@ -25,9 +25,11 @@ import net.minecraft.world.entity.LivingEntity;
  * @param hollowLook  the Hollow's look, as the {@code LOOK_} bits of {@link HollowPlayerLogic}: devouring (the jaw
  *                    hangs open), the mask cracked, ravenous (red eyes)
  * @param goteiLook   the number of the post the soul shows in the Gotei 13 ({@link GoteiLook#post}), or 0 for none
+ * @param bodyLook    whether a living soul is out of its body, or another's is in a gigai, as the {@code LOOK_} bits of
+ *                    {@link BodyRecord}
  */
 public record SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel,
-                             BlutMode blut, int quincyLook, int hollowLook, int goteiLook) {
+                             BlutMode blut, int quincyLook, int hollowLook, int goteiLook, int bodyLook) {
     public static final SoulAppearance NONE = new SoulAppearance(SoulState.HUMAN, 0.0F, false, -1, BlutMode.OFF, 0, 0);
 
     /** Chain shown in steps of a tenth, so trackers only hear about it ten times over its life. */
@@ -36,16 +38,17 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
     private static final IntFunction<SoulState> STATE_BY_ID =
             ByIdMap.continuous(SoulState::ordinal, SoulState.values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 
-    /** The two bit sets and the post, sent together so the record codec stays within six pairs. */
-    private record Looks(int quincy, int hollow, int gotei) {
+    /** The three bit sets and the post, sent together so the record codec stays within six pairs. */
+    private record Looks(int quincy, int hollow, int gotei, int body) {
         static final StreamCodec<ByteBuf, Looks> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Looks::quincy,
                 ByteBufCodecs.VAR_INT, Looks::hollow,
                 ByteBufCodecs.VAR_INT, Looks::gotei,
+                ByteBufCodecs.VAR_INT, Looks::body,
                 Looks::new);
     }
 
-    // Six pairs, the most StreamCodec.composite takes: the three looks travel as one nested pair.
+    // Six pairs, the most StreamCodec.composite takes: the four looks travel as one nested pair.
     // The lambdas spell out their (boxed) types, so inference never has to guess through them.
     public static final StreamCodec<ByteBuf, SoulAppearance> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(STATE_BY_ID, SoulState::ordinal), SoulAppearance::state,
@@ -54,9 +57,10 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
             ByteBufCodecs.VAR_INT, SoulAppearance::sheathModel,
             BlutMode.STREAM_CODEC, SoulAppearance::blut,
             Looks.STREAM_CODEC,
-            (SoulAppearance look) -> new Looks(look.quincyLook(), look.hollowLook(), look.goteiLook()),
+            (SoulAppearance look) -> new Looks(look.quincyLook(), look.hollowLook(), look.goteiLook(), look.bodyLook()),
             (SoulState state, Float chain, Boolean released, Integer sheath, BlutMode blut, Looks looks) ->
-                    new SoulAppearance(state, chain, released, sheath, blut, looks.quincy(), looks.hollow(), looks.gotei()));
+                    new SoulAppearance(state, chain, released, sheath, blut, looks.quincy(), looks.hollow(), looks.gotei(),
+                            looks.body()));
 
     /** An appearance without Blut, as every soul but a Quincy's looks. */
     public SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel) {
@@ -75,15 +79,20 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         this(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, 0);
     }
 
-    /** An appearance with no post in the Gotei 13. */
+    /** An appearance with no post in the Gotei 13, in the body its state gives. */
     public SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel,
                           BlutMode blut, int quincyLook, int hollowLook) {
-        this(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, 0);
+        this(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, 0, 0);
     }
 
     /** Never null: an appearance sent without Blut has none. */
     public SoulAppearance {
         blut = blut == null ? BlutMode.OFF : blut;
+    }
+
+    /** Whether this soul has no body about it, so the unaware do not see it: as {@link SoulData#isSpirit} has it. */
+    public boolean isSpirit() {
+        return state.isSpirit() ? (bodyLook & BodyRecord.LOOK_GIGAI) == 0 : (bodyLook & BodyRecord.LOOK_OUT) != 0;
     }
 
     /** Whether a zanpakutō is drawn sheathed on this soul. */
@@ -93,25 +102,29 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
 
     /** The same appearance with these Hollow look bits instead. */
     public SoulAppearance withHollowLook(int look) {
-        return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, look, goteiLook);
+        return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, look, goteiLook,
+                bodyLook);
     }
 
     /** The same appearance with the post of this number instead. */
     public SoulAppearance withGoteiLook(int number) {
-        return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, number);
+        return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, number,
+                bodyLook);
     }
 
     /**
      * How this soul looks, leaving out what only its body shows (the sheathed blade), the Hollow look
      * that only the server's moment-to-moment bookkeeping gives (the jaw and the crack), and the post, which
      * may show only while the server says so: of the Hollow's look, only the red eyes of hunger, which the
-     * saved soul tells.
+     * saved soul tells. A living soul out of its body with no Shinigami's power shows its Chain of Fate whole, as it
+     * still ties it to the body it left.
      */
     public static SoulAppearance of(SoulData data) {
-        float chain = data.chainMaxTicks() <= 0 ? 0.0F
+        boolean tied = data.body().kind() == BodyRecord.Kind.LEFT && !ShinigamiLogic.hasShinigamiPower(data);
+        float chain = tied ? 1.0F : data.chainMaxTicks() <= 0 ? 0.0F
                 : Mth.ceil(data.chainFraction() * CHAIN_STEPS) / (float) CHAIN_STEPS;
         return new SoulAppearance(data.state(), chain, data.isReiatsuReleased(), -1, QuincyLogic.activeBlut(data),
-                QuincyArtsLogic.quincyLook(data), HollowPlayerLogic.hollowLook(data));
+                QuincyArtsLogic.quincyLook(data), HollowPlayerLogic.hollowLook(data), 0, data.body().look());
     }
 
     /**
@@ -123,6 +136,6 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         long now = entity.level().getGameTime();
         return new SoulAppearance(soul.state(), soul.chainFraction(), soul.reiatsuReleased(),
                 ShinigamiLogic.sheathedModel(entity), soul.blut(), soul.quincyLook(),
-                HollowPlayerLogic.hollowLook(data, now), GoteiLook.of(data, now));
+                HollowPlayerLogic.hollowLook(data, now), GoteiLook.of(data, now), soul.bodyLook());
     }
 }

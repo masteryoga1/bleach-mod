@@ -69,7 +69,7 @@ public final class ClientSouls {
             return false;
         }
         if (entity instanceof Player) {
-            return appearance(entity).state().isSpirit();
+            return appearance(entity).isSpirit();
         }
         return entity.getType().is(SoulLogic.SPIRITS);
     }

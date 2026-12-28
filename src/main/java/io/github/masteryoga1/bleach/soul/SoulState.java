@@ -6,8 +6,9 @@ import net.minecraft.util.StringRepresentable;
 
 /**
  * What a soul currently is. Powers that can stack on top of a state are tracked separately as
- * {@link PowerPath} tiers: a Substitute Shinigami is a living Human with a Shinigami tier, who uses
- * that power in the flesh until soul form exists, and a Visored is a Shinigami with a Hollow inside.
+ * {@link PowerPath} tiers: a Substitute Shinigami is a living Human with a Shinigami tier, and a Visored
+ * is a Shinigami with a Hollow inside. A soul out of its body, or in a gigai, keeps its state: where its body
+ * is stands on its {@link BodyRecord}.
  * A Plus sent on by Konsō becomes a {@link #RUKONGAI} soul.
  *
  * <p>New states go last: {@link SoulAppearance} sends a state by its position.
@@ -38,7 +39,10 @@ public enum SoulState implements StringRepresentable {
         this.spirit = spirit;
     }
 
-    /** Whether this soul has no physical body, so only the spiritually aware can see it. */
+    /**
+     * Whether a soul in this state has no body of its own, so only the spiritually aware can see it. A soul may be out of its
+     * body, or in a gigai: {@link SoulData#isSpirit} says what it is now.
+     */
     public boolean isSpirit() {
         return spirit;
     }

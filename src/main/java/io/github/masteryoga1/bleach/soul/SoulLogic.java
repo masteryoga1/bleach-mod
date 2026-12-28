@@ -60,11 +60,11 @@ public final class SoulLogic {
     }
 
     /**
-     * Whether this soul can perceive spirits: every spirit can, Humans above the threshold can, and so
-     * can anyone whose power has awakened, however little reiryoku they have.
+     * Whether this soul can perceive spirits: every spirit can, in a gigai too, and so can a Human out of its body;
+     * Humans above the threshold can, and so can anyone whose power has awakened, however little reiryoku they have.
      */
     public static boolean isAware(SoulData data) {
-        return data.state().isSpirit() || hasAwakenedPower(data)
+        return data.state().isSpirit() || data.isSpirit() || hasAwakenedPower(data)
                 || data.maxReiryoku() >= BleachConfig.get(BleachConfig.AWARENESS_THRESHOLD);
     }
 
@@ -202,10 +202,10 @@ public final class SoulLogic {
         }
     }
 
-    /** Whether this creature is a spirit: a player in a spirit state, or a creature type tagged as one. */
+    /** Whether this creature is a spirit: a player whose soul has no body about it now, or a creature type tagged as one. */
     public static boolean isSpirit(LivingEntity entity) {
         if (entity instanceof Player) {
-            return entity.hasData(SoulAttachments.SOUL) && get(entity).state().isSpirit();
+            return entity.hasData(SoulAttachments.SOUL) && get(entity).isSpirit();
         }
         return entity.getType().is(SPIRITS);
     }
@@ -315,12 +315,14 @@ public final class SoulLogic {
      * chain that breaks is torn apart at once, as above); a Hollow stays a Hollow, still hungry and a
      * quarter of its souls lighter, unless a purifying blade freed it, when it wakes as a soul (see
      * {@link HollowBody#afterDeath}). Everyone keeps their progress,
-     * but a Quincy loses their Blut and gathered reishi and half their Hollow poison, a Letzt Stil
+     * but the body a soul died out of, or the gigai it died in, is gone (see {@link BodyRecord#afterDeath}),
+     * a Quincy loses their Blut and gathered reishi and half their Hollow poison, a Letzt Stil
      * burns out into the seal, and every Quincy form ends (see {@link QuincyArtsLogic#afterDeath}).
      */
     public static SoulData afterDeath(SoulData old) {
         SoulData next = old.copy();
         next.setReiatsuReleased(false);
+        next.setBody(old.body().afterDeath());
         next.setReiryoku(next.maxReiryoku() * (float) BleachConfig.get(BleachConfig.RESPAWN_REIRYOKU_FRACTION));
         QuincyProgress quincy = old.quincy().withBlut(BlutMode.OFF).withReishi(0.0F).withTornApart(false)
                 .withArts(QuincyArtsLogic.afterDeath(old.quincy().arts()));
