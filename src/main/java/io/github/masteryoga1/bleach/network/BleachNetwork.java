@@ -53,8 +53,9 @@ public final class BleachNetwork {
      * 38: the two who watch that test, in {@code DivisionOfficer.Person}.
      * 39: {@code BloodlineChoice.SURVIVOR}, the Fullbring birth trait, and the Fullbring record in the soul.
      * 40: whether a soul is out of its body or in a gigai, in SoulAppearance, and the body record in the soul.
+     * 41: the ticks a soul has fought in its Bankai, in the Bankai record.
      */
-    private static final String VERSION = "40";
+    private static final String VERSION = "41";
 
     private BleachNetwork() {
     }

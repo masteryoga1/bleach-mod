@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.registry.ModWorldgen;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.HuecoMundoSpawns;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.BankaiMastery;
 import io.github.masteryoga1.bleach.soul.SoulEvents;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import net.minecraft.resources.ResourceLocation;
@@ -67,6 +68,7 @@ public final class BleachMod {
 
         SoulEvents.register(NeoForge.EVENT_BUS);
         BossBar.register(NeoForge.EVENT_BUS);
+        BankaiMastery.register(NeoForge.EVENT_BUS);
         BossFloor.register(NeoForge.EVENT_BUS);
         BossLedger.register(NeoForge.EVENT_BUS);
         Harribel.register(NeoForge.EVENT_BUS);

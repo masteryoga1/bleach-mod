@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BaitRecord;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
+import io.github.masteryoga1.bleach.soul.BankaiMastery;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -163,7 +164,7 @@ public final class SoulStatsScreen extends Screen {
      * Every row above the next step, from the title at {@code top}, {@code line} apart with {@code gap}
      * more between sections, and the stats and powers headings only with {@code headers}; with no
      * {@code graphics}, only measures them. A reached Bankai is named on the row under the zanpakutō's (see
-     * {@link BankaiLogic#screenLine}), or before then the time its Shikai has been held released, towards the slow
+     * {@link BankaiLogic#screenLine}), with how well it is mastered on the next, or before then the time its Shikai has been held released, towards the slow
      * road ({@link SlowRoad#screenLine}); a Tenshintai set down has its rows there ({@link BankaiLogic#dollLines},
      * by the client's game time, the clock its window runs on). A Visored, while the server has the path on, says so
      * on its state row and gets two rows of its own after those (see {@link #visoredRows}), and a soul with a Hollow
@@ -259,6 +260,11 @@ public final class SoulStatsScreen extends Screen {
         }
         if (bankai != null) {
             text(graphics, bankai, left, y, GREY);
+            y += line;
+        }
+        Component mastery = BankaiMastery.screenLine(data);
+        if (mastery != null) {
+            text(graphics, mastery, left, y, GREY);
             y += line;
         }
         for (Component doll : BankaiLogic.dollLines(data, player.level().getGameTime(), player.level().dimension())) {

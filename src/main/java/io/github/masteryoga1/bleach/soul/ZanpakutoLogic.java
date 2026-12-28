@@ -350,20 +350,20 @@ public final class ZanpakutoLogic {
     public static float bankaiReleaseCost(SoulData data, ZanpakutoSpirit spirit) {
         double share = spirit.bankai().flatMap(ZanpakutoSpirit.Bankai::releaseCost).map(Float::doubleValue)
                 .orElse(spirit.releaseCost() * BleachConfig.get(BleachConfig.BANKAI_RELEASE_COST_RATIO));
-        return (float) (data.maxReiryoku() * Math.min(1.0, share));
+        return (float) (data.maxReiryoku() * Math.min(1.0, share) * BankaiMastery.ease(data));
     }
 
     /**
      * Reiryoku a Bankai drains each tick, in place of its Shikai's: its file's share of the soul's maximum each second,
      * or else its Shikai's made heavier by the server's config and never below its least. Reiatsu Control shrinks it
-     * as it does Shikai's.
+     * as it does Shikai's, and so does the soul's mastery of it ({@link BankaiMastery#ease}).
      */
     public static float bankaiDrainPerTick(SoulData data, ZanpakutoSpirit spirit) {
         double share = spirit.bankai().flatMap(ZanpakutoSpirit.Bankai::drain).map(Float::doubleValue)
                 .orElse(Math.max(BleachConfig.get(BleachConfig.BANKAI_MIN_DRAIN), spirit.drain()
                         * BleachConfig.get(BleachConfig.SHIKAI_DRAIN_MULTIPLIER)
                         * BleachConfig.get(BleachConfig.BANKAI_DRAIN_MULTIPLIER)));
-        return (float) (data.maxReiryoku() * share * drainFraction(data) / 20.0);
+        return (float) (data.maxReiryoku() * share * drainFraction(data) * BankaiMastery.ease(data) / 20.0);
     }
 
     /**
