@@ -104,6 +104,7 @@ import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
@@ -2835,8 +2836,8 @@ public final class ClientSmokeTest {
                 () -> horizontalDistance(player.position(), dashFrom) >= SONIDO_MIN_DISTANCE,
                 "the Arrancar's Sonído never went further than a first Shunpo");
         if (expectWithin(minecraft, 3947, 3970,
-                () -> nearest(minecraft, PlusSpirit.class, 12.0, HollowKeys::marked) != null,
-                "Pesquisa never marked the Plus behind the wall")) {
+                () -> nearest(minecraft, PlusSpirit.class, 12.0, plus -> SenseKeys.marked(plus) == SoulKind.SOUL) != null,
+                "Pesquisa never marked the Plus behind the wall as a soul")) {
             shot(minecraft, "pesquisa");
         }
         if (expectWithin(minecraft, 3996, 4015,

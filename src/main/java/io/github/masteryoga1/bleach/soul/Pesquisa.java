@@ -7,10 +7,12 @@ import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -19,7 +21,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -30,9 +31,9 @@ import org.joml.Vector3f;
 /**
  * An Arrancar's Pesquisa, its sense for reiatsu, sealed or released. Held still on the Devour key for a moment
  * (canon has its users settle into stillness to sharpen it, Ch. 199), it sends out a pulse that feels every
- * soul and spirit about it, outlines them through walls for the Arrancar alone for a few seconds, and says how
- * many it found, where the strongest is and how strong that one is beside it. It is a trained skill, not a
- * gift of the form (Ch. 191), so it reaches further with Reiatsu Control, which it trains, and a quarter
+ * soul and spirit about it, outlines them through walls, each in its kind's colour ({@link SoulKind}), for the
+ * Arrancar alone for a few seconds, and says how many it found, where the strongest is and how strong that one
+ * is beside it. It is a trained skill, not a gift of the form (Ch. 191), so it reaches further with Reiatsu Control, which it trains, and a quarter
  * further in Resurrección. It is no Hollow sight: it brings no night vision and shows no spirit the Arrancar
  * could not see already.
  *
@@ -219,20 +220,31 @@ public final class Pesquisa {
         data.lastPesquisaAt = now;
         // Felt before the training, so a level gained by this pulse widens only the next.
         Reading reading = sense(player, now);
-        int level = data.level(Stat.REIATSU_CONTROL);
-        SoulLogic.addStatXp(player, data, Stat.REIATSU_CONTROL, BleachConfig.get(BleachConfig.PESQUISA_TRAINING_XP));
         effects(player);
+        show(player, data, reading, describe(player, reading), BleachConfig.get(BleachConfig.PESQUISA_TRAINING_XP),
+                BleachConfig.get(BleachConfig.PESQUISA_MARK_SECONDS));
+        if (player instanceof ServerPlayer server) {
+            Milestones.grant(server, Milestones.PESQUISA);
+        }
+    }
+
+    /**
+     * Ends a reading: trains Reiatsu Control by this much, tells the line with any level that gained on it, and
+     * sends a real player the nearest {@link #MAX_MARKS} to outline for these seconds.
+     */
+    static void show(Player player, SoulData data, Reading reading, Component told, int xp, int seconds) {
+        int level = data.level(Stat.REIATSU_CONTROL);
+        SoulLogic.addStatXp(player, data, Stat.REIATSU_CONTROL, xp);
         // The action bar holds one line, so a level gained here rides on the reading's rather than replacing it.
-        MutableComponent line = describe(player, reading).copy();
+        MutableComponent line = told.copy();
         if (data.level(Stat.REIATSU_CONTROL) > level) {
             line.append(" ").append(Component.translatable("message.bleach.stat_level_up",
                     Stat.REIATSU_CONTROL.displayName(), data.level(Stat.REIATSU_CONTROL)));
         }
         player.displayClientMessage(line, true);
         if (player instanceof ServerPlayer server) {
-            Milestones.grant(server, Milestones.PESQUISA);
-            List<Integer> ids = reading.sensed().stream().limit(MAX_MARKS).map(Entity::getId).toList();
-            BleachNetwork.sendPesquisa(server, ids, BleachConfig.get(BleachConfig.PESQUISA_MARK_SECONDS) * 20);
+            BleachNetwork.sendSensed(server, reading.sensed().stream().limit(MAX_MARKS)
+                    .map(felt -> new SensedPayload.Mark(felt.getId(), SoulKind.of(felt))).toList(), seconds * 20);
         }
     }
 
@@ -251,8 +263,8 @@ public final class Pesquisa {
         if (!SoulLogic.hasSoul(caster)) {
             return false;
         }
-        double range = range(SoulLogic.get(caster));
-        return senses(caster, target, now, range * range, BleachConfig.get(BleachConfig.PESQUISA_MIN_REIATSU));
+        return senses(caster, target, now, range(SoulLogic.get(caster)),
+                BleachConfig.get(BleachConfig.PESQUISA_MIN_REIATSU));
     }
 
     /**
@@ -265,11 +277,14 @@ public final class Pesquisa {
             return new Reading(0.0, List.of(), null, 0.0F);
         }
         double range = range(SoulLogic.get(caster));
-        double rangeSqr = range * range;
-        double minReiatsu = BleachConfig.get(BleachConfig.PESQUISA_MIN_REIATSU);
+        return sense(caster, range, range, target -> senses(caster, target, now));
+    }
+
+    /** What this caster feels by this rule, which looks no further than {@code furthest}, told as a reach of {@code range}. */
+    static Reading sense(Player caster, double range, double furthest, Predicate<LivingEntity> felt) {
         Vec3 at = caster.position();
-        List<LivingEntity> sensed = SpiritProjectiles.creaturesIn(caster.level(), caster.getBoundingBox().inflate(range),
-                target -> senses(caster, target, now, rangeSqr, minReiatsu));
+        List<LivingEntity> sensed = SpiritProjectiles.creaturesIn(caster.level(), caster.getBoundingBox().inflate(furthest),
+                felt);
         sensed.sort(Comparator.comparingDouble(target -> distanceSqr(at, target)));
         LivingEntity strongest = null;
         float most = 0.0F;
@@ -291,9 +306,20 @@ public final class Pesquisa {
     public static Component describe(Player caster, Reading reading) {
         long range = Math.round(reading.range());
         LivingEntity strongest = reading.strongest();
-        if (reading.sensed().isEmpty() || strongest == null) {
+        if (strongest == null) {
             return Component.translatable(MESSAGE + "none", range);
         }
+        Object[] where = where(caster, strongest);
+        Component band = Component.translatable(strength(caster, reading.strongestReiatsu()).messageKey());
+        int count = reading.sensed().size();
+        if (count == 1) {
+            return Component.translatable(MESSAGE + "found_one", range, where[0], where[1], band);
+        }
+        return Component.translatable(MESSAGE + "found", count, range, where[0], where[1], band);
+    }
+
+    /** A felt soul's rough distance in blocks and its way from the caster, each as it is told. */
+    static Object[] where(Player caster, LivingEntity strongest) {
         double dx = strongest.getX() - caster.getX();
         double dy = strongest.getY(0.5) - caster.getY(0.5);
         double dz = strongest.getZ() - caster.getZ();
@@ -305,15 +331,13 @@ public final class Pesquisa {
             way = ShinigamiLogic.compassKey(dx, dz);
         }
         long distance = ShinigamiLogic.roundedDistance(Math.sqrt(distanceSqr(caster.position(), strongest)), DISTANCE_STEP);
+        return new Object[] {distance, Component.translatable(way)};
+    }
+
+    /** How a soul of this reiatsu stands beside the caster. */
+    static Strength strength(Player caster, float reiatsu) {
         float own = SoulLogic.reiatsu(caster);
-        float ratio = own > 0.0F ? reading.strongestReiatsu() / own : Float.POSITIVE_INFINITY;
-        Component band = Component.translatable(Strength.of(ratio).messageKey());
-        Component direction = Component.translatable(way);
-        int count = reading.sensed().size();
-        if (count == 1) {
-            return Component.translatable(MESSAGE + "found_one", range, distance, direction, band);
-        }
-        return Component.translatable(MESSAGE + "found", count, range, distance, direction, band);
+        return Strength.of(own > 0.0F ? reiatsu / own : Float.POSITIVE_INFINITY);
     }
 
     // ---- Helpers ----
@@ -347,7 +371,8 @@ public final class Pesquisa {
         return Math.max(1L, (left + 19L) / 20L);
     }
 
-    private static boolean senses(Player caster, LivingEntity target, long now, double rangeSqr, double minReiatsu) {
+    /** Whether this caster feels this creature within so many blocks, by the rules above. */
+    static boolean senses(Player caster, LivingEntity target, long now, double range, double minReiatsu) {
         if (target == caster || !target.isAlive() || target.level() != caster.level()
                 || target instanceof GrandFisherLure lure && lure.body() == null || target instanceof EspadaCreature
                 || target instanceof LeftBody) {
@@ -362,7 +387,7 @@ public final class Pesquisa {
                 && !target.getType().is(SoulLogic.SPIRIT_SIGHTED)) {
             return false;
         }
-        return SoulLogic.reiatsu(target) >= minReiatsu && distanceSqr(caster.position(), target) <= rangeSqr
+        return SoulLogic.reiatsu(target) >= minReiatsu && distanceSqr(caster.position(), target) <= range * range
                 && !walledOff(caster, target);
     }
 

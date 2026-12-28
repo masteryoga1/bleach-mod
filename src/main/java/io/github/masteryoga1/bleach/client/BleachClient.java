@@ -437,6 +437,7 @@ public final class BleachClient {
         HollowKeys.tick(minecraft);
         KidoKeys.tick(minecraft);
         GateKeys.tick(minecraft);
+        SenseKeys.tick(minecraft);
 
         if (minecraft.level != null) {
             SpiritShimmer.tick(minecraft);

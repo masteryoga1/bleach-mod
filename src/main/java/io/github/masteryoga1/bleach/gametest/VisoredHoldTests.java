@@ -114,7 +114,7 @@ public final class VisoredHoldTests {
      * A Visored as {@link #visored} makes one, its mask put on now as the command puts it on: forced, so free and
      * whatever the wait. Only with the path on, as a forced mask is still refused with it off.
      */
-    private static Player masked(GameTestHelper helper, float maxReiryoku, long trainedTicks) {
+    static Player masked(GameTestHelper helper, float maxReiryoku, long trainedTicks) {
         Player player = visored(helper, maxReiryoku, trainedTicks);
         VisoredEvents.MaskStart start = VisoredEvents.putOnMask(player, SoulLogic.get(player), HollowPlayerTests.now(helper),
                 true);

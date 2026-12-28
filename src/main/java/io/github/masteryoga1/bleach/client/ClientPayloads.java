@@ -3,7 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
-import io.github.masteryoga1.bleach.network.PesquisaPayload;
+import io.github.masteryoga1.bleach.network.SensedPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,8 +52,8 @@ public final class ClientPayloads {
         }
     }
 
-    /** Outlines the souls this player's Pesquisa felt, in place of the last pulse's (see {@link HollowKeys#marked}). */
-    public static void pesquisa(PesquisaPayload payload) {
-        HollowKeys.mark(payload.ids(), payload.ticks());
+    /** Outlines the souls this player just felt, in place of the last (see {@link SenseKeys#marked}). */
+    public static void sensed(SensedPayload payload) {
+        SenseKeys.mark(payload);
     }
 }

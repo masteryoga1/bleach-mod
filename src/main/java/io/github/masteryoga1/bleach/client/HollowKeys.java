@@ -12,14 +12,10 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,9 +37,8 @@ import org.lwjgl.glfw.GLFW;
  * held still, its Devour key sends out Pesquisa), and nothing for the Cero key but a Hollow's, an Arrancar's or a
  * Visored's (the server tells a Visored without its mask, or without the training, why).
  *
- * <p>It also keeps the souls an Arrancar's last Pesquisa felt, which this client outlines through walls for a
- * few seconds (see {@link #marked}), and tells {@link MenosBody} how tall the giants this client sees stand,
- * every second.
+ * <p>It also tells {@link MenosBody} how tall the giants this client sees stand, every second. The souls a Pesquisa felt
+ * are outlined by {@link SenseKeys}.
  */
 public final class HollowKeys {
     public static final KeyMapping DEVOUR = new KeyMapping("key.bleach.devour", KeyConflictContext.IN_GAME,
@@ -60,7 +55,7 @@ public final class HollowKeys {
     /** Every so many ticks this client tells {@link MenosBody} about the giants it sees, as the server does. */
     private static final int GIANT_REFRESH_TICKS = 20;
 
-    /** Client ticks counted here: the clock the devour bar and the Pesquisa outlines run on. */
+    /** Client ticks counted here: the clock the devour bar runs on. */
     private static int ticks;
     /** Whether the key was down last tick, so holding it (and key repeat) sends only once. */
     private static boolean wasDown;
@@ -76,11 +71,6 @@ public final class HollowKeys {
     /** This player's own gathering Cero, once the server's beam has come; looked for each tick until then. */
     @Nullable
     private static CeroBeam ownCero;
-    /** Ids the last Pesquisa marked, each to the client tick its outline fades. Cleared with no world or on a new one. */
-    private static final Int2IntOpenHashMap MARKS = new Int2IntOpenHashMap();
-    /** The world the marks' ids belong to. */
-    @Nullable
-    private static ClientLevel markLevel;
 
     private HollowKeys() {
     }
@@ -113,17 +103,9 @@ public final class HollowKeys {
             holding = false;
             ceroHolding = false;
             ownCero = null;
-            MARKS.clear();
-            markLevel = null;
             return;
         }
-        tickMarks(minecraft);
         SoulData data = player.getData(SoulAttachments.SOUL);
-        // The outlines are the Arrancar's art: they go at death (a same-world respawn keeps the world) or with the state.
-        if (!player.isAlive() || player.isSpectator() || !data.isInitialized() || data.state() != SoulState.ARRANCAR) {
-            MARKS.clear();
-            markLevel = null;
-        }
         boolean eligible = data.isInitialized() && (data.state() == SoulState.HOLLOW || data.state() == SoulState.PLUS
                 || data.state() == SoulState.ARRANCAR) && !player.isSpectator();
         // A screen opening releases every key, so it lets go as the key coming up does.
@@ -182,56 +164,6 @@ public final class HollowKeys {
         } else if (!gathering(ownCero, player)) {
             ownCero = findOwnCero(player, data);
         }
-    }
-
-    /**
-     * The Pesquisa outlines: all of them go when the world changes (the ids were another world's), and each
-     * when its time is up.
-     */
-    private static void tickMarks(Minecraft minecraft) {
-        if (MARKS.isEmpty()) {
-            // Nothing left to outline, so let the world go: holding it would keep it in memory past a dimension change.
-            markLevel = null;
-            return;
-        }
-        if (minecraft.level != markLevel) {
-            MARKS.clear();
-            markLevel = null;
-            return;
-        }
-        for (ObjectIterator<Int2IntMap.Entry> entries = MARKS.int2IntEntrySet().fastIterator(); entries.hasNext(); ) {
-            if (entries.next().getIntValue() <= ticks) {
-                entries.remove();
-            }
-        }
-    }
-
-    /**
-     * Outlines these souls, felt by this player's Pesquisa, for this many ticks. A pulse's marks replace the
-     * last one's, and belong to the world this client is in now.
-     */
-    static void mark(List<Integer> ids, int ticks) {
-        MARKS.clear();
-        markLevel = Minecraft.getInstance().level;
-        if (markLevel == null) {
-            return;
-        }
-        int fades = HollowKeys.ticks + Math.max(0, ticks);
-        for (int id : ids) {
-            MARKS.put(id, fades);
-        }
-    }
-
-    /**
-     * Whether this entity is outlined through walls for this player, as one its last Pesquisa felt and whose
-     * outline has not yet faded (see {@code MinecraftMixin}).
-     */
-    public static boolean marked(Entity entity) {
-        if (MARKS.isEmpty() || entity.level() != markLevel) {
-            return false;
-        }
-        int id = entity.getId();
-        return MARKS.containsKey(id) && MARKS.get(id) > ticks;
     }
 
     /** The player's own Cero that is gathering about its mouth, if the server has sent one. */

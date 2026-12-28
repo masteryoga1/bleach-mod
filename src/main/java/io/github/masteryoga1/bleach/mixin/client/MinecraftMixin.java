@@ -1,7 +1,7 @@
 package io.github.masteryoga1.bleach.mixin.client;
 
-import io.github.masteryoga1.bleach.client.HollowKeys;
 import io.github.masteryoga1.bleach.client.JinzenOverlay;
+import io.github.masteryoga1.bleach.client.SenseKeys;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * here when the click runs to its end, and in {@link MultiPlayerGameModeMixin} when an off-hand block
  * that cannot be placed ends it early.
  *
- * <p>Also, the souls an Arrancar's last Pesquisa felt are outlined for it as glowing ones are, through walls
- * (see {@link HollowKeys#marked}).
+ * <p>Also, the souls this player last felt are outlined for it as glowing ones are, through walls (see
+ * {@link SenseKeys#marked}; {@link LevelRendererMixin} gives them their colours).
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -42,8 +42,8 @@ public abstract class MinecraftMixin {
 
     /** The world's renderer asks this of every entity it draws, so a marked one gets the glowing outline. */
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
-    private void bleach$pesquisaMarks(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (HollowKeys.marked(entity)) {
+    private void bleach$sensedMarks(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (SenseKeys.marked(entity) != null) {
             cir.setReturnValue(true);
         }
     }

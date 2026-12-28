@@ -1,0 +1,90 @@
+package io.github.masteryoga1.bleach.soul;
+
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.GateKeeper;
+import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.netty.buffer.ByteBuf;
+import java.util.function.IntFunction;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ByIdMap;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * What a soul feels like to one that senses it, and the colour it is outlined in ({@link Pesquisa}). Canon
+ * has spirit ribbons, the Reiraku, white for ordinary souls and red for Shinigami; the other colours are the mod's.
+ * Sent by ordinal.
+ */
+public enum SoulKind {
+    ARRANCAR(0xFF9A3D),
+    HOLLOW(0xA864FF),
+    SHINIGAMI(0xF03C3C),
+    QUINCY(0x4DA6FF),
+    FULLBRINGER(0x5FE07A),
+    /** A living Human with no power awakened. */
+    HUMAN(0xFFE38A),
+    /** A Plus, or a soul that has passed on. */
+    SOUL(0xFFFFFF);
+
+    private static final IntFunction<SoulKind> BY_ID =
+            ByIdMap.continuous(SoulKind::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+    public static final StreamCodec<ByteBuf, SoulKind> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, SoulKind::ordinal);
+
+    private final int colour;
+
+    SoulKind(int colour) {
+        this.colour = colour;
+    }
+
+    /** The colour of its ribbon and its outline, as red, green and blue. */
+    public int colour() {
+        return colour;
+    }
+
+    /**
+     * What this creature feels like now. Of a player's powers the one worn outermost tells: a Hollow's mask, a Visored's
+     * too, or a Hollow in its body, then a Shinigami's power, a Quincy's and a Fullbringer's. A zanpakutō's spirit out in the world
+     * is of its Shinigami's soul, and an Espada's own creatures are none ({@link Pesquisa} feels none of them).
+     */
+    public static SoulKind of(LivingEntity target) {
+        if (target instanceof Player && SoulLogic.hasSoul(target)) {
+            return of(SoulLogic.get(target));
+        }
+        if (target instanceof ArrancarNpc) {
+            return ARRANCAR;
+        }
+        if (target.getType().is(BleachTags.HOLLOWS) || target instanceof InnerHollow || target instanceof GrandFisherLure) {
+            return HOLLOW;
+        }
+        if (target instanceof ShinigamiNpc || target instanceof GateKeeper || target instanceof MaterialisedSpirit) {
+            return SHINIGAMI;
+        }
+        return target instanceof QuincyNpc ? QUINCY : SOUL;
+    }
+
+    /** What a player with this soul feels like now. */
+    static SoulKind of(SoulData data) {
+        if (data.state() == SoulState.ARRANCAR) {
+            return ARRANCAR;
+        }
+        if (data.state() == SoulState.HOLLOW || VisoredLogic.isMasked(data) || VisoredLogic.takenOver(data)) {
+            return HOLLOW;
+        }
+        if (ShinigamiLogic.hasShinigamiPower(data)) {
+            return SHINIGAMI;
+        }
+        if (QuincyLogic.isAwakened(data)) {
+            return QUINCY;
+        }
+        if (FullbringLogic.isAwakened(data)) {
+            return FULLBRINGER;
+        }
+        return data.state() == SoulState.HUMAN ? HUMAN : SOUL;
+    }
+}
