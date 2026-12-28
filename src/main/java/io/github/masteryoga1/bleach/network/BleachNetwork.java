@@ -55,8 +55,9 @@ public final class BleachNetwork {
      * 40: whether a soul is out of its body or in a gigai, in SoulAppearance, and the body record in the soul.
      * 41: the ticks a soul has fought in its Bankai, in the Bankai record.
      * 42: whether a cherished object is drawn out in Complete Fullbring, in its bond.
+     * 43: the souls felt, each with its kind, in place of the Pesquisa marks.
      */
-    private static final String VERSION = "42";
+    private static final String VERSION = "43";
 
     private BleachNetwork() {
     }
@@ -84,7 +85,7 @@ public final class BleachNetwork {
                 .playToServer(HollowKeyPayload.TYPE, HollowKeyPayload.STREAM_CODEC, HollowKeyPayload::handle)
                 .playToServer(KidoKeyPayload.TYPE, KidoKeyPayload.STREAM_CODEC, KidoKeyPayload::handle)
                 .playToServer(GateKeyPayload.TYPE, GateKeyPayload.STREAM_CODEC, GateKeyPayload::handle)
-                .playToClient(PesquisaPayload.TYPE, PesquisaPayload.STREAM_CODEC, PesquisaPayload::handle);
+                .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -128,11 +129,11 @@ public final class BleachNetwork {
     }
 
     /**
-     * Tells an Arrancar which souls its Pesquisa felt, to outline for this many ticks. See {@link PesquisaPayload};
+     * Tells a soul whom it just felt, to outline for this many ticks. See {@link SensedPayload};
      * past {@link Pesquisa#MAX_MARKS} the list is cut short here, as the codec would refuse it on the way out.
      */
-    public static void sendPesquisa(ServerPlayer player, List<Integer> ids, int ticks) {
-        PacketDistributor.sendToPlayer(player, new PesquisaPayload(first(ids, Pesquisa.MAX_MARKS), ticks));
+    public static void sendSensed(ServerPlayer player, List<SensedPayload.Mark> marks, int ticks) {
+        PacketDistributor.sendToPlayer(player, new SensedPayload(first(marks, Pesquisa.MAX_MARKS), ticks));
     }
 
     /** Tells a player whether their reishi footing holds, and at what height. */
