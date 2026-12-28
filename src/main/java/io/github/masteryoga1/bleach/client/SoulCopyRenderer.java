@@ -63,7 +63,11 @@ public final class SoulCopyRenderer extends HumanoidMobRenderer<SoulCopy, Player
      * offline world; a soul that has logged out is not on it, and its copy turns to that same default.
      */
     private static PlayerSkin skin(SoulCopy copy) {
-        UUID soul = copy.soulId().orElse(copy.getUUID());
+        return skin(copy.soulId().orElse(copy.getUUID()));
+    }
+
+    /** The same for this soul's id. */
+    static PlayerSkin skin(UUID soul) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         PlayerInfo listed = connection == null ? null : connection.getPlayerInfo(soul);
         return listed == null ? DefaultPlayerSkin.get(soul) : listed.getSkin();

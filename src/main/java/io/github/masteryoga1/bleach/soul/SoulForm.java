@@ -1,0 +1,160 @@
+package io.github.masteryoga1.bleach.soul;
+
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Soul form: a living soul out of its body, as Ichigo is once the badge has knocked him out of his. The soul is a spirit
+ * then ({@link SoulData#isSpirit}), which the unaware neither see nor touch, and keeps all it carries and wears; its body
+ * lies where it left it ({@link LeftBody}), with the soul's own share of health, until the soul goes back in. What a soul
+ * is ({@link SoulState}) does not change by it.
+ */
+public final class SoulForm {
+    private static final String LINE = "message.bleach.body.";
+    /** How far up the soul springs out of its body, in blocks a tick. */
+    private static final double SPRING = 0.3;
+
+    private SoulForm() {
+    }
+
+    /**
+     * Why this soul cannot leave its body now, as the end of a {@code message.bleach.body.} key, or null when it can: soul
+     * form is off, it is out already, it has no body of its own (only the living do), it does not know of spirits yet, it
+     * is held or busy, or it does not stand on firm ground.
+     */
+    @Nullable
+    public static String refusal(Player player, SoulData data) {
+        if (!BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED)) {
+            return "disabled";
+        }
+        if (data.body().kind() == BodyRecord.Kind.LEFT) {
+            return "already";
+        }
+        if (data.state() != SoulState.HUMAN) {
+            return "none";
+        }
+        if (!SoulLogic.isAware(data)) {
+            return "unaware";
+        }
+        if (isHeld(player)) {
+            return "held";
+        }
+        if (VisoredEvents.isDuelling(player) || VisoredLogic.takenOver(data) || BankaiTrial.trial(player.getUUID()) != null
+                || Bout.of(player) != null || FieldTrialEvents.running(player) || data.jinzen != null) {
+            return "busy";
+        }
+        if (player.isPassenger() || player.isSleeping() || !player.onGround() || player.isInWater() || player.isInLava()
+                || player.isOnFire()) {
+            return "unsteady";
+        }
+        return null;
+    }
+
+    /** Dead or only watching, or held fast by a Negación, a Caja or a bind. */
+    private static boolean isHeld(Player player) {
+        return !player.isAlive() || player.isSpectator() || Negacion.held(player) || BakudoEffect.held(player)
+                || BakudoEffect.bound(player);
+    }
+
+    /**
+     * The soul leaves its body, which drops where it stands, and is told how to get back in. The body has the share of
+     * health the soul has now.
+     *
+     * @return null once it is out, else why not (see {@link #refusal})
+     */
+    @Nullable
+    public static String leave(Player player) {
+        SoulData data = SoulLogic.get(player);
+        String refusal = refusal(player, data);
+        if (refusal != null || !(player.level() instanceof ServerLevel level)) {
+            return refusal;
+        }
+        data.setBody(BodyRecord.left(BodyRecord.Place.of(player), player.getYRot(),
+                player.getHealth() / player.getMaxHealth(), false));
+        LeftBody.stand(level, player, data.body());
+        SpiritSenses.particles(level, ParticleTypes.SOUL, player.getX(), player.getY(0.5), player.getZ(), 12, 0.3, 0.5, 0.3,
+                0.02);
+        SpiritSenses.play(player, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 1.2F, false);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_SMALL_FALL,
+                SoundSource.PLAYERS, 1.0F, 0.7F);
+        player.setDeltaMovement(player.getDeltaMovement().add(0.0, SPRING, 0.0));
+        player.hurtMarked = true;
+        settle(player, data);
+        tell(player, line("left").withStyle(ChatFormatting.AQUA));
+        return null;
+    }
+
+    /** This player uses this body: its own soul goes back in, or hears why not, and anyone else hears whose it is. */
+    public static void used(Player player, LeftBody body) {
+        String refusal = goBack(player, body);
+        if (refusal != null) {
+            tell(player, line(refusal, body.getName()).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /**
+     * The soul goes back into its body, and gets up where that lay, or where the soul stands if there is no room to stand
+     * up there. Each keeps the other's wounds: it has the smaller share of health of the two.
+     *
+     * @return null once it is in, else why not
+     */
+    @Nullable
+    public static String goBack(Player player, LeftBody body) {
+        if (!body.isOf(player)) {
+            return "not_yours";
+        }
+        if (isHeld(player)) {
+            return "held";
+        }
+        Vec3 at = body.position();
+        float share = body.healthShare();
+        body.discard();
+        player.stopRiding();
+        AABB room = player.getDimensions(Pose.STANDING).makeBoundingBox(at);
+        if (player.level().noCollision(player, room)) {
+            player.teleportTo(at.x, at.y, at.z);
+            player.fallDistance = 0.0F;
+        }
+        join(player, SoulLogic.get(player), share);
+        SpiritSenses.play(player, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.7F, false);
+        tell(player, line("back").withStyle(ChatFormatting.AQUA));
+        return null;
+    }
+
+    /** The soul is in its body, which has this share of its health left. */
+    private static void join(Player player, SoulData data, float share) {
+        data.setBody(BodyRecord.NONE);
+        player.setHealth(Math.min(player.getHealth(), share * player.getMaxHealth()));
+        settle(player, data);
+    }
+
+    /** Sends the soul to its own client; those about it hear of its new look with its next tick. */
+    private static void settle(Player player, SoulData data) {
+        if (player instanceof ServerPlayer server) {
+            BleachNetwork.syncSoul(server, data);
+        }
+    }
+
+    /** This line of soul form's. */
+    public static MutableComponent line(String key, Object... arguments) {
+        return Component.translatable(LINE + key, arguments);
+    }
+
+    private static void tell(Player player, Component line) {
+        player.displayClientMessage(line, true);
+    }
+}

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.EspadaCreature;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
@@ -97,6 +98,7 @@ public final class SoulEvents {
         BankaiTrial.register(bus);
         Bout.register(bus);
         Tenshintai.register(bus);
+        LeftBody.register(bus);
         KidoEvents.register(bus);
         TravelEvents.register(bus);
         DangaiEvents.register(bus);
@@ -172,6 +174,9 @@ public final class SoulEvents {
         Bout.tick(player, data, player.level().getGameTime());
         if (player.tickCount % Tenshintai.KEEP_TICKS == 0) {
             Tenshintai.keep(player, data);
+        }
+        if (player.tickCount % LeftBody.KEEP_TICKS == 0) {
+            LeftBody.keep(player, data);
         }
         SlowRoad.count(player, data, player.level().getGameTime());
 

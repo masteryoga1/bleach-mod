@@ -297,6 +297,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.PERSON_SPIRIT.get(), PersonSpiritRenderer::new);
         event.registerEntityRenderer(ModEntities.TRIAL_BLADE.get(), TrialBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.TENSHINTAI.get(), TenshintaiRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEFT_BODY.get(), LeftBodyRenderer::new);
         // Spiders end on their backs when they die; the rest fall on their sides, all but the Gillian.
         event.registerEntityRenderer(ModEntities.SPIDER_HOLLOW.get(),
                 context -> new HollowRenderer<SpiderHollow, SpiderModel<SpiderHollow>>(context,
