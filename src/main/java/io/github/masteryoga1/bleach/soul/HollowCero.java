@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -48,6 +49,8 @@ public final class HollowCero {
         TOO_WEAK,
         /** Held in a Negación light, which lets the soul touch nothing (see {@link Negacion#held}). */
         HELD,
+        /** A puddle, which nothing can harm, and so may harm nothing (see {@link LiquidEffect}). */
+        LIQUID,
         /** A Visored whose masks have not yet been worn long enough in all ({@link VisoredLogic#ceroUnlocked}). */
         UNTRAINED,
         /** A Visored whose masks have been worn long enough, with no mask on. */
@@ -87,6 +90,9 @@ public final class HollowCero {
         }
         if (Negacion.held(player)) {
             return Refusal.HELD;
+        }
+        if (player.hasEffect(ModEffects.LIQUID)) {
+            return Refusal.LIQUID;
         }
         // One beam at a time: a Gran Rey Cero gathering keeps the mouth busy, and says so itself.
         if (GranReyCero.charging(data)) {

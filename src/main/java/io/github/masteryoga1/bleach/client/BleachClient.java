@@ -32,6 +32,7 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModMenus;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -115,6 +116,8 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);
         NeoForge.EVENT_BUS.addListener(ShunkoLayer::onRenderArm);
+        NeoForge.EVENT_BUS.addListener(LiquidLook::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(LiquidLook::onRenderHand);
         // The sky under Las Noches' dome, ticked before the smoke test so its beat reads this tick's tint.
         HuecoMundoEffects.registerTint(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onClientTickPre);
@@ -486,7 +489,7 @@ public final class BleachClient {
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Player player = Minecraft.getInstance().player;
         if (event.isAttack() && player != null
-                && (player.hasEffect(ModEffects.BAKUDO_BOUND) || AmorEffect.refused(player, event.getHand()))) {
+                && (BakudoEffect.bound(player) || AmorEffect.refused(player, event.getHand()))) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }

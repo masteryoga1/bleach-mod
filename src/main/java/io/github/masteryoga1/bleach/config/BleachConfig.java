@@ -332,7 +332,8 @@ public final class BleachConfig {
             SUZUMEBACHI_SIDE_REST_SECONDS, NEJIBANA_WAIT_TICKS, HAINEKO_MOST, HAINEKO_LASTS_SECONDS, HAINEKO_WAIT_TICKS,
             WABISUKE_MOST, WABISUKE_LASTS_SECONDS, WABISUKE_WAIT_TICKS, SODE_NO_SHIRAYUKI_WHITE_OUT_TICKS,
             SODE_NO_SHIRAYUKI_THAW_TICKS, SHINSO_WAIT_TICKS, TOBIUME_WAIT_TICKS, TOBIUME_NET_WAIT_SECONDS,
-            TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS;
+            TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS,
+            ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2251,6 +2252,10 @@ public final class BleachConfig {
                 .defineInRange("breath_ticks", 100, 10, 600);
         ASHISOGI_JIZO_WAIT_TICKS = builder.comment("Ticks from one breath to the next.")
                 .defineInRange("wait_ticks", 160, 0, 1_200);
+        ASHISOGI_JIZO_LIQUID_TICKS = builder.comment("Ticks its wielder is liquid for, who can be neither hurt nor attack.")
+                .defineInRange("liquid_ticks", 60, 1, 1_200);
+        ASHISOGI_JIZO_LIQUID_WAIT_SECONDS = builder.comment("Seconds from one turning to liquid to the next.")
+                .defineInRange("liquid_wait_seconds", 40, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

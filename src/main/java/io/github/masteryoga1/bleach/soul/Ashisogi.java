@@ -29,7 +29,8 @@ import net.minecraft.world.phys.Vec3;
  * Ashisogi Jizō's bent trident, with a baby's face at its root. A full swing of it takes the use of the limbs it lands on
  * ({@link NumbEffect}): the arms if he looks at the upper half of a body, the legs if at the lower, and once all four are
  * numb the next holds the body fast. The Technique key has the face breathe out a poison, which drifts from it, spreads and
- * hangs in the air, and in which whatever is numb stays numb.
+ * hangs in the air, and in which whatever is numb stays numb. Sneaking, he runs it into himself instead, and is liquid for a
+ * moment ({@link LiquidEffect}).
  */
 public final class Ashisogi implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE =
@@ -40,8 +41,8 @@ public final class Ashisogi implements SpiritArt {
     private static final CeroBeam.Kind KIND = new CeroBeam.Kind(DAMAGE, true, 1);
     private static final int GOLD = 0xE8C24A;
     private static final DustParticleOptions PURPLE = new DustParticleOptions(Vec3.fromRGB24(0x8E4BB0).toVector3f(), 2.0F);
-    /** What a breath costs, of maximum reiryoku. */
-    private static final float COST = 0.08F;
+    /** What a breath costs, and turning to liquid, of maximum reiryoku. */
+    private static final float COST = 0.08F, MELT_COST = 0.15F;
     /** How wide it leaves the mouth, spreads in a tick, and comes to be, in blocks from its middle. */
     private static final double BEGINS = 1.0, SPREADS = 0.1, WIDEST = 3.0;
     /** How far it drifts in a tick, for how many, and the ticks from one choking to the next. */
@@ -80,13 +81,35 @@ public final class Ashisogi implements SpiritArt {
 
     @Override
     public boolean affords(Player wielder, SoulData data) {
-        return data.reiryoku() - COST * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
+        return data.reiryoku() - cost(wielder) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
+    }
+
+    private static float cost(Player wielder) {
+        return wielder.isShiftKeyDown() ? MELT_COST : COST;
+    }
+
+    @Override
+    public long readyAt(Player wielder, SoulData data) {
+        return wielder.isShiftKeyDown() ? data.sneakArtReadyAt : data.artReadyAt;
+    }
+
+    /** He may turn to liquid with his poison about. */
+    @Override
+    @Nullable
+    public ShikaiEvents.GatherResult waits(Player wielder, SoulData data, long now) {
+        return data.cast != null && !wielder.isShiftKeyDown() || now < readyAt(wielder, data)
+                ? ShikaiEvents.GatherResult.COOLDOWN : null;
     }
 
     @Override
     public void press(Player wielder, SoulData data, long now) {
-        data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - COST * data.maxReiryoku()));
-        data.gatherStartedAt = SoulData.NEVER; // It breathes by itself, however long the key is down.
+        data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - cost(wielder) * data.maxReiryoku()));
+        data.gatherStartedAt = SoulData.NEVER; // Neither is gathered for, however long the key is down.
+        if (wielder.isShiftKeyDown()) {
+            data.sneakArtReadyAt = now + 20L * BleachConfig.get(BleachConfig.ASHISOGI_JIZO_LIQUID_WAIT_SECONDS);
+            LiquidEffect.melt(wielder, BleachConfig.get(BleachConfig.ASHISOGI_JIZO_LIQUID_TICKS));
+            return;
+        }
         data.artReadyAt = now + BleachConfig.get(BleachConfig.ASHISOGI_JIZO_WAIT_TICKS);
         data.cast = new Breath(CeroBeam.muzzleOf(wielder, 1.0F), wielder.getLookAngle(), BEGINS, now);
         SpiritSenses.play(wielder, SoundEvents.GHAST_AMBIENT, SoundSource.PLAYERS, 0.8F, 1.6F, false);

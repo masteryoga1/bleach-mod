@@ -6,7 +6,6 @@ import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.BleachTags;
-import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
@@ -170,7 +169,7 @@ public final class KidoLogic {
         if (SoulForm.artsShut(data)) {
             return shutBy(data);
         }
-        if (player.hasEffect(ModEffects.BAKUDO_BOUND)) {
+        if (BakudoEffect.bound(player)) {
             return Refusal.BOUND;
         }
         if (form == Form.NAME && ShinigamiLogic.isPowerLent(data, now)) {

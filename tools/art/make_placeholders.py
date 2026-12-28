@@ -230,6 +230,8 @@ JIZO_GOLD = rgb(232, 194, 74)
 JIZO_GOLD_LIGHT = rgb(255, 232, 150)
 JIZO_GOLD_DARK = rgb(158, 112, 36)
 JIZO_POISON = rgb(154, 95, 192)
+JIZO_POISON_LIGHT = rgb(206, 158, 232)
+JIZO_POISON_DARK = rgb(98, 52, 132)
 SHINSO_CLOTH = rgb(236, 240, 244)       # his spirit, wound in cloth as a short sword is in its bag
 SHINSO_CLOTH_SHADE = rgb(196, 206, 216)
 SHINSO_CLOTH_DARK = rgb(158, 172, 188)
@@ -3648,6 +3650,37 @@ def numb_arms_icon():
     return c
 
 
+def liquid_puddle():
+    """A soul turned to liquid by Ashisogi Jizō, from above: a violet puddle, lit at its rim, with Mayuri's gold eyes in it."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 15.5, y - 15.5
+            angle = math.atan2(dy, dx)
+            edge = 13.2 + 1.5 * math.sin(3 * angle + 0.6) + 0.9 * math.sin(7 * angle)
+            far = math.hypot(dx, dy)
+            if far <= edge:
+                rim = far > edge - 2
+                c.put(x, y, JIZO_POISON_DARK if rim else JIZO_POISON if (x * 5 + y * 3) % 11 else JIZO_POISON_LIGHT)
+    line(c, 7, 11, 10, 7, JIZO_POISON_LIGHT)
+    for x in (11, 18):
+        c.rect(x, 9, x + 2, 12, JIZO_GOLD)
+        c.rect(x + 1, 10, x + 1, 11, (0x18, 0x10, 0x1C))
+    return c
+
+
+def liquid_icon():
+    """The icon of that: a drop over a puddle, both violet."""
+    c = Canvas(18, 18)
+    c.rect(8, 2, 9, 4, JIZO_POISON)
+    c.rect(7, 5, 10, 9, JIZO_POISON)
+    c.rect(7, 6, 7, 8, JIZO_POISON_LIGHT)
+    c.rect(4, 13, 13, 15, JIZO_POISON)
+    c.rect(2, 14, 15, 14, JIZO_POISON)
+    c.rect(4, 15, 13, 15, JIZO_POISON_DARK)
+    return c
+
+
 def saketsu_icon():
     """The icon of a Saketsu pierced by Senka: two links of the soul's chain, a white thrust through each."""
     c = Canvas(18, 18)
@@ -5217,6 +5250,8 @@ TEXTURES = {
     "mob_effect/saketsu.png": saketsu_icon,
     "mob_effect/numb_legs.png": numb_legs_icon,
     "mob_effect/numb_arms.png": numb_arms_icon,
+    "mob_effect/liquid.png": liquid_icon,
+    "entity/liquid.png": liquid_puddle,
     "entity/sanrei_glove.png": sanrei_glove_layer,
     "entity/letzt_stil.png": letzt_stil,
     "entity/letzt_pfeil.png": letzt_pfeil,
