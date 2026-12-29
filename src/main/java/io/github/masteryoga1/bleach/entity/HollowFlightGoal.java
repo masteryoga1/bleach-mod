@@ -135,6 +135,10 @@ final class HollowFlightGoal extends Goal {
         }
         phaseTicks++;
         hollow.getLookControl().setLookAt(prey, LOOK_TURN, LOOK_TURN);
+        if (swooping && !hollow.isSwooping()) {
+            // Caught in mid-dive by a Hollow player and let go again: the dive is over.
+            backToCircle(prey, false);
+        }
         if (hollow.isStalled()) {
             // Reeling from a blow to its mask: no swoop, no path, and down where it is to the height of its claws held low.
             if (swooping) {
