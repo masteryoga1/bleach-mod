@@ -894,6 +894,14 @@
     "subtitle": "subtitles.bleach.entity.tesla.charge",
     "sounds": [{"name": "minecraft:entity.hoglin.angry", "type": "event"}]
   },
+  "item.chain_of_hell.throw": {
+    "subtitle": "subtitles.bleach.item.chain_of_hell.throw",
+    "sounds": [{"name": "minecraft:item.trident.throw", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "item.chain_of_hell.bites": {
+    "subtitle": "subtitles.bleach.item.chain_of_hell.bites",
+    "sounds": [{"name": "minecraft:block.chain.hit", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
   "entity.kushanada.ambient": {
     "subtitle": "subtitles.bleach.entity.kushanada.ambient",
     "sounds": [{"name": "minecraft:entity.ravager.ambient", "type": "event", "pitch": 0.5, "volume": 1.0}]

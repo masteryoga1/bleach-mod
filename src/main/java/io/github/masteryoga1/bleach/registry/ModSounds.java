@@ -262,6 +262,9 @@ public final class ModSounds {
             TOGABITO_HURT = variable("entity.togabito.hurt"), TOGABITO_DEATH = variable("entity.togabito.death"),
             TOGABITO_WINDS = variable("entity.togabito.winds"), TOGABITO_LASH = variable("entity.togabito.lash"),
             TOGABITO_SLAM = variable("entity.togabito.slam");
+    /** A Chain of Hell thrown, and its hook biting into ground or a foe. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_OF_HELL_THROW = variable("item.chain_of_hell.throw"),
+            CHAIN_OF_HELL_BITES = variable("item.chain_of_hell.bites");
     /** A warden of Hell: its growl, hurt and fall; its tread; its coming up or going down; its arts told; foot; jaws. */
     public static final DeferredHolder<SoundEvent, SoundEvent> KUSHANADA_AMBIENT = variable("entity.kushanada.ambient"),
             KUSHANADA_HURT = variable("entity.kushanada.hurt"), KUSHANADA_DEATH = variable("entity.kushanada.death"),

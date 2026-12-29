@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
+import io.github.masteryoga1.bleach.item.ChainOfHellItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.EmptyGintoItem;
 import io.github.masteryoga1.bleach.item.GigaiItem;
@@ -304,6 +305,11 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> KISUKE_URAHARA_SPAWN_EGG = ITEMS.register(
             "kisuke_urahara_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.KISUKE_URAHARA, 0x2E5A3A, 0xEDEDE0, new Item.Properties()));
+    /** A link of the chain that held a sinner in Hell, left as the ground takes it back. */
+    public static final DeferredItem<Item> HELL_LINK = ITEMS.registerSimpleItem("hell_link");
+    /** Links of Hell on a hook of black iron. See {@link ChainOfHellItem}. */
+    public static final DeferredItem<ChainOfHellItem> CHAIN_OF_HELL = ITEMS.register("chain_of_hell",
+            () -> new ChainOfHellItem(new Item.Properties().durability(400).fireResistant()));
     public static final DeferredItem<DeferredSpawnEggItem> TOGABITO_SPAWN_EGG = ITEMS.register(
             "togabito_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOGABITO, 0x4A4246, 0x8C1E14, new Item.Properties()));

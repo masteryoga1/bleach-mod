@@ -501,7 +501,7 @@ public final class ClientSmokeTest {
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
-            HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, RUN_ENDS_AT = HELL_AT + 210;
+            HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, RUN_ENDS_AT = HELL_AT + 240;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
@@ -1093,6 +1093,10 @@ public final class ClientSmokeTest {
         if (expectWithin(minecraft, HELL_AT + 105, HELL_AT + 208, () -> gateStandsOpen(minecraft),
                 "the Gate of Hell called from there never stood open and empty before the soul")) {
             shot(minecraft, "hell_gate_called");
+        }
+        if (expectWithin(minecraft, HELL_AT + 210, HELL_AT + 238, () -> HellHookRenderer.drawn > 1,
+                "the Chain of Hell thrown was never drawn")) {
+            shot(minecraft, "hell_chain");
         }
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
@@ -2782,7 +2786,11 @@ public final class ClientSmokeTest {
             }
             // In creative no toll is owed: called for 30 ticks, the Gate of Hell rises about HELL_AT + 135, open 55 later.
             case HELL_AT + 104 -> GateKeys.OPEN.setDown(true);
-            case HELL_AT + 145 -> GateKeys.OPEN.setDown(false);
+            case HELL_AT + 145 -> {
+                GateKeys.OPEN.setDown(false);
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:chain_of_hell");
+            }
+            case HELL_AT + 209 -> minecraft.gameMode.useItem(player, InteractionHand.MAIN_HAND);
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -5313,6 +5321,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HELL_AT + 97 && !windowsPassed.contains(HELL_AT + 64)
                 && TogabitoRenderer.DRAWN.size() < Togabito.Kind.values().length
                 || ticksInWorld == HELL_AT + 131 && !windowsPassed.contains(HELL_AT + 102) && !KushanadaRenderer.drawn
+                || ticksInWorld == HELL_AT + 237 && !windowsPassed.contains(HELL_AT + 210) && HellHookRenderer.drawn < 2
                 || ticksInWorld == HELL_AT + 207 && !windowsPassed.contains(HELL_AT + 105) && !gateStandsOpen(minecraft)
                 || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)

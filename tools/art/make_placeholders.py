@@ -5123,6 +5123,52 @@ def kushanada(embers):
     return draw
 
 
+def hell_link():
+    """A Link of Hell: one heavy oval link of black iron on the slant, an ember of the pit still in it."""
+    c = Canvas(16, 16)
+    for x, y in ((9, 2), (10, 2), (11, 2), (12, 3), (13, 4), (13, 5), (13, 6), (12, 7), (11, 8), (10, 9), (9, 10), (8, 11),
+                 (7, 12), (6, 13), (5, 13), (4, 13), (3, 12), (2, 11), (2, 10), (2, 9), (3, 8), (4, 7), (5, 6), (6, 5), (7, 4),
+                 (8, 3)):
+        c.put(x, y, CHAIN_IRON)
+        c.put(x + (1 if x < 8 else -1), y + (1 if y < 8 else -1), BLACK_IRON if x >= 8 else BLACK_IRON_LIT)
+    for x, y in ((9, 2), (8, 3), (7, 4), (6, 5), (5, 6), (4, 7), (3, 8), (2, 9)):
+        c.put(x, y, BLACK_IRON_LIT)
+    for x, y in ((12, 7), (6, 13)):
+        c.put(x, y, rgb(190, 60, 24))
+    return c
+
+
+def chain_of_hell():
+    """A Chain of Hell in the hand: links on the slant, a grip's ring at the foot and a three-clawed hook at the head."""
+    c = Canvas(16, 16)
+    for i in range(4):
+        x, y = 3 + 2 * i, 12 - 2 * i
+        c.put(x, y, BLACK_IRON_LIT)
+        c.put(x + 1, y, CHAIN_IRON)
+        c.put(x + 1, y - 1, CHAIN_IRON)
+        c.put(x, y + 1, BLACK_IRON)
+    for x, y in ((1, 13), (1, 14), (2, 15), (3, 15), (4, 14), (2, 12), (3, 13)):
+        c.put(x, y, CHAIN_IRON)
+    # The hook: a weight, and claws up, across and down from it.
+    c.rect(10, 4, 13, 7, BLACK_IRON)
+    c.rect(10, 4, 13, 5, BLACK_IRON_LIT)
+    c.put(11, 5, rgb(190, 60, 24))
+    for x, y in ((9, 3), (8, 2), (9, 1), (10, 0), (13, 3), (14, 2), (15, 2), (13, 7), (14, 8), (15, 7), (15, 6)):
+        c.put(x, y, BLACK_IRON_LIT if x < 11 else CHAIN_IRON)
+    return c
+
+
+def hell_hook():
+    """The thrown hook, in HellHookRenderer's layout on 32 by 16: black iron, its claws lit along their edges."""
+    c = Canvas(32, 16)
+    for u, v, w, h, d in ((0, 0, 3, 3, 5), (0, 8, 1, 4, 1), (4, 8, 1, 1, 4)):
+        box(c, u, v, w, h, d, CHAIN_IRON)
+        for x0, y0, x1, y1 in faces(u, v, w, h, d):
+            c.rect(x0, y0, x1, y0 + 1, BLACK_IRON_LIT)
+            mottle(c, x0, y0, x1, y1, BLACK_IRON, 3, seed=u + v)
+    return c
+
+
 def hell_chain():
     """A chain of Hell along a strip, for HellChain: the left half shows its links face on, the right half edge on."""
     c = Canvas(16, 16)
@@ -5493,6 +5539,9 @@ TEXTURES = {
     "entity/zabimaru_segment.png": zabimaru_segment,
     "entity/hell_butterfly.png": loose_hell_butterfly,
     "entity/hell_chain.png": hell_chain,
+    "item/hell_link.png": hell_link,
+    "item/chain_of_hell.png": chain_of_hell,
+    "entity/hell_hook.png": hell_hook,
     "entity/kushanada.png": kushanada(False),
     "entity/kushanada_embers.png": kushanada(True),
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
