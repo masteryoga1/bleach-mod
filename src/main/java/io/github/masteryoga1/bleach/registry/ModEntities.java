@@ -89,6 +89,7 @@ import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
 import io.github.masteryoga1.bleach.entity.Runuganga;
+import io.github.masteryoga1.bleach.entity.ScorpionHollow;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
@@ -343,6 +344,15 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("brute_hollow").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ScorpionHollow>> SCORPION_HOLLOW =
+            ENTITY_TYPES.register("scorpion_hollow", () -> EntityType.Builder
+                    .<ScorpionHollow>of(ScorpionHollow::new, MobCategory.MONSTER)
+                    .sized(1.5F, 1.1F)
+                    .eyeHeight(0.7F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("scorpion_hollow").toString()));
 
     /** The first Hollow. Never saved: if the world stops mid-hunt, it has simply gone, and comes back later. */
     public static final DeferredHolder<EntityType<?>, EntityType<FishboneD>> FISHBONE_D =
@@ -1392,6 +1402,7 @@ public final class ModEntities {
             case RUNUGANGA -> RUNUGANGA.get();
             case BAT -> BAT_HOLLOW.get();
             case BRUTE -> BRUTE_HOLLOW.get();
+            case SCORPION -> SCORPION_HOLLOW.get();
         };
     }
 
@@ -1427,6 +1438,7 @@ public final class ModEntities {
         event.put(SERPENT_HOLLOW.get(), SerpentHollow.createAttributes().build());
         event.put(BAT_HOLLOW.get(), BatHollow.createAttributes().build());
         event.put(BRUTE_HOLLOW.get(), BruteHollow.createAttributes().build());
+        event.put(SCORPION_HOLLOW.get(), ScorpionHollow.createAttributes().build());
         event.put(FISHBONE_D.get(), FishboneD.createAttributes().build());
         event.put(GILLIAN.get(), Gillian.createAttributes().build());
         event.put(ADJUCHAS.get(), Adjuchas.createAttributes().build());

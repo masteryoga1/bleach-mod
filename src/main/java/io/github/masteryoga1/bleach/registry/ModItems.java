@@ -320,6 +320,9 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> BRUTE_HOLLOW_SPAWN_EGG = ITEMS.register(
             "brute_hollow_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.BRUTE_HOLLOW, 0x4A3A34, 0xEAE6DA, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> SCORPION_HOLLOW_SPAWN_EGG = ITEMS.register(
+            "scorpion_hollow_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.SCORPION_HOLLOW, 0x8A7A5C, 0xEAE6DA, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> FISHBONE_D_SPAWN_EGG = ITEMS.register(
             "fishbone_d_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.FISHBONE_D, 0x464E5A, 0xEAE6DA, new Item.Properties()));

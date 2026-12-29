@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.Runuganga;
+import io.github.masteryoga1.bleach.entity.ScorpionHollow;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.SerpentHollow;
 import io.github.masteryoga1.bleach.entity.Shrieker;
@@ -404,6 +405,10 @@ public final class BleachClient {
                 context -> new HollowRenderer<BruteHollow, BruteHollowModel>(context,
                         new BruteHollowModel(context.bakeLayer(BleachModelLayers.BRUTE_HOLLOW)),
                         HollowKind.BRUTE, 90.0F));
+        event.registerEntityRenderer(ModEntities.SCORPION_HOLLOW.get(),
+                context -> new HollowRenderer<ScorpionHollow, ScorpionHollowModel>(context,
+                        new ScorpionHollowModel(context.bakeLayer(BleachModelLayers.SCORPION_HOLLOW)),
+                        HollowKind.SCORPION, 180.0F));
         event.registerEntityRenderer(ModEntities.FISHBONE_D.get(),
                 context -> new HollowRenderer<FishboneD, FishboneDModel>(context,
                         new FishboneDModel(context.bakeLayer(BleachModelLayers.FISHBONE_D)),
