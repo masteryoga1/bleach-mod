@@ -2,22 +2,29 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.BatHollow;
+import io.github.masteryoga1.bleach.entity.BruteHollow;
 import io.github.masteryoga1.bleach.entity.HollowGatherGoal;
+import io.github.masteryoga1.bleach.entity.HollowMask;
+import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for the later kinds of common Hollow, each by what sets it apart: the Bat Hollow in the air. */
+/** Tests for the later kinds of common Hollow, each by what sets it apart: the Bat Hollow in the air, the Brute
+ * Hollow by its slam. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HollowVariantTests {
@@ -30,6 +37,8 @@ public final class HollowVariantTests {
 
     private HollowVariantTests() {
     }
+
+    // ---- The Bat Hollow ----
 
     /**
      * A Bat Hollow set on a soul that can be hurt circles over it out of reach, dives, strikes and blinds it, flutters low
@@ -110,6 +119,74 @@ public final class HollowVariantTests {
             helper.assertTrue(purified.isRemoved() && slain.isRemoved(), "a Bat Hollow is still there");
             helper.assertTrue(drift[0] < 1.0E-3 && fell[0] > 2.0,
                     "the purified one moved " + drift[0] + " and the slain one fell " + fell[0]);
+        });
+    }
+
+    // ---- The Brute Hollow ----
+
+    /**
+     * A Brute Hollow beside a soul that can be hurt heaves its arms up for a second, then slams: the soul on the ground is
+     * struck and thrown up.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aBruteHollowSlamsTheGroundAndThrowsItsPrey(GameTestHelper helper) {
+        ServerPlayer prey = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 8.5));
+        BruteHollow[] brute = new BruteHollow[1];
+        int[] up = {0};
+        helper.startSequence()
+                .thenExecuteAfter(SPAWN_SAFE_TICKS, () -> {
+                    brute[0] = helper.spawn(ModEntities.BRUTE_HOLLOW.get(), new Vec3(8.5, 2.0, 5.7));
+                    brute[0].setTarget(prey);
+                })
+                .thenWaitUntil(() -> {
+                    if (brute[0].armsRaised()) {
+                        up[0]++;
+                        helper.assertTrue(prey.getHealth() >= prey.getMaxHealth(), "struck before the arms came down");
+                    }
+                    helper.assertTrue(prey.getHealth() < prey.getMaxHealth(), "the Brute Hollow has not struck its prey");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(up[0] >= BruteHollow.WIND_UP_TICKS - 2,
+                            "the Brute Hollow's arms were up for only " + up[0] + " ticks");
+                    helper.assertTrue(prey.getDeltaMovement().y > 0.4, "the slam threw its prey at " + prey.getDeltaMovement());
+                    helper.assertFalse(brute[0].armsRaised(), "the Brute Hollow's arms are still up");
+                    brute[0].discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Who a slam finds: a soul on the ground about it, not one in the air over the blow, one further off, another Hollow or
+     * a beast it does not hunt; and a blow to its mask while its arms are up breaks the slam off.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aSlamIsJumpedBackedAwayFromOrBroken(GameTestHelper helper) {
+        ServerPlayer near = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 10.5));
+        ServerPlayer leaping = ShriekerTests.aware(helper, new Vec3(10.5, 2.0, 8.5));
+        ServerPlayer away = ShriekerTests.aware(helper, new Vec3(1.5, 2.0, 1.5));
+        BruteHollow brute = helper.spawnWithNoFreeWill(ModEntities.BRUTE_HOLLOW.get(), 8, 2, 8);
+        SpiderHollow spider = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), 6, 2, 8);
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, 8, 2, 6);
+        helper.runAfterDelay(SPAWN_SAFE_TICKS, () -> {
+            leaping.moveTo(helper.absoluteVec(new Vec3(10.5, 3.2, 8.5)));
+            int struck = brute.slam();
+            helper.assertTrue(struck == 1 && near.getHealth() < near.getMaxHealth(), "the slam struck " + struck);
+            helper.assertTrue(leaping.getHealth() >= leaping.getMaxHealth() && away.getHealth() >= away.getMaxHealth()
+                            && spider.getHealth() >= spider.getMaxHealth() && cow.getHealth() >= cow.getMaxHealth(),
+                    "the slam struck one it should not");
+
+            ShriekerTests.faceSouth(brute);
+            brute.windUp();
+            Player front = HollowTests.soulPlayer(helper, SoulState.HUMAN, 100.0F);
+            front.moveTo(brute.position().add(0.0, 0.0, 2.8));
+            front.lookAt(EntityAnchorArgument.Anchor.EYES, HollowMask.maskCenter(brute));
+            helper.assertTrue(ShriekerTests.bladeFindsMask(brute, front), "a Brute Hollow's mask is out of reach");
+            brute.hurt(helper.getLevel().damageSources().playerAttack(front), 4.0F);
+            helper.assertTrue(brute.isMaskCracked() && !brute.armsRaised(), "a blow to the mask did not break the slam off");
+            brute.discard();
+            spider.discard();
+            cow.discard();
+            helper.succeed();
         });
     }
 }

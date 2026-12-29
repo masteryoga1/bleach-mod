@@ -114,6 +114,9 @@ public final class ModSounds {
     /** A Bat Hollow's screech, and its dive. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BAT_HOLLOW_AMBIENT = variable("entity.bat_hollow.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> BAT_HOLLOW_SWOOP = variable("entity.bat_hollow.swoop");
+    /** A Brute Hollow heaving its arms up, and slamming the ground. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRUTE_HOLLOW_WIND_UP = variable("entity.brute_hollow.wind_up");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRUTE_HOLLOW_SLAM = variable("entity.brute_hollow.slam");
     /** A Shrieker loosing its leeches from its chest, and a leech fastening on a back. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SHRIEKER_LOOSE = variable("entity.shrieker.loose");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHRIEKER_LEECH_CLING = variable("entity.shrieker_leech.cling");
