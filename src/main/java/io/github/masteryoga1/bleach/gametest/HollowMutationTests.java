@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Stat;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
@@ -94,6 +95,10 @@ public final class HollowMutationTests {
         HollowProgress.Mutations unsound = new HollowProgress.Mutations(Map.of(), Set.of(HollowMutation.SPIDER_LEGS,
                 HollowMutation.HOUND_LEGS), Set.of(HollowMutation.values()), HollowProgress.NEVER);
         helper.assertTrue(unsound.worn().equals(Set.of(HollowMutation.SPIDER_LEGS)), "it wears " + unsound.worn());
+        int climbed = data.hollow().evolution().tierHollows();
+        devour(player, HollowKind.LIZARD, 1);
+        helper.assertTrue(own(player).fed(HollowKind.LIZARD) == 1 && data.hollow().evolution().tierHollows() == climbed,
+                "a lizard is a step on the road as a Menos");
         HollowBody.purify(data);
         helper.assertTrue(own(player).equals(HollowProgress.Mutations.NONE), "a purified soul kept its parts");
         helper.succeed();
@@ -146,6 +151,10 @@ public final class HollowMutationTests {
         player.hurt(husk.damageSources().mobAttack(husk), 4.0F);
         float pricked = husk.getMaxHealth() - husk.getHealth();
         helper.assertTrue(pricked > 0.0F, "the spines did not prick");
+        Husk far = HollowPlayerTests.placed(helper, EntityType.HUSK, 8, 1);
+        player.invulnerableTime = 0;
+        player.hurt(far.damageSources().mobAttack(far), 4.0F);
+        helper.assertTrue(far.getHealth() == far.getMaxHealth(), "the spines pricked one far off");
         helper.succeed();
     }
 
@@ -179,7 +188,10 @@ public final class HollowMutationTests {
         helper.succeed();
     }
 
-    /** No fall harms it with a bat's wings; sneaking as it lands on a Brute's fists, it strikes all about and rests between. */
+    /**
+     * No fall harms it with a bat's wings; sneaking as it lands on a Brute's fists, it strikes all about with a share of its
+     * whole blow, though none behind a wall, and rests between.
+     */
     @GameTest(template = "field")
     public static void wingsCatchAFallAndFistsSlam(GameTestHelper helper) {
         Player plain = hollow(helper, SPOT);
@@ -188,14 +200,26 @@ public final class HollowMutationTests {
         winged.causeFallDamage(20.0F, 1.0F, winged.damageSources().fall());
         helper.assertTrue(plain.getHealth() < plain.getMaxHealth() && winged.getHealth() == winged.getMaxHealth(),
                 "after the fall the plain one has " + plain.getHealth() + " and the winged one " + winged.getHealth());
-        Player fists = hollow(helper, SPOT, HollowMutation.FISTS);
+        Player fists = hollow(helper, SPOT, HollowMutation.FISTS, HollowMutation.VENOM_TAIL);
+        SoulLogic.get(fists).setLevel(Stat.HAKUDA, 40);
         Cow near = HollowPlayerTests.placed(helper, EntityType.COW, 8, 10), far = HollowPlayerTests.placed(helper, EntityType.COW, 8, 14);
+        Cow walled = HollowPlayerTests.placed(helper, EntityType.COW, 5, 8);
+        near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0);
+        near.setHealth(100.0F);
+        for (int y = 2; y < 5; y++) {
+            helper.setBlock(7, y, 8, Blocks.STONE);
+        }
         fists.causeFallDamage(4.0F, 1.0F, fists.damageSources().fall());
         helper.assertTrue(near.getHealth() == near.getMaxHealth(), "it slams without sneaking");
         fists.setShiftKeyDown(true);
         fists.causeFallDamage(4.0F, 1.0F, fists.damageSources().fall());
         helper.assertTrue(near.getHealth() < near.getMaxHealth() && far.getHealth() == far.getMaxHealth(),
                 "after the slam the near cow has " + near.getHealth() + " and the far one " + far.getHealth());
+        double blow = fists.getAttributeValue(Attributes.ATTACK_DAMAGE) + SoulLogic.hakudaBonus(SoulLogic.get(fists));
+        helper.assertTrue(Math.abs(100.0 - near.getHealth() - blow * BleachConfig.get(BleachConfig.FISTS_SLAM_SHARE)) < 0.01,
+                "a blow of " + blow + " slammed for " + (100.0F - near.getHealth()));
+        helper.assertTrue(walled.getHealth() == walled.getMaxHealth() && !near.hasEffect(MobEffects.POISON),
+                "the slam goes through a wall, or poisons");
         Cow next = HollowPlayerTests.placed(helper, EntityType.COW, 10, 8);
         fists.causeFallDamage(4.0F, 1.0F, fists.damageSources().fall());
         helper.assertTrue(next.getHealth() == next.getMaxHealth(), "it slams again at once");

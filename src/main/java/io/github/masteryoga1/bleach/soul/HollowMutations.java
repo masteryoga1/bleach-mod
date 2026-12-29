@@ -11,7 +11,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -56,8 +59,11 @@ public final class HollowMutations {
     public static final double SLAM_REACH = 3.5;
     private static final double SLAM_HEIGHT = 1.5, SLAM_THROW = 0.45;
     public static final int SLAM_REST_TICKS = 60;
+    public static final ResourceKey<DamageType> SLAM = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("hollow_slam"));
+    /** How near a striker must stand to be hurt by the spines, whatever the reach of its blow. */
+    private static final double SPINES_REACH = 3.0;
     /** How near a wall must be to be climbed, and how fast a soul may slide down one without falling. */
-    private static final double WALL_REACH = 0.1, SLIDE = 0.5;
+    private static final double WALL_REACH = 0.06, SLIDE = 0.5;
     /** How long the speed lasts that a cast-off tail gives. */
     private static final int BOLT_TICKS = 80;
 
@@ -238,15 +244,17 @@ public final class HollowMutations {
                     player.getX() + Math.cos(angle) * away, player.getY() + 0.2, player.getZ() + Math.sin(angle) * away,
                     6, 0.3, 0.1, 0.3, 0.2);
         }
-        float harm = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE)
+        // Its Hakuda is in the blow it is a share of; as no blow by hand, it trains nothing and carries no poison.
+        float harm = (float) ((player.getAttributeValue(Attributes.ATTACK_DAMAGE) + SoulLogic.hakudaBonus(SoulLogic.get(player)))
                 * BleachConfig.get(BleachConfig.FISTS_SLAM_SHARE));
+        DamageSource blow = player.damageSources().source(SLAM, player);
         int struck = 0;
         for (LivingEntity foe : level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(SLAM_REACH, SLAM_HEIGHT, SLAM_REACH),
                 foe -> foe != player && SpiritProjectiles.mayStrike(player, foe))) {
             Vec3 away = foe.position().subtract(player.position());
             if (away.horizontalDistance() - foe.getBbWidth() * 0.5 > SLAM_REACH
-                    || !foe.hurt(player.damageSources().playerAttack(player), harm)) {
+                    || !player.hasLineOfSight(foe) || !foe.hurt(blow, harm)) {
                 continue;
             }
             foe.push(0.0, SLAM_THROW * (1.0 - foe.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0.0);
@@ -320,7 +328,9 @@ public final class HollowMutations {
             hurt.addEffect(new MobEffectInstance(MobEffects.POISON,
                     BleachConfig.get(BleachConfig.VENOM_TAIL_SECONDS) * 20), striker);
         }
-        if (out(hurt, HollowMutation.CARAPACE)) {
+        if ((source.is(DamageTypeTags.IS_PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)) && out(hurt, HollowMutation.CARAPACE)
+                && striker.getBoundingBox().inflate(SPINES_REACH).intersects(hurt.getBoundingBox())) {
             striker.hurt(hurt.damageSources().thorns(hurt), (float) BleachConfig.get(BleachConfig.CARAPACE_THORNS));
         }
     }

@@ -2956,6 +2956,8 @@
   "death.attack.bleach.nejibana.item": "%1$s fell to the waters of %2$s's %3$s",
   "death.attack.bleach.senka": "%1$s never saw %2$s step behind them",
   "death.attack.bleach.senka.item": "%1$s never saw %2$s step behind them with %3$s",
+  "death.attack.bleach.hollow_slam": "%1$s was under %2$s's fists as they landed",
+  "death.attack.bleach.hollow_slam.item": "%1$s was under %2$s's fists as they landed",
   "death.attack.bleach.shunko": "%1$s stood behind the one %2$s struck with Shunkō",
   "death.attack.bleach.shunko.item": "%1$s stood behind the one %2$s struck with Shunkō",
   "death.attack.bleach.haineko": "%1$s was cut apart by the ash of %2$s's Haineko",

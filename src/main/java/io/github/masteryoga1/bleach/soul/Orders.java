@@ -471,6 +471,9 @@ public final class Orders {
      * @param source the last blow, for a duty that asks how the Hollow fell
      */
     static void felled(Player player, Hollow hollow, DamageSource source) {
+        if (hollow.kind().isMorsel()) {
+            return;
+        }
         Order order = Gotei.record(SoulLogic.get(player)).order();
         if (Task.named(order.kind()) instanceof Duty duty && duty.deed() == Deed.FELLED && !duty.judge(new Duty.Fall(
                 player, hollow, source, hollow.level().isNight(), hollow.level().getGameTime()))) {

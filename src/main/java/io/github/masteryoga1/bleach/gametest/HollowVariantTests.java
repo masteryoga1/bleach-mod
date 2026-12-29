@@ -164,15 +164,34 @@ public final class HollowVariantTests {
                 .thenSucceed();
     }
 
+    /** In a Hollow player's jaws a Bat Hollow hangs where it was caught, whatever way it was going. */
+    @GameTest(template = "field", batch = BATCH)
+    public static void aSeizedBatHollowHangsStill(GameTestHelper helper) {
+        BatHollow bat = helper.spawn(ModEntities.BAT_HOLLOW.get(), 8, 5, 8);
+        Vec3 at = bat.position();
+        bat.setDeltaMovement(0.3, 0.4, 0.2);
+        bat.setSwooping(true);
+        bat.seize(helper.getLevel().getGameTime() + 40L);
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(bat.position().distanceTo(at) < 0.1 && !bat.isSwooping(), "seized, it went on from " + at + " to "
+                    + bat.position());
+            helper.succeed();
+        });
+    }
+
     /**
-     * Who a slam finds: a soul on the ground about it, not one in the air over the blow, one further off, another Hollow or
-     * a beast it does not hunt; and a blow to its mask while its arms are up breaks the slam off.
+     * Who a slam finds: a soul on the ground about it, not one in the air over the blow, one further off or behind a wall,
+     * another Hollow or a beast it does not hunt; and a blow to its mask while its arms are up breaks the slam off.
      */
     @GameTest(template = "field", batch = BATCH, timeoutTicks = 200)
     public static void aSlamIsJumpedBackedAwayFromOrBroken(GameTestHelper helper) {
         ServerPlayer near = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 10.5));
         ServerPlayer leaping = ShriekerTests.aware(helper, new Vec3(10.5, 2.0, 8.5));
         ServerPlayer away = ShriekerTests.aware(helper, new Vec3(1.5, 2.0, 1.5));
+        ServerPlayer walled = ShriekerTests.aware(helper, new Vec3(5.6, 2.0, 11.4));
+        for (int y = 2; y < 6; y++) {
+            helper.setBlock(6, y, 10, Blocks.STONE);
+        }
         BruteHollow brute = helper.spawnWithNoFreeWill(ModEntities.BRUTE_HOLLOW.get(), 8, 2, 8);
         SpiderHollow spider = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), 6, 2, 8);
         Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, 8, 2, 6);
@@ -181,6 +200,7 @@ public final class HollowVariantTests {
             int struck = brute.slam();
             helper.assertTrue(struck == 1 && near.getHealth() < near.getMaxHealth(), "the slam struck " + struck);
             helper.assertTrue(leaping.getHealth() >= leaping.getMaxHealth() && away.getHealth() >= away.getMaxHealth()
+                            && walled.getHealth() >= walled.getMaxHealth()
                             && spider.getHealth() >= spider.getMaxHealth() && cow.getHealth() >= cow.getMaxHealth(),
                     "the slam struck one it should not");
 

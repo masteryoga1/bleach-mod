@@ -234,7 +234,7 @@ public final class ReiatsuEvents {
      * neither named nor tamed, nor a student's practice Hollow.
      */
     private static boolean withers(LivingEntity target) {
-        boolean small = target instanceof Hollow hollow ? hollow.kind().arrivalWeight > 0 && !hollow.isPractice()
+        boolean small = target instanceof Hollow hollow ? hollow.kind().isCommon() && !hollow.isPractice()
                 : target instanceof PlusSpirit;
         return small && !target.hasCustomName() && !(target instanceof OwnableEntity pet && pet.getOwnerUUID() != null);
     }

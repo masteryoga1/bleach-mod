@@ -56,7 +56,7 @@ public final class MenosEvolution {
 
     /**
      * What a meal does for the road as a Menos, at the end of {@link DevourEvents#reward}: a Hollow of any
-     * sort counts for the form and resets the regression clock, a Menos of the devourer's own class or above
+     * sort but a morsel (see {@link HollowKind#isMorsel}) counts for the form and resets the regression clock, a Menos of the devourer's own class or above
      * counts as one, and the next form is then tried. A Vasto Lorde mob counts as {@code devour_count} Hollows toward a
      * Gillian's or an Adjuchas's next form, and never as a Menos; a plain Hollow's rise counts the Hollows it has devoured
      * in its life, one a meal, so there it counts once. The soul still rises one form at a time, and only where there is
@@ -69,7 +69,7 @@ public final class MenosEvolution {
         // A Vasto Lorde player is devoured as an Adjuchas (HollowTier.menosKind): only the mob is this kind.
         int worth = meal.kind() == HollowKind.VASTO_LORDE ? BleachConfig.get(BleachConfig.VASTO_LORDE_DEVOUR_COUNT) : 1;
         HollowProgress.Evolution evolution = data.hollow().evolution();
-        if (meal.hollowLike()) {
+        if (meal.hollowLike() && (meal.kind() == null || !meal.kind().isMorsel())) {
             evolution = evolution.withTierHollows(evolution.tierHollows() + worth).withHungerMinutes(0);
             data.menosHungerTicks = 0;
         }
@@ -96,7 +96,8 @@ public final class MenosEvolution {
         HollowTier.Regression mode = BleachConfig.get(BleachConfig.ADJUCHAS_REGRESSION);
         return switch (HollowTier.of(data)) {
             case HOLLOW -> hollow.souls() >= BleachConfig.get(BleachConfig.GILLIAN_SOULS)
-                    && hollow.totalHollows() >= BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS) ? HollowTier.GILLIAN : null;
+                    && hollow.totalHollows() - hollow.hollows(HollowKind.LIZARD)
+                            >= BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS) ? HollowTier.GILLIAN : null;
             case GILLIAN -> {
                 if (mode == HollowTier.Regression.CANON && evolution.regressions() >= 1) {
                     // In canon a will that has drowned among the souls within never rises again.

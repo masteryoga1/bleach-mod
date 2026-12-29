@@ -248,6 +248,11 @@ public final class HollowBody {
         } else {
             data.hollowStarveTicks = 0;
         }
+        smell(player, data, now);
+    }
+
+    /** Smells for souls now and then, while it has any scent (see {@link #scentRange}). */
+    static void smell(Player player, SoulData data, long now) {
         long scentTicks = BleachConfig.get(BleachConfig.SCENT_INTERVAL_SECONDS) * 20L;
         if (scentRange(data) > 0.0 && now - data.lastScentAt >= scentTicks) {
             data.lastScentAt = now;
