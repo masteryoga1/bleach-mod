@@ -55,6 +55,10 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Gantenbainne's: his hall in Tres Cifras, his post at its middle, facing east. */
     public static final EspadaGround GANTENBAINNE = new EspadaGround(HuecoMundoPlan.Palace.GANTENBAINNE,
             HuecoMundoPlan.GANTENBAINNE_POST, HuecoMundoPlan.GANTENBAINNE_YAW);
+    /** Loly's and Menoly's: the one ground of Orihime's cell, with a post for each at the foot of its stair, facing south. */
+    public static final EspadaGround LOLY = new EspadaGround(HuecoMundoPlan.Palace.CELL, HuecoMundoPlan.LOLY_POST,
+            HuecoMundoPlan.WARDENS_YAW), MENOLY = new EspadaGround(HuecoMundoPlan.Palace.CELL, HuecoMundoPlan.MENOLY_POST,
+            HuecoMundoPlan.WARDENS_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

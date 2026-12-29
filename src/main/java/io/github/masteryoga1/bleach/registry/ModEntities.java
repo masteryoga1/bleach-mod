@@ -59,10 +59,12 @@ import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
+import io.github.masteryoga1.bleach.entity.Loly;
 import io.github.masteryoga1.bleach.entity.LongBlade;
 import io.github.masteryoga1.bleach.entity.Luppi;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.Menoly;
 import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
@@ -675,6 +677,10 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Yylfordt>> YYLFORDT = fraccion("yylfordt", Yylfordt::new);
     /** Shawlong Koufang, of the same, and the first among the five. */
     public static final DeferredHolder<EntityType<?>, EntityType<Shawlong>> SHAWLONG = fraccion("shawlong", Shawlong::new);
+    /** Loly Aivirrne, of the two who keep Orihime's cell. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Loly>> LOLY = fraccion("loly", Loly::new);
+    /** Menoly Mallia, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Menoly>> MENOLY = fraccion("menoly", Menoly::new);
 
     /** Ayon, the giant those three make; its box is grown with it, by its scale. */
     public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
@@ -684,7 +690,8 @@ public final class ModEntities {
     /** Every one of an Espada's own Fracción. */
     public static List<EntityType<? extends Fraccion>> fraccion() {
         return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get(), FINDORR.get(), POWW.get(),
-                GGIO.get(), NIRGGE.get(), DI_ROY.get(), NAKEEM.get(), EDRAD.get(), YYLFORDT.get(), SHAWLONG.get());
+                GGIO.get(), NIRGGE.get(), DI_ROY.get(), NAKEEM.get(), EDRAD.get(), YYLFORDT.get(), SHAWLONG.get(), LOLY.get(),
+                MENOLY.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */

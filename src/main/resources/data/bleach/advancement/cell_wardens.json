@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arrancar_slain",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_bars"
+    },
+    "title": {
+      "translate": "advancements.bleach.cell_wardens.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cell_wardens.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "cell_wardens": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cell_wardens"
+      }
+    }
+  }
+}

@@ -245,6 +245,15 @@ public final class HuecoMundoPlan {
     /** Gantenbainne's post: the middle of his floor, facing the south gate's road, east. */
     public static final Vec3 GANTENBAINNE_POST = new Vec3(-21.0, LEVEL_Y, 82.0);
     public static final float GANTENBAINNE_YAW = -90.0F;
+    /** The ground of Orihime's cell, east of the dome and north of the east gate's road: 28 columns square, a tower on it. */
+    public static final BoundingBox ORIHIME_GROUND = new BoundingBox(71, FLOOR_Y, -59, 98, LEVEL_Y + 16, -32);
+    /** Her cell's floor, over the ground's, in the tower; and where she stands in it, before the window, facing the door. */
+    public static final int ORIHIME_UP = 9;
+    public static final Vec3 ORIHIME_POST = new Vec3(85.0, LEVEL_Y + ORIHIME_UP, -54.5);
+    public static final float ORIHIME_YAW = 0.0F;
+    /** Loly's post and Menoly's: before the foot of the tower's stair, side by side, facing the road, south. */
+    public static final Vec3 LOLY_POST = new Vec3(82.0, LEVEL_Y, -38.0), MENOLY_POST = new Vec3(88.0, LEVEL_Y, -38.0);
+    public static final float WARDENS_YAW = 0.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -319,12 +328,15 @@ public final class HuecoMundoPlan {
         /** Gantenbainne's, in Tres Cifras. */
         public static final Palace GANTENBAINNE = new Palace("gantenbainne_hall", "Gantenbainne's hall", GANTENBAINNE_HALL,
                 Region.ON_GROUNDS, HuecoMundoPlan::gantenbainneHallAt);
+        /** Orihime's cell in its tower, and the court at its foot, which Loly and Menoly keep. */
+        public static final Palace CELL = new Palace("orihime_cell", "Orihime's cell", ORIHIME_GROUND,
+                Region.ON_GROUNDS, HuecoMundoPlan::orihimeCellAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -405,11 +417,12 @@ public final class HuecoMundoPlan {
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
      * faces this way, or a slab on the cell's floor; and, in a palace alone, air cut from the crust, stone soft enough for
-     * every art to break, glass, a lamp, as bright as the sky, bone, its grain upright, or a cushion, of wool, which burns.
+     * every art to break, glass, a lamp, as bright as the sky, bone, its grain upright, a cushion, of wool, which burns, or
+     * bars across a window in a north or south wall.
      */
     public enum Hall {
         CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP, BONE,
-        CUSHION
+        CUSHION, BARS
     }
 
     private HuecoMundoPlan() {
@@ -826,6 +839,55 @@ public final class HuecoMundoPlan {
             return null;
         }
         return up == 6 ? Hall.BONE : up == 5 && across < 1.0 ? Hall.LAMP : up < 6 && across > 4.0 && across < 5.0 ? Hall.STONE : null;
+    }
+
+    /**
+     * What the ground of Orihime's cell lays in this cell, of the halls' kinds, or null for what stands there: a square of
+     * tiles edged with trim, in place of the sand's top course, with a lamp on a post at each corner and halfway along; on
+     * its northern half a tower 12 columns square, solid up to a room 10 square and 6 high, with a bed of cushions, a low
+     * table and lamps in its roof, and one barred window high in its north wall; and along the tower's south side a stair
+     * 2 wide that rises east to a landing before the room's door.
+     */
+    @Nullable
+    public static Hall orihimeCellAt(int x, int y, int z) {
+        int east = x - ORIHIME_GROUND.minX(), south = z - ORIHIME_GROUND.minZ(), up = y - LEVEL_Y;
+        if (!ORIHIME_GROUND.isInside(x, y, z)) {
+            return null;
+        }
+        if (y == FLOOR_Y) {
+            return Math.min(Math.min(east, 27 - east), Math.min(south, 27 - south)) == 0 ? Hall.TRIM : Hall.TILES;
+        }
+        if ((east == 2 || east == 25) && (south == 2 || south == 14 || south == 25)) {
+            return up < 3 ? Hall.STONE : up == 3 ? Hall.LAMP : null;
+        }
+        if (south == 14 || south == 15) { // The stair, and the landing at its head.
+            int step = east - 8;
+            return step < 0 || step > 11 || up >= ORIHIME_UP ? null : step >= ORIHIME_UP ? up == ORIHIME_UP - 1 ? Hall.TRIM : Hall.STONE
+                    : up == step ? Hall.STAIR_EAST : up < step ? Hall.STONE : null;
+        }
+        if (east < 8 || east > 19 || south < 2 || south > 13) {
+            return null;
+        }
+        boolean wall = east == 8 || east == 19 || south == 2 || south == 13;
+        if (up < ORIHIME_UP) {
+            return wall && (up == 0 || up == ORIHIME_UP - 1) ? Hall.TRIM : up == ORIHIME_UP - 1 ? Hall.TILES : Hall.STONE;
+        }
+        if (up == 16) {
+            return wall && (east + south) % 2 == 0 ? Hall.TRIM : null;
+        }
+        int in = up - ORIHIME_UP;
+        if (up == 15) {
+            return !wall && (east == 11 || east == 16) && (south == 5 || south == 10) ? Hall.LAMP : wall ? Hall.TRIM : Hall.STONE;
+        }
+        if (wall) {
+            boolean door = south == 13 && (east == 17 || east == 18) && in < 3;
+            boolean window = south == 2 && east >= 12 && east <= 15 && (in == 3 || in == 4);
+            return door ? null : window ? Hall.BARS : Hall.STONE;
+        }
+        if (south >= 6 && south <= 9 && (east == 9 && in < 2 || east == 10 && in == 0)) {
+            return Hall.CUSHION;
+        }
+        return in == 0 && east == 13 && (south == 7 || south == 8) ? Hall.SLAB : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

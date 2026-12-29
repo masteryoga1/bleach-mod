@@ -12,6 +12,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -90,6 +91,7 @@ public final class LasNochesHallsPiece extends StructurePiece {
             case LAMP -> Blocks.SEA_LANTERN.defaultBlockState();
             case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
             case CUSHION -> Blocks.GRAY_WOOL.defaultBlockState();
+            case BARS -> Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true);
         };
     }
 

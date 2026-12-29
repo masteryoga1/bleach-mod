@@ -223,6 +223,8 @@ public final class Milestones {
     public static final String HARRIBEL = "harribel";
     /** Beat one of Harribel's Tres Bestias, as {@link #GRIMMJOW} is beaten. Granted at the fall. */
     public static final String TRES_BESTIAS = "tres_bestias";
+    /** A blow of the player's own had landed on Loly or Menoly before she fell. */
+    public static final String CELL_WARDENS = "cell_wardens";
     /** Stood out the raid of Grimmjow's five Fracción to the last of them. Granted as it is won (GrimmjowRaid). */
     public static final String GRIMMJOW_RAID = "grimmjow_raid";
     /** A blow of the player's own had landed on one of Grimmjow's Fracción before he fell. */

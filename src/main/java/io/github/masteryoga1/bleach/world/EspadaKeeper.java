@@ -85,11 +85,14 @@ public final class EspadaKeeper implements Boss {
     /** Luppi, on the Sexta's ground a day after Grimmjow's fall, while no soul holds the seat won from him. */
     public static final EspadaKeeper LUPPI = new EspadaKeeper("luppi", ModEntities.LUPPI, EspadaGround.SEXTA,
             BleachConfig.LUPPI_RETURN_DAYS, GRIMMJOW);
+    /** Loly and Menoly, who never held a seat, at the foot of the stair to Orihime's cell. */
+    public static final EspadaKeeper LOLY = new EspadaKeeper("loly", ModEntities.LOLY, EspadaGround.LOLY, BleachConfig.CELL_WARDENS_RETURN_DAYS),
+            MENOLY = new EspadaKeeper("menoly", ModEntities.MENOLY, EspadaGround.MENOLY, BleachConfig.CELL_WARDENS_RETURN_DAYS);
     /** The ten who hold the seats, each one's part adding his own. Declare each keeper's constant above this list. */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA,
             YAMMY, HARRIBEL, BARAGGAN, STARRK);
     /** Those who held a seat once ({@code FormerEspada}): kept the same way, with no seat to win. */
-    private static final List<EspadaKeeper> FORMER = List.of(DORDONI, CIRUCCI, GANTENBAINNE, LUPPI);
+    private static final List<EspadaKeeper> FORMER = List.of(DORDONI, CIRUCCI, GANTENBAINNE, LUPPI, LOLY, MENOLY);
     /** Both: the one list the ledger and the grounds read. */
     private static final List<EspadaKeeper> KEPT = Stream.concat(ALL.stream(), FORMER.stream()).toList();
 

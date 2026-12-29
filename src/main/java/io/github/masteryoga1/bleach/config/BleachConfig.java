@@ -844,6 +844,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BARAGGAN_FRACCION_HEALTH;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_FRACCION_HEALTH;
     public static final ModConfigSpec.DoubleValue RAID_NIGHTS;
+    public static final ModConfigSpec.DoubleValue CELL_WARDENS_HEALTH;
+    public static final ModConfigSpec.IntValue CELL_WARDENS_RETURN_DAYS;
     public static final ModConfigSpec.IntValue RAID_LEAST_REIRYOKU;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
@@ -4069,6 +4071,12 @@ public final class BleachConfig {
         RAID_LEAST_REIRYOKU = builder
                 .comment("The most reiryoku a soul must be able to hold before they come for it by themselves.")
                 .defineInRange("raid_least_reiryoku", 900, 0, 1000000);
+        CELL_WARDENS_HEALTH = builder
+                .comment("The health of Loly and of Menoly, before Orihime's cell, sealed and released alike (2 is a heart).")
+                .defineInRange("cell_wardens_health", 70.0, 1.0, 1024.0);
+        CELL_WARDENS_RETURN_DAYS = builder
+                .comment("Game days before either of them is back after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("cell_wardens_return_days", 2, 0, 365);
         DORDONI_HEALTH = builder
                 .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
                         + " his body is a Privaron Espada's (arrancar.npc.privaron).")
