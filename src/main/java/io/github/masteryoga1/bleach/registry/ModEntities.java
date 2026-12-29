@@ -60,6 +60,7 @@ import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
+import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Starrk;
@@ -184,6 +185,17 @@ public final class ModEntities {
                     .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .build(BleachMod.id("quincy_hunter").toString()));
+
+    // ---- The Wandenreich ----
+
+    /** A foot soldier of the Wandenreich. It is saved with its chunk, and goes as any monster does once nobody is near. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Soldat>> SOLDAT =
+            ENTITY_TYPES.register("soldat", () -> EntityType.Builder
+                    .<Soldat>of(Soldat::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("soldat").toString()));
 
     // ---- Hollows (see HollowKind for their stats) ----
 
@@ -1037,6 +1049,7 @@ public final class ModEntities {
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
+        event.put(SOLDAT.get(), Soldat.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

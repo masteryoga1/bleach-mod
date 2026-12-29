@@ -1101,6 +1101,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue KUSHANADA_MINUTES;
     public static final ModConfigSpec.DoubleValue KUSHANADA_HEALTH;
     public static final ModConfigSpec.DoubleValue KUSHANADA_DAMAGE;
+    public static final ModConfigSpec.DoubleValue SOLDAT_HEALTH;
+    public static final ModConfigSpec.DoubleValue SOLDAT_DAMAGE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -4832,6 +4834,15 @@ public final class BleachConfig {
         KUSHANADA_DAMAGE = builder
                 .comment("Multiplies every Kushanada's harm: 18 where its foot comes down, 22.5 in its jaws.")
                 .defineInRange("kushanada_damage", 1.0, 0.0, 20.0);
+        builder.pop();
+
+        builder.push("wandenreich");
+        SOLDAT_HEALTH = builder
+                .comment("Multiplies the health of every Soldat, a foot soldier of the Wandenreich: an archer's 36, a blade's 48.")
+                .defineInRange("soldat_health", 1.0, 0.1, 20.0);
+        SOLDAT_DAMAGE = builder
+                .comment("Multiplies every Soldat's harm: 6 for an archer's arrow, 8 for a blade's cut.")
+                .defineInRange("soldat_damage", 1.0, 0.0, 20.0);
         builder.pop();
 
         SPEC = builder.build();

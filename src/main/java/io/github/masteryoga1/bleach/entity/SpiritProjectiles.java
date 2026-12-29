@@ -29,7 +29,8 @@ public final class SpiritProjectiles {
      * or spectator mode or one the owner may not harm (a teammate, with friendly fire off). The one exception is a
      * {@link DivisionOfficer}, whom the soul he fights may strike. A living
      * Quincy of the Human World is never struck, and their own arrows strike only the Hollows they
-     * hunt ({@link QuincyNpc#isQuarry}), so a miss passes through everyone else. A practice Hollow is
+     * hunt ({@link QuincyNpc#isQuarry}), so a miss passes through everyone else; so do the Wandenreich's through whoever
+     * they are not at war with ({@link WandenreichQuincy#hunts}). A practice Hollow is
      * struck by its own student's alone. A projectile whose owner is gone keeps only the rules that do
      * not need one. Nor is an Espada who is out of his body struck ({@link NamedEspada#bodiless}). A
      * spirit drawn out strikes its wielder alone.
@@ -61,6 +62,9 @@ public final class SpiritProjectiles {
         }
         if (target instanceof PlusSpirit || target instanceof KisukeUrahara || target instanceof ShinigamiNpc
                 && !(target instanceof DivisionOfficer officer && officer.fights(owner))) {
+            return false;
+        }
+        if (owner instanceof WandenreichQuincy soldier && target != soldier.getTarget() && !soldier.hunts(target)) {
             return false;
         }
         if (target instanceof Player player) {

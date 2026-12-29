@@ -6,20 +6,21 @@ import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.EnumSet;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
- * A Quincy NPC's archery with the Cross, as a skeleton fights with a bow: it keeps its target
- * between {@link QuincyNpc#minRange()} and {@link QuincyNpc#maxRange()}, walking in when farther or
+ * A Quincy mob's archery with the Cross, as a skeleton fights with a bow: it keeps its target
+ * between {@link QuincyArcher#minRange()} and {@link QuincyArcher#maxRange()}, walking in when farther or
  * out of sight, backing off when nearer, and strafing in between, changing direction now and then.
  * With the target in sight it draws for {@link QuincyNpc#DRAW_TICKS} ticks and looses a Heilig
- * Pfeil, then waits {@link QuincyNpc#shotInterval()} ticks before drawing again.
+ * Pfeil, then waits {@link QuincyArcher#shotInterval()} ticks before drawing again.
  * <p>
  * The draw goes through the item in hand, so it looks like a player's, but the shot is the NPC's
  * own: the goal reads how long it drew before it stops using the Cross, and never releases it the
  * way a player does, which only acts for players anyway.
  */
-public final class QuincyBowGoal extends Goal {
+public final class QuincyBowGoal<T extends PathfinderMob & QuincyArcher> extends Goal {
     /** Ticks in sight before it stops walking in and starts strafing. */
     private static final int SEE_TICKS_TO_STAND = 20;
     /** How often it may change the way it strafes. */
@@ -32,7 +33,7 @@ public final class QuincyBowGoal extends Goal {
     /** Strafing farther out than this share of its reach, squared, it no longer backs away. */
     private static final float FAR_SHARE = 0.75F;
 
-    private final QuincyNpc npc;
+    private final T npc;
     private final double speed;
     private int attackTime = -1;
     private int seeTime;
@@ -40,7 +41,7 @@ public final class QuincyBowGoal extends Goal {
     private boolean strafingClockwise;
     private boolean strafingBackwards;
 
-    public QuincyBowGoal(QuincyNpc npc, double speed) {
+    public QuincyBowGoal(T npc, double speed) {
         this.npc = npc;
         this.speed = speed;
         setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));

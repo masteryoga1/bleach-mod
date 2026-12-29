@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
+import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -74,7 +75,7 @@ public final class ReiatsuEvents {
      * down, an Arrancar NPC, who has come to fight, an inner Hollow, which is its host's own power, a
      * gatekeeper, who keeps his post, and a Shrieker, Grand Fisher, a Vasto Lorde or Runuganga, bosses that do not leave
      * the fight they came for, and a zanpakutō's spirit drawn out, which is its wielder's own power too, and those
-     * Hell keeps, who have nowhere to run.
+     * Hell keeps, who have nowhere to run, and the Wandenreich's own, who have come to war.
      */
     private static void onEntityJoin(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof PathfinderMob mob && !(mob instanceof ShinigamiNpc)
@@ -82,6 +83,7 @@ public final class ReiatsuEvents {
                 && !(mob instanceof InnerHollow) && !(mob instanceof GateKeeper) && !(mob instanceof Shrieker)
                 && !(mob instanceof GrandFisher) && !(mob instanceof VastoLorde) && !(mob instanceof Runuganga)
                 && !(mob instanceof MaterialisedSpirit) && !(mob instanceof HellBeing)
+                && !(mob instanceof WandenreichQuincy)
                 && mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof ReiatsuFleeGoal)) {
             mob.goalSelector.addGoal(0, new ReiatsuFleeGoal(mob));
         }
@@ -256,9 +258,9 @@ public final class ReiatsuEvents {
         return true;
     }
 
-    /** Whether one can be frightened off: a gatekeeper and what Hell keeps are weighed down as any, but stay. */
+    /** Whether one can be frightened off: a gatekeeper, what Hell keeps and the Wandenreich's own are weighed down as any, but stay. */
     private static boolean stirs(PathfinderMob mob) {
-        return !(mob instanceof GateKeeper) && !(mob instanceof HellBeing);
+        return !(mob instanceof GateKeeper) && !(mob instanceof HellBeing) && !(mob instanceof WandenreichQuincy);
     }
 
     /** The creature drops its grudge against the releaser and runs (see {@link ReiatsuFleeGoal}). */

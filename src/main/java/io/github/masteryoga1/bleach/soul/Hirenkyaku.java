@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -95,6 +96,38 @@ public final class Hirenkyaku {
         SpiritSenses.play(level, start.x, start.y, start.z, ModSounds.HIRENKYAKU.get(), SoundSource.PLAYERS,
                 0.8F, 1.0F, false);
         FlashStep.land(player, data, path, onFooting, grounded);
+    }
+
+    /**
+     * A living Quincy mob's step of up to {@code distance} blocks along the ground in this direction, as far as the body
+     * fits safely, leaving a trail of reishi. Not taken without AI, while Gritz holds the body, when it would go less than
+     * {@code minDistance}, or when it would end over a drop: unlike a player, a mob has no footing to stand on in the air.
+     * Server side.
+     *
+     * @return whether it stepped
+     */
+    public static boolean step(Mob body, Vec3 direction, double distance, double minDistance) {
+        if (!(body.level() instanceof ServerLevel server) || body.isNoAi() || body.hasEffect(ModEffects.GRITZ)) {
+            return false;
+        }
+        Vec3 flat = new Vec3(direction.x, 0.0, direction.z);
+        if (flat.lengthSqr() < 1.0E-6) {
+            return false;
+        }
+        Vec3 start = body.position();
+        FlashStep.DashPath path = FlashStep.sweep(server, body, body.getBoundingBox(), flat.normalize(), distance, true);
+        Vec3 end = path.end();
+        if (!path.supported() || !Double.isFinite(end.x) || !Double.isFinite(end.y) || !Double.isFinite(end.z)
+                || end.distanceTo(start) < minDistance) {
+            return false;
+        }
+        body.teleportTo(end.x, end.y, end.z);
+        body.getNavigation().stop();
+        body.resetFallDistance();
+        effects(server, start, end);
+        SpiritSenses.play(server, start.x, start.y, start.z, ModSounds.HIRENKYAKU.get(), body.getSoundSource(), 0.8F, 1.0F,
+                false);
+        return true;
     }
 
     /**

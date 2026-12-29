@@ -173,6 +173,8 @@ public final class Milestones {
     public static final String HELL_LEFT = "hell_left";
     /** Felled a Togabito in Hell or anywhere. Granted when it happens (HellDeeds). */
     public static final String TOGABITO = "togabito";
+    /** Felled a Soldat, a foot soldier of the Wandenreich. Granted when it happens (WarDeeds). */
+    public static final String SOLDAT = "soldat";
     /** Brought a Shrieker down: killed or purified one by a blow of one's own. Granted when it happens. */
     public static final String SHRIEKER = "shrieker";
     /** Brought Grand Fisher down: killed or purified it by a blow of one's own. Granted when it happens. */

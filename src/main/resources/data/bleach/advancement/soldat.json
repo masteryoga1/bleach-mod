@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:wandenreich_cap"
+    },
+    "title": {
+      "translate": "advancements.bleach.soldat.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.soldat.description"
+    }
+  },
+  "criteria": {
+    "soldat": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "soldat"
+      }
+    }
+  }
+}
