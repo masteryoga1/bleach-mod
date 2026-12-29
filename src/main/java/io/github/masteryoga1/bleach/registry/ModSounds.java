@@ -238,6 +238,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> NEL_LAUGHS = variable("entity.nel.laughs");
     /** And cries. */
     public static final DeferredHolder<SoundEvent, SoundEvent> NEL_CRIES = variable("entity.nel.cries");
+    /** Bawabawa comes out, or goes back in. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAWABAWA_CALLS = variable("entity.bawabawa.calls");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

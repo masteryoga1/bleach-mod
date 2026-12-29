@@ -74,6 +74,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation GANTENBAINNE = layer("gantenbainne");
     /** Luppi's (see {@link LuppiModel}). */
     public static final ModelLayerLocation LUPPI = layer("luppi");
+    /** Bawabawa's head, a length of his body and his tail (see {@link BawabawaModel}). */
+    public static final ModelLayerLocation BAWABAWA = layer("bawabawa");
     /** Nelliel's (see {@link NellielModel}). */
     public static final ModelLayerLocation NELLIEL = layer("nelliel");
     /** Nel's, Pesche's and Dondochakka's (see {@link NelFriendModel}). */
@@ -156,6 +158,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(GANTENBAINNE, GantenbainneModel::createLayer);
         event.registerLayerDefinition(LUPPI, LuppiModel::createLayer);
         event.registerLayerDefinition(NELLIEL, NellielModel::createLayer);
+        event.registerLayerDefinition(BAWABAWA, BawabawaModel::createLayer);
         event.registerLayerDefinition(NEL, NelFriendModel::nel);
         event.registerLayerDefinition(PESCHE, NelFriendModel::pesche);
         event.registerLayerDefinition(DONDOCHAKKA, NelFriendModel::dondochakka);

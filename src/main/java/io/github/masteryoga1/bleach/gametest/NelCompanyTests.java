@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.Nelliel;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -370,6 +372,101 @@ public final class NelCompanyTests {
                     helper.assertTrue(next[0].getHealth() < 390.0F, "she left the next foe be");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Test P11. Asked by Nel's friend, Dondochakka lets Bawabawa out, and has him back; her friend rides on his head, and the
+     * other three behind it, along the way he came, until it gets off. Too long without a rider, he is gone.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void bawabawaCarriesThemAll(GameTestHelper helper) {
+        ServerPlayer[] soul = new ServerPlayer[1];
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(),
+                helper.absoluteVec(new Vec3(8.0, 2.0, 8.0)), 7.0), "the field does not tick creatures"))
+                .thenExecute(() -> {
+                    soul[0] = soul(helper, new NelBond(true, true));
+                    NelCompany.join(soul[0], null);
+                    NelCompany.of(soul[0]).call();
+                })
+                .thenWaitUntil(() -> {
+                    NelCompany company = NelCompany.of(soul[0]);
+                    helper.assertTrue(company.nel() != null && !company.brothers().contains(null), "they are not all there");
+                })
+                .thenExecute(() -> {
+                    NelCompany company = NelCompany.of(soul[0]);
+                    NelFriend dondochakka = company.brothers().get(1);
+                    use(soul[0], dondochakka, false);
+                    Bawabawa eel = company.eel();
+                    helper.assertTrue(eel != null && eel.isAddedToLevel(), "Dondochakka let nobody out");
+                    use(soul[0], dondochakka, false);
+                    helper.assertTrue(company.eel() == null && eel.isRemoved(), "he did not have him back");
+                    use(soul[0], dondochakka, false);
+                    eel = company.eel();
+                    soul[0].interactOn(eel, InteractionHand.MAIN_HAND);
+                    company.tick(soul[0]);
+                    helper.assertTrue(soul[0].getVehicle() == eel && eel.getControllingPassenger() == soul[0] && eel.getPassengers().size() == 4,
+                            "he carries " + eel.getPassengers());
+                })
+                .thenExecuteAfter(3, () -> {
+                    NelCompany company = NelCompany.of(soul[0]);
+                    Bawabawa eel = company.eel();
+                    double last = eel.getPassengers().getLast().position().distanceTo(eel.position());
+                    helper.assertTrue(last > 4.0 && last < 6.5 && soul[0].getY() > eel.getY() + 0.8, "the last sits " + last + " behind his head");
+                    helper.assertTrue(eel.behind(3.0, 1.0F).distanceTo(eel.position()) > 2.9, "he has no length");
+                    use(soul[0], company.nel(), false);
+                    company.tick(soul[0]);
+                    helper.assertTrue(company.waits() && !company.nel().isPassenger() && eel.getPassengers().size() == 3, "told to wait, Nel stayed on");
+                    use(soul[0], company.nel(), false);
+                })
+                // She gets up, and then on, which nobody does within 3 seconds of getting off.
+                .thenWaitUntil(() -> helper.assertTrue(NelCompany.of(soul[0]).nel().isPassenger(), "she did not get on again"))
+                .thenExecute(() -> {
+                    NelCompany company = NelCompany.of(soul[0]);
+                    Bawabawa eel = company.eel();
+                    soul[0].stopRiding();
+                    helper.assertTrue(helper.getLevel().noCollision(soul[0]) && Math.abs(soul[0].getY() - eel.getY()) < 0.6,
+                            "it got off at " + soul[0].position() + ", he is at " + eel.position());
+                    company.tick(soul[0]);
+                    helper.assertTrue(eel.getPassengers().isEmpty(), "they stayed on without her friend");
+                    for (int i = 0; i <= NelCompany.EEL_TICKS; i++) {
+                        company.tick(soul[0]);
+                    }
+                    helper.assertTrue(company.eel() == null && eel.isRemoved(), "he waits for ever");
+                }).thenSucceed();
+    }
+
+    /** Test P12. Fast enough, he knocks a monster aside; and a soul that leaves the game takes nobody with it. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void bawabawaKnocksAside(GameTestHelper helper) {
+        ServerPlayer[] soul = new ServerPlayer[1];
+        LivingEntity[] foe = new LivingEntity[1];
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(),
+                helper.absoluteVec(new Vec3(8.0, 2.0, 8.0)), 7.0), "the field does not tick creatures"))
+                .thenExecute(() -> {
+                    soul[0] = soul(helper, new NelBond(true, true));
+                    foe[0] = stout(helper, 13, 8);
+                    NelCompany.join(soul[0], null);
+                    NelCompany.of(soul[0]).call();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(NelCompany.of(soul[0]).brothers().get(1) != null, "Dondochakka is not there"))
+                .thenExecute(() -> {
+                    use(soul[0], NelCompany.of(soul[0]).brothers().get(1), false);
+                    Bawabawa eel = NelCompany.of(soul[0]).eel();
+                    eel.setPos(helper.absoluteVec(new Vec3(4.0, 2.0, 8.5)));
+                    soul[0].startRiding(eel, true);
+                })
+                .thenWaitUntil(() -> {
+                    Bawabawa eel = NelCompany.of(soul[0]).eel();
+                    if (eel.getX() < helper.absoluteVec(new Vec3(13.0, 2.0, 8.5)).x) {
+                        eel.setPos(eel.position().add(0.6, 0.0, 0.0));
+                    }
+                    helper.assertTrue(foe[0].getHealth() < 394.0F, "he swam through the foe");
+                })
+                .thenExecute(() -> {
+                    Bawabawa eel = NelCompany.of(soul[0]).eel();
+                    NelCompany.onLoggedOut(new PlayerEvent.PlayerLoggedOutEvent(soul[0]));
+                    helper.assertTrue(eel.isRemoved() && !soul[0].isPassenger() && NelCompany.of(soul[0]) == null, "he left with the soul");
+                }).thenSucceed();
     }
 
     private static Nelliel her(ServerPlayer soul) {

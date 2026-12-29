@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.AsNodt;
 import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
@@ -1176,6 +1177,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build(BleachMod.id("nelliel").toString()));
 
+    /** The great eel Dondochakka lets out on the dunes: the box is his head's. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Bawabawa>> BAWABAWA =
+            ENTITY_TYPES.register("bawabawa", () -> EntityType.Builder
+                    .<Bawabawa>of(Bawabawa::new, MobCategory.MISC)
+                    .sized(1.9F, 1.7F)
+                    .eyeHeight(1.2F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("bawabawa").toString()));
+
     private static DeferredHolder<EntityType<?>, EntityType<NelFriend>> nelFriend(String name, float width, float height, float eyes) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder
                 .<NelFriend>of(NelFriend::new, MobCategory.MISC)
@@ -1240,6 +1253,7 @@ public final class ModEntities {
         event.put(PESCHE.get(), NelFriend.createAttributes(NelFriend.Who.PESCHE).build());
         event.put(DONDOCHAKKA.get(), NelFriend.createAttributes(NelFriend.Who.DONDOCHAKKA).build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
+        event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());
         event.put(BAMBIETTA.get(), Sternritter.createAttributes().build());
         event.put(AS_NODT.get(), Sternritter.createAttributes().build());

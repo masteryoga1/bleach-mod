@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
@@ -44,7 +46,7 @@ import org.joml.Vector3f;
  * is told to, drools on its wounds once a fight is over, and is beside it again wherever it goes. Her body is never saved and
  * is made anew whenever it is missing, too far off or in another world, so that she cannot be lost. In Hueco Mundo Pesche
  * and Dondochakka come too, and fight whoever fights her friend; and when a monster has all but beaten it, she grows up into
- * {@link Nelliel} for a while.
+ * {@link Nelliel} for a while. On the dunes Dondochakka lets {@link Bawabawa} out, who carries them all.
  */
 public final class NelCompany {
     /** Within this she stands still, beyond this she comes, and beyond this she is suddenly there, waiting or not. */
@@ -70,6 +72,9 @@ public final class NelCompany {
     /** Below this share of its health her friend is in dire need. */
     private static final float DIRE = 0.3F;
     private static final Vector3f ROSE = new Vector3f(0.96F, 0.56F, 0.76F);
+    /** How long Bawabawa waits for a rider, and from how near the others get on him. */
+    public static final int EEL_TICKS = 600;
+    private static final double GETS_ON = 14.0;
 
     private static final Map<UUID, NelCompany> ALL = new HashMap<>();
 
@@ -91,6 +96,10 @@ public final class NelCompany {
     private final int[] rests = new int[2];
     private int blows, absent, gathering, sincretico = PEACE_TICKS;
     private boolean called;
+    /** Bawabawa, while he is out, and for how long nobody has ridden him. */
+    @Nullable
+    private Bawabawa eel;
+    private int idle;
 
     private NelCompany() {
     }
@@ -117,6 +126,14 @@ public final class NelCompany {
 
     public static void onServerStopped(ServerStoppedEvent event) {
         ALL.clear();
+    }
+
+    /** A soul that leaves does so on foot, or the world would keep Bawabawa with it. */
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        NelCompany company = ALL.remove(event.getEntity().getUUID());
+        if (company != null) {
+            company.vanish();
+        }
     }
 
     private static NelCompany with(ServerPlayer soul) {
@@ -169,6 +186,12 @@ public final class NelCompany {
         return Arrays.asList(brothers);
     }
 
+    /** Bawabawa, while Dondochakka has let him out. */
+    @Nullable
+    public Bawabawa eel() {
+        return eel;
+    }
+
     /** Has the two come in whatever world this is, their Cero ready to be gathered; the tests. */
     public void call() {
         called = true;
@@ -184,11 +207,12 @@ public final class NelCompany {
             brothers[i] = gone(brothers[i]);
         }
         gathering = 0;
+        swallowed();
     }
 
     /** Takes this one away in a puff of sand, if it is there. */
     @Nullable
-    private static NelFriend gone(@Nullable NelFriend one) {
+    private static NelFriend gone(@Nullable LivingEntity one) {
         if (one != null && !one.isRemoved()) {
             if (one.level() instanceof ServerLevel level) {
                 SpiritSenses.particles(level, ParticleTypes.CLOUD, one.getX(), one.getY(0.5), one.getZ(), 8, 0.2, 0.3, 0.2, 0.02);
@@ -225,8 +249,10 @@ public final class NelCompany {
     /** A soul has used a hand on her: her friend has her wait or come, or, sneaking, sends her home. */
     static void asked(ServerPlayer soul, NelFriend one) {
         NelCompany company = of(soul);
-        if (one.who() != NelFriend.Who.NEL) {
-            one.say(List.of(soul), "asked"); // The brothers, and Nelliel, do as they please.
+        if (company != null && one.who() == NelFriend.Who.DONDOCHAKKA && company.brothers[1] == one) {
+            company.letsOut(soul, one);
+        } else if (one.who() != NelFriend.Who.NEL) {
+            one.say(List.of(soul), "asked"); // Pesche, and Nelliel, do as they please.
         } else if (company == null || company.nel != one) {
             one.say(List.of(soul), "busy");
         } else if (soul.isShiftKeyDown()) {
@@ -285,6 +311,7 @@ public final class NelCompany {
         } else {
             nel(soul, foe);
         }
+        eel(soul);
         if (called || soul.level().dimension() == BleachWorlds.HUECO_MUNDO) {
             brothers(soul, foe);
         } else {
@@ -308,6 +335,10 @@ public final class NelCompany {
         missing = 0;
         if (cries > 0 && --cries == 0) {
             nel.mood(NelFriend.Mood.WELL);
+        }
+        if (nel.isPassenger()) {
+            nel.getLookControl().setLookAt(foe == null ? soul : foe, 30.0F, 30.0F);
+            return;
         }
         if (nel.mood() == NelFriend.Mood.CRIES || nel.mood() == NelFriend.Mood.TRIPPED) {
             return;
@@ -479,6 +510,9 @@ public final class NelCompany {
                 continue;
             }
             one.getLookControl().setLookAt(foe == null ? soul : foe, 30.0F, 30.0F);
+            if (one.isPassenger()) {
+                continue; // From Bawabawa's back they strike nobody, but fire.
+            }
             if (foe == null) {
                 follow(one, soul, CLOSE + 1.0 + i, FOLLOW + 1.0 + i);
             } else if (gathering > 0) {
@@ -540,6 +574,89 @@ public final class NelCompany {
         for (NelFriend one : brothers) {
             CeroBeam.charge(level, one, spec);
         }
+    }
+
+    // ---- Bawabawa ----
+
+    /** Whether Bawabawa can live here: on Hueco Mundo's open dunes. */
+    private boolean sandy(LivingEntity one) {
+        return called || one.level().dimension() == BleachWorlds.HUECO_MUNDO && EndlessTag.open(one.getBlockX(), one.getBlockZ())
+                && one.getY() > HuecoMundoPlan.CAVERN_CEILING_Y; // Not in the Forest of Menos, under them.
+    }
+
+    /** Dondochakka, asked by Nel's friend, lets Bawabawa out of his stomach, or has him back in it. */
+    private void letsOut(ServerPlayer soul, NelFriend dondochakka) {
+        if (eel != null) {
+            sendsBack(soul, eel);
+            return;
+        }
+        Vec3 place = sandy(soul) ? beside(soul, ModEntities.BAWABAWA.get()) : null;
+        if (place == null) {
+            dondochakka.say(List.of(soul), sandy(soul) ? "no_room" : "no_sand");
+            return;
+        }
+        eel = new Bawabawa(ModEntities.BAWABAWA.get(), soul.level());
+        eel.moveTo(place.x, place.y, place.z, soul.getYRot(), 0.0F);
+        eel.setYHeadRot(soul.getYRot());
+        eel.setYBodyRot(soul.getYRot());
+        soul.level().addFreshEntity(eel);
+        idle = 0;
+        SpiritSenses.particles(soul.serverLevel(), ParticleTypes.CLOUD, place.x, place.y + 0.8, place.z, 40, 1.2, 0.5, 1.2, 0.05);
+        eel.calls(1.0F);
+        dondochakka.say(List.of(soul), "lets_out");
+    }
+
+    /** Nel's friend sends Bawabawa back to where he lives. */
+    public static void sendsBack(ServerPlayer soul, Bawabawa one) {
+        NelCompany company = of(soul);
+        if (company != null && company.eel == one) {
+            if (company.brothers[1] != null) {
+                company.brothers[1].say(List.of(soul), "takes_back");
+            }
+            company.swallowed();
+        }
+    }
+
+    /** One tick of Bawabawa's: whom he carries, and whether he may stay. */
+    private void eel(ServerPlayer soul) {
+        if (eel == null) {
+            return;
+        }
+        boolean ridden = soul.getVehicle() == eel;
+        idle = ridden ? 0 : idle + 1;
+        if (eel.isRemoved() || eel.level() != soul.level() || eel.distanceTo(soul) > LEFT || idle > EEL_TICKS) {
+            swallowed();
+            return;
+        }
+        if (!sandy(eel)) {
+            if (brothers[1] != null) {
+                brothers[1].say(List.of(soul), "no_sand");
+            }
+            swallowed();
+            return;
+        }
+        for (NelFriend one : new NelFriend[] {nel, brothers[0], brothers[1]}) {
+            if (one == null || one.isRemoved()) {
+                continue;
+            }
+            boolean stays = one == nel && waits;
+            if ((!ridden || stays) && one.getVehicle() == eel) {
+                one.stopRiding();
+            } else if (ridden && !stays && !one.isPassenger() && one.distanceTo(eel) < GETS_ON && one.mood() == NelFriend.Mood.WELL) {
+                one.getNavigation().stop();
+                one.startRiding(eel);
+            }
+        }
+    }
+
+    /** Bawabawa is back in Dondochakka's stomach, and whoever rode him on its feet. */
+    private void swallowed() {
+        if (eel != null && !eel.isRemoved()) {
+            eel.ejectPassengers();
+            eel.calls(0.8F);
+            gone(eel);
+        }
+        eel = null;
     }
 
     /** Whether it has a wound to drool on: no blow has fallen, either way, for a while. */

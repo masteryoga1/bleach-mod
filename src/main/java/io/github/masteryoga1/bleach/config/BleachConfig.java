@@ -1110,6 +1110,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NELLIEL_MINUTES;
     public static final ModConfigSpec.IntValue NELLIEL_SECONDS;
     public static final ModConfigSpec.DoubleValue NELLIEL_DAMAGE;
+    public static final ModConfigSpec.DoubleValue BAWABAWA_SPEED;
     public static final ModConfigSpec.IntValue TOGABITO_NEAR;
     public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
     public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
@@ -4891,6 +4892,9 @@ public final class BleachConfig {
                 .comment("Multiplies what Nelliel does: 7 a blow, 11 with the lance, 34 the Lanzador Verde, 20 her own Cero in the"
                         + " Cero Doble, on top of the one she swallowed.")
                 .defineInRange("nelliel_damage", 1.0, 0.0, 20.0);
+        BAWABAWA_SPEED = builder
+                .comment("How fast Bawabawa swims through the sand with a soul on his head, in blocks a second (a sprint is 5.6).")
+                .defineInRange("bawabawa_speed", 16.0, 2.0, 40.0);
         builder.pop();
 
         builder.push("hell");

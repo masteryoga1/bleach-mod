@@ -151,7 +151,7 @@ public final class NelFriendModel extends HierarchicalModel<NelFriend> {
             rightArm.setRotation(-2.7F, 0.0F, -0.35F + Mth.cos(age * 0.9F) * 0.3F);
             leftArm.setRotation(-2.7F, 0.0F, 0.35F - Mth.cos(age * 0.9F) * 0.3F);
         }
-        switch (friend.mood()) {
+        switch (friend.isPassenger() ? NelFriend.Mood.CAUGHT : friend.mood()) {
             case TRIPPED -> {
                 rightArm.setRotation(Mth.PI, 0.0F, 0.4F);
                 leftArm.setRotation(Mth.PI, 0.0F, -0.4F);
@@ -167,6 +167,11 @@ public final class NelFriendModel extends HierarchicalModel<NelFriend> {
                 rightLeg.setRotation(-Mth.HALF_PI, 0.3F, 0.0F);
                 leftLeg.setRotation(-Mth.HALF_PI, -0.3F, 0.0F);
                 head.zRot = Mth.sin(age * 0.2F) * 0.12F;
+                if (friend.isPassenger()) {
+                    // On Bawabawa's back, its arms in the air.
+                    rightArm.setRotation(-2.7F, 0.0F, -0.35F + Mth.cos(age * 0.5F) * 0.2F);
+                    leftArm.setRotation(-2.7F, 0.0F, 0.35F - Mth.cos(age * 0.5F) * 0.2F);
+                }
             }
             case CRIES -> {
                 rightArm.setRotation(-2.1F, -0.5F, 0.0F);
