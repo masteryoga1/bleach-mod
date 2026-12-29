@@ -66,6 +66,8 @@ public final class TravelLogic {
         CROWDED("message.bleach.senkaimon.crowded", "message.bleach.garganta.crowded"),
         /** In Hell, sinners still to be felled before the Gate hears its caller: told by {@link HellTravel}. */
         TOLL(null, null),
+        /** No shadow opens here to one of the Wandenreich: told by {@link SchattenTravel}. */
+        NO_SHADOW(null, null),
         /** The turn ended before the gate opened. */
         SLIPPED("message.bleach.senkaimon.slipped", "message.bleach.garganta.slipped");
 

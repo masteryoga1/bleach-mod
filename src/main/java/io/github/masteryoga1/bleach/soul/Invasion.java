@@ -3,12 +3,16 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BluePillar;
+import io.github.masteryoga1.bleach.entity.HellGate;
+import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -45,6 +49,8 @@ public final class Invasion {
     public static final int FIRST_TICKS = 100, REST_TICKS = 100;
     /** Ticks with nobody there after which they go, and of one wave after which its last are lit up, and after which they go. */
     static final int GONE_TICKS = 600, LIT_TICKS = 1800, LATE_TICKS = 6000;
+    /** How long the shadow they came out of stays open once they are beaten. */
+    public static final int WON_SHADOW_TICKS = 1200;
     /** How far about a soul the pillars rise, the tries for each, and how far over or under it. */
     private static final double NEAREST = 9.0, FURTHEST = 20.0;
     private static final int TRIES = 24, RISE = 12;
@@ -65,6 +71,9 @@ public final class Invasion {
     /** The waves begun, how many the last one set down, and the ticks until the next, or since it came. */
     private int wave, sent, wait, waveAge, gone;
     private boolean over;
+    /** Where the last of them that fell did. */
+    @Nullable
+    private Vec3 lastFell;
 
     private Invasion(ServerLevel level, Vec3 centre, int wait, double nearest, double furthest) {
         this.level = level;
@@ -149,6 +158,8 @@ public final class Invasion {
                 // One whose chunk went from under it has not fallen: it comes again.
                 if (each.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
                     away.add(each);
+                } else {
+                    lastFell = each.position();
                 }
             }
         }
@@ -280,6 +291,13 @@ public final class Invasion {
             Milestones.grant(soul, Milestones.INVASION);
         }
         end(true);
+        // The shadow they came out of stays open a while, for whoever would go after them.
+        if (SchattenTravel.opensFrom(level.dimension())) {
+            Stream.concat(Stream.ofNullable(lastFell), souls.stream().map(ServerPlayer::position))
+                    .map(place -> HellGate.walkable(level, place)).filter(Objects::nonNull).findFirst()
+                    .filter(place -> ShadowPool.open(level, place, WON_SHADOW_TICKS) != null)
+                    .ifPresent(place -> tell("message.bleach.schatten.won", ChatFormatting.AQUA));
+        }
     }
 
     /** Ends it now: whoever is left of it goes back into the shadows, and those about are told how it went. */

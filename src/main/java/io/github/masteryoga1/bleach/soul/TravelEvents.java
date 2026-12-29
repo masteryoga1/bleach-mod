@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
+import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.network.GateKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -107,6 +108,9 @@ public final class TravelEvents {
         if (level.dimension() == BleachWorlds.HELL) {
             return HellTravel.press(player, data, level, now);
         }
+        if (WandenreichQuincy.passes(player)) {
+            return SchattenTravel.press(player, data, level, now);
+        }
         TravelLogic.Gate gate = TravelLogic.gateFor(data);
         TravelLogic.Refusal refusal = mayOpen(gate, player, data, level, now);
         if (refusal != null) {
@@ -146,6 +150,9 @@ public final class TravelEvents {
         if (level.dimension() == BleachWorlds.HELL) {
             return HellTravel.call(player, level);
         }
+        if (WandenreichQuincy.passes(player)) {
+            return SchattenTravel.open(player, level);
+        }
         TravelLogic.Gate gate = TravelLogic.gateFor(data);
         TravelLogic.Refusal refusal = mayOpen(gate, player, data, level, now);
         if (refusal != null) {
@@ -173,6 +180,10 @@ public final class TravelEvents {
         data.senkaimonOpensAt = SoulData.NEVER;
         if (player.level().dimension() == BleachWorlds.HELL) {
             HellTravel.tell(player, "slipped");
+            return TravelLogic.Refusal.SLIPPED;
+        }
+        if (WandenreichQuincy.passes(player)) {
+            SchattenTravel.tell(player, "slipped");
             return TravelLogic.Refusal.SLIPPED;
         }
         tell(player, TravelLogic.gateFor(data), TravelLogic.Refusal.SLIPPED, data, player.level().getGameTime());

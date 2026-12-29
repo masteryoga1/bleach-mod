@@ -136,6 +136,11 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bleach:sun_key",
+          "weight": 2
         }
       ]
     },
