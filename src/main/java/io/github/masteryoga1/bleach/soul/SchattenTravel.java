@@ -1,15 +1,21 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.entity.HellGate;
+import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,8 +25,99 @@ import net.minecraft.world.phys.Vec3;
  * and for nothing.
  */
 public final class SchattenTravel {
+    /** The ticks one of the Wandenreich calls a shadow for with the Gate key held, and the ones it then lies open. */
+    public static final int CALL_TICKS = 30, OPEN_TICKS = 200;
+    /** No shadow opens where it is brighter than this, and how far before its caller one opens. */
+    private static final int DARK = 7;
+    private static final double AHEAD = 2.2;
+
     private SchattenTravel() {
     }
+
+    // ---- The shadow ----
+
+    /** Whether a shadow in this world leads into the city: in the Human World, Soul Society and Hueco Mundo. */
+    public static boolean opensFrom(ResourceKey<Level> world) {
+        return world == Level.OVERWORLD || world == BleachWorlds.SOUL_SOCIETY || world == BleachWorlds.HUECO_MUNDO;
+    }
+
+    /** The Gate key goes down for one who passes for one of the Wandenreich: the call begins, or why not is told. */
+    @Nullable
+    static TravelLogic.Refusal press(Player player, SoulData data, ServerLevel level, long now) {
+        TravelLogic.Refusal refusal = mayOpen(player, level);
+        if (refusal == null) {
+            data.senkaimonOpensAt = now + CALL_TICKS;
+            player.swing(InteractionHand.MAIN_HAND, true);
+            tell(player, "calling");
+        }
+        return refusal;
+    }
+
+    /** Opens a pool of shadow before this player, or at its feet, that leads into the city, or out of it from there; or why not, told. */
+    @Nullable
+    public static TravelLogic.Refusal open(Player player, ServerLevel level) {
+        TravelLogic.Refusal refusal = mayOpen(player, level);
+        if (refusal != null) {
+            return refusal;
+        }
+        Vec3 ahead = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(AHEAD));
+        boolean ground = false;
+        for (Vec3 place : new Vec3[] {ahead, player.position()}) {
+            Vec3 at = HellGate.walkable(level, place);
+            ground |= at != null;
+            if (at != null && level.getMaxLocalRawBrightness(BlockPos.containing(at)) <= DARK && ShadowPool.open(level, at, OPEN_TICKS) != null) {
+                return null;
+            }
+        }
+        tell(player, ground ? "lit" : "no_ground");
+        return TravelLogic.Refusal.NO_SHADOW;
+    }
+
+    @Nullable
+    private static TravelLogic.Refusal mayOpen(Player player, ServerLevel level) {
+        if (!player.isAlive() || player.isSpectator()) {
+            return TravelLogic.Refusal.UNABLE;
+        }
+        if (Negacion.held(player)) {
+            Negacion.refused(player);
+            return TravelLogic.Refusal.HELD;
+        }
+        if (BakudoEffect.bound(player)) {
+            player.displayClientMessage(Component.translatable("message.bleach.bakudo.bound").withStyle(ChatFormatting.GRAY), true);
+            return TravelLogic.Refusal.BOUND;
+        }
+        if (!opensFrom(level.dimension()) && level.dimension() != BleachWorlds.SCHATTEN_BEREICH) {
+            tell(player, "wrong_world");
+            return TravelLogic.Refusal.WRONG_WORLD;
+        }
+        if (ShadowPool.near(level, player.position())) {
+            tell(player, "stands");
+            return TravelLogic.Refusal.CROWDED;
+        }
+        return null;
+    }
+
+    /** This soul has sunk in a pool of shadow: it comes into the city, or out of it from there; whether it did, else told why not. */
+    public static boolean sink(ServerPlayer soul) {
+        if (!SoulLogic.seesSpirits(soul)) {
+            tell(soul, "only_shadow");
+        } else if (Negacion.held(soul)) {
+            Negacion.refused(soul);
+        } else if (VisoredLogic.takenOver(SoulLogic.get(soul))) {
+            soul.displayClientMessage(Component.translatable("message.bleach.visored.takeover.sealed").withStyle(ChatFormatting.GRAY), true);
+        } else if (soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH ? leave(soul) : enter(soul)) {
+            return true;
+        } else {
+            tell(soul, "refused");
+        }
+        return false;
+    }
+
+    public static void tell(Player soul, String line) {
+        soul.displayClientMessage(Component.translatable("message.bleach.schatten." + line).withStyle(ChatFormatting.GRAY), true);
+    }
+
+    // ---- In and out ----
 
     /** Sets this soul down in the Schatten Bereich, looking at the palace; whether it was moved. */
     public static boolean enter(ServerPlayer soul) {
@@ -70,7 +167,7 @@ public final class SchattenTravel {
     public static void step(ServerPlayer soul) {
         if (soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH && soul.isAlive() && !soul.isOnPortalCooldown() && !leave(soul)) {
             soul.setPortalCooldown(20);
-            soul.displayClientMessage(Component.translatable("message.bleach.schatten.shut").withStyle(ChatFormatting.GRAY), true);
+            tell(soul, "shut");
         }
     }
 }

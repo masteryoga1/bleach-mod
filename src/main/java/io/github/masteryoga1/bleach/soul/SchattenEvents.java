@@ -2,8 +2,6 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.BedBlock;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,8 +22,7 @@ public final class SchattenEvents {
                 && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BedBlock) {
             event.setUseBlock(TriState.FALSE);
             if (!event.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND) {
-                event.getEntity().displayClientMessage(
-                        Component.translatable("message.bleach.schatten.bed").withStyle(ChatFormatting.GRAY), true);
+                SchattenTravel.tell(event.getEntity(), "bed");
             }
         }
     }

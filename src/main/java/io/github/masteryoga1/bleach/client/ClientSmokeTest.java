@@ -61,6 +61,7 @@ import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
+import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.Togabito;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
@@ -1112,6 +1113,10 @@ public final class ClientSmokeTest {
         }
         expectWithin(minecraft, SHADOW_AT + 5, SHADOW_AT + 60, () -> inShadow(minecraft, player),
                 "the soul sent into the Schatten Bereich never stood there on the client, under its own sky");
+        if (expectWithin(minecraft, SHADOW_AT + 84, SHADOW_AT + 99, () -> ShadowPoolRenderer.drawn > 0,
+                "the pool of shadow before the soul was not drawn")) {
+            shot(minecraft, "schatten_bereich");
+        }
         expectWithin(minecraft, SHADOW_AT + 102, SHADOW_AT + 165, () -> minecraft.level.dimension() != BleachWorlds.SCHATTEN_BEREICH,
                 "the soul that walked into a Gate of the Sun was not let out to where it came from");
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
@@ -2826,7 +2831,11 @@ public final class ClientSmokeTest {
                 }
             }
             case SHADOW_AT -> command(minecraft, "bleach schatten @s enter");
-            case SHADOW_AT + 98 -> shot(minecraft, "schatten_bereich");
+            case SHADOW_AT + 66 -> {
+                MinecraftServer server = minecraft.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().forEach(each -> ShadowPool.open(each.serverLevel(),
+                        each.position().add(each.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(4.0)), 200)));
+            }
             // The south gate's light, 3 blocks on.
             case SHADOW_AT + 100 -> {
                 command(minecraft, "tp @s 0.5 72 383.5 0 0");
@@ -5375,6 +5384,7 @@ public final class ClientSmokeTest {
                 && !warDrawn()
                 || ticksInWorld == KNIGHTS_AT + 37 && !windowsPassed.contains(KNIGHTS_AT + 4) && !knightsDrawn()
                 || ticksInWorld == SHADOW_AT + 59 && !windowsPassed.contains(SHADOW_AT + 5) && !inShadow(minecraft, player)
+                || ticksInWorld == SHADOW_AT + 98 && !windowsPassed.contains(SHADOW_AT + 84) && ShadowPoolRenderer.drawn == 0
                 || ticksInWorld == SHADOW_AT + 164 && !windowsPassed.contains(SHADOW_AT + 102)
                 && minecraft.level.dimension() == BleachWorlds.SCHATTEN_BEREICH
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)

@@ -167,6 +167,12 @@ SILBERN_TILE_LIT = rgb(156, 173, 197)
 SILBERN_TILE_SEAM = rgb(92, 108, 134)
 QUINCY_CREST = rgb(44, 92, 190)
 QUINCY_CREST_LIT = rgb(120, 180, 250)
+SHADOW_POOL_DARK = (6, 8, 18, 235)
+SHADOW_POOL_SWIRL = (38, 74, 138, 220)
+SHADOW_POOL_RIM = (70, 128, 214, 150)
+SUN_KEY_GOLD = rgb(236, 184, 62)
+SUN_KEY_LIGHT = rgb(255, 228, 132)
+SUN_KEY_DARK = rgb(158, 108, 28)
 SHADOW_SUN_DARK = rgb(4, 7, 16)
 SHADOW_SUN_RIM = rgb(226, 240, 255)
 SHADOW_SUN_GLOW = rgb(130, 176, 236)
@@ -5316,6 +5322,44 @@ def shadow_sun():
     return c
 
 
+def shadow_pool():
+    """A pool of shadow from above: black, a blue swirl in it, its edge frayed and thin, the Quincy's blue on its rim."""
+    c = Canvas(64, 64)
+    for y in range(64):
+        for x in range(64):
+            dx, dy = 2 * x - 63, 2 * y - 63
+            out = math.isqrt(dx * dx + dy * dy)
+            fray = (x * 7 + y * 5 + (x ^ y) * 3) % 9
+            if out + fray >= 62:
+                continue
+            arm = (int(math.degrees(math.atan2(dy, dx))) + out * 5) % 120
+            if out + fray >= 56:
+                c.put(x, y, SHADOW_POOL_RIM)
+            elif 8 < out < 52 and arm < 16:
+                c.put(x, y, SHADOW_POOL_SWIRL)
+            else:
+                c.put(x, y, SHADOW_POOL_DARK)
+    return c
+
+
+def sun_key():
+    """A golden key laid aslant, a sun with eight rays for its bow."""
+    c = Canvas(16, 16)
+    for x, y in [(5, 0), (1, 1), (9, 1), (0, 5), (10, 5), (1, 9), (5, 10)]:
+        c.put(x, y, SUN_KEY_LIGHT)
+    for y in range(2, 9):
+        for x in range(2, 9):
+            out = (x - 5) ** 2 + (y - 5) ** 2
+            if out <= 10:
+                c.put(x, y, SUN_KEY_DARK if out > 6 else SUN_KEY_GOLD if out > 2 else SHADOW_POOL_SWIRL)
+    for i in range(8, 15):
+        c.put(i, i, SUN_KEY_GOLD)
+        c.put(i, i - 1, SUN_KEY_LIGHT)
+    for x, y in [(11, 13), (10, 14), (13, 15), (12, 14)]:
+        c.put(x, y, SUN_KEY_DARK)
+    return c
+
+
 def black_iron():
     """Black iron: dark metal with a lit upper left edge, a dark lower right one, and a few flecks of old rust."""
     c = Canvas(16, 16)
@@ -5994,6 +6038,8 @@ TEXTURES = {
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
     "item/war_declaration.png": war_declaration_icon,
+    "item/sun_key.png": sun_key,
+    "entity/shadow_pool.png": shadow_pool,
     "item/soul_candy.png": soul_candy_icon,
     "item/shineiyaku.png": shineiyaku_icon,
     "item/gigai.png": gigai_icon,

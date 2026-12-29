@@ -169,7 +169,7 @@ public class HellGate extends Entity {
 
     /** This place at the height of ground a step or two over or under it with room to stand, or null with none. */
     @Nullable
-    private static Vec3 walkable(ServerLevel level, Vec3 place) {
+    public static Vec3 walkable(ServerLevel level, Vec3 place) {
         BlockPos.MutableBlockPos feet = BlockPos.containing(place.add(0.0, 2.0, 0.0)).mutable();
         for (int i = 0; i <= 4; i++, feet.move(Direction.DOWN)) {
             if (level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)

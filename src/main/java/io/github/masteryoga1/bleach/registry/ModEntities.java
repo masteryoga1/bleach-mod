@@ -62,11 +62,12 @@ import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.SerpentHollow;
+import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
-import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.Soldat;
+import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Starrk;
@@ -416,6 +417,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("blue_pillar").toString()));
+
+    /** A pool of shadow, the way into the Schatten Bereich. Never saved or summoned; it never moves. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ShadowPool>> SHADOW_POOL =
+            ENTITY_TYPES.register("shadow_pool", () -> EntityType.Builder
+                    .<ShadowPool>of(ShadowPool::new, MobCategory.MISC)
+                    .sized(ShadowPool.RADIUS * 2.0F, 0.3F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("shadow_pool").toString()));
 
     // ---- Arrancar ----
 
