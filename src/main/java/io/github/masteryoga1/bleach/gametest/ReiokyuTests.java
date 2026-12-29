@@ -3,9 +3,12 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ChainEvents;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan.Dais;
@@ -26,6 +29,8 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -287,6 +292,50 @@ public final class ReiokyuTests {
             helper.assertTrue(soul.level() == helper.getLevel() && soul.blockPosition().closerThan(left, 3.0) && soul.getVehicle() == null,
                     "the soul let down is at " + TravelTests.where(soul))
         ).thenSucceed();
+    }
+
+    /** The Royal Guard sends one for a soul without an Ōken, which is given one up there; the Ōken calls the next. */
+    @GameTest(template = "field", skyAccess = true, timeoutTicks = 1200)
+    public static void anOkenCallsOneDown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel(), palace = palace(helper);
+        ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5)), bound = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5));
+        ItemStack oken = new ItemStack(ModItems.OKEN.get());
+        BlockPos left = soul.blockPosition();
+        helper.startSequence().thenExecuteAfter(5, () -> {
+            bound.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 200));
+            helper.assertFalse(ReiokyuTravel.call(bound), "a bound soul was heard");
+            ReiokyuTravel.sendFor(List.of(soul));
+            helper.assertTrue(pillars(soul) == 1, "for one soul came " + pillars(soul));
+            helper.assertFalse(ReiokyuTravel.call(soul), "one was called where another comes down");
+        }).thenExecuteAfter(Tenchuren.SKY_TICKS + 5, () -> {
+            Tenchuren pillar = level.getEntitiesOfClass(Tenchuren.class, soul.getBoundingBox().inflate(8.0)).getFirst();
+            helper.assertTrue(pillar.getY() == soul.getY() && pillar.getPassengers().isEmpty() && pillar.isPickable(), "it stands at " + pillar.position());
+            helper.assertTrue(pillar.interact(bound, InteractionHand.MAIN_HAND) == InteractionResult.FAIL && pillar.getPassengers().isEmpty(), "it took up a bound soul");
+            bound.removeAllEffects();
+            helper.assertTrue(pillar.interact(bound, InteractionHand.MAIN_HAND) == InteractionResult.FAIL && pillar.getPassengers().isEmpty(), "it took up one it was not sent for");
+            bound.discard();
+            soul.connection.teleport(pillar.getX() + 1.5, pillar.getY(), pillar.getZ(), 0.0F, 0.0F);
+            soul.setShiftKeyDown(true);
+        }).thenWaitUntil(() -> GateTests.patiently(helper, soul.level() == palace, "it was not carried up but is at " + TravelTests.where(soul))).thenExecuteAfter(Tenchuren.EMPTY_TICKS + 5, () -> {
+            helper.assertTrue(soul.position().closerThan(ReiokyuPlan.LANDING, 2.0) && soul.getInventory().countItem(ModItems.OKEN.get()) == 1
+                    && soul.getVehicle() == null, "the soul is at " + TravelTests.where(soul) + " with " + soul.getInventory().countItem(ModItems.OKEN.get()) + " keys");
+            helper.assertFalse(ReiokyuTravel.call(soul), "one was called in the palace");
+            soul.getInventory().clearContent();
+            ReiokyuTravel.sendFor(List.of(soul));
+            helper.assertTrue(pillars(soul) == 0 && soul.getInventory().countItem(ModItems.OKEN.get()) == 1, "where none comes down it got no key");
+            BlockPos back = soul.getData(SoulAttachments.TRAVEL).palace().orElseThrow().pos();
+            helper.assertTrue(back.getY() == left.getY() && back.closerThan(left, 6.0), "it is to come back to " + back + ", not by " + left);
+            helper.assertTrue(ReiokyuTravel.leave(soul) && soul.level() == level && soul.blockPosition().closerThan(left, 6.0), "the way down leads to " + TravelTests.where(soul));
+            ReiokyuTravel.sendFor(List.of(soul));
+            helper.assertTrue(pillars(soul) == 0, "one was sent for a soul with an Ōken");
+            soul.setItemInHand(InteractionHand.OFF_HAND, oken);
+            helper.assertTrue(soul.gameMode.useItem(soul, level, oken, InteractionHand.OFF_HAND).consumesAction() && pillars(soul) == 1
+                    && soul.getCooldowns().isOnCooldown(ModItems.OKEN.get()) && oken.getCount() == 1, "the Ōken called " + pillars(soul));
+        }).thenSucceed();
+    }
+
+    private static int pillars(ServerPlayer soul) {
+        return soul.level().getEntitiesOfClass(Tenchuren.class, soul.getBoundingBox().inflate(16.0, Tenchuren.SKY + 8.0, 16.0)).size();
     }
 
     /** One that leaves the game on its way is saved on the dais it left; one that is sent elsewhere is let go, sneaking or not. */

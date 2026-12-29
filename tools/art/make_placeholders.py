@@ -5511,6 +5511,24 @@ def sun_key():
     return c
 
 
+def oken():
+    """A key of white bone laid aslant, its bow a ring about a red bead, with a red cord from it."""
+    c = Canvas(16, 16)
+    for y in range(1, 10):
+        for x in range(1, 10):
+            out = (x - 5) ** 2 + (y - 5) ** 2
+            if out <= 17:
+                c.put(x, y, HIHIO_BONE if out > 12 else VISORED_BONE if out > 4 else REIOKYU_RED)
+    for i in range(8, 15):
+        c.put(i, i, HIHIO_BONE)
+        c.put(i, i - 1, VISORED_BONE)
+    for x, y in [(11, 13), (10, 14), (13, 15), (12, 14)]:
+        c.put(x, y, SUN_KEY_GOLD)
+    for x, y in [(1, 9), (1, 10), (2, 11), (2, 12), (3, 13)]:
+        c.put(x, y, REIOKYU_RED)
+    return c
+
+
 def black_iron():
     """Black iron: dark metal with a lit upper left edge, a dark lower right one, and a few flecks of old rust."""
     c = Canvas(16, 16)
@@ -6190,6 +6208,7 @@ TEXTURES = {
     "item/hollow_bait.png": hollow_bait_icon,
     "item/war_declaration.png": war_declaration_icon,
     "item/sun_key.png": sun_key,
+    "item/oken.png": oken,
     "entity/shadow_pool.png": shadow_pool,
     "item/soul_candy.png": soul_candy_icon,
     "item/shineiyaku.png": shineiyaku_icon,

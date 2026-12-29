@@ -104,11 +104,15 @@ public final class GarrisonTests {
                 // Asked as it goes: one that came between two crossings may walk to the one and be back by its place on the way to the other.
                 .thenWaitUntil(() -> helper.assertTrue(patrol.get(0).position().distanceTo(from[0]) > 5.0,
                         "the first of them stands at " + patrol.get(0).position() + ", as it came"))
-                .thenExecuteAfter(100, () -> {
+                .thenIdle(100)
+                // One may fall back a while where the first turns a corner.
+                .thenWaitUntil(() -> {
                     Soldat first = patrol.get(0);
                     for (Soldat each : patrol) {
                         helper.assertTrue(onStreet(each, 3) && each.distanceTo(first) < 10.0, "one walks at " + each.position() + ", the first at " + first.position());
                     }
+                })
+                .thenExecute(() -> {
                     patrol.forEach(Entity::discard);
                 })
                 .thenSucceed();

@@ -55,6 +55,8 @@ public final class SilbernKnightTests {
         Vec3 outside = middle.add(door.getStepX() * 22.0, 0.0, door.getStepZ() * 22.0);
         ShakonmakuTests.hold(helper, shadow, (int) middle.x >> 4, 3);
         ShakonmakuTests.hold(helper, shadow, (int) middle.x >> 4, 4);
+        // The avenue before the door too: he strolls there until he goes back, and would stand still for ever where nothing ticks.
+        ShakonmakuTests.hold(helper, shadow, ((int) middle.x >> 4) - 2, 4);
         ServerPlayer soul = ShakonmakuTests.soulAt(helper, shadow, GameType.SURVIVAL, outside);
         soul.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2000, 4));
         Sternritter[] body = {null};

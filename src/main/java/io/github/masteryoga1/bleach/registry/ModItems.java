@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.item.ShineiyakuItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
+import io.github.masteryoga1.bleach.item.OkenItem;
 import io.github.masteryoga1.bleach.item.SunKeyItem;
 import io.github.masteryoga1.bleach.item.WarDeclarationItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
@@ -336,6 +337,9 @@ public final class ModItems {
     /** The Sun Key, off the Wandenreich, which opens the way into the Schatten Bereich. See {@link SunKeyItem}. */
     public static final DeferredItem<SunKeyItem> SUN_KEY = ITEMS.register("sun_key",
             () -> new SunKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    /** The Ōken, from the Royal Guard, which calls a Tenchūren down. See {@link OkenItem}. */
+    public static final DeferredItem<OkenItem> OKEN = ITEMS.register("oken",
+            () -> new OkenItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final DeferredItem<DeferredSpawnEggItem> SOLDAT_SPAWN_EGG = ITEMS.register(
             "soldat_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.SOLDAT, 0xF0F0EC, 0x2854AA, new Item.Properties()));
