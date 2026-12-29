@@ -1103,6 +1103,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue HUECO_MUNDO_RESIDENT_SECONDS;
     public static final ModConfigSpec.IntValue HELL_GATE_STAYS;
     public static final ModConfigSpec.IntValue HELL_TOLL;
+    public static final ModConfigSpec.IntValue NEL_MINUTES;
+    public static final ModConfigSpec.IntValue NEL_TAG_SECONDS;
     public static final ModConfigSpec.IntValue TOGABITO_NEAR;
     public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
     public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
@@ -4855,6 +4857,16 @@ public final class BleachConfig {
         HUECO_MUNDO_RESIDENT_SECONDS = builder
                 .comment("Seconds between looks for a place for one more resident, while any soul is in Hueco Mundo.")
                 .defineInRange("resident_seconds", 20, 5, 600);
+        builder.pop();
+
+        builder.push("nel");
+        NEL_MINUTES = builder
+                .comment("About how many minutes a soul that sees spirits is out on Hueco Mundo's open dunes, well outside the wall"
+                        + " of Las Noches, before little Nel, Pesche and Dondochakka come by at their Endless Tag (0 for never).")
+                .defineInRange("minutes", 8, 0, 1440);
+        NEL_TAG_SECONDS = builder
+                .comment("Seconds a soul has to catch all three in Endless Tag.")
+                .defineInRange("tag_seconds", 60, 10, 600);
         builder.pop();
 
         builder.push("hell");

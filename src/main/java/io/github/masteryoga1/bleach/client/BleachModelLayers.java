@@ -74,6 +74,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation GANTENBAINNE = layer("gantenbainne");
     /** Luppi's (see {@link LuppiModel}). */
     public static final ModelLayerLocation LUPPI = layer("luppi");
+    /** Nel's, Pesche's and Dondochakka's (see {@link NelFriendModel}). */
+    public static final ModelLayerLocation NEL = layer("nel"), PESCHE = layer("pesche"), DONDOCHAKKA = layer("dondochakka");
     /** Lilynette's, her hair and her mask's cap (see {@link LilynetteRenderer}). */
     public static final ModelLayerLocation LILYNETTE = layer("lilynette");
     public static final ModelLayerLocation SANREI_GLOVE = layer("sanrei_glove");
@@ -151,6 +153,9 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(CIRUCCI, CirucciModel::createLayer);
         event.registerLayerDefinition(GANTENBAINNE, GantenbainneModel::createLayer);
         event.registerLayerDefinition(LUPPI, LuppiModel::createLayer);
+        event.registerLayerDefinition(NEL, NelFriendModel::nel);
+        event.registerLayerDefinition(PESCHE, NelFriendModel::pesche);
+        event.registerLayerDefinition(DONDOCHAKKA, NelFriendModel::dondochakka);
         event.registerLayerDefinition(LILYNETTE, LilynetteRenderer::createLayer);
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);

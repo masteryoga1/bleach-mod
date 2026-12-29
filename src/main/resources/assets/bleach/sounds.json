@@ -1437,6 +1437,26 @@
       }
     ]
   },
+  "entity.nel.laughs": {
+    "subtitle": "subtitles.bleach.entity.nel.laughs",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.celebrate",
+        "type": "event",
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.nel.cries": {
+    "subtitle": "subtitles.bleach.entity.nel.cries",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.no",
+        "type": "event",
+        "pitch": 1.0
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

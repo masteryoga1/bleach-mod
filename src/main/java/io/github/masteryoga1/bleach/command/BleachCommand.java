@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HellTravel;
+import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
@@ -94,6 +95,7 @@ import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.EndlessTag;
 import io.github.masteryoga1.bleach.world.GateState;
 import io.github.masteryoga1.bleach.world.Rukongai;
 import io.github.masteryoga1.bleach.zanpakuto.Nature;
@@ -344,6 +346,12 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> hell(context, true)))
                                 .then(Commands.literal("leave").executes(context -> hell(context, false)))))
+                .then(Commands.literal("nel")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("meet").executes(context ->
+                                        moved(context, "nel.meet", "nel.failed", player -> EndlessTag.come(player) != null)))
+                                .then(Commands.literal("friend").executes(context -> nel(context, new NelBond(true))))
+                                .then(Commands.literal("forget").executes(context -> nel(context, NelBond.NONE)))))
                 .then(Commands.literal("schatten")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> schatten(context, true)))
@@ -883,6 +891,14 @@ public final class BleachCommand {
     private static int palace(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
         return moved(context, enter ? "palace.enter" : "palace.leave", "palace.failed",
                 enter ? ReiokyuTravel::enter : ReiokyuTravel::leave);
+    }
+
+    /** From now on little Nel thinks this of these players. */
+    private static int nel(CommandContext<CommandSourceStack> context, NelBond bond) throws CommandSyntaxException {
+        return moved(context, bond.friend() ? "nel.friend" : "nel.forget", "nel.failed", player -> {
+            NelBond.set(player, bond);
+            return true;
+        });
     }
 
     /** Moves each player so and tells how many went; one that cannot be moved is named. */

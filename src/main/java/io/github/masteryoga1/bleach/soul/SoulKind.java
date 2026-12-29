@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.HellBeing;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
@@ -68,7 +69,7 @@ public enum SoulKind {
         if (target instanceof Player && SoulLogic.hasSoul(target)) {
             return of(SoulLogic.get(target));
         }
-        if (target instanceof ArrancarNpc) {
+        if (target instanceof ArrancarNpc || target instanceof NelFriend) {
             return ARRANCAR;
         }
         if (target.getType().is(BleachTags.HOLLOWS) || target instanceof InnerHollow || target instanceof GrandFisherLure) {

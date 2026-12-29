@@ -234,6 +234,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LUPPI_LASH = variable("entity.luppi.lash");
     /** The cage closes, or squeezes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LUPPI_CRUSH = variable("entity.luppi.crush");
+    /** Nel, Pesche or Dondochakka laughs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NEL_LAUGHS = variable("entity.nel.laughs");
+    /** And cries. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NEL_CRIES = variable("entity.nel.cries");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */
