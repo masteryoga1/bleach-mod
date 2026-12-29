@@ -1034,6 +1034,26 @@
     "subtitle": "subtitles.bleach.medallion.stolen_bankai",
     "sounds": [{"name": "minecraft:entity.illusioner.cast_spell", "type": "event", "pitch": 0.7, "volume": 1.0}]
   },
+  "entity.mask_de_masculine.leaps": {
+    "subtitle": "subtitles.bleach.entity.mask_de_masculine.leaps",
+    "sounds": [{"name": "minecraft:entity.goat.long_jump", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.mask_de_masculine.lands": {
+    "subtitle": "subtitles.bleach.entity.mask_de_masculine.lands",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.4, "volume": 1.0}]
+  },
+  "entity.mask_de_masculine.shines": {
+    "subtitle": "subtitles.bleach.entity.mask_de_masculine.shines",
+    "sounds": [{"name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.mask_de_masculine.rises": {
+    "subtitle": "subtitles.bleach.entity.mask_de_masculine.rises",
+    "sounds": [{"name": "minecraft:item.totem.use", "type": "event", "pitch": 1.0, "volume": 1.0}]
+  },
+  "entity.james.cheers": {
+    "subtitle": "subtitles.bleach.entity.james.cheers",
+    "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

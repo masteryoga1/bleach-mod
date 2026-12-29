@@ -4,9 +4,13 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.AsNodt;
 import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.BazzB;
+import io.github.masteryoga1.bleach.entity.James;
+import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.Sternritter;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -17,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -51,7 +56,7 @@ public final class SternritterTests {
             helper.runAfterDelay(2, () -> {
                 helper.assertTrue(knight.getMaxHealth() >= 300.0F && knight.getHealth() == knight.getMaxHealth()
                         && SoulKind.of(knight) == SoulKind.QUINCY && SoulLogic.reiatsu(knight) >= 2000.0F && !knight.released()
-                        && knight.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.WANDENREICH_COAT.get()), knight + " is not set up");
+                        && knight.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.WANDENREICH_COAT.get()) != (knight instanceof MaskDeMasculine), knight + " is not set up");
                 Set<String> names = new HashSet<>();
                 for (Sternritter.Art art : knight.arts()) {
                     helper.assertTrue(names.add(art.name()) && art.tell() >= 14 && art.ticks() > art.tell(), art + " comes untold, or twice");
@@ -224,6 +229,83 @@ public final class SternritterTests {
             helper.assertTrue(!knight.isAlive() && FearEffect.of(soul) == 0, "the fear outlived him");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "field", timeoutTicks = 260)
+    public static void theSuperstarGetsUpWhileJamesCheers(GameTestHelper helper) {
+        MaskDeMasculine knight = knight(helper, ModEntities.MASK_DE_MASCULINE.get(), HERE);
+        ServerPlayer soul = hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        var level = helper.getLevel();
+        helper.runAtTickTime(TogabitoTests.HURTABLE, () -> {
+            knight.setTarget(soul);
+            knight.begin(MaskDeMasculine.FLASH);
+            helper.assertTrue(knight.shine(level, 20.0, 0.9, 0.9).contains(soul) && soul.getHealth() < soul.getMaxHealth(), "his star passed his foe");
+            heal(soul);
+            helper.assertTrue(knight.land(level).isEmpty(), "his landing struck a foe six blocks off");
+            knight.setNoAi(false);
+            knight.begin(MaskDeMasculine.KICK);
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + MaskDeMasculine.KICK.tell() + MaskDeMasculine.KICK.times() + 1, () -> {
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth() && !knight.isNoGravity(), "his kick came down nowhere near: he is "
+                    + knight.distanceTo(soul) + " blocks off");
+            James james = knight.james();
+            helper.assertTrue(james != null && james.isAlive() && james.isAddedToLevel() && !james.saveAsPassenger(new CompoundTag())
+                    && SoulKind.of(james) == SoulKind.QUINCY, "James did not come: " + james);
+            double before = knight.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            knight.setHealth(300.0F);
+            knight.hearsCheer();
+            helper.assertTrue(knight.cheers() >= 1 && knight.getHealth() > 300.0F && knight.getAttributeValue(Attributes.ATTACK_DAMAGE) > before,
+                    "a cheer did nothing for him");
+            knight.hurt(level.damageSources().playerAttack(soul), 10_000.0F);
+            helper.assertTrue(knight.isAlive() && knight.art() == MaskDeMasculine.CHEERED && knight.getHealth() == 1.0F
+                    && !knight.hurt(level.damageSources().playerAttack(soul), 10.0F), "he fell for good with James there");
+            james.hurt(level.damageSources().playerAttack(soul), 10_000.0F);
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 60, () -> {
+            helper.assertTrue(knight.james() == null && knight.cheers() == 0 && knight.art() != MaskDeMasculine.CHEERED
+                    && knight.getHealth() < 20.0F, "he got up with nobody to cheer: " + knight.getHealth());
+            knight.setNoAi(true);
+            knight.begin(null);
+            knight.hurt(level.damageSources().playerAttack(soul), 10_000.0F);
+            helper.assertTrue(!knight.isAlive() && DangaiTests.earned(soul, "mask_de_masculine"), "he did not fall without James");
+            helper.succeed();
+        });
+    }
+
+    /** A bind does not keep him down, a save forgets neither James's wait nor that he was getting up, and a kick at nobody stays where he is. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theSuperstarIsNotHeldDown(GameTestHelper helper) {
+        MaskDeMasculine knight = knight(helper, ModEntities.MASK_DE_MASCULINE.get(), HERE);
+        var level = helper.getLevel();
+        Vec3 stood = knight.position();
+        knight.setNoAi(false);
+        knight.begin(MaskDeMasculine.KICK);
+        helper.runAtTickTime(MaskDeMasculine.KICK.tell() + MaskDeMasculine.KICK.times() + 2, () -> {
+            helper.assertTrue(knight.distanceTo(knight.james()) < 12.0 && knight.position().distanceTo(stood) < 4.0,
+                    "with nobody to kick he flew off to " + knight.position());
+            knight.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+            knight.hurt(level.damageSources().generic(), 10_000.0F);
+            helper.assertTrue(knight.art() == MaskDeMasculine.CHEERED, "he was not called to his feet");
+            MaskDeMasculine back = again(knight);
+            helper.assertTrue(back.getHealth() > 100.0F, "saved on his way up, he came back at " + back.getHealth());
+        });
+        helper.runAtTickTime(100, () -> {
+            helper.assertTrue(BakudoEffect.bound(knight) && knight.getHealth() > 100.0F, "a bind kept him down at " + knight.getHealth());
+            knight.james().hurt(level.damageSources().generic(), 10_000.0F);
+        });
+        helper.runAtTickTime(105, () -> {
+            MaskDeMasculine back = again(knight);
+            helper.assertTrue(knight.james() == null && back.jamesIn() > 300, "James's wait was forgotten: " + back.jamesIn());
+            helper.succeed();
+        });
+    }
+
+    private static MaskDeMasculine again(MaskDeMasculine knight) {
+        CompoundTag saved = new CompoundTag();
+        knight.saveWithoutId(saved);
+        MaskDeMasculine back = ModEntities.MASK_DE_MASCULINE.get().create(knight.level());
+        back.load(saved);
+        return back;
     }
 
     /** A joined soul with more health than any of them takes in a test. */

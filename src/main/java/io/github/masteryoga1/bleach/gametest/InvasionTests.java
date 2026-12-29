@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.BluePillar;
+import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -79,6 +80,10 @@ public final class InvasionTests {
             for (var soldier : invasion.soldiers()) {
                 if (soldier.isAddedToLevel() && soldier.isAlive()) {
                     helper.assertTrue(!soldier.saveAsPassenger(new net.minecraft.nbt.CompoundTag()), "an invasion's soldier is saved");
+                    // With James there the Superstar would only get up again.
+                    if (soldier instanceof MaskDeMasculine star && star.james() != null) {
+                        star.james().hurt(helper.getLevel().damageSources().playerAttack(soul), 1000.0F);
+                    }
                     soldier.hurt(helper.getLevel().damageSources().playerAttack(soul), 1000.0F);
                     felled[0]++;
                     felled[1] += soldier instanceof Sternritter ? 1 : 0;
