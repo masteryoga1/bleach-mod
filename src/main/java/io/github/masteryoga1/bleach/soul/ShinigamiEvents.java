@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.world.BarracksSite;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.GateHouses;
 import io.github.masteryoga1.bleach.world.GateState;
+import io.github.masteryoga1.bleach.world.EndlessTag;
 import io.github.masteryoga1.bleach.world.HellButterflies;
 import io.github.masteryoga1.bleach.world.HellDwellers;
 import io.github.masteryoga1.bleach.world.HillWorks;
@@ -128,6 +129,8 @@ public final class ShinigamiEvents {
         bus.addListener(UraharaRoom::onServerStopped);
         // The Hell Butterflies let out in Seireitei about each soul that sees them.
         bus.addListener(HellButterflies::onServerTick);
+        bus.addListener(EndlessTag::onServerTick);
+        bus.addListener(EndlessTag::onServerStopped);
         bus.addListener(HellDwellers::onServerTick);
         bus.addListener(SchattenGarrison::onServerTick);
         bus.addListener(SternritterKeeper::onServerTick);

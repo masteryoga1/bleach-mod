@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hueco_mundo",
+  "display": {
+    "icon": {
+      "id": "minecraft:skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.bleach.nel.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.nel.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "nel": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "nel"
+      }
+    }
+  }
+}

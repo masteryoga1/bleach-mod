@@ -403,6 +403,10 @@ DRAGRA_PLATE, DRAGRA_PLATE_SHADE, DRAGRA_RED = rgb(222, 208, 180), rgb(168, 148,
 LUPPI_HAIR, LUPPI_HAIR_SHADE, LUPPI_EYE, LUPPI_STAR = rgb(40, 36, 46), rgb(64, 58, 74), rgb(172, 140, 206), rgb(236, 124, 176)
 LUPPI_SKIN, LUPPI_BLUSH = rgb(242, 220, 206), rgb(228, 190, 182)
 TREPADORA_HIDE, TREPADORA_FOLD, TREPADORA_UNDER = rgb(226, 214, 222), rgb(190, 170, 190), rgb(206, 130, 176)
+NEL_SKIN, NEL_HAIR, NEL_HAIR_SHADE, NEL_EYE = rgb(246, 220, 196), rgb(98, 190, 142), rgb(68, 152, 112), rgb(140, 128, 74)
+NEL_LINE, NEL_SMOCK, NEL_SMOCK_SHADE = rgb(222, 96, 104), rgb(112, 128, 84), rgb(84, 98, 62)
+PESCHE_SKIN, PESCHE_SKIN_SHADE, PESCHE_CLOTH = rgb(206, 164, 128), rgb(178, 136, 104), rgb(236, 234, 226)
+DONDO_SUIT, DONDO_SPOT, DONDO_MASK, DONDO_MASK_SHADE = rgb(232, 190, 62), rgb(38, 34, 30), rgb(196, 146, 92), rgb(150, 104, 62)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
@@ -3814,6 +3818,101 @@ def luppi_look():
     return c
 
 
+def nel():
+    """Little Nel's sheet, on NelFriendModel.nel's boxes: her face with its red line over the nose, green hair about it, the
+    skull with its hole of an eye on either side, a crack and a gap in the teeth, and the torn smock with its hood."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 7, 6, 6, NEL_SKIN)
+    for white, eye in ((7, 8), (12, 11)):
+        c.rect(white, 8, white + 1, 10, WHITE)
+        c.rect(eye, 8, eye + 1, 10, NEL_EYE)
+        c.put(eye, 8, VOID)
+    c.rect(6, 10, 13, 11, NEL_LINE)
+    c.rect(9, 11, 11, 12, VOID)
+    box(c, 0, 12, 8, 8, 7, NEL_HAIR)
+    paint_where(c, faces(0, 12, 8, 8, 7), NEL_HAIR_SHADE, lambda x, y: (x * 2 + y) % 5 == 0)
+    c.rect(8, 12 + 7 + 2, 14, 27, CLEAR)            # her face, under the fringe
+    c.rect(8, 12, 23, 19, CLEAR)
+    c.rect(7, 12, 15, 19, NEL_HAIR)                 # the crown; nothing beneath
+    paint_where(c, faces(0, 12, 8, 8, 7)[2:3] + faces(0, 12, 8, 8, 7)[4:], CLEAR, lambda x, y: y == 26 and x % 2 == 0)
+    box(c, 30, 0, 7, 4, 7, BONE)
+    mottle(c, 30, 0, 58, 11, BONE_SHADE, 9)
+    for x in (38, 41):
+        c.rect(x, 7, x + 2, 9, VOID)
+    c.put(40, 9, VOID)
+    c.put(40, 10, VOID)
+    for x, y in ((42, 0), (42, 1), (41, 2), (42, 3), (43, 4), (42, 5), (43, 6)):
+        c.put(x, y, HOLLOW_BLACK)
+    box(c, 30, 11, 5, 1, 1, BONE)
+    for x in (32, 34):
+        c.put(x, 12, VOID)
+    box(c, 0, 27, 5, 5, 3, NEL_SKIN)
+    box(c, 16, 27, 6, 9, 4, NEL_SMOCK)
+    paint_where(c, faces(16, 27, 6, 9, 4)[2:], NEL_SMOCK_SHADE, lambda x, y: (x * 3 + y) % 7 == 0 or y == 31 and x % 3 == 0)
+    paint_where(c, faces(16, 27, 6, 9, 4)[2:], CLEAR, lambda x, y: y == 39 and x % 3 != 0 or y == 38 and x % 5 == 1)
+    c.rect(20, 27, 32, 31, NEL_SMOCK)
+    c.rect(26, 27, 32, 31, CLEAR)
+    box(c, 36, 27, 6, 4, 3, NEL_SMOCK_SHADE)
+    box(c, 0, 40, 2, 6, 2, NEL_SKIN)
+    paint_where(c, faces(0, 40, 2, 6, 2)[2:], NEL_SMOCK, lambda x, y: y < 45 or y == 45 and x % 2)
+    c.rect(2, 40, 4, 42, NEL_SMOCK)
+    box(c, 8, 40, 2, 5, 2, NEL_SKIN)
+    return c
+
+
+def pesche():
+    """Pesche's sheet, on NelFriendModel.pesche's boxes: a beetle's mask with round black eyes, horns and jaws, a long bare
+    body, bone on the shoulders and a white loincloth."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 7, 8, 7, BONE)
+    mottle(c, 0, 0, 28, 15, BONE_SHADE, 11)
+    for x in (7, 11):
+        c.rect(x, 9, x + 3, 12, VOID)
+    c.put(8, 10, WHITE)
+    c.put(12, 10, WHITE)
+    c.rect(10, 0, 11, 9, BONE_SHADE)
+    box(c, 28, 0, 5, 3, 2, BONE)
+    paint_where(c, faces(28, 0, 5, 3, 2)[3:4], VOID, lambda x, y: y == 3 and x % 2 == 0)
+    box(c, 42, 0, 1, 8, 1, BONE_SHADE)
+    box(c, 46, 0, 1, 1, 3, BONE_SHADE)
+    box(c, 0, 16, 7, 13, 4, PESCHE_SKIN)
+    paint_where(c, faces(0, 16, 7, 13, 4)[3:4], PESCHE_SKIN_SHADE, lambda x, y: x == 7 and y > 24 or y in (24, 27, 30) and 5 < x < 10)
+    paint_where(c, faces(0, 16, 7, 13, 4)[3:4], PESCHE_SKIN_SHADE, lambda x, y: y == 23)
+    box(c, 22, 16, 8, 3, 5, PESCHE_CLOTH)
+    box(c, 48, 16, 5, 8, 1, PESCHE_CLOTH)
+    paint_where(c, faces(48, 16, 5, 8, 1)[2:], BONE_SHADE, lambda x, y: x % 3 == 0)
+    box(c, 28, 5, 5, 3, 5, BONE)
+    paint_where(c, faces(28, 5, 5, 3, 5)[2:], BONE_SHADE, lambda x, y: y == 12)
+    box(c, 0, 34, 3, 13, 3, PESCHE_SKIN)
+    paint_where(c, faces(0, 34, 3, 13, 3)[2:], PESCHE_CLOTH, lambda x, y: 44 <= y < 47)
+    box(c, 12, 34, 3, 14, 3, PESCHE_SKIN)
+    paint_where(c, faces(12, 34, 3, 14, 3)[2:], HOLLOW_BLACK, lambda x, y: y >= 48)
+    return c
+
+
+def dondochakka():
+    """Dondochakka's sheet, on NelFriendModel.dondochakka's boxes: a great wooden mask of a face with round eyes and two rows
+    of teeth, and a yellow suit with black spots all over the barrel of him."""
+    c = Canvas(128, 128)
+    box(c, 0, 0, 16, 13, 11, DONDO_MASK)
+    paint_where(c, faces(0, 0, 16, 13, 11), DONDO_MASK_SHADE, lambda x, y: (x + 3 * (y // 3)) % 7 == 0)
+    for x in (13, 21):
+        c.rect(x, 13, x + 4, 17, BONE)
+        c.rect(x + 1, 14, x + 3, 16, VOID)
+    c.rect(18, 15, 20, 18, DONDO_MASK_SHADE)
+    c.rect(11, 11, 27, 12, HOLLOW_BLACK)
+    box(c, 54, 0, 14, 5, 2, DONDO_MASK_SHADE)
+    c.rect(57, 3, 69, 6, BONE)
+    paint_where(c, [(57, 3, 69, 6)], VOID, lambda x, y: y == 4 or x % 3 == 0)
+    box(c, 54, 7, 2, 8, 3, BONE)
+    for u, v, w, h, d in ((0, 24, 16, 16, 12), (56, 24, 14, 11, 2), (0, 52, 5, 13, 5), (20, 52, 5, 8, 5)):
+        box(c, u, v, w, h, d, DONDO_SUIT)
+        paint_where(c, faces(u, v, w, h, d), DONDO_SPOT, lambda x, y: (x + (y // 5) * 3) % 6 < 2 and y % 5 < 2)
+    paint_where(c, faces(0, 52, 5, 13, 5)[2:], DONDO_MASK, lambda x, y: y > 66)
+    paint_where(c, faces(20, 52, 5, 8, 5)[2:], HOLLOW_BLACK, lambda x, y: y > 62)
+    return c
+
+
 def lilynette():
     """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
     one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
@@ -6929,6 +7028,9 @@ TEXTURES = {
     "entity/gantenbainne_look.png": gantenbainne_look,
     "entity/luppi.png": luppi,
     "entity/luppi_look.png": luppi_look,
+    "entity/nel.png": nel,
+    "entity/pesche.png": pesche,
+    "entity/dondochakka.png": dondochakka,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
     "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),
