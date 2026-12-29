@@ -82,6 +82,12 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation GGIO = layer("ggio");
     /** Nirgge's (see {@link NirggeModel}). */
     public static final ModelLayerLocation NIRGGE = layer("nirgge");
+    /** Di's (see {@link DiRoyModel}). */
+    public static final ModelLayerLocation DI_ROY = layer("di_roy");
+    /** Nakeem's (see {@link NakeemModel}). */
+    public static final ModelLayerLocation NAKEEM = layer("nakeem");
+    /** Edrad's (see {@link EdradModel}). */
+    public static final ModelLayerLocation EDRAD = layer("edrad");
     /** Baraggan's, his crown, face, hair and fur, his coat's skirts and his release's robe (see {@link BaragganModel}). */
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     /** Starrk's, his hair, his collar and the jaw of bone round his throat (see {@link StarrkModel}). */
@@ -181,6 +187,9 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(POWW, PowwModel::createLayer);
         event.registerLayerDefinition(GGIO, GgioModel::createLayer);
         event.registerLayerDefinition(NIRGGE, NirggeModel::createLayer);
+        event.registerLayerDefinition(DI_ROY, DiRoyModel::createLayer);
+        event.registerLayerDefinition(NAKEEM, NakeemModel::createLayer);
+        event.registerLayerDefinition(EDRAD, EdradModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);
         event.registerLayerDefinition(DORDONI, DordoniModel::createLayer);

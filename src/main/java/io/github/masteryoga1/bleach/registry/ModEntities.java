@@ -21,10 +21,12 @@ import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
+import io.github.masteryoga1.bleach.entity.DiRoy;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.Dordoni;
 import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
+import io.github.masteryoga1.bleach.entity.Edrad;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FishboneD;
@@ -62,6 +64,7 @@ import io.github.masteryoga1.bleach.entity.Luppi;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.MilaRose;
+import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.Nelliel;
@@ -660,6 +663,12 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Ggio>> GGIO = fraccion("ggio", Ggio::new);
     /** Nirgge Parduoc, of the same. */
     public static final DeferredHolder<EntityType<?>, EntityType<Nirgge>> NIRGGE = fraccion("nirgge", Nirgge::new);
+    /** Di Roy Rinker, of Grimmjow's Fracción. */
+    public static final DeferredHolder<EntityType<?>, EntityType<DiRoy>> DI_ROY = fraccion("di_roy", DiRoy::new);
+    /** Nakeem Grindina, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Nakeem>> NAKEEM = fraccion("nakeem", Nakeem::new);
+    /** Edrad Liones, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Edrad>> EDRAD = fraccion("edrad", Edrad::new);
 
     /** Ayon, the giant those three make; its box is grown with it, by its scale. */
     public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
@@ -669,7 +678,7 @@ public final class ModEntities {
     /** Every one of an Espada's own Fracción. */
     public static List<EntityType<? extends Fraccion>> fraccion() {
         return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get(), FINDORR.get(), POWW.get(),
-                GGIO.get(), NIRGGE.get());
+                GGIO.get(), NIRGGE.get(), DI_ROY.get(), NAKEEM.get(), EDRAD.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */

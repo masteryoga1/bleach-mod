@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arrancar_slain",
+  "display": {
+    "icon": {
+      "id": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancements.bleach.grimmjow_fraccion.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.grimmjow_fraccion.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "grimmjow_fraccion": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "grimmjow_fraccion"
+      }
+    }
+  }
+}
