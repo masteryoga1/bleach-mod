@@ -38,6 +38,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.HoundHollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.James;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.entity.Kototsu;
@@ -46,6 +47,7 @@ import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.LongBlade;
+import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
@@ -209,10 +211,23 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Bambietta>> BAMBIETTA = sternritter("bambietta", Bambietta::new);
     /** Äs Nödt, Sternritter "F", The Fear. */
     public static final DeferredHolder<EntityType<?>, EntityType<AsNodt>> AS_NODT = sternritter("as_nodt", AsNodt::new);
+    /** Mask De Masculine, Sternritter "S", The Superstar. */
+    public static final DeferredHolder<EntityType<?>, EntityType<MaskDeMasculine>> MASK_DE_MASCULINE = sternritter("mask_de_masculine", MaskDeMasculine::new);
+
+    /** James, who cheers for Mask De Masculine. He comes with him and is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<James>> JAMES =
+            ENTITY_TYPES.register("james", () -> EntityType.Builder
+                    .<James>of(James::new, MobCategory.MONSTER)
+                    .sized(0.8F, 1.8F)
+                    .eyeHeight(1.5F)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("james").toString()));
 
     /** Every one of the Sternritter there is. */
     public static List<EntityType<? extends Sternritter>> sternritter() {
-        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get());
+        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get());
     }
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
@@ -1090,9 +1105,11 @@ public final class ModEntities {
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());
+        event.put(JAMES.get(), James.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());
         event.put(BAMBIETTA.get(), Sternritter.createAttributes().build());
         event.put(AS_NODT.get(), Sternritter.createAttributes().build());
+        event.put(MASK_DE_MASCULINE.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

@@ -213,6 +213,11 @@ NODT_MASK = rgb(40, 38, 46)
 NODT_EYE = rgb(150, 30, 60)
 THORN_HEART = rgb(250, 244, 255)
 THORN_RIM = rgb(176, 130, 240)
+# The Superstar's skin, its shade, his mask and dress, and his gold; and James's cheeks.
+STAR_SKIN, STAR_SKIN_SHADE = rgb(214, 160, 120), rgb(186, 132, 96)
+STAR_WHITE, STAR_BLUE = rgb(244, 244, 248), rgb(40, 70, 170)
+STAR_GOLD = rgb(255, 208, 60)
+JAMES_CHEEK = rgb(236, 150, 140)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -4166,6 +4171,67 @@ def fear_icon():
     return c
 
 
+def mask_de_masculine():
+    """Mask De Masculine: a wrestler's white mask, blue about the eyes and laced behind, a gold star on its brow (its own box at
+    0, 64); a bare chest, gold on blue trunks and belt, white boots and wristbands."""
+    c = sternritter(None, STAR_BLUE, STAR_BLUE)
+    box(c, 0, 0, 8, 8, 8, STAR_WHITE)
+    c.rect(8, 11, 16, 14, STAR_BLUE)
+    for x in (9, 13):
+        c.rect(x, 12, x + 2, 13, WANDENREICH_WHITE)
+        c.put(x if x == 13 else x + 1, 12, VOID)
+    c.rect(10, 14, 14, 16, STAR_SKIN)
+    c.rect(11, 15, 13, 16, WANDENREICH_FOLD)
+    c.rect(27, 8, 29, 16, STAR_BLUE)
+    box(c, 16, 16, 8, 12, 4, STAR_SKIN)
+    c.rect(23, 21, 25, 27, STAR_SKIN_SHADE)
+    c.rect(20, 23, 28, 24, STAR_SKIN_SHADE)
+    c.rect(20, 25, 28, 26, STAR_SKIN_SHADE)
+    c.rect(16, 28, 40, 30, STAR_GOLD)
+    c.rect(16, 30, 40, 32, STAR_BLUE)
+    c.rect(23, 28, 25, 30, STAR_WHITE)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, STAR_SKIN)
+        c.rect(u, v + 11, u + 16, v + 13, STAR_WHITE)
+        c.rect(u, v + 13, u + 16, v + 14, STAR_GOLD)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, STAR_BLUE)
+        c.rect(u, v + 4, u + 16, v + 5, STAR_GOLD)
+        c.rect(u, v + 10, u + 16, v + 16, STAR_WHITE)
+        c.rect(u, v + 10, u + 16, v + 11, STAR_GOLD)
+        c.rect(u + 8, v, u + 12, v + 4, STAR_WHITE)
+    # The star: five points cut out of its box's front.
+    for y, (x0, x1) in enumerate(((3, 4), (2, 5), (0, 7), (1, 6), (1, 6), (1, 6))):
+        c.rect(1 + x0, 65 + y, 1 + x1, 66 + y, STAR_GOLD)
+    c.put(4, 70, CLEAR)
+    c.rect(18, 64, 24, 70, STAR_BLUE)
+    c.rect(0, 72, 6, 81, STAR_BLUE)
+    return c
+
+
+def james():
+    """James: a bald round head with big round glasses, red cheeks and an open mouth, a white shirt with a gold star on it."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, DUTY_SKIN)
+    for x in (8, 13):
+        c.rect(x, 11, x + 3, 14, VOID)
+        c.put(x + 1, 12, WANDENREICH_WHITE)
+    c.rect(11, 12, 13, 13, VOID)
+    c.put(9, 14, JAMES_CHEEK)
+    c.put(14, 14, JAMES_CHEEK)
+    c.rect(11, 14, 13, 16, VOID)
+    box(c, 16, 16, 8, 12, 4, WANDENREICH_WHITE)
+    c.rect(23, 21, 25, 26, STAR_GOLD)
+    c.rect(21, 22, 27, 24, STAR_GOLD)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, WANDENREICH_WHITE)
+        c.rect(u, v + 10, u + 16, v + 16, DUTY_SKIN)
+        c.rect(u + 8, v, u + 12, v + 4, DUTY_SKIN)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, WANDENREICH_BLACK)
+    return c
+
+
 def sternritter_darts():
     """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, and Äs Nödt's thorn at 8, 0."""
     c = Canvas(16, 16)
@@ -5841,6 +5907,8 @@ TEXTURES = {
     "entity/bazz_b.png": bazz_b,
     "entity/bambietta.png": bambietta,
     "entity/as_nodt.png": as_nodt,
+    "entity/mask_de_masculine.png": mask_de_masculine,
+    "entity/james.png": james,
     "entity/sternritter_darts.png": sternritter_darts,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
                                            BONE, rgb(255, 150, 40), False),
