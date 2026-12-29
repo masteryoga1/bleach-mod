@@ -12,6 +12,7 @@ import java.util.Set;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -76,8 +77,12 @@ public final class SilbernKnightTests {
                     helper.assertTrue(knight.canAttack(soul), "he does not go after one who struck him");
                     Vec3 far = keeper.post().add(door.getStepX() * 50.0, 0.0, door.getStepZ() * 50.0);
                     soul.teleportTo(far.x, far.y, far.z);
-                    helper.assertFalse(knight.canAttack(soul), "he goes after one too far away");
+                    knight.invulnerableTime = 0;
+                    helper.assertFalse(knight.canAttack(soul) || knight.hurt(shadow.damageSources().playerAttack(soul), 5.0F),
+                            "he goes after one too far away, or is harmed by it");
+                    helper.assertTrue(knight.saveAsPassenger(new CompoundTag()), "he is not saved in his chamber");
                     knight.teleportTo(outside.x, outside.y, outside.z);
+                    helper.assertFalse(knight.saveAsPassenger(new CompoundTag()), "he is saved outside it");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(body[0].position().distanceTo(keeper.post()) < 8.0,
                         "he did not go back but is at " + body[0].position()))

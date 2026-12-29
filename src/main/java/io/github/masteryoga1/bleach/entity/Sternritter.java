@@ -244,8 +244,17 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     @Override
     public boolean hunts(LivingEntity target) {
-        return super.hunts(target) && (home == null || home.chamber().holds(target.position())
-                || isFoe(target) && target.position().closerThan(home.post(), LEASH));
+        return super.hunts(target) && (home == null || home.chamber().holds(target.position()) || isFoe(target) && withinLeash(target));
+    }
+
+    private boolean withinLeash(LivingEntity foe) {
+        return foe.level() == level() && foe.position().closerThan(home.post(), LEASH);
+    }
+
+    /** Out of its chamber it goes with its chunk, unwritten, so that no other is met by an old one of its own there. */
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return (home == null || home.chamber().holds(position())) && super.saveAsPassenger(tag);
     }
 
     /** Whether it is too far from its seat for what it does; it then steps back there out of the shadows. */
@@ -488,6 +497,11 @@ public abstract class Sternritter extends WandenreichQuincy {
         return held != null;
     }
 
+    /** Whether that is this soul's. */
+    public boolean holdsBankaiOf(ServerPlayer soul) {
+        return held != null && held.from.equals(soul.getUUID());
+    }
+
     /** What its medallion has it do now: take a Bankai out near it, or let loose the one it holds; or null. */
     @Nullable
     private Art shared(ServerLevel level, LivingEntity foe, double far) {
@@ -695,10 +709,14 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     // ---- What strikes it ----
 
-    /** Nothing harms it while its Vollständig comes over it, but what harms anything. */
+    /**
+     * Nothing harms it while its Vollständig comes over it, and at home nothing from a foe further off than it would go
+     * after, but what harms anything.
+     */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || art() == RELEASE && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        return super.isInvulnerableTo(source) || !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && (art() == RELEASE || home != null && source.getEntity() instanceof LivingEntity foe && !withinLeash(foe));
     }
 
     @Override
@@ -709,6 +727,9 @@ public abstract class Sternritter extends WandenreichQuincy {
             if (held != null) {
                 Medallion.fell(this, held.from);
                 held = null;
+            }
+            if (home != null) {
+                Medallion.fellAtHome(this);
             }
         }
     }

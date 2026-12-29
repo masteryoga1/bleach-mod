@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * One of the Sternritter at home in Silbern, in the chamber that is its own ({@link SilbernPlan#CHAMBERS}), as the ledger
  * lists it ({@link Boss}). Once a second, once every chunk of the chamber is loaded and ticks, its wait over and none of
  * its bodies about, one is made before its seat, with the one id the ledger keeps for it. That body is saved with its
- * chunk, with what its medallion holds. How it keeps to its chamber is its own affair ({@link Sternritter}). One that
+ * chunk while it is in its chamber, with what its medallion holds. How it keeps to its chamber is its own affair ({@link Sternritter}). One that
  * comes with an invasion is no body of this one's: felled, it leaves the chamber as it is.
  */
 public final class SternritterKeeper implements Boss {
