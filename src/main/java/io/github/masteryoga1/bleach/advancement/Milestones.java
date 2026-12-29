@@ -231,6 +231,8 @@ public final class Milestones {
     public static final String CIRUCCI = "cirucci";
     /** Beat Gantenbainne, as {@link #GRIMMJOW} is beaten. Granted at the fall. */
     public static final String GANTENBAINNE = "gantenbainne";
+    /** Beat Luppi, as {@link #GRIMMJOW} is beaten. Granted at the fall. */
+    public static final String LUPPI = "luppi";
     /**
      * Became a Gillian by devouring. Granted when it happens and by {@link #check}, as are the two below,
      * which also count a form set by command or reached before a purification.

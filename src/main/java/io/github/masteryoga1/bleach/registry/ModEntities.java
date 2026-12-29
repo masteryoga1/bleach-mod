@@ -50,6 +50,7 @@ import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.LongBlade;
+import io.github.masteryoga1.bleach.entity.Luppi;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
@@ -682,6 +683,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("gantenbainne").toString()));
 
+    /** Luppi Antenor, who had the Sexta's seat for a while, a former Espada, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Luppi>> LUPPI =
+            ENTITY_TYPES.register("luppi", () -> EntityType.Builder
+                    .<Luppi>of(Luppi::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("luppi").toString()));
+
     /** Lilynette, who is with him, seen as far off as he is. No command can make her, as she is there only for him. */
     public static final DeferredHolder<EntityType<?>, EntityType<Lilynette>> LILYNETTE =
             ENTITY_TYPES.register("lilynette", () -> EntityType.Builder
@@ -1231,6 +1243,7 @@ public final class ModEntities {
         event.put(DORDONI.get(), ArrancarNpc.createAttributes().build());
         event.put(CIRUCCI.get(), ArrancarNpc.createAttributes().build());
         event.put(GANTENBAINNE.get(), Gantenbainne.createAttributes().build());
+        event.put(LUPPI.get(), Luppi.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(TOGABITO.get(), Togabito.createAttributes().build());

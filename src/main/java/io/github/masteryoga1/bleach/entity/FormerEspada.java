@@ -109,6 +109,12 @@ public abstract class FormerEspada extends NamedEspada {
         return false;
     }
 
+    /** It has no seat to give: its own is lost, or another's. */
+    @Override
+    protected boolean givesSeat() {
+        return false;
+    }
+
     /** The art shown now, told or striking, or null. Both sides. */
     @Nullable
     public Art art() {

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:magenta_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.luppi.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.luppi.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "luppi": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "luppi"
+      }
+    }
+  }
+}

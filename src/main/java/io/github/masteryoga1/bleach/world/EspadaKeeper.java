@@ -82,11 +82,14 @@ public final class EspadaKeeper implements Boss {
     /** Gantenbainne, Privaron Espada 107, in Tres Cifras. */
     public static final EspadaKeeper GANTENBAINNE = new EspadaKeeper("gantenbainne", ModEntities.GANTENBAINNE,
             EspadaGround.GANTENBAINNE, BleachConfig.GANTENBAINNE_RETURN_DAYS);
+    /** Luppi, on the Sexta's ground a day after Grimmjow's fall, while no soul holds the seat won from him. */
+    public static final EspadaKeeper LUPPI = new EspadaKeeper("luppi", ModEntities.LUPPI, EspadaGround.SEXTA,
+            BleachConfig.LUPPI_RETURN_DAYS, GRIMMJOW);
     /** The ten who hold the seats, each one's part adding his own. Declare each keeper's constant above this list. */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA,
             YAMMY, HARRIBEL, BARAGGAN, STARRK);
     /** Those who held a seat once ({@code FormerEspada}): kept the same way, with no seat to win. */
-    private static final List<EspadaKeeper> FORMER = List.of(DORDONI, CIRUCCI, GANTENBAINNE);
+    private static final List<EspadaKeeper> FORMER = List.of(DORDONI, CIRUCCI, GANTENBAINNE, LUPPI);
     /** Both: the one list the ledger and the grounds read. */
     private static final List<EspadaKeeper> KEPT = Stream.concat(ALL.stream(), FORMER.stream()).toList();
 
@@ -94,13 +97,22 @@ public final class EspadaKeeper implements Boss {
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;
     private final EspadaGround ground;
     private final ModConfigSpec.IntValue returnDays;
+    /** Whose post he has while that one is away, or null for one with a post of his own. */
+    @Nullable
+    private final EspadaKeeper standsFor;
 
     private EspadaKeeper(String id, Supplier<? extends EntityType<? extends NamedEspada>> type, EspadaGround ground,
                          ModConfigSpec.IntValue returnDays) {
+        this(id, type, ground, returnDays, null);
+    }
+
+    private EspadaKeeper(String id, Supplier<? extends EntityType<? extends NamedEspada>> type, EspadaGround ground,
+                         ModConfigSpec.IntValue returnDays, @Nullable EspadaKeeper standsFor) {
         this.id = id;
         this.type = type;
         this.ground = ground;
         this.returnDays = returnDays;
+        this.standsFor = standsFor;
     }
 
     /** The ten Espada of the seats, in the order listed. */
@@ -111,6 +123,25 @@ public final class EspadaKeeper implements Boss {
     /** All who are kept at a post, the ten and then the former: the ledger's table lists them so, after the other bosses. */
     public static List<EspadaKeeper> kept() {
         return KEPT;
+    }
+
+    /** Whose post he has while that one is away, or null for one with a post of his own. */
+    @Nullable
+    public EspadaKeeper standsFor() {
+        return standsFor;
+    }
+
+    /** One who stands for another comes only while that one's post is {@link #vacant}. */
+    @Override
+    public boolean mayCome(MinecraftServer server, long now) {
+        return (standsFor == null || standsFor.vacant(server, now)) && Boss.super.mayCome(server, now);
+    }
+
+    /** Whether he fell a day or more ago and is not back yet, and no soul holds his seat. */
+    public boolean vacant(MinecraftServer server, long now) {
+        long left = BossLedger.get(server).waitLeft(id, now);
+        return left > 0L && left <= (returnDays() - 1L) * BossLedger.TICKS_PER_DAY && present(server) == 0
+                && ArrancarRoster.get(server).holder(seat(), now) == null;
     }
 
     /** The keeper whose kept body this is, or null for any other body, one made by {@code /summon} among them. */
@@ -187,10 +218,11 @@ public final class EspadaKeeper implements Boss {
 
     /**
      * His seat: that of the row whose ground he keeps ({@link NamedEspada#rows}), or 0 if no row's is. Read from the
-     * rows when asked, never as the keepers are listed, so listing him sets up no entity class.
+     * rows when asked, never as the keepers are listed, so listing him sets up no entity class. One who only stands for
+     * another has none.
      */
     public int seat() {
-        return NamedEspada.rows().stream().filter(row -> row.ground().equals(ground)).mapToInt(NamedEspada.Row::seat)
+        return standsFor != null ? 0 : NamedEspada.rows().stream().filter(row -> row.ground().equals(ground)).mapToInt(NamedEspada.Row::seat)
                 .findFirst().orElse(0);
     }
 
@@ -261,6 +293,9 @@ public final class EspadaKeeper implements Boss {
     @Nullable
     public Component summon(MinecraftServer server, @Nullable ServerPlayer near) {
         ServerLevel hueco = server.getLevel(BleachWorlds.HUECO_MUNDO);
+        if (standsFor != null && standsFor.present(server) > 0) {
+            return Component.translatable("commands.bleach.boss.summon.taken", name(), standsFor.name());
+        }
         return hueco != null && ready(hueco) && make(hueco) != null ? null
                 : Component.translatable("commands.bleach.boss.summon.unloaded", name());
     }

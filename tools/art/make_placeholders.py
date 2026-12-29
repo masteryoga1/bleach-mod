@@ -400,6 +400,9 @@ CIRUCCI_SKIN, CIRUCCI_BLUSH, GOLONDRINA_EDGE = rgb(240, 216, 200), rgb(220, 186,
 GANTEN_HAIR, GANTEN_HAIR_SHADE, GANTEN_STAR = rgb(202, 98, 36), rgb(168, 74, 26), rgb(64, 120, 206)
 GANTEN_SKIN, GANTEN_SHADE, DRAGRA_GLOW = rgb(208, 160, 124), rgb(180, 132, 100), rgb(250, 176, 66)
 DRAGRA_PLATE, DRAGRA_PLATE_SHADE, DRAGRA_RED = rgb(222, 208, 180), rgb(168, 148, 118), rgb(158, 62, 34)
+LUPPI_HAIR, LUPPI_HAIR_SHADE, LUPPI_EYE, LUPPI_STAR = rgb(40, 36, 46), rgb(64, 58, 74), rgb(172, 140, 206), rgb(236, 124, 176)
+LUPPI_SKIN, LUPPI_BLUSH = rgb(242, 220, 206), rgb(228, 190, 182)
+TREPADORA_HIDE, TREPADORA_FOLD, TREPADORA_UNDER = rgb(226, 214, 222), rgb(190, 170, 190), rgb(206, 130, 176)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
@@ -3740,6 +3743,77 @@ def gantenbainne_look():
     return c
 
 
+def luppi():
+    """Luppi's skin, an Arrancar NPC's, fair, with short black hair, wide lavender eyes and three pink stars over the left
+    of them."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: LUPPI_SKIN, HOLLOW_BLACK: LUPPI_HAIR})()
+    c.rect(9, 10, 15, 11, LUPPI_SKIN)
+    c.rect(0, 14, 8, 16, LUPPI_SKIN)
+    c.rect(16, 14, 24, 16, LUPPI_SKIN)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 11, LUPPI_HAIR)
+        c.put(inner, 11, LUPPI_HAIR)
+        for y in (12, 13):
+            c.put(outer, y, WHITE if y == 12 else LUPPI_EYE)
+            c.put(inner, y, LUPPI_EYE)
+    for x in (12, 13, 14):
+        c.put(x, 10, LUPPI_STAR if x != 13 else LUPPI_SKIN)
+    c.put(13, 9, LUPPI_STAR)
+    c.rect(11, 14, 13, 15, LUPPI_BLUSH)
+    return c
+
+
+def luppi_uniform_layer_1():
+    """Luppi's coat: white, high at the neck, short enough to bare his hips, under a black sash; its sleeves cover his hands."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(20, 20, 28, 21, ARRANCAR_BLACK)
+    c.rect(23, 21, 25, 28, ARRANCAR_BLACK)
+    c.rect(16, 27, 40, 28, ARRANCAR_BLACK)
+    c.rect(16, 28, 40, 32, CLEAR)
+    c.rect(40, 20, 56, 32, ARRANCAR_WHITE)
+    return c
+
+
+def luppi_uniform_layer_2():
+    """Luppi's trousers, cut away over his right hip, where his number is."""
+    c = arrancar_uniform_layer_2()
+    c.rect(20, 29, 25, 32, CLEAR)
+    return c
+
+
+def trepadora():
+    """Trepadora sealed: an Asauchi's blade, small, over a wrap of pink."""
+    return recoloured(asauchi, {WRAP: TREPADORA_UNDER, GUARD: TREPADORA_FOLD})()
+
+
+def luppi_look():
+    """Luppi's own parts, on LuppiModel's boxes: hair and its tufts, the shard of his mask with its teeth, his sleeves; and
+    released, the cowl, the plate, a tentacle's three girths, ringed and pink beneath, and its spikes."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 10, 5, 6), (36, 0, 2, 3, 2)):
+        box(c, u, v, w, h, d, LUPPI_HAIR)
+        paint_where(c, faces(u, v, w, h, d), LUPPI_HAIR_SHADE, lambda x, y: (x * 2 + y) % 5 == 0)
+    box(c, 46, 0, 1, 5, 5, BONE)
+    paint_where(c, faces(46, 0, 1, 5, 5)[2:], BONE_SHADE, lambda x, y: y == 8)
+    paint_where(c, faces(46, 0, 1, 5, 5)[2:], HOLLOW_BLACK, lambda x, y: y == 9 and x % 2 == 0)
+    box(c, 60, 0, 6, 9, 6, ARRANCAR_WHITE)
+    paint_where(c, faces(60, 0, 6, 9, 6)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 0 and y > 8)
+    paint_where(c, faces(60, 0, 6, 9, 6)[2:], ARRANCAR_BLACK, lambda x, y: y == 14)
+    for u, v, w, h, d in ((0, 24, 10, 4, 9), (40, 24, 1, 5, 7), (0, 40, 10, 10, 2)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d), BONE_SHADE, lambda x, y: (x + y) % 5 == 0)
+    paint_where(c, faces(0, 24, 10, 4, 9)[2:], HOLLOW_BLACK, lambda x, y: y == 36 and x % 2 == 0)
+    for i, girth in enumerate((4, 3, 2)):
+        u = 16 * i
+        box(c, u, 56, girth, 9, girth, TREPADORA_HIDE)
+        paint_where(c, faces(u, 56, girth, 9, girth)[2:], TREPADORA_FOLD, lambda x, y: y % 3 == 0)
+        paint_where(c, [faces(u, 56, girth, 9, girth)[5]], TREPADORA_UNDER, lambda x, y: y % 3 != 0)
+    box(c, 52, 40, 1, 1, 9, STEEL)
+    paint_where(c, faces(52, 40, 1, 1, 9), EDGE, lambda x, y: x % 2 == 0)
+    return c
+
+
 def lilynette():
     """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
     one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
@@ -6557,6 +6631,7 @@ TEXTURES = {
     "item/giralda.png": giralda,
     "item/golondrina.png": golondrina,
     "item/dragra.png": dragra,
+    "item/trepadora.png": trepadora,
     "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
@@ -6747,6 +6822,10 @@ TEXTURES = {
     "models/armor/gantenbainne_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/gantenbainne_uniform_layer_1_released.png": lambda: gantenbainne_uniform_layer_1(True),
     "models/armor/gantenbainne_uniform_layer_2_released.png": arrancar_uniform_layer_2,
+    "models/armor/luppi_uniform_layer_1.png": luppi_uniform_layer_1,
+    "models/armor/luppi_uniform_layer_2.png": luppi_uniform_layer_2,
+    "models/armor/luppi_uniform_layer_1_released.png": luppi_uniform_layer_1,
+    "models/armor/luppi_uniform_layer_2_released.png": luppi_uniform_layer_2,
     "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
     "models/armor/starrk_uniform_layer_1_released.png": starrk_uniform_layer_1_released,
     "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
@@ -6848,6 +6927,8 @@ TEXTURES = {
     "entity/cirucci_look.png": cirucci_look,
     "entity/gantenbainne.png": gantenbainne,
     "entity/gantenbainne_look.png": gantenbainne_look,
+    "entity/luppi.png": luppi,
+    "entity/luppi_look.png": luppi_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
     "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),
