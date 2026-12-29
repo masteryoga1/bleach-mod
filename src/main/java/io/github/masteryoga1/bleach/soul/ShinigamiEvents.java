@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.world.HellDwellers;
 import io.github.masteryoga1.bleach.world.HillWorks;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
+import io.github.masteryoga1.bleach.world.NelCompany;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.world.RoyalKeeper;
 import io.github.masteryoga1.bleach.world.SchattenGarrison;
@@ -131,6 +132,9 @@ public final class ShinigamiEvents {
         bus.addListener(HellButterflies::onServerTick);
         bus.addListener(EndlessTag::onServerTick);
         bus.addListener(EndlessTag::onServerStopped);
+        bus.addListener(NelCompany::onServerTick);
+        bus.addListener(NelCompany::onServerStopped);
+        bus.addListener(NelCompany::onHurt);
         bus.addListener(HellDwellers::onServerTick);
         bus.addListener(SchattenGarrison::onServerTick);
         bus.addListener(SternritterKeeper::onServerTick);
