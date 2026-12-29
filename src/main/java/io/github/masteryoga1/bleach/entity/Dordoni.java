@@ -36,7 +36,7 @@ public class Dordoni extends FormerEspada {
     public static final ResourceKey<DamageType> GIRALDA =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("giralda"));
     /** His leaping kick; one bird far out along a line; the two of them, closing in from either side. */
-    public static final Art PATADA = new Art("patada", true, false, 14, 12, 5, 2.5, 7.0, 9.0F),
+    public static final Art PATADA = new Art("patada", true, false, 14, 12, 5, 2.0, 7.0, 9.0F),
             PICOTEAR = new Art("el_uno_picotear", false, true, 24, 12, 5, 3.0, 14.0, 14.0F),
             MELLIZOS = new Art("ave_mellizos", false, true, 24, 16, 9, 0.0, 10.0, 12.0F);
     private static final List<Art> ARTS = List.of(PATADA, MELLIZOS, PICOTEAR);
