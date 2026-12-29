@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -36,8 +37,10 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
     private FormerEspadaTests() {
     }
 
+    /** Not Orihime's wardens, who never held one: {@link FraccionTests} has them. */
     static List<EspadaKeeper> formers() {
-        return EspadaKeeper.kept().stream().filter(keeper -> !EspadaKeeper.all().contains(keeper)).toList();
+        return EspadaKeeper.kept().stream().filter(keeper -> !EspadaKeeper.all().contains(keeper)
+                && keeper.ground().palace() != HuecoMundoPlan.Palace.CELL).toList();
     }
 
     /** One of its arts, as the goal its body runs. */

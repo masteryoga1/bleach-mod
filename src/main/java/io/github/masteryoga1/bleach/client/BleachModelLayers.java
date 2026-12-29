@@ -92,6 +92,10 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation YYLFORDT = layer("yylfordt");
     /** Shawlong's (see {@link ShawlongModel}). */
     public static final ModelLayerLocation SHAWLONG = layer("shawlong");
+    /** Loly's (see {@link LolyModel}). */
+    public static final ModelLayerLocation LOLY = layer("loly");
+    /** Menoly's (see {@link MenolyModel}). */
+    public static final ModelLayerLocation MENOLY = layer("menoly");
     /** Baraggan's, his crown, face, hair and fur, his coat's skirts and his release's robe (see {@link BaragganModel}). */
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     /** Starrk's, his hair, his collar and the jaw of bone round his throat (see {@link StarrkModel}). */
@@ -196,6 +200,8 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(EDRAD, EdradModel::createLayer);
         event.registerLayerDefinition(YYLFORDT, YylfordtModel::createLayer);
         event.registerLayerDefinition(SHAWLONG, ShawlongModel::createLayer);
+        event.registerLayerDefinition(LOLY, LolyModel::createLayer);
+        event.registerLayerDefinition(MENOLY, MenolyModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);
         event.registerLayerDefinition(DORDONI, DordoniModel::createLayer);

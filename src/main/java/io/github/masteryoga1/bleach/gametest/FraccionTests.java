@@ -19,6 +19,8 @@ import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Ggio;
 import io.github.masteryoga1.bleach.entity.Harribel;
+import io.github.masteryoga1.bleach.entity.Loly;
+import io.github.masteryoga1.bleach.entity.Menoly;
 import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Nakeem;
@@ -29,9 +31,13 @@ import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.entity.Yylfordt;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
@@ -787,5 +793,122 @@ public final class FraccionTests extends NamedEspadaSupport {
             cutting.stop();
         }
         helper.succeed();
+    }
+
+    /** Test FR25. Loly's pool seethes where her foe stood as she fixed it, burns and poisons who stays, and nobody who has left. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void herPoolStaysWhereItWasLaid(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> poolStays(helper));
+    }
+
+    private static void poolStays(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.LOLY.get(), Loly.VENENO);
+        // No undead: poison takes hold.
+        LivingEntity foe = QuincyTests.still(helper.spawn(EntityType.VINDICATOR, new BlockPos(8, 2, 9)));
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        for (boolean leaves : new boolean[] {true, false}) {
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 6.0);
+            foe.removeAllEffects();
+            FormerEspada.ArtGoal seething = FormerEspadaTests.goal(body, Loly.VENENO);
+            seething.start();
+            GantenbainneTests.ticks(seething, Loly.VENENO.tell() - Loly.FIXED + 1);
+            if (leaves) {
+                HarribelArtsTests.stand(foe, body.position(), 4.0, 0.0, 6.0);
+            }
+            float last = foe.getHealth();
+            int burns = 0;
+            for (int i = 1; i < Loly.FIXED + Loly.VENENO.lasts() - 1; i++) {
+                foe.invulnerableTime = 0;
+                GantenbainneTests.ticks(seething, 1);
+                burns += foe.getHealth() < last ? 1 : 0;
+                last = foe.getHealth();
+            }
+            helper.assertTrue(burns == (leaves ? 0 : 4) && foe.hasEffect(MobEffects.POISON) != leaves,
+                    "it leaves " + leaves + ", is burnt " + burns + " times and poisoned " + foe.hasEffect(MobEffects.POISON));
+            seething.stop();
+        }
+        helper.succeed();
+    }
+
+    /** Test FR26. Menoly holds fast whom she catches, in arm's reach and before her; one behind her goes free. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void sheHoldsItFast(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> holdsFast(helper));
+    }
+
+    private static void holdsFast(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.MENOLY.get(), Menoly.AGARRE);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        for (boolean behind : new boolean[] {true, false}) {
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 2.0);
+            FormerEspada.ArtGoal catching = FormerEspadaTests.goal(body, Menoly.AGARRE);
+            catching.start();
+            GantenbainneTests.ticks(catching, Menoly.AGARRE.tell() - 1);
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, behind ? -2.0 : 2.0);
+            GantenbainneTests.ticks(catching, 1);
+            helper.assertTrue(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) != behind, "behind her " + behind + ", it is held or not");
+            catching.stop();
+        }
+        helper.succeed();
+    }
+
+    /** Test FR27. Orihime's cell: a stair from its court to its door, a way through that, and Loly's and Menoly's posts clear. */
+    @GameTest(template = "empty")
+    public static void aStairLeadsToHerCell(GameTestHelper helper) {
+        HuecoMundoPlan.Palace cell = HuecoMundoPlan.Palace.CELL;
+        int y = HuecoMundoPlan.LEVEL_Y, west = HuecoMundoPlan.ORIHIME_GROUND.minX(), north = HuecoMundoPlan.ORIHIME_GROUND.minZ();
+        for (int step = 0; step < HuecoMundoPlan.ORIHIME_UP; step++) {
+            helper.assertTrue(cell.at(west + 8 + step, y + step, north + 14) == HuecoMundoPlan.Hall.STAIR_EAST
+                    && clear(cell, new BlockPos(west + 8 + step, y + step + 1, north + 14)), "no way up at step " + step);
+        }
+        BlockPos post = BlockPos.containing(HuecoMundoPlan.ORIHIME_POST);
+        int up = post.getY();
+        for (BlockPos at = new BlockPos(west + 17, up, north + 14); at.getZ() > post.getZ(); at = at.north()) {
+            helper.assertTrue(clear(cell, at) && cell.at(at.getX(), up - 1, at.getZ()) != null, "no way in at " + at.toShortString());
+        }
+        helper.assertTrue(clear(cell, post), "something stands where she does");
+        int bars = 0;
+        for (BlockPos at : BlockPos.betweenClosed(west, up, north, west + 27, up + 5, north + 27)) {
+            bars += cell.at(at.getX(), at.getY(), at.getZ()) == HuecoMundoPlan.Hall.BARS ? 1 : 0;
+        }
+        helper.assertTrue(bars == 8, bars + " bars in her window");
+        for (EspadaKeeper keeper : List.of(EspadaKeeper.LOLY, EspadaKeeper.MENOLY)) {
+            BlockPos at = BlockPos.containing(keeper.ground().post());
+            helper.assertTrue(clear(cell, at) && cell.at(at.getX(), y - 1, at.getZ()) == HuecoMundoPlan.Hall.TILES, keeper.id() + "'s post is not clear");
+        }
+        helper.succeed();
+    }
+
+    /** Test FR28. Loly's and Menoly's kept bodies are beaten for {@code cell_wardens_return_days}, each by herself, with an advancement. */
+    @GameTest(template = "field", batch = "former_espada", timeoutTicks = 400)
+    public static void eachWardenIsAwayForItself(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        BossLedger ledger = BossLedger.get(server);
+        long now = BossLedger.now(server);
+        List<Entity> made = new ArrayList<>();
+        List<EspadaKeeper> wardens = List.of(EspadaKeeper.LOLY, EspadaKeeper.MENOLY);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            wardens.forEach(keeper -> ledger.reset(keeper.id()));
+            sweep(helper, made.toArray(new Entity[0]));
+        });
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
+        wardens.forEach(keeper -> ledger.reset(keeper.id()));
+        for (EspadaKeeper keeper : wardens) {
+            NamedEspada body = keptBody(helper, made, keeper.type(), keeper.id(), 8, 8);
+            helper.assertTrue(EspadaKeeper.keeping(body) == keeper && fell(body, striker.damageSources().playerAttack(striker))
+                            && ledger.waitLeft(keeper.id(), now) == keeper.returnDays() * BossLedger.TICKS_PER_DAY
+                            && DangaiTests.earned(striker, "cell_wardens"), keeper.id() + " is not beaten, or is away "
+                            + ledger.waitLeft(keeper.id(), now) + " ticks");
+            helper.assertTrue(keeper != EspadaKeeper.LOLY || ledger.waitLeft("menoly", now) == 0L, "Menoly is away with her");
+            body.discard();
+        }
+        helper.succeed();
+    }
+
+    private static boolean clear(HuecoMundoPlan.Palace cell, BlockPos at) {
+        return cell.at(at.getX(), at.getY(), at.getZ()) == null && cell.at(at.getX(), at.getY() + 1, at.getZ()) == null;
     }
 }

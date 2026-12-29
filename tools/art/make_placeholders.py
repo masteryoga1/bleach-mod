@@ -417,6 +417,12 @@ YYLFORDT_HAIR, YYLFORDT_HAIR_SHADE = rgb(236, 214, 132), rgb(200, 172, 92)
 TORO_HIDE, TORO_SHADE, TORO_HORN, TORO_HOOF = rgb(222, 218, 210), rgb(186, 180, 172), rgb(200, 184, 150), rgb(78, 70, 66)
 SHAWLONG_SKIN, SHAWLONG_HAIR, SHAWLONG_HAIR_SHADE = rgb(210, 180, 146), rgb(38, 34, 42), rgb(64, 58, 70)
 TIJERETA_SHELL, TIJERETA_SHADE = rgb(206, 198, 178), rgb(146, 134, 116)
+# Loly's and Menoly's skin, hair and eyes, and the plates and legs of Loly's arms, released.
+LOLY_SKIN, LOLY_EYE = rgb(246, 226, 212), rgb(196, 74, 140)
+LOLY_HAIR, LOLY_HAIR_SHADE = rgb(34, 30, 42), rgb(66, 58, 84)
+ESCOLOPENDRA_PLATE, ESCOLOPENDRA_SHADE, ESCOLOPENDRA_LEG = rgb(214, 204, 206), rgb(132, 84, 140), rgb(150, 44, 60)
+MENOLY_SKIN, MENOLY_EYE = rgb(244, 220, 198), rgb(72, 148, 96)
+MENOLY_HAIR, MENOLY_HAIR_SHADE = rgb(226, 204, 122), rgb(188, 160, 82)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -4048,6 +4054,78 @@ def shawlong_look():
         paint_where(c, faces(44 + 6 * one, 62, 1, 13, 1)[2:], EDGE, lambda x, y: x % 2 == 0)
     plain_sword(c, 0, 76, 2, 15)
     return c
+
+
+def loly():
+    """Loly's skin: fair, black hair, pink eyes, her mouth drawn down at one side."""
+    c = fraccion_skin(LOLY_SKIN, LOLY_HAIR, LOLY_EYE, LOLY_EYE)()
+    c.put(10, 14, rgb(170, 90, 96))
+    return c
+
+
+def loly_uniform_layer_1(released=False):
+    """Loly's white jacket, short sleeved, black edged; released, it has no sleeves."""
+    c = arrancar_uniform_layer_1()
+    c.rect(48, 16, 52, 20, CLEAR)
+    c.rect(40, 25, 56, 32, CLEAR)
+    c.rect(40, 24, 56, 25, ARRANCAR_BLACK)
+    if released:
+        c.rect(40, 16, 56, 32, CLEAR)
+    return c
+
+
+def loly_uniform_layer_2(released=False):
+    """Loly's hakama, the same in both forms."""
+    return arrancar_uniform_layer_2()
+
+
+def loly_look():
+    """Loly's own parts, on LolyModel's boxes: black hair and its two tails, a patch of bone; released, a centipede's plates
+    and legs."""
+    c = Canvas(128, 64)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (36, 0, 9, 5, 4), (64, 0, 3, 10, 3), (76, 0, 3, 10, 3)):
+        tressed(c, u, v, w, h, d, LOLY_HAIR, LOLY_HAIR_SHADE)
+    paint_where(c, faces(64, 0, 3, 10, 3)[2:], ARRANCAR_WHITE, lambda x, y: y == 4)
+    box(c, 0, 13, 4, 4, 1, BONE)
+    paint_where(c, faces(0, 13, 4, 4, 1)[2:], HOLLOW_BLACK, lambda x, y: y == 15 and x in (2, 3))
+    paint_where(c, faces(0, 13, 4, 4, 1)[2:], BONE_SHADE, lambda x, y: y == 17)
+    box(c, 12, 13, 1, 5, 6, BONE)
+    for u, w in ((0, 5), (20, 3)):
+        box(c, u, 24, w, 4, w, ESCOLOPENDRA_PLATE)
+        paint_where(c, faces(u, 24, w, 4, w)[2:], ESCOLOPENDRA_SHADE, lambda x, y: y == 24 + w + 3 or (x + y) % 7 == 0)
+    box(c, 32, 24, 11, 1, 1, ESCOLOPENDRA_LEG)
+    return c
+
+
+def menoly():
+    """Menoly's skin: fair, short fair hair, green eyes."""
+    return fraccion_skin(MENOLY_SKIN, MENOLY_HAIR, MENOLY_EYE, MENOLY_EYE)()
+
+
+def menoly_uniform_layer_1():
+    """Menoly's white jacket, long sleeved, with a black collar."""
+    c = arrancar_uniform_layer_1()
+    c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    return c
+
+
+def menoly_uniform_layer_2():
+    """Menoly's hakama."""
+    return arrancar_uniform_layer_2()
+
+
+def menoly_look():
+    """Menoly's own parts, on MenolyModel's boxes: short fair hair, and a mask of bone with a horn over her right eye."""
+    c = Canvas(64, 32)
+    tressed(c, 0, 0, 9, 3, 9, MENOLY_HAIR, MENOLY_HAIR_SHADE)
+    tressed(c, 36, 0, 9, 5, 5, MENOLY_HAIR, MENOLY_HAIR_SHADE, 2)
+    box(c, 0, 13, 5, 5, 1, BONE)
+    paint_where(c, faces(0, 13, 5, 5, 1)[2:], HOLLOW_BLACK, lambda x, y: y == 16 and x in (3, 4))
+    box(c, 12, 13, 1, 4, 5, BONE)
+    box(c, 26, 13, 1, 4, 1, BONE)
+    paint_where(c, faces(26, 13, 1, 4, 1)[2:], BONE_SHADE, lambda x, y: y % 2 == 0)
+    return c
+
 
 
 def ayon_look():
@@ -7992,6 +8070,12 @@ TEXTURES = {
     "models/armor/shawlong_uniform_layer_2.png": shawlong_uniform_layer_2,
     "models/armor/shawlong_uniform_layer_1_released.png": lambda: shawlong_uniform_layer_1(True),
     "models/armor/shawlong_uniform_layer_2_released.png": lambda: shawlong_uniform_layer_2(True),
+    "models/armor/loly_uniform_layer_1.png": loly_uniform_layer_1,
+    "models/armor/loly_uniform_layer_2.png": loly_uniform_layer_2,
+    "models/armor/loly_uniform_layer_1_released.png": lambda: loly_uniform_layer_1(True),
+    "models/armor/loly_uniform_layer_2_released.png": lambda: loly_uniform_layer_2(True),
+    "models/armor/menoly_uniform_layer_1.png": menoly_uniform_layer_1,
+    "models/armor/menoly_uniform_layer_2.png": menoly_uniform_layer_2,
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -8140,6 +8224,10 @@ TEXTURES = {
     "entity/yylfordt_look.png": yylfordt_look,
     "entity/shawlong.png": shawlong,
     "entity/shawlong_look.png": shawlong_look,
+    "entity/loly.png": loly,
+    "entity/loly_look.png": loly_look,
+    "entity/menoly.png": menoly,
+    "entity/menoly_look.png": menoly_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,
