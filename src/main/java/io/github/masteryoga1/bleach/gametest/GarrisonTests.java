@@ -108,11 +108,12 @@ public final class GarrisonTests {
                                 || !shadow.isPositionEntityTicking(patrol.get(0).blockPosition()),
                         "the first of them stands at " + patrol.get(0).position() + ", as it came"))
                 .thenIdle(100)
-                // One may fall back a while where the first turns a corner.
+                // One may fall back a while where the first turns a corner; and one over the edge of the held ground stays behind for ever.
                 .thenWaitUntil(() -> {
                     Soldat first = patrol.get(0);
                     for (Soldat each : patrol) {
-                        helper.assertTrue(onStreet(each, 3) && each.distanceTo(first) < 10.0, "one walks at " + each.position() + ", the first at " + first.position());
+                        boolean walks = shadow.isPositionEntityTicking(each.blockPosition()) && shadow.isPositionEntityTicking(first.blockPosition());
+                        helper.assertTrue(onStreet(each, 3) && (!walks || each.distanceTo(first) < 10.0), "one walks at " + each.position() + ", the first at " + first.position());
                     }
                 })
                 .thenExecute(() -> {
