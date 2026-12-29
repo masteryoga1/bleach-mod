@@ -47,6 +47,7 @@ public final class BankaiArts {
             case CATERPILLAR -> last ? KonjikiArt.MAKAI_FUKUIN_SHOTAI : KonjikiArt.TOTSUGEKI;
             case REMNANT_FLAME -> last ? ZankaArt.TENCHI_KAIJIN : ZankaArt.DEAD;
             case NOOSE -> last ? NooseArt.KOSHUKEI : NooseArt.KUSARI_ARASHI;
+            case PLAY -> last ? KaramatsuAct.THREAD : KaramatsuAct.ABYSS;
             case NONE -> null;
         };
     }

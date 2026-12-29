@@ -322,6 +322,13 @@ KATEN_WRAP_DARK = rgb(128, 48, 82)
 KATEN_BLACK = rgb(30, 28, 40)           # the broad back of his released blades
 KATEN_TASSEL = rgb(196, 34, 44)
 KATEN_GOLD = rgb(216, 176, 74)
+KATEN_ASH = rgb(120, 122, 134)          # what is left of the colours in his Bankai
+KATEN_SKIN = rgb(240, 222, 208)         # his spirit
+KATEN_HAIR = rgb(74, 44, 92)
+KATEN_HAIR_DARK = rgb(48, 28, 64)
+KATEN_ROBE = rgb(94, 40, 104)
+KATEN_ROBE_DARK = rgb(62, 26, 74)
+KATEN_BONE = rgb(232, 230, 214)
 SOGYO_WRAP = rgb(142, 42, 52)
 SOGYO_WRAP_DARK = rgb(94, 24, 34)
 SOGYO_BLUE = rgb(150, 208, 236)         # the edge of his released blades
@@ -1142,6 +1149,15 @@ def fushi_no_kojo():
         x, y = 2 + i, 29 - i
         c.rect(x, y, x + 3, y + 1, KAZESHINI_LINK)
         c.put(x + 1, y + 1, KAZESHINI_LINK)
+    return c
+
+
+def karamatsu_shinju():
+    """Karamatsu Shinjū: the scimitar with the colour gone out of all of it but the tassel, and a white thread off its point."""
+    c = recoloured(lambda: katen_kyokotsu(True), {KATEN_WRAP: KATEN_ASH, KATEN_WRAP_DARK: SHADE, KATEN_GOLD: SHADE,
+                                                  STEEL: KATEN_ASH}, "ashen")()
+    for i in range(12):
+        c.put(28 - i, 2 + (i * i) // 14, EDGE)
     return c
 
 
@@ -6954,6 +6970,41 @@ def ryujin_jakka_spirit():
     return c
 
 
+def katen_kyokotsu_spirit():
+    """Katen Kyōkotsu drawn out, in the player skin layout with wide arms: the tall one of the two, in a courtesan's robes that
+    leave the shoulders bare, purple hair with a bone through it, and a patch over the right eye."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (32, 48, 4, 12, 4), (0, 16, 4, 12, 4),
+                          (16, 48, 4, 12, 4)):
+        box(c, u, v, w, h, d, KATEN_SKIN)
+    box(c, 0, 0, 8, 3, 8, KATEN_HAIR)                           # her hair, all down the back
+    c.rect(24, 8, 32, 16, KATEN_HAIR)
+    c.rect(0, 11, 2, 16, KATEN_HAIR)
+    c.rect(22, 11, 24, 16, KATEN_HAIR)
+    mottle(c, 0, 0, 32, 11, KATEN_HAIR_DARK, 3, 7)
+    c.rect(0, 9, 8, 10, KATEN_BONE)                             # the bone through it
+    c.rect(16, 9, 24, 10, KATEN_BONE)
+    c.rect(8, 11, 12, 13, KATEN_BLACK)                          # the patch, its string, and the other eye
+    c.put(12, 11, KATEN_BLACK)
+    c.put(13, 12, KATEN_BONE)
+    c.put(14, 12, KATEN_ROBE)
+    c.rect(11, 14, 13, 15, KATEN_TASSEL)
+    for x in range(16, 40):                                     # the robe, from under the shoulders, with a red sash
+        for y in range(23, 32):
+            c.put(x, y, KATEN_ROBE_DARK if (x * 3 + y * 5) % 11 == 0 else KATEN_ROBE)
+        for y in (27, 28):
+            c.put(x, y, KATEN_TASSEL if y == 27 else KATEN_GOLD)
+    for u, v in ((40, 20), (32, 52)):                           # long sleeves
+        for x in range(u, u + 16):
+            for y in range(v + 4, v + 11):
+                c.put(x, y, KATEN_GOLD if y == v + 10 else KATEN_ROBE_DARK if (x * 3 + y * 5) % 11 == 0 else KATEN_ROBE)
+    for u, v in ((0, 20), (16, 52)):                            # and down to the feet
+        for x in range(u, u + 16):
+            for y in range(v, v + 11):
+                c.put(x, y, KATEN_ROBE_DARK if (x * 3 + y * 5) % 11 == 0 else KATEN_ROBE)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -8290,6 +8341,7 @@ TEXTURES = {
     "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
     "item/zanka_no_tachi.png": zanka_no_tachi,
     "item/fushi_no_kojo.png": fushi_no_kojo,
+    "item/karamatsu_shinju.png": karamatsu_shinju,
     "item/katen_kyokotsu.png": katen_kyokotsu,
     "item/katen_kyokotsu_shikai.png": lambda: katen_kyokotsu(True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
@@ -8715,6 +8767,7 @@ TEXTURES = {
     "entity/konjiki.png": konjiki,
     "entity/ryujin_jakka_spirit.png": ryujin_jakka_spirit,
     "entity/kazeshini_spirit.png": kazeshini_spirit,
+    "entity/katen_kyokotsu_spirit.png": katen_kyokotsu_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

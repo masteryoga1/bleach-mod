@@ -43,6 +43,7 @@
     {"predicate": {"custom_model_data": 37}, "model": "bleach:item/sogyo_no_kotowari"},
     {"predicate": {"custom_model_data": 38}, "model": "bleach:item/sogyo_no_kotowari_shikai"},
     {"predicate": {"custom_model_data": 39}, "model": "bleach:item/katen_kyokotsu"},
-    {"predicate": {"custom_model_data": 40}, "model": "bleach:item/katen_kyokotsu_shikai"}
+    {"predicate": {"custom_model_data": 40}, "model": "bleach:item/katen_kyokotsu_shikai"},
+    {"predicate": {"custom_model_data": 41}, "model": "bleach:item/karamatsu_shinju"}
   ]
 }

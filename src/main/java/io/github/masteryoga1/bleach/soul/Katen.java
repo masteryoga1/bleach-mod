@@ -37,7 +37,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  * blow between its wielder and anybody else is harder if it comes from above, and softer from below. The Technique key is
  * the same game's leap down upon whom he looks at, if that one is well below him; else Bushōgoma, a spinning top of wind
  * that runs along the ground and shuts in whom it meets. Sneaking it is Kageoni, shadow tag: he sinks into his shadow, and
- * is out of another's, with a stab from behind.
+ * is out of another's, with a stab from behind. In Bankai the bare key is the second act's ({@link Karamatsu}).
  */
 public final class Katen implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
@@ -62,10 +62,10 @@ public final class Katen implements SpiritArt {
     }
 
     /** What the key would play, as he stands and holds himself. */
-    private enum Game { TOP, LEAP, SHADOW }
+    private enum Game { TOP, LEAP, SHADOW, SPOTS }
 
-    private static Game game(Player wielder) {
-        return wielder.isShiftKeyDown() ? Game.SHADOW : under(wielder) == null ? Game.TOP : Game.LEAP;
+    private static Game game(Player wielder, SoulData data) {
+        return wielder.isShiftKeyDown() ? Game.SHADOW : BankaiForms.play(wielder, data) ? Game.SPOTS : under(wielder) == null ? Game.TOP : Game.LEAP;
     }
 
     /** Whom he looks at, if that one stands well below him. */
@@ -75,13 +75,13 @@ public final class Katen implements SpiritArt {
         return seen != null && wielder.getY() - seen.getY() >= BELOW ? seen : null;
     }
 
-    private static float cost(Player wielder) {
-        return wielder.isShiftKeyDown() ? SHADOW_COST : COST;
+    private static float cost(Player wielder, SoulData data) {
+        return wielder.isShiftKeyDown() ? SHADOW_COST : BankaiForms.play(wielder, data) ? Karamatsu.COST : COST;
     }
 
     @Override
     public boolean affords(Player wielder, SoulData data) {
-        return data.reiryoku() - cost(wielder) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
+        return data.reiryoku() - cost(wielder, data) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
     }
 
     @Override
@@ -93,10 +93,11 @@ public final class Katen implements SpiritArt {
     @Override
     @Nullable
     public ShikaiEvents.GatherResult waits(Player wielder, SoulData data, long now) {
-        if (!wielder.isShiftKeyDown()) {
-            return SpiritArt.super.waits(wielder, data, now);
-        }
         LivingEntity seen = BankaiArts.lookedAt(wielder, REACH);
+        if (!wielder.isShiftKeyDown()) {
+            ShikaiEvents.GatherResult wait = SpiritArt.super.waits(wielder, data, now);
+            return wait == null && seen == null && BankaiForms.play(wielder, data) ? ShikaiEvents.GatherResult.NOBODY : wait;
+        }
         return now < readyAt(wielder, data) ? ShikaiEvents.GatherResult.COOLDOWN
                 : seen == null ? ShikaiEvents.GatherResult.NOBODY
                 : !casts(wielder) || !casts(seen) || behind(wielder, seen) == null ? ShikaiEvents.GatherResult.NO_SHADOW : null;
@@ -104,12 +105,12 @@ public final class Katen implements SpiritArt {
 
     @Override
     public void press(Player wielder, SoulData data, long now) {
-        data.setReiryoku(data.reiryoku() - cost(wielder) * data.maxReiryoku());
+        data.setReiryoku(data.reiryoku() - cost(wielder, data) * data.maxReiryoku());
         data.gatherStartedAt = SoulData.NEVER; // A game is called, not held.
         if (!(wielder.level() instanceof ServerLevel level)) {
             return;
         }
-        switch (game(wielder)) {
+        switch (game(wielder, data)) {
             case TOP -> {
                 Vec3 along = Vec3.directionFromRotation(0.0F, wielder.getYRot());
                 data.cast = new Top(wielder.position().add(along), along.scale(Top.RUNS));
@@ -122,6 +123,10 @@ public final class Katen implements SpiritArt {
                 data.cast = new Leap(foe, wielder.getY() - foe.getY(), now);
                 ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.takaoni"));
                 SpiritSenses.play(wielder, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.9F, 0.8F, false);
+            }
+            case SPOTS -> {
+                data.artReadyAt = now + BleachConfig.get(BleachConfig.KARAMATSU_SPOTS_WAIT_TICKS);
+                Karamatsu.spots(wielder, data, BankaiArts.lookedAt(wielder, REACH), now);
             }
             case SHADOW -> {
                 data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.KATEN_SHADOW_WAIT_TICKS);
