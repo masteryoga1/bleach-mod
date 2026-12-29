@@ -34,6 +34,7 @@ public final class SpiritArts {
             case FLAMES -> Ryujin.ART;
             case CHAINED_SICKLES -> Kazeshini.ART;
             case TWIN_BLADES -> Sogyo.ART;
+            case GAMES -> Katen.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

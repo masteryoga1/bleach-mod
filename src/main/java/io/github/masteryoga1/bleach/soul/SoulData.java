@@ -246,6 +246,8 @@ public final class SoulData {
     long lastFlankAt = NEVER;
     /** The same of a blow that met a Hollow at the end of its reach. */
     long lastFarBlowAt = NEVER;
+    /** The same of a blow struck down at one from higher ground. */
+    long lastHighBlowAt = NEVER;
     /** The same of a Hollow's blow taken on a shield. */
     long lastBlockAt = NEVER;
     /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */

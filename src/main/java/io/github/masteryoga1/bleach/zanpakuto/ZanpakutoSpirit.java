@@ -262,7 +262,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Kazeshini's: one of his two sickles thrown and whirled on its chain, or the chain itself about a neck. */
         CHAINED_SICKLES("chained_sickles"),
         /** Sōgyo no Kotowari's: the left blade takes in what is shot at its wielder, and the right one gives it back. */
-        TWIN_BLADES("twin_blades");
+        TWIN_BLADES("twin_blades"),
+        /** Katen Kyōkotsu's: children's games made real, the higher one wins, a spinning top and shadow tag. */
+        GAMES("games");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

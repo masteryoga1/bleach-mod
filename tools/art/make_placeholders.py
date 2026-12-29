@@ -317,6 +317,11 @@ KAZESHINI_WRAP = rgb(44, 102, 96)
 KAZESHINI_WRAP_DARK = rgb(24, 62, 60)
 KAZESHINI_BLACK = rgb(40, 44, 52)       # the back of his sickles
 KAZESHINI_IRON = rgb(70, 76, 86)
+KATEN_WRAP = rgb(194, 90, 126)
+KATEN_WRAP_DARK = rgb(128, 48, 82)
+KATEN_BLACK = rgb(30, 28, 40)           # the broad back of his released blades
+KATEN_TASSEL = rgb(196, 34, 44)
+KATEN_GOLD = rgb(216, 176, 74)
 SOGYO_WRAP = rgb(142, 42, 52)
 SOGYO_WRAP_DARK = rgb(94, 24, 34)
 SOGYO_BLUE = rgb(150, 208, 236)         # the edge of his released blades
@@ -1165,6 +1170,34 @@ def sogyo_no_kotowari(released=False):
         if i % 5 == 4:
             c.rect(x, y - 3, x + 2, y, SOGYO_PAPER)
             c.put(x, y - 2, SOGYO_WRAP)
+    return c
+
+
+def katen_kyokotsu(released=False):
+    """Katen Kyōkotsu: a sword with a rose hilt and a gold guard; released, one of its two great scimitars: broad and black,
+    curved, with a silver edge, and a red tassel from the end of the hilt."""
+    if not released:
+        return recoloured(asauchi, {WRAP: KATEN_WRAP, DIAMOND: KATEN_WRAP_DARK, GUARD: KATEN_GOLD})()
+    c = Canvas(32, 32)
+    for x, y in ((8, 22), (9, 21), (10, 20)):                   # the blade's root
+        c.rect(x, y, x + 3, y + 3, KATEN_BLACK)
+    curved(c, [(10, 21), (25, 20), (29, 2)], 8, KATEN_BLACK, KATEN_BLACK)
+    n = 60
+    for t in range(n + 1):                                      # the edge, along the outside of the bend
+        s = t / n
+        x = (1 - s) ** 2 * 12.5 + 2 * s * (1 - s) * 29.5 + s * s * 30
+        y = (1 - s) ** 2 * 24.0 + 2 * s * (1 - s) * 22.0 + s * s * 1
+        c.put(min(31, round(x)), round(y), EDGE)
+        if t < n - 8:
+            c.put(min(31, round(x - 0.8)), round(y - 0.8), STEEL)
+    line(c, 6, 20, 11, 25, KATEN_GOLD)
+    line(c, 6, 21, 10, 25, KATEN_GOLD)
+    for i in range(7):
+        c.put(2 + i, 29 - i, KATEN_WRAP_DARK if i % 3 == 1 else KATEN_WRAP)
+        c.put(3 + i, 29 - i, KATEN_WRAP)
+        c.put(3 + i, 30 - i, KATEN_WRAP_DARK)
+    for x, y in ((1, 29), (0, 28), (0, 27), (1, 26), (0, 26), (1, 25), (1, 27)):
+        c.put(x, y, KATEN_TASSEL)
     return c
 
 
@@ -8257,6 +8290,8 @@ TEXTURES = {
     "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
     "item/zanka_no_tachi.png": zanka_no_tachi,
     "item/fushi_no_kojo.png": fushi_no_kojo,
+    "item/katen_kyokotsu.png": katen_kyokotsu,
+    "item/katen_kyokotsu_shikai.png": lambda: katen_kyokotsu(True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
     "item/kazeshini.png": kazeshini,
