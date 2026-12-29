@@ -1103,7 +1103,8 @@ public final class ClientSmokeTest {
             command(minecraft, "kill @e[type=bleach:kushanada]");
         }
         if (expectWithin(minecraft, HELL_AT + 105, HELL_AT + 208, () -> gateStandsOpen(minecraft),
-                "the Gate of Hell called from there never stood open and empty before the soul")) {
+                "the Gate of Hell called from there never stood open and empty before the soul (the action bar last read: "
+                        + lastActionBar() + ")")) {
             shot(minecraft, "hell_gate_called");
         }
         if (expectWithin(minecraft, HELL_AT + 210, HELL_AT + 238, () -> HellHookRenderer.drawn > 1,
@@ -2821,6 +2822,11 @@ public final class ClientSmokeTest {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             }
             case HELL_AT -> command(minecraft, "bleach hell @s enter");
+            // One landing in some 150 has no level ground about it for the Gate called later to rise on.
+            case HELL_AT + 61 -> {
+                command(minecraft, "fill ~-6 ~-1 ~-2 ~6 ~-1 ~6 minecraft:blackstone");
+                command(minecraft, "fill ~-6 ~ ~-2 ~6 ~7 ~6 minecraft:air");
+            }
             case HELL_AT + 62 -> {
                 for (Togabito.Kind kind : Togabito.Kind.values()) {
                     command(minecraft, "summon bleach:togabito ^" + (2 - 2 * kind.ordinal()) + " ^ ^4 {Kind:\"" + kind.key()
