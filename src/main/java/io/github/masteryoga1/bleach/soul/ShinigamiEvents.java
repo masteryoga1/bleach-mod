@@ -142,6 +142,8 @@ public final class ShinigamiEvents {
         // The Wandenreich's patrols and invasions.
         WandenreichComing.register(bus);
         Invasion.register(bus);
+        // Grimmjow's five, come by night without leave.
+        GrimmjowRaid.register(bus);
         Medallion.register(bus);
         // Las Noches in Hueco Mundo, a chunk at a time; a soul it is laid over or shuts in, or that joins inside it, is set
         // down outside its wall.

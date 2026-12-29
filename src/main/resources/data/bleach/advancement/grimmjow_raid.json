@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow_fraccion",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.bleach.grimmjow_raid.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.grimmjow_raid.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "grimmjow_raid": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "grimmjow_raid"
+      }
+    }
+  }
+}

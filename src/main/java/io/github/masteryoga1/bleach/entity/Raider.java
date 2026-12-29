@@ -31,6 +31,11 @@ public abstract class Raider extends Fraccion {
         return Vec3.ZERO;
     }
 
+    /** As far into its fight as this body of it was, whose chunk went from under it. Server side, once in the world. */
+    public void goesOnFrom(Raider was) {
+        takesUp(was);
+    }
+
     @Override
     protected String milestone() {
         return Milestones.GRIMMJOW_FRACCION;
