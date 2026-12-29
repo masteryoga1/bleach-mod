@@ -82,8 +82,7 @@ public final class SchattenTravel {
             Negacion.refused(player);
             return TravelLogic.Refusal.HELD;
         }
-        if (BakudoEffect.bound(player)) {
-            player.displayClientMessage(Component.translatable("message.bleach.bakudo.bound").withStyle(ChatFormatting.GRAY), true);
+        if (stuck(player)) {
             return TravelLogic.Refusal.BOUND;
         }
         if (!opensFrom(level.dimension()) && level.dimension() != BleachWorlds.SCHATTEN_BEREICH) {
@@ -97,10 +96,21 @@ public final class SchattenTravel {
         return null;
     }
 
+    /** Whether a bind, or a gigai, which lets no art through, keeps this soul from any shadow; if so it is told. */
+    private static boolean stuck(Player player) {
+        if (BakudoEffect.bound(player) || BakudoEffect.held(player)) {
+            player.displayClientMessage(Component.translatable("message.bleach.bakudo.bound").withStyle(ChatFormatting.GRAY), true);
+            return true;
+        }
+        return SoulForm.gigaiShuts(player);
+    }
+
     /** This soul has sunk in a pool of shadow: it comes into the city, or out of it from there; whether it did, else told why not. */
     public static boolean sink(ServerPlayer soul) {
         if (!SoulLogic.seesSpirits(soul)) {
             tell(soul, "only_shadow");
+        } else if (stuck(soul)) {
+            return false;
         } else if (Negacion.held(soul)) {
             Negacion.refused(soul);
         } else if (VisoredLogic.takenOver(SoulLogic.get(soul))) {

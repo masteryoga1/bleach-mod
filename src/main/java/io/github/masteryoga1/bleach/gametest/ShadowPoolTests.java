@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.network.GateKeyPayload;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.QuincyNpcLogic;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
@@ -20,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -39,7 +41,8 @@ public final class ShadowPoolTests {
     @GameTest(template = "field", timeoutTicks = 200)
     public static void aPoolTakesTheSoulThatSneaks(GameTestHelper helper) {
         Vec3 middle = new Vec3(4.5, 2.0, 4.5);
-        ServerPlayer soul = TogabitoTests.soul(helper, middle), stands = TogabitoTests.soul(helper, middle);
+        ServerPlayer soul = TogabitoTests.soul(helper, middle), stands = TogabitoTests.soul(helper, middle),
+                bound = TogabitoTests.soul(helper, middle);
         ServerPlayer unaware = TestPlayers.join(helper, GameType.SURVIVAL, middle);
         SoulLogic.get(unaware).setMaxReiryoku(10.0F);
         helper.assertTrue(!SoulLogic.seesSpirits(unaware), "the third sees spirits");
@@ -50,14 +53,16 @@ public final class ShadowPoolTests {
                     && ShadowPool.near(helper.getLevel(), soul.position()), "no pool opened, or one that is saved");
             soul.setShiftKeyDown(true);
             unaware.setShiftKeyDown(true);
+            bound.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 200));
+            bound.setShiftKeyDown(true);
         });
         helper.runAtTickTime(12, () -> helper.assertTrue(soul.level() == helper.getLevel(), "it sank at once"));
         helper.runAtTickTime(45, () -> {
             helper.assertTrue(pool[0].radius(0.0F) == ShadowPool.RADIUS, "the pool did not spread: " + pool[0].radius(0.0F));
             helper.assertTrue(soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH && DangaiTests.earned(soul, "schatten_bereich"),
                     "the soul that sneaked in the pool is at " + TravelTests.where(soul));
-            helper.assertTrue(stands.level() == helper.getLevel() && unaware.level() == helper.getLevel(),
-                    "the pool took one that did not sneak, or sees no spirits");
+            helper.assertTrue(stands.level() == helper.getLevel() && unaware.level() == helper.getLevel()
+                    && bound.level() == helper.getLevel(), "the pool took one that did not sneak, sees no spirits or is bound");
         });
         helper.runAtTickTime(110, () -> {
             helper.assertTrue(pool[0].isRemoved(), "the pool did not close");

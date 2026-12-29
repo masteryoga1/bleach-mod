@@ -11,6 +11,8 @@ import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -291,10 +293,10 @@ public final class Invasion {
         end(true);
         // The shadow they came out of stays open a while, for whoever would go after them.
         if (SchattenTravel.opensFrom(level.dimension())) {
-            Vec3 place = lastFell == null ? null : HellGate.walkable(level, lastFell);
-            if (ShadowPool.open(level, place == null ? souls.get(0).position() : place, WON_SHADOW_TICKS) != null) {
-                tell("message.bleach.schatten.won", ChatFormatting.AQUA);
-            }
+            Stream.concat(Stream.ofNullable(lastFell), souls.stream().map(ServerPlayer::position))
+                    .map(place -> HellGate.walkable(level, place)).filter(Objects::nonNull).findFirst()
+                    .filter(place -> ShadowPool.open(level, place, WON_SHADOW_TICKS) != null)
+                    .ifPresent(place -> tell("message.bleach.schatten.won", ChatFormatting.AQUA));
         }
     }
 
