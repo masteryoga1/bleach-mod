@@ -2,10 +2,14 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
+import io.github.masteryoga1.bleach.entity.RoyalArt;
+import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
+import io.github.masteryoga1.bleach.world.RoyalKeeper;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -33,6 +37,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
@@ -63,12 +69,15 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * <p>The captain's test is the same with the Captain-Commander, for a Third Seat or a lieutenant of any division but his. He
  * wants a Bankai, and a blow landed in it: once he has seen that and is down to his floor, he says that it is enough. The
  * one kept in the First's hall takes the soul to the top of Sōkyoku Hill for it, where two captains watch.
+ *
+ * <p>The five of the Royal Guard cross blades with whoever asks, of any kind ({@link #beginRoyal}), as often as it likes and
+ * by arts of their own ({@link RoyalArt}). What a soul has of beating one is {@link RoyalGifts}' to say.
  */
 public final class Bout {
     private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
     private static final int SECOND_TICKS = 20, COUNT_TICKS = 5 * SECOND_TICKS;
     /** How near an officer must be to be chosen, and how far from the middle of the bout the asker may go, in blocks. */
-    private static final double NEAR = 16.0, FAR = 20.0, FAR_ON_THE_HILL = 40.0;
+    private static final double NEAR = 16.0, FAR = 20.0, FAR_ON_THE_HILL = 40.0, FAR_IN_THE_PALACE = 32.0;
     /** How long the asker may be farther off than that before it has forfeited. */
     private static final int STRAY_TICKS = 3 * SECOND_TICKS;
     /** The asker's health at which a blow of his would lose it the bout. */
@@ -130,7 +139,9 @@ public final class Bout {
 
     /** The player object that asked: a respawn or a way out of the End makes another, which breaks the bout off. */
     private final Player asker;
-    private final DivisionOfficer officer;
+    private final SparringShinigami officer;
+    /** Whether he is one of the Royal Guard, who asks nobody for the Gotei 13's leave. */
+    private final boolean royal;
     private final Vec3 middle;
     private long startsAt, endsAt;
     /** The seat it is for, or 0 for none, and the day it was asked for on. */
@@ -152,10 +163,11 @@ public final class Bout {
     @Nullable
     private End end;
 
-    private Bout(Player asker, DivisionOfficer officer, Vec3 middle, List<DivisionOfficer> witnesses, int seat, long day,
+    private Bout(Player asker, SparringShinigami officer, Vec3 middle, List<DivisionOfficer> witnesses, int seat, long day,
                  long now) {
         this.asker = asker;
         this.officer = officer;
+        this.royal = officer instanceof RoyalGuard;
         this.middle = middle;
         this.hill = !witnesses.isEmpty();
         this.witnesses = witnesses;
@@ -189,7 +201,7 @@ public final class Bout {
     /** The bout this body is in, as its asker or its officer, or null. Server side. */
     @Nullable
     public static Bout of(@Nullable Entity body) {
-        Entity asker = body instanceof DivisionOfficer officer ? officer.foe() : body;
+        Entity asker = body instanceof SparringShinigami officer ? officer.foe() : body;
         return asker == null ? null : BOUTS.get(asker.getUUID());
     }
 
@@ -217,7 +229,7 @@ public final class Bout {
 
     /** Whether nothing but the sword harms him: in the Eleventh, for the lieutenant's post. */
     private boolean swordAlone() {
-        return seat == ShinigamiProgress.Gotei.LIEUTENANT && officer.division() == Division.ELEVENTH;
+        return seat == ShinigamiProgress.Gotei.LIEUTENANT && division == Division.ELEVENTH;
     }
 
     /** Whether it is the captain's test. */
@@ -242,13 +254,15 @@ public final class Bout {
 
     /** Why this soul may have no bout with this officer now, or null when it may. Changes nothing. Server side. */
     @Nullable
-    public static Start refusal(Player asker, @Nullable DivisionOfficer officer, long now) {
+    public static Start refusal(Player asker, @Nullable SparringShinigami officer, long now) {
         SoulData data = SoulLogic.get(asker);
-        return !Gotei.enabled() ? Start.OFF
+        boolean royal = officer instanceof RoyalGuard;
+        return !royal && !Gotei.enabled() ? Start.OFF
                 : asker.level().getDifficulty() == Difficulty.PEACEFUL ? Start.PEACEFUL
                 : !asker.isAlive() || asker.isSpectator() || asker.isCreative() ? Start.WATCHING
                 : BOUTS.containsKey(asker.getUUID()) ? Start.ALREADY
                 : busy(asker, data) != null ? busy(asker, data)
+                : royal ? !SoulLogic.isAware(data) || VisoredLogic.takenOver(data) ? Start.UNFIT : officer.foe() != null ? Start.TAKEN : null
                 : !Gotei.mayServe(data, now) ? Start.UNFIT
                 : officer == null || !officer.isAlive() || officer.level() != asker.level() ? Start.NO_OFFICER
                 : officer.foe() != null ? Start.TAKEN : null;
@@ -318,32 +332,40 @@ public final class Bout {
                 : begin(asker, officer, wonBy(officer, Gotei.record(SoulLogic.get(asker)).seat()), day, now);
     }
 
+    /** Begins this soul's bout with one of the Royal Guard, or says why not ({@link #refusal}). */
+    public static Start beginRoyal(Player asker, RoyalGuard guard, long now) {
+        Start refusal = refusal(asker, guard, now);
+        return refusal != null ? refusal : begin(asker, guard, 0, ShinigamiProgress.NEVER, now);
+    }
+
     /**
      * Sets each on its mark, in his yard or, for the test, on the hill, facing the other. With none open in the yard, or with
      * an officer who was summoned, both stay where they are; with none on the hill there is no test.
      */
-    private static Start begin(Player asker, DivisionOfficer officer, int seat, long day, long now) {
-        boolean test = seat == ShinigamiProgress.Gotei.CAPTAIN, hill = test && OfficerKeeper.isCommander(officer);
-        List<Vec3> marks = hill ? OfficerKeeper.hillMarks(officer) : OfficerKeeper.openMarks(officer);
+    private static Start begin(Player asker, SparringShinigami body, int seat, long day, long now) {
+        boolean test = seat == ShinigamiProgress.Gotei.CAPTAIN, hill = test && body instanceof DivisionOfficer officer && OfficerKeeper.isCommander(officer);
+        List<Vec3> marks = body instanceof RoyalGuard guard ? RoyalKeeper.openMarks(guard)
+                : body instanceof DivisionOfficer officer ? hill ? OfficerKeeper.hillMarks(officer) : OfficerKeeper.openMarks(officer) : List.of();
         if (hill && marks.isEmpty()) {
             return Start.NO_GROUND;
         }
-        Vec3 his = marks.isEmpty() ? officer.position() : marks.get(0);
+        Vec3 his = marks.isEmpty() ? body.position() : marks.get(0);
         Vec3 theirs = marks.isEmpty() ? asker.position() : marks.get(1);
         // Before he is moved: he goes back to where he stands now.
         double strength = seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0;
-        officer.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : strength,
-                test ? BleachConfig.get(BleachConfig.COMMANDER_BLOW) : strength);
+        boolean royal = body instanceof RoyalGuard;
+        body.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : royal ? BleachConfig.get(BleachConfig.ROYAL_HEALTH) : strength,
+                test ? BleachConfig.get(BleachConfig.COMMANDER_BLOW) : royal ? BleachConfig.get(BleachConfig.ROYAL_BLOW) : strength);
         if (!marks.isEmpty() && asker.level() instanceof ServerLevel level) {
-            officer.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
+            body.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
         }
         Vec3 middle = his.lerp(theirs, 0.5);
         List<DivisionOfficer> witnesses = new ArrayList<>();
         if (hill) {
-            ServerLevel level = (ServerLevel) officer.level();
+            ServerLevel level = (ServerLevel) body.level();
             // As a portal does: held loaded for fifteen seconds, by when the asker's own coming has taken over.
-            BlockPos at = officer.blockPosition();
+            BlockPos at = body.blockPosition();
             level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 3, at);
             for (DivisionOfficer.Person person : List.of(DivisionOfficer.Person.KYORAKU, DivisionOfficer.Person.UKITAKE)) {
                 DivisionOfficer witness = new DivisionOfficer(ModEntities.DIVISION_OFFICER.get(), level);
@@ -354,17 +376,17 @@ public final class Bout {
                 witnesses.add(witness);
             }
         }
-        Bout bout = new Bout(asker, officer, middle, witnesses, seat, day, now);
+        Bout bout = new Bout(asker, body, middle, witnesses, seat, day, now);
         BOUTS.put(asker.getUUID(), bout);
         bout.showTime(bout.startsAt);
         bout.tell(bout.waitsForTheGround() ? "coming" : "count", bout.startsAt, now);
-        asker.sendSystemMessage(Component.translatable(WORDS + (test ? "begun.test" : "begun"), officer.getDisplayName(),
+        asker.sendSystemMessage(Component.translatable(WORDS + (test ? "begun.test" : "begun"), body.getDisplayName(),
                 VisoredLogic.secondsUntil(bout.endsAt, bout.startsAt)).withStyle(ChatFormatting.GRAY));
         if (test) {
             bout.say(bout.owed.contains(Art.SHIKAI) ? "shikai" : "bankai");
         } else if (seat == ShinigamiProgress.Gotei.LIEUTENANT) {
             bout.say(bout.swordAlone() ? "badge.eleventh" : "badge");
-        } else if (seat != 0 && officer.division() == Division.ELEVENTH) {
+        } else if (seat != 0 && bout.division == Division.ELEVENTH) {
             // Where a fight of one against one is loved best.
             bout.say("eleventh");
         }
@@ -383,7 +405,7 @@ public final class Bout {
         if (bout == null) {
             return;
         }
-        double far = bout.hill ? FAR_ON_THE_HILL : FAR;
+        double far = bout.hill ? FAR_ON_THE_HILL : bout.royal ? FAR_IN_THE_PALACE : FAR;
         boolean away = player.position().distanceToSqr(bout.middle) > far * far;
         bout.nearAt = away ? bout.nearAt : now;
         End due = bout.due(player, data, away, now);
@@ -421,11 +443,11 @@ public final class Bout {
      */
     @Nullable
     private End due(Player player, SoulData data, boolean away, long now) {
-        return !Gotei.enabled() || player.level().getDifficulty() == Difficulty.PEACEFUL ? End.CALLED_OFF
+        return !royal && !Gotei.enabled() || player.level().getDifficulty() == Difficulty.PEACEFUL ? End.CALLED_OFF
                 : player != asker || player.level() != officer.level() || player.isSpectator() || player.isCreative()
                 ? End.LEFT
                 : VisoredLogic.takenOver(data) ? End.TAKEN_OVER
-                : !Gotei.mayServe(data, now) && !(spent(data, now) && officer.isAlive() && officer.beaten()) ? End.UNFIT
+                : !royal && !Gotei.mayServe(data, now) && !(spent(data, now) && officer.isAlive() && officer.beaten()) ? End.UNFIT
                 : seat != 0 && (Gotei.division(data) != division || Gotei.record(data).seat() != from) ? End.CALLED_OFF
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
@@ -477,7 +499,7 @@ public final class Bout {
         say(officer, last, about);
     }
 
-    private void say(DivisionOfficer who, String last, Object... about) {
+    private void say(SparringShinigami who, String last, Object... about) {
         asker.sendSystemMessage(Component.translatable("chat.type.text", who.getDisplayName(),
                 Component.translatable(WORDS + "says." + (isTest() ? "test." : "") + last, about)));
     }
@@ -550,7 +572,7 @@ public final class Bout {
 
     /** What a blow of the asker's that would harm him strikes off: also one on his floor, where it takes nothing. */
     private static void onHisDamagePre(LivingDamageEvent.Pre event) {
-        Bout bout = event.getEntity() instanceof DivisionOfficer his ? of(his) : null;
+        Bout bout = event.getEntity() instanceof SparringShinigami his ? of(his) : null;
         if (bout != null && event.getSource().getEntity() == bout.asker && event.getNewDamage() > 0.0F
                 && bout.owed.removeAll(arts(bout.asker, event.getSource()))) {
             bout.showTime(bout.asker.level().getGameTime());
@@ -564,6 +586,10 @@ public final class Bout {
         if (BOUTS.remove(asker.getUUID(), this)) {
             end = how;
             officer.standDown();
+            if (royal && !asker.onGround()) {
+                // Thrown up a moment ago, it comes down with nothing to spare it any more.
+                asker.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60));
+            }
             if (hill) {
                 // His hall may not be loaded. He is made anew on his dais at the keeper's next look; the asker stays here, by
                 // the hill's own stair, as one that has logged out or died could not be taken back.
@@ -575,6 +601,8 @@ public final class Bout {
                     .withStyle(how == End.WON ? ChatFormatting.GOLD : ChatFormatting.GRAY));
             if (seat != 0) {
                 settle(data, how);
+            } else if (officer instanceof RoyalGuard guard && !how.brokenOff()) {
+                RoyalGifts.fought(guard, asker, data, how);
             }
         }
     }
@@ -621,7 +649,8 @@ public final class Bout {
     /**
      * Whose blow counts: the two harm each other while the bout runs and he is not beaten yet, and neither harms or is
      * harmed by anyone else, be it the asker's own pet or spirit. Nor does fire burn either, whoever lit it, as it names
-     * nobody. A fall, the void and the asker's own misfires still hurt it. Where the sword alone harms him, the asker learns
+     * nobody. A fall, but in a bout with one of the Royal Guard, whose arts throw, the void and the asker's own misfires
+     * still hurt it. Where the sword alone harms him, the asker learns
      * that from the first other blow.
      */
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
@@ -631,7 +660,7 @@ public final class Bout {
             return;
         }
         Bout struck = of(body), striking = of(from);
-        if (from == null ? struck != null && event.getSource().is(DamageTypeTags.IS_FIRE)
+        if (from == null ? struck != null && (event.getSource().is(DamageTypeTags.IS_FIRE) || struck.royal && event.getSource().is(DamageTypeTags.IS_FALL))
                 : struck != striking || struck != null && (!struck.running || struck.officer.beaten())) {
             event.setCanceled(true);
         } else if (from != null && struck != null && body == struck.officer && struck.swordAlone()

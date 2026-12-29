@@ -1,25 +1,20 @@
 package io.github.masteryoga1.bleach.entity;
 
-import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
-import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
-import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Orders;
-import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
-import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,18 +29,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -53,8 +40,6 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * An officer of one of the Gotei 13's divisions, who has no name but his place: {@code /summon bleach:division_officer ~ ~ ~
@@ -63,21 +48,15 @@ import net.minecraft.world.phys.Vec3;
  * and lets a member go or spar for a seat, but offers nobody what other Shinigami do, not even Konsō. He is never saved, as a
  * {@link DutyShinigami} is not, and {@code OfficerKeeper} sets one down in each division's hall.
  *
- * <p>He can be set to fight one soul ({@link #takeUp}, {@link #fight}, {@link #standDown}), and what holds him lets go for
- * that one alone: he goes after it with bare blows, and yields at his floor rather than die.
+ * <p>He can be set to fight one soul in a {@link Bout}, with bare blows.
  *
  * <p>{@code {Person:1}} brings Yamamoto, the Captain-Commander, in his haori, whatever the division: the same body, which
  * nothing harms or moves, with a name, a face and words of his own. All he offers is the captain's test ({@link Bout}).
  * {@code {Person:2}} and {@code {Person:3}} bring Shunsui Kyōraku and Jūshirō Ukitake, who watch it and talk to nobody.
  */
-public final class DivisionOfficer extends KeptShinigami implements BossFloor.Floored {
+public final class DivisionOfficer extends SparringShinigami {
     private static final String DIVISION_TAG = "Division", PERSON_TAG = "Person";
-    private static final float REIRYOKU = 600.0F, HEALTH = 40.0F, BLOW = 2.0F;
-    /** In a fight: the share of his health no blow takes him below, and that of a blow's push he withstands. */
-    private static final float FLOOR = 0.1F, STEADINESS = 0.2F;
-    /** How long the soul he fights may be out of his reach before he steps to it, and how far from it he then lands. */
-    private static final int OUT_OF_REACH_TICKS = 60;
-    private static final double BESIDE = 1.2;
+    private static final float REIRYOKU = 600.0F, HEALTH = 40.0F;
     /** A second asking sooner than this is the same press of a hurried hand. */
     private static final int ASK_AGAIN_TICKS = 20;
     /** His division's number, 1 to 13. */
@@ -105,25 +84,13 @@ public final class DivisionOfficer extends KeptShinigami implements BossFloor.Fl
      * up a post for a place in it. He does it for one who asks a second time.
      */
     private final Map<UUID, Long> asked = new HashMap<>();
-    /** The soul he is set to fight, or null, whether he fights it yet, and whether it has beaten him. Server side. */
-    @Nullable
-    private Player foe;
-    private boolean fighting, beaten;
-    /** When he last had it in reach, or was held; and where he stood before. */
-    private long reachedAt;
-    private Vec3 home = Vec3.ZERO;
-    private float homeYaw;
-    private final BossBar bar = new BossBar(this, "entity.bleach.division_officer", BossEvent.BossBarColor.WHITE,
-            BossEvent.BossBarOverlay.PROGRESS).onlyFor(viewer -> viewer == foe);
 
     public DivisionOfficer(EntityType<? extends DivisionOfficer> type, Level level) {
-        super(type, level);
+        super(type, level, "entity.bleach.division_officer");
     }
 
-    /** He can strike too: with no attack damage a mob's blow throws. */
     public static AttributeSupplier.Builder createAttributes() {
-        return KeptShinigami.createAttributes().add(Attributes.ATTACK_DAMAGE, BLOW)
-                .add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.FOLLOW_RANGE, 32.0);
+        return SparringShinigami.createAttributes().add(Attributes.MAX_HEALTH, HEALTH);
     }
 
     @Override
@@ -391,128 +358,17 @@ public final class DivisionOfficer extends KeptShinigami implements BossFloor.Fl
         return REIRYOKU;
     }
 
+    @Override
+    protected double healthAtRest() {
+        return HEALTH;
+    }
+
     // ---- His fight ----
 
-    /**
-     * Sets him to fight this soul, though not yet: he waits, held as ever, for {@link #fight}. He is whole, with a zanpakutō
-     * spirit's health and blow for the soul's strength, and as strong a soul as it is, so that neither's blows are cut.
-     */
-    public void takeUp(Player soul) {
-        takeUp(soul, 1.0, 1.0);
-    }
-
-    /** The same, with this many times that health and that blow. */
-    public void takeUp(Player soul, double health, double blow) {
-        foe = soul;
-        fighting = beaten = false;
-        home = position();
-        homeYaw = getYRot();
-        SoulData theirs = SoulLogic.get(soul);
-        float reiryoku = theirs.maxReiryoku();
-        measure(reiryoku, MaterialisedSpirit.health(reiryoku) * BleachConfig.get(BleachConfig.BOUT_HEALTH) * health,
-                MaterialisedSpirit.blow(reiryoku, SoulLogic.zanjutsuMultiplier(theirs))
-                        * BleachConfig.get(BleachConfig.BOUT_BLOW) * blow, STEADINESS);
-        bar.refresh();
-    }
-
-    public void fight() {
-        fighting = true;
-        reachedAt = level().getGameTime();
-    }
-
-    /**
-     * It is over: he is back where he stood, whole, himself again and held as before, with nothing of the fight on him.
-     * Without one to end it does nothing.
-     */
-    public void standDown() {
-        if (foe == null) {
-            return;
-        }
-        foe = null;
-        fighting = false;
-        bar.clear();
-        if (!isAlive()) {
-            return;
-        }
-        removeAllEffects();
-        clearFire();
-        setTicksFrozen(0);
-        setTarget(null);
-        measure(REIRYOKU, HEALTH, BLOW, 1.0);
-        getNavigation().stop();
-        moveTo(home.x, home.y, home.z, homeYaw, 0.0F);
-        // Here, or the last step he had in mind would still turn him from the way he faces.
-        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
-    }
-
-    private void measure(float reiryoku, double health, double blow, double steadiness) {
-        SoulData soul = SoulLogic.get(this);
-        SoulLogic.initialize(soul);
-        SoulLogic.changeState(soul, SoulState.SHINIGAMI);
-        soul.setMaxReiryoku(reiryoku);
-        soul.setReiryoku(reiryoku);
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(blow);
-        getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(steadiness);
-        setHealth(getMaxHealth());
-    }
-
-    /** The soul he is set to fight, from the first, or null. A client's officer is never told of it. */
-    @Nullable
-    public Player foe() {
-        return foe;
-    }
-
-    @Override
-    public boolean fights(@Nullable Entity other) {
-        return fighting && other == foe;
-    }
-
-    public BossBar bar() {
-        return bar;
-    }
-
-    @Override
-    public float floor() {
-        return foe == null ? 0.0F : getMaxHealth() * FLOOR;
-    }
-
-    /** Beaten, he strikes no more. But he fights on here, unhurt, while his {@link Bout} has him wait for something. */
-    @Override
-    public void atFloor(DamageSource source) {
-        Bout bout = Bout.of(this);
-        if (bout == null || bout.yields()) {
-            beaten = true;
-            setTarget(null);
-        }
-    }
-
-    public boolean beaten() {
-        return beaten;
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (foe != null) {
-            bar.tick();
-        }
-    }
-
-    @Override
-    public void stopSeenByPlayer(ServerPlayer player) {
-        super.stopSeenByPlayer(player);
-        bar.forget(player);
-    }
-
-    /**
-     * Set to fight, he talks to nobody. A client knows it once he has a target, and leaves the right click to a shield. Nor
-     * does one who came to watch a captain's test.
-     */
+    /** One who came to watch a captain's test talks to nobody either. */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        return foe != null || isAggressive() || person().compareTo(Person.YAMAMOTO) > 0 ? InteractionResult.PASS
-                : super.mobInteract(player, hand);
+        return person().compareTo(Person.YAMAMOTO) > 0 ? InteractionResult.PASS : super.mobInteract(player, hand);
     }
 
     /** He turns to a player near him, with no idle glance about. The rest is for a fight, as he has a target in no other. */
@@ -521,64 +377,6 @@ public final class DivisionOfficer extends KeptShinigami implements BossFloor.Fl
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F, 1.0F));
-    }
-
-    /**
-     * One who has stayed out of his reach three seconds, on a pillar or on air, he comes to by a flash step, and strikes; a
-     * Bakudō holds him from it, and the smoke of Sekienton hides the soul from him.
-     */
-    private void pursue(ServerLevel level) {
-        if (getTarget() == null && !beaten) {
-            setTarget(foe);
-        }
-        long now = level.getGameTime();
-        // One sent to another world has left, which its own next tick will say.
-        if (foe.level() != level || getTarget() != foe || hasEffect(ModEffects.BAKUDO_HELD) || hasEffect(ModEffects.GRITZ)
-                || isWithinMeleeAttackRange(foe) && hasLineOfSight(foe)) {
-            reachedAt = now;
-        } else if (now - reachedAt >= OUT_OF_REACH_TICKS) {
-            reachedAt = now;
-            Vec3 from = position(), to = beside(level, foe);
-            level.playSound(null, from.x, from.y, from.z, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.5F, 1.6F);
-            FlashStep.effects(level, from);
-            FlashStep.effects(level, to);
-            teleportTo(to.x, to.y, to.z);
-            getNavigation().stop();
-            swing(InteractionHand.MAIN_HAND);
-            doHurtTarget(foe);
-        }
-    }
-
-    /**
-     * Where that step ends: of eight points about the soul, from his side round, with room for him, in the open from it and
-     * with nothing there that hurts, the first with ground at most a block down, else the first, at the soul's own height,
-     * for one that stands on air. With none, as in a cell, on the soul's own spot.
-     */
-    private Vec3 beside(ServerLevel level, Player soul) {
-        Vec3 centre = soul.position(), out = position().subtract(centre).multiply(1.0, 0.0, 1.0), air = null;
-        out = out.lengthSqr() < 1.0E-6 ? new Vec3(BESIDE, 0.0, 0.0) : out.normalize().scale(BESIDE);
-        for (int eighth = 0; eighth < 8; eighth++) {
-            Vec3 at = centre.add(out.yRot(eighth * Mth.PI / 4.0F));
-            AABB body = getDimensions(Pose.STANDING).makeBoundingBox(at);
-            if (level.noCollision(this, body) && CeroBeam.inTheOpen(level, soul.getEyePosition(), body)
-                    && !SafeLanding.isHarmful(level, this, body)) {
-                Vec3 ground = SafeLanding.landingSpot(this, level, at);
-                if (ground != null && at.y - ground.y <= 1.0) {
-                    return ground;
-                }
-                air = air == null ? at : air;
-            }
-        }
-        return air == null ? centre : air;
-    }
-
-    @Override
-    protected void customServerAiStep() {
-        if (fighting && level() instanceof ServerLevel server) {
-            pursue(server);
-        } else {
-            super.customServerAiStep();
-        }
     }
 
     @Override
@@ -599,11 +397,5 @@ public final class DivisionOfficer extends KeptShinigami implements BossFloor.Fl
         setDivision(named == null ? Division.FIRST : named);
         int person = tag.getInt(PERSON_TAG);
         setPerson(person > 0 && person < Person.values().length ? Person.values()[person] : Person.NOBODY);
-    }
-
-    /** In a fight he moves as any other does. */
-    @Override
-    protected boolean loose() {
-        return fighting;
     }
 }

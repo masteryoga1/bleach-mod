@@ -97,6 +97,8 @@ public final class RoyalGuardTests {
                 helper.assertTrue(guard != null && guard.person() == person && guard.position().closerThan(RoyalKeeper.post(person), 0.1)
                         && guard.getYRot() == RoyalKeeper.yaw(person), person + " stands at " + (guard == null ? null : guard.position()));
                 helper.assertTrue(RoyalKeeper.keep(palace, person) == guard, person + " was made twice");
+                List<Vec3> marks = RoyalKeeper.openMarks(guard);
+                helper.assertTrue(marks.size() == 2 && marks.getFirst().closerThan(marks.getLast(), 11.0), person + " would cross blades at " + marks);
                 kept.add(guard);
             }
         }).thenExecuteAfter(5, () -> {
@@ -205,10 +207,10 @@ public final class RoyalGuardTests {
         hikifune.perform(soul, NpcAction.FEAST);
         RoyalRecord record = soul.getData(SoulAttachments.ROYAL);
         helper.assertTrue(record.meals() == 1 && data.maxReiryoku() < 1031.0F && hikifune.unreadyFor(soul, data, 0L).contains(NpcAction.FEAST), "it ate twice in a day");
-        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, BleachConfig.get(BleachConfig.FEASTS) - 1, false));
+        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, BleachConfig.get(BleachConfig.FEASTS) - 1, false, 0));
         hikifune.perform(soul, NpcAction.FEAST);
         float most = data.maxReiryoku();
-        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, soul.getData(SoulAttachments.ROYAL).meals(), false));
+        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, soul.getData(SoulAttachments.ROYAL).meals(), false, 0));
         soul.getFoodData().setFoodLevel(3);
         hikifune.perform(soul, NpcAction.FEAST);
         helper.assertTrue(most > 1060.0F && data.maxReiryoku() == most && soul.getFoodData().getFoodLevel() == 20,

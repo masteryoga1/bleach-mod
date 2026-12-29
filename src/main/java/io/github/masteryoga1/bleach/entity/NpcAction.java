@@ -58,7 +58,9 @@ public enum NpcAction {
     /** What three of the Royal Guard have to give ({@code RoyalGifts}): a meal, a reforged blade, a garb woven anew. */
     FEAST(DialogueView.ROYAL_TABLE),
     REFORGE(DialogueView.ROYAL_FORGE),
-    WEAVE(DialogueView.ROYAL_LOOM);
+    WEAVE(DialogueView.ROYAL_LOOM),
+    /** A bout with any of the five. */
+    ROYAL_BOUT(DialogueView.ROYAL, DialogueView.ROYAL_TABLE, DialogueView.ROYAL_FORGE, DialogueView.ROYAL_LOOM);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

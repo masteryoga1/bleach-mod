@@ -115,6 +115,13 @@ public final class RoyalGuardModel extends PlayerModel<RoyalGuard> {
     @Override
     public void setupAnim(RoyalGuard guard, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(guard, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        if (guard.telling()) {
+            // An art is on its way: one arm up, the other held out before it.
+            rightArm.xRot = -2.7F + 0.08F * Mth.sin(ageInTicks * 0.9F);
+            leftArm.xRot = -1.2F;
+            rightSleeve.copyFrom(rightArm);
+            leftSleeve.copyFrom(leftArm);
+        }
         if (person == RoyalGuard.Person.HIKIFUNE) {
             rightArm.x -= WIDE;
             leftArm.x += WIDE;

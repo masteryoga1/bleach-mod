@@ -59,7 +59,7 @@ public final class BleachNetwork {
      * 44: the Sense key.
      * 45: the advanced art key.
      * 48: the Royal Guard's ROYAL view.
-     * 49: their ROYAL_TABLE, ROYAL_FORGE and ROYAL_LOOM views, and {@code NpcAction.FEAST}, REFORGE and WEAVE.
+     * 49: their ROYAL_TABLE, ROYAL_FORGE and ROYAL_LOOM views, and {@code NpcAction.FEAST}, REFORGE, WEAVE and ROYAL_BOUT.
      */
     private static final String VERSION = "49";
 

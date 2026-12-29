@@ -3,7 +3,10 @@ package io.github.masteryoga1.bleach.world;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
+import io.github.masteryoga1.bleach.world.ReiokyuPlan.Island;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -50,6 +53,10 @@ public final class RoyalKeeper {
         if (guard == null) {
             return null;
         }
+        if (standing != null && standing.foe() != null) {
+            // It is back once its bout is over.
+            return standing;
+        }
         guard.setPerson(person);
         // From a little over it, as there may be a carpet there. What a player pours out or builds about the place does not
         // send its keeper away: it stands there all the same.
@@ -75,6 +82,27 @@ public final class RoyalKeeper {
     /** Where this one stands, its back to what it keeps. */
     public static Vec3 post(RoyalGuard.Person person) {
         return Vec3.atBottomCenterOf(ReiokyuPlan.SEATS.get(person.island()));
+    }
+
+    /**
+     * Where this one and a soul stand as they cross blades, or none if either place is built over or dug out, or if it is not
+     * the one kept here: in the open before its palace, but on the mountain in the dojo and before it.
+     */
+    public static List<Vec3> openMarks(RoyalGuard guard) {
+        if (!(guard.level() instanceof ServerLevel palace) || !guard.getUUID().equals(id(guard.person()))) {
+            return List.of();
+        }
+        List<Vec3> open = new ArrayList<>();
+        for (int z : guard.person() == RoyalGuard.Person.ICHIBE ? new int[] {-2, 7} : new int[] {-3, -13}) {
+            Island island = guard.person().island();
+            Vec3 mark = Vec3.atBottomCenterOf(island.place(0, guard.person() == RoyalGuard.Person.ICHIBE ? ReiokyuPlan.MOUNTAIN_UP : 0, z));
+            Vec3 spot = SafeLanding.landingSpot(guard, palace, mark.add(0.0, 1.0, 0.0));
+            if (spot == null || Math.abs(mark.y - spot.y) > 1.0) {
+                return List.of();
+            }
+            open.add(spot);
+        }
+        return open;
     }
 
     /** The way this one faces: to the front of its palace, but on the mountain to the south, where the stairs come up. */
