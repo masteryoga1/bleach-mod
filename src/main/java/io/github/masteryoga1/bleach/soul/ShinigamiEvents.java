@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import io.github.masteryoga1.bleach.world.NelCompany;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
+import io.github.masteryoga1.bleach.world.GinHallway;
 import io.github.masteryoga1.bleach.world.OrihimeKeeper;
 import io.github.masteryoga1.bleach.world.RoyalKeeper;
 import io.github.masteryoga1.bleach.world.SchattenGarrison;
@@ -157,6 +158,8 @@ public final class ShinigamiEvents {
         // The Espada kept at their posts in its palaces, once a second.
         bus.addListener(EspadaKeeper::onServerTick);
         bus.addListener(OrihimeKeeper::onServerTick);
+        bus.addListener(GinHallway::onPlayerTick);
+        bus.addListener(GinHallway::onLeave);
         // The officers in the Gotei 13's halls, likewise.
         bus.addListener(OfficerKeeper::onServerTick);
         bus.addListener(RoyalKeeper::onServerTick);

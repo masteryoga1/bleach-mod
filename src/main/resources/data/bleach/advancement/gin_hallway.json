@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arrancar_slain",
+  "display": {
+    "icon": {
+      "id": "bleach:las_noches_trim"
+    },
+    "title": {
+      "translate": "advancements.bleach.gin_hallway.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.gin_hallway.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "gin_hallway": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gin_hallway"
+      }
+    }
+  }
+}

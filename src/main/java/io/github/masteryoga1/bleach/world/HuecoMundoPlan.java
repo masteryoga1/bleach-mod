@@ -259,6 +259,10 @@ public final class HuecoMundoPlan {
     /** Wonderweiss's post: the middle of that room's floor, facing its door, east. */
     public static final Vec3 WONDERWEISS_POST = new Vec3(-21.0, LEVEL_Y, -81.0);
     public static final float WONDERWEISS_YAW = -90.0F;
+    /** Gin's control room, west of the dome and north of the west gate's road: 28 columns square, clear of the great tower. */
+    public static final BoundingBox GIN_ROOM = new BoundingBox(-100, FLOOR_Y, -60, -73, LEVEL_Y + 10, -33);
+    /** The hallway that leads out of it, at its west end: the cells between its walls, from its mouth, east, to its end. */
+    public static final BoundingBox GIN_HALLWAY = new BoundingBox(-98, LEVEL_Y, -48, -94, LEVEL_Y + 4, -45);
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -339,12 +343,15 @@ public final class HuecoMundoPlan {
         /** Tōsen's control room, on the open sand by the north gate's road, where Wonderweiss waits for him. */
         public static final Palace TOSEN = new Palace("tosen_room", "Tōsen's control room", TOSEN_ROOM,
                 Region.ON_GROUNDS, HuecoMundoPlan::tosenRoomAt);
+        /** Gin's control room, on the open sand by the west gate's road: nobody keeps it, and a hallway in it leads anywhere ({@link GinHallway}). */
+        public static final Palace GIN = new Palace("gin_room", "Gin's control room", GIN_ROOM,
+                Region.ON_GROUNDS, HuecoMundoPlan::ginRoomAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL, TOSEN);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL, TOSEN, GIN);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -929,6 +936,43 @@ public final class HuecoMundoPlan {
             return up == 0 || up == 8 ? Hall.TRIM : Hall.STONE;
         }
         return up == 0 && east == 4 && south >= 11 && south <= 16 ? Hall.TRIM : null;
+    }
+
+    /**
+     * What Gin's control room lays in this cell, of the halls' kinds, or null for what stands there: as large as Tōsen's and as
+     * white as that is dark, lit by its pillars, four rows of sky from floor to roof; its door in the east wall, a desk with
+     * a screen on it before that, and behind it, against the west wall, the mouth of a black hallway 4 wide and 5 high.
+     */
+    @Nullable
+    public static Hall ginRoomAt(int x, int y, int z) {
+        int west = GIN_ROOM.maxX() - x, south = z - GIN_ROOM.minZ(), up = y - LEVEL_Y;
+        if (!GIN_ROOM.isInside(x, y, z)) {
+            return null;
+        }
+        int in = Math.min(Math.min(west, 27 - west), Math.min(south, 27 - south));
+        boolean way = south >= 12 && south <= 15;
+        if (up < 0) {
+            return in == 0 || way && (west < 11 || west > 14) || way && (south == 12 || south == 15) ? Hall.TRIM : Hall.TILES;
+        }
+        if (in == 0) {
+            return null;
+        }
+        if (up > 8) {
+            return up == 9 ? Hall.STONE : in == 1 ? Hall.TRIM : null;
+        }
+        if (GIN_HALLWAY.isInside(x, y, z)) {
+            return null;
+        }
+        if (x <= GIN_HALLWAY.maxX() && GIN_HALLWAY.inflatedBy(1).isInside(x, y, z)) {
+            return Hall.TRIM; // The walls, the roof and the end of it; its mouth stands open.
+        }
+        if (in == 1) {
+            return west == 1 && way && up < 5 ? null : up == 0 || up == 8 ? Hall.TRIM : Hall.STONE;
+        }
+        if ((west == 8 || west == 19) && (south == 6 || south == 21)) {
+            return up == 0 || up == 8 ? Hall.TRIM : Hall.SKY;
+        }
+        return west == 13 && way && up < 2 ? up == 0 ? Hall.TRIM : Hall.SCREEN : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
