@@ -214,7 +214,9 @@ public final class HollowVariantTests {
      */
     @GameTest(template = "field", batch = BATCH, timeoutTicks = 400)
     public static void aScorpionHollowLiesInWaitUnderTheSand(GameTestHelper helper) {
-        sand(helper, 2, 2, 7, 7);
+        // Sand from wall to wall, as on the dunes, for it strolls a while before it digs; but one block of stone.
+        sand(helper, 0, 0, 15, 15);
+        helper.setBlock(12, 1, 4, Blocks.STONE);
         ServerPlayer prey = ShriekerTests.aware(helper, new Vec3(14.5, 2.0, 14.5));
         prey.setGameMode(GameType.CREATIVE);
         ScorpionHollow scorpion = helper.spawn(ModEntities.SCORPION_HOLLOW.get(), new Vec3(5.0, 2.0, 5.0));
@@ -230,7 +232,9 @@ public final class HollowVariantTests {
                             "a mask under the sand was struck");
                     helper.assertTrue(scorpion.onSand() && !onStone.onSand(), "stone is dug as sand, or sand is not");
                     prey.setGameMode(GameType.SURVIVAL);
-                    prey.moveTo(helper.absoluteVec(new Vec3(5.0, 2.0, 7.0)));
+                    // Two blocks from wherever it lies, towards the middle of the field.
+                    Vec3 lies = scorpion.position(), middle = helper.absoluteVec(new Vec3(8.0, 2.0, 8.5));
+                    prey.moveTo(lies.add(middle.subtract(lies).multiply(1.0, 0.0, 1.0).normalize().scale(2.0)));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(prey.hasEffect(MobEffects.POISON), "the prey was not stung"))
                 .thenExecute(() -> {
