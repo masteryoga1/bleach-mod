@@ -323,7 +323,7 @@ public abstract class Sternritter extends WandenreichQuincy {
     /** Its Vollständig is on: a pillar of light, and whoever stands close is thrown back. */
     private void release(ServerLevel server) {
         setReleased(true);
-        BluePillar.raise(server, position(), BluePillar.GREAT, List.of());
+        BluePillar.flare(server, position(), this, false);
         for (LivingEntity near : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5.0),
                 near -> near != this && canAttack(near))) {
             near.knockback(1.4, getX() - near.getX(), getZ() - near.getZ());

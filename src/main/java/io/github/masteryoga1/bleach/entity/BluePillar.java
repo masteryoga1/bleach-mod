@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -40,6 +41,9 @@ public class BluePillar extends Entity {
 
     /** Whom it brings, not yet in the level. Server only. */
     private List<? extends WandenreichQuincy> brings = List.of();
+    /** Whose art it is, or null for one that burns whoever stands in it. Server only. */
+    @Nullable
+    private WandenreichQuincy by;
 
     public BluePillar(EntityType<? extends BluePillar> type, Level level) {
         super(type, level);
@@ -48,22 +52,23 @@ public class BluePillar extends Entity {
 
     /** Raises one here, on the ground, that brings these; or null, and they are let go, if the level refuses it. */
     public static BluePillar raise(ServerLevel level, Vec3 at, float halfWidth, List<? extends WandenreichQuincy> brings) {
-        return raise(level, at, halfWidth, brings, false);
+        return raise(level, at, halfWidth, brings, null, false);
     }
 
-    /** One of red flame, that brings nobody: Bazz-B's Burner Finger 2. */
-    public static BluePillar flare(ServerLevel level, Vec3 at) {
-        return raise(level, at, GREAT, List.of(), true);
+    /** One that brings nobody, off this one, and burns only whom it may strike; red is Bazz-B's Burner Finger 2. */
+    public static BluePillar flare(ServerLevel level, Vec3 at, WandenreichQuincy by, boolean red) {
+        return raise(level, at, GREAT, List.of(), by, red);
     }
 
     private static BluePillar raise(ServerLevel level, Vec3 at, float halfWidth, List<? extends WandenreichQuincy> brings,
-                                    boolean red) {
+                                    @Nullable WandenreichQuincy by, boolean red) {
         BluePillar pillar = new BluePillar(ModEntities.BLUE_PILLAR.get(), level);
         pillar.setPos(at);
         pillar.entityData.set(DATA_RED, red);
         pillar.entityData.set(DATA_BORN_AT, level.getGameTime());
         pillar.entityData.set(DATA_HALF_WIDTH, halfWidth);
         pillar.brings = brings;
+        pillar.by = by;
         if (!level.addFreshEntity(pillar)) {
             brings.forEach(Entity::discard);
             return null;
@@ -122,7 +127,7 @@ public class BluePillar extends Entity {
     private void burn(float half) {
         for (LivingEntity caught : level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(position(), position()).inflate(half, 0.0, half).expandTowards(0.0, HEIGHT, 0.0),
-                caught -> !(caught instanceof WandenreichQuincy))) {
+                caught -> !(caught instanceof WandenreichQuincy) && (by == null || SpiritProjectiles.mayStrike(by, caught)))) {
             if (caught.hurt(damageSources().inFire(), BURN)) {
                 caught.igniteForSeconds(3.0F);
             }
@@ -133,7 +138,10 @@ public class BluePillar extends Entity {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        brings.forEach(Entity::discard);
+        // Gone with its chunk, so are they; else they are let go.
+        RemovalReason why = getRemovalReason() == RemovalReason.UNLOADED_TO_CHUNK ? RemovalReason.UNLOADED_TO_CHUNK
+                : RemovalReason.DISCARDED;
+        brings.forEach(each -> each.remove(why));
         brings = List.of();
     }
 

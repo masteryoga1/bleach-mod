@@ -293,6 +293,7 @@
   "message.bleach.invasion.won": "The Wandenreich falls back. You stood.",
   "message.bleach.invasion.lost": "The Wandenreich withdraws into the shadows.",
   "message.bleach.invasion.peaceful": "No war comes in Peaceful",
+  "message.bleach.invasion.their_own": "The Wandenreich takes you for one of its own",
   "message.bleach.invasion.already": "An invasion is already fought here",
   "message.bleach.invasion.unaware": "The page is blank to you",
   "subtitles.bleach.entity.hell_gate.rise": "Gate of Hell rises",

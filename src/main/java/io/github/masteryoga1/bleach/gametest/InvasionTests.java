@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -105,10 +106,19 @@ public final class InvasionTests {
         helper.assertTrue(invasion != null, "the command called no invasion: " + said);
         invasion.end(false);
         Invasion again = Invasion.begin(soul, 1, 2.0, 6.0);
+        int[] sent = {0};
         helper.runAfterDelay(45, () -> {
             var soldiers = again.soldiers();
             helper.assertTrue(again.wave() == 1 && !soldiers.isEmpty() && soldiers.stream().allMatch(each -> each.isAlive()
-                    && each.isAddedToLevel()), "the first wave did not come: " + soldiers.size());
+                    && each.isAddedToLevel() && !each.canUsePortal(false)), "the first wave did not come: " + soldiers.size());
+            // Their chunks go from under them: none has fallen.
+            soldiers.forEach(each -> each.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK));
+            sent[0] = soldiers.size();
+        });
+        helper.runAfterDelay(110, () -> {
+            var soldiers = again.soldiers();
+            helper.assertTrue(again.wave() == 1 && soldiers.size() == sent[0] && soldiers.stream().allMatch(each -> each.isAlive()
+                    && each.isAddedToLevel()), "those unloaded did not come again: " + soldiers.size() + " in wave " + again.wave());
             GateTests.run(helper.getLevel(), "bleach wandenreich @a[tag=invaded,limit=1] end");
             helper.assertTrue(again.over() && soldiers.stream().allMatch(each -> each.isRemoved())
                     && !DangaiTests.earned(soul, "invasion"), "an invasion called off left its soldiers, or was won");

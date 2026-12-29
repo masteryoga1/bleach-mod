@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.Invasion;
 import io.github.masteryoga1.bleach.soul.QuincyNpcLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulKind;
@@ -100,7 +101,7 @@ public final class SoldatTests {
             player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.WANDENREICH_TROUSERS.get()));
             player.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.WANDENREICH_BOOTS.get()));
         }
-        helper.assertTrue(WandenreichQuincy.passes(quincy) && !soldier.canAttack(quincy) && soldier.canAttack(shinigami),
+        helper.assertTrue(WandenreichQuincy.passes(quincy) && Invasion.refusal(quincy) != null && !soldier.canAttack(quincy) && soldier.canAttack(shinigami),
                 "the uniform hides a Shinigami, or hides no Quincy");
         other.hurt(helper.getLevel().damageSources().playerAttack(quincy), 1.0F);
         helper.assertTrue(soldier.canAttack(quincy) && other.canAttack(quincy) && soldier.getTarget() == quincy,

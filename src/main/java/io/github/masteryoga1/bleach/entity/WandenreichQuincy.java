@@ -227,6 +227,12 @@ public abstract class WandenreichQuincy extends Monster implements QuincyArcher 
         return !visiting;
     }
 
+    /** In another world a visiting one would be a new body, no part of what it came with. */
+    @Override
+    public boolean canUsePortal(boolean riding) {
+        return !visiting && super.canUsePortal(riding);
+    }
+
     /** It goes back into the shadows it came by, which anyone sees. Server side. */
     public void withdraw() {
         if (level() instanceof ServerLevel server && !isRemoved()) {

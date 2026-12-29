@@ -180,7 +180,7 @@ public class BazzB extends Sternritter {
 
     /** Burner Finger 2: a pillar of flame at this place of the ground, which blasts whoever stands there and burns on a while. */
     public void pillar(ServerLevel level, Vec3 at) {
-        BluePillar.flare(level, at);
+        BluePillar.flare(level, at, this, true);
         level.playSound(null, at.x, at.y, at.z, ModSounds.BURNER_BLAST.get(), getSoundSource(), 2.0F, 1.0F);
         puff(level, ParticleTypes.EXPLOSION, at.add(0.0, 0.5, 0.0), 3, 0.8, 0.0);
         for (LivingEntity burnt : CeroBeam.blastAt(level, this, null, at.add(0.0, 0.8, 0.0), (float) PILLAR_REACH, harm(PILLAR), HEAT, List.of())) {
