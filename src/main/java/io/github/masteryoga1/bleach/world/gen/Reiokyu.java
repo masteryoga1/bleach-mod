@@ -53,6 +53,9 @@ final class Reiokyu {
         switch (island) {
             case APPROACH -> here.approach();
             case ICHIBE -> here.mountain();
+            case KIRINDEN -> ReiokyuHalls.kirinden(brush.turned(island.front()));
+            case GATONDEN -> ReiokyuHalls.gatonden(brush.turned(island.front()));
+            case HOODEN -> ReiokyuHalls.hooden(brush.turned(island.front()));
             default -> { }
         }
         for (Dais dais : DAISES) {
@@ -136,10 +139,15 @@ final class Reiokyu {
 
     // ---- What is built with ----
 
-    /** A roof hipped to all four sides over this box of columns, its eaves at y and two blocks past it: how high it is. */
-    static int roof(Brush brush, int x0, int y, int z0, int x1, int z1) {
+    /** A roof hipped to all four sides over this box of columns, its eaves at y and two blocks past it, up to its ridge. */
+    static void roof(Brush brush, int x0, int y, int z0, int x1, int z1) {
+        roof(brush, x0, y, z0, x1, z1, Integer.MAX_VALUE);
+    }
+
+    /** One that is cut off flat after so many courses, for a smaller storey to stand on. */
+    static void roof(Brush brush, int x0, int y, int z0, int x1, int z1, int most) {
         int ax = x0 - 2, az = z0 - 2, bx = x1 + 2, bz = z1 + 2, up = 0;
-        for (; ax <= bx && az <= bz; ax++, az++, bx--, bz--, up++) {
+        for (; ax <= bx && az <= bz && up < most; ax++, az++, bx--, bz--, up++) {
             brush.fill(ax, y + up, az, bx, y + up, bz, ROOF);
             for (int x = ax + 1; x < bx; x++) {
                 brush.stairs(x, y + up, az, ROOF_STAIRS, Direction.SOUTH, Half.BOTTOM);
@@ -156,8 +164,9 @@ final class Reiokyu {
                 brush.set(x, y + 1, z, Blocks.GOLD_BLOCK);
             }
         }
-        brush.fill(ax - 1, y + up, az - 1, bx + 1, y + up, bz + 1, Blocks.GOLD_BLOCK);
-        return up;
+        if (up < most) {
+            brush.fill(ax - 1, y + up, az - 1, bx + 1, y + up, bz + 1, Blocks.GOLD_BLOCK);
+        }
     }
 
     /** A cherry tree in bloom. */

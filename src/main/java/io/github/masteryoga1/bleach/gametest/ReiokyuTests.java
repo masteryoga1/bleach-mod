@@ -16,12 +16,15 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -33,10 +36,17 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -138,11 +148,62 @@ public final class ReiokyuTests {
                     && reached.contains(new SilbernTests.Stand(at.getX(), at.getZ(), at.getY() * 2)),
                     dais + " is not there or cannot be walked to; " + reached.size() + " places can");
         }
+        BlockPos seat = ReiokyuPlan.SEATS.get(island);
+        helper.assertTrue(seat == null || reached.contains(new SilbernTests.Stand(seat.getX(), seat.getZ(), seat.getY() * 2)),
+                "the seat on " + island + " at " + seat + " cannot be walked to; " + reached.size() + " places can");
         int fallen = 0;
         for (SilbernTests.Stand stand : reached) {
-            fallen += stand.halves() < (island.y - 1) * 2 ? 1 : 0;
+            fallen += stand.halves() < (island.y - 1) * 2 && island.out(stand.x(), stand.z()) > island.radius - 4 ? 1 : 0;
         }
+        assertWhole(helper, palace, island);
         helper.assertTrue(reached.size() > 900 && fallen == 0, "of " + reached.size() + " places on " + island + " " + fallen + " lie under its ground");
+    }
+
+    /** Nothing on this island hangs in the air, no water runs, every door and chest can be opened, and each hall has its light. */
+    private static void assertWhole(GameTestHelper helper, ServerLevel palace, Island island) {
+        int lanterns = 0, chests = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(island.x - island.radius, island.y - 20, island.z - island.radius,
+                island.x + island.radius, Math.min(island.y + 100, palace.getMaxBuildHeight() - 1), island.z + island.radius)) {
+            BlockState state = palace.getBlockState(pos);
+            if (state.isAir() || state.isCollisionShapeFullBlock(palace, pos)) {
+                continue;
+            }
+            helper.assertTrue(state.canSurvive(palace, pos), island + " has " + state + " at " + pos.toShortString() + " that does not hold there");
+            if (state.getFluidState().is(FluidTags.WATER)) {
+                for (Direction side : Direction.values()) {
+                    BlockState next = palace.getBlockState(pos.relative(side));
+                    helper.assertTrue(state.getFluidState().isSource() && (side == Direction.UP || next.getFluidState().isSource()
+                            || !next.canBeReplaced(Fluids.WATER)), "the water at " + pos.toShortString() + " runs out to the " + side);
+                }
+            } else if (state.getBlock() instanceof LanternBlock) {
+                // Those under a roof hang, those about the edge and the daises stand.
+                lanterns += state.getValue(LanternBlock.HANGING) ? 1 : 0;
+            } else if (state.is(Blocks.CHEST)) {
+                chests++;
+                helper.assertTrue(palace.getBlockEntity(pos) instanceof ChestBlockEntity chest && chest.getLootTable() != null
+                        && chest.getLootTable().location().equals(BleachMod.id("chests/reiokyu_stores")) && palace.getBlockState(pos.above()).isAir(),
+                        "the chest at " + pos.toShortString() + " holds nothing or does not open");
+            }
+        }
+        helper.assertTrue(lanterns >= 2 == (island == Island.APPROACH || ReiokyuPlan.SEATS.containsKey(island))
+                && (chests > 0) == ReiokyuPlan.SEATS.containsKey(island), island + " has " + lanterns + " hanging lanterns and " + chests + " chests");
+    }
+
+    @GameTest(template = "empty")
+    public static void reiokyuChestsAndSpringsHoldSomething(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, BleachMod.id("chests/reiokyu_stores")));
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO)).create(LootContextParamSets.CHEST);
+        for (long seed = 1; seed <= 40; seed++) {
+            List<ItemStack> found = table.getRandomItems(params, seed);
+            helper.assertTrue(found.size() >= 4 && found.stream().noneMatch(ItemStack::isEmpty), "a chest holds " + found);
+        }
+        for (ReiokyuPlan.Spring spring : List.of(ReiokyuPlan.WHITE_SPRING, ReiokyuPlan.BLOOD_SPRING)) {
+            BlockPos middle = Island.KIRINDEN.place(spring.x(), -1, spring.z());
+            helper.assertTrue(palace(helper).getBlockState(middle).is(Blocks.WATER) && spring.wets(middle) && spring.wets(middle.above())
+                    && !spring.wets(middle.above(2)) && !spring.wets(middle.east(13)), "there is no spring about " + middle.toShortString());
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

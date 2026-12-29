@@ -2,11 +2,13 @@ package io.github.masteryoga1.bleach.world;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -77,6 +79,16 @@ public final class ReiokyuPlan {
             return out(x, z) < radius;
         }
 
+        /** How its buildings are turned: their front, north in their own terms, looks to the dais a soul comes to. */
+        public Rotation front() {
+            return this == GATONDEN ? Rotation.CLOCKWISE_90 : this == HOODEN ? Rotation.COUNTERCLOCKWISE_90 : Rotation.NONE;
+        }
+
+        /** A place in its buildings' own terms, x and z from its middle and y from its ground, as one of the world. */
+        public BlockPos place(int x, int y, int z) {
+            return new BlockPos(x, y, z).rotate(front()).offset(this.x, this.y, this.z);
+        }
+
         public MutableComponent title() {
             return Component.translatable("reiokyu.bleach." + name().toLowerCase(Locale.ROOT));
         }
@@ -108,6 +120,32 @@ public final class ReiokyuPlan {
             return DAISES.stream().filter(dais -> dais.on == to && dais.to == on).findFirst().orElseThrow();
         }
     }
+
+    /** A hot spring of the Kirinden: its middle in its buildings' own terms, and about how far it reaches from there. */
+    public record Spring(int x, int z, double radius) {
+        /** Whether this column, in the buildings' own terms, lies in it: a pool with a wavy edge. */
+        public boolean holds(int x, int z) {
+            double angle = Math.atan2(z - this.z, x - this.x);
+            return Math.hypot(x - this.x, z - this.z) < radius + Math.sin(angle * 3.0 + radius) + Math.cos(angle * 5.0) * 0.7;
+        }
+
+        /** Whether this block is of its water, or just over it. */
+        public boolean wets(BlockPos at) {
+            return at.getY() >= Island.KIRINDEN.y - SPRING_DEPTH && at.getY() <= Island.KIRINDEN.y
+                    && holds(at.getX() - Island.KIRINDEN.x, at.getZ() - Island.KIRINDEN.z);
+        }
+    }
+
+    /** How deep the springs are, and the two of them: the white one that heals, and the red one that draws the reiatsu out. */
+    public static final int SPRING_DEPTH = 2;
+    public static final Spring WHITE_SPRING = new Spring(-21, 4, 9.5), BLOOD_SPRING = new Spring(21, 10, 7.5);
+    /** How deep under the Hōōden's ground the floor of its forge lies. */
+    public static final int PIT_DEPTH = 13;
+    /** Where each of the Royal Guard is to be found, standing there with their back to what they keep. */
+    public static final Map<Island, BlockPos> SEATS = Map.of(
+            Island.KIRINDEN, Island.KIRINDEN.place(0, 0, 16),
+            Island.GATONDEN, Island.GATONDEN.place(0, 0, 32),
+            Island.HOODEN, Island.HOODEN.place(20, -PIT_DEPTH, 5));
 
     /** Every dais of the palace, the way down first. */
     public static final List<Dais> DAISES = List.of(

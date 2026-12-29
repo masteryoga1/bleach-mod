@@ -64,6 +64,11 @@ public final class Brush {
         return new Brush(level, chunk, x, y + by, z, size, rotation);
     }
 
+    /** This one, drawing turned so about the middle of its square. */
+    public Brush turned(Rotation rotation) {
+        return new Brush(level, chunk, x, y, z, size, this.rotation.getRotated(rotation));
+    }
+
     private int worldX(int x, int z) {
         return this.x + switch (rotation) {
             case NONE -> x;
