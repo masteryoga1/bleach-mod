@@ -840,6 +840,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue FORMER_ART_DAMAGE;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue CIRUCCI_HEALTH;
+    public static final ModConfigSpec.IntValue CIRUCCI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
     public static final ModConfigSpec.DoubleValue STARRK_CERO_DAMAGE;
     public static final ModConfigSpec.IntValue STARRK_CERO_GATHER_TICKS;
@@ -4029,6 +4031,13 @@ public final class BleachConfig {
         DORDONI_RETURN_DAYS = builder
                 .comment("Game days before Dordoni is back after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("dordoni_return_days", 2, 0, 365);
+        CIRUCCI_HEALTH = builder
+                .comment("Cirucci's health, sealed and released alike (2 is a heart): she releases at half of it. The rest of"
+                        + " her body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("cirucci_health", 240.0, 1.0, 1024.0);
+        CIRUCCI_RETURN_DAYS = builder
+                .comment("Game days before Cirucci is back after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("cirucci_return_days", 2, 0, 365);
         STARRK_LET_BE_SECONDS = builder
                 .comment("Seconds with no blow of its own landed before Starrk, sealed, lets a foe be; and released, left"
                         + " alone at his post for 3 times as many, he goes back to bed. 0 is never, for both.")

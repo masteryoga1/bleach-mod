@@ -94,7 +94,9 @@ public final class PalaceTableTests {
             new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.STARRK_GROUND,
                     HuecoMundoPlan.STARRK_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("dordoni_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.DORDONI_HALL,
-                    HuecoMundoPlan.DORDONI_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
+                    HuecoMundoPlan.DORDONI_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
+            new Ground("cirucci_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.CIRUCCI_HALL,
+                    HuecoMundoPlan.CIRUCCI_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
     /** Starrk's ground from above, its northern half: the rows from z -91 down to -81, each from x -61 to -40. */
     private static final List<String> RIBS = List.of(
             ".........BBBB.........",

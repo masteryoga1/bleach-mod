@@ -76,11 +76,14 @@ public final class EspadaKeeper implements Boss {
     /** Dordoni, Privaron Espada 103, in Tres Cifras. */
     public static final EspadaKeeper DORDONI = new EspadaKeeper("dordoni", ModEntities.DORDONI, EspadaGround.DORDONI,
             BleachConfig.DORDONI_RETURN_DAYS);
+    /** Cirucci, Privaron Espada 105, in Tres Cifras. */
+    public static final EspadaKeeper CIRUCCI = new EspadaKeeper("cirucci", ModEntities.CIRUCCI, EspadaGround.CIRUCCI,
+            BleachConfig.CIRUCCI_RETURN_DAYS);
     /** The ten who hold the seats, each one's part adding his own. Declare each keeper's constant above this list. */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA,
             YAMMY, HARRIBEL, BARAGGAN, STARRK);
     /** Those who held a seat once ({@code FormerEspada}): kept the same way, with no seat to win. */
-    private static final List<EspadaKeeper> FORMER = List.of(DORDONI);
+    private static final List<EspadaKeeper> FORMER = List.of(DORDONI, CIRUCCI);
     /** Both: the one list the ledger and the grounds read. */
     private static final List<EspadaKeeper> KEPT = Stream.concat(ALL.stream(), FORMER.stream()).toList();
 

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -68,6 +69,9 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
         body.setOnGround(true); // Still, it never learns that it stands.
         if (!art.sealed()) {
             body.release(0);
+        }
+        if (art == Cirucci.GLADIADOR) {
+            ((Cirucci) body).shed();
         }
         return body;
     }

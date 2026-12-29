@@ -34,7 +34,7 @@ public final class DordoniTests extends NamedEspadaSupport {
     }
 
     /** Runs this art at the foe and has it step this far aside when this many ticks of its telling are left. */
-    private static boolean struck(FormerEspada body, FormerEspada.Art art, LivingEntity foe, double off, double aside, int left) {
+    static boolean struck(FormerEspada body, FormerEspada.Art art, LivingEntity foe, double off, double aside, int left) {
         HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, off);
         FormerEspadaTests.foe(body, foe);
         FormerEspada.ArtGoal goal = FormerEspadaTests.goal(body, art);
