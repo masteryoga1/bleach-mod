@@ -240,6 +240,11 @@ public final class HuecoMundoPlan {
     /** Cirucci's post: the middle of her floor, facing the dome, east. */
     public static final Vec3 CIRUCCI_POST = new Vec3(-84.0, LEVEL_Y, 46.0);
     public static final float CIRUCCI_YAW = -90.0F;
+    /** Gantenbainne's hall, east of Dordoni's and clear of the south gate's road: 28 columns square. */
+    public static final BoundingBox GANTENBAINNE_HALL = new BoundingBox(-35, FLOOR_Y, 68, -8, LEVEL_Y + 7, 95);
+    /** Gantenbainne's post: the middle of his floor, facing the south gate's road, east. */
+    public static final Vec3 GANTENBAINNE_POST = new Vec3(-21.0, LEVEL_Y, 82.0);
+    public static final float GANTENBAINNE_YAW = -90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -311,12 +316,15 @@ public final class HuecoMundoPlan {
         /** Cirucci's, in Tres Cifras. */
         public static final Palace CIRUCCI = new Palace("cirucci_hall", "Cirucci's hall", CIRUCCI_HALL,
                 Region.ON_GROUNDS, HuecoMundoPlan::cirucciHallAt);
+        /** Gantenbainne's, in Tres Cifras. */
+        public static final Palace GANTENBAINNE = new Palace("gantenbainne_hall", "Gantenbainne's hall", GANTENBAINNE_HALL,
+                Region.ON_GROUNDS, HuecoMundoPlan::gantenbainneHallAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -794,6 +802,30 @@ public final class HuecoMundoPlan {
             return up == 0 || up == 6 ? Hall.TRIM : up == 8 ? Hall.BONE : Hall.STONE;
         }
         return up == 7 ? Hall.STONE : up == 6 && least < 1.0 ? Hall.LAMP : null;
+    }
+
+    /**
+     * What Gantenbainne's hall lays in this cell, of the halls' kinds, or null for what stands there: a long floor of tiles
+     * in place of the sand's top course, from a gate at its west end to one at its east, each two pillars under a beam with
+     * a lamp beneath; and along either side a terrace a block high, stepped up to by slabs. It has no roof.
+     */
+    @Nullable
+    public static Hall gantenbainneHallAt(int x, int y, int z) {
+        double along = Math.abs(x + 0.5 - GANTENBAINNE_POST.x), across = Math.abs(z + 0.5 - GANTENBAINNE_POST.z);
+        if (!GANTENBAINNE_HALL.isInside(x, y, z) || along > 13.0 || across > 12.0) {
+            return null;
+        }
+        if (y == FLOOR_Y) {
+            return along > 12.0 || across > 8.0 ? Hall.TRIM : Hall.TILES;
+        }
+        int up = y - LEVEL_Y;
+        if (across > 8.0) {
+            return up == 0 && along < 12.0 ? across < 9.0 ? Hall.SLAB : across > 11.0 ? Hall.TRIM : Hall.STONE : null;
+        }
+        if (along != 12.5 || across > 6.0) {
+            return null;
+        }
+        return up == 6 ? Hall.BONE : up == 5 && across < 1.0 ? Hall.LAMP : up < 6 && across > 4.0 && across < 5.0 ? Hall.STONE : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

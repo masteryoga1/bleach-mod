@@ -1377,6 +1377,36 @@
       }
     ]
   },
+  "entity.gantenbainne.gather": {
+    "subtitle": "subtitles.bleach.entity.gantenbainne.gather",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.gantenbainne.fist": {
+    "subtitle": "subtitles.bleach.entity.gantenbainne.fist",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.attack",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.gantenbainne.roar": {
+    "subtitle": "subtitles.bleach.entity.gantenbainne.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.shoot",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [

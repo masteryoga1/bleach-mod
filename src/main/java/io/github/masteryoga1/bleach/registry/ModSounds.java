@@ -222,6 +222,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CIRUCCI_HUM = variable("entity.cirucci.hum");
     /** Her disc or her blades fly. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CIRUCCI_CUT = variable("entity.cirucci.cut");
+    /** Dragra gathers, before each blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GANTENBAINNE_GATHER = variable("entity.gantenbainne.gather");
+    /** His fist strikes, or his plates close or open. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GANTENBAINNE_FIST = variable("entity.gantenbainne.fist");
+    /** Both dragons fire. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GANTENBAINNE_ROAR = variable("entity.gantenbainne.roar");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

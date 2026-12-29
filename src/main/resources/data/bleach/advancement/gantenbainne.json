@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:orange_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.gantenbainne.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.gantenbainne.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "gantenbainne": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gantenbainne"
+      }
+    }
+  }
+}
