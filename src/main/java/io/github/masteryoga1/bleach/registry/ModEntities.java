@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
@@ -361,6 +362,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("hell_gate").toString()));
+
+    /** A pillar of the Wandenreich's blue flame, that sets down whom it brings. Never saved or summoned; it never moves. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BluePillar>> BLUE_PILLAR =
+            ENTITY_TYPES.register("blue_pillar", () -> EntityType.Builder
+                    .<BluePillar>of(BluePillar::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("blue_pillar").toString()));
 
     // ---- Arrancar ----
 

@@ -1103,6 +1103,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue KUSHANADA_DAMAGE;
     public static final ModConfigSpec.DoubleValue SOLDAT_HEALTH;
     public static final ModConfigSpec.DoubleValue SOLDAT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue INVASION_DAYS;
+    public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
+    public static final ModConfigSpec.IntValue WANDENREICH_LEAST_REIRYOKU;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -4843,6 +4846,16 @@ public final class BleachConfig {
         SOLDAT_DAMAGE = builder
                 .comment("Multiplies every Soldat's harm: 6 for an archer's arrow, 8 for a blade's cut.")
                 .defineInRange("soldat_damage", 1.0, 0.0, 20.0);
+        INVASION_DAYS = builder
+                .comment("About how many days (of 20 minutes) pass between the invasions that come by themselves for one soul.",
+                        "0 for none; a declaration of war or the command still calls one.")
+                .defineInRange("invasion_days", 4.0, 0.0, 1000.0);
+        PATROL_MINUTES = builder
+                .comment("About how many minutes pass between the patrols that come for one soul. 0 for none.")
+                .defineInRange("patrol_minutes", 40.0, 0.0, 100000.0);
+        WANDENREICH_LEAST_REIRYOKU = builder
+                .comment("The most reiryoku a soul must be able to hold before the empire comes for it by itself.")
+                .defineInRange("least_reiryoku", 500, 0, 1000000);
         builder.pop();
 
         SPEC = builder.build();

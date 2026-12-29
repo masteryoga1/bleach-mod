@@ -123,6 +123,12 @@ public class Soldat extends WandenreichQuincy {
         equip(EquipmentSlot.FEET, new ItemStack(ModItems.WANDENREICH_BOOTS.get()));
     }
 
+    /** Gives it the empire's declaration of war to carry in its other hand, which it always drops. */
+    public void carryDeclaration() {
+        setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(ModItems.WAR_DECLARATION.get()));
+        setGuaranteedDrop(EquipmentSlot.OFFHAND);
+    }
+
     /** Its health and its blow, as the server has them now. */
     private void weigh(Kind kind) {
         setBase(Attributes.MAX_HEALTH, kind.health * BleachConfig.get(BleachConfig.SOLDAT_HEALTH));

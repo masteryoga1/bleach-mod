@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
@@ -1100,8 +1101,8 @@ public final class ClientSmokeTest {
                 "the Chain of Hell thrown was never drawn")) {
             shot(minecraft, "hell_chain");
         }
-        if (expectWithin(minecraft, WAR_AT + 4, WAR_AT + 38, () -> SoldatRenderer.DRAWN.size() == Soldat.Kind.values().length,
-                "not every kind of the Wandenreich's soldiers was drawn before the soul")) {
+        if (expectWithin(minecraft, WAR_AT + 4, WAR_AT + 38, ClientSmokeTest::warDrawn,
+                "not every kind of the Wandenreich's soldiers, or no pillar of its flame, was drawn before the soul")) {
             shot(minecraft, "soldiers");
         }
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
@@ -2802,6 +2803,10 @@ public final class ClientSmokeTest {
                     command(minecraft, "summon bleach:soldat ^" + (1 - 2 * kind.ordinal()) + " ^ ^4 {Kind:\"" + kind.key()
                             + "\",NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
                 }
+                MinecraftServer server = minecraft.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().forEach(each -> BluePillar.raise(each.serverLevel(),
+                        each.position().add(each.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(9.0)),
+                        BluePillar.SMALL, List.of())));
             }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
@@ -5337,13 +5342,18 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HELL_AT + 207 && !windowsPassed.contains(HELL_AT + 105) && !gateStandsOpen(minecraft)
                 || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
                 || ticksInWorld == WAR_AT + 37 && !windowsPassed.contains(WAR_AT + 4)
-                && SoldatRenderer.DRAWN.size() < Soldat.Kind.values().length
+                && !warDrawn()
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
                 || ticksInWorld == LINE_UP_AT + 58 && !windowsPassed.contains(LINE_UP_AT + 54)
                 && !grimmjowRaked(minecraft);
         return late && ++serverWaitTicks <= SERVER_WAIT_TICKS;
+    }
+
+    /** Whether both kinds of soldier and a pillar of blue flame have been drawn. */
+    private static boolean warDrawn() {
+        return SoldatRenderer.DRAWN.size() == Soldat.Kind.values().length && BluePillarRenderer.drawn > 0;
     }
 
     /**
