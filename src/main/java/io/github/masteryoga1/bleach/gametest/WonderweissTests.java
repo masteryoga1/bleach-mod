@@ -13,20 +13,29 @@ import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import io.github.masteryoga1.bleach.world.Screens;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -256,6 +265,106 @@ public final class WonderweissTests extends NamedEspadaSupport {
         helper.assertTrue(EspadaKeeper.keeping(body) == keeper && fell(body, striker.damageSources().playerAttack(striker))
                 && ledger.waitLeft(keeper.id(), now) == keeper.returnDays() * BossLedger.TICKS_PER_DAY
                 && DangaiTests.earned(striker, "wonderweiss"), "he is not beaten, or is away " + ledger.waitLeft(keeper.id(), now) + " ticks");
+        helper.succeed();
+    }
+
+    /**
+     * Test WW9. While he stands released, and only then, a torch and a ring of Ryūjin Jakka go into him and burn nobody, and
+     * its full swing lights nobody. In a batch of its own: another released one near would take them in too.
+     */
+    @GameTest(template = "field", batch = "wonderweiss_flames")
+    public static void heTakesInTheFlames(GameTestHelper helper) {
+        Wonderweiss boy = espada(helper, ModEntities.WONDERWEISS.get(), 13, 2, 13);
+        Husk foe = WhirlTests.husk(helper, 5.0, 8.0);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, boy, foe));
+        for (boolean released : new boolean[] {false, true}) {
+            if (released) {
+                boy.release(0);
+            }
+            foe.clearFire();
+            Player yama = WhirlTests.wielder(helper, ZanpakutoSpirits.RYUJIN_JAKKA, 1.5);
+            yama.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024.0);
+            RyujinTests.press(yama, false);
+            int torch = RyujinTests.run(helper, yama, 1, 12, List.of(foe)).getFirst();
+            boolean lit = foe.isOnFire();
+            foe.setPos(helper.absoluteVec(new Vec3(6.5, 2.0, 8.0)));
+            foe.clearFire();
+            RyujinTests.press(yama, true);
+            foe.setPos(helper.absoluteVec(new Vec3(11.5, 2.0, 8.0))); // On the ring, 5 from its middle.
+            int ring = RyujinTests.run(helper, yama, 1, 3, List.of(foe)).getFirst();
+            foe.setPos(helper.absoluteVec(new Vec3(3.5, 2.0, 8.0)));
+            foe.clearFire();
+            foe.invulnerableTime = 0;
+            yama.setShiftKeyDown(false);
+            yama.attack(foe);
+            helper.assertTrue(torch > 0 != released && lit != released && ring > 0 != released && foe.isOnFire() != released
+                            && foe.getHealth() < foe.getMaxHealth(),
+                    "released " + released + ", the torch took " + torch + ", the ring " + ring + ", and it is lit " + lit + ", " + foe.isOnFire());
+            helper.assertTrue(boy.eaten() == (released ? 2 : 0), "he took in " + boy.eaten() + " flames");
+            WhirlTests.lost(foe);
+            foe.setPos(helper.absoluteVec(new Vec3(5.0, 2.0, 8.0)));
+        }
+        helper.succeed();
+    }
+
+    /** Test WW10. Beaten, he swells and then bursts with what he took in: a soul near is burnt and thrown, one behind a wall is not. */
+    @GameTest(template = "field", batch = "wonderweiss_flames", timeoutTicks = 400)
+    public static void theFlamesBurstOutOfHim(GameTestHelper helper) {
+        Wonderweiss boy = espada(helper, ModEntities.WONDERWEISS.get(), 8, 2, 8);
+        ServerPlayer near = joined(helper, GameType.SURVIVAL, 4.5, 8.5), behind = joined(helper, GameType.SURVIVAL, 12.5, 8.5);
+        for (BlockPos at : BlockPos.betweenClosed(10, 2, 6, 10, 6, 10)) {
+            helper.setBlock(at, Blocks.STONE);
+        }
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, boy));
+        helper.runAfterDelay(80, () -> { // A soul that has just joined cannot be hurt.
+            boy.release(0);
+            helper.assertTrue(Wonderweiss.takes(helper.getLevel(), near, near.position()) && boy.eaten() == 1, "he takes in no flame");
+            near.setHealth(near.getMaxHealth());
+            behind.setHealth(behind.getMaxHealth());
+            helper.assertTrue(fell(boy, near.damageSources().playerAttack(near)) && boy.isBeaten(), "he does not fall");
+            helper.assertTrue(!Wonderweiss.takes(helper.getLevel(), near, near.position()), "beaten, he takes in flames");
+            for (int tick = 1; tick < Wonderweiss.SWELLS; tick++) {
+                boy.tick();
+            }
+            helper.assertTrue(near.getHealth() == near.getMaxHealth() && !near.isOnFire(), "he bursts too soon");
+            boy.tick();
+            float lost = near.getMaxHealth() - near.getHealth();
+            helper.assertTrue(lost > 0.0F && near.isOnFire() && near.getDeltaMovement().x < 0.0, "near him one lost " + lost);
+            helper.assertTrue(behind.getHealth() == behind.getMaxHealth() && !behind.isOnFire(), "it goes through a wall");
+            helper.assertTrue(boy.isAlive() && !boy.isRemoved(), "he is gone with them");
+            near.clearFire();
+            helper.succeed();
+        });
+    }
+
+    /** Test WW11. A hand on Tōsen's screens turns him on a soul he let be; and they show who is at a post and who is away how long. */
+    @GameTest(template = "field", batch = "former_espada", timeoutTicks = 400)
+    public static void theScreensShowWhoIsAway(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        BossLedger ledger = BossLedger.get(server);
+        long now = BossLedger.now(server);
+        List<EspadaKeeper> all = EspadaKeeper.kept();
+        List<Component> told = new ArrayList<>();
+        Wonderweiss boy = espada(helper, ModEntities.WONDERWEISS.get(), 8, 2, 8);
+        Player soul = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 500.0F, boy.position().add(2.0, 0.0, 0.0), told);
+        Player creative = soul(helper.getLevel(), GameType.CREATIVE, SoulState.SHINIGAMI, 500.0F, boy.position().add(2.0, 0.0, 0.0), told);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            all.forEach(keeper -> ledger.reset(keeper.id()));
+            sweep(helper, boy);
+        });
+        helper.assertTrue(!boy.guards(creative) && told.isEmpty() && !boy.hunts(soul), "he guards them from one he cannot fight");
+        helper.assertTrue(boy.guards(soul) && boy.foes().contains(soul.getUUID()) && told.size() == 1
+                && GateTests.says(told.getFirst(), "message.bleach.wonderweiss.guards", -1), "he lets a hand on them be: " + told);
+        all.forEach(keeper -> ledger.reset(keeper.id()));
+        ledger.markAway("wonderweiss", now, 3, List.of());
+        ledger.markAway("dordoni", now, 1, List.of());
+        List<String> lines = Screens.shown(helper.getLevel()).stream().map(Component::toString).toList();
+        String here = lines.stream().filter(line -> line.contains("screen.here")).findFirst().orElse(""),
+                away = lines.stream().filter(line -> line.contains("screen.away'")).findFirst().orElse("");
+        helper.assertTrue(here.contains("entity.bleach.starrk") && here.contains("entity.bleach.loly") && !here.contains("entity.bleach.dordoni")
+                && !here.contains("entity.bleach.wonderweiss") && !here.contains("entity.bleach.luppi"), "at their posts: " + here);
+        helper.assertTrue(away.contains("entity.bleach.wonderweiss") && away.contains("3.0") && away.contains("entity.bleach.dordoni")
+                && away.contains("1.0") && !away.contains("entity.bleach.starrk"), "away: " + away);
         helper.succeed();
     }
 }
