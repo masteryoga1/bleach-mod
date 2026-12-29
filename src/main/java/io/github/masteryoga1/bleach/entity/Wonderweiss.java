@@ -387,7 +387,7 @@ public class Wonderweiss extends Fraccion {
         SpiritSenses.play(this, SoundEvents.GHAST_SCREAM, getSoundSource(), 2.0F, 0.9F, false);
         SpiritSenses.particles(server, ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 1, 0.0, 0.0, 0.0, 0.0);
         SpiritSenses.particles(server, ParticleTypes.CLOUD, getX(), getEyeY(), getZ(), 60, 0.4, 0.3, 0.4, 0.6);
-        List<LivingEntity> thrown = sweep(server, art, BLOW, flat(way), SCREAM, 360.0F, 1.6F);
+        List<LivingEntity> thrown = sweep(server, art, SPIRIT, flat(way), SCREAM, 360.0F, 1.6F);
         toss(thrown, 0.25);
         thrown.forEach(foe -> foe.addEffect(new MobEffectInstance(MobEffects.CONFUSION, DAZED), this));
         List<ArrancarNpc> kind = server.getEntitiesOfClass(ArrancarNpc.class, new AABB(position(), position()).inflate(THAWS),

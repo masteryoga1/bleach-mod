@@ -139,6 +139,11 @@ public final class Katen implements SpiritArt {
             }
             case SHADOW -> {
                 data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.KATEN_SHADOW_WAIT_TICKS);
+                if (data.cast instanceof Leap) {
+                    Cloud.end(data, now, BleachConfig.get(BleachConfig.KATEN_WAIT_TICKS)); // He is somewhere else now.
+                    wielder.setDeltaMovement(Vec3.ZERO);
+                    wielder.hurtMarked = true;
+                }
                 ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.kageoni"));
                 tag(level, wielder, data, BankaiArts.lookedAt(wielder, REACH));
             }
@@ -157,8 +162,9 @@ public final class Katen implements SpiritArt {
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity struck = event.getEntity();
         DamageSource source = event.getSource();
-        if (struck.level().isClientSide() || !(source.getEntity() instanceof LivingEntity striker) || striker == struck
-                || source.getDirectEntity() != striker || !plays(striker) && !plays(struck)) {
+        if (struck.level().isClientSide() || !BakudoEffect.ownBlow(source)
+                || !(source.getEntity() instanceof LivingEntity striker) || striker == struck
+                || !plays(striker) && !plays(struck)) {
             return;
         }
         int higher = higher(striker, struck);
@@ -307,7 +313,7 @@ public final class Katen implements SpiritArt {
                 && !level.noCollision(body, body.getBoundingBox().expandTowards(0.0, -SHADOW_FALLS, 0.0));
     }
 
-    /** Where he would come up: on the ground at this one's back, or else at a side of it, or null if there is no room. */
+    /** Where he would come up: on the ground at this one's back, or else at a side of it, or null if there is no room, or only fire. */
     @Nullable
     private static Vec3 behind(Player wielder, LivingEntity foe) {
         if (!(foe.level() instanceof ServerLevel level)) {
@@ -318,9 +324,10 @@ public final class Katen implements SpiritArt {
             Vec3 beside = foe.position().add(Vec3.directionFromRotation(0.0F, foe.yBodyRot + turn).scale(off));
             HitResult floor = clear(level, wielder, beside.add(0.0, 0.6, 0.0), beside.add(0.0, -SHADOW_FALLS, 0.0));
             // From the foe, whom he sees, to there the way is open: through no pane, fence or door.
+            AABB room = wielder.getDimensions(Pose.STANDING).makeBoundingBox(floor.getLocation().add(0.0, 1.0E-3, 0.0));
             if (floor.getType() != HitResult.Type.MISS && clear(level, wielder, foe.getBoundingBox().getCenter(),
-                    floor.getLocation().add(0.0, 1.0, 0.0)).getType() == HitResult.Type.MISS && level.noCollision(wielder,
-                    wielder.getDimensions(Pose.STANDING).makeBoundingBox(floor.getLocation().add(0.0, 1.0E-3, 0.0)))) {
+                    floor.getLocation().add(0.0, 1.0, 0.0)).getType() == HitResult.Type.MISS && level.noCollision(wielder, room)
+                    && !SafeLanding.isHarmful(level, wielder, room) && !SafeLanding.touchesLava(level, room)) {
                 return floor.getLocation();
             }
         }

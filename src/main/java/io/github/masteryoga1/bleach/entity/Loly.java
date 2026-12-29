@@ -89,7 +89,7 @@ public class Loly extends Warden {
             if (ticks % EVERY == 0) {
                 harmed().clear();
                 SpiritSenses.play(this, SoundEvents.LAVA_EXTINGUISH, getSoundSource(), 0.8F, 0.7F, false);
-                poison(sweep(server, art, BLOW, spot().add(0.0, 0.6, 0.0), flat(getForward()), POOL, 360.0F, 0.0F));
+                poison(sweep(server, art, SPIRIT, spot().add(0.0, 0.6, 0.0), flat(getForward()), POOL, 360.0F, 0.0F));
             }
         }
     }

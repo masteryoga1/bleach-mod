@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.AaronieroArts;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
@@ -11,8 +13,11 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ObjLongConsumer;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -71,7 +76,7 @@ public final class KaramatsuTests {
 
     /**
      * The husk that wounds him bears six tenths of the wound a tick later, once, and nobody else does; a fall of his is
-     * nobody's, and sealed nothing is shared. Kills: a wound shared with all, or twice, or before armour; one shared in Shikai.
+     * nobody's, another's games are as any wound, and sealed nothing is shared. Kills: a wound shared with all, or twice, or before armour; one shared in Shikai.
      */
     @GameTest(template = "field")
     public static void hisWoundsAreShared(GameTestHelper helper) {
@@ -79,24 +84,28 @@ public final class KaramatsuTests {
         Player his = kyoraku(helper, 1);
         minds(helper, his).accept(foe, helper.getLevel().getGameTime());
         List<Object> log = new ArrayList<>();
-        for (int way = 0; way < 3; way++) {
-            if (way == 2) {
+        DamageSource blow = foe.damageSources().mobAttack(foe), game = CeroBeam.sourceOf(helper.getLevel(), foe,
+                AaronieroArts.standIn(helper.getLevel(), foe.position()), new CeroBeam.Kind(
+                        ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("katen_kyokotsu")), true, 1));
+        for (DamageSource each : List.of(blow, his.damageSources().fall(), game, blow)) {
+            if (log.size() == 9) {
                 ShikaiEvents.forceSeal(his, SoulLogic.get(his), null);
             }
-            his.hurt(way == 1 ? his.damageSources().fall() : foe.damageSources().mobAttack(foe), 40.0F);
+            his.hurt(each, 40.0F);
             int wound = lost(his);
             List<String> ran = run(helper, 1, 5, foe, minds(helper, his));
             log.addAll(List.of(wound > 100, ran.size() == 1 && ran.getFirst().startsWith("1=")
                     && Math.abs(Integer.parseInt(ran.getFirst().substring(2)) - 0.6 * wound) < 2.0, ran.isEmpty()));
         }
         log.add(lost(beside));
-        helper.assertTrue(log.equals(List.of(true, true, false, true, false, true, true, false, true, 0)), "the wounds gave " + log);
+        helper.assertTrue(log.equals(List.of(true, true, false, true, false, true, true, true, false, true, false, true, 0)), "the wounds gave " + log);
         helper.succeed();
     }
 
     /**
      * The key has the husk he looks at bleed 0.25 a second, eight times, whatever else strikes it, and refuses nobody
-     * looked at and a second one within ten seconds. The gloom weighs on it meanwhile. Kills: spots for ever, or each tick;
+     * looked at and a second one within ten seconds. They go on though he puts the blade away for a moment, and a blow
+     * after one is as if there had been none. The gloom weighs on it meanwhile. Kills: spots for ever, or each tick;
      * ones that a blow just before keeps off; a gloom on nobody.
      */
     @GameTest(template = "field")
@@ -109,13 +118,21 @@ public final class KaramatsuTests {
         BankaiArtsTests.face(his, foe);
         log.add(press(his));
         log.add(press(his));
+        long from = helper.getLevel().getGameTime();
         log.add(run(helper, 0, 200, foe, (on, now) -> {
+            if (now - from == 40) {
+                on.hurt(on.damageSources().generic(), 12.0F);
+            }
             on.invulnerableTime = 20;
+            his.getInventory().selected = now - from == 50 ? 1 : 0; // For a moment he has something else in hand.
             minds(helper, his).accept(on, now);
+            if (now - from == 40) {
+                on.hurt(on.damageSources().generic(), 12.0F);
+            }
         }));
         log.addAll(List.of(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), foe.hasEffect(MobEffects.WEAKNESS)));
         helper.assertTrue(log.equals(List.of(GatherResult.NOBODY, GatherResult.GATHERING, GatherResult.COOLDOWN,
-                List.of("20=98", "40=98", "60=98", "80=98", "100=98", "120=98", "140=98", "160=98"), true, true)),
+                List.of("20=98", "40=218", "60=98", "80=98", "100=98", "120=98", "140=98", "160=98"), true, true)),
                 "the spots gave " + log);
         helper.succeed();
     }

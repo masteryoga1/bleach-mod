@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import io.github.masteryoga1.bleach.mixin.LivingEntityAccessor;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import java.util.List;
@@ -165,5 +166,17 @@ public final class BankaiArts {
         Marker side = new Marker(EntityType.MARKER, level);
         side.setPos(from);
         return each.hurt(CeroBeam.sourceOf(level, wielder, side, kind), harm);
+    }
+
+    /** The same beside any other blow: one just before it does not keep it off, and it keeps off none that comes after. */
+    static boolean strikeBeside(ServerLevel level, Player wielder, LivingEntity each, CeroBeam.Kind kind, Vec3 from, float harm) {
+        LivingEntityAccessor last = (LivingEntityAccessor) each;
+        int guarded = each.invulnerableTime;
+        float by = last.bleach$getLastHurt();
+        each.invulnerableTime = 0;
+        boolean done = strike(level, wielder, each, kind, from, harm);
+        each.invulnerableTime = guarded;
+        last.bleach$setLastHurt(by);
+        return done;
     }
 }

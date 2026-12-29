@@ -113,7 +113,7 @@ public class Dordoni extends FormerEspada {
             show(null, false);
             return;
         }
-        sweep(server, PATADA, GIRALDA, flat, 2.6, 120.0F, 1.0F);
+        sweep(server, PATADA, Fraccion.BLOW, flat, 2.6, 120.0F, 1.0F);
     }
 
     /** His cyclones turn an arrow aside while they do not strike, and tell who shot it so. */

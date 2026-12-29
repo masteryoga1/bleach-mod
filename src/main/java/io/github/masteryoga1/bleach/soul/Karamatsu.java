@@ -42,6 +42,9 @@ final class Karamatsu {
         bus.addListener(Karamatsu::onDamaged);
     }
 
+    /** Whether a wound of some play is opening now. Server thread. */
+    private static boolean opens;
+
     /** What one soul's Bankai has played so far: the acts on each, who still bleeds and since when, and the wounds it owes. */
     static final class Play {
         final Map<LivingEntity, Integer> acts = new HashMap<>();
@@ -65,9 +68,12 @@ final class Karamatsu {
 
     /** One tick of a soul that may hold the Bankai. */
     static void mind(ServerLevel level, Player wielder, SoulData data, long now) {
-        if (!BankaiForms.play(wielder, data)) {
+        if (!data.isBankaiActive()) {
             data.play = null;
             return;
+        }
+        if (!BankaiForms.play(wielder, data)) {
+            return; // The blade is out of his hand for a moment: the play waits for it.
         }
         if (data.play == null) {
             data.play = new Play();
@@ -128,19 +134,21 @@ final class Karamatsu {
 
     /** What opens on a body by itself: from over its head, so that no shield is in the way, and beside any other blow. */
     static boolean wound(ServerLevel level, Player wielder, LivingEntity foe, float harm) {
-        int hurt = foe.invulnerableTime;
-        foe.invulnerableTime = 0;
-        boolean done = BankaiArts.strike(level, wielder, foe, Katen.KIND, new Vec3(foe.getX(), foe.getEyeY() + 1.0, foe.getZ()),
-                harm);
-        foe.invulnerableTime = hurt;
-        return done;
+        boolean before = opens;
+        opens = true;
+        try {
+            return BankaiArts.strikeBeside(level, wielder, foe, Katen.KIND,
+                    new Vec3(foe.getX(), foe.getEyeY() + 1.0, foe.getZ()), harm);
+        } finally {
+            opens = before;
+        }
     }
 
-    /** The first act: who wounds him bears a share of it, from the next tick on. A wound of the play itself is not shared again. */
+    /** The first act: who wounds him bears a share of it, from the next tick on. A wound of a play itself is not shared again. */
     private static void onDamaged(LivingDamageEvent.Post event) {
         if (!(event.getEntity() instanceof Player wielder) || wielder.level().isClientSide() || !(event.getNewDamage() > 0.0F)
                 || !(event.getSource().getEntity() instanceof LivingEntity striker) || striker == wielder
-                || event.getSource().is(Katen.DAMAGE) || !CeroBeam.mayStrike(wielder, striker)
+                || opens || !CeroBeam.mayStrike(wielder, striker)
                 || striker.distanceToSqr(wielder) > GLOOM * GLOOM) {
             return;
         }

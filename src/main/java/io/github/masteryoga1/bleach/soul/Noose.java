@@ -77,10 +77,13 @@ public final class Noose {
             return;
         }
         if (foe != tied(wielder, data)) {
+            LivingEntity before = data.noosed;
+            long since = data.noosedAt;
             data.noosed = foe;
             data.noosedAt = now;
             if (!tighten(level, wielder, data, foe, BleachConfig.get(BleachConfig.KAZESHINI_CHAIN_SHARE))) {
-                data.noosed = null; // What it cannot hurt, such as an armour stand, it cannot hold.
+                data.noosed = before; // What it cannot hurt, such as an armour stand, it cannot hold.
+                data.noosedAt = since;
                 return;
             }
             if (foe instanceof Player held) {
@@ -129,12 +132,9 @@ public final class Noose {
 
     /** The rope does him this share of harm, from over his head, so that no shield is in the way, and beside any other blow. */
     static boolean tighten(ServerLevel level, Player wielder, SoulData data, LivingEntity foe, double share) {
-        int hurt = foe.invulnerableTime;
-        foe.invulnerableTime = 0;
         Vec3 neck = foe.getEyePosition();
-        boolean done = BankaiArts.strike(level, wielder, foe, KIND, new Vec3(foe.getX(), neck.y + 1.0, foe.getZ()),
+        boolean done = BankaiArts.strikeBeside(level, wielder, foe, KIND, new Vec3(foe.getX(), neck.y + 1.0, foe.getZ()),
                 ZanpakutoLogic.artDamage(data, share, true));
-        foe.invulnerableTime = hurt;
         SpiritSenses.particles(level, ParticleTypes.SMOKE, neck.x, neck.y - 0.2, neck.z, 4, 0.2, 0.05, 0.2, 0.0);
         return done;
     }

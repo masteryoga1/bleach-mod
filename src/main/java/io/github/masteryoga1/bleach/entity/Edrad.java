@@ -79,7 +79,7 @@ public class Edrad extends Raider {
             rushes(server, art, way, 0.85, 2.9, 1.5F, 0.25);
         } else if (art == LLAMARADA && ticks == 0) {
             SpiritSenses.play(this, SoundEvents.FIRECHARGE_USE, getSoundSource(), 2.0F, 0.6F, false);
-            Vec3 from = chest(), to = line(server, art, BLOW, from, way, 15.0, 0.8, 0.8F, foe -> false);
+            Vec3 from = chest(), to = line(server, art, SPIRIT, from, way, 15.0, 0.8, 0.8F, foe -> false);
             for (int i = 0; i < 40; i++) {
                 Vec3 at = from.lerp(to, i / 40.0);
                 SpiritSenses.particles(server, ParticleTypes.FLAME, at.x, at.y, at.z, 4, 0.25, 0.25, 0.25, 0.02);
@@ -92,7 +92,7 @@ public class Edrad extends Raider {
                 SpiritSenses.particles(server, ParticleTypes.FLAME, at.x, at.y + up, at.z, 25, BURSTS * 0.35, 0.4, BURSTS * 0.35, 0.05);
             }
             SpiritSenses.particles(server, ParticleTypes.LAVA, at.x, at.y + 0.5, at.z, 20, 1.0, 0.2, 1.0, 0.0);
-            List<LivingEntity> met = sweep(server, art, BLOW, at.add(0.0, 0.8, 0.0), flat(getForward()), BURSTS, 360.0F, 0.0F);
+            List<LivingEntity> met = sweep(server, art, SPIRIT, at.add(0.0, 0.8, 0.0), flat(getForward()), BURSTS, 360.0F, 0.0F);
             toss(met, 0.7);
             burn(met);
         } else if (art == MARTILLAZO && ticks == 0) {

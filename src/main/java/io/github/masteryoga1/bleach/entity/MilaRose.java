@@ -67,7 +67,7 @@ public class MilaRose extends Bestia {
         } else if (art == RUGIDO && ticks == 0) {
             SpiritSenses.play(this, SoundEvents.RAVAGER_ROAR, getSoundSource(), 2.0F, 1.1F, false);
             SpiritSenses.particles(server, ParticleTypes.SONIC_BOOM, getX(), getY() + 1.2, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-            for (LivingEntity foe : sweep(server, art, BLOW, flat(way), 6.0, 360.0F, 1.6F)) {
+            for (LivingEntity foe : sweep(server, art, SPIRIT, flat(way), 6.0, 360.0F, 1.6F)) {
                 foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAK), this);
             }
         }
