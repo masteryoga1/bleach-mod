@@ -105,7 +105,7 @@ public class Harribel extends NamedEspada {
 
     /** Her Tres Bestias. */
     @Override
-    protected List<EntityType<? extends Fraccion>> served() {
+    public List<EntityType<? extends Fraccion>> served() {
         return List.of(ModEntities.APACCI.get(), ModEntities.MILA_ROSE.get(), ModEntities.SUNG_SUN.get());
     }
 

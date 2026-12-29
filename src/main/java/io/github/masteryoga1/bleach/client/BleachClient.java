@@ -302,6 +302,8 @@ public final class BleachClient {
         fraccion(event, ModEntities.AYON.get(), BleachModelLayers.AYON, AyonModel::new);
         fraccion(event, ModEntities.MILA_ROSE.get(), BleachModelLayers.MILA_ROSE, MilaRoseModel::new);
         fraccion(event, ModEntities.SUNG_SUN.get(), BleachModelLayers.SUNG_SUN, SungSunModel::new);
+        fraccion(event, ModEntities.CHARLOTTE.get(), BleachModelLayers.CHARLOTTE, CharlotteModel::new);
+        fraccion(event, ModEntities.ABIRAMA.get(), BleachModelLayers.ABIRAMA, AbiramaModel::new);
         event.registerEntityRenderer(ModEntities.BARAGGAN.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.BARAGGAN.get(), new BaragganModel(context.bakeLayer(BleachModelLayers.BARAGGAN))));
         event.registerEntityRenderer(ModEntities.STARRK.get(), context -> new NamedEspadaRenderer(context,

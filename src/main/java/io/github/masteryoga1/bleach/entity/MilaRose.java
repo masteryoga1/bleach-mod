@@ -3,7 +3,6 @@ package io.github.masteryoga1.bleach.entity;
 import java.util.List;
 
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -13,7 +12,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -62,16 +60,10 @@ public class MilaRose extends Bestia {
 
     @Override
     protected void strikes(ServerLevel server, Art art, int ticks, Vec3 way) {
-        if (art == TAJO && ticks < 3) {
-            if (ticks == 0) {
-                SpiritSenses.play(this, SoundEvents.PLAYER_ATTACK_SWEEP, getSoundSource(), 1.2F, 0.6F, false);
-            }
-            sweep(server, art, BLOW, flat(way), 4.3, 60.0F, 0.8F);
+        if (art == TAJO) {
+            cuts(server, art, ticks, way, 4.3, 60.0F, 0.8F, 0.6F);
         } else if (art == SALTO && leaps(art, ticks, LEAP, 0.52, 1.5)) {
-            SpiritSenses.play(this, SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 1.2F, 1.0F, false);
-            SpiritSenses.particles(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
-                    getX(), getY() + 0.1, getZ(), 60, BREAKS * 0.4, 0.1, BREAKS * 0.4, 0.2);
-            sweep(server, art, BLOW, flat(way), BREAKS, 360.0F, 0.9F);
+            breaks(server, art, position(), BREAKS, 0.9F, 0.0, 1.0F);
         } else if (art == RUGIDO && ticks == 0) {
             SpiritSenses.play(this, SoundEvents.RAVAGER_ROAR, getSoundSource(), 2.0F, 1.1F, false);
             SpiritSenses.particles(server, ParticleTypes.SONIC_BOOM, getX(), getY() + 1.2, getZ(), 1, 0.0, 0.0, 0.0, 0.0);

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
+import io.github.masteryoga1.bleach.entity.Abirama;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.Apacci;
@@ -15,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
@@ -641,6 +643,10 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MilaRose>> MILA_ROSE = fraccion("mila_rose", MilaRose::new);
     /** Cyan Sung-Sun, of the same. */
     public static final DeferredHolder<EntityType<?>, EntityType<SungSun>> SUNG_SUN = fraccion("sung_sun", SungSun::new);
+    /** Charlotte Chuhlhourne, of Baraggan's Fracción. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Charlotte>> CHARLOTTE = fraccion("charlotte", Charlotte::new);
+    /** Abirama Redder, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Abirama>> ABIRAMA = fraccion("abirama", Abirama::new);
 
     /** Ayon, the giant those three make; its box is grown with it, by its scale. */
     public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
@@ -649,7 +655,7 @@ public final class ModEntities {
 
     /** Every one of an Espada's own Fracción. */
     public static List<EntityType<? extends Fraccion>> fraccion() {
-        return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get());
+        return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */

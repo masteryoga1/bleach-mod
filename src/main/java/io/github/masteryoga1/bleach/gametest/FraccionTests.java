@@ -2,13 +2,16 @@ package io.github.masteryoga1.bleach.gametest;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Apacci;
 import io.github.masteryoga1.bleach.entity.Ayon;
+import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.Bestia;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Harribel;
@@ -347,6 +350,94 @@ public final class FraccionTests extends NamedEspadaSupport {
         }
         helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "its third misses");
         pounding.stop();
+        helper.succeed();
+    }
+
+    /** Test FR11. Baraggan's come two at a time, in their order, each as one before it falls; and he waits till the last has. */
+    @GameTest(template = "field", batch = "fraccion", timeoutTicks = 400)
+    public static void theKingsComeTwoAtATime(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> comeTwoAtATime(helper));
+    }
+
+    private static void comeTwoAtATime(GameTestHelper helper) {
+        Baraggan king = espada(helper, ModEntities.BARAGGAN.get(), 14, 4, 8);
+        List<Entity> made = new ArrayList<>(List.of(king));
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, made.toArray(new Entity[0])));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 2.5, 8.5);
+        List<EntityType<?>> came = new ArrayList<>();
+        do {
+            king.retinue.gather(helper.getLevel(), king.position());
+            king.retinue.gather(helper.getLevel(), king.position());
+            List<Fraccion> stand = new ArrayList<>(king.retinue.standing());
+            stand.sort(Comparator.comparingInt(one -> king.served().indexOf(one.getType())));
+            stand.forEach(one -> {
+                made.add(QuincyTests.still(one));
+                if (!came.contains(one.getType())) {
+                    came.add(one.getType());
+                }
+            });
+            helper.assertTrue(came.equals(king.served().subList(0, came.size())), "they came as " + came);
+            helper.assertTrue(stand.size() == Math.min(2, king.served().size() - came.size() + stand.size()) && !king.mayFight(),
+                    stand + " stand, or he does not wait");
+            helper.assertTrue(fell(stand.getFirst(), striker.damageSources().playerAttack(striker))
+                    && DangaiTests.earned(striker, "baraggan_fraccion"), stand.getFirst() + " is not beaten");
+        } while (king.retinue.waits() || !king.retinue.standing().isEmpty());
+        helper.assertTrue(came.equals(king.served()) && king.mayFight(), "only " + came + " came, or he waits still");
+        helper.succeed();
+    }
+
+    /** Test FR13. With a soul near enough to get him up he keeps his seat while one of his stands, or is to come yet. */
+    @GameTest(template = "field", batch = "fraccion", timeoutTicks = 400)
+    public static void heSitsTillTheLast(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> sitsTillTheLast(helper));
+    }
+
+    private static void sitsTillTheLast(GameTestHelper helper) {
+        Baraggan king = espadaWithGoals(helper, ModEntities.BARAGGAN.get(), 13, 2, 8);
+        List<Entity> made = new ArrayList<>(List.of(king));
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, made.toArray(new Entity[0])));
+        ServerPlayer soul = joined(helper, GameType.SURVIVAL, 8.5, 8.5);
+        king.seat = king.position();
+        king.setNoAi(false);
+        Runnable gathers = () -> {
+            king.retinue.gather(helper.getLevel(), king.position().add(0.0, 2.0, 0.0));
+            king.retinue.standing().forEach(one -> made.add(QuincyTests.still(one)));
+        };
+        gathers.run();
+        helper.startSequence().thenExecuteAfter(30, () -> {
+            helper.assertTrue(king.act() == Baraggan.SEATED, "he is up, doing " + king.act());
+            for (int i = 0; i < king.served().size(); i++) {
+                fell(king.retinue.standing().getFirst(), soul.damageSources().playerAttack(soul));
+                if (i < king.served().size() - 1) {
+                    gathers.run();
+                }
+            }
+        }).thenExecuteAfter(3, () -> helper.assertTrue(king.act() == Baraggan.RISES, "alone he does " + king.act()))
+                .thenSucceed();
+    }
+
+    /** Test FR12. Charlotte's thorns shut where her foe stood as their aim was fixed: they hold one who stayed, no other. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void thornsShutWhereItStood(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> shutWhereItStood(helper));
+    }
+
+    private static void shutWhereItStood(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.CHARLOTTE.get(), Charlotte.ROSA);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        for (boolean stays : new boolean[] {false, true}) {
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 7.0);
+            FormerEspada.ArtGoal shutting = FormerEspadaTests.goal(body, Charlotte.ROSA);
+            shutting.start();
+            GantenbainneTests.ticks(shutting, Charlotte.ROSA.tell() - Charlotte.GROW);
+            HarribelArtsTests.stand(foe, body.position(), stays ? 1.0 : Charlotte.THORNS + 1.5, 0.0, 7.0);
+            GantenbainneTests.ticks(shutting, Charlotte.GROW);
+            helper.assertTrue(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) == stays && foe.getHealth() < foe.getMaxHealth() == stays,
+                    stays ? "they let it go" : "they hold one who stepped out");
+            shutting.stop();
+        }
         helper.succeed();
     }
 }

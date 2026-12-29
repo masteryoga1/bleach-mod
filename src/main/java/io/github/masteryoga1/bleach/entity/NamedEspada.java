@@ -843,8 +843,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     // ---- Those who serve him ----
 
     /** Those who serve him, brought to his side at his post while he is kept there: nobody, unless his class says. */
-    protected List<EntityType<? extends Fraccion>> served() {
+    public List<EntityType<? extends Fraccion>> served() {
         return List.of();
+    }
+
+    /** How many of them stand by him at once: all, unless his class says. */
+    protected int servedAtOnce() {
+        return Integer.MAX_VALUE;
     }
 
     /** While any of them stands he holds back and watches, unless he was struck himself just now. */
@@ -855,7 +860,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     @Override
     protected boolean leads() {
-        return !retinue.standing().isEmpty();
+        return !retinue.standing().isEmpty() || retinue.waits();
     }
 
     // ---- His arts ----

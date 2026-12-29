@@ -64,23 +64,13 @@ public class Apacci extends Bestia {
                     0.7F, 1.6F, false);
             Vec3 from = chest(), to = line(server, art, BLOW, from, way, ticks == 0 ? 10.5 : span(), 0.6, 0.3F, foe -> false);
             setSpan(Math.max(1.0, to.distanceTo(from)));
-        } else if (art == CORNADA && harmed().isEmpty()) {
-            // Straight on until she has caught someone, and up it goes.
-            dash(way, 0.95, 0.0);
-            toss(sweep(server, art, BLOW, flat(way), 3.2, 80.0F, 0.4F), 0.75);
+        } else if (art == CORNADA) {
+            rushes(server, art, way, 0.95, 3.2, 0.4F, 0.75);
         } else if (art == COZ && ticks < 3) {
             if (ticks == 0) {
                 SpiritSenses.play(this, SoundEvents.PLAYER_ATTACK_KNOCKBACK, getSoundSource(), 1.2F, 0.8F, false);
             }
             toss(sweep(server, art, BLOW, flat(way), 4.0, 70.0F, 1.6F), 0.25);
-        }
-    }
-
-    /** Throws these up, this fast. */
-    private static void toss(List<LivingEntity> struck, double up) {
-        for (LivingEntity foe : struck) {
-            foe.setDeltaMovement(foe.getDeltaMovement().add(0.0, up, 0.0));
-            foe.hurtMarked = true;
         }
     }
 }

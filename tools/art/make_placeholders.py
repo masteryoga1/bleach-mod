@@ -385,6 +385,14 @@ AYON_HOOF, AYON_EYE = rgb(40, 34, 34), rgb(255, 122, 40)
 SUNG_SKIN, SUNG_EYE, SUNG_MARK = rgb(246, 232, 226), rgb(168, 104, 184), rgb(230, 130, 168)
 SUNG_HAIR, SUNG_HAIR_SHADE = rgb(44, 78, 62), rgb(62, 104, 84)
 ANACONDA_SCALE, ANACONDA_SHADE, ANACONDA_BELLY = rgb(236, 226, 228), rgb(204, 156, 176), rgb(250, 244, 236)
+# Baraggan's Fracción. Charlotte: his skin, hair, lips, and released his rose, its shade and the thorns. Abirama: his skin,
+# hair, war paint, and released his feathers.
+CHARLOTTE_SKIN, CHARLOTTE_LIP, CHARLOTTE_EYE = rgb(232, 198, 172), rgb(206, 92, 130), rgb(112, 74, 150)
+CHARLOTTE_HAIR, CHARLOTTE_HAIR_SHADE = rgb(122, 78, 150), rgb(94, 56, 122)
+ROSE_PETAL, ROSE_SHADE, ROSE_BRIAR = rgb(200, 112, 218), rgb(150, 70, 170), rgb(44, 26, 48)
+ABIRAMA_SKIN, ABIRAMA_PAINT, ABIRAMA_EYE = rgb(206, 156, 116), rgb(166, 48, 40), rgb(222, 170, 52)
+ABIRAMA_HAIR, ABIRAMA_HAIR_SHADE = rgb(176, 84, 42), rgb(136, 58, 32)
+AGUILA_QUILL, AGUILA_SHADE, AGUILA_TIP = rgb(202, 92, 44), rgb(150, 60, 34), rgb(242, 196, 112)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3386,6 +3394,147 @@ def sung_sun_look():
     box(c, 80, 20, 1, 1, 12, STEEL)
     box(c, 106, 20, 1, 1, 4, EDGE)
     box(c, 80, 34, 5, 1, 1, GUARD)
+    return c
+
+
+def plain_sword(c, u, v, high, blade):
+    """The hilt, guard and blade of FraccionPoses.sword, its blade at u, v: an edge above and below, and a point."""
+    box(c, 88, 46, 1, 1, 7, WRAP)
+    box(c, 104, 46, 2, 3, 1, GUARD)
+    box(c, u, v, 1, high, blade, STEEL)
+    y0 = v + blade
+    paint_where(c, [(u, y0, u + 2 * blade + 2, y0 + high)], EDGE, lambda x, y: y == y0 + high - 1)
+    for x in (u, u + 2 * blade + 1):
+        c.rect(x, y0, x + 1, y0 + high - 1, CLEAR)
+
+
+def tressed(c, u, v, w, h, d, colour, shade, ragged=0):
+    """A box of hair or feathers: strands down it of the shade, and its lower edge ragged this deep."""
+    box(c, u, v, w, h, d, colour)
+    paint_where(c, faces(u, v, w, h, d), shade, lambda x, y: (x + y // 3 % 2) % 4 == 1)
+    if ragged:
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y >= v + d + h - 1 - (x * 5) % (ragged + 1))
+
+
+def charlotte():
+    """Charlotte's skin: fair, purple hair, violet eyes, long lashes, painted lips."""
+    return fraccion_skin(CHARLOTTE_SKIN, CHARLOTTE_HAIR, CHARLOTTE_EYE, CHARLOTTE_EYE, CHARLOTTE_LIP)()
+
+
+def charlotte_uniform_layer_1(released=False):
+    """Charlotte's short white vest, open to his belly, his arms bare; released, a tight bodice of rose."""
+    c = arrancar_uniform_layer_1()
+    c.rect(44, 16, 52, 20, CLEAR)
+    c.rect(40, 20, 56, 32, CLEAR)
+    if released:
+        c.rect(16, 16, 40, 32, ROSE_PETAL)
+        paint_where(c, [(16, 20, 40, 32)], ROSE_SHADE, lambda x, y: (x + y) % 6 == 0 or (x - y) % 6 == 0)
+        c.rect(0, 16, 16, 32, CLEAR)
+        c.rect(0, 26, 16, 32, ROSE_SHADE)
+        return c
+    c.rect(16, 25, 40, 32, CLEAR)
+    c.rect(16, 24, 40, 25, ARRANCAR_BLACK)
+    c.rect(23, 20, 25, 25, CHARLOTTE_SKIN)
+    return c
+
+
+def charlotte_uniform_layer_2(released=False):
+    """Charlotte's hakama; released, white tights laced with rose."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(16, 26, 40, 32, ROSE_PETAL)
+        c.rect(0, 16, 16, 32, ARRANCAR_WHITE)
+        paint_where(c, [(0, 20, 16, 32)], ROSE_SHADE, lambda x, y: (x + y) % 5 == 0 or (x - y) % 5 == 0)
+    return c
+
+
+def charlotte_look():
+    """Charlotte's own parts, on CharlotteModel's boxes: waves of hair, a tiara of bone, a frill, a slim sword; released, a
+    ruff of petals, a stiff skirt, thorns, and briars round his arms."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d, r in ((0, 0, 9, 3, 9, 0), (0, 12, 10, 9, 5, 0), (30, 12, 10, 12, 2, 2)):
+        tressed(c, u, v, w, h, d, CHARLOTTE_HAIR, CHARLOTTE_HAIR_SHADE, r)
+    for u, v, w, h, d in ((36, 0, 9, 1, 5), (66, 0, 2, 4, 1)):
+        box(c, u, v, w, h, d, BONE)
+    c.rect(67, 2, 69, 3, ROSE_PETAL)
+    box(c, 72, 0, 9, 3, 6, ARRANCAR_WHITE)
+    paint_where(c, faces(72, 0, 9, 3, 6)[2:], ARRANCAR_FOLD, lambda x, y: x % 2 == 0)
+    paint_where(c, faces(72, 0, 9, 3, 6)[2:], CLEAR, lambda x, y: y == 8 and x % 3 == 0)
+    box(c, 104, 0, 1, 5, 1, ROSE_BRIAR)
+    box(c, 0, 28, 16, 2, 12, ROSE_PETAL)
+    paint_where(c, faces(0, 28, 16, 2, 12), ROSE_SHADE, lambda x, y: (x * 3 + y * 2) % 7 < 2)
+    for u, v, w, h, d in ((0, 74, 18, 1, 18), (0, 94, 12, 3, 12)):
+        box(c, u, v, w, h, d, ARRANCAR_WHITE if h == 1 else ROSE_PETAL)
+        paint_where(c, faces(u, v, w, h, d), ROSE_PETAL if h == 1 else ROSE_SHADE, lambda x, y: (x + 2 * y) % 5 == 0)
+    paint_where(c, faces(56, 28, 5, 9, 5)[2:], ROSE_BRIAR, lambda x, y: (x + 2 * y) % 6 < 2)
+    paint_where(c, faces(56, 28, 5, 9, 5)[2:], ROSE_PETAL, lambda x, y: (x + 2 * y) % 18 == 7)
+    plain_sword(c, 0, 46, 2, 15)
+    return c
+
+
+def abirama():
+    """Abirama's skin: tan, rust red hair, amber eyes, two strokes of red paint down his cheeks."""
+    c = fraccion_skin(ABIRAMA_SKIN, ABIRAMA_HAIR, ABIRAMA_EYE, ABIRAMA_EYE)()
+    for x in (9, 14):
+        c.rect(x, 13, x + 1, 16, ABIRAMA_PAINT)
+    return c
+
+
+def abirama_uniform_layer_1(released=False):
+    """Abirama's white jacket, open over his chest, its sleeves torn off at the shoulder; released, feathers down his arms and
+    his breast."""
+    c = arrancar_uniform_layer_1()
+    c.rect(48, 16, 52, 20, CLEAR)
+    c.rect(40, 24, 56, 32, CLEAR)
+    if released:
+        c.rect(16, 16, 40, 32, AGUILA_TIP)
+        c.rect(40, 16, 56, 32, AGUILA_QUILL)
+        c.rect(0, 16, 16, 32, CLEAR)
+        paint_where(c, [(16, 20, 40, 32), (40, 16, 56, 32)], AGUILA_SHADE, lambda x, y: (x + 2 * (y // 2 % 2)) % 4 == 0 and y % 2 == 0)
+        return c
+    c.rect(22, 20, 26, 28, ABIRAMA_SKIN)
+    c.rect(21, 20, 22, 28, ARRANCAR_BLACK)
+    c.rect(26, 20, 27, 28, ARRANCAR_BLACK)
+    paint_where(c, [(40, 23, 56, 24)], CLEAR, lambda x, y: x % 2 == 0)
+    return c
+
+
+def abirama_uniform_layer_2(released=False):
+    """Abirama's hakama; released, an eagle's legs, feathered to the shin."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(16, 26, 40, 32, AGUILA_TIP)
+        c.rect(0, 16, 16, 32, AGUILA_TIP)
+    return c
+
+
+def abirama_look():
+    """Abirama's own parts, on AbiramaModel's boxes: hair on end, an eagle's beak, a sword; released, a crest, a tail, wings in
+    two pieces, and talons."""
+    c = Canvas(128, 96)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 4), (26, 12, 6, 6, 1)):
+        tressed(c, u, v, w, h, d, ABIRAMA_HAIR, ABIRAMA_HAIR_SHADE)
+    paint_where(c, faces(26, 12, 6, 6, 1)[2:], CLEAR, lambda x, y: y < 14 and x % 3 != 0)
+    for u, v, w, h, d in ((36, 0, 9, 3, 5), (66, 0, 3, 3, 3), (78, 0, 2, 2, 1)):
+        for x0, y0, x1, y1 in faces(u, v, w, h, d):
+            bone_plate(c, x0, y0, x1, y1)
+    for x in (42, 48):
+        c.rect(x, 6, x + 2, 7, HOLLOW_BLACK)
+    tressed(c, 84, 0, 1, 7, 10, AGUILA_QUILL, AGUILA_TIP, 3)
+    paint_where(c, faces(84, 0, 1, 7, 10)[2:], CLEAR, lambda x, y: y < 10 + x % 3)
+    tressed(c, 108, 0, 8, 13, 1, AGUILA_QUILL, AGUILA_SHADE, 3)
+    paint_where(c, faces(108, 0, 8, 13, 1)[2:], AGUILA_TIP, lambda x, y: y >= 10 and c.get(x, y)[3] != 0)
+    for u, w, h in ((0, 13, 11), (32, 14, 16)):
+        box(c, u, 66, w, 3 if u == 0 else 2, 2 if u == 0 else 1, AGUILA_SHADE)
+        box(c, u, 72, w, h, 1, AGUILA_QUILL)
+        feathers = faces(u, 72, w, h, 1)[2:]
+        paint_where(c, feathers, AGUILA_SHADE, lambda x, y: x % 3 == 0)
+        paint_where(c, feathers, AGUILA_TIP, lambda x, y: y >= 73 + h - 4)
+        paint_where(c, feathers, CLEAR, lambda x, y: y >= 73 + h - 1 - x % 3)
+    tressed(c, 66, 66, 5, 6, 5, AGUILA_TIP, AGUILA_QUILL, 2)
+    box(c, 88, 66, 5, 2, 8, CIERVA_HORN)
+    paint_where(c, faces(88, 66, 5, 2, 8), HOLLOW_BLACK, lambda x, y: x % 2 == 0 and y > 74)
+    plain_sword(c, 0, 46, 3, 15)
     return c
 
 
@@ -7263,6 +7412,14 @@ TEXTURES = {
     "models/armor/sung_sun_uniform_layer_2.png": sung_sun_uniform_layer_2,
     "models/armor/sung_sun_uniform_layer_1_released.png": lambda: sung_sun_uniform_layer_1(True),
     "models/armor/sung_sun_uniform_layer_2_released.png": lambda: sung_sun_uniform_layer_2(True),
+    "models/armor/charlotte_uniform_layer_1.png": charlotte_uniform_layer_1,
+    "models/armor/charlotte_uniform_layer_2.png": charlotte_uniform_layer_2,
+    "models/armor/charlotte_uniform_layer_1_released.png": lambda: charlotte_uniform_layer_1(True),
+    "models/armor/charlotte_uniform_layer_2_released.png": lambda: charlotte_uniform_layer_2(True),
+    "models/armor/abirama_uniform_layer_1.png": abirama_uniform_layer_1,
+    "models/armor/abirama_uniform_layer_2.png": abirama_uniform_layer_2,
+    "models/armor/abirama_uniform_layer_1_released.png": lambda: abirama_uniform_layer_1(True),
+    "models/armor/abirama_uniform_layer_2_released.png": lambda: abirama_uniform_layer_2(True),
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -7389,6 +7546,10 @@ TEXTURES = {
     "entity/mila_rose_look.png": mila_rose_look,
     "entity/sung_sun.png": sung_sun,
     "entity/sung_sun_look.png": sung_sun_look,
+    "entity/charlotte.png": charlotte,
+    "entity/charlotte_look.png": charlotte_look,
+    "entity/abirama.png": abirama,
+    "entity/abirama_look.png": abirama_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,

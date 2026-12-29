@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -205,6 +206,17 @@ public class Baraggan extends NamedEspada {
     @Override
     public boolean isImmobile() {
         return super.isImmobile() || act() == CHOKES || act() == RISES || act() == GONE;
+    }
+
+    /** His Fracción, by their numbers, two at a time. */
+    @Override
+    public List<EntityType<? extends Fraccion>> served() {
+        return List.of(ModEntities.CHARLOTTE.get(), ModEntities.ABIRAMA.get());
+    }
+
+    @Override
+    protected int servedAtOnce() {
+        return 2;
     }
 
     /** Seated or rising he strikes nobody. */
@@ -482,7 +494,7 @@ public class Baraggan extends NamedEspada {
         if (act() == SEATED) {
             double near = nearest();
             waited = near == Double.MAX_VALUE ? 0 : waited + 1;
-            if (near <= RISES_AT || waited >= WAITS_TICKS) {
+            if (!leads() && (near <= RISES_AT || waited >= WAITS_TICKS)) {
                 rises();
             }
             return;

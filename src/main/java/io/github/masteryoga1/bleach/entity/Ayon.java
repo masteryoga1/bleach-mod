@@ -10,7 +10,6 @@ import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -23,7 +22,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -225,28 +223,17 @@ public class Ayon extends Fraccion {
             SpiritSenses.play(this, SoundEvents.PLAYER_ATTACK_KNOCKBACK, getSoundSource(), 2.0F, 0.5F, false);
             sweep(server, art, BLOW, flat(way), 6.0, 80.0F, 2.0F);
         } else if (art == MAZAZO && ticks == 0) {
-            pounds(server, art, position().add(flat(way).scale(BEFORE)), BREAKS);
+            breaks(server, art, position().add(flat(way).scale(BEFORE)), BREAKS, 0.6F, 0.45, 0.6F);
         } else if (art == SALTO && leaps(art, ticks, LEAP, UP, 1.0)) {
-            pounds(server, art, position(), BREAKS + 0.5);
+            breaks(server, art, position(), BREAKS + 0.5, 0.6F, 0.45, 0.6F);
         } else if (art == MARTILLO && ticks < 2 * EVERY + 1) {
             LivingEntity foe = getTarget();
             if (ticks % EVERY == EVERY - FIXED && foe != null) {
                 reaim(foe.getBoundingBox().getCenter().subtract(chest()));
             } else if (ticks % EVERY == 0) {
                 harmed().clear();
-                pounds(server, art, position().add(flat(way).scale(BEFORE)), BREAKS);
+                breaks(server, art, position().add(flat(way).scale(BEFORE)), BREAKS, 0.6F, 0.45, 0.6F);
             }
-        }
-    }
-
-    /** The ground breaks here, and all this near are struck and thrown up. */
-    private void pounds(ServerLevel server, Art art, Vec3 at, double about) {
-        SpiritSenses.play(this, SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 2.0F, 0.6F, false);
-        SpiritSenses.particles(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
-                at.x, at.y + 0.1, at.z, 90, about * 0.4, 0.1, about * 0.4, 0.25);
-        for (LivingEntity foe : sweep(server, art, BLOW, at.add(0.0, 0.6, 0.0), flat(getForward()), about, 360.0F, 0.6F)) {
-            foe.setDeltaMovement(foe.getDeltaMovement().add(0.0, 0.45, 0.0));
-            foe.hurtMarked = true;
         }
     }
 }
