@@ -64,6 +64,9 @@ public final class ZanpakutoSpirits {
     /** Jūshirō Ukitake's: a kidō type, two blades on one cord that turn a foe's own power on it. */
     public static final ResourceKey<ZanpakutoSpirit> SOGYO_NO_KOTOWARI =
             ResourceKey.create(REGISTRY, BleachMod.id("sogyo_no_kotowari"));
+    /** Shunsui Kyōraku's: a power type, two blades, and two women who make their foes play. */
+    public static final ResourceKey<ZanpakutoSpirit> KATEN_KYOKOTSU =
+            ResourceKey.create(REGISTRY, BleachMod.id("katen_kyokotsu"));
 
     private ZanpakutoSpirits() {
     }

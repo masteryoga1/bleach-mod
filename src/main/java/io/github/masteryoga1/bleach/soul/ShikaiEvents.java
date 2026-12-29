@@ -105,7 +105,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND, LIQUID, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED, NOBODY;
+        BOUND, LIQUID, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED, NOBODY, NO_SHADOW;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);

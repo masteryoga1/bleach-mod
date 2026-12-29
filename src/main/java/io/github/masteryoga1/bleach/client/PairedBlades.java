@@ -13,8 +13,8 @@ import net.minecraft.world.item.component.CustomModelData;
  * drawn, in its other hand, if that is empty. A client knows no spirits, so they are told by their model numbers.
  */
 public final class PairedBlades {
-    /** Kazeshini, Fushi no Kōjō and Sōgyo no Kotowari. */
-    private static final Set<Integer> PAIRS = Set.of(35, 36, 38);
+    /** Kazeshini, Fushi no Kōjō, Sōgyo no Kotowari and Katen Kyōkotsu. */
+    private static final Set<Integer> PAIRS = Set.of(35, 36, 38, 40);
 
     private PairedBlades() {
     }

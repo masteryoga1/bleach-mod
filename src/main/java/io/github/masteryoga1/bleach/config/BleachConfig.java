@@ -330,7 +330,9 @@ public final class BleachConfig {
             ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE, ASHISOGI_JIZO_KONJIKI_SHARE,
             RYUJIN_JAKKA_SWEEP_SHARE, RYUJIN_JAKKA_RING_SHARE, ZANKA_CUT_SHARE, ZANKA_ROBE_SHARE,
             KAZESHINI_THROW_SHARE, KAZESHINI_CHAIN_SHARE, KAZESHINI_SLAM_SHARE, KAZESHINI_NOOSE_SHARE, KAZESHINI_DRAG_SHARE,
-            KAZESHINI_LIFE_COST, SOGYO_HOLD_SHARE, SOGYO_RETURN_SHARE, SOGYO_BOLT_SHARE;
+            KAZESHINI_LIFE_COST, SOGYO_HOLD_SHARE, SOGYO_RETURN_SHARE, SOGYO_BOLT_SHARE,
+            KATEN_TOP_SHARE, KATEN_LEAP_SHARE, KATEN_LEAP_PER_BLOCK, KATEN_LEAP_MOST, KATEN_SHADOW_SHARE, KATEN_HIGH_FACTOR,
+            KATEN_LOW_FACTOR;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -340,7 +342,8 @@ public final class BleachConfig {
             TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS,
             ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS, RYUJIN_JAKKA_BURN_SECONDS, RYUJIN_JAKKA_WAIT_TICKS,
             RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS,
-            KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS;
+            KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
+            KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2392,6 +2395,25 @@ public final class BleachConfig {
         SOGYO_WAIT_TICKS = builder.comment("Ticks from giving back to the next raising.").defineInRange("wait_ticks", 40, 0, 1_200);
         SOGYO_CHARM_SECONDS = builder.comment("Seconds the charms keep what they hold for the next blow.")
                 .defineInRange("charm_seconds", 30, 0, 1_200);
+        builder.pop();
+        builder.comment("Katen Kyōkotsu, whose games are real.").push("katen_kyokotsu");
+        KATEN_TOP_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that Bushōgoma, the top, does at each of its four cuts.")
+                .defineInRange("top_share", 0.35, 0.0, 10.0);
+        KATEN_LEAP_SHARE = builder.comment("The same share of Takaoni's leap,").defineInRange("leap_share", 0.8, 0.0, 10.0);
+        KATEN_LEAP_PER_BLOCK = builder.comment("and what each block he comes down from adds to it,")
+                .defineInRange("leap_share_per_block", 0.25, 0.0, 10.0);
+        KATEN_LEAP_MOST = builder.comment("and the most it comes to.").defineInRange("leap_share_most", 2.0, 0.0, 10.0);
+        KATEN_WAIT_TICKS = builder.comment("Ticks from the end of either to the next.")
+                .defineInRange("wait_ticks", 60, 0, 1_200);
+        KATEN_SHADOW_SHARE = builder.comment("The same share of Kageoni's stab out of a shadow.")
+                .defineInRange("shadow_share", 1.2, 0.0, 10.0);
+        KATEN_SHADOW_WAIT_TICKS = builder.comment("Ticks from one Kageoni to the next.")
+                .defineInRange("shadow_wait_ticks", 160, 0, 1_200);
+        KATEN_HIGH_FACTOR = builder
+                .comment("What a blow is multiplied by between the wielder and another, either way, from a block or more higher,")
+                .defineInRange("high_factor", 1.25, 0.0, 10.0);
+        KATEN_LOW_FACTOR = builder.comment("and from a block or more lower.").defineInRange("low_factor", 0.8, 0.0, 10.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

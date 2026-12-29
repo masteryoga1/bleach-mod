@@ -53,6 +53,8 @@ public final class ZanpakutoEvents {
     private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2, BURNING_PYRE = 2, SECOND_REAP = 2;
     /** Ticks after one Hollow in which the next stirs {@link Nature#REAP}. */
     private static final int REAPS_WITHIN = 200;
+    /** Blocks a blow is struck down from, for {@link Nature#HEIGHT}. */
+    private static final double HIGH_GROUND = 1.0;
     /** What a purification or a Jinzen stirs of the nature of its place. */
     private static final int PLACE_NATURE = 2;
     private static final long TICKS_PER_MINUTE = 1200L;
@@ -358,8 +360,9 @@ public final class ZanpakutoEvents {
     }
 
     /**
-     * A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, and one that meets it at the
-     * end of its reach what likes it there, each at most every 2 seconds.
+     * A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, one that meets it at the
+     * end of its reach what likes it there, and one from ground a block or more higher what likes that, each at most
+     * every 2 seconds.
      */
     public static void onHollowCut(Player player, Hollow hollow, DamageSource source, long now) {
         SoulData data = SoulLogic.get(player);
@@ -376,6 +379,11 @@ public final class ZanpakutoEvents {
                 && hollow.getBoundingBox().distanceToSqr(player.getEyePosition()) >= AT_REACH * AT_REACH) {
             data.lastFarBlowAt = now;
             stir(data, Nature.SPEAR, 1, now);
+        }
+        if (now - data.lastHighBlowAt >= FLANK_COOLDOWN_TICKS && player.onGround()
+                && player.getY() - hollow.getY() >= HIGH_GROUND) {
+            data.lastHighBlowAt = now;
+            stir(data, Nature.HEIGHT, 1, now);
         }
     }
 
