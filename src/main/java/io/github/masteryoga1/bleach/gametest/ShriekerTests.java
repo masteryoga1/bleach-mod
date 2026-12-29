@@ -138,7 +138,7 @@ public final class ShriekerTests {
      * Whether a blade this player swung at the Hollow's mask now would strike it: the mask within the player's reach of
      * its eyes, and met along the look first, or near enough first, as HollowMask judges a blow.
      */
-    private static boolean bladeFindsMask(Hollow hollow, Player player) {
+    static boolean bladeFindsMask(Hollow hollow, Player player) {
         Vec3 eyes = player.getEyePosition();
         Vec3 mask = HollowMask.maskCenter(hollow);
         double reach = player.entityInteractionRange();

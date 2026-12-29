@@ -137,7 +137,7 @@ public final class ShriekerModel extends HierarchicalModel<Shrieker> {
             leftWing.zRot = -FOLDED;
             return;
         }
-        float lift = WING_LIFT + Mth.cos(wingPhase(shrieker, ageInTicks)) * (swooping ? SWOOP_BEAT : WING_BEAT);
+        float lift = WING_LIFT + Mth.cos(shrieker.wingPhase(ageInTicks)) * (swooping ? SWOOP_BEAT : WING_BEAT);
         // The right wing reaches to -x, so a positive turn about z raises its tip; the left wing's is the other way.
         rightWing.zRot = lift;
         leftWing.zRot = -lift;
@@ -151,16 +151,5 @@ public final class ShriekerModel extends HierarchicalModel<Shrieker> {
         float arms = swooping ? REACH : ringing ? RAISED : HANG;
         rightArm.xRot = arms - blow;
         leftArm.xRot = arms - blow;
-    }
-
-    /**
-     * Where its wings are in their beat, in radians, from the world's time as the server reads it for the sound of the
-     * beat (Shrieker#tick), so the two keep time, the wings at the top of the stroke as the beat sounds; two side by
-     * side, by their ids, do not beat together.
-     */
-    private static float wingPhase(Shrieker shrieker, float ageInTicks) {
-        long beat = Math.floorMod(shrieker.level().getGameTime() + shrieker.getId() * 3L, (long) Shrieker.FLAP_TICKS);
-        float partial = ageInTicks - shrieker.tickCount;
-        return (beat + partial) / Shrieker.FLAP_TICKS * Mth.TWO_PI;
     }
 }

@@ -15,14 +15,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
-import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Shrieker: a great winged Hollow, ape-like and bat-like, and a boss that hunts from the air. It circles high over its
  * prey, out of reach of a blade swung from the ground, swoops on it when its claws are ready, and keeps its claws low a
- * while after, its mask where a blade finds it, before it climbs back to its circle (see {@link ShriekerFlightGoal}). A
+ * while after, its mask where a blade finds it, before it climbs back to its circle (see {@link FlyingHollow}). A
  * blow to its mask that makes it reel breaks off a swoop and drops it to that low height for as long. It moves against
  * blocks as any mob does, so walls, Sekkiseki and the Shakonmaku hold it. From its circle it looses its leeches at its
  * prey a few at a time ({@link ShriekerLeech}). Its bar shows to the souls about it who see spirits. It is always a
@@ -42,16 +34,12 @@ import net.minecraft.world.phys.Vec3;
  * each clinging leech bursts. A blow to its mask while it rings breaks the ring off, and one of its own leeches sent back
  * to burst by its head hurts it badly and cracks its mask.
  */
-public class Shrieker extends Hollow {
+public class Shrieker extends FlyingHollow {
     /** How far apart its wingbeats are, in ticks: the model's beat and the sound of it keep this time together. */
     public static final int FLAP_TICKS = 18;
     /** Its flying speed in blocks a tick at a modifier of 1, before what slows it. */
     public static final double FLYING_SPEED = 0.35;
-    /**
-     * Its own synced flags: diving at its prey, and ringing its tongue. Bit 16 is each kind's own past Hollow's four (a
-     * Menos keeps its Cero's charge there); a Shrieker takes 32 too, so 64 and 128 are still free for every Hollow.
-     */
-    private static final int FLAG_SWOOPING = 16;
+    /** Its own synced flag past a flyer's: ringing its tongue. */
     private static final int FLAG_RINGING = 32;
     /** How long its ring sounds before its leeches burst (a creeper's fuse, for now), and its wait after a broken one. */
     public static final int RING_TICKS = 30;
@@ -61,6 +49,8 @@ public class Shrieker extends Hollow {
     /** How far past its body its wings reach, in blocks, so it is still drawn while only a wing is in view. */
     private static final double WING_REACH = 1.5;
     private static final float FLAP_VOLUME = 0.6F;
+    /** It circles high, out of reach of a blade swung from the ground, and comes down to it with its claws. */
+    private static final HollowFlightGoal.Style FLIGHT = new HollowFlightGoal.Style(6.0, 4.0, 1.5, 2.0, 20, 30);
     /** How long after the last of its leeches is spent before it looses more. */
     public static final int LOOSE_COOLDOWN_TICKS = 100;
     /**
@@ -74,8 +64,6 @@ public class Shrieker extends Hollow {
 
     private final BossBar bar = new BossBar(this, "bossbar.bleach.shrieker", BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.PROGRESS);
-    /** The game time until which a blow to its mask holds it low and keeps it from swooping. Not saved. */
-    private long stalledUntil;
     /**
      * Its leeches out now, loosed and not yet spent, how many it holds back (drawn from the config when first asked, so a
      * test may set it before) and when it may loose more. Server side, never shown and not saved.
@@ -88,15 +76,12 @@ public class Shrieker extends Hollow {
     private long ringReadyAt;
     private long headBurstAt = Long.MIN_VALUE;
 
-    /** Its own move control, which reads none of its fields, so it may be made here (see {@link Hollow}). */
     public Shrieker(EntityType<? extends Shrieker> type, Level level) {
         super(type, level);
-        moveControl = new ShriekerMoveControl(this);
-        setNoGravity(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return HollowKind.SHRIEKER.attributes().add(Attributes.FLYING_SPEED, FLYING_SPEED);
+        return attributes(HollowKind.SHRIEKER, FLYING_SPEED);
     }
 
     @Override
@@ -104,29 +89,42 @@ public class Shrieker extends Hollow {
         return HollowKind.SHRIEKER;
     }
 
-    /** It finds its way through the air. Made in the mob's constructor, so from constants only. */
     @Override
-    protected PathNavigation createNavigation(Level level) {
-        FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
-        navigation.setCanOpenDoors(false);
-        navigation.setCanFloat(true);
-        navigation.setCanPassDoors(true);
-        return navigation;
+    HollowFlightGoal.Style flight() {
+        return FLIGHT;
     }
 
-    /**
-     * Its own goals in place of a Hollow's: the fight in the air for the bite on foot and the leap, a flyer's wander for
-     * the walk, and no gathering to a bait, whose waves never bring one. Its prey is sought as far up and down as across.
-     */
     @Override
-    protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new ShriekerFlightGoal(this));
-        goalSelector.addGoal(5, new WaterAvoidingRandomFlyingGoal(this, 0.8));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, hurtByTargetGoal());
-        targetSelector.addGoal(2, new HollowHuntGoal(this, true));
+    public int flapTicks() {
+        return FLAP_TICKS;
+    }
+
+    @Override
+    protected void playFlap() {
+        flap(FLAP_VOLUME, 1.0F);
+    }
+
+    @Override
+    protected SoundEvent swoopSound() {
+        return ModSounds.SHRIEKER_SWOOP.get();
+    }
+
+    /** No bait's waves ever bring one. */
+    @Override
+    protected boolean gathersToBaits() {
+        return false;
+    }
+
+    /** Its ring once every leech it loosed clings, else its next leeches if their time has come. */
+    @Override
+    boolean actAloft() {
+        return startRing() || looseLeeches() > 0;
+    }
+
+    /** It hangs where it is while it rings. */
+    @Override
+    boolean hangsStill() {
+        return isRinging();
     }
 
     /** Its health and the damage of its swoop are the config's ([bosses.shrieker]). */
@@ -137,27 +135,15 @@ public class Shrieker extends Hollow {
     }
 
     /**
-     * Server side, every tick, so it runs with NoAI too: first the air holding it up or letting it fall, before it
-     * moves; then its wingbeat while it flies; its spent leeches let go, the wait for more begun once all are; the end
-     * of its ring, at which each clinging leech bursts until one by its head kills it; and its bar, last, so the bar
-     * shows the health this tick left. Hollow's tick has set the config's strength for one that skipped spawning.
+     * Server side, every tick, so it runs with NoAI too: its spent leeches let go, the wait for more begun once all are;
+     * the end of its ring, at which each clinging leech bursts until one by its head kills it; and its bar, last, so the
+     * bar shows the health this tick left.
      */
     @Override
     public void tick() {
-        if (!level().isClientSide) {
-            boolean aloft = holdsAloft();
-            setNoGravity(aloft);
-            if (aloft && !isAlive()) {
-                // Held up in death, it stays where the blow found it: neither its dive nor the blow's push carries it on.
-                setDeltaMovement(Vec3.ZERO);
-            }
-        }
         super.tick();
         if (level().isClientSide) {
             return;
-        }
-        if (isAlive() && !onGround() && !isSwooping() && (level().getGameTime() + getId() * 3L) % FLAP_TICKS == 0) {
-            playSound(ModSounds.SHRIEKER_FLAP.get(), FLAP_VOLUME, 0.9F + random.nextFloat() * 0.2F);
         }
         long now = level().getGameTime();
         if (!leeches.isEmpty() && leeches.removeIf(leech -> leech.isRemoved()) && leeches.isEmpty()) {
@@ -177,14 +163,6 @@ public class Shrieker extends Hollow {
         bar.tick();
     }
 
-    /**
-     * Whether the air holds it up: while it lives, while it dissolves, purified, so it hangs where the blade found it and
-     * its soul rises there, and while its Gate of Hell holds it, hellbound, until the Gate takes it; one slain falls.
-     */
-    protected boolean holdsAloft() {
-        return isAlive() || isPurifying() || isHellbound();
-    }
-
     /** A soul that stops seeing it loses its bar at once. */
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
@@ -198,35 +176,17 @@ public class Shrieker extends Hollow {
     }
 
     /**
-     * A blow to the mask that makes it reel also holds it low while it reels, and ends a swoop. Any blow to the mask
-     * breaks off a ring, fresh crack or not, and it waits a while to ring again; its leeches cling on.
+     * Any blow to the mask breaks off a ring, fresh crack or not, and it waits a while to ring again; its leeches cling
+     * on.
      */
     @Override
     public boolean onMaskStruck(long now) {
         boolean fresh = super.onMaskStruck(now);
-        if (lastReelAt == now) {
-            stalledUntil = now + REEL_TICKS;
-        }
         if (isRinging()) {
             setFlag(FLAG_RINGING, false);
             ringReadyAt = now + RING_RETRY_TICKS;
         }
         return fresh;
-    }
-
-    /** Whether a blow to its mask holds it now, low and with no swoop. Known on the server only. */
-    public boolean isStalled() {
-        return level().getGameTime() < stalledUntil;
-    }
-
-    /** Whether it is diving at its prey, on both sides, for the model. */
-    public boolean isSwooping() {
-        return getFlag(FLAG_SWOOPING);
-    }
-
-    /** Set by its fight as a dive begins and ends; public for the tests. */
-    public void setSwooping(boolean swooping) {
-        setFlag(FLAG_SWOOPING, swooping);
     }
 
     /** Whether it rings its tongue now, on both sides, for the model. */
@@ -347,20 +307,14 @@ public class Shrieker extends Hollow {
         return false;
     }
 
-    /** It flies past ladders and vines; it never climbs them. */
-    @Override
-    public boolean onClimbable() {
-        return false;
-    }
-
     @Override
     public AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(WING_REACH, 0.5, WING_REACH);
     }
 
     /**
-     * Killed or purified by a player's blow: that player has brought a Shrieker down. Its goals stop with its life, so
-     * its fight never ends a dive or a ring it died in: the flags go here, or the model would show them in death.
+     * Killed or purified by a player's blow: that player has brought a Shrieker down. A ring it died in ends here, or the
+     * model would show it in death.
      */
     @Override
     public void die(DamageSource source) {
@@ -368,7 +322,6 @@ public class Shrieker extends Hollow {
         super.die(source);
         // A cancelled death leaves it alive, and a second call does nothing: only a real first death counts.
         if (!wasDead && dead) {
-            setSwooping(false);
             setFlag(FLAG_RINGING, false);
             if (source.getEntity() instanceof ServerPlayer player) {
                 Milestones.grant(player, Milestones.SHRIEKER);
