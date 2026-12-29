@@ -139,13 +139,20 @@ public final class ReiokyuPlan {
     /** How deep the springs are, and the two of them: the white one that heals, and the red one that draws the reiatsu out. */
     public static final int SPRING_DEPTH = 2;
     public static final Spring WHITE_SPRING = new Spring(-21, 4, 9.5), BLOOD_SPRING = new Spring(21, 10, 7.5);
+    /** How far south of its island's middle the Great Palace's keep stands. */
+    public static final int KEEP_Z = 2;
+    /** The Soul King's crystal over the middle of its hall: the height of its middle, how far it reaches up and down, and out. */
+    public static final int CRYSTAL_Y = 15, CRYSTAL_TALL = 9;
+    public static final double CRYSTAL_WIDE = 4.5;
     /** How deep under the Hōōden's ground the floor of its forge lies. */
     public static final int PIT_DEPTH = 13;
     /** Where each of the Royal Guard is to be found, standing there with their back to what they keep. */
     public static final Map<Island, BlockPos> SEATS = Map.of(
             Island.KIRINDEN, Island.KIRINDEN.place(0, 0, 16),
             Island.GATONDEN, Island.GATONDEN.place(0, 0, 32),
-            Island.HOODEN, Island.HOODEN.place(20, -PIT_DEPTH, 5));
+            Island.HOODEN, Island.HOODEN.place(20, -PIT_DEPTH, 5),
+            Island.SENJUMARU, Island.SENJUMARU.place(0, 0, 31),
+            Island.ICHIBE, Island.ICHIBE.place(0, MOUNTAIN_UP, -2));
 
     /** Every dais of the palace, the way down first. */
     public static final List<Dais> DAISES = List.of(
