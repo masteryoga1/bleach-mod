@@ -223,6 +223,8 @@ public final class Milestones {
     public static final String HARRIBEL = "harribel";
     /** Beat one of Harribel's Tres Bestias, as {@link #GRIMMJOW} is beaten. Granted at the fall. */
     public static final String TRES_BESTIAS = "tres_bestias";
+    /** A blow of the player's own had landed on one of Grimmjow's Fracción before he fell. */
+    public static final String GRIMMJOW_FRACCION = "grimmjow_fraccion";
     /** A blow of the player's own had landed on one of Baraggan's Fracción before he fell. */
     public static final String BARAGGAN_FRACCION = "baraggan_fraccion";
     /** A blow of the player's own had landed on Ayon before it fell. */

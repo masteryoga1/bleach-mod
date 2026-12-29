@@ -9,9 +9,7 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -196,8 +194,7 @@ public class Ayon extends Fraccion {
     /** It has no words: what is seen of it is told in their place. */
     @Override
     protected void say(List<? extends Player> souls, String line) {
-        Component told = Component.translatable(line(line), getDisplayName()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
-        souls.forEach(soul -> soul.sendSystemMessage(told));
+        tellOf(souls, line);
     }
 
     /** No blade's name is called: its arms swell. */

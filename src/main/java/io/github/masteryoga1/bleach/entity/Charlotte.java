@@ -39,9 +39,6 @@ public class Charlotte extends Vasallo {
     private static final DustParticleOptions ROSE = new DustParticleOptions(new Vector3f(0.78F, 0.42F, 0.85F), 1.4F),
             BRIAR = new DustParticleOptions(new Vector3f(0.12F, 0.05F, 0.14F), 1.6F);
 
-    /** Where the thorns shut. Server side. */
-    private Vec3 spot = Vec3.ZERO;
-
     public Charlotte(EntityType<? extends Charlotte> type, Level level) {
         super(type, level);
     }
@@ -71,10 +68,7 @@ public class Charlotte extends Vasallo {
             }
         }
         if (art == ROSA) {
-            LivingEntity foe = getTarget();
-            if (foe != null && ticks < art.tell() - GROW || ticks == 0) {
-                spot = foe == null ? position() : foe.position();
-            }
+            Vec3 spot = marks(art, ticks, GROW);
             for (int i = 0; i < 10; i++) {
                 double at = (i + ticks * 0.3) * Math.PI / 5.0;
                 SpiritSenses.particles(server, BRIAR, spot.x + THORNS * Math.cos(at), spot.y + 0.1, spot.z + THORNS * Math.sin(at),
@@ -105,6 +99,7 @@ public class Charlotte extends Vasallo {
 
     /** The thorns shut: all within are pricked, held where they are, and see nothing. */
     private void shuts(ServerLevel server, Art art) {
+        Vec3 spot = spot();
         SpiritSenses.play(this, SoundEvents.SWEET_BERRY_BUSH_PLACE, getSoundSource(), 2.0F, 0.6F, false);
         for (int i = 0; i < 24; i++) {
             double at = i * Math.PI / 12.0, up = i % 4 * 0.7;

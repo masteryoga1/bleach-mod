@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.Bestia;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Charlotte;
+import io.github.masteryoga1.bleach.entity.Edrad;
 import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
@@ -20,6 +21,7 @@ import io.github.masteryoga1.bleach.entity.Ggio;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.Nirgge;
 import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.SungSun;
@@ -64,11 +66,15 @@ public final class FraccionTests extends NamedEspadaSupport {
                 BankaiFormTests.asset(helper, path);
             }
             String blade = "arrancar_blade.bleach." + body.look().blade();
-            for (String key : List.of("entity.bleach." + id, "bossbar.bleach." + id, "bossbar.bleach." + id + ".released",
-                    body.line("challenge"), body.line("taunt"), body.line("fall"), blade, blade + ".command")) {
+            for (String key : List.of("entity.bleach." + id, "bossbar.bleach." + id, body.line("challenge"), body.line("taunt"),
+                    body.line("fall"), blade)) {
                 helper.assertTrue(lang.contains("\"" + key + "\": "), "the lang has no " + key);
             }
+            for (String key : List.of("bossbar.bleach." + id + ".released", blade + ".command")) {
+                helper.assertTrue(lang.contains("\"" + key + "\": ") == body.releases(), "the lang is wrong about " + key);
+            }
             for (FormerEspada.Art art : body.arts()) {
+                helper.assertTrue(art.sealed() || body.releases(), id + " never comes to " + art);
                 helper.assertTrue((art.sealed() || art.released()) && art.tell() > FormerEspada.LOCK_TICKS && art.near() < art.far(),
                         id + "'s " + art + " can never strike, or is told too late to step from");
             }
@@ -423,29 +429,35 @@ public final class FraccionTests extends NamedEspadaSupport {
                 .thenSucceed();
     }
 
-    /** Test FR12. Charlotte's thorns shut where her foe stood as their aim was fixed: they hold one who stayed, no other. */
+    /** Test FR12. An art laid on the ground strikes where its foe stood as its place was fixed: one who stayed, no other. */
     @GameTest(template = "field", timeoutTicks = 400)
-    public static void thornsShutWhereItStood(GameTestHelper helper) {
-        FormerEspadaTests.onShownField(helper, () -> shutWhereItStood(helper));
+    public static void strikesWhereItStood(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> {
+            whereItStood(helper, ModEntities.CHARLOTTE.get(), Charlotte.ROSA, Charlotte.GROW, Charlotte.THORNS);
+            whereItStood(helper, ModEntities.EDRAD.get(), Edrad.ERUPCION, Edrad.FIXED, Edrad.BURSTS);
+            helper.succeed();
+        });
     }
 
-    private static void shutWhereItStood(GameTestHelper helper) {
-        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.CHARLOTTE.get(), Charlotte.ROSA);
+    private static void whereItStood(GameTestHelper helper, EntityType<? extends FormerEspada> type, FormerEspada.Art art, int fixed, double about) {
+        FormerEspada body = FormerEspadaTests.ready(helper, type, art);
         LivingEntity foe = MenosTests.husk(helper, 8, 9);
-        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
-        FormerEspadaTests.foe(body, foe);
-        for (boolean stays : new boolean[] {false, true}) {
-            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 7.0);
-            FormerEspada.ArtGoal shutting = FormerEspadaTests.goal(body, Charlotte.ROSA);
-            shutting.start();
-            GantenbainneTests.ticks(shutting, Charlotte.ROSA.tell() - Charlotte.GROW);
-            HarribelArtsTests.stand(foe, body.position(), stays ? 1.0 : Charlotte.THORNS + 1.5, 0.0, 7.0);
-            GantenbainneTests.ticks(shutting, Charlotte.GROW);
-            helper.assertTrue(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) == stays && foe.getHealth() < foe.getMaxHealth() == stays,
-                    stays ? "they let it go" : "they hold one who stepped out");
-            shutting.stop();
+        try {
+            FormerEspadaTests.foe(body, foe);
+            for (boolean stays : new boolean[] {false, true}) {
+                HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 7.0);
+                FormerEspada.ArtGoal laying = FormerEspadaTests.goal(body, art);
+                laying.start();
+                GantenbainneTests.ticks(laying, art.tell() - fixed);
+                HarribelArtsTests.stand(foe, body.position(), stays ? 1.0 : about + 1.5, 0.0, 7.0);
+                GantenbainneTests.ticks(laying, fixed);
+                helper.assertTrue(foe.getHealth() < foe.getMaxHealth() == stays, art + (stays ? " lets it go" : " meets one who stepped out"));
+                helper.assertTrue(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) == (stays && art == Charlotte.ROSA), art + " holds it, or does not");
+                laying.stop();
+            }
+        } finally {
+            sweep(helper, body, foe);
         }
-        helper.succeed();
     }
 
     /** Test FR14. A piece of Findorr's mask breaks at each step of his hurt, and all three as he releases; each adds harm. */
@@ -670,6 +682,57 @@ public final class FraccionTests extends NamedEspadaSupport {
         }
         helper.assertTrue(!body.dazed() && body.getZ() >= from + 6.0, "he comes only " + (body.getZ() - from) + " far, dazed: " + body.dazed());
         charging.stop();
+        helper.succeed();
+    }
+
+    /** Test FR21. Nakeem steps behind his foe and strikes it from there; with a wall at its back he stays where he is. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void heStepsBehindIt(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> stepsBehind(helper));
+    }
+
+    private static void stepsBehind(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.NAKEEM.get(), Nakeem.ESPALDA);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        Vec3 from = body.position();
+        List<BlockPos> wall = new ArrayList<>();
+        BlockPos.betweenClosed(body.blockPosition().offset(-2, 0, 6), body.blockPosition().offset(2, 3, 6)).forEach(at -> wall.add(at.immutable()));
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            wall.forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
+            sweep(helper, body, foe);
+        });
+        FormerEspadaTests.foe(body, foe);
+        for (boolean walled : new boolean[] {false, true}) {
+            if (walled) {
+                wall.forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
+            }
+            body.moveTo(from.x, from.y, from.z);
+            HarribelArtsTests.stand(foe, from, 0.0, 0.0, 4.0);
+            foe.setYRot(180.0F); // It faces him.
+            FormerEspada.ArtGoal stepping = FormerEspadaTests.goal(body, Nakeem.ESPALDA);
+            stepping.start();
+            GantenbainneTests.ticks(stepping, Nakeem.ESPALDA.tell());
+            helper.assertTrue(walled ? body.position().distanceTo(from) < 0.01 : body.getZ() > foe.getZ() + 2.0,
+                    "walled " + walled + ", he stands at " + body.position().subtract(from));
+            helper.assertTrue(foe.getHealth() == foe.getMaxHealth(), "he strikes as he steps");
+            GantenbainneTests.ticks(stepping, Nakeem.LATER);
+            helper.assertTrue(walled || foe.getHealth() < foe.getMaxHealth(), "he does not strike from behind");
+            stepping.stop();
+        }
+        helper.succeed();
+    }
+
+    /** Test FR22. One without a release fights on past half of its health as it was, and is beaten so. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void someNeverRelease(GameTestHelper helper) {
+        Fraccion body = espada(helper, ModEntities.DI_ROY.get(), 8, 2, 8);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 2.5, 8.5);
+        body.setHealth(body.getMaxHealth() * 0.3F);
+        body.hurt(striker.damageSources().playerAttack(striker), 1.0F);
+        helper.assertTrue(!body.releases() && !body.isReleased() && !body.isBeaten(), "hurt, he is " + body.form());
+        helper.assertTrue(fell(body, striker.damageSources().playerAttack(striker)) && body.isBeaten() && !body.isReleased()
+                && DangaiTests.earned(striker, "grimmjow_fraccion"), "he is not beaten");
         helper.succeed();
     }
 }

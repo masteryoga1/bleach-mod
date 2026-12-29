@@ -405,6 +405,12 @@ GGIO_HAIR, GGIO_HAIR_SHADE = rgb(38, 34, 44), rgb(64, 58, 72)
 TIGRE_FUR, TIGRE_STRIPE, TIGRE_CREAM = rgb(216, 152, 70), rgb(70, 44, 28), rgb(238, 220, 186)
 NIRGGE_SKIN, NIRGGE_SKIN_SHADE, NIRGGE_EYE = rgb(146, 100, 74), rgb(118, 78, 58), rgb(196, 150, 60)
 MAMUT_FUR, MAMUT_SHADE, MAMUT_PALE = rgb(112, 76, 50), rgb(82, 54, 36), rgb(150, 110, 78)
+# Grimmjow's Fracción. Di Roy's skin and eyes, Nakeem's skin, and Edrad's skin, hair, and released his rock and its fire.
+DI_ROY_SKIN, DI_ROY_EYE, DI_ROY_HAIR = rgb(214, 186, 160), rgb(190, 60, 52), rgb(48, 46, 52)
+NAKEEM_SKIN, NAKEEM_SKIN_SHADE, NAKEEM_HAIR = rgb(204, 160, 126), rgb(174, 128, 98), rgb(34, 32, 38)
+EDRAD_SKIN, EDRAD_EYE = rgb(198, 142, 104), rgb(222, 176, 70)
+EDRAD_HAIR, EDRAD_HAIR_SHADE = rgb(204, 72, 40), rgb(158, 48, 32)
+VOLCANICA_ROCK, VOLCANICA_SHADE, VOLCANICA_FIRE, VOLCANICA_CORE = rgb(82, 66, 62), rgb(56, 44, 44), rgb(240, 116, 36), rgb(255, 210, 90)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3796,6 +3802,120 @@ def nirgge_look():
     furred(c, 32, 103, 8, 12, 8, 0)
     paint_where(c, faces(32, 103, 8, 12, 8)[2:], NIRGGE_SKIN_SHADE, lambda x, y: y >= 120)
     paint_where(c, faces(32, 103, 8, 12, 8)[2:], BONE, lambda x, y: y == 122 and x % 3 == 0)
+    return c
+
+
+def di_roy():
+    """Di Roy's skin: pale, red eyes, and a grin of pointed teeth from cheek to cheek."""
+    c = fraccion_skin(DI_ROY_SKIN, DI_ROY_HAIR, DI_ROY_EYE, DI_ROY_EYE)()
+    c.rect(9, 13, 15, 15, WHITE)
+    for x in range(9, 15):
+        c.put(x, 13 + x % 2, HOLLOW_BLACK)
+    return c
+
+
+def di_roy_uniform_layer_1():
+    """Di Roy's white jacket, short, open over his ribs, its sleeves torn at the elbow."""
+    c = arrancar_uniform_layer_1()
+    c.rect(48, 16, 52, 20, CLEAR)
+    c.rect(40, 26, 56, 32, CLEAR)
+    paint_where(c, [(40, 25, 56, 26)], CLEAR, lambda x, y: x % 2 == 0)
+    c.rect(16, 28, 40, 32, CLEAR)
+    c.rect(16, 27, 40, 28, ARRANCAR_BLACK)
+    c.rect(23, 20, 25, 27, DI_ROY_SKIN)
+    return c
+
+
+def di_roy_uniform_layer_2():
+    """Di Roy's hakama."""
+    return arrancar_uniform_layer_2()
+
+
+def di_roy_look():
+    """Di Roy's own parts, on DiRoyModel's boxes: a hammer shark's helm of bone with a fin, a collar, and long nails."""
+    c = Canvas(128, 32)
+    for u, v, w, h, d in ((0, 0, 9, 5, 9), (38, 0, 4, 2, 4), (56, 0, 1, 3, 6)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: y == v + d + h - 1 and x % 2 == 0)
+    paint_where(c, faces(0, 0, 9, 5, 9)[2:], CLEAR, lambda x, y: y == 13 and x % 3 == 1)
+    for x in (11, 15):
+        c.rect(x, 10, x + 2, 11, HOLLOW_BLACK)
+    box(c, 0, 16, 9, 3, 5, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 16, 9, 3, 5)[2:], ARRANCAR_BLACK, lambda x, y: y == 21)
+    box(c, 30, 16, 4, 4, 1, BONE)
+    paint_where(c, faces(30, 16, 4, 4, 1), CLEAR, lambda x, y: x % 2 == 0)
+    return c
+
+
+def nakeem():
+    """Nakeem's skin: heavy, small dark eyes, a mouth that never opens."""
+    c = fraccion_skin(NAKEEM_SKIN, NAKEEM_HAIR, HOLLOW_BLACK, HOLLOW_BLACK)()
+    c.rect(9, 11, 11, 12, NAKEEM_SKIN_SHADE)
+    c.rect(13, 11, 15, 12, NAKEEM_SKIN_SHADE)
+    c.rect(11, 14, 13, 15, NAKEEM_SKIN_SHADE)
+    return c
+
+
+def nakeem_look():
+    """Nakeem's own parts, on NakeemModel's boxes: a straight fringe, a plate of bone over half his face, a giant in white."""
+    c = Canvas(128, 64)
+    fat_giant(c, NAKEEM_SKIN, NAKEEM_SKIN_SHADE)
+    for u, v, w, h, d in ((44, 0, 9, 4, 9), (80, 0, 9, 3, 4)):
+        tressed(c, u, v, w, h, d, NAKEEM_HAIR, rgb(58, 54, 64))
+    box(c, 48, 22, 5, 7, 6, BONE)
+    paint_where(c, faces(48, 22, 5, 7, 6)[2:], BONE_SHADE, lambda x, y: y == 34 or x == 58)
+    c.rect(55, 32, 57, 33, HOLLOW_BLACK)
+    return c
+
+
+def edrad():
+    """Edrad's skin: brown, yellow eyes behind his visor, a broad jaw."""
+    c = fraccion_skin(EDRAD_SKIN, EDRAD_SKIN, EDRAD_EYE, EDRAD_EYE)()
+    c.rect(10, 14, 14, 15, rgb(140, 92, 68))
+    return c
+
+
+def edrad_uniform_layer_1(released=False):
+    """Edrad's white jacket without sleeves, open to the belt; released, cracked rock over his chest, fire in its cracks."""
+    c = arrancar_uniform_layer_1()
+    c.rect(48, 16, 52, 20, CLEAR)
+    c.rect(40, 20, 56, 32, CLEAR)
+    c.rect(22, 20, 26, 29, EDRAD_SKIN)
+    c.rect(21, 20, 22, 29, ARRANCAR_BLACK)
+    c.rect(26, 20, 27, 29, ARRANCAR_BLACK)
+    if released:
+        c.rect(40, 16, 56, 32, CLEAR)
+        c.rect(16, 16, 40, 24, VOLCANICA_ROCK)
+        mottle(c, 16, 16, 40, 24, VOLCANICA_SHADE, 5)
+        mottle(c, 16, 16, 40, 24, VOLCANICA_FIRE, 17)
+    return c
+
+
+def edrad_uniform_layer_2(released=False):
+    """Edrad's hakama, the same in both forms."""
+    return arrancar_uniform_layer_2()
+
+
+def edrad_look():
+    """Edrad's own parts, on EdradModel's boxes: a red crest, a visor of bone, bracers; released, arms of rock with fire in
+    their cracks, a crater on each shoulder, and a vent behind it."""
+    c = Canvas(128, 64)
+    for u, v, w, h, d in ((0, 0, 8, 1, 8), (34, 0, 3, 4, 9), (58, 0, 3, 8, 1)):
+        tressed(c, u, v, w, h, d, EDRAD_HAIR, EDRAD_HAIR_SHADE)
+    box(c, 68, 0, 9, 2, 5, BONE)
+    x0, y0, x1, y1 = faces(68, 0, 9, 2, 5)[3]
+    for x in (x0 + 1, x1 - 3):
+        c.rect(x, y0, x + 2, y1, HOLLOW_BLACK)
+        c.put(x + 1, y0, EDRAD_EYE)
+    box(c, 0, 14, 5, 4, 5, ARRANCAR_BLACK)
+    paint_where(c, faces(0, 14, 5, 4, 5)[2:], BONE, lambda x, y: y in (19, 22))
+    for u, v, w, h, d in ((0, 26, 9, 8, 9), (36, 26, 6, 3, 6), (60, 26, 2, 5, 2), (0, 44, 8, 8, 8), (32, 44, 7, 4, 7)):
+        box(c, u, v, w, h, d, VOLCANICA_ROCK)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, VOLCANICA_SHADE, 5)
+        paint_where(c, faces(u, v, w, h, d)[2:], VOLCANICA_FIRE, lambda x, y: (x * 3 + y * 5 + x * y) % 19 == 0)
+    c.rect(43, 27, 47, 31, VOLCANICA_FIRE)
+    c.rect(44, 28, 46, 30, VOLCANICA_CORE)
+    c.rect(62, 26, 64, 28, VOLCANICA_CORE)
     return c
 
 
@@ -7725,6 +7845,14 @@ TEXTURES = {
     "models/armor/nirgge_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/nirgge_uniform_layer_1_released.png": lambda: Canvas(64, 32),
     "models/armor/nirgge_uniform_layer_2_released.png": lambda: Canvas(64, 32),
+    "models/armor/di_roy_uniform_layer_1.png": di_roy_uniform_layer_1,
+    "models/armor/di_roy_uniform_layer_2.png": di_roy_uniform_layer_2,
+    "models/armor/nakeem_uniform_layer_1.png": lambda: Canvas(64, 32),
+    "models/armor/nakeem_uniform_layer_2.png": lambda: Canvas(64, 32),
+    "models/armor/edrad_uniform_layer_1.png": edrad_uniform_layer_1,
+    "models/armor/edrad_uniform_layer_2.png": edrad_uniform_layer_2,
+    "models/armor/edrad_uniform_layer_1_released.png": lambda: edrad_uniform_layer_1(True),
+    "models/armor/edrad_uniform_layer_2_released.png": lambda: edrad_uniform_layer_2(True),
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -7863,6 +7991,12 @@ TEXTURES = {
     "entity/ggio_look.png": ggio_look,
     "entity/nirgge.png": nirgge,
     "entity/nirgge_look.png": nirgge_look,
+    "entity/di_roy.png": di_roy,
+    "entity/di_roy_look.png": di_roy_look,
+    "entity/nakeem.png": nakeem,
+    "entity/nakeem_look.png": nakeem_look,
+    "entity/edrad.png": edrad,
+    "entity/edrad_look.png": edrad_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,

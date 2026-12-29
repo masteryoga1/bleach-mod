@@ -12,11 +12,13 @@ import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -59,6 +61,8 @@ public abstract class Fraccion extends FormerEspada {
     private int knelt, releasesIn;
     /** The lines it has said that it says once ({@link #names}). Server side. */
     private final Set<String> named = new HashSet<>();
+    /** Where an art of its is laid on the ground. Server side. */
+    private Vec3 spot = Vec3.ZERO;
     /** Whether it has come down from the leap going on. Server side. */
     private boolean down;
 
@@ -74,10 +78,28 @@ public abstract class Fraccion extends FormerEspada {
     protected static Row row(String id, int number, float maxReiryoku, ModConfigSpec.DoubleValue health,
                              BossEvent.BossBarColor colour, BossEvent.BossBarColor released, EspadaGround ground, String blade,
                              int bladeColour) {
-        ResourceLocation uniform = BleachMod.id(id + "_uniform");
-        return new Row(number, HollowTier.ADJUCHAS, maxReiryoku, health, colour, released, ground, new Look(-1, null,
-                new ArmorMaterial.Layer(uniform), new ArmorMaterial.Layer(uniform, "_released", false), blade, bladeColour, 0, 0),
-                List.of(RELEASE_SHARE), 1.0F, BleachConfig.ARRANCAR_NPC_NUMERO, false);
+        return row(number, maxReiryoku, health, colour, released, ground, blade, bladeColour, List.of(RELEASE_SHARE),
+                new ArmorMaterial.Layer(BleachMod.id(id + "_uniform")),
+                new ArmorMaterial.Layer(BleachMod.id(id + "_uniform"), "_released", false));
+    }
+
+    /** The row of one who never releases, and whose blade's name nobody has heard. */
+    protected static Row row(String id, int number, float maxReiryoku, ModConfigSpec.DoubleValue health,
+                             BossEvent.BossBarColor colour, EspadaGround ground, int bladeColour) {
+        ArmorMaterial.Layer uniform = new ArmorMaterial.Layer(BleachMod.id(id + "_uniform"));
+        return row(number, maxReiryoku, health, colour, colour, ground, "unnamed", bladeColour, List.of(), uniform, uniform);
+    }
+
+    private static Row row(int number, float maxReiryoku, ModConfigSpec.DoubleValue health, BossEvent.BossBarColor colour,
+                           BossEvent.BossBarColor released, EspadaGround ground, String blade, int bladeColour, List<Float> releases,
+                           ArmorMaterial.Layer uniform, ArmorMaterial.Layer uncovered) {
+        return new Row(number, HollowTier.ADJUCHAS, maxReiryoku, health, colour, released, ground, new Look(-1, null, uniform,
+                uncovered, blade, bladeColour, 0, 0), releases, 1.0F, BleachConfig.ARRANCAR_NPC_NUMERO, false);
+    }
+
+    /** Whether it has a release to call. */
+    public boolean releases() {
+        return row().lastForm() > SEALED;
     }
 
     /** Where it stands beside its master, from his post. */
@@ -339,6 +361,26 @@ public abstract class Fraccion extends FormerEspada {
         if (named.add(line)) {
             say(hearers(server), line);
         }
+    }
+
+    /** Where an art is laid on the ground: its foe's feet, till this many ticks before it strikes, or its own if it has none. */
+    protected Vec3 marks(Art art, int ticks, int before) {
+        LivingEntity foe = getTarget();
+        if (foe != null && ticks < art.tell() - before || ticks == 0) {
+            spot = foe == null ? position() : foe.position();
+        }
+        return spot;
+    }
+
+    /** Where {@link #marks} laid it. */
+    protected Vec3 spot() {
+        return spot;
+    }
+
+    /** One without words: what is seen of it is told in their place. */
+    protected void tellOf(List<? extends Player> souls, String line) {
+        Component told = Component.translatable(line(line), getDisplayName()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+        souls.forEach(soul -> soul.sendSystemMessage(told));
     }
 
     /** This way along the ground. */
