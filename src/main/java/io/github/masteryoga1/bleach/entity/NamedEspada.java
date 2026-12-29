@@ -76,10 +76,11 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * Rey Cero ({@link #mayGranReyCero}).
  *
  * <p>None of a Número's ties binds him. His seat is never unseated ({@link #heldRank}) and a player's only won
- * ({@link #offerSeat}), and his rank, no Número's and no Privaron's, never kneels, leads or is recalled. He never lives
- * in the halls and takes no arrival's room. His death counts as no Número's and drops nothing, and neither a Caja
- * Negación nor a player's Negación holds him. Never saved, he goes with his chunk, and no portal takes him. A rule
- * elsewhere that leaves him out by his class asks {@code instanceof NamedEspada}, so one search finds them all.
+ * ({@link #offerSeat}), and his rank, no Número's and no Privaron's (but for his own {@link Fraccion}, Números who have
+ * his frame), never kneels to a soul, leads or is recalled. He never lives in the halls and takes no arrival's room. His
+ * death counts as no Número's and drops nothing, and neither a Caja Negación nor a player's Negación holds him. Never
+ * saved, he goes with his chunk, and no portal takes him. A rule elsewhere that leaves him out by his class asks
+ * {@code instanceof NamedEspada}, so one search finds them all, his Fracción too.
  *
  * <p>He is beaten, not slain ({@link BossFloor}), in his row's phases. The blow leaving him at a release's share is
  * his release ({@link #release}), his Resurrección: healed in full, he stands untouchable and still for 2 seconds, and
@@ -236,6 +237,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private boolean beaten;
     /** Whether a light has held him since his fall: once it lets him go, he is gone. */
     private boolean lifted;
+    /** Those who have come to serve this body of his. Server side; never saved. */
+    public final Retinue retinue = new Retinue(this);
     /** The souls challenged since they last stepped onto his ground, by id. Server side; never saved. */
     private final Set<UUID> met = new HashSet<>();
     /** Whether a soul has heard his taunt since he was last whole or released. Server side. */
@@ -683,7 +686,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
                 SoulData data = SoulLogic.get(player);
                 SoulLogic.grow(data, HollowLogic.killGrowth(soul().maxReiryoku(), data.maxReiryoku(), false));
                 player.giveExperiencePoints(BleachConfig.get(numbers().xp()));
-                Milestones.grant(player, EntityType.getKey(getType()).getPath());
+                Milestones.grant(player, milestone());
                 credited.add(id);
             }
         }
@@ -710,6 +713,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** Whether his fall offers his seat: it does, unless his class holds none to give. */
     protected boolean givesSeat() {
         return true;
+    }
+
+    /** What each soul his fall credits earns: the advancement named by his type's id, unless his class says. */
+    protected String milestone() {
+        return EntityType.getKey(getType()).getPath();
     }
 
     /** The health this soul's blows have taken of him since he was last whole while sealed; none once his fall is over. */
@@ -820,6 +828,24 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
         goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).toList().forEach(WrappedGoal::stop);
         getNavigation().stop();
+    }
+
+    // ---- Those who serve him ----
+
+    /** Those who serve him, brought to his side at his post while he is kept there: nobody, unless his class says. */
+    protected List<EntityType<? extends Fraccion>> served() {
+        return List.of();
+    }
+
+    /** While any of them stands he holds back and watches, unless he was struck himself just now. */
+    @Override
+    public boolean mayFight() {
+        return super.mayFight() && (!leads() || hurtRecently(this));
+    }
+
+    @Override
+    protected boolean leads() {
+        return !retinue.standing().isEmpty();
     }
 
     // ---- His arts ----
@@ -977,6 +1003,10 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         return false;
     }
 
+    /** A soul he has spared has struck him, or one who serves him: he lets it be no longer. Nothing, unless he spares any. */
+    protected void provoked(Player soul) {
+    }
+
     /** Says this line of his to these souls in chat, under his name, as a player's own words are shown. */
     protected void say(List<? extends Player> souls, String line) {
         say(souls, Component.translatable(line(line)));
@@ -1061,7 +1091,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /**
      * Once a second at home: the circle his strolls are bounded by, never saved, is set when lost, so that they ask his
-     * ground; and off it with nothing to fight he walks back to his post.
+     * ground; and off it with nothing to fight he walks back to his post. The body kept there has those who serve him come.
      */
     @Override
     protected void customServerAiStep() {
@@ -1070,6 +1100,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
             return;
         }
         Vec3 post = row().ground().post();
+        if (BleachConfig.get(BleachConfig.FRACCION_COME) && !served().isEmpty() && standsOnGround(this) && EspadaKeeper.keeping(this) != null) {
+            retinue.gather((ServerLevel) level(), post);
+        }
         if (!hasRestriction()) {
             restrictTo(BlockPos.containing(post), row().ground().bound());
         }

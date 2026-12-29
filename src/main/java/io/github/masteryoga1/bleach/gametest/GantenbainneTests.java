@@ -58,7 +58,7 @@ public final class GantenbainneTests extends NamedEspadaSupport {
         helper.succeed();
     }
 
-    private static void ticks(FormerEspada.ArtGoal goal, int count) {
+    static void ticks(FormerEspada.ArtGoal goal, int count) {
         for (int i = 0; i < count; i++) {
             goal.tick();
         }

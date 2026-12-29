@@ -148,18 +148,19 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
     /** Test F3. Each art, begun at a foe near by, harms it as it strikes and not while it is told, and is over then. */
     @GameTest(template = "field", timeoutTicks = 400)
     public static void eachArtIsToldThenStrikes(GameTestHelper helper) {
-        onShownField(helper, () -> toldThenStrikes(helper));
+        onShownField(helper, () -> toldThenStrikes(helper, formers().stream().map(EspadaKeeper::type).toList()));
     }
 
-    private static void toldThenStrikes(GameTestHelper helper) {
-        for (EspadaKeeper keeper : formers()) {
-            for (FormerEspada.Art art : ((FormerEspada) keeper.type().create(helper.getLevel())).arts()) {
-                FormerEspada body = ready(helper, keeper.type(), art);
+    /** Test F3's, for each art of each of these. */
+    static void toldThenStrikes(GameTestHelper helper, List<? extends EntityType<? extends NamedEspada>> types) {
+        for (EntityType<? extends NamedEspada> type : types) {
+            for (FormerEspada.Art art : ((FormerEspada) type.create(helper.getLevel())).arts()) {
+                FormerEspada body = ready(helper, type, art);
                 LivingEntity foe = MenosTests.husk(helper, 8, 4);
                 HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, Math.max(art.near() + 0.1, 2.0));
                 foe(body, foe);
                 FormerEspada.ArtGoal goal = goal(body, art);
-                String its = keeper.id() + "'s " + art.name();
+                String its = EntityType.getKey(type).getPath() + "'s " + art.name();
                 helper.assertTrue(goal.canUse(), its + " may not begin at a foe " + body.distanceTo(foe) + " off");
                 goal.start();
                 helper.assertTrue(body.art() == art && body.windingUp() && !body.striking(), its + " is not shown as told");

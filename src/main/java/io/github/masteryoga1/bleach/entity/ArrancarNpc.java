@@ -314,6 +314,11 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         return kind() == ArrancarRank.Kind.PRIVARON;
     }
 
+    /** Whether others fight before it, so that it may hold back ({@link HoldBackGoal}): a leader's do. */
+    protected boolean leads() {
+        return isLeader();
+    }
+
     /** The number tattooed on it: its rank's, 0 for none, or a named Espada's by his form. Both sides. */
     public int tattooNumber() {
         return entityData.get(DATA_TATTOO) & 0xFF;
@@ -524,7 +529,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     }
 
     /** Whether a creature hurt this one within the last {@link #GUARD_MEMORY_TICKS}, by its own clock. */
-    private static boolean hurtRecently(LivingEntity entity) {
+    static boolean hurtRecently(LivingEntity entity) {
         return entity.getLastHurtByMob() != null
                 && entity.tickCount - entity.getLastHurtByMobTimestamp() <= GUARD_MEMORY_TICKS;
     }
@@ -1808,7 +1813,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
         private boolean holdsBack() {
             LivingEntity target = npc.getTarget();
-            return npc.isLeader() && target != null && target.isAlive() && !npc.mayFight();
+            return npc.leads() && target != null && target.isAlive() && !npc.mayFight();
         }
 
         @Override
