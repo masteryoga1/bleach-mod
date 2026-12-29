@@ -3995,6 +3995,25 @@ def arrancar_npc():
     return c
 
 
+def soldat():
+    """The skin a soldier of the Wandenreich wears under its uniform, in the player skin layout with wide arms: a white mask
+    over the whole head, folded at the cheeks, with one dark slit across the eyes, black gloves, and pale skin."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (32, 48, 4, 12, 4),
+                          (0, 16, 4, 12, 4), (16, 48, 4, 12, 4)):
+        box(c, u, v, w, h, d, DUTY_SKIN)
+    box(c, 0, 0, 8, 8, 8, WANDENREICH_WHITE)
+    paint_where(c, [(0, 13, 32, 16)], WANDENREICH_FOLD, lambda x, y: (x + y) % 4 == 0)
+    c.rect(8, 12, 16, 13, WANDENREICH_BLACK)  # the slit, and what shows of its eyes in it
+    c.put(10, 12, QUINCY_BLUE)
+    c.put(13, 12, QUINCY_BLUE)
+    c.rect(11, 14, 13, 16, WANDENREICH_FOLD)  # the breath hole's seam
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 13, u + 16, v + 16, WANDENREICH_BLACK)
+        c.rect(u + 8, v, u + 12, v + 4, WANDENREICH_BLACK)
+    return c
+
+
 def duty_shinigami():
     """The skin a Shinigami on duty wears under its Shihakushō, in the player skin layout with wide arms: warm skin on
     the head, body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
@@ -5544,6 +5563,7 @@ TEXTURES = {
     "entity/hell_hook.png": hell_hook,
     "entity/kushanada.png": kushanada(False),
     "entity/kushanada_embers.png": kushanada(True),
+    "entity/soldat.png": soldat,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
                                            BONE, rgb(255, 150, 40), False),
     "entity/togabito/lasher.png": togabito(rgb(104, 96, 104), rgb(82, 74, 84), rgb(44, 34, 48), rgb(32, 24, 36),

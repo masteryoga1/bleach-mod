@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.netty.buffer.ByteBuf;
 import java.util.Locale;
@@ -79,7 +80,7 @@ public enum SoulKind {
         if (target instanceof HellBeing) {
             return HELL;
         }
-        return target instanceof QuincyNpc ? QUINCY : SOUL;
+        return target instanceof QuincyNpc || target instanceof WandenreichQuincy ? QUINCY : SOUL;
     }
 
     /** What a player with this soul feels like now. */

@@ -1,7 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.QuincyArcher;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -13,15 +13,16 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 
 /**
- * Draws a living Quincy as a player in the white garb they wear, with the Quincy Cross in hand, which
+ * Draws a living Quincy, the Wandenreich's soldiers too, as a player in the white garb they wear, with the Quincy Cross in hand, which
  * draws as the Heilig Bogen while a shot is drawn. Uses one of the game's default player skins for now.
  * The veins of Blut Vene go over the body for those who can see spirits ({@link QuincyNpcVeneLayer}).
  */
-public final class QuincyNpcRenderer<T extends QuincyNpc> extends HumanoidMobRenderer<T, PlayerModel<T>> {
+public class QuincyNpcRenderer<T extends Mob & QuincyArcher> extends HumanoidMobRenderer<T, PlayerModel<T>> {
     private final ResourceLocation texture;
 
     public QuincyNpcRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
@@ -58,7 +59,7 @@ public final class QuincyNpcRenderer<T extends QuincyNpc> extends HumanoidMobRen
     }
 
     /** How the arm holding this hand's item is posed: drawing the bow, holding something, or empty. */
-    private static HumanoidModel.ArmPose armPose(QuincyNpc npc, InteractionHand hand) {
+    private static HumanoidModel.ArmPose armPose(Mob npc, InteractionHand hand) {
         ItemStack stack = npc.getItemInHand(hand);
         if (stack.isEmpty()) {
             return HumanoidModel.ArmPose.EMPTY;

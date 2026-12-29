@@ -5,7 +5,6 @@ import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
-import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.Hirenkyaku;
 import io.github.masteryoga1.bleach.soul.QuincyNpcLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -39,7 +38,6 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -59,7 +57,7 @@ import net.minecraft.world.phys.Vec3;
  * Goals and navigation are made inside the constructor of {@code Mob}, before any field here is set,
  * so {@link #registerGoals} reads only constants.
  */
-public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob, DialogueNpc {
+public abstract class QuincyNpc extends PathfinderMob implements QuincyArcher, DialogueNpc {
     /** How close a visitor must stand to talk, and to have their answer count, squared: 8 blocks. */
     public static final double TALK_RANGE_SQR = 64.0;
     /** How long a shot is drawn before it is loosed, as a player's default look draws it. */
@@ -152,17 +150,8 @@ public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob
     /** The damage of each arrow, read from the config when it is loosed. */
     protected abstract float arrowDamage();
 
-    /** Ticks to wait after a shot before drawing again. */
-    public abstract int shotInterval();
-
     /** How far the shots stray, in the arrow's inaccuracy units. */
     public abstract float shotInaccuracy();
-
-    /** Nearer than this, the archer backs away from its target. */
-    public abstract float minRange();
-
-    /** Farther than this, the archer walks in towards its target. */
-    public abstract float maxRange();
 
     /** What this Quincy says to a visitor with this soul now. */
     public abstract DialogueView viewFor(Player visitor, SoulData data, long now);
@@ -189,7 +178,8 @@ public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob
 
     // ---- Targets ----
 
-    /** Whether this Quincy would shoot this creature now. Every Quincy hunts only quarry. */
+    /** Whether this Quincy would shoot this creature now. Every Quincy of the Human World hunts only quarry. */
+    @Override
     public boolean wantsToShoot(LivingEntity target) {
         return isQuarry(target);
     }
@@ -256,7 +246,7 @@ public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob
         return player;
     }
 
-    /** Whether Blut Vene shows on this Quincy, on either side. */
+    @Override
     public boolean veneShown() {
         return (entityData.get(DATA_FLAGS) & FLAG_VENE) != 0;
     }
@@ -320,36 +310,9 @@ public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob
         return hirenkyaku(direction, STEP_DISTANCE, STEP_MIN);
     }
 
-    /**
-     * A Hirenkyaku step of up to {@code distance} blocks along the ground in this direction, as far as
-     * the body fits safely, leaving a trail of reishi. Not taken without AI, while Gritz holds the
-     * body, when it would go less than {@code minDistance}, or when it would end over a drop: unlike
-     * a player, an NPC has no footing to stand on in the air. Server side.
-     *
-     * @return whether it stepped
-     */
+    /** As {@link Hirenkyaku#step}. */
     protected boolean hirenkyaku(Vec3 direction, double distance, double minDistance) {
-        if (!(level() instanceof ServerLevel server) || isNoAi() || hasEffect(ModEffects.GRITZ)) {
-            return false;
-        }
-        Vec3 flat = new Vec3(direction.x, 0.0, direction.z);
-        if (flat.lengthSqr() < 1.0E-6) {
-            return false;
-        }
-        Vec3 start = position();
-        FlashStep.DashPath path = FlashStep.sweep(server, this, getBoundingBox(), flat.normalize(), distance, true);
-        Vec3 end = path.end();
-        if (!path.supported() || !Double.isFinite(end.x) || !Double.isFinite(end.y) || !Double.isFinite(end.z)
-                || end.distanceTo(start) < minDistance) {
-            return false;
-        }
-        teleportTo(end.x, end.y, end.z);
-        getNavigation().stop();
-        resetFallDistance();
-        Hirenkyaku.effects(server, start, end);
-        SpiritSenses.play(server, start.x, start.y, start.z, ModSounds.HIRENKYAKU.get(), getSoundSource(), 0.8F, 1.0F,
-                false);
-        return true;
+        return Hirenkyaku.step(this, direction, distance, minDistance);
     }
 
     // ---- Life ----
@@ -363,7 +326,7 @@ public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new QuincyBowGoal(this, 1.0));
+        goalSelector.addGoal(2, new QuincyBowGoal<>(this, 1.0));
         goalSelector.addGoal(4, new NpcAttendGoal(this, 1.0));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -486,27 +449,9 @@ public abstract class QuincyNpc extends PathfinderMob implements RangedAttackMob
 
     // ---- Archery ----
 
-    /**
-     * Looses a Heilig Pfeil from the eyes at the target: at a Hollow's mask, or the middle of anything
-     * else, led by how far the target will have moved while the arrow flies.
-     */
     @Override
     public void performRangedAttack(LivingEntity target, float velocity) {
-        if (level().isClientSide) {
-            return;
-        }
-        Vec3 eye = getEyePosition();
-        Vec3 aim = target instanceof Hollow hollow ? HollowMask.maskCenter(hollow) : target.getBoundingBox().getCenter();
-        Vec3 motion = target.getDeltaMovement();
-        if (target.onGround()) {
-            // Standing on the ground, it is not falling, whatever gravity's pull on its motion says.
-            motion = new Vec3(motion.x, 0.0, motion.z);
-        }
-        aim = aim.add(motion.scale(eye.distanceTo(aim) / ARROW_SPEED));
-        HeiligPfeil.launch(level(), this, eye, aim.subtract(eye), 1.0F, arrowDamage(), 0, ARROW_SPEED,
-                shotInaccuracy());
-        SpiritSenses.play(this, ModSounds.HEILIG_PFEIL_FIRE.get(), getSoundSource(), 1.0F,
-                0.9F + getRandom().nextFloat() * 0.2F, false);
+        QuincyArcher.loose(this, target, arrowDamage(), shotInaccuracy());
     }
 
     // ---- Saving and the world ----

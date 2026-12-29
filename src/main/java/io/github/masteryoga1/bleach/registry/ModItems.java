@@ -310,6 +310,9 @@ public final class ModItems {
     /** Links of Hell on a hook of black iron. See {@link ChainOfHellItem}. */
     public static final DeferredItem<ChainOfHellItem> CHAIN_OF_HELL = ITEMS.register("chain_of_hell",
             () -> new ChainOfHellItem(new Item.Properties().durability(400).fireResistant()));
+    public static final DeferredItem<DeferredSpawnEggItem> SOLDAT_SPAWN_EGG = ITEMS.register(
+            "soldat_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.SOLDAT, 0xF0F0EC, 0x2854AA, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> TOGABITO_SPAWN_EGG = ITEMS.register(
             "togabito_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOGABITO, 0x4A4246, 0x8C1E14, new Item.Properties()));

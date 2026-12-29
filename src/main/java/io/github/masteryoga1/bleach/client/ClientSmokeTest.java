@@ -59,6 +59,7 @@ import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
+import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.Togabito;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
@@ -501,7 +502,8 @@ public final class ClientSmokeTest {
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
-            HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, RUN_ENDS_AT = HELL_AT + 240;
+            HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
+            RUN_ENDS_AT = WAR_AT + 40;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
@@ -1097,6 +1099,10 @@ public final class ClientSmokeTest {
         if (expectWithin(minecraft, HELL_AT + 210, HELL_AT + 238, () -> HellHookRenderer.drawn > 1,
                 "the Chain of Hell thrown was never drawn")) {
             shot(minecraft, "hell_chain");
+        }
+        if (expectWithin(minecraft, WAR_AT + 4, WAR_AT + 38, () -> SoldatRenderer.DRAWN.size() == Soldat.Kind.values().length,
+                "not every kind of the Wandenreich's soldiers was drawn before the soul")) {
+            shot(minecraft, "soldiers");
         }
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
@@ -2791,6 +2797,12 @@ public final class ClientSmokeTest {
                 command(minecraft, "item replace entity @s weapon.mainhand with bleach:chain_of_hell");
             }
             case HELL_AT + 209 -> minecraft.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+            case WAR_AT -> {
+                for (Soldat.Kind kind : Soldat.Kind.values()) {
+                    command(minecraft, "summon bleach:soldat ^" + (1 - 2 * kind.ordinal()) + " ^ ^4 {Kind:\"" + kind.key()
+                            + "\",NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
+                }
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -5324,6 +5336,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HELL_AT + 237 && !windowsPassed.contains(HELL_AT + 210) && HellHookRenderer.drawn < 2
                 || ticksInWorld == HELL_AT + 207 && !windowsPassed.contains(HELL_AT + 105) && !gateStandsOpen(minecraft)
                 || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
+                || ticksInWorld == WAR_AT + 37 && !windowsPassed.contains(WAR_AT + 4)
+                && SoldatRenderer.DRAWN.size() < Soldat.Kind.values().length
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

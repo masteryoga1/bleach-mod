@@ -958,6 +958,18 @@
     "subtitle": "subtitles.bleach.entity.togabito.slam",
     "sounds": [{"name": "minecraft:item.mace.smash_ground_heavy", "type": "event", "pitch": 0.8, "volume": 1.0}]
   },
+  "entity.soldat.hurt": {
+    "subtitle": "subtitles.bleach.entity.soldat.hurt",
+    "sounds": [{"name": "minecraft:entity.player.hurt", "type": "event", "pitch": 0.85, "volume": 1.0}]
+  },
+  "entity.soldat.death": {
+    "subtitle": "subtitles.bleach.entity.soldat.death",
+    "sounds": [{"name": "minecraft:entity.player.death", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.wandenreich.shadow": {
+    "subtitle": "subtitles.bleach.entity.wandenreich.shadow",
+    "sounds": [{"name": "minecraft:entity.illusioner.mirror_move", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

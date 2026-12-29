@@ -257,6 +257,10 @@ public final class ModSounds {
     }
 
     /** A sound whose range grows with its volume, 16 blocks at full volume. */
+    /** A soldier of the Wandenreich struck, and felled; and the shadow its own come and go by. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOLDAT_HURT = variable("entity.soldat.hurt"),
+            SOLDAT_DEATH = variable("entity.soldat.death"), WANDENREICH_SHADOW = variable("entity.wandenreich.shadow");
+
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),
             TOGABITO_HURT = variable("entity.togabito.hurt"), TOGABITO_DEATH = variable("entity.togabito.death"),
