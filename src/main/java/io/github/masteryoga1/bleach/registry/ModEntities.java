@@ -74,6 +74,7 @@ import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.Tenchuren;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
@@ -429,6 +430,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("shadow_pool").toString()));
+
+    /** The Tenchūren, the pillar that carries a soul about the Soul King Palace. Never saved or summoned; the server moves it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Tenchuren>> TENCHUREN =
+            ENTITY_TYPES.register("tenchuren", () -> EntityType.Builder
+                    .<Tenchuren>of(Tenchuren::new, MobCategory.MISC)
+                    .sized(1.8F, 3.6F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build(BleachMod.id("tenchuren").toString()));
 
     // ---- Arrancar ----
 

@@ -21,6 +21,12 @@
     "bleach:silbern_stone_slab",
     "bleach:silbern_tiles",
     "bleach:silbern_pillar",
-    "bleach:silbern_crest"
+    "bleach:silbern_crest",
+    "bleach:reiokyu_stone",
+    "bleach:reiokyu_stone_stairs",
+    "bleach:reiokyu_stone_slab",
+    "bleach:reiokyu_tiles",
+    "bleach:reiokyu_pillar",
+    "bleach:reiokyu_crest"
   ]
 }

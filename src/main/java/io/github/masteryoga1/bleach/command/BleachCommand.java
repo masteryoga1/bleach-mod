@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HellTravel;
+import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
@@ -166,6 +167,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    the Gate of Hell)
  * /bleach schatten &lt;players&gt; &lt;enter|leave&gt;   (into the Schatten Bereich from any world, or out of it to where
  *                                    each came in)
+ * /bleach palace &lt;players&gt; &lt;enter|leave&gt;   (up to the Soul King Palace from any world, or down from it to where
+ *                                    each came up)
  * /bleach wandenreich &lt;players&gt; &lt;invade|patrol|end&gt;   (an invasion or a patrol of the Wandenreich
  *     on each now, or the end of the invasion about it)
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
@@ -345,6 +348,10 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> schatten(context, true)))
                                 .then(Commands.literal("leave").executes(context -> schatten(context, false)))))
+                .then(Commands.literal("palace")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("enter").executes(context -> palace(context, true)))
+                                .then(Commands.literal("leave").executes(context -> palace(context, false)))))
                 .then(Commands.literal("wandenreich")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",
@@ -870,6 +877,12 @@ public final class BleachCommand {
     private static int schatten(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
         return moved(context, enter ? "schatten.enter" : "schatten.leave", "schatten.failed",
                 enter ? SchattenTravel::enter : SchattenTravel::leave);
+    }
+
+    /** Sets each player down in the Soul King Palace, or one that is in it down where it came up from. */
+    private static int palace(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
+        return moved(context, enter ? "palace.enter" : "palace.leave", "palace.failed",
+                enter ? ReiokyuTravel::enter : ReiokyuTravel::leave);
     }
 
     /** Moves each player so and tells how many went; one that cannot be moved is named. */

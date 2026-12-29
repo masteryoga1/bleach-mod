@@ -22,6 +22,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation ADJUCHAS = layer("adjuchas");
     public static final ModelLayerLocation SHRIEKER = layer("shrieker");
     public static final ModelLayerLocation HELL_GATE = layer("hell_gate");
+    public static final ModelLayerLocation TENCHUREN = layer("tenchuren");
     public static final ModelLayerLocation SHRIEKER_LEECH = layer("shrieker_leech");
     public static final ModelLayerLocation TOGABITO = layer("togabito");
     public static final ModelLayerLocation KUSHANADA = layer("kushanada");
@@ -105,6 +106,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(ADJUCHAS, AdjuchasModel::createBodyLayer);
         event.registerLayerDefinition(SHRIEKER, ShriekerModel::createBodyLayer);
         event.registerLayerDefinition(HELL_GATE, HellGateModel::createLayer);
+        event.registerLayerDefinition(TENCHUREN, TenchurenModel::createLayer);
         event.registerLayerDefinition(SHRIEKER_LEECH, ShriekerLeechModel::createLayer);
         event.registerLayerDefinition(TOGABITO, TogabitoModel::createLayer);
         event.registerLayerDefinition(KUSHANADA, KushanadaModel::createLayer);

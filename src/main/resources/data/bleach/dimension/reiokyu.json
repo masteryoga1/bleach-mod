@@ -1,0 +1,5 @@
+{
+  "type": "bleach:reiokyu",
+  "generator": {"type": "minecraft:noise", "settings": "bleach:reiokyu",
+    "biome_source": {"type": "minecraft:fixed", "biome": "bleach:reiokyu"}}
+}

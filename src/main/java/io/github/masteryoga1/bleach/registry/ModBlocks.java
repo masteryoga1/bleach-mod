@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.registry;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
+import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
@@ -153,8 +154,29 @@ public final class ModBlocks {
                     .strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK).noOcclusion()
                     .lightLevel(state -> 15).emissiveRendering((state, level, pos) -> true)
                     .isValidSpawn((state, level, pos, type) -> false)));
+    /** Reiōkyū stone, white with a vein of gold, that the Soul King Palace is built of; its paving, red pillars and crest. */
+    public static final DeferredBlock<Block> REIOKYU_STONE = BLOCKS.registerSimpleBlock("reiokyu_stone", reiokyu(MapColor.QUARTZ));
+    public static final DeferredBlock<StairBlock> REIOKYU_STONE_STAIRS = BLOCKS.register("reiokyu_stone_stairs",
+            () -> new StairBlock(REIOKYU_STONE.get().defaultBlockState(), reiokyu(MapColor.QUARTZ)));
+    public static final DeferredBlock<SlabBlock> REIOKYU_STONE_SLAB = BLOCKS.register("reiokyu_stone_slab",
+            () -> new SlabBlock(reiokyu(MapColor.QUARTZ)));
+    public static final DeferredBlock<Block> REIOKYU_TILES = BLOCKS.registerSimpleBlock("reiokyu_tiles", reiokyu(MapColor.QUARTZ));
+    public static final DeferredBlock<RotatedPillarBlock> REIOKYU_PILLAR = BLOCKS.register("reiokyu_pillar",
+            () -> new RotatedPillarBlock(reiokyu(MapColor.COLOR_RED)));
+    public static final DeferredBlock<Block> REIOKYU_CREST = BLOCKS.registerSimpleBlock("reiokyu_crest", reiokyu(MapColor.GOLD));
+    /** A dais of the Soul King Palace, that throws a soul to another island: unbreakable, and no item. */
+    public static final DeferredBlock<ReiokyuDaisBlock> REIOKYU_DAIS = BLOCKS.register("reiokyu_dais",
+            () -> new ReiokyuDaisBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F)
+                    .noLootTable().pushReaction(PushReaction.BLOCK).lightLevel(state -> 12)
+                    .isValidSpawn((state, level, pos, type) -> false)));
 
     private ModBlocks() {
+    }
+
+    /** What the Soul King Palace's stone is like: as hard as Silbern's, and strong against blasts. */
+    private static BlockBehaviour.Properties reiokyu(MapColor colour) {
+        return BlockBehaviour.Properties.of().mapColor(colour).instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops().strength(2.0F, 12.0F).sound(SoundType.CALCITE);
     }
 
     /** What stone of the Schatten Bereich is like: a little harder than stone bricks, and it rings as calcite does. */

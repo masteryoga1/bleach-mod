@@ -72,7 +72,7 @@ public final class QuincyLogic {
     public static final double CHANNEL_PER_REIATSU_CONTROL_LEVEL = 0.02;
     public static final int GATHER_INTERVAL_TICKS = 20;
     public static final double NETHER_DENSITY = 0.6, END_DENSITY = 0.8, SOUL_SOCIETY_DENSITY = 1.5,
-            HUECO_MUNDO_DENSITY = 2.0, SCHATTEN_BEREICH_DENSITY = 2.0;
+            HUECO_MUNDO_DENSITY = 2.0, SCHATTEN_BEREICH_DENSITY = 2.0, REIOKYU_DENSITY = 2.5;
     public static final double RICH_BIOME_MULTIPLIER = 1.3, THIN_BIOME_MULTIPLIER = 0.7;
     public static final double RIFT_DENSITY_BONUS = 0.5, RIFT_DENSITY_RANGE = 24.0;
     public static final double AURA_DENSITY_BONUS = 0.5, MAX_DENSITY = 3.0;
@@ -408,7 +408,8 @@ public final class QuincyLogic {
 
     /**
      * How rich in reishi a world is: the Nether and the End less so than the Overworld, Soul Society, made of it, more,
-     * and Hueco Mundo more again, as is the Schatten Bereich, which the Quincy made of reishi.
+     * and Hueco Mundo more again, as is the Schatten Bereich, which the Quincy made of reishi; the Soul King
+     * Palace is the richest of all.
      */
     public static double dimensionDensity(ResourceKey<Level> dimension) {
         if (dimension == Level.NETHER) {
@@ -422,6 +423,9 @@ public final class QuincyLogic {
         }
         if (dimension == BleachWorlds.SCHATTEN_BEREICH) {
             return SCHATTEN_BEREICH_DENSITY;
+        }
+        if (dimension == BleachWorlds.REIOKYU) {
+            return REIOKYU_DENSITY;
         }
         return dimension == Level.END ? END_DENSITY : 1.0;
     }
