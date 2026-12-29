@@ -511,7 +511,7 @@ public final class ClientSmokeTest {
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
             HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
             KNIGHTS_AT = WAR_AT + 40, SHADOW_AT = KNIGHTS_AT + 40, PALACE_AT = SHADOW_AT + 170,
-            RUN_ENDS_AT = PALACE_AT + 290;
+            RUN_ENDS_AT = PALACE_AT + 340;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
@@ -1139,7 +1139,11 @@ public final class ClientSmokeTest {
                 "Ichibē was not drawn before his dojo")) {
             shot(minecraft, "royal_guard");
         }
-        expectWithin(minecraft, PALACE_AT + 246, PALACE_AT + 286, () -> minecraft.level.dimension() != BleachWorlds.REIOKYU,
+        if (expectWithin(minecraft, PALACE_AT + 248, PALACE_AT + 293, () -> SoulKingRenderer.drawn > 0,
+                "the Soul King was not drawn with his eyes on the soul in his hall")) {
+            shot(minecraft, "soul_king");
+        }
+        expectWithin(minecraft, PALACE_AT + 296, PALACE_AT + 336, () -> minecraft.level.dimension() != BleachWorlds.REIOKYU,
                 "the soul let down from the Soul King Palace is still there");
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
@@ -2873,7 +2877,8 @@ public final class ClientSmokeTest {
                 Vec3 post = RoyalKeeper.post(RoyalGuard.Person.ICHIBE);
                 command(minecraft, "tp @s " + post.x + " " + post.y + " " + (post.z + 4.0) + " 180 0");
             }
-            case PALACE_AT + 244 -> command(minecraft, "bleach palace @s leave");
+            case PALACE_AT + 244 -> command(minecraft, "tp @s 0.5 213 -6.5 0 -40");
+            case PALACE_AT + 294 -> command(minecraft, "bleach palace @s leave");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -5428,7 +5433,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == PALACE_AT + 107 && !windowsPassed.contains(PALACE_AT + 72) && TenchurenRenderer.drawn == 0
                 || ticksInWorld == PALACE_AT + 199 && !windowsPassed.contains(PALACE_AT + 110) && player.getVehicle() != null
                 || ticksInWorld == PALACE_AT + 242 && !windowsPassed.contains(PALACE_AT + 206) && !RoyalGuardRenderer.DRAWN.contains(RoyalGuard.Person.ICHIBE)
-                || ticksInWorld == PALACE_AT + 285 && !windowsPassed.contains(PALACE_AT + 246)
+                || ticksInWorld == PALACE_AT + 292 && !windowsPassed.contains(PALACE_AT + 248) && SoulKingRenderer.drawn == 0
+                || ticksInWorld == PALACE_AT + 335 && !windowsPassed.contains(PALACE_AT + 296)
                 && minecraft.level.dimension() == BleachWorlds.REIOKYU
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)

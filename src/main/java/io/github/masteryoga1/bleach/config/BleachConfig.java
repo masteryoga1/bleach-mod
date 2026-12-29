@@ -1109,7 +1109,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue MEDALLION_DAYS;
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
-    public static final ModConfigSpec.DoubleValue DOJO_TRAINING, FEAST_SHARE, REFORGED, ROYAL_HEALTH, ROYAL_BLOW, VICTORY_SHARE;
+    public static final ModConfigSpec.DoubleValue DOJO_TRAINING, FEAST_SHARE, REFORGED, ROYAL_HEALTH, ROYAL_BLOW, VICTORY_SHARE, KINGS_SHARE;
     public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -4920,6 +4920,9 @@ public final class BleachConfig {
         VICTORY_SHARE = builder
                 .comment("The share of its maximum reiryoku a soul grows by as it beats each of the five for the first time.")
                 .defineInRange("victory_share", 0.05, 0.0, 10.0);
+        KINGS_SHARE = builder
+                .comment("The share it grows by, once, as it kneels to the Soul King having beaten all five.")
+                .defineInRange("kings_share", 0.2, 0.0, 10.0);
         builder.pop();
 
         SPEC = builder.build();

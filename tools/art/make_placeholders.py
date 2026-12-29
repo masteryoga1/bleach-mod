@@ -46,6 +46,7 @@ PUFFER, PUFFER_LIT, PUFFER_SEAM = rgb(92, 58, 150), rgb(128, 92, 190), rgb(58, 3
 FUR, FUR_SHADE = rgb(236, 228, 214), rgb(202, 190, 172)
 SENJUMARU_SKIN, SENJUMARU_LIP = rgb(244, 222, 208), rgb(196, 62, 74)
 ICHIBE_SKIN, ICHIBE_SCALP = rgb(206, 158, 120), rgb(222, 178, 142)
+KING_SKIN, KING_SHADE, KING_IRIS = rgb(226, 214, 208), rgb(160, 140, 140), rgb(120, 96, 150)
 BEAD, BEAD_LIT, BEAD_SHADE = rgb(186, 34, 30), rgb(236, 104, 84), rgb(122, 16, 20)
 INK_ROBE, INK_FOLD = rgb(30, 30, 36), rgb(52, 52, 62)
 STRAW = rgb(196, 160, 100)
@@ -4575,6 +4576,35 @@ def ichibe():
     return c
 
 
+def soul_king(awake=False):
+    """The Soul King: a pale face under black hair (its own box at 32, 0), eyes shut or open with four pupils each, a trunk in a
+    white wrap (at 0, 18), and the bound ends of his arms (at 24, 18) and legs (at 36, 18)."""
+    c = Canvas(72, 36)
+    box(c, 0, 0, 8, 8, 8, KING_SKIN)
+    if awake:
+        for x in (9, 13):
+            c.rect(x, 11, x + 2, 13, HAORI_WHITE)
+            c.put(x, 11, VOID)
+            c.put(x + 1, 12, VOID)
+            c.put(x + 1, 11, KING_IRIS)
+            c.put(x, 12, KING_IRIS)
+    else:
+        c.rect(9, 12, 11, 13, KING_SHADE)
+        c.rect(13, 12, 15, 13, KING_SHADE)
+    c.rect(11, 14, 13, 15, KING_SHADE)
+    hair_net(c, (32, 0, 9, 9, 8), VOID, INK_FOLD, 3)
+    trunk = (0, 18, 8, 12, 4)
+    box(c, *trunk, HAORI_WHITE)
+    for x0, y0, x1, y1 in faces(*trunk)[2:]:
+        for y in range(y0 + 1, y1, 3):
+            c.rect(x0, y, x1, y + 1, HAORI_FOLD)
+    x0, y0, x1, _ = faces(*trunk)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y0 + 2, KING_SKIN)
+    box(c, 24, 18, 2, 3, 3, HAORI_FOLD)
+    box(c, 36, 18, 3, 2, 3, HAORI_FOLD)
+    return c
+
+
 def kisuke_urahara():
     """Kisuke Urahara's placeholder, in the player skin layout with wide arms: a dark robe on the body and legs under a
     dark green coat open down the front, its sleeves to the wrist, bare hands, wooden sandals, pale hair over a fair
@@ -6590,6 +6620,8 @@ TEXTURES = {
     "block/reiokyu_dais.png": reiokyu_dais,
     "environment/palace_sun.png": palace_sun,
     "entity/tenchuren.png": tenchuren,
+    "entity/soul_king.png": soul_king,
+    "entity/soul_king_awake.png": lambda: soul_king(True),
     "block/black_iron.png": black_iron,
     "block/white_plaster.png": white_plaster,
     "block/black_plaster.png": recoloured(white_plaster, {PLASTER: BLACK_PLASTER, PLASTER_GRAIN: BLACK_PLASTER_GRAIN},

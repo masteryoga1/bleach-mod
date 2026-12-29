@@ -5,20 +5,29 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.RoyalArt;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
+import io.github.masteryoga1.bleach.soul.RoyalRecord;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.ReiokyuPlan;
+import io.github.masteryoga1.bleach.world.RoyalKeeper;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -197,5 +206,56 @@ public final class RoyalBoutTests {
             guard.discard();
         }
         helper.succeed();
+    }
+
+    /** The Soul King's eyes open on a soul in his hall; he regards one that kneels with all five beaten, once, and no other. */
+    @GameTest(template = "field", timeoutTicks = 1200)
+    public static void theSoulKingRegardsOnce(GameTestHelper helper) {
+        ServerLevel palace = ReiokyuTests.palace(helper);
+        ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5));
+        SoulData data = SoulLogic.get(soul);
+        Vec3 under = new Vec3(ReiokyuPlan.THRONE.x + 3.0, ReiokyuPlan.Island.GREAT_PALACE.y + 2.0, ReiokyuPlan.THRONE.z);
+        BlockPos seat = BlockPos.containing(ReiokyuPlan.THRONE);
+        helper.assertTrue(ReiokyuPlan.inTheHall(under) && !ReiokyuPlan.inTheHall(ReiokyuPlan.LANDING) && !ReiokyuPlan.inTheHall(under.add(0.0, 40.0, 0.0))
+                && !ReiokyuPlan.inTheHall(under.add(30.0, 0.0, 0.0)), "his hall is not where it is");
+        helper.startSequence().thenExecuteAfter(5, () -> helper.assertTrue(ReiokyuTravel.enter(soul), "the soul was not sent"))
+                .thenWaitUntil(() -> {
+                    palace.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(seat), 3, seat);
+                    GateTests.patiently(helper, palace.isPositionEntityTicking(seat) && palace.areEntitiesLoaded(ChunkPos.asLong(seat)), "his hall never ticks");
+                }).thenExecute(() -> {
+                    SoulKing king = RoyalKeeper.keepKing(palace);
+                    helper.assertTrue(king != null && RoyalKeeper.keepKing(palace) == king, "he is not kept");
+                    king.look(palace);
+                    helper.assertTrue(!king.awake() && !king.hurt(palace.damageSources().generic(), 100.0F), "he wakes for nobody");
+                    soul.setPos(under);
+                    soul.setOnGround(true);
+                    king.look(palace);
+                    helper.assertTrue(king.awake() && DangaiTests.earned(soul, "soul_king"), "he does not see a soul before him");
+                    data.setMaxReiryoku(1000.0F);
+                    soul.setData(SoulAttachments.ROYAL, new RoyalRecord(-1L, 0, false, 0b01111, false));
+                    kneel(king, palace, soul);
+                    helper.assertTrue(data.maxReiryoku() == 1000.0F && !DangaiTests.earned(soul, "regarded"), "he regards one who has beaten four");
+                    soul.setData(SoulAttachments.ROYAL, soul.getData(SoulAttachments.ROYAL).withBeaten(RoyalGuard.Person.ICHIBE));
+                    float greater = (float) (1000.0 * (1.0 + BleachConfig.get(BleachConfig.KINGS_SHARE)));
+                    for (int i = 0; i < 2; i++) {
+                        kneel(king, palace, soul);
+                        helper.assertTrue(Math.abs(data.maxReiryoku() - greater) < 0.5F && soul.getData(SoulAttachments.ROYAL).regarded()
+                                && DangaiTests.earned(soul, "regarded"), "knelt " + (i + 1) + " times it holds " + data.maxReiryoku());
+                    }
+                    soul.setPos(ReiokyuPlan.LANDING);
+                    king.look(palace);
+                    helper.assertFalse(king.awake(), "his eyes stay open on nobody");
+                    king.discard();
+                }).thenSucceed();
+    }
+
+    /** Has this soul stand, kneel for as long as he asks and a little longer, and stand up again. */
+    private static void kneel(SoulKing king, ServerLevel palace, ServerPlayer soul) {
+        king.look(palace);
+        soul.setShiftKeyDown(true);
+        for (int i = 0; i < 25; i++) {
+            king.look(palace);
+        }
+        soul.setShiftKeyDown(false);
     }
 }

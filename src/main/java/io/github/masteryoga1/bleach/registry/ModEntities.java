@@ -75,6 +75,7 @@ import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
+import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
@@ -453,6 +454,18 @@ public final class ModEntities {
                     .clientTrackingRange(16)
                     .updateInterval(1)
                     .build(BleachMod.id("tenchuren").toString()));
+
+    /** The Soul King in his crystal. Never saved or summoned: his keeper sets him there. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SoulKing>> SOUL_KING =
+            ENTITY_TYPES.register("soul_king", () -> EntityType.Builder
+                    .<SoulKing>of(SoulKing::new, MobCategory.MISC)
+                    .sized(3.0F, 7.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("soul_king").toString()));
 
     // ---- Arrancar ----
 

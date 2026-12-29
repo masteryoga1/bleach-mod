@@ -195,6 +195,8 @@ public final class Milestones {
     public static final String WOVEN = "woven";
     /** Beat one of the Royal Guard in a bout, and all five of them. */
     public static final String ROYAL_BOUT = "royal_bout", ROYAL_BOUTS = "royal_bouts";
+    /** Stood before the Soul King, and was regarded by him. */
+    public static final String SOUL_KING = "soul_king", REGARDED = "regarded";
     /** Brought a Shrieker down: killed or purified one by a blow of one's own. Granted when it happens. */
     public static final String SHRIEKER = "shrieker";
     /** Brought Grand Fisher down: killed or purified it by a blow of one's own. Granted when it happens. */

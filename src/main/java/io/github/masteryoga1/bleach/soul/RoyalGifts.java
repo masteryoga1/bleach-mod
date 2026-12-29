@@ -235,6 +235,40 @@ public final class RoyalGifts {
         }
     }
 
+    // ---- The Soul King ----
+
+    /** This soul has come into the Soul King's hall, and his eyes are on it. One that may kneel to him is told so. */
+    public static void beheld(ServerPlayer soul) {
+        RoyalRecord record = soul.getData(SoulAttachments.ROYAL);
+        soul.displayClientMessage(Component.translatable("message.bleach.royal.king." + (record.regarded() ? "knows" : isWorthy(record) ? "waits" : "beholds"))
+                .withStyle(ChatFormatting.GOLD), true);
+        BleachTriggers.SOUL_MILESTONE.get().trigger(soul, Milestones.SOUL_KING);
+    }
+
+    /** This soul has knelt before him long enough: once in its life, all five of his guard beaten, he makes it greater. */
+    public static void regard(ServerPlayer soul) {
+        RoyalRecord record = soul.getData(SoulAttachments.ROYAL);
+        if (record.regarded() || !isWorthy(record)) {
+            soul.displayClientMessage(Component.translatable("message.bleach.royal.king." + (record.regarded() ? "knows" : "unworthy"), record.victories(),
+                    RoyalGuard.Person.values().length).withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        soul.setData(SoulAttachments.ROYAL, record.withRegard());
+        SoulData data = SoulLogic.get(soul);
+        float before = data.maxReiryoku();
+        SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.KINGS_SHARE));
+        data.setReiryoku(data.maxReiryoku());
+        ServerLevel level = soul.serverLevel();
+        level.playSound(null, soul.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 2.0F, 0.6F);
+        level.sendParticles(ParticleTypes.END_ROD, soul.getX(), soul.getY() + 1.0, soul.getZ(), 60, 0.5, 1.0, 0.5, 0.08);
+        soul.sendSystemMessage(Component.translatable("message.bleach.royal.king.regards", Math.round(data.maxReiryoku() - before)).withStyle(ChatFormatting.GOLD));
+        BleachTriggers.SOUL_MILESTONE.get().trigger(soul, Milestones.REGARDED);
+    }
+
+    private static boolean isWorthy(RoyalRecord record) {
+        return record.victories() == RoyalGuard.Person.values().length;
+    }
+
     private static void given(ServerPlayer soul, String line, String milestone) {
         soul.sendSystemMessage(Component.translatable("message.bleach.royal." + line).withStyle(ChatFormatting.GOLD));
         BleachTriggers.SOUL_MILESTONE.get().trigger(soul, milestone);

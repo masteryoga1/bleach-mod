@@ -126,13 +126,14 @@ final class ReiokyuKeep {
         }
     }
 
-    /** The crystal: a point above, a point below, clear within. */
+    /** The crystal: a point above, a point below, clear within, and clear before the face of the one in it, to the north. */
     private void crystal(int x, int z, double out) {
         for (int y = CRYSTAL_Y - CRYSTAL_TALL; y <= CRYSTAL_Y + CRYSTAL_TALL; y++) {
             double wide = CRYSTAL_WIDE * (1.0 - Math.abs(y - CRYSTAL_Y) / (CRYSTAL_TALL + 1.0)) + 0.4;
             if (out < wide) {
                 boolean shell = out >= wide - 1.2 || Math.abs(y - CRYSTAL_Y) > CRYSTAL_TALL - 3;
-                brush.set(x, y, z, shell ? (x * 3 + y * 5 + z * 7 & 7) == 0 ? Blocks.WHITE_STAINED_GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.LIGHT);
+                boolean pane = z < KEEP_Z && Math.abs(x) <= 2 && Math.abs(y - CRYSTAL_Y) <= 5;
+                brush.set(x, y, z, shell ? pane ? Blocks.GLASS : (x * 3 + y * 5 + z * 7 & 7) == 0 ? Blocks.WHITE_STAINED_GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.LIGHT);
             }
         }
     }

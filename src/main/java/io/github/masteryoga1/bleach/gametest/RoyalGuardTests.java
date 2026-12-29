@@ -207,10 +207,10 @@ public final class RoyalGuardTests {
         hikifune.perform(soul, NpcAction.FEAST);
         RoyalRecord record = soul.getData(SoulAttachments.ROYAL);
         helper.assertTrue(record.meals() == 1 && data.maxReiryoku() < 1031.0F && hikifune.unreadyFor(soul, data, 0L).contains(NpcAction.FEAST), "it ate twice in a day");
-        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, BleachConfig.get(BleachConfig.FEASTS) - 1, false, 0));
+        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, BleachConfig.get(BleachConfig.FEASTS) - 1, false, 0, false));
         hikifune.perform(soul, NpcAction.FEAST);
         float most = data.maxReiryoku();
-        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, soul.getData(SoulAttachments.ROYAL).meals(), false, 0));
+        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, soul.getData(SoulAttachments.ROYAL).meals(), false, 0, false));
         soul.getFoodData().setFoodLevel(3);
         hikifune.perform(soul, NpcAction.FEAST);
         helper.assertTrue(most > 1060.0F && data.maxReiryoku() == most && soul.getFoodData().getFoodLevel() == 20,
