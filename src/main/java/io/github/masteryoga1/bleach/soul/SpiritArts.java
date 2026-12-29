@@ -32,6 +32,7 @@ public final class SpiritArts {
             case FIREBALLS -> Tobiume.ART;
             case NUMBING -> Ashisogi.ART;
             case FLAMES -> Ryujin.ART;
+            case CHAINED_SICKLES -> Kazeshini.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

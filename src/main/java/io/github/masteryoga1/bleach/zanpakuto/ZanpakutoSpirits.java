@@ -59,6 +59,8 @@ public final class ZanpakutoSpirits {
     /** Genryūsai Yamamoto's: a kidō type, the strongest of fire, which comes only to a soul that has burnt for it. */
     public static final ResourceKey<ZanpakutoSpirit> RYUJIN_JAKKA =
             ResourceKey.create(REGISTRY, BleachMod.id("ryujin_jakka"));
+    /** Shūhei Hisagi's: a power type, two sickles on one chain, whose wielder is afraid of him. */
+    public static final ResourceKey<ZanpakutoSpirit> KAZESHINI = ResourceKey.create(REGISTRY, BleachMod.id("kazeshini"));
 
     private ZanpakutoSpirits() {
     }

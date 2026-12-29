@@ -443,6 +443,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.DART.get(), DartRenderer::new);
         event.registerEntityRenderer(ModEntities.ZABIMARU_LASH.get(), ZabimaruLashRenderer::new);
         event.registerEntityRenderer(ModEntities.LONG_BLADE.get(), LongBladeRenderer::new);
+        event.registerEntityRenderer(ModEntities.CHAINED_SICKLE.get(), ChainedSickleRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);
         event.registerEntityRenderer(ModEntities.BURNT_DEAD.get(), BurntDeadRenderer::new);
         event.registerEntityRenderer(ModEntities.HEILIG_PFEIL.get(), HeiligPfeilRenderer::new);

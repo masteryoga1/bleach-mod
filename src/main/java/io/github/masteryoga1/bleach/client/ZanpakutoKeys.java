@@ -130,7 +130,7 @@ public final class ZanpakutoKeys {
     /**
      * How full the gather is, from 0 to 1, while the Technique key is held; 0 when nothing is
      * gathering, or once a gather held this long would have faded. Senbonzakura's and Haineko's, by their models, empty from
-     * full, and Hyōrinmaru's shows none for his chain, nor do the seven spirits' that gather nothing.
+     * full, and Hyōrinmaru's shows none for his chain, nor do the spirits' that gather nothing.
      */
     static float gatherProgress(ItemStack blade, float partialTick) {
         long held = ticks - gatherStartedAt;
@@ -145,7 +145,7 @@ public final class ZanpakutoKeys {
         if (model != null && ((model.value() == 9 || model.value() == 21) && sneaked || model.value() == 11
                 || model.value() == 13 || model.value() == 19 || model.value() == 22 || model.value() == 24 || model.value() == 25
                 || model.value() == 27 || model.value() == 29 || model.value() == 31 || model.value() == 32
-                || model.value() == 33)) {
+                || model.value() == 33 || model.value() == 35)) {
             return 0.0F;
         }
         float full = model == null || model.value() != 15 ? FULL_CHARGE_TICKS

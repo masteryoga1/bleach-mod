@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Calavera;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.DankuWall;
@@ -1096,6 +1097,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("long_blade").toString()));
+
+    /** Kazeshini's sickle out on its chain, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ChainedSickle>> CHAINED_SICKLE =
+            ENTITY_TYPES.register("chained_sickle", () -> EntityType.Builder
+                    .<ChainedSickle>of(ChainedSickle::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("chained_sickle").toString()));
 
     // ---- Quincy techniques ----
 

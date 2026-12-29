@@ -22,6 +22,7 @@
   "client": [
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",
+    "client.ItemInHandLayerMixin",
     "client.ItemInHandRendererMixin",
     "client.LevelRendererMixin",
     "client.MinecraftMixin",

@@ -209,6 +209,8 @@ public final class SoulData {
     long chainReadyAt = NEVER;
     /** Game time from which a blade answers its key again as he sneaks, if that art waits apart: a net, or turning to liquid. */
     long sneakArtReadyAt = NEVER;
+    /** Game time a nameless Asauchi of this soul's last purified a Hollow. Not saved. */
+    long lastReapedAt = NEVER;
     /** The net Tobiume has out, or null ({@link Tobiume}). */
     @Nullable
     Tobiume.Net net;

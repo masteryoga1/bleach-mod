@@ -514,7 +514,7 @@ public final class ClientSmokeTest {
             RUN_ENDS_AT = PALACE_AT + 340;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
-            RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
+            RYUJIN = 30, KONJIKI = 32, ZANKA = 33, LAST_BLADE = 35;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -4068,7 +4068,7 @@ public final class ClientSmokeTest {
     }
 
     private static boolean cuts(Minecraft minecraft, LocalPlayer player) {
-        return modelOf(player.getMainHandItem()) == LAST_BLADE
+        return modelOf(player.getMainHandItem()) == ZANKA
                 && nearest(minecraft, CeroBeam.class, 16.0, each -> true) != null;
     }
 
