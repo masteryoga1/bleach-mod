@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
 import io.github.masteryoga1.bleach.world.gen.SchattenHouses;
+import io.github.masteryoga1.bleach.world.gen.Silbern;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -266,7 +267,7 @@ public final class SchattenTests {
     @GameTest(template = "empty")
     public static void schattenChestsHoldSomething(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        for (ResourceKey<LootTable> key : List.of(SchattenHouses.HOUSE_LOOT, SchattenHouses.BARRACKS_LOOT)) {
+        for (ResourceKey<LootTable> key : List.of(SchattenHouses.HOUSE_LOOT, SchattenHouses.BARRACKS_LOOT, Silbern.TREASURY_LOOT)) {
             LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
                     .create(LootContextParamSets.CHEST);

@@ -45,6 +45,7 @@ public final class SchattenCityFeature extends Feature<NoneFeatureConfiguration>
         if (plot != null) {
             SchattenHouses.draw(brush, plot);
         }
+        Silbern.draw(brush, chunk);
         if (near + 24.0 >= SchattenPlan.RADIUS - 16) {
             wall(brush, chunk);
             for (Rotation rotation : Rotation.values()) {
