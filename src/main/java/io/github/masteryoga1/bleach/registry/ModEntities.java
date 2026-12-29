@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
+import io.github.masteryoga1.bleach.entity.Apacci;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.AsNodt;
 import io.github.masteryoga1.bleach.entity.Bambietta;
@@ -22,6 +23,7 @@ import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.FishboneD;
+import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Gantenbainne;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
@@ -629,6 +631,21 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("harribel").toString()));
+
+    /** Emilou Apacci, of Harribel's Fracción. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Apacci>> APACCI = fraccion("apacci", Apacci::new);
+
+    /** Every one of an Espada's own Fracción. */
+    public static List<EntityType<? extends Fraccion>> fraccion() {
+        return List.of(APACCI.get());
+    }
+
+    /** One of an Espada's own Fracción, an Arrancar's size and never saved. */
+    private static <T extends Fraccion> DeferredHolder<EntityType<?>, EntityType<T>> fraccion(String name,
+            EntityType.EntityFactory<T> made) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(made, MobCategory.MONSTER).sized(0.6F, 1.8F).eyeHeight(1.62F)
+                .fireImmune().noSave().clientTrackingRange(10).build(BleachMod.id(name).toString()));
+    }
 
     /** Baraggan Louisenbairn, the Segunda Espada, a named Espada as Grimmjow is, and an Arrancar's size too. */
     public static final DeferredHolder<EntityType<?>, EntityType<Baraggan>> BARAGGAN =
@@ -1273,6 +1290,7 @@ public final class ModEntities {
         event.put(ULQUIORRA.get(), ArrancarNpc.createAttributes().build());
         event.put(YAMMY.get(), Yammy.createAttributes().build());
         event.put(HARRIBEL.get(), ArrancarNpc.createAttributes().build());
+        fraccion().forEach(type -> event.put(type, ArrancarNpc.createAttributes().build()));
         event.put(BARAGGAN.get(), ArrancarNpc.createAttributes().build());
         event.put(STARRK.get(), ArrancarNpc.createAttributes().build());
         event.put(DORDONI.get(), ArrancarNpc.createAttributes().build());

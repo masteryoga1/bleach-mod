@@ -62,6 +62,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation YAMMY = layer("yammy");
     /** Harribel's, her hair and braids, her collar and jaw's bone, and her release's armour (see {@link HarribelModel}). */
     public static final ModelLayerLocation HARRIBEL = layer("harribel");
+    /** Apacci's (see {@link ApacciModel}). */
+    public static final ModelLayerLocation APACCI = layer("apacci");
     /** Baraggan's, his crown, face, hair and fur, his coat's skirts and his release's robe (see {@link BaragganModel}). */
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     /** Starrk's, his hair, his collar and the jaw of bone round his throat (see {@link StarrkModel}). */
@@ -149,6 +151,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(ULQUIORRA, UlquiorraModel::createLayer);
         event.registerLayerDefinition(YAMMY, YammyModel::createLayer);
         event.registerLayerDefinition(HARRIBEL, HarribelModel::createLayer);
+        event.registerLayerDefinition(APACCI, ApacciModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);
         event.registerLayerDefinition(DORDONI, DordoniModel::createLayer);

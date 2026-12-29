@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
@@ -100,6 +101,12 @@ public class Harribel extends NamedEspada {
     @Override
     protected Row row() {
         return ROW;
+    }
+
+    /** Her Tres Bestias. */
+    @Override
+    protected List<EntityType<? extends Fraccion>> served() {
+        return List.of(ModEntities.APACCI.get());
     }
 
     @Override
@@ -217,6 +224,7 @@ public class Harribel extends NamedEspada {
      */
     private void spare(Player soul) {
         spared.add(soul.getUUID());
+        retinue.standing().forEach(one -> one.letBe(soul));
         stopAll();
         if (getTarget() == soul) {
             setTarget(null);
@@ -230,7 +238,7 @@ public class Harribel extends NamedEspada {
         say(List.of(soul), "mercy");
     }
 
-    /** A blow that a spared soul lands on her ends that for good; its armour's thorns, for the blow just cut, do nothing. */
+    /** A blow that a spared soul lands on her, or on one of hers, ends that for good; its armour's thorns, for the blow just cut, do nothing. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Player soul = source.getEntity() instanceof Player player && spares(player) ? player : null;
@@ -239,10 +247,16 @@ public class Harribel extends NamedEspada {
         }
         boolean landed = super.hurt(source, amount);
         if (landed && soul != null && !isBeaten()) {
-            spared.remove(soul.getUUID());
-            say(List.of(soul), "again");
+            provoked(soul);
         }
         return landed;
+    }
+
+    @Override
+    protected void provoked(Player soul) {
+        if (spared.remove(soul.getUUID())) {
+            say(List.of(soul), "again");
+        }
     }
 
     @Override
