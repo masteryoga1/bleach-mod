@@ -15,8 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -101,7 +103,7 @@ public final class NooseTests {
 
     /**
      * With somebody tied, a blow that would kill him leaves him at 1 health and takes a fifth of his reiryoku; with too
-     * little left, or nobody tied, it kills him. Kills: a life for nothing; one that never ends.
+     * little left, or nobody tied, it kills him; and an armour stand cannot be tied. Kills: a life for nothing; one that never ends.
      */
     @GameTest(template = "field")
     public static void hisBloodDoesNotStop(GameTestHelper helper) {
@@ -119,7 +121,12 @@ public final class NooseTests {
             log.addAll(List.of(hisagi.isAlive(), Math.round(hisagi.getHealth()),
                     Math.round(100.0F * data.reiryoku() / data.maxReiryoku())));
         }
-        helper.assertTrue(log.equals(List.of(true, 1, 80, false, 0, 100, false, 0, 10)), "he had " + log);
+        foe.discard();
+        ArmorStand stand = helper.spawn(EntityType.ARMOR_STAND, new Vec3(6.0, 2.0, 8.0));
+        Player hisagi = hisagi(helper, 1);
+        log.addAll(List.of(press(hisagi, false).getFirst(), Noose.tied(hisagi, SoulLogic.get(hisagi)) == null, stand.isAlive()));
+        helper.assertTrue(log.equals(List.of(true, 1, 80, false, 0, 100, false, 0, 10, GatherResult.GATHERING, true, true)),
+                "he had " + log);
         helper.succeed();
     }
 

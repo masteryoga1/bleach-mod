@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.AaronieroArts;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Kazeshini;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
@@ -78,8 +79,8 @@ public final class SogyoTests {
     }
 
     /**
-     * Raised, the left blade takes in a Cero and a ball of fire from the front, but not a Cero from behind, an arrow or a
-     * fist; let go, the right gives back a quarter more than both, 16 blocks off through the first in its line. It costs 5%. With
+     * Raised, the left blade takes in a Cero and a ball of fire from the front, but not a Cero from behind, an arrow, a
+     * fist or a thrown sickle; let go, the right gives back a quarter more than both, 16 blocks off through the first in its line. It costs 5%. With
      * nothing taken it gives a spark, no further than 12 blocks. Kills: one that takes all, or from all round; one that gives
      * back the last blow or the plain sum; one that stops at the first body; a spark as long as the rest.
      */
@@ -95,7 +96,9 @@ public final class SogyoTests {
         List<Object> log = new ArrayList<>(List.of(lost(his, beam(helper, his, foe, 2.0), 10.0F), press(his),
                 lost(his, beam(helper, his, foe, 2.0), 10.0F), lost(his, foe.damageSources().fireball(fire, foe), 14.0F),
                 lost(his, beam(helper, his, foe, -2.0), 10.0F), lost(his, foe.damageSources().arrow(arrow, foe), 4.0F),
-                lost(his, foe.damageSources().mobAttack(foe), 3.0F)));
+                lost(his, foe.damageSources().mobAttack(foe), 3.0F),
+                lost(his, CeroBeam.sourceOf(helper.getLevel(), foe, AaronieroArts.standIn(helper.getLevel(), fire.position()),
+                        new CeroBeam.Kind(Kazeshini.DAMAGE, true, 1)), 10.0F)));
         letGo(his, false);
         log.addAll(List.of(foes.stream().map(WhirlTests::lost).toList(), SoulLogic.get(his).isGathering(),
                 press(his).getFirst()));
@@ -104,7 +107,7 @@ public final class SogyoTests {
         letGo(other, false);
         log.add(foes.stream().map(WhirlTests::lost).toList());
         GatherResult yes = GatherResult.GATHERING;
-        helper.assertTrue(log.equals(List.of(59, List.of(yes, 255), 0, 0, 59, 24, 18, List.of(176, 176), false,
+        helper.assertTrue(log.equals(List.of(59, List.of(yes, 255), 0, 0, 59, 24, 18, 59, List.of(176, 176), false,
                 GatherResult.COOLDOWN, yes, List.of(156, 0))), "the two blades gave " + log);
         helper.succeed();
     }

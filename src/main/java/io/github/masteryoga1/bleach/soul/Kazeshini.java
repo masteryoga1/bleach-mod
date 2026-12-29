@@ -298,10 +298,9 @@ public final class Kazeshini implements SpiritArt {
             sickle.setPos(at);
         }
 
-        /** It is about his neck, and he goes up by it, and a little towards who threw it. False if a shield took it. */
+        /** It is about his neck, and he goes up by it, and a little towards who threw it. False if it did him nothing. */
         private boolean wraps(ServerLevel level, Player wielder, SoulData data) {
-            if (!BankaiArts.strike(level, wielder, foe, KIND, at, harm(wielder, data, BleachConfig.KAZESHINI_CHAIN_SHARE))
-                    && shielded(level, wielder, foe, at)) {
+            if (!BankaiArts.strike(level, wielder, foe, KIND, at, harm(wielder, data, BleachConfig.KAZESHINI_CHAIN_SHARE))) {
                 return false;
             }
             Vec3 hither = wielder.position().subtract(foe.position()).multiply(HITHER, 0.0, HITHER);

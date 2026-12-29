@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -78,7 +79,10 @@ public final class Noose {
         if (foe != tied(wielder, data)) {
             data.noosed = foe;
             data.noosedAt = now;
-            tighten(level, wielder, data, foe, BleachConfig.get(BleachConfig.KAZESHINI_CHAIN_SHARE));
+            if (!tighten(level, wielder, data, foe, BleachConfig.get(BleachConfig.KAZESHINI_CHAIN_SHARE))) {
+                data.noosed = null; // What it cannot hurt, such as an armour stand, it cannot hold.
+                return;
+            }
             if (foe instanceof Player held) {
                 ShikaiEvents.tell(held, Component.translatable("message.bleach.noose.tied").withStyle(ChatFormatting.DARK_GREEN));
             }
@@ -146,7 +150,8 @@ public final class Noose {
         }
         SoulData data = SoulLogic.get(wielder);
         float health = wielder.getHealth(), soaks = wielder.getAbsorptionAmount();
-        if (data.noosed == null || health - Math.max(0.0F, event.getNewDamage() - soaks) > 0.0F || tied(wielder, data) == null) {
+        if (data.noosed == null || health - Math.max(0.0F, event.getNewDamage() - soaks) > 0.0F || tied(wielder, data) == null
+                || data.noosed instanceof TrainingDummy) {
             return;
         }
         float cost = (float) (BleachConfig.get(BleachConfig.KAZESHINI_LIFE_COST) * data.maxReiryoku());

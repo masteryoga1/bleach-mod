@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
@@ -156,6 +157,34 @@ public final class KatenTests {
         helper.assertTrue(log.equals(List.of(List.of(GatherResult.NOBODY, 0), List.of(GatherResult.NO_SHADOW, 0), yes,
                 List.of(yes, 408), 313, true, false, wait, List.of(yes, 408), 313, false, true, wait)),
                 "the shadow gave " + log);
+        helper.succeed();
+    }
+
+    /** With a pane at its back and at both sides he has no way out of its shadow; and held fast he neither sinks nor leaps. */
+    @GameTest(template = "field")
+    public static void noShadowLeadsThroughGlass(GameTestHelper helper) {
+        Husk foe = WhirlTests.husk(helper, 9.5, 8.5);
+        foe.setYRot(90.0F);
+        foe.yBodyRot = 90.0F;
+        for (BlockPos at : List.of(new BlockPos(10, 2, 8), new BlockPos(9, 2, 7), new BlockPos(9, 2, 9))) {
+            helper.setBlock(at, Blocks.IRON_BARS);
+            helper.setBlock(at.above(), Blocks.IRON_BARS);
+        }
+        Player his = WhirlTests.wielder(helper, ZanpakutoSpirits.KATEN_KYOKOTSU, 2.0);
+        his.setPos(his.position().add(0.0, 0.0, 0.5));
+        List<Object> log = new ArrayList<>(List.of(press(his, true).getFirst()));
+        foe.setPos(foe.position().add(-3.0, 0.0, 0.0));
+        his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 100));
+        log.add(press(his, true).getFirst());
+        his.setPos(his.position().add(0.0, 4.0, 0.0));
+        looksAt(his, foe);
+        log.add(press(his, false).getFirst());
+        his.removeEffect(ModEffects.BAKUDO_HELD);
+        his.setPos(his.position().add(0.0, -4.0, 0.0));
+        GrimmjowKitTests.face(his, -90.0F);
+        log.add(press(his, true).getFirst());
+        helper.assertTrue(log.equals(List.of(GatherResult.NO_SHADOW, GatherResult.HELD, GatherResult.HELD,
+                GatherResult.GATHERING)), "the bars gave " + log);
         helper.succeed();
     }
 

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -89,6 +90,12 @@ public final class Katen implements SpiritArt {
         return wielder.isShiftKeyDown() ? data.sneakArtReadyAt : data.artReadyAt;
     }
 
+    /** Whether something has his body fast where it is, so that he can neither leap nor sink away, as he could not flash step. */
+    private static boolean fast(Player wielder) {
+        return wielder.hasEffect(ModEffects.BAKUDO_HELD) || wielder.hasEffect(ModEffects.AMOR_LEG)
+                || wielder.hasEffect(ModEffects.HUSH);
+    }
+
     /** Shadow tag can be played while the top spins: it is over at once. */
     @Override
     @Nullable
@@ -96,9 +103,11 @@ public final class Katen implements SpiritArt {
         LivingEntity seen = BankaiArts.lookedAt(wielder, REACH);
         if (!wielder.isShiftKeyDown()) {
             ShikaiEvents.GatherResult wait = SpiritArt.super.waits(wielder, data, now);
-            return wait == null && seen == null && BankaiForms.play(wielder, data) ? ShikaiEvents.GatherResult.NOBODY : wait;
+            return wait != null ? wait : seen == null && BankaiForms.play(wielder, data) ? ShikaiEvents.GatherResult.NOBODY
+                    : game(wielder, data) == Game.LEAP && fast(wielder) ? ShikaiEvents.GatherResult.HELD : null;
         }
         return now < readyAt(wielder, data) ? ShikaiEvents.GatherResult.COOLDOWN
+                : fast(wielder) ? ShikaiEvents.GatherResult.HELD
                 : seen == null ? ShikaiEvents.GatherResult.NOBODY
                 : !casts(wielder) || !casts(seen) || behind(wielder, seen) == null ? ShikaiEvents.GatherResult.NO_SHADOW : null;
     }
@@ -308,7 +317,9 @@ public final class Katen implements SpiritArt {
         for (float turn : new float[] {180.0F, 90.0F, -90.0F}) {
             Vec3 beside = foe.position().add(Vec3.directionFromRotation(0.0F, foe.yBodyRot + turn).scale(off));
             HitResult floor = clear(level, wielder, beside.add(0.0, 0.6, 0.0), beside.add(0.0, -SHADOW_FALLS, 0.0));
-            if (floor.getType() != HitResult.Type.MISS && level.noCollision(wielder,
+            // From the foe, whom he sees, to there the way is open: through no pane, fence or door.
+            if (floor.getType() != HitResult.Type.MISS && clear(level, wielder, foe.getBoundingBox().getCenter(),
+                    floor.getLocation().add(0.0, 1.0, 0.0)).getType() == HitResult.Type.MISS && level.noCollision(wielder,
                     wielder.getDimensions(Pose.STANDING).makeBoundingBox(floor.getLocation().add(0.0, 1.0E-3, 0.0)))) {
                 return floor.getLocation();
             }
