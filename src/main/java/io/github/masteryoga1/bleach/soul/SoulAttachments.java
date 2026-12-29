@@ -33,6 +33,10 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> NelBond.NONE)
                     .serialize(NelBond.CODEC, bond -> !bond.equals(NelBond.NONE)).copyOnDeath().build());
 
+    /** The day from which Orihime may put this soul under her shield again. Saved; kept through death. */
+    public static final Supplier<AttachmentType<Long>> ORIHIME = ATTACHMENT_TYPES.register("orihime",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, day -> day > 0L).copyOnDeath().build());
+
     /** Where the soul last left the Human World by a Senkaimon, and its last Jigokuchō's day. Saved; kept through death. */
     public static final Supplier<AttachmentType<TravelRecord>> TRAVEL = ATTACHMENT_TYPES.register("travel",
             () -> AttachmentType.builder(() -> TravelRecord.NONE)

@@ -112,6 +112,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation BAWABAWA = layer("bawabawa");
     /** Nelliel's (see {@link NellielModel}). */
     public static final ModelLayerLocation NELLIEL = layer("nelliel");
+    public static final ModelLayerLocation ORIHIME = layer("orihime");
     /** Nel's, Pesche's and Dondochakka's (see {@link NelFriendModel}). */
     public static final ModelLayerLocation NEL = layer("nel"), PESCHE = layer("pesche"), DONDOCHAKKA = layer("dondochakka");
     /** Lilynette's, her hair and her mask's cap (see {@link LilynetteRenderer}). */
@@ -210,6 +211,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(LUPPI, LuppiModel::createLayer);
         event.registerLayerDefinition(NELLIEL, NellielModel::createLayer);
         event.registerLayerDefinition(BAWABAWA, BawabawaModel::createLayer);
+        event.registerLayerDefinition(ORIHIME, OrihimeModel::createLayer);
         event.registerLayerDefinition(NEL, NelFriendModel::nel);
         event.registerLayerDefinition(PESCHE, NelFriendModel::pesche);
         event.registerLayerDefinition(DONDOCHAKKA, NelFriendModel::dondochakka);

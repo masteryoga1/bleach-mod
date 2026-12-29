@@ -846,6 +846,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue RAID_NIGHTS;
     public static final ModConfigSpec.DoubleValue CELL_WARDENS_HEALTH;
     public static final ModConfigSpec.IntValue CELL_WARDENS_RETURN_DAYS;
+    public static final ModConfigSpec.IntValue ORIHIME_DAYS;
     public static final ModConfigSpec.IntValue RAID_LEAST_REIRYOKU;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
@@ -4077,6 +4078,9 @@ public final class BleachConfig {
         CELL_WARDENS_RETURN_DAYS = builder
                 .comment("Game days before either of them is back after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("cell_wardens_return_days", 2, 0, 365);
+        ORIHIME_DAYS = builder
+                .comment("Game days before Orihime puts the same soul under her shield again; 0 is whenever it asks.")
+                .defineInRange("orihime_days", 1, 0, 365);
         DORDONI_HEALTH = builder
                 .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
                         + " his body is a Privaron Espada's (arrancar.npc.privaron).")

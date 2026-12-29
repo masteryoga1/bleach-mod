@@ -332,6 +332,7 @@ public final class BleachClient {
                 ModEntities.LUPPI.get(), new LuppiModel(context.bakeLayer(BleachModelLayers.LUPPI))));
         event.registerEntityRenderer(ModEntities.NELLIEL.get(), NellielRenderer::new);
         event.registerEntityRenderer(ModEntities.BAWABAWA.get(), BawabawaRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORIHIME.get(), OrihimeRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->
                 new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));
         event.registerEntityRenderer(ModEntities.PESCHE.get(), context ->

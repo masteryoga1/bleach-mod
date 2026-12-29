@@ -69,6 +69,7 @@ import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NelFriend;
+import io.github.masteryoga1.bleach.entity.Orihime;
 import io.github.masteryoga1.bleach.entity.Nelliel;
 import io.github.masteryoga1.bleach.entity.Nirgge;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
@@ -1259,6 +1260,17 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build(BleachMod.id("bawabawa").toString()));
 
+    /** Orihime, kept in her cell. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Orihime>> ORIHIME =
+            ENTITY_TYPES.register("orihime", () -> EntityType.Builder
+                    .<Orihime>of(Orihime::new, MobCategory.MISC)
+                    .sized(0.6F, 1.6F)
+                    .eyeHeight(1.4F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("orihime").toString()));
+
     private static DeferredHolder<EntityType<?>, EntityType<NelFriend>> nelFriend(String name, float width, float height, float eyes) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder
                 .<NelFriend>of(NelFriend::new, MobCategory.MISC)
@@ -1322,6 +1334,7 @@ public final class ModEntities {
         event.put(NEL.get(), NelFriend.createAttributes(NelFriend.Who.NEL).build());
         event.put(PESCHE.get(), NelFriend.createAttributes(NelFriend.Who.PESCHE).build());
         event.put(DONDOCHAKKA.get(), NelFriend.createAttributes(NelFriend.Who.DONDOCHAKKA).build());
+        event.put(ORIHIME.get(), Mob.createMobAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());

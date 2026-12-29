@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:cell_wardens",
+  "display": {
+    "icon": {
+      "id": "minecraft:orange_tulip"
+    },
+    "title": {
+      "translate": "advancements.bleach.orihime.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.orihime.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "orihime": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "orihime"
+      }
+    }
+  }
+}
