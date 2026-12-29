@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
+import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
@@ -504,7 +505,7 @@ public final class ClientSmokeTest {
             PETALS_AT = STARRK_AT + WINDOW_TICKS, KAGEYOSHI_AT = PETALS_AT + WINDOW_TICKS * 3 / 4,
             HYORINMARU_AT = KAGEYOSHI_AT + WINDOW_TICKS / 2, SHIRAYUKI_AT = HYORINMARU_AT + WINDOW_TICKS / 2,
             KAMISHINI_AT = SHIRAYUKI_AT + WINDOW_TICKS * 3 / 4, KONJIKI_AT = KAMISHINI_AT + 70, ZANKA_AT = KONJIKI_AT + 60,
-            GOTEI_AT = ZANKA_AT + 60,
+            KOJO_AT = ZANKA_AT + 60, GOTEI_AT = KOJO_AT + 60,
             OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
@@ -512,9 +513,9 @@ public final class ClientSmokeTest {
             HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
             KNIGHTS_AT = WAR_AT + 40, SHADOW_AT = KNIGHTS_AT + 40, PALACE_AT = SHADOW_AT + 170,
             RUN_ENDS_AT = PALACE_AT + 340;
-    /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
+    /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; Kazeshini's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
-            RYUJIN = 30, KONJIKI = 32, ZANKA = 33, LAST_BLADE = 35;
+            RYUJIN = 30, KONJIKI = 32, ZANKA = 33, KAZESHINI = 34, LAST_BLADE = 36;
     /** Where Grimmjow's arts stand the soul: 8 blocks north of where the line-up began, behind its bodies. */
     private static final int ARTS_STAND_Z = -8;
     /**
@@ -1083,6 +1084,7 @@ public final class ClientSmokeTest {
         checkKamishini(minecraft, player);
         checkKonjiki(minecraft, player);
         checkZanka(minecraft, player);
+        checkKojo(minecraft, player);
         checkGotei(minecraft, player);
         checkOfficer(minecraft, player);
         checkBadge(minecraft, player);
@@ -2601,16 +2603,20 @@ public final class ClientSmokeTest {
                 spiritsDrawn = PersonSpiritRenderer.drawnFrames();
                 standOut(minecraft, "senbonzakura", 10);
             }
-            case KAGEYOSHI_AT + 22, SHIRAYUKI_AT + 26, KAMISHINI_AT + 22, KONJIKI_AT + 22, ZANKA_AT + 22 ->
+            case KAGEYOSHI_AT + 22, SHIRAYUKI_AT + 26, KAMISHINI_AT + 22, KONJIKI_AT + 22, ZANKA_AT + 22,
+                 KOJO_AT + 22 ->
                     command(minecraft, "kill @e[type=bleach:person_spirit]");
             case KAGEYOSHI_AT + 23, KAGEYOSHI_AT + 27, SHIRAYUKI_AT + 27, KAMISHINI_AT + 23, KAMISHINI_AT + 27,
-                 KONJIKI_AT + 23, KONJIKI_AT + 27, ZANKA_AT + 23, ZANKA_AT + 27 -> release(minecraft);
+                 KONJIKI_AT + 23, KONJIKI_AT + 27, ZANKA_AT + 23, ZANKA_AT + 27, KOJO_AT + 23, KOJO_AT + 27 ->
+                    release(minecraft);
             // His two clouds, over the ground he looks at, as the rows of light still stand; the seal ends them.
             case KAGEYOSHI_AT + 36, KAMISHINI_AT + 36 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
-            case KAGEYOSHI_AT + 51, SHIRAYUKI_AT + 81, KAMISHINI_AT + 51, KONJIKI_AT + 46, ZANKA_AT + 46 ->
+            case KAGEYOSHI_AT + 51, SHIRAYUKI_AT + 81, KAMISHINI_AT + 51, KONJIKI_AT + 46, ZANKA_AT + 46,
+                 KOJO_AT + 46 ->
                     BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
-            case KAGEYOSHI_AT + 57, KAMISHINI_AT + 67, KONJIKI_AT + 57, ZANKA_AT + 57 -> letGo(minecraft);
-            case KAGEYOSHI_AT + 59, SHIRAYUKI_AT + 89, KAMISHINI_AT + 69, KONJIKI_AT + 59, ZANKA_AT + 59 ->
+            case KAGEYOSHI_AT + 57, KAMISHINI_AT + 67, KONJIKI_AT + 57, ZANKA_AT + 57, KOJO_AT + 57 -> letGo(minecraft);
+            case KAGEYOSHI_AT + 59, SHIRAYUKI_AT + 89, KAMISHINI_AT + 69, KONJIKI_AT + 59, ZANKA_AT + 59,
+                 KOJO_AT + 59 ->
                     command(minecraft, "clear @s bleach:asauchi");
             // Hyōrinmaru himself hangs before the soul, in air cleared for him, and goes; his Bankai is seen from behind.
             case HYORINMARU_AT -> {
@@ -2660,6 +2666,13 @@ public final class ClientSmokeTest {
                 standOut(minecraft, "ryujin_jakka", 0);
             }
             case ZANKA_AT + 32 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
+            // Kazeshini stands before the soul, and goes; then it looks up at the black sun of his Bankai.
+            case KOJO_AT -> {
+                spiritsDrawn = PersonSpiritRenderer.drawnFrames();
+                standOut(minecraft, "kazeshini", 0);
+            }
+            case KOJO_AT + 31 -> command(minecraft, "tp @s ~ ~ ~ 180 -60");
+            case KOJO_AT + 48 -> command(minecraft, "tp @s ~ ~ ~ 180 0");
             case KONJIKI_AT + 31 -> command(minecraft, "tp @s ~ ~ ~ 0 0");
             case KONJIKI_AT + 48 -> command(minecraft, "tp @s ~ ~ ~ 180 0");
             // A seat in the Gotei 13, on the soul screen that opens once the client knows of it, and given up again.
@@ -4067,6 +4080,27 @@ public final class ClientSmokeTest {
                 "Ryūjin Jakka's spirit still stood on the client, or the seal key never sealed his Bankai");
     }
 
+    /** The checks of Kazeshini's beat, as Shinsō's: his spirit; the sun of chains over his Bankai; and both gone. */
+    private static void checkKojo(Minecraft minecraft, LocalPlayer player) {
+        if (expectWithin(minecraft, KOJO_AT + 2, KOJO_AT + 21, () -> personOut(minecraft, KAZESHINI),
+                "Kazeshini's spirit never came out on the client, drawn in its own skin with its sealed sword")) {
+            shot(minecraft, "kazeshini_spirit");
+        }
+        if (expectWithin(minecraft, KOJO_AT + 33, KOJO_AT + 45, () -> sunOut(minecraft, player),
+                "the black sun of Fushi no Kōjō never hung over the soul on the client, drawn, with its blade in its own model")) {
+            shot(minecraft, "fushi_no_kojo");
+        }
+        expectWithin(minecraft, KOJO_AT + 47, KOJO_AT + 56, () -> spiritGone(minecraft, PersonSpirit.class)
+                        && nearest(minecraft, BlackSun.class, 64.0, each -> true) == null
+                        && modelOf(player.getMainHandItem()) == KAZESHINI,
+                "Kazeshini's spirit or his black sun still stood on the client, or the seal key never sealed his Bankai");
+    }
+
+    private static boolean sunOut(Minecraft minecraft, LocalPlayer player) {
+        return modelOf(player.getMainHandItem()) == KAZESHINI + 2 && BlackSunRenderer.frames() > 0
+                && nearest(minecraft, BlackSun.class, 16.0, sun -> sun.wearer() == player) != null;
+    }
+
     private static boolean cuts(Minecraft minecraft, LocalPlayer player) {
         return modelOf(player.getMainHandItem()) == ZANKA
                 && nearest(minecraft, CeroBeam.class, 16.0, each -> true) != null;
@@ -5422,6 +5456,11 @@ public final class ClientSmokeTest {
                 || ticksInWorld == ZANKA_AT + 44 && !windowsPassed.contains(ZANKA_AT + 33) && !cuts(minecraft, player)
                 || ticksInWorld == ZANKA_AT + 55 && !windowsPassed.contains(ZANKA_AT + 47)
                 && modelOf(player.getMainHandItem()) != RYUJIN
+                || ticksInWorld == KOJO_AT + 20 && !windowsPassed.contains(KOJO_AT + 2)
+                && !personOut(minecraft, KAZESHINI)
+                || ticksInWorld == KOJO_AT + 44 && !windowsPassed.contains(KOJO_AT + 33) && !sunOut(minecraft, player)
+                || ticksInWorld == KOJO_AT + 55 && !windowsPassed.contains(KOJO_AT + 47)
+                && modelOf(player.getMainHandItem()) != KAZESHINI
                 || ticksInWorld == GOTEI_AT + 5 && Gotei.unplaced(player.getData(SoulAttachments.SOUL))
                 || ticksInWorld == GOTEI_AT + 13 && !Gotei.unplaced(player.getData(SoulAttachments.SOUL))
                 || ticksInWorld == OFFICER_AT + 13 && !windowsPassed.contains(OFFICER_AT + 2) && !officerDrawn(minecraft)

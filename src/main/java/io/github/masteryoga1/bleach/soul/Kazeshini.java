@@ -36,7 +36,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Kazeshini's two sickles, joined by a chain. The Technique key throws one: it goes straight to where he looked, and for as
  * long as the key is held it whirls round him from there, as far out as it got; let go, it flies home. It cuts all it passes,
  * out, round and home. Sneaking, he throws the chain itself round the neck of whom he looks at, Kubikake: that one is
- * snatched up into the air and pulled down again.
+ * snatched up into the air and pulled down again. In Bankai the bare key is the rope's ({@link Noose}), and he throws the
+ * sickle sneaking.
  */
 public final class Kazeshini implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("kazeshini"));
@@ -60,30 +61,45 @@ public final class Kazeshini implements SpiritArt {
     private Kazeshini() {
     }
 
+    /** Whether the key as he holds himself is the chain's, or the rope's, and not a sickle's. */
+    private static boolean chains(Player wielder, SoulData data) {
+        return wielder.isShiftKeyDown() != BankaiForms.noose(wielder, data);
+    }
+
+    private static float cost(Player wielder, SoulData data) {
+        return !chains(wielder, data) ? COST : BankaiForms.noose(wielder, data) ? Noose.cost(wielder, data) : CHAIN_COST;
+    }
+
     @Override
     public boolean affords(Player wielder, SoulData data) {
-        // Asked again as the key comes up, with one out: what is thrown is paid for.
-        return data.reiryoku() - (wielder.isShiftKeyDown() ? CHAIN_COST : COST) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
+        return data.reiryoku() - cost(wielder, data) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
     }
 
     @Override
     public long readyAt(Player wielder, SoulData data) {
-        return wielder.isShiftKeyDown() ? data.sneakArtReadyAt : data.artReadyAt;
+        return chains(wielder, data) ? data.sneakArtReadyAt : data.artReadyAt;
     }
 
     @Override
     @Nullable
     public ShikaiEvents.GatherResult waits(Player wielder, SoulData data, long now) {
         ShikaiEvents.GatherResult wait = SpiritArt.super.waits(wielder, data, now);
-        return wait == null && wielder.isShiftKeyDown() && BankaiArts.lookedAt(wielder, LONG) == null
+        return wait == null && chains(wielder, data) && (BankaiForms.noose(wielder, data) ? Noose.goal(wielder, data)
+                : BankaiArts.lookedAt(wielder, LONG)) == null
                 ? ShikaiEvents.GatherResult.NOBODY : wait;
     }
 
     @Override
     public void press(Player wielder, SoulData data, long now) {
-        boolean chain = wielder.isShiftKeyDown();
-        data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - (chain ? CHAIN_COST : COST) * data.maxReiryoku()));
+        boolean chain = chains(wielder, data);
+        data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - cost(wielder, data) * data.maxReiryoku()));
         wielder.swing(InteractionHand.MAIN_HAND, true);
+        if (chain && BankaiForms.noose(wielder, data)) {
+            data.gatherStartedAt = SoulData.NEVER;
+            data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.KAZESHINI_DRAG_WAIT_TICKS);
+            Noose.press(wielder, data, now);
+            return;
+        }
         if (chain) {
             data.gatherStartedAt = SoulData.NEVER; // It is thrown, not held.
             data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.KAZESHINI_CHAIN_WAIT_TICKS);

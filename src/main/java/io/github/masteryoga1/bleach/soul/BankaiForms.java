@@ -29,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
  * Togame's is the white-out its call begins ({@link Dances.WhiteOut}), and what the body bears here is its price.
  * Kamishini no Yari gives the body nothing: its blade runs out further and faster ({@link Shinso}). Nor does Konjiki
  * Ashisogi Jizō: it is a body of its own ({@link io.github.masteryoga1.bleach.entity.Konjiki}). Zanka no
- * Tachi's is in its edge and its heat ({@link Zanka}). Each
+ * Tachi's is in its edge and its heat ({@link Zanka}), and Fushi no Kōjō's in its rope ({@link Noose}). Each
  * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
  * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -154,6 +154,11 @@ public final class BankaiForms {
     /** Whether the soul holds Ryūjin Jakka's Bankai, all his fire in one edge. */
     static boolean remnantFlame(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.REMNANT_FLAME;
+    }
+
+    /** Whether the soul holds Kazeshini's Bankai, one rope about two necks. */
+    static boolean noose(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.NOOSE;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

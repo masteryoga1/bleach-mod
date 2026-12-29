@@ -61,6 +61,7 @@ public final class Ryujin implements SpiritArt {
 
     static void register(IEventBus bus) {
         Zanka.register(bus);
+        Noose.register(bus);
         bus.addListener(EntityInvulnerabilityCheckEvent.class, event -> {
             if (event.getSource().is(DamageTypeTags.IS_FIRE) && event.getEntity() instanceof Player player && holds(player)) {
                 event.setInvulnerable(true);

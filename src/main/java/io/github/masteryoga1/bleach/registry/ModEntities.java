@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.BluePillar;
+import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Calavera;
@@ -1207,6 +1208,18 @@ public final class ModEntities {
                     .clientTrackingRange(6)
                     .updateInterval(1)
                     .build(BleachMod.id("burnt_dead").toString()));
+
+    /** The black sun of chains that hangs over Kazeshini's Bankai: no creature, and never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BlackSun>> BLACK_SUN =
+            ENTITY_TYPES.register("black_sun", () -> EntityType.Builder
+                    .<BlackSun>of(BlackSun::new, MobCategory.MISC)
+                    .sized(3.0F, 3.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("black_sun").toString()));
 
     // ---- Hell ----
 

@@ -117,7 +117,7 @@ public final class BankaiArtsTests {
         for (String art : List.of("higa_zekko", "zaga_teppo", "kuroi_getsuga", "mugetsu", "gokei", "senkei", "hakuteiken",
                 "sennen_hyoro", "hyoten_hyakkaso", "hakka_no_togame", "zettai_reido", "buto_renjin",
                 "korose", "totsugeki", "makai_fukuin_shotai", "kaka_jumanokushi_daisojin",
-                "tenchi_kaijin")) {
+                "tenchi_kaijin", "kusari_arashi", "koshukei")) {
             helper.assertTrue(Language.getInstance().has("bankai_art.bleach." + art), art + " has no name");
         }
         helper.succeed();

@@ -316,6 +316,12 @@ RYUJIN_GUARD = rgb(150, 112, 52)
 KAZESHINI_WRAP = rgb(44, 102, 96)
 KAZESHINI_WRAP_DARK = rgb(24, 62, 60)
 KAZESHINI_BLACK = rgb(40, 44, 52)       # the back of his sickles
+KAZESHINI_IRON = rgb(70, 76, 86)
+KAZESHINI_LINK = rgb(126, 134, 146)
+KAZESHINI_SKIN = rgb(52, 66, 62)        # his spirit
+KAZESHINI_SKIN_DARK = rgb(34, 44, 42)
+KAZESHINI_BONE = rgb(214, 220, 208)
+KAZESHINI_EYE = rgb(150, 240, 170)
 RYUJIN_WHITE = rgb(255, 246, 196)      # his flames, from the blade out
 RYUJIN_YELLOW = rgb(255, 204, 72)
 RYUJIN_ORANGE = rgb(244, 126, 32)
@@ -1114,6 +1120,19 @@ def kazeshini(released=False):
     line(c, 3, 30, 22, 11, KAZESHINI_BLACK)
     for x, y in ((19, 12), (20, 11), (21, 10), (22, 9), (20, 12), (21, 11), (22, 10), (1, 31), (2, 31), (1, 30)):
         c.put(x, y, SHADE)
+    return c
+
+
+def fushi_no_kojo():
+    """Fushi no Kōjō: the sickle gone black but for its very edge, with a length of dark chain wound along the shaft."""
+    c = recoloured(lambda: kazeshini(True), {EDGE: KAZESHINI_IRON, KAZESHINI_WRAP: KAZESHINI_BLACK,
+                                             KAZESHINI_WRAP_DARK: KAZESHINI_IRON}, "black")()
+    curved(c, [(19, 9), (12, 2), (2, 7)], 1, SHADE, EDGE)
+    curved(c, [(19, 15), (28, 18), (26, 30)], 1, SHADE, EDGE)
+    for i in range(0, 18, 3):
+        x, y = 2 + i, 29 - i
+        c.rect(x, y, x + 3, y + 1, KAZESHINI_LINK)
+        c.put(x + 1, y + 1, KAZESHINI_LINK)
     return c
 
 
@@ -6870,6 +6889,35 @@ def ryujin_jakka_spirit():
     return c
 
 
+def kazeshini_spirit():
+    """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
+    grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (32, 48, 4, 12, 4), (0, 16, 4, 12, 4),
+                          (16, 48, 4, 12, 4)):
+        box(c, u, v, w, h, d, KAZESHINI_SKIN)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, KAZESHINI_SKIN_DARK, 4, u + v)
+    box(c, 0, 0, 8, 4, 8, KAZESHINI_BONE)                       # its hair, longer down the back
+    c.rect(24, 8, 32, 16, KAZESHINI_BONE)
+    c.rect(0, 11, 24, 16, KAZESHINI_SKIN)
+    c.rect(8, 10, 16, 16, KAZESHINI_BONE)                       # the face
+    for x in (9, 10, 13, 14):
+        c.put(x, 11, KAZESHINI_BLACK)
+        c.put(x, 12, KAZESHINI_EYE if x in (10, 13) else KAZESHINI_BLACK)
+    c.rect(8, 14, 16, 15, KAZESHINI_BLACK)                      # the grin, its corners up, and its teeth
+    c.put(8, 13, KAZESHINI_BLACK)
+    c.put(15, 13, KAZESHINI_BLACK)
+    for x in range(9, 15, 2):
+        c.put(x, 14, KAZESHINI_BONE)
+    for i in range(12):                                         # two chains across the chest
+        for x in (20 + i * 8 // 12, 27 - i * 8 // 12):
+            c.put(x, 20 + i, KAZESHINI_LINK if i % 2 else KAZESHINI_IRON)
+    for u, v, w in ((40, 29, 16), (32, 61, 16), (0, 30, 16), (16, 62, 16)):     # wrists and ankles
+        for x in range(u, u + w):
+            c.put(x, v, KAZESHINI_LINK if x % 2 else KAZESHINI_IRON)
+    return c
+
+
 def konjiki():
     """Konjiki Ashisogi Jizō on its model's 128x72 layout: the baby's head (14x14x13 at 0, 0) in gold, its eyes shut, blushing,
     with a violet mouth; the silver halo behind it (26x26 at 56, 0), a ring with studs; the chest in its red cape (16x13x9 at
@@ -8176,6 +8224,7 @@ TEXTURES = {
     "item/ashisogi_jizo_shikai.png": lambda: ashisogi_jizo(True),
     "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
     "item/zanka_no_tachi.png": zanka_no_tachi,
+    "item/fushi_no_kojo.png": fushi_no_kojo,
     "item/kazeshini.png": kazeshini,
     "item/kazeshini_shikai.png": lambda: kazeshini(True),
     "item/ryujin_jakka.png": ryujin_jakka,
@@ -8596,6 +8645,7 @@ TEXTURES = {
     "entity/ashisogi_jizo_spirit.png": ashisogi_jizo_spirit,
     "entity/konjiki.png": konjiki,
     "entity/ryujin_jakka_spirit.png": ryujin_jakka_spirit,
+    "entity/kazeshini_spirit.png": kazeshini_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

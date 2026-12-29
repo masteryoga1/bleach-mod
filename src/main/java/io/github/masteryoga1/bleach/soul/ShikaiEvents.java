@@ -92,7 +92,7 @@ public final class ShikaiEvents {
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
         TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE, ART, UNMASTERED,
-        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN;
+        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN, NO_NOOSE;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -799,6 +799,16 @@ public final class ShikaiEvents {
 
     // ---- Upkeep ----
 
+    /** One tick of what spirits' arts leave out or about a soul, key or no key. */
+    public static void mindArts(ServerLevel level, Player player, SoulData data, long now) {
+        Korose.show(level, data, now);
+        Tobiume.mind(level, player, data, now);
+        Ryujin.mind(level, player, data, now);
+        Zanka.mind(level, player, data, now);
+        Ashisogi.mind(level, player, data);
+        Noose.mind(level, player, data, now);
+    }
+
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (player.level().isClientSide()) {
@@ -815,11 +825,7 @@ public final class ShikaiEvents {
         // Every tick, so a Bankai put out of hand, a soul replaced or a copy in hand takes its art off by the next.
         BankaiForms.keep(player, data);
         if (player.level() instanceof ServerLevel level) {
-            Korose.show(level, data, now);
-            Tobiume.mind(level, player, data, now);
-            Ryujin.mind(level, player, data, now);
-            Zanka.mind(level, player, data, now);
-            Ashisogi.mind(level, player, data);
+            mindArts(level, player, data, now);
         }
         if ((data.isGathering() || data.cast != null) && player.level() instanceof ServerLevel level) {
             tickArt(level, player, data, now);

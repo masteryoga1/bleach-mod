@@ -344,7 +344,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Konjiki Ashisogi Jizō's: the sword become a great caterpillar that crawls beside its wielder and breathes poison. */
         CATERPILLAR("caterpillar"),
         /** Zanka no Tachi's: all of Ryūjin Jakka's fire drawn into one burnt edge, and its heat into a robe. */
-        REMNANT_FLAME("remnant_flame");
+        REMNANT_FLAME("remnant_flame"),
+        /** Fushi no Kōjō's: a black sun of chains, and one rope about two necks, its wielder's and his foe's. */
+        NOOSE("noose");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 
