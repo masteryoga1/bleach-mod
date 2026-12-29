@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:soldat",
+  "display": {
+    "icon": {
+      "id": "bleach:shineiyaku"
+    },
+    "title": {
+      "translate": "advancements.bleach.bankai_back.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.bankai_back.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "bankai_back": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "bankai_back"
+      }
+    }
+  }
+}

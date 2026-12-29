@@ -277,7 +277,7 @@ public final class UraharaTradeTests {
         expected.put(named(helper, ShinigamiTests.substitute(500.0F)), List.of(candy, pager, bait, doll));
         expected.put(visored, List.of(candy, pager, bait, gigai, doll));
         expected.put(lent, List.of(candy, bait, gigai));
-        expected.put(reached, List.of(candy, pager, bait, gigai));
+        expected.put(reached, List.of(candy, pager, bait, ModItems.SHINEIYAKU.get(), gigai));
         expected.put(standing, List.of(candy, pager, bait, gigai));
         expected.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F), List.of(candy, pager, bait, gigai));
         // Named, but with no Shinigami's power to draw a spirit out with.

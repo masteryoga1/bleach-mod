@@ -1018,6 +1018,22 @@
     "subtitle": "subtitles.bleach.entity.as_nodt.stops",
     "sounds": [{"name": "minecraft:entity.warden.heartbeat", "type": "event", "pitch": 0.6, "volume": 1.0}]
   },
+  "medallion.reaches": {
+    "subtitle": "subtitles.bleach.medallion.reaches",
+    "sounds": [{"name": "minecraft:block.beacon.power_select", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "medallion.takes": {
+    "subtitle": "subtitles.bleach.medallion.takes",
+    "sounds": [{"name": "minecraft:block.respawn_anchor.deplete", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "medallion.back": {
+    "subtitle": "subtitles.bleach.medallion.back",
+    "sounds": [{"name": "minecraft:block.respawn_anchor.charge", "type": "event", "pitch": 1.2, "volume": 1.0}]
+  },
+  "medallion.stolen_bankai": {
+    "subtitle": "subtitles.bleach.medallion.stolen_bankai",
+    "sounds": [{"name": "minecraft:entity.illusioner.cast_spell", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

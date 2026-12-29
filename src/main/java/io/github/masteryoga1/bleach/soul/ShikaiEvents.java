@@ -92,7 +92,7 @@ public final class ShikaiEvents {
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
         TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE, ART, UNMASTERED,
-        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI;
+        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -252,6 +252,9 @@ public final class ShikaiEvents {
         Optional<ZanpakutoSpirit> found = spiritOf(player, data, blade);
         Optional<Component> bankaiName = found.flatMap(BankaiLogic::nameOf);
         if (blade.stage() == ZanpakutoStage.SHIKAI && bond.bankai().achieved() && bankaiName.isPresent()) {
+            if (Medallion.stolen(data)) {
+                return Result.STOLEN;
+            }
             return bankai(player, data, stack, blade, found.get(), bankaiName.get());
         }
         if (blade.constant() && blade.released()) {

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -196,14 +197,12 @@ public final class Invasion {
         }
     }
 
-    /** Those whose chunk went from under them come again, whole, about these souls. */
+    /** Those whose chunk went from under them come again, as they were, about these souls. */
     private void sendAgain(List<ServerPlayer> souls) {
         List<WandenreichQuincy> gone = List.copyOf(away);
         for (int i = 0; i < gone.size(); i++) {
             WandenreichQuincy one = (WandenreichQuincy) gone.get(i).getType().create(level);
-            if (one instanceof Soldat soldier && gone.get(i) instanceof Soldat was) {
-                soldier.become(was.kind());
-            }
+            one.load(gone.get(i).saveWithoutId(new CompoundTag()));
             if (bring(souls.get(i % souls.size()), one, one instanceof Sternritter ? BluePillar.GREAT : BluePillar.SMALL)) {
                 away.remove(gone.get(i));
             }

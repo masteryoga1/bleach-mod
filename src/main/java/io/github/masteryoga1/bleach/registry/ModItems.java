@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.item.QuincyGarbItem;
 import io.github.masteryoga1.bleach.item.SanreiGloveItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
+import io.github.masteryoga1.bleach.item.ShineiyakuItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
@@ -210,6 +211,10 @@ public final class ModItems {
     /** A Soul Candy, or Gikongan: eaten, it knocks the soul out of its body. See {@link SoulCandyItem}. */
     public static final DeferredItem<SoulCandyItem> SOUL_CANDY = ITEMS.register("soul_candy",
             () -> new SoulCandyItem(new Item.Properties().stacksTo(16)));
+
+    /** Shin'eiyaku: a black pill that brings a stolen Bankai back. See {@link ShineiyakuItem}. */
+    public static final DeferredItem<ShineiyakuItem> SHINEIYAKU = ITEMS.register("shineiyaku",
+            () -> new ShineiyakuItem(new Item.Properties().stacksTo(16)));
 
     /** A gigai, folded: a body for a soul that has none. See {@link GigaiItem}. */
     public static final DeferredItem<GigaiItem> GIGAI = ITEMS.register("gigai",

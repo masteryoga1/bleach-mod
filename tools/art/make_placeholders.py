@@ -174,6 +174,9 @@ VEIN_DIM = rgb(60, 120, 220)
 WANDENREICH_WHITE = rgb(240, 240, 236)
 WANDENREICH_BLACK = rgb(34, 34, 40)
 WANDENREICH_SILVER = rgb(176, 184, 196)
+MEDALLION_BLUE = rgb(64, 132, 232)
+SHINEIYAKU_BLACK, SHINEIYAKU_GLINT = rgb(26, 22, 30), rgb(178, 30, 48)
+SHINEIYAKU_PAPER, SHINEIYAKU_FOLD = rgb(232, 226, 208), rgb(196, 188, 166)
 WANDENREICH_FOLD = rgb(206, 206, 200)
 # Bazz-B's mohawk, its tips, his shaven sides and his eyes.
 BAZZ_HAIR = rgb(224, 86, 122)
@@ -4065,6 +4068,11 @@ def sternritter(hair, brows, eyes, sheet=96):
         c.put(x if x == 9 else x + 1, 12, WANDENREICH_WHITE)
         c.put(x + 1 if x == 9 else x, 12, eyes)
     c.rect(11, 14, 13, 15, WANDENREICH_FOLD)
+    # The medallion, a disc of five pixels in its hand: silver, a blue star cross on its face, which is its underside.
+    box(c, 40, 80, 5, 1, 5, WANDENREICH_SILVER)
+    c.rect(52, 80, 53, 85, MEDALLION_BLUE)
+    c.rect(50, 82, 55, 83, MEDALLION_BLUE)
+    c.put(52, 82, WANDENREICH_WHITE)
     return c
 
 
@@ -4322,6 +4330,20 @@ def soul_candy_icon():
     c.rect(4, 9, 10, 15, SOUL_CANDY_PINK)
     c.rect(8, 9, 10, 15, SOUL_CANDY_SHADE)
     c.rect(12, 12, 15, 15, SOUL_CANDY_GREEN)
+    return c
+
+
+def shineiyaku_icon():
+    """A Shin'eiyaku: a round black pill with a red glint, on a folded paper."""
+    c = Canvas(16, 16)
+    c.rect(2, 10, 14, 14, SHINEIYAKU_PAPER)
+    c.rect(2, 13, 14, 14, SHINEIYAKU_FOLD)
+    for y in range(3, 13):
+        for x in range(3, 13):
+            if (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 21:
+                c.put(x, y, SHINEIYAKU_BLACK)
+    c.rect(5, 5, 7, 7, SHINEIYAKU_GLINT)
+    c.put(10, 10, SHINEIYAKU_GLINT)
     return c
 
 
@@ -5791,6 +5813,7 @@ TEXTURES = {
     "item/hollow_bait.png": hollow_bait_icon,
     "item/war_declaration.png": war_declaration_icon,
     "item/soul_candy.png": soul_candy_icon,
+    "item/shineiyaku.png": shineiyaku_icon,
     "item/gigai.png": gigai_icon,
     "item/substitute_badge.png": substitute_badge_icon,
     "item/tenshintai.png": tenshintai_icon,

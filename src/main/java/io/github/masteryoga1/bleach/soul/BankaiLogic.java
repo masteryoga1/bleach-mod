@@ -60,7 +60,7 @@ public final class BankaiLogic {
         }
         Component name = bankai.name().getString().isEmpty()
                 ? Component.translatable("screen.bleach.soul.bankai.unnamed") : bankai.name();
-        return Component.translatable("screen.bleach.soul.bankai", name);
+        return Component.translatable(bankai.theft().stolen() ? "screen.bleach.soul.bankai.stolen" : "screen.bleach.soul.bankai", name);
     }
 
     /**
