@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.HellBeing;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
@@ -75,7 +76,8 @@ public final class ReiatsuEvents {
      * down, an Arrancar NPC, who has come to fight, an inner Hollow, which is its host's own power, a
      * gatekeeper, who keeps his post, and a Shrieker, Grand Fisher, a Vasto Lorde or Runuganga, bosses that do not leave
      * the fight they came for, and a zanpakutō's spirit drawn out, which is its wielder's own power too, and those
-     * Hell keeps, who have nowhere to run, and the Wandenreich's own, who have come to war.
+     * Hell keeps, who have nowhere to run, and the Wandenreich's own, who have come to war,
+     * and little Nel and her brothers, who only play.
      */
     private static void onEntityJoin(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof PathfinderMob mob && !(mob instanceof ShinigamiNpc)
@@ -83,7 +85,7 @@ public final class ReiatsuEvents {
                 && !(mob instanceof InnerHollow) && !(mob instanceof GateKeeper) && !(mob instanceof Shrieker)
                 && !(mob instanceof GrandFisher) && !(mob instanceof VastoLorde) && !(mob instanceof Runuganga)
                 && !(mob instanceof MaterialisedSpirit) && !(mob instanceof HellBeing)
-                && !(mob instanceof WandenreichQuincy)
+                && !(mob instanceof WandenreichQuincy) && !(mob instanceof NelFriend)
                 && mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof ReiatsuFleeGoal)) {
             mob.goalSelector.addGoal(0, new ReiatsuFleeGoal(mob));
         }

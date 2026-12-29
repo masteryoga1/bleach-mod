@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.entity.HoundHollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
+import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.Runuganga;
@@ -310,6 +311,12 @@ public final class BleachClient {
                 ModEntities.GANTENBAINNE.get(), new GantenbainneModel(context.bakeLayer(BleachModelLayers.GANTENBAINNE))));
         event.registerEntityRenderer(ModEntities.LUPPI.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.LUPPI.get(), new LuppiModel(context.bakeLayer(BleachModelLayers.LUPPI))));
+        event.registerEntityRenderer(ModEntities.NEL.get(), context ->
+                new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));
+        event.registerEntityRenderer(ModEntities.PESCHE.get(), context ->
+                new NelFriendRenderer(context, NelFriend.Who.PESCHE, BleachModelLayers.PESCHE, 0.35F));
+        event.registerEntityRenderer(ModEntities.DONDOCHAKKA.get(), context ->
+                new NelFriendRenderer(context, NelFriend.Who.DONDOCHAKKA, BleachModelLayers.DONDOCHAKKA, 0.6F));
         event.registerEntityRenderer(ModEntities.LILYNETTE.get(), LilynetteRenderer::new);
         event.registerEntityRenderer(ModEntities.PACK_WOLF.get(), PackWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.SONIDO_IMAGE.get(), SonidoImageRenderer::new);

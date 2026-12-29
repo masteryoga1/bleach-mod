@@ -28,6 +28,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> List.<ItemStack>of())
                     .serialize(ItemStack.OPTIONAL_CODEC.listOf(), list -> !list.isEmpty()).build());
 
+    /** What little Nel thinks of the soul (see {@link NelBond}). Saved once she knows it; kept through death; never sent. */
+    public static final Supplier<AttachmentType<NelBond>> NEL = ATTACHMENT_TYPES.register("nel",
+            () -> AttachmentType.builder(() -> NelBond.NONE)
+                    .serialize(NelBond.CODEC, bond -> !bond.equals(NelBond.NONE)).copyOnDeath().build());
+
     /** Where the soul last left the Human World by a Senkaimon, and its last Jigokuchō's day. Saved; kept through death. */
     public static final Supplier<AttachmentType<TravelRecord>> TRAVEL = ATTACHMENT_TYPES.register("travel",
             () -> AttachmentType.builder(() -> TravelRecord.NONE)

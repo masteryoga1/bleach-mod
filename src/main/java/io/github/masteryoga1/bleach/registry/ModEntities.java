@@ -56,6 +56,7 @@ import io.github.masteryoga1.bleach.entity.Luppi;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
+import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.PersonSpirit;
@@ -1174,6 +1175,23 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build(BleachMod.id("hell_butterfly").toString()));
 
+    /** Little Nel, and Pesche and Dondochakka who look after her: spirits, never saved ({@link io.github.masteryoga1.bleach.world.EndlessTag}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<NelFriend>> NEL = nelFriend("nel", 0.5F, 1.05F, 0.85F);
+    public static final DeferredHolder<EntityType<?>, EntityType<NelFriend>> PESCHE = nelFriend("pesche", 0.6F, 2.0F, 1.75F);
+    public static final DeferredHolder<EntityType<?>, EntityType<NelFriend>> DONDOCHAKKA = nelFriend("dondochakka", 1.1F, 2.2F, 1.7F);
+
+    private static DeferredHolder<EntityType<?>, EntityType<NelFriend>> nelFriend(String name, float width, float height, float eyes) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder
+                .<NelFriend>of(NelFriend::new, MobCategory.MISC)
+                .sized(width, height)
+                .eyeHeight(eyes)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .clientTrackingRange(8)
+                .build(BleachMod.id(name).toString()));
+    }
+
     /**
      * The Kōtotsu, which sweeps a Dangai lane: 8 blocks every way, moving every tick. Never saved, and never summoned: one
      * is sent as souls enter a lane.
@@ -1222,6 +1240,9 @@ public final class ModEntities {
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());
         event.put(JAMES.get(), James.createAttributes().build());
+        event.put(NEL.get(), NelFriend.createAttributes(NelFriend.Who.NEL).build());
+        event.put(PESCHE.get(), NelFriend.createAttributes(NelFriend.Who.PESCHE).build());
+        event.put(DONDOCHAKKA.get(), NelFriend.createAttributes(NelFriend.Who.DONDOCHAKKA).build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());
         event.put(BAMBIETTA.get(), Sternritter.createAttributes().build());
         event.put(AS_NODT.get(), Sternritter.createAttributes().build());
