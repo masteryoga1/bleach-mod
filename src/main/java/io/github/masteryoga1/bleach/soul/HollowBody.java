@@ -215,6 +215,7 @@ public final class HollowBody {
         if (!alive || !player.level().tickRateManager().runsNormally()) {
             return;
         }
+        HollowMutations.tick(player, data, now);
         if (!HollowPlayerLogic.survivalRules(player)) {
             data.hollowStarveTicks = 0;
             return;
@@ -248,8 +249,7 @@ public final class HollowBody {
             data.hollowStarveTicks = 0;
         }
         long scentTicks = BleachConfig.get(BleachConfig.SCENT_INTERVAL_SECONDS) * 20L;
-        if (BleachConfig.get(BleachConfig.SCENT_RANGE) > 0 && satiety(data) < BleachConfig.get(BleachConfig.SCENT_BELOW)
-                && now - data.lastScentAt >= scentTicks) {
+        if (scentRange(data) > 0.0 && now - data.lastScentAt >= scentTicks) {
             data.lastScentAt = now;
             scent(player, data);
         }
@@ -302,6 +302,7 @@ public final class HollowBody {
                 AttributeModifier.Operation.ADD_VALUE);
         setModifier(player, Attributes.SAFE_FALL_DISTANCE, LEAP_ID, BleachConfig.get(BleachConfig.HOLLOW_SAFE_FALL),
                 AttributeModifier.Operation.ADD_VALUE);
+        HollowMutations.reconcile(player, data);
         if (!HollowPlayerLogic.isHollow(data)) {
             // A released Arrancar: no sight and a person's size, and never marked as wearing the Hollow's body,
             // so sealing it again never gives it a fresh body's food.
@@ -557,8 +558,8 @@ public final class HollowBody {
     }
 
     /**
-     * Takes off everything the Hollow body puts on: the four modifiers, the devourer's slowness, the
-     * sight and every Menos modifier.
+     * Takes off everything the Hollow body puts on: the four modifiers, those of its grown parts, the
+     * devourer's slowness, the sight and every Menos modifier.
      */
     private static void removeBody(Player player) {
         removeModifier(player, Attributes.ATTACK_DAMAGE, CLAWS_ID);
@@ -566,6 +567,9 @@ public final class HollowBody {
         removeModifier(player, Attributes.ARMOR, HIDE_ID);
         removeModifier(player, Attributes.SAFE_FALL_DISTANCE, LEAP_ID);
         removeModifier(player, Attributes.MOVEMENT_SPEED, DevourLogic.DEVOURING_ID);
+        removeModifier(player, Attributes.ARMOR, HollowMutations.CARAPACE_ID);
+        removeModifier(player, Attributes.MOVEMENT_SPEED, HollowMutations.HOUND_ID);
+        removeModifier(player, Attributes.ATTACK_KNOCKBACK, HollowMutations.FISTS_ID);
         MenosBody.remove(player);
         MobEffectInstance sight = player.getEffect(MobEffects.NIGHT_VISION);
         if (sight != null && isOwnNightVision(sight)) {
@@ -624,6 +628,15 @@ public final class HollowBody {
         }
     }
 
+    /** How far this Hollow smells souls now: no way at all while it is well fed, unless it has a Hexapodus's feelers. */
+    public static double scentRange(SoulData data) {
+        double range = BleachConfig.get(BleachConfig.SCENT_RANGE);
+        if (HollowMutations.out(data, HollowMutation.FEELERS)) {
+            return range * HollowMutations.FEELERS_RANGE;
+        }
+        return satiety(data) < BleachConfig.get(BleachConfig.SCENT_BELOW) ? range : 0.0;
+    }
+
     /**
      * A hungry Hollow smells the nearest soul worth devouring a little way off, too far to see for
      * itself: a Plus that is not passing on, a Hollow, or an aware player who is not a Hollow. It learns
@@ -633,7 +646,7 @@ public final class HollowBody {
         if (!(player instanceof ServerPlayer server)) {
             return;
         }
-        double range = BleachConfig.get(BleachConfig.SCENT_RANGE);
+        double range = scentRange(data);
         double nearestSqr = range * range;
         double minSqr = HollowPlayerLogic.SCENT_MIN_DISTANCE * HollowPlayerLogic.SCENT_MIN_DISTANCE;
         LivingEntity nearest = null;

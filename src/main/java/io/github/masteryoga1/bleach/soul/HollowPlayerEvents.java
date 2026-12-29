@@ -52,6 +52,7 @@ public final class HollowPlayerEvents {
         bus.addListener(HollowPlayerEvents::onRespawn);
         MenosBody.register(bus);
         ResurreccionEvents.register(bus);
+        HollowMutations.register(bus);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {

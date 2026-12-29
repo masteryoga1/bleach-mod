@@ -1,9 +1,11 @@
 package io.github.masteryoga1.bleach.mixin;
 
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,6 +26,14 @@ public abstract class LivingEntityMixin {
     private void bleach$hollowsWearNoArmour(ItemStack stack, CallbackInfoReturnable<EquipmentSlot> cir) {
         if (HollowPlayerLogic.refusesArmour((LivingEntity) (Object) this, stack, cir.getReturnValue())) {
             cir.setReturnValue(EquipmentSlot.MAINHAND);
+        }
+    }
+
+    // A Hollow with a spider's legs climbs any wall as if it bore a ladder. Both sides: the client moves its own player.
+    @Inject(method = "onClimbable", at = @At("RETURN"), cancellable = true)
+    private void bleach$spiderLegsClimb(CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValueZ() && (LivingEntity) (Object) this instanceof Player player && HollowMutations.climbs(player)) {
+            cir.setReturnValue(true);
         }
     }
 

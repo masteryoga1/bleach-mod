@@ -54,6 +54,8 @@ import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
+import io.github.masteryoga1.bleach.soul.HollowMutation;
+import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
@@ -179,6 +181,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
  * /bleach hollow &lt;players&gt; satiety &lt;0..100&gt;   (soul hunger, started if it had not; Hollow players only)
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
+ * /bleach hollow &lt;players&gt; part &lt;part&gt; &lt;grow|wear|off|lose&gt;   (the body parts of devoured Hollows)
  * /bleach hollow &lt;players&gt; reset   (the Hollow record starts over; a Hollow's hunger starts again on its next tick)
  *                                    (an Arrancar's failed tears and release cooldown go too, but not its blade or its rank)
  * /bleach rank list   (every Arrancar on the server's roster, with its rank and maximum reiryoku)
@@ -244,6 +247,7 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> STATES = suggest(SoulState.values());
     private static final SuggestionProvider<CommandSourceStack> STATS = suggest(Stat.values());
     private static final SuggestionProvider<CommandSourceStack> DIVISIONS = suggest(Division.values());
+    private static final SuggestionProvider<CommandSourceStack> PARTS = suggest(HollowMutation.values());
     private static final SuggestionProvider<CommandSourceStack> PATHS = suggest(PowerPath.values());
     /** What a Garganta can bring: the Hollow kinds that come by tear, and the Arrancar. */
     private static final SuggestionProvider<CommandSourceStack> GARGANTA_KINDS = (context, builder) ->
@@ -422,6 +426,23 @@ public final class BleachCommand {
                                 .then(Commands.literal("souls")
                                         .then(Commands.argument("souls", IntegerArgumentType.integer(0, MAX_SOULS))
                                                 .executes(BleachCommand::setSouls)))
+                                .then(Commands.literal("part")
+                                        .then(Commands.argument("part", StringArgumentType.word())
+                                                .suggests(PARTS)
+                                                .then(Commands.literal("grow")
+                                                        .executes(context -> changePart(context, "grow", (player, data, part) -> {
+                                                            HollowMutations.grow(player, data, part);
+                                                            HollowMutations.wear(player, data, part, true);
+                                                        })))
+                                                .then(Commands.literal("wear")
+                                                        .executes(context -> changePart(context, "wear", (player, data, part) ->
+                                                                HollowMutations.wear(player, data, part, true))))
+                                                .then(Commands.literal("off")
+                                                        .executes(context -> changePart(context, "off", (player, data, part) ->
+                                                                HollowMutations.wear(player, data, part, false))))
+                                                .then(Commands.literal("lose")
+                                                        .executes(context -> changePart(context, "lose",
+                                                                HollowMutations::lose)))))
                                 .then(Commands.literal("reset")
                                         .executes(BleachCommand::resetHollow))))
                 .then(Commands.literal("rank")
@@ -1100,6 +1121,32 @@ public final class BleachCommand {
         }
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow.souls.success",
                 souls, players.size()), true);
+        return players.size();
+    }
+
+    /** What {@code /bleach hollow part} does to one soul. */
+    @FunctionalInterface
+    private interface PartChange {
+        void apply(ServerPlayer player, SoulData data, HollowMutation part);
+    }
+
+    /** Grows a body part on each soul, puts it on or away, or takes it back (see {@link HollowMutations}). */
+    private static int changePart(CommandContext<CommandSourceStack> context, String key, PartChange change)
+            throws CommandSyntaxException {
+        String name = StringArgumentType.getString(context, "part");
+        HollowMutation part = byName(HollowMutation.values(), name);
+        if (part == null) {
+            context.getSource().sendFailure(Component.translatable("commands.bleach.hollow.part.unknown", name));
+            return 0;
+        }
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
+        for (ServerPlayer player : players) {
+            SoulData data = SoulLogic.get(player);
+            change.apply(player, data, part);
+            BleachNetwork.syncSoul(player, data);
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow.part." + key + ".success",
+                part.title(), players.size()), true);
         return players.size();
     }
 

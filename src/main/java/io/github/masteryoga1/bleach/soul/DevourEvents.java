@@ -313,6 +313,7 @@ public final class DevourEvents {
         data.setHollow(data.hollow().withSouls(after));
         if (meal.prey() == DevourLogic.Prey.HOLLOW && kind != null) {
             devourer.giveExperiencePoints(kind.xp);
+            HollowMutations.afterMeal(devourer, data, kind);
         }
         // Last, so a soul that rises is measured on everything this meal gave it. A stale player meal counts
         // for no form and holds off no regression, or two Hollows could raise each other by turns.

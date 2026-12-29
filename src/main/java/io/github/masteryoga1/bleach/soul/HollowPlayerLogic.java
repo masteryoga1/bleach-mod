@@ -141,8 +141,8 @@ public final class HollowPlayerLogic {
 
     /**
      * Damage the claws add to a bare-handed blow: a base and a share of the square root of maximum
-     * reiryoku, up to a cap, sharper still while ravenous or starving, and multiplied by the Menos form's
-     * claws.
+     * reiryoku, up to a cap, sharper still while ravenous or starving or with a Brute's fists, and multiplied
+     * by the Menos form's claws.
      */
     public static float clawBonus(SoulData data) {
         double root = Math.sqrt(Math.max(0.0F, data.maxReiryoku()));
@@ -150,6 +150,9 @@ public final class HollowPlayerLogic {
                 BleachConfig.get(BleachConfig.CLAW_DAMAGE_BASE) + BleachConfig.get(BleachConfig.CLAW_DAMAGE_PER_SQRT) * root);
         if (band(data) != Band.FED) {
             claws *= BleachConfig.get(BleachConfig.RAVENOUS_CLAW_MULTIPLIER);
+        }
+        if (HollowMutations.out(data, HollowMutation.FISTS)) {
+            claws *= BleachConfig.get(BleachConfig.FISTS_MULTIPLIER);
         }
         return (float) (claws * bodyForm(data).clawMultiplier());
     }
@@ -321,12 +324,12 @@ public final class HollowPlayerLogic {
     /**
      * Every look bit, with those only the server knows: the jaw open while devouring (and whether the
      * prey is a Plus, whose hold has its own length), the mask cracked after a blow (or while it is torn at,
-     * or a Visored's under blows), a Cero gathering, the half mask while the Hollow holds the body, and an
-     * Arrancar's Resurrección (see {@link ArrancarLogic#lookBits}). On a client's copy those are at their
+     * or a Visored's under blows), a Cero gathering, the half mask while the Hollow holds the body, the parts grown
+     * from other Hollows (see {@link HollowMutation#lookBit}), and an Arrancar's Resurrección (see {@link ArrancarLogic#lookBits}). On a client's copy those are at their
      * defaults and add nothing.
      */
     public static int hollowLook(SoulData data, long now) {
-        int look = hollowLook(data) | ArrancarLogic.lookBits(data);
+        int look = hollowLook(data) | ArrancarLogic.lookBits(data) | HollowMutations.lookBits(data);
         if (data.devourTargetId >= 0) {
             look |= data.devourPlus ? LOOK_DEVOURING | LOOK_DEVOURING_PLUS : LOOK_DEVOURING;
         }
