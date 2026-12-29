@@ -1,0 +1,96 @@
+package io.github.masteryoga1.bleach.entity;
+
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Somebody in Las Noches who fights nobody and stays where {@code BystanderKeeper} has set her down: nothing harms or moves
+ * her, no creature takes her for a foe, and a soul that lays a hand on her is answered. Never saved.
+ */
+public abstract class Bystander extends Mob {
+    private static final double TALK_RANGE_SQR = 64.0;
+
+    protected Bystander(EntityType<? extends Bystander> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        setInvulnerable(true); // So that no soul's reiatsu weighs on her either.
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0F, 1.0F));
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer visitor && !visitor.isSpectator() && SoulLogic.hasSoul(visitor)
+                && distanceToSqr(visitor) <= TALK_RANGE_SQR) {
+            asked(visitor);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** This soul has turned to her. Server side. */
+    public abstract void asked(ServerPlayer visitor);
+
+    /** Says this line of hers, by its key's last part, to that soul alone. */
+    protected void say(ServerPlayer to, String line) {
+        to.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(),
+                Component.translatable("message.bleach." + EntityType.getKey(getType()).getPath() + "." + line)));
+    }
+
+    // ---- She stays as she is ----
+
+    /** Only {@code /kill} and the void reach her. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return isRemoved() || !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
+    }
+
+    /** No creature takes her for a foe. */
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return false;
+    }
+
+    /** She never moves: nothing carries her off. */
+    @Override
+    public void travel(Vec3 input) {
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return false;
+    }
+
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        return false;
+    }
+}

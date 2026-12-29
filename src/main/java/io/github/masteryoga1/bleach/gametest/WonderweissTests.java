@@ -27,6 +27,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -159,7 +160,7 @@ public final class WonderweissTests extends NamedEspadaSupport {
         });
     }
 
-    /** Test WW5. His scream breaks the frost on him and on an Arrancar near him, on nobody else, and throws his foe back. */
+    /** Test WW5. His scream breaks the frost on him and on an Arrancar near him, on nobody else, and throws his foe back, but for one behind a shield. */
     @GameTest(template = "field", timeoutTicks = 400)
     public static void hisScreamBreaksTheFrost(GameTestHelper helper) {
         FormerEspadaTests.onShownField(helper, () -> {
@@ -176,6 +177,9 @@ public final class WonderweissTests extends NamedEspadaSupport {
                 body.setTicksFrozen(200);
             }
             helper.assertTrue(boy.hasEffect(ModEffects.RIME) && kin.hasEffect(ModEffects.RIME), "no frost takes hold of them");
+            HarribelArtsTests.stand(foe, boy.position(), 0.0, 0.0, 7.0);
+            helper.assertTrue(scream.canUse(), "with frost on him he does not scream at one 7 off");
+            HarribelArtsTests.stand(foe, boy.position(), 0.0, 0.0, 5.0);
             scream.start();
             GantenbainneTests.ticks(scream, Wonderweiss.GRITO.tell() + 1);
             scream.stop();
@@ -183,6 +187,23 @@ public final class WonderweissTests extends NamedEspadaSupport {
                     && kin.getTicksFrozen() == 0, "the frost still holds them");
             helper.assertTrue(foe.hasEffect(ModEffects.RIME) && foe.getHealth() < foe.getMaxHealth()
                     && foe.getDeltaMovement().z > 0.3, "it thaws his foe, or does not throw it: " + foe.getDeltaMovement());
+            Player shielded = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 500.0F, boy.position().add(0.0, 0.0, 3.0), new ArrayList<>());
+            shielded.setYRot(180.0F);
+            shielded.setYHeadRot(180.0F);
+            shielded.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            helper.getLevel().addFreshEntity(shielded);
+            shielded.startUsingItem(InteractionHand.OFF_HAND);
+            for (int i = 0; i < 8; i++) {
+                shielded.tick();
+            }
+            foe.discard();
+            FormerEspadaTests.foe(boy, shielded);
+            scream.start();
+            GantenbainneTests.ticks(scream, Wonderweiss.GRITO.tell() + 1);
+            scream.stop();
+            helper.assertTrue(shielded.isBlocking() && boy.harmed().contains(shielded) && !shielded.hasEffect(MobEffects.CONFUSION),
+                    "it dazes one behind a shield");
+            shielded.discard();
             helper.succeed();
         });
     }
@@ -304,6 +325,22 @@ public final class WonderweissTests extends NamedEspadaSupport {
             WhirlTests.lost(foe);
             foe.setPos(helper.absoluteVec(new Vec3(5.0, 2.0, 8.0)));
         }
+        helper.succeed();
+    }
+
+    /** Test WW12. A torch swung out of his reach burns whoever it meets on the way, and goes into him as it comes near. */
+    @GameTest(template = "field", batch = "wonderweiss_far")
+    public static void itGoesIntoHimOnTheWay(GameTestHelper helper) {
+        Wonderweiss boy = espada(helper, ModEntities.WONDERWEISS.get(), 13, 2, 8);
+        Husk near = WhirlTests.husk(helper, 4.0, 8.0), far = WhirlTests.husk(helper, 11.5, 8.0);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, boy, near, far));
+        Player yama = WhirlTests.wielder(helper, ZanpakutoSpirits.RYUJIN_JAKKA, 1.5);
+        boy.release(0);
+        boy.setPos(yama.getEyePosition().add(11.5, 23.0, 0.0)); // 25.7 from the blade, 23 from where the flames end.
+        RyujinTests.press(yama, false);
+        List<Integer> took = RyujinTests.run(helper, yama, 1, 12, List.of(near, far));
+        helper.assertTrue(took.getFirst() > 0 && took.getLast() == 0 && !far.isOnFire() && boy.eaten() == 1,
+                "it took " + took + ", and he took in " + boy.eaten());
         helper.succeed();
     }
 

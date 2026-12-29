@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -126,16 +127,17 @@ public final class GinHallwayTests extends NamedEspadaSupport {
         helper.succeed();
     }
 
-    /** Test GH4. It lets a soul out there, facing the way it says, with an advancement; where a block stands, or no floor, it does not. */
+    /** Test GH4. It lets a soul out there, facing the way it says, with an advancement; where a block stands, lava or fire, or no floor, it does not. */
     @GameTest(template = "field")
     public static void itEndsInAWall(GameTestHelper helper) {
         ServerPlayer soul = joined(helper, GameType.SURVIVAL, 3.5, 8.5);
         Vec3 from = soul.position(), to = helper.absoluteVec(new Vec3(11.5, 2.0, 8.5));
         GinHallway.Stop stop = new GinHallway.Stop("court", to, 90.0F), high = new GinHallway.Stop("court", to.add(0.0, 2.0, 0.0), 90.0F);
-        helper.setBlock(11, 3, 8, Blocks.STONE);
-        helper.assertTrue(!GinHallway.walks(soul, stop, false)
-                && soul.position().equals(from), "it lets a soul out into stone");
-        helper.setBlock(11, 3, 8, Blocks.AIR);
+        for (Block there : List.of(Blocks.STONE, Blocks.LAVA, Blocks.FIRE)) {
+            helper.setBlock(11, there == Blocks.STONE ? 3 : 2, 8, there);
+            helper.assertTrue(!GinHallway.walks(soul, stop, false) && soul.position().equals(from), "it lets a soul out into " + there);
+            helper.setBlock(11, there == Blocks.STONE ? 3 : 2, 8, Blocks.AIR);
+        }
         helper.assertTrue(!GinHallway.walks(soul, high, false), "it lets a soul out over nothing");
         helper.assertTrue(GinHallway.walks(soul, stop, true) && soul.position().distanceTo(to) < 0.01 && soul.getYRot() == 90.0F
                 && DangaiTests.earned(soul, "gin_hallway"), "it lets nobody out: " + soul.position());

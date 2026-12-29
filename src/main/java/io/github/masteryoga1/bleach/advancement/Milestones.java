@@ -227,6 +227,8 @@ public final class Milestones {
     public static final String EXEQUIAS = "exequias";
     /** Healed under Orihime's shield in her cell. */
     public static final String ORIHIME = "orihime";
+    /** Mended by Roka in the medical wing. */
+    public static final String ROKA = "roka";
     /** A blow of the player's own had landed on Loly or Menoly before she fell. */
     public static final String CELL_WARDENS = "cell_wardens";
     /** Beat Wonderweiss, as {@link #GRIMMJOW} is beaten. Granted at his fall. */

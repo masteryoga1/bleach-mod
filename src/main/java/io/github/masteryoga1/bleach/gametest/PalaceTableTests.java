@@ -104,7 +104,9 @@ public final class PalaceTableTests {
             new Ground("tosen_room", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.TOSEN_ROOM,
                     HuecoMundoPlan.WONDERWEISS_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("gin_room", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.GIN_ROOM,
-                    new Vec3(-82.0, HuecoMundoPlan.LEVEL_Y, -46.0), 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
+                    new Vec3(-82.0, HuecoMundoPlan.LEVEL_Y, -46.0), 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
+            new Ground("medical_wing", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.MEDICAL_WING,
+                    HuecoMundoPlan.ROKA_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
     /** Starrk's ground from above, its northern half: the rows from z -91 down to -81, each from x -61 to -40. */
     private static final List<String> RIBS = List.of(
             ".........BBBB.........",

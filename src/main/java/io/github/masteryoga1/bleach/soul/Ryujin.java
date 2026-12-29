@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
@@ -174,11 +175,14 @@ public final class Ryujin implements SpiritArt {
                 Cloud.end(data, now, 0);
                 return;
             }
-            if (Wonderweiss.takes(level, wielder, from)) {
-                Cloud.end(data, now, 0);
-                return;
-            }
             double far = Math.min(REACH, (now - since) * PACE);
+            double side = Math.toRadians(WIDE / 2.0);
+            for (Vec3 at : List.of(from, front(wielder, 0.0, far), front(wielder, -side, far), front(wielder, side, far))) {
+                if (Wonderweiss.takes(level, wielder, at)) { // All of it goes into him, wherever it comes near him.
+                    Cloud.end(data, now, 0);
+                    return;
+                }
+            }
             float harm = harm(wielder, data, BleachConfig.get(BleachConfig.RYUJIN_JAKKA_SWEEP_SHARE));
             for (LivingEntity each : CeroBeam.inCone(level, wielder, eyes, DankuWall.Art.GETSUGA, from, way, far, WIDE)) {
                 if (burnt.add(each.getUUID())) {
@@ -191,14 +195,18 @@ public final class Ryujin implements SpiritArt {
             }
         }
 
-        /** The front is an arc, but for what of it a wall has stopped: it is drawn there, and sets off a net it goes through. */
-        private void blaze(ServerLevel level, Player wielder, double far) {
+        /** Where the front is, this far out, turned this far from its middle, in radians. */
+        private Vec3 front(Player wielder, double turn, double far) {
             Vec3 flat = new Vec3(way.x, 0.0, way.z);
             Vec3 ahead = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0.0F, wielder.getYRot()) : flat.normalize();
+            return from.add(ahead.yRot((float) turn).scale(far * Math.max(0.2, flat.length())).add(0.0, way.y * far, 0.0));
+        }
+
+        /** The front is an arc, but for what of it a wall has stopped: it is drawn there, and sets off a net it goes through. */
+        private void blaze(ServerLevel level, Player wielder, double far) {
             int half = Math.max(2, (int) (far * 0.8));
             for (int i = -half; i <= half; i++) {
-                double turn = Math.toRadians(WIDE / 2.0 * i / half);
-                Vec3 to = from.add(ahead.yRot((float) turn).scale(far * Math.max(0.2, flat.length())).add(0.0, way.y * far, 0.0));
+                Vec3 to = front(wielder, Math.toRadians(WIDE / 2.0 * i / half), far);
                 if (open(level, wielder, from, to)) {
                     Tobiume.touch(level, wielder, from, to);
                     SpiritSenses.particles(level, ParticleTypes.FLAME, to.x, to.y, to.z, 8, 0.3, 1.0, 0.3, 0.04);

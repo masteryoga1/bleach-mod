@@ -13,7 +13,6 @@ import io.github.masteryoga1.bleach.world.OrihimeKeeper;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,17 +21,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -45,11 +36,10 @@ import org.joml.Vector3f;
  * befallen it: its wounds, what ails it, the reiryoku it spent and the wear of what it holds. {@link OrihimeKeeper} keeps
  * her in her cell, and she is never saved.
  */
-public class Orihime extends Mob {
+public class Orihime extends Bystander {
     /** How long her shield takes, in ticks, how far from her the soul may go meanwhile, and how wide the shield is. */
     public static final int REJECTS = 60;
     public static final double NEAR = 5.0, WIDE = 1.5;
-    private static final double TALK_RANGE_SQR = 64.0;
     private static final EntityDataAccessor<Boolean> DATA_REJECTS = SynchedEntityData.defineId(Orihime.class, EntityDataSerializers.BOOLEAN);
     private static final DustParticleOptions SHIELD = new DustParticleOptions(new Vector3f(1.0F, 0.66F, 0.2F), 0.9F);
 
@@ -60,19 +50,12 @@ public class Orihime extends Mob {
 
     public Orihime(EntityType<? extends Orihime> type, Level level) {
         super(type, level);
-        setPersistenceRequired();
-        setInvulnerable(true); // So that no soul's reiatsu weighs on her either.
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_REJECTS, false);
-    }
-
-    @Override
-    protected void registerGoals() {
-        goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0F, 1.0F));
     }
 
     /** Whether she holds her shield over someone now. Both sides. */
@@ -82,19 +65,8 @@ public class Orihime extends Mob {
 
     // ---- What she does for a visitor ----
 
-    @Override
-    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND) {
-            return InteractionResult.PASS;
-        }
-        if (player instanceof ServerPlayer visitor && !visitor.isSpectator() && SoulLogic.hasSoul(visitor)
-                && distanceToSqr(visitor) <= TALK_RANGE_SQR) {
-            asked(visitor);
-        }
-        return InteractionResult.sidedSuccess(level().isClientSide);
-    }
-
     /** This soul has turned to her: she tells it to go, or that she cannot now, or puts it under her shield. Server side. */
+    @Override
     public void asked(ServerPlayer visitor) {
         String line = under != null ? under == visitor ? null : "busy"
                 : OrihimeKeeper.watched((ServerLevel) level()) ? "hush"
@@ -136,10 +108,6 @@ public class Orihime extends Mob {
 
     private long today() {
         return KidoLogic.lessonDay(level().getGameTime(), level().getDayTime());
-    }
-
-    private void say(ServerPlayer to, String line) {
-        to.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(), Component.translatable("message.bleach.orihime." + line)));
     }
 
     @Override
@@ -203,45 +171,5 @@ public class Orihime extends Mob {
         level().playSound(null, soul.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.8F, 1.6F);
         say(soul, "done");
         BleachTriggers.SOUL_MILESTONE.get().trigger(soul, Milestones.ORIHIME);
-    }
-
-    // ---- She stays as she is ----
-
-    /** Only {@code /kill} and the void reach her. */
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return isRemoved() || !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
-    }
-
-    /** No creature takes her for a foe. */
-    @Override
-    public boolean canBeSeenAsEnemy() {
-        return false;
-    }
-
-    /** She never moves: nothing carries her off. */
-    @Override
-    public void travel(Vec3 input) {
-        setDeltaMovement(Vec3.ZERO);
-    }
-
-    @Override
-    public boolean isPushable() {
-        return false;
-    }
-
-    @Override
-    public boolean canBeLeashed() {
-        return false;
-    }
-
-    @Override
-    public boolean canUsePortal(boolean allowPassengers) {
-        return false;
-    }
-
-    @Override
-    protected boolean canRide(Entity vehicle) {
-        return false;
     }
 }

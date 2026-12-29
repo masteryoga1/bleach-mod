@@ -59,7 +59,7 @@ import org.joml.Vector3f;
 public class Wonderweiss extends Fraccion {
     public static final Art ZARPA = new Art("zarpa", true, false, 12, 6, 3, 0.0, 3.4, 6.0F),
             MANO = new Art("mano", true, false, 14, 14, 7, 3.0, 14.0, 10.0F),
-            GRITO = new Art("grito", true, true, 22, 4, 12, 0.0, 6.0, 4.0F),
+            GRITO = new Art("grito", true, true, 22, 4, 12, 0.0, 24.0, 4.0F),
             PUNOS = new Art("punos", false, true, 16, 26, 5, 0.0, 4.8, 6.0F),
             BRAZOS = new Art("brazos", false, true, 18, 12, 6, 3.0, 14.0, 8.0F),
             LLUVIA = new Art("lluvia", false, true, 20, 40, 9, 2.0, 14.0, 7.0F);
@@ -382,13 +382,14 @@ public class Wonderweiss extends Fraccion {
         }
     }
 
-    /** All about him are thrown back and dazed, and no frost holds on him or on his kind. */
+    /** All about him are thrown back and dazed, but for who holds a shield against it, and no frost holds on him or on his kind. */
     private void screams(ServerLevel server, Art art, Vec3 way) {
         SpiritSenses.play(this, SoundEvents.GHAST_SCREAM, getSoundSource(), 2.0F, 0.9F, false);
         SpiritSenses.particles(server, ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 1, 0.0, 0.0, 0.0, 0.0);
         SpiritSenses.particles(server, ParticleTypes.CLOUD, getX(), getEyeY(), getZ(), 60, 0.4, 0.3, 0.4, 0.6);
-        toss(sweep(server, art, BLOW, flat(way), SCREAM, 360.0F, 1.6F), 0.25);
-        harmed().forEach(foe -> foe.addEffect(new MobEffectInstance(MobEffects.CONFUSION, DAZED), this));
+        List<LivingEntity> thrown = sweep(server, art, BLOW, flat(way), SCREAM, 360.0F, 1.6F);
+        toss(thrown, 0.25);
+        thrown.forEach(foe -> foe.addEffect(new MobEffectInstance(MobEffects.CONFUSION, DAZED), this));
         List<ArrancarNpc> kind = server.getEntitiesOfClass(ArrancarNpc.class, new AABB(position(), position()).inflate(THAWS),
                 body -> frozen(body) && body.closerThan(this, THAWS));
         for (ArrancarNpc body : kind) {

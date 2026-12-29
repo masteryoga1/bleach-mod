@@ -81,6 +81,7 @@ import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
 import io.github.masteryoga1.bleach.entity.Runuganga;
@@ -1289,6 +1290,15 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(8)
                     .build(BleachMod.id("orihime").toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Roka>> ROKA =
+            ENTITY_TYPES.register("roka", () -> EntityType.Builder
+                    .<Roka>of(Roka::new, MobCategory.MISC)
+                    .sized(0.6F, 1.65F)
+                    .eyeHeight(1.45F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("roka").toString()));
 
     private static DeferredHolder<EntityType<?>, EntityType<NelFriend>> nelFriend(String name, float width, float height, float eyes) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder
@@ -1356,6 +1366,7 @@ public final class ModEntities {
         event.put(CALAVERA.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.29).add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.ATTACK_KNOCKBACK).add(Attributes.FOLLOW_RANGE, 40.0).build());
         event.put(ORIHIME.get(), Mob.createMobAttributes().build());
+        event.put(ROKA.get(), Mob.createMobAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());

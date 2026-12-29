@@ -433,6 +433,9 @@ ARBOL_BARK, ARBOL_SHADE, SKULL_DARK = rgb(206, 196, 172), rgb(150, 136, 110), rg
 # Orihime's skin, eyes and hair, and her flower pins.
 ORIHIME_SKIN, ORIHIME_EYE = rgb(248, 222, 202), rgb(118, 104, 104)
 ORIHIME_HAIR, ORIHIME_HAIR_SHADE = rgb(214, 112, 48), rgb(172, 82, 36)
+ROKA_SKIN, ROKA_EYE = rgb(240, 222, 210), rgb(134, 138, 146)
+ROKA_HAIR, ROKA_HAIR_SHADE = rgb(36, 34, 42), rgb(58, 56, 68)
+ROKA_DRESS, ROKA_RIB = rgb(74, 92, 78), rgb(54, 68, 58)
 ORIHIME_PIN, ORIHIME_PIN_SHADE = rgb(122, 198, 226), rgb(70, 142, 186)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
@@ -5159,6 +5162,45 @@ def orihime():
     return c
 
 
+def roka():
+    """Roka's sheet, on RokaModel's boxes: grey eyes, black hair to the shoulders, half a skull of bone, a ribbed green dress
+    closed to her chin, black boots."""
+    c = Canvas(128, 64)
+    box(c, 0, 0, 8, 8, 8, ROKA_SKIN)
+    for white, eye in ((9, 10), (14, 13)):
+        c.put(white, 12, WHITE)
+        c.put(eye, 12, ROKA_EYE)
+        c.put(white, 11, ROKA_HAIR)
+        c.put(eye, 11, ROKA_HAIR)
+    c.rect(11, 14, 13, 15, rgb(196, 146, 140))
+    tressed(c, 32, 0, 8, 8, 8, ROKA_HAIR, ROKA_HAIR_SHADE)
+    c.rect(48, 0, 56, 8, CLEAR)
+    c.rect(41, 11, 47, 16, CLEAR)
+    c.rect(44, 10, 46, 11, CLEAR)
+    tressed(c, 64, 0, 9, 7, 2, ROKA_HAIR, ROKA_HAIR_SHADE, 1)
+    box(c, 88, 0, 5, 8, 1, BONE)
+    paint_where(c, faces(88, 0, 5, 8, 1)[2:], BONE_SHADE, lambda x, y: (x * 3 + y * 5) % 11 == 0)
+    front = 89
+    c.rect(front + 1, 4, front + 4, 6, HOLLOW_BLACK)      # The socket her right eye looks out of.
+    c.put(front + 2, 5, ROKA_EYE)
+    for x in range(front, front + 5):                     # Teeth, down to her chin.
+        c.put(x, 8, BONE if x % 2 else HOLLOW_BLACK)
+    c.put(front + 4, 7, CLEAR)
+    c.put(front + 4, 8, CLEAR)
+    box(c, 100, 0, 1, 6, 5, BONE)
+    paint_where(c, faces(100, 0, 1, 6, 5)[2:], BONE_SHADE, lambda x, y: (x + y) % 5 == 0)
+    ribs = lambda x, y: x % 2 == 0
+    for u, v, w, h, d in ((16, 16, 8, 12, 4), (64, 12, 5, 2, 5), (0, 32, 9, 9, 5), (40, 16, 3, 12, 4)):
+        box(c, u, v, w, h, d, ROKA_DRESS)
+        paint_where(c, faces(u, v, w, h, d)[2:], ROKA_RIB, ribs)
+    paint_where(c, faces(40, 16, 3, 12, 4)[2:], ROKA_SKIN, lambda x, y: y > 29)
+    c.rect(47, 16, 50, 20, ROKA_SKIN)
+    paint_where(c, faces(0, 32, 9, 9, 5)[2:], ARRANCAR_BLACK, lambda x, y: y == 45)
+    box(c, 0, 16, 4, 12, 4, ARRANCAR_BLACK)
+    paint_where(c, faces(0, 16, 4, 12, 4)[2:], ROKA_HAIR_SHADE, lambda x, y: y == 25)
+    return c
+
+
 def nelliel():
     """Nelliel's sheet, on NellielModel's boxes: Nel's face grown up, her line over the nose, long green hair, the ram's skull
     and its ringed horns, a white uniform edged in black; the ibex's brown hide and pale belly, plates, blade and lance."""
@@ -8471,6 +8513,7 @@ TEXTURES = {
     "entity/nelliel.png": nelliel,
     "entity/bawabawa.png": bawabawa,
     "entity/orihime.png": orihime,
+    "entity/roka.png": roka,
     "entity/calavera.png": calavera,
     "entity/pesche.png": pesche,
     "entity/dondochakka.png": dondochakka,
