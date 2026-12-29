@@ -52,10 +52,15 @@ final class Reiokyu {
         }
         switch (island) {
             case APPROACH -> here.approach();
-            case ICHIBE -> here.mountain();
+            case ICHIBE -> {
+                here.mountain();
+                ReiokyuHalls.dojo(brush.up(MOUNTAIN_UP));
+            }
             case KIRINDEN -> ReiokyuHalls.kirinden(brush.turned(island.front()));
             case GATONDEN -> ReiokyuHalls.gatonden(brush.turned(island.front()));
             case HOODEN -> ReiokyuHalls.hooden(brush.turned(island.front()));
+            case SENJUMARU -> ReiokyuHalls.senjumaru(brush.turned(island.front()));
+            case GREAT_PALACE -> ReiokyuKeep.draw(brush, chunk);
             default -> { }
         }
         for (Dais dais : DAISES) {

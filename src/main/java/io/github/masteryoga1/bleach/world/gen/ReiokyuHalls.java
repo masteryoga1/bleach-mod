@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -370,6 +371,113 @@ final class ReiokyuHalls {
         brush.fill(STAIR_X - 1, 0, STAIR_Z, STAIR_X - 1, 0, STAIR_Z + 4, Blocks.SPRUCE_FENCE);
         brush.fill(STAIR_X + 2, 0, STAIR_Z, STAIR_X + 2, 0, STAIR_Z + 4, Blocks.SPRUCE_FENCE);
         brush.fill(STAIR_X, 0, STAIR_Z + 5, STAIR_X + 1, 0, STAIR_Z + 5, Blocks.SPRUCE_FENCE);
+    }
+
+    // ---- Senjumaru's palace ----
+
+    /** The cloths of her hall, in the order they hang in. */
+    private static final Block[] CLOTHS = {Blocks.WHITE_WOOL, Blocks.PURPLE_WOOL, Blocks.LIGHT_GRAY_WOOL, Blocks.MAGENTA_WOOL, Blocks.YELLOW_WOOL,
+            Blocks.LIGHT_BLUE_WOOL, Blocks.PINK_WOOL};
+
+    /** Senjumaru Shutara's: a hall hung with cloth, her cushion at its end under six golden arms, and cloths drying before it. */
+    static void senjumaru(Brush brush) {
+        hall(brush, -18, 12, 18, 36, 13, 3, ModBlocks.TATAMI.get());
+        lanterns(brush, 3, 15, 33, 6, 13);
+        for (int i = 0; i < 4; i++) {
+            for (int side : new int[] {-1, 1}) {
+                for (int off = 7; off <= 13; off += 6) {
+                    int z = 16 + i * 5, low = 3 + Math.floorMod(i * 5 + off + side, 3);
+                    brush.fill(side * off, low, z, side * off, 12, z + 2, CLOTHS[Math.floorMod(i * 3 + off + side * 2, CLOTHS.length)]);
+                }
+                brush.set(side * 16, 0, 16 + i * 5, Blocks.LOOM);
+                brush.set(side * 16, 0, 18 + i * 5, Blocks.BONE_BLOCK);
+                brush.set(side * 16, 1, 18 + i * 5, CLOTHS[(i * 2 + side + 1) % CLOTHS.length]);
+            }
+        }
+        // Her cushion, and behind it on a dark wall her six arms, each with its needle.
+        brush.fill(-3, 0, 30, 3, 0, 33, Blocks.PURPLE_CARPET);
+        brush.fill(-1, 0, 32, 1, 0, 33, Blocks.MAGENTA_WOOL);
+        brush.fill(-11, 0, 35, 11, 12, 35, BLACK);
+        for (int side : new int[] {-1, 1}) {
+            int[][] arms = {{5, 8, 9, 11}, {6, 5, 10, 6}, {5, 2, 9, 1}};
+            for (int[] arm : arms) {
+                line(brush, side, 4, side * arm[0], arm[1], 34, Blocks.GOLD_BLOCK);
+                line(brush, side * arm[0], arm[1], side * arm[2], arm[3], 34, Blocks.GOLD_BLOCK);
+                brush.set(side * arm[2], arm[3] + 1, 34, Blocks.END_ROD);
+            }
+        }
+        brush.chest(15, 0, 34, Direction.WEST, STORES, 401L);
+        int[][] frames = {{6, -27}, {14, -20}, {22, -13}, {-34, -12}, {-34, -2}, {24, 0}};
+        for (int i = 0; i < frames.length; i++) {
+            dryingFrame(brush, frames[i][0], frames[i][1], CLOTHS[i], CLOTHS[(i + 3) % CLOTHS.length]);
+        }
+        for (int[] tree : new int[][] {{-30, 14}, {-26, 28}, {28, 22}, {30, 12}}) {
+            cherry(brush, tree[0], 0, tree[1], 6 + Math.floorMod(tree[0], 3));
+        }
+    }
+
+    /** A line of blocks from one place on a wall to another. */
+    private static void line(Brush brush, int x0, int y0, int x1, int y1, int z, Block block) {
+        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (int i = 0; i <= steps; i++) {
+            int x = Math.round(x0 + (x1 - x0) * i / (float) steps), y = Math.round(y0 + (y1 - y0) * i / (float) steps);
+            brush.set(x, y, z, block);
+        }
+    }
+
+    /** Two posts and a beam, ten blocks wide, with two cloths over it. */
+    private static void dryingFrame(Brush brush, int x, int z, Block first, Block second) {
+        for (int end : new int[] {x, x + 10}) {
+            brush.fill(end, 0, z, end, 6, z, Blocks.SPRUCE_LOG);
+        }
+        brush.fill(x + 1, 6, z, x + 9, 6, z, Blocks.SPRUCE_FENCE);
+        for (int i = 1; i <= 9; i++) {
+            if (i != 5) {
+                brush.fill(x + i, 2 + (i % 3 == 0 ? 1 : 0), z, x + i, 5, z, i < 5 ? first : second);
+            }
+        }
+    }
+
+    // ---- Ichibē's dojo ----
+
+    /** On the mountain's top, from the height of its ground: an open dojo of plain wood, and in it a scroll with one stroke on it. */
+    static void dojo(Brush brush) {
+        brush.fill(-10, -1, -6, 10, -1, 8, STONE);
+        brush.fill(-8, -1, -4, 8, -1, 6, ModBlocks.TATAMI.get());
+        for (int x = -9; x <= 9; x += 6) {
+            for (int z = -5; z <= 7; z += 6) {
+                if (Math.abs(x) == 9 || z != 1) {
+                    brush.fill(x, 0, z, x, 5, z, Blocks.STRIPPED_SPRUCE_LOG);
+                }
+            }
+        }
+        for (int z : new int[] {-5, 7}) {
+            brush.fill(-9, 5, z, 9, 5, z, Blocks.SPRUCE_PLANKS);
+        }
+        for (int x : new int[] {-9, 9}) {
+            brush.fill(x, 5, -5, x, 5, 7, Blocks.SPRUCE_PLANKS);
+        }
+        roof(brush, -9, 6, -5, 9, 7);
+        // The scroll: the stroke that is the one in his blade's name.
+        brush.fill(-4, 0, -5, 4, 4, -5, Blocks.WHITE_CONCRETE);
+        brush.fill(-3, 2, -5, 3, 2, -5, Blocks.BLACK_CONCRETE);
+        brush.set(3, 3, -5, Blocks.BLACK_CONCRETE);
+        // His ink, and a brush as long as a man is tall lying by it.
+        for (int side : new int[] {-1, 1}) {
+            brush.set(side * 6, 0, -4, side < 0 ? Blocks.BLACK_CONCRETE : Blocks.POLISHED_BLACKSTONE);
+            brush.set(side * 6, 1, -4, side < 0 ? Blocks.BLACK_CARPET : Blocks.CANDLE);
+            for (int z = -2; z <= 4; z += 6) {
+                hang(brush, side * 5, 5, z);
+            }
+        }
+        brush.fill(-8, 0, -1, -8, 0, 2, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        brush.set(-8, 0, 3, Blocks.BLACK_WOOL);
+        brush.chest(8, 0, 5, Direction.WEST, STORES, 501L);
+        // Red beads in a ring about it, as on his neck.
+        for (int i = 0; i < 24; i++) {
+            double angle = Math.PI * 2.0 * i / 24.0;
+            brush.set((int) Math.round(Math.cos(angle) * 16.0), -1, (int) Math.round(Math.sin(angle) * 16.0), Blocks.RED_CONCRETE);
+        }
     }
 
     private static BlockState facing(Block block, Direction to) {

@@ -185,7 +185,8 @@ public final class ReiokyuTests {
                         "the chest at " + pos.toShortString() + " holds nothing or does not open");
             }
         }
-        helper.assertTrue(lanterns >= 2 == (island == Island.APPROACH || ReiokyuPlan.SEATS.containsKey(island))
+        helper.assertTrue(palace.getBlockState(Island.GREAT_PALACE.place(0, ReiokyuPlan.CRYSTAL_Y, ReiokyuPlan.KEEP_Z)).is(Blocks.LIGHT), "the great crystal is not in its hall");
+        helper.assertTrue(lanterns >= 2
                 && (chests > 0) == ReiokyuPlan.SEATS.containsKey(island), island + " has " + lanterns + " hanging lanterns and " + chests + " chests");
     }
 
