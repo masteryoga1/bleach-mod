@@ -52,6 +52,7 @@ import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
+import io.github.masteryoga1.bleach.soul.Invasion;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.Materialisation;
@@ -84,6 +85,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
+import io.github.masteryoga1.bleach.soul.WandenreichComing;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
@@ -108,6 +110,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -159,6 +162,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    (numero: a lone Número; privaron: a Privaron Espada and its Fracción)
  * /bleach hell &lt;players&gt; &lt;enter|leave&gt;   (into Hell from any world, or out of it to the Human World, past
  *                                    the Gate of Hell)
+ * /bleach wandenreich &lt;players&gt; &lt;invade|patrol|end&gt;   (an invasion or a patrol of the Wandenreich
+ *     on each now, or the end of the invasion about it)
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
  * /bleach hollow &lt;players&gt; satiety &lt;0..100&gt;   (soul hunger, started if it had not; Hollow players only)
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
@@ -332,6 +337,20 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> hell(context, true)))
                                 .then(Commands.literal("leave").executes(context -> hell(context, false)))))
+                .then(Commands.literal("wandenreich")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",
+                                        player -> Invasion.begin(player, Invasion.FIRST_TICKS) != null)))
+                                .then(Commands.literal("patrol").executes(context -> wandenreich(context, "patrol",
+                                        player -> player.level().getDifficulty() != Difficulty.PEACEFUL
+                                                && !WandenreichComing.patrol(player, 12.0, 24.0).isEmpty())))
+                                .then(Commands.literal("end").executes(context -> wandenreich(context, "end", player -> {
+                                    Invasion fought = Invasion.at(player.serverLevel(), player.position(), Invasion.REACH * 2.0);
+                                    if (fought != null) {
+                                        fought.end(false);
+                                    }
+                                    return fought != null;
+                                })))))
                 .then(Commands.literal("firsthollow")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("reset")
@@ -813,6 +832,25 @@ public final class BleachCommand {
         }
         source.sendSuccess(() -> boss.summoned(near), true);
         return 1;
+    }
+
+    /** Does this of the Wandenreich's for each player, and tells whom it could not be done for. How many it was done for. */
+    private static int wandenreich(CommandContext<CommandSourceStack> context, String what, Predicate<ServerPlayer> deed)
+            throws CommandSyntaxException {
+        int done = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            if (deed.test(player)) {
+                done++;
+            } else {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.wandenreich." + what + ".failed",
+                        player.getDisplayName()));
+            }
+        }
+        if (done > 0) {
+            int count = done;
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.wandenreich." + what, count), true);
+        }
+        return done;
     }
 
     /** Sets each player down in Hell, or one that is in Hell down in the Human World; one it cannot move is named. */

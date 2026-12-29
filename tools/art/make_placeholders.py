@@ -3472,6 +3472,20 @@ def hollow_bait_icon():
     return c
 
 
+def war_declaration_icon():
+    """A folded white letter, ruled in grey, with the Wandenreich's blue five-pointed star for a seal."""
+    c = Canvas(16, 16)
+    c.rect(2, 3, 14, 13, BAIT_EDGE)
+    c.rect(3, 4, 13, 12, BAIT_WHITE)
+    for i in range(5):
+        c.put(3 + i, 4 + i, BAIT_EDGE)
+        c.put(12 - i, 4 + i, BAIT_EDGE)
+    for x, y in [(8, 6), (7, 6), (5, 8), (6, 8), (7, 8), (8, 8), (9, 8), (10, 8), (7, 7), (8, 7), (6, 9), (7, 9), (8, 9),
+                 (9, 9), (6, 10), (9, 10), (5, 11), (10, 11)]:
+        c.put(x, y, REISHI)
+    return c
+
+
 def heilig_pfeil():
     """The arrow of reishi, laid out where vanilla's ArrowRenderer samples: the shaft from x 0..16 and
     y 0..5, the end cap from x 0..5 and y 5..10. It is a spindle, the same from either end, so it
@@ -5647,6 +5661,7 @@ TEXTURES = {
     "item/caja_negacion.png": caja_negacion_icon,
     "item/mask_fragment.png": mask_fragment_icon,
     "item/hollow_bait.png": hollow_bait_icon,
+    "item/war_declaration.png": war_declaration_icon,
     "item/soul_candy.png": soul_candy_icon,
     "item/gigai.png": gigai_icon,
     "item/substitute_badge.png": substitute_badge_icon,

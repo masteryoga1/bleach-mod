@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:soldat",
+  "display": {
+    "icon": {
+      "id": "bleach:war_declaration"
+    },
+    "title": {
+      "translate": "advancements.bleach.invasion.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.invasion.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "invasion": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "invasion"
+      }
+    }
+  }
+}

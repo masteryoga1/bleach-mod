@@ -970,6 +970,10 @@
     "subtitle": "subtitles.bleach.entity.wandenreich.shadow",
     "sounds": [{"name": "minecraft:entity.illusioner.mirror_move", "type": "event", "pitch": 0.6, "volume": 1.0}]
   },
+  "entity.blue_pillar.rise": {
+    "subtitle": "subtitles.bleach.entity.blue_pillar.rise",
+    "sounds": [{"name": "minecraft:entity.blaze.shoot", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

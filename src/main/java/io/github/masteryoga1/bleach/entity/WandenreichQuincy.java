@@ -17,6 +17,7 @@ import java.util.UUID;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -56,6 +57,8 @@ public abstract class WandenreichQuincy extends Monster implements QuincyArcher 
 
     /** Who has struck it or one of its own near it: fair game, whatever they are or wear. Not saved. */
     private final Set<UUID> foes = new HashSet<>();
+    /** One come with an invasion or a patrol for a soul: it is never saved, and stays while that lasts. */
+    private boolean visiting;
     /** The world's time its next step may come. */
     protected long stepAt;
 
@@ -206,6 +209,22 @@ public abstract class WandenreichQuincy extends Monster implements QuincyArcher 
         if (!wasDead && dead && !level().isClientSide()) {
             WarDeeds.onFelled(this, source);
         }
+    }
+
+    /** Makes it one of an invasion's, whose end is its own: never saved, and not gone because nobody is near. */
+    public void setVisiting() {
+        visiting = true;
+    }
+
+    /** As {@link QuincyNpc#saveAsPassenger}: a visiting one goes with its chunk, unwritten. */
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return !visiting && super.saveAsPassenger(tag);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !visiting;
     }
 
     /** It goes back into the shadows it came by, which anyone sees. Server side. */
