@@ -446,6 +446,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.CHAINED_SICKLE.get(), ChainedSickleRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);
         event.registerEntityRenderer(ModEntities.BURNT_DEAD.get(), BurntDeadRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLACK_SUN.get(), BlackSunRenderer::new);
         event.registerEntityRenderer(ModEntities.HEILIG_PFEIL.get(), HeiligPfeilRenderer::new);
         // A Seele Schneider is the same size however it was drawn; a Letzt Pfeil is always huge.
         event.registerEntityRenderer(ModEntities.SEELE_SCHNEIDER.get(),

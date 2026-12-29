@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -123,6 +125,12 @@ public final class SoulData {
     /** The caterpillar that Ashisogi Jizō's Bankai has out beside this soul ({@link Ashisogi#mind}), if any. */
     @Nullable
     Konjiki konjiki;
+    /** The black sun of Fushi no Kōjō over this soul, whom its rope holds, and since when, in game time ({@link Noose}). */
+    @Nullable
+    BlackSun sun;
+    @Nullable
+    LivingEntity noosed;
+    long noosedAt = NEVER;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */

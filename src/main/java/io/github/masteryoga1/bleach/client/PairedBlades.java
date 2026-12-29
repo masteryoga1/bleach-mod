@@ -12,7 +12,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * drawn, in its other hand, if that is empty. A client knows no spirits, so they are told by their model numbers.
  */
 public final class PairedBlades {
-    private static final int KAZESHINI = 35;
+    private static final int KAZESHINI = 35, FUSHI_NO_KOJO = 36;
 
     private PairedBlades() {
     }
@@ -30,6 +30,6 @@ public final class PairedBlades {
 
     private static boolean paired(ItemStack held) {
         CustomModelData model = held.get(DataComponents.CUSTOM_MODEL_DATA);
-        return model != null && model.value() == KAZESHINI;
+        return model != null && (model.value() == KAZESHINI || model.value() == FUSHI_NO_KOJO);
     }
 }
