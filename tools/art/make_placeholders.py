@@ -397,6 +397,9 @@ DORDONI_EYE, GIRALDA_WRAP, GIRALDA_GUARD = rgb(110, 84, 48), rgb(96, 128, 116), 
 WIND_PALE, WIND_DEEP, WIND_CREST = (214, 236, 228, 120), (150, 196, 184, 150), (244, 252, 250, 190)
 CIRUCCI_HAIR, CIRUCCI_HAIR_SHADE, CIRUCCI_EYE = rgb(104, 62, 128), rgb(80, 46, 102), rgb(150, 96, 190)
 CIRUCCI_SKIN, CIRUCCI_BLUSH, GOLONDRINA_EDGE = rgb(240, 216, 200), rgb(220, 186, 176), rgb(204, 168, 240)
+GANTEN_HAIR, GANTEN_HAIR_SHADE, GANTEN_STAR = rgb(202, 98, 36), rgb(168, 74, 26), rgb(64, 120, 206)
+GANTEN_SKIN, GANTEN_SHADE, DRAGRA_GLOW = rgb(208, 160, 124), rgb(180, 132, 100), rgb(250, 176, 66)
+DRAGRA_PLATE, DRAGRA_PLATE_SHADE, DRAGRA_RED = rgb(222, 208, 180), rgb(168, 148, 118), rgb(158, 62, 34)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
@@ -3648,6 +3651,95 @@ def cirucci_look():
     return c
 
 
+def gantenbainne():
+    """Gantenbainne's skin, an Arrancar NPC's, tan, with his burnt orange hair, thick brows, brown eyes and a small beard."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: GANTEN_SKIN, HOLLOW_BLACK: GANTEN_HAIR})()
+    c.rect(9, 10, 15, 11, GANTEN_SKIN)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 11, GANTEN_HAIR_SHADE)
+        c.put(inner, 11, GANTEN_HAIR_SHADE)
+        c.put(outer, 12, WHITE)
+        c.put(inner, 12, DORDONI_EYE)
+    c.rect(11, 14, 13, 15, GANTEN_SHADE)
+    c.rect(11, 15, 13, 16, GANTEN_HAIR)
+    return c
+
+
+def gantenbainne_uniform_layer_1(released=False):
+    """Gantenbainne's jacket: white, crossed over his chest with broad black edges; its sleeves gone once he releases."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 32, ARRANCAR_WHITE)
+    paint_where(c, [(20, 20, 28, 29)], ARRANCAR_BLACK, lambda x, y: x - 20 in (y - 20, y - 19) or 27 - x in (y - 20, y - 19))
+    c.rect(16, 29, 40, 31, ARRANCAR_BLACK)
+    c.rect(40, 29, 56, 32, ARRANCAR_BLACK)
+    if released:
+        c.rect(40, 16, 56, 32, CLEAR)
+    return c
+
+
+def dragra():
+    """Dragra sealed: a wrapped bar to grip, and two straight prongs."""
+    c = Canvas(16, 16)
+    for i in range(6):
+        c.rect(2 + i, 9 - i + 4, 4 + i, 15 - i, GANTEN_HAIR_SHADE if i % 2 else DRAGRA_RED)
+    for i in range(7):
+        c.put(5 + i, 7 - i, EDGE)
+        c.put(6 + i, 7 - i, STEEL)
+        c.put(8 + i, 10 - i, EDGE)
+        c.put(9 + i, 10 - i, STEEL)
+    for i in range(5):
+        c.put(4 + i, 6 + i, GIRALDA_GUARD)
+    return c
+
+
+def dragon_plates(c, u, v, w, h, d, every=3):
+    """Paints a box as a dragon's hide in this file: plates of bone, one under the other, their edges dark."""
+    box(c, u, v, w, h, d, DRAGRA_PLATE)
+    paint_where(c, faces(u, v, w, h, d), DRAGRA_PLATE_SHADE, lambda x, y: (y - v) % every == every - 1)
+    paint_where(c, faces(u, v, w, h, d)[2:], DRAGRA_RED, lambda x, y: (y - v) % every == 0 and x % 4 == 0)
+
+
+def gantenbainne_look():
+    """Gantenbainne's own parts, on GantenbainneModel's boxes: hair in tight curls, sideburns, the visor with its teeth and
+    star, frills, the daggers; and released, the dragons' plates, heads, jaws and horns, and the wall both make shut."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d in ((0, 0, 12, 7, 12), (0, 20, 9, 2, 9), (0, 32, 12, 4, 8), (50, 0, 1, 5, 2)):
+        box(c, u, v, w, h, d, GANTEN_HAIR)
+        paint_where(c, faces(u, v, w, h, d), GANTEN_HAIR_SHADE, lambda x, y: (x * 3 + y * 5) % 7 < 2)
+    box(c, 58, 0, 10, 4, 1, BONE)
+    paint_where(c, faces(58, 0, 10, 4, 1)[2:], BONE_SHADE, lambda x, y: y == 1)
+    # Its teeth, four over each eye, hang from its lower edge; its star is in the middle.
+    x0, y0, x1, y1 = faces(58, 0, 10, 4, 1)[3]
+    paint_where(c, [(x0, y1 - 1, x1, y1)], CLEAR, lambda x, y: x - x0 in (4, 5))
+    paint_where(c, [(x0, y1 - 1, x1, y1)], BONE_SHADE, lambda x, y: (x - x0) % 2 == 1 and x - x0 not in (4, 5))
+    c.rect(x0 + 4, y0, x0 + 6, y0 + 3, GANTEN_STAR)
+    c.rect(x0 + 3, y0 + 1, x0 + 7, y0 + 2, GANTEN_STAR)
+    for u, v, w, h, d in ((42, 20, 11, 3, 7), (82, 0, 6, 3, 6)):
+        box(c, u, v, w, h, d, ARRANCAR_WHITE)
+        paint_where(c, faces(u, v, w, h, d), ARRANCAR_FOLD, lambda x, y: x % 2 == 0)
+        base = v + d + h
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == base - 1 and x % 3 == 1)
+    box(c, 82, 10, 5, 3, 5, DRAGRA_RED)
+    paint_where(c, faces(82, 10, 5, 3, 5)[2:], GIRALDA_GUARD, lambda x, y: y == 16)
+    box(c, 104, 10, 1, 9, 2, STEEL)
+    paint_where(c, faces(104, 10, 1, 9, 2)[2:], EDGE, lambda x, y: x % 2 == 0)
+    dragon_plates(c, 0, 46, 9, 6, 9)
+    dragon_plates(c, 38, 46, 7, 9, 7)
+    dragon_plates(c, 68, 46, 6, 8, 4, 4)
+    for x0, y0, x1, y1 in (faces(68, 46, 6, 8, 4)[2], faces(68, 46, 6, 8, 4)[4]):  # an eye on each side of its head
+        c.rect(x0 + 1, y0 + 2, x0 + 3, y0 + 4, HOLLOW_BLACK)
+        c.put(x0 + 1, y0 + 2, DRAGRA_GLOW)
+        c.put(x0 + 2, y0 + 3, DRAGRA_GLOW)
+    paint_where(c, [faces(68, 46, 6, 8, 4)[5]], DRAGRA_RED, lambda x, y: True)
+    paint_where(c, [faces(68, 46, 6, 8, 4)[5]], WHITE, lambda x, y: x in (84, 85, 92, 93)[::3] or y == 57)
+    dragon_plates(c, 90, 46, 5, 7, 2, 4)
+    paint_where(c, [faces(90, 46, 5, 7, 2)[3]], DRAGRA_RED, lambda x, y: True)
+    paint_where(c, [faces(90, 46, 5, 7, 2)[3]], WHITE, lambda x, y: y == 54 and x % 2 == 0)
+    box(c, 106, 46, 1, 5, 1, BONE_SHADE)
+    dragon_plates(c, 0, 64, 9, 25, 2, 5)
+    return c
+
+
 def lilynette():
     """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
     one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
@@ -6464,6 +6556,7 @@ TEXTURES = {
     "item/arrogante.png": arrogante,
     "item/giralda.png": giralda,
     "item/golondrina.png": golondrina,
+    "item/dragra.png": dragra,
     "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
@@ -6650,6 +6743,10 @@ TEXTURES = {
     "models/armor/cirucci_uniform_layer_2.png": cirucci_uniform_layer_2,
     "models/armor/cirucci_uniform_layer_1_released.png": cirucci_uniform_layer_1,
     "models/armor/cirucci_uniform_layer_2_released.png": cirucci_uniform_layer_2,
+    "models/armor/gantenbainne_uniform_layer_1.png": gantenbainne_uniform_layer_1,
+    "models/armor/gantenbainne_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/gantenbainne_uniform_layer_1_released.png": lambda: gantenbainne_uniform_layer_1(True),
+    "models/armor/gantenbainne_uniform_layer_2_released.png": arrancar_uniform_layer_2,
     "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
     "models/armor/starrk_uniform_layer_1_released.png": starrk_uniform_layer_1_released,
     "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
@@ -6749,6 +6846,8 @@ TEXTURES = {
     "entity/dordoni_look.png": dordoni_look,
     "entity/cirucci.png": cirucci,
     "entity/cirucci_look.png": cirucci_look,
+    "entity/gantenbainne.png": gantenbainne,
+    "entity/gantenbainne_look.png": gantenbainne_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
     "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),

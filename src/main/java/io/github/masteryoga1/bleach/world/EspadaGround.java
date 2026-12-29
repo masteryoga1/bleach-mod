@@ -52,6 +52,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Cirucci's: her hall in Tres Cifras, her post at its middle, facing east. */
     public static final EspadaGround CIRUCCI = new EspadaGround(HuecoMundoPlan.Palace.CIRUCCI,
             HuecoMundoPlan.CIRUCCI_POST, HuecoMundoPlan.CIRUCCI_YAW);
+    /** Gantenbainne's: his hall in Tres Cifras, his post at its middle, facing east. */
+    public static final EspadaGround GANTENBAINNE = new EspadaGround(HuecoMundoPlan.Palace.GANTENBAINNE,
+            HuecoMundoPlan.GANTENBAINNE_POST, HuecoMundoPlan.GANTENBAINNE_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

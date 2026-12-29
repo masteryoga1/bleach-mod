@@ -1,0 +1,8 @@
+{
+  "type": "bleach:sexta_palace",
+  "palace": "gantenbainne_hall",
+  "biomes": "#bleach:has_structure/gantenbainne_hall",
+  "spawn_overrides": {},
+  "step": "underground_ores",
+  "terrain_adaptation": "none"
+}

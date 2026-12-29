@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.FishboneD;
+import io.github.masteryoga1.bleach.entity.Gantenbainne;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
@@ -670,6 +671,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("cirucci").toString()));
 
+    /** Gantenbainne Mosqueda, Privaron Espada 107, a former Espada, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Gantenbainne>> GANTENBAINNE =
+            ENTITY_TYPES.register("gantenbainne", () -> EntityType.Builder
+                    .<Gantenbainne>of(Gantenbainne::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("gantenbainne").toString()));
+
     /** Lilynette, who is with him, seen as far off as he is. No command can make her, as she is there only for him. */
     public static final DeferredHolder<EntityType<?>, EntityType<Lilynette>> LILYNETTE =
             ENTITY_TYPES.register("lilynette", () -> EntityType.Builder
@@ -1218,6 +1230,7 @@ public final class ModEntities {
         event.put(STARRK.get(), ArrancarNpc.createAttributes().build());
         event.put(DORDONI.get(), ArrancarNpc.createAttributes().build());
         event.put(CIRUCCI.get(), ArrancarNpc.createAttributes().build());
+        event.put(GANTENBAINNE.get(), Gantenbainne.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(TOGABITO.get(), Togabito.createAttributes().build());
