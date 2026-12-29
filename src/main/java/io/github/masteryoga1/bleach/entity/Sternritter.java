@@ -346,8 +346,13 @@ public abstract class Sternritter extends WandenreichQuincy {
         stepAbout(foe);
     }
 
+    /** Whether a bind on it does not break off this art. */
+    protected boolean unbroken(Art art) {
+        return art == RELEASE;
+    }
+
     private void carryOn(ServerLevel server, Art art, int age, @Nullable LivingEntity foe) {
-        if (art != RELEASE && age < art.tell && BakudoEffect.bound(this)) {
+        if (!unbroken(art) && age < art.tell && BakudoEffect.bound(this)) {
             begin(null);
             artAt = rested(art);
             return;

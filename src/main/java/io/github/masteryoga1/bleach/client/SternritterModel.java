@@ -41,6 +41,13 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         return body(hair);
     }
 
+    /** Mask De Masculine's mask: a star's plate on the brow, and the two horns of its laces behind. */
+    public static LayerDefinition maskDeMasculine() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-3.5F, -9.5F, -5.0F, 7.0F, 6.0F, 1.0F)
+                .texOffs(18, 64).addBox(-5.5F, -9.0F, -1.0F, 1.0F, 4.0F, 2.0F).addBox(4.5F, -9.0F, -1.0F, 1.0F, 4.0F, 2.0F)
+                .texOffs(0, 72).addBox(-1.0F, -4.0F, 4.0F, 2.0F, 8.0F, 1.0F));
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);

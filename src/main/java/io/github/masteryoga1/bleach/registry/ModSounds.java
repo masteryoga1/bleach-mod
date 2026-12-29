@@ -273,7 +273,11 @@ public final class ModSounds {
             FEAR_EYES = variable("entity.as_nodt.eyes"), FEAR_STOPS = variable("entity.as_nodt.stops"),
             /** A medallion reaching for a Bankai, taking it, and a Bankai back where it belongs. */
             MEDALLION_REACHES = variable("medallion.reaches"), MEDALLION_TAKES = variable("medallion.takes"),
-            MEDALLION_BACK = variable("medallion.back"), STOLEN_BANKAI = variable("medallion.stolen_bankai");
+            MEDALLION_BACK = variable("medallion.back"), STOLEN_BANKAI = variable("medallion.stolen_bankai"),
+            /** Mask De Masculine: a leap, a blow, his star, and up again; and James's cheer. */
+            SUPERSTAR_LEAPS = variable("entity.mask_de_masculine.leaps"), SUPERSTAR_LANDS = variable("entity.mask_de_masculine.lands"),
+            SUPERSTAR_SHINES = variable("entity.mask_de_masculine.shines"), SUPERSTAR_RISES = variable("entity.mask_de_masculine.rises"),
+            JAMES_CHEERS = variable("entity.james.cheers");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

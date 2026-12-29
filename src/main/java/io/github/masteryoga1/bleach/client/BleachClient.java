@@ -251,12 +251,16 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.QUINCY_HUNTER.get(),
                 context -> new QuincyNpcRenderer<QuincyHunter>(context, hunter));
         event.registerEntityRenderer(ModEntities.SOLDAT.get(), SoldatRenderer::new);
+        event.registerEntityRenderer(ModEntities.JAMES.get(), context -> new QuincyNpcRenderer<>(context,
+                BleachMod.id("textures/entity/james.png")));
         event.registerEntityRenderer(ModEntities.BAZZ_B.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.BAZZ_B,
                 BleachMod.id("textures/entity/bazz_b.png"), 0xFFF0DC));
         event.registerEntityRenderer(ModEntities.BAMBIETTA.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.BAMBIETTA,
                 BleachMod.id("textures/entity/bambietta.png"), 0xFFC8D4));
         event.registerEntityRenderer(ModEntities.AS_NODT.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.AS_NODT,
                 BleachMod.id("textures/entity/as_nodt.png"), 0xB48CFF));
+        event.registerEntityRenderer(ModEntities.MASK_DE_MASCULINE.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.MASK_DE_MASCULINE,
+                BleachMod.id("textures/entity/mask_de_masculine.png"), 0xFFD23C));
         event.registerEntityRenderer(ModEntities.BLUE_PILLAR.get(), BluePillarRenderer::new);
         event.registerEntityRenderer(ModEntities.ARRANCAR.get(), ArrancarNpcRenderer::new);
         // Grimmjow in his own look: an NPC's in a skin with his blue hair, his class's hole, 6 and uniform, his jaw of bone.
