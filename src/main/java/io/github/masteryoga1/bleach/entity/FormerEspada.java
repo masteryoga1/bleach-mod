@@ -219,6 +219,21 @@ public abstract class FormerEspada extends NamedEspada {
         return struck;
     }
 
+    /** Has the art going on aim that way from now on: its body and its gaze turn there. Server side. */
+    protected void reaim(Vec3 way) {
+        aim = way.normalize();
+    }
+
+    /** What an art throws is drawn before its body, so on a client that turns with its head at once while one goes on. */
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        if (level().isClientSide() && art() != null) {
+            yBodyRot = yHeadRot;
+            return animStep;
+        }
+        return super.tickHeadTurn(yRot, animStep);
+    }
+
     /** Throws itself that way along the ground, this fast, and up a little. */
     protected void dash(Vec3 way, double speed, double up) {
         setDeltaMovement(new Vec3(way.x, 0.0, way.z).normalize().scale(speed).add(0.0, up, 0.0));
@@ -291,6 +306,7 @@ public abstract class FormerEspada extends NamedEspada {
             if (ticks < art.tell - LOCK_TICKS) {
                 aim();
             }
+            relock(body.aim);
             // Told to its look too, which would else level its gaze again before a client hears of it.
             Vec3 at = body.getEyePosition().add(body.aim.scale(16.0));
             body.getLookControl().setLookAt(at.x, at.y, at.z, 180.0F, 180.0F);

@@ -811,8 +811,13 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** What the souls in the fight hear as he releases, now in the new form: his blade's command and name, by default. */
     protected void call(ServerLevel server) {
         String blade = "arrancar_blade.bleach." + look().blade();
-        say(audience(server), Component.translatable("speech.bleach.release", Component.translatable(blade + ".command"),
+        say(hearCall(server), Component.translatable("speech.bleach.release", Component.translatable(blade + ".command"),
                 Component.translatable(blade).withColor(look().bladeColour())));
+    }
+
+    /** Who hears that: the souls in the fight ({@link #audience}). */
+    protected List<ServerPlayer> hearCall(ServerLevel server) {
+        return audience(server);
     }
 
     /** His maximum health in this form, as a share of his sealed: his row's, unless his class reads it elsewhere. */
