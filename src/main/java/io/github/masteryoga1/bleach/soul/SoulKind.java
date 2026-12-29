@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.HellBeing;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
@@ -27,6 +28,8 @@ import net.minecraft.world.entity.player.Player;
 public enum SoulKind {
     ARRANCAR(0xFF9A3D),
     HOLLOW(0xA864FF),
+    /** One that Hell keeps. */
+    HELL(0x9C8F86),
     SHINIGAMI(0xF03C3C),
     QUINCY(0x4DA6FF),
     FULLBRINGER(0x5FE07A),
@@ -72,6 +75,9 @@ public enum SoulKind {
         }
         if (target instanceof ShinigamiNpc || target instanceof GateKeeper || target instanceof MaterialisedSpirit) {
             return SHINIGAMI;
+        }
+        if (target instanceof HellBeing) {
+            return HELL;
         }
         return target instanceof QuincyNpc ? QUINCY : SOUL;
     }

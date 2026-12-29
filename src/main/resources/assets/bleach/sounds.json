@@ -894,6 +894,30 @@
     "subtitle": "subtitles.bleach.entity.tesla.charge",
     "sounds": [{"name": "minecraft:entity.hoglin.angry", "type": "event"}]
   },
+  "entity.togabito.ambient": {
+    "subtitle": "subtitles.bleach.entity.togabito.ambient",
+    "sounds": [{"name": "minecraft:entity.zombie_villager.ambient", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.togabito.hurt": {
+    "subtitle": "subtitles.bleach.entity.togabito.hurt",
+    "sounds": [{"name": "minecraft:entity.zombie_villager.hurt", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.togabito.death": {
+    "subtitle": "subtitles.bleach.entity.togabito.death",
+    "sounds": [{"name": "minecraft:entity.zombie_villager.death", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.togabito.winds": {
+    "subtitle": "subtitles.bleach.entity.togabito.winds",
+    "sounds": [{"name": "minecraft:block.chain.place", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.togabito.lash": {
+    "subtitle": "subtitles.bleach.entity.togabito.lash",
+    "sounds": [{"name": "minecraft:block.chain.break", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.togabito.slam": {
+    "subtitle": "subtitles.bleach.entity.togabito.slam",
+    "sounds": [{"name": "minecraft:item.mace.smash_ground_heavy", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

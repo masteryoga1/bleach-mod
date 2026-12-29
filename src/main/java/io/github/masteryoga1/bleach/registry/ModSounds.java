@@ -257,6 +257,12 @@ public final class ModSounds {
     }
 
     /** A sound whose range grows with its volume, 16 blocks at full volume. */
+    /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),
+            TOGABITO_HURT = variable("entity.togabito.hurt"), TOGABITO_DEATH = variable("entity.togabito.death"),
+            TOGABITO_WINDS = variable("entity.togabito.winds"), TOGABITO_LASH = variable("entity.togabito.lash"),
+            TOGABITO_SLAM = variable("entity.togabito.slam");
+
     private static DeferredHolder<SoundEvent, SoundEvent> variable(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BleachMod.id(name)));
     }

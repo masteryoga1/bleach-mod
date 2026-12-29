@@ -365,6 +365,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.NEGACION.get(), NegacionLightRenderer::new);
         event.registerEntityRenderer(ModEntities.CAJA_NEGACION.get(), CajaNegacionRenderer::new);
         event.registerEntityRenderer(ModEntities.DANKU_WALL.get(), DankuWallRenderer::new);
+        event.registerEntityRenderer(ModEntities.TOGABITO.get(), TogabitoRenderer::new);
         event.registerEntityRenderer(ModEntities.HELL_BUTTERFLY.get(), HellButterflyRenderer::new);
         event.registerEntityRenderer(ModEntities.SENKAIMON.get(), SenkaimonRenderer::new);
         event.registerEntityRenderer(ModEntities.KOTOTSU.get(), KototsuRenderer::new);

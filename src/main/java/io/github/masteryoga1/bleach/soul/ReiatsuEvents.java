@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
+import io.github.masteryoga1.bleach.entity.HellBeing;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
@@ -72,14 +73,15 @@ public final class ReiatsuEvents {
      * a Quincy NPC, who stands their ground, Fishbone D, who has come for one soul and does not back
      * down, an Arrancar NPC, who has come to fight, an inner Hollow, which is its host's own power, a
      * gatekeeper, who keeps his post, and a Shrieker, Grand Fisher, a Vasto Lorde or Runuganga, bosses that do not leave
-     * the fight they came for, and a zanpakutō's spirit drawn out, which is its wielder's own power too.
+     * the fight they came for, and a zanpakutō's spirit drawn out, which is its wielder's own power too, and those
+     * Hell keeps, who have nowhere to run.
      */
     private static void onEntityJoin(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof PathfinderMob mob && !(mob instanceof ShinigamiNpc)
                 && !(mob instanceof QuincyNpc) && !(mob instanceof FishboneD) && !(mob instanceof ArrancarNpc)
                 && !(mob instanceof InnerHollow) && !(mob instanceof GateKeeper) && !(mob instanceof Shrieker)
                 && !(mob instanceof GrandFisher) && !(mob instanceof VastoLorde) && !(mob instanceof Runuganga)
-                && !(mob instanceof MaterialisedSpirit)
+                && !(mob instanceof MaterialisedSpirit) && !(mob instanceof HellBeing)
                 && mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof ReiatsuFleeGoal)) {
             mob.goalSelector.addGoal(0, new ReiatsuFleeGoal(mob));
         }
@@ -182,8 +184,7 @@ public final class ReiatsuEvents {
             if (weight > 0) {
                 crushedSomeone = true;
             }
-            // A gatekeeper is weighed down as any creature is, but keeps his post.
-            if (weight >= 2 && target instanceof PathfinderMob mob && !(mob instanceof GateKeeper)) {
+            if (weight >= 2 && target instanceof PathfinderMob mob && stirs(mob)) {
                 frighten(mob, player, until);
             }
         }
@@ -214,7 +215,7 @@ public final class ReiatsuEvents {
         int withered = 0;
         for (LivingEntity target : nearby) {
             int weight = SoulLogic.applyPressure(target, reiatsu);
-            if (weight >= 2 && target instanceof PathfinderMob mob && !(mob instanceof GateKeeper)) {
+            if (weight >= 2 && target instanceof PathfinderMob mob && stirs(mob)) {
                 frighten(mob, source, until);
             }
             if (harms && weight >= 3 && withers(target) && target.hurt(source.damageSources().wither(), harm)) {
@@ -253,6 +254,11 @@ public final class ReiatsuEvents {
                     && Bout.of(other) == Bout.of(releaser);
         }
         return true;
+    }
+
+    /** Whether one can be frightened off: a gatekeeper and what Hell keeps are weighed down as any, but stay. */
+    private static boolean stirs(PathfinderMob mob) {
+        return !(mob instanceof GateKeeper) && !(mob instanceof HellBeing);
     }
 
     /** The creature drops its grudge against the releaser and runs (see {@link ReiatsuFleeGoal}). */
