@@ -111,9 +111,13 @@ public abstract class FlyingHollow extends Hollow {
         if (!level().isClientSide) {
             boolean aloft = holdsAloft();
             setNoGravity(aloft);
-            if (aloft && !isAlive()) {
-                // Held up in death, it stays where the blow found it: neither its dive nor the blow's push carries it on.
+            if (aloft && (!isAlive() || isSeized() || isDeparting())) {
+                // Held up in death it stays where the blow found it, and in a Hollow player's jaws where it was caught:
+                // neither its dive nor a push carries it on, with nothing on its wings to slow it.
                 setDeltaMovement(Vec3.ZERO);
+                if (isAlive()) {
+                    setSwooping(false);
+                }
             }
         }
         super.tick();

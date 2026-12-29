@@ -168,6 +168,9 @@ public final class ResurreccionEvents {
         }
         if (player.level().tickRateManager().runsNormally()) {
             HollowMutations.tick(player, data, now);
+            if (HollowMutations.out(data, HollowMutation.FEELERS) && HollowPlayerLogic.survivalRules(player)) {
+                HollowBody.smell(player, data, now);
+            }
             double floor = BleachConfig.get(BleachConfig.RESURRECCION_END_FRACTION) * data.maxReiryoku();
             if (!SoulLogic.drain(player, data, ArrancarLogic.releaseDrainPerTick(data)) || data.reiryoku() < floor) {
                 end(player, data, now, EXHAUSTED);

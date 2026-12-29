@@ -127,7 +127,8 @@ public class ScorpionHollow extends SandHollow {
             LivingEntity prey = scorpion.getTarget();
             if (prey == null) {
                 waited = 0;
-            } else if (scorpion.canAttack(prey) && scorpion.canBurstAt(prey)) {
+            } else if (scorpion.canAttack(prey) && scorpion.canBurstAt(prey)
+                    && scorpion.getSensing().hasLineOfSight(prey)) {
                 scorpion.burstAt(prey);
             } else if (++waited >= WAIT_TICKS) {
                 scorpion.unbury(UP_TICKS);

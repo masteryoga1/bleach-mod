@@ -114,14 +114,19 @@ public final class HollowPlayerClient {
     }
 
     /**
-     * A Hollow's bare arm in first person, with the dark forearm and claws over it. Vanilla draws the arm
+     * A Hollow's bare arm in first person, with the dark forearm and claws over it, and a Brute's fist if it has grown one. Vanilla draws the arm
      * and sleeve again from here (the event comes back, and is let through), which leaves them posed, and
      * the claws are drawn on those same parts: so they follow the wide or slim arm, and the sleeve only
      * while the skin shows it.
      */
     private static void onRenderArm(RenderArmEvent event) {
         AbstractClientPlayer player = event.getPlayer();
-        if (drawingArm || player.isInvisible() || !HollowPlayerLogic.isHollowPlayer(player)) {
+        if (drawingArm || player.isInvisible()) {
+            return;
+        }
+        // An Arrancar in Resurrección has no Hollow's claws, but wears the fists it has grown.
+        boolean hollow = HollowPlayerLogic.isHollowPlayer(player);
+        if (!hollow && !HollowPartsLayer.showsFists(player)) {
             return;
         }
         EntityRenderer<? super AbstractClientPlayer> found =
@@ -147,9 +152,11 @@ public final class HollowPlayerClient {
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
         ModelPart arm = right ? model.rightArm : model.leftArm;
         ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
-        VertexConsumer claws = buffer.getBuffer(RenderType.entityCutoutNoCull(HollowBodyLayer.TEXTURE));
-        arm.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
-        sleeve.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
+        if (hollow) {
+            VertexConsumer claws = buffer.getBuffer(RenderType.entityCutoutNoCull(HollowBodyLayer.TEXTURE));
+            arm.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
+            sleeve.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
+        }
         HollowPartsLayer.renderFist(player, arm, right, poseStack, buffer, light);
     }
 }

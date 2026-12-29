@@ -239,11 +239,15 @@ public final class HollowPartsLayer<M extends EntityModel<AbstractClientPlayer>>
         poseStack.popPose();
     }
 
+    static boolean showsFists(AbstractClientPlayer player) {
+        return shows(ClientSouls.appearance(player).hollowLook(), HollowMutation.FISTS);
+    }
+
     /** A Brute's fist over the first-person arm, posed as that arm is, if its owner wears them. */
     static void renderFist(AbstractClientPlayer player, ModelPart arm, boolean right, PoseStack poseStack,
                            MultiBufferSource buffer, int light) {
         ModelPart fist = right ? rightFist : leftFist;
-        if (fist != null && shows(ClientSouls.appearance(player).hollowLook(), HollowMutation.FISTS)) {
+        if (fist != null && showsFists(player)) {
             draw(new Place(arm), fist, poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light,
                     OverlayTexture.NO_OVERLAY);
         }
