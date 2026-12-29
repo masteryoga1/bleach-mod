@@ -121,6 +121,11 @@ public final class BoutTests {
                 helper.absoluteVec(NEAR_IT), told);
     }
 
+    /** The world's time, but late enough in a world just made that a bout begun five seconds sooner began in it. */
+    private static long now(GameTestHelper helper) {
+        return Math.max(100L, HollowPlayerTests.now(helper));
+    }
+
     private static void tick(Player asker, long now) {
         Bout.tick(asker, SoulLogic.get(asker), now);
     }
@@ -294,7 +299,7 @@ public final class BoutTests {
      */
     @GameTest(template = "field", timeoutTicks = 20)
     public static void theAskerIsSpared(GameTestHelper helper) {
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         DivisionOfficer officer = officer(helper, MIDDLE, false);
         // Its health, its absorption, the blow, and whether that loses the bout.
         float[][] rows = {{20, 0, 100, 1}, {20, 4, 4, 0}, {3, 4, 2, 0}, {3, 0, 1, 1}};
@@ -350,7 +355,7 @@ public final class BoutTests {
     public static void everyWayABoutEnds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         DamageSources sources = level.damageSources();
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         List<Way> ways = List.of(
                 new Way(Bout.End.WON, true, false, (asker, officer) -> officer.hurt(sources.playerAttack(asker), 10_000.0F)),
                 new Way(Bout.End.LOST, true, false, (asker, officer) -> asker.hurt(sources.mobAttack(officer), 100.0F)),
@@ -425,7 +430,7 @@ public final class BoutTests {
     public static void nobodyElseJoinsIn(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         DamageSources sources = level.damageSources();
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         DivisionOfficer officer = officer(helper, MIDDLE, false);
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, 3, 2, 12);
         Player asker = asker(helper, new ArrayList<>()), other = asker(helper, new ArrayList<>());
@@ -488,7 +493,7 @@ public final class BoutTests {
      */
     @GameTest(template = "field", batch = "bout", timeoutTicks = 20)
     public static void aBoutIsRefused(GameTestHelper helper) {
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         DivisionOfficer officer = officer(helper, MIDDLE, false);
         Map<Bout.Start, Consumer<Player>> causes = new EnumMap<>(Bout.Start.class);
         causes.put(Bout.Start.WATCHING, asker -> asker.setHealth(0.0F));
@@ -570,7 +575,7 @@ public final class BoutTests {
      */
     @GameTest(template = "field", timeoutTicks = 20)
     public static void whoMayAskForABout(GameTestHelper helper) {
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         DivisionOfficer officer = officerOf(helper, Division.SIXTH);
         ShinigamiProgress.Gotei ready = record(Division.SIXTH, 4, 2);
         Consumer<Player> nothing = asker -> { };
@@ -638,7 +643,7 @@ public final class BoutTests {
     /** A member with this record in a bout with its own hall's officer, for the seat or an operator's, until this ends it. */
     private static Fought fight(GameTestHelper helper, ShinigamiProgress.Gotei record, boolean forSeat,
                                 BiConsumer<Player, DivisionOfficer> cause) {
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         DivisionOfficer officer = officerOf(helper, Division.of(record.division()));
         List<Component> told = new ArrayList<>();
         Player member = member(helper, record, told);
@@ -698,7 +703,7 @@ public final class BoutTests {
     @GameTest(template = "field", timeoutTicks = 20)
     public static void aLostBoutWaitsForTheNextDay(GameTestHelper helper) {
         DamageSources sources = helper.getLevel().damageSources();
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         ShinigamiProgress.Gotei ready = record(Division.SIXTH, 4, 2), ninth = record(Division.SIXTH, 9, 0);
         DivisionOfficer next = officerOf(helper, Division.SIXTH);
         for (Way way : List.of(
@@ -809,7 +814,7 @@ public final class BoutTests {
             officer.discard();
         };
         helper.startSequence().thenIdle(2).thenExecute(() -> HihioZabimaruTests.clearingOnFailure(clear, () -> {
-            long now = HollowPlayerTests.now(helper);
+            long now = now(helper);
             for (Blow blow : blows(helper)) {
                 Player mock = member(helper, ready, new ArrayList<>());
                 mock.setItemInHand(InteractionHand.MAIN_HAND, blow.held());
@@ -892,7 +897,7 @@ public final class BoutTests {
         DivisionPosts posts = DivisionPosts.get(server);
         DivisionPosts.Post post = new DivisionPosts.Post(Division.ELEVENTH, 2);
         ShinigamiProgress.Gotei ready = record(Division.ELEVENTH, 3, 5), risen = record(Division.ELEVENTH, 2, 0).boutOn(DAY);
-        long now = HollowPlayerTests.now(helper), clock = BossLedger.now(server);
+        long now = now(helper), clock = BossLedger.now(server);
         List<Component> toldFirst = new ArrayList<>(), toldSecond = new ArrayList<>();
         Player first = member(helper, ready, toldFirst), second = member(helper, ready, toldSecond);
         List<Player> both = List.of(first, second);
@@ -947,7 +952,7 @@ public final class BoutTests {
     public static void whoMayAskForAPost(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         DivisionPosts posts = DivisionPosts.get(server);
-        long now = HollowPlayerTests.now(helper), clock = BossLedger.now(server);
+        long now = now(helper), clock = BossLedger.now(server);
         DivisionOfficer officer = officerOf(helper, Division.SIXTH);
         Consumer<Player> nothing = asker -> { };
         ShinigamiProgress.Gotei ready = record(Division.SIXTH, 3, 5);
@@ -1003,7 +1008,7 @@ public final class BoutTests {
     @GameTest(template = "field", timeoutTicks = 20)
     public static void whoMayAskTheCommander(GameTestHelper helper) {
         DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
-        long now = HollowPlayerTests.now(helper), clock = BossLedger.now(helper.getLevel().getServer());
+        long now = now(helper), clock = BossLedger.now(helper.getLevel().getServer());
         DivisionOfficer commander = commander(helper);
         Consumer<Player> bankai = asker -> arm(helper, asker, Gotei.record(SoulLogic.get(asker)), ZanpakutoSpirits.ZABIMARU);
         ShinigamiProgress.Gotei ready = record(Division.NINTH, 2, 5);
@@ -1055,7 +1060,7 @@ public final class BoutTests {
         DivisionPosts posts = DivisionPosts.get(helper.getLevel().getServer());
         DivisionPosts.Post captain = new DivisionPosts.Post(Division.NINTH, 1);
         DivisionPosts.Post badge = new DivisionPosts.Post(Division.NINTH, 2);
-        long now = HollowPlayerTests.now(helper);
+        long now = now(helper);
         for (var key : List.of(ZanpakutoSpirits.ZABIMARU, ZanpakutoSpirits.WABISUKE)) {
             boolean bankai = key == ZanpakutoSpirits.ZABIMARU;
             DivisionOfficer commander = commander(helper);
@@ -1154,7 +1159,7 @@ public final class BoutTests {
             helper.assertTrue(told(told, WORDS + "count") == 5 && Bout.of(asker[0]).running() && !breaks(soul, turf, asker[0])
                             && spoken(told, "test.kyoraku") == 1 && spoken(told, "test.ukitake") == 0,
                     "once it ticks its bout is at " + told + ", or its arts break the hill");
-            long now = HollowPlayerTests.now(helper);
+            long now = now(helper);
             DamageSources sources = soul.damageSources();
             List<DivisionOfficer> witnesses = soul.getEntitiesOfClass(DivisionOfficer.class, hill, each -> each != his[0]);
             helper.assertTrue(witnesses.stream().map(DivisionOfficer::person).toList().containsAll(List.of(

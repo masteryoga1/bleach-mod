@@ -212,6 +212,29 @@ public final class RoyalGifts {
         BleachTriggers.SOUL_MILESTONE.get().trigger(soul, Milestones.FEAST);
     }
 
+    /** One of them has fought this soul to an end: its word on it, and what the soul has of beating each of them the first time. */
+    static void fought(RoyalGuard guard, Player soul, SoulData data, Bout.End how) {
+        RoyalGuard.Person person = guard.person();
+        soul.sendSystemMessage(Component.translatable("chat.type.text", guard.getDisplayName(),
+                Component.translatable("message.bleach.royal." + person.key() + (how == Bout.End.WON ? ".won" : ".held"))));
+        RoyalRecord record = soul.getData(SoulAttachments.ROYAL);
+        if (how != Bout.End.WON || record.hasBeaten(person)) {
+            return;
+        }
+        RoyalRecord now = record.withBeaten(person);
+        soul.setData(SoulAttachments.ROYAL, now);
+        float before = data.maxReiryoku();
+        SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.VICTORY_SHARE));
+        int all = RoyalGuard.Person.values().length;
+        soul.sendSystemMessage(Component.translatable("message.bleach.royal.grown", Math.round(data.maxReiryoku() - before), now.victories(), all).withStyle(ChatFormatting.GOLD));
+        if (soul instanceof ServerPlayer player) {
+            BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.ROYAL_BOUT);
+            if (now.victories() == all) {
+                BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.ROYAL_BOUTS);
+            }
+        }
+    }
+
     private static void given(ServerPlayer soul, String line, String milestone) {
         soul.sendSystemMessage(Component.translatable("message.bleach.royal." + line).withStyle(ChatFormatting.GOLD));
         BleachTriggers.SOUL_MILESTONE.get().trigger(soul, milestone);

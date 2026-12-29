@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:reiokyu",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_sword"
+    },
+    "title": {
+      "translate": "advancements.bleach.royal_bout.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.royal_bout.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "royal_bout": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "royal_bout"
+      }
+    }
+  }
+}

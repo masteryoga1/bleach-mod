@@ -1109,7 +1109,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue MEDALLION_DAYS;
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
-    public static final ModConfigSpec.DoubleValue DOJO_TRAINING, FEAST_SHARE, REFORGED;
+    public static final ModConfigSpec.DoubleValue DOJO_TRAINING, FEAST_SHARE, REFORGED, ROYAL_HEALTH, ROYAL_BLOW, VICTORY_SHARE;
     public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -4911,6 +4911,15 @@ public final class BleachConfig {
         REFORGE_LEVELS = builder
                 .comment("The levels of experience he asks for it.")
                 .defineInRange("reforge_levels", 30, 0, 1000);
+        ROYAL_HEALTH = builder
+                .comment("The health of one of the Royal Guard in a bout, times what [gotei] bout_health makes a division's officer's.")
+                .defineInRange("bout_health", 2.2, 0.1, 10.0);
+        ROYAL_BLOW = builder
+                .comment("Its blow in a bout, times what [gotei] bout_blow makes an officer's.")
+                .defineInRange("bout_blow", 1.3, 0.0, 10.0);
+        VICTORY_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by as it beats each of the five for the first time.")
+                .defineInRange("victory_share", 0.05, 0.0, 10.0);
         builder.pop();
 
         SPEC = builder.build();
