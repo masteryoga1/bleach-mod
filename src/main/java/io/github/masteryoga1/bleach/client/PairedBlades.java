@@ -1,0 +1,35 @@
+package io.github.masteryoga1.bleach.client;
+
+import io.github.masteryoga1.bleach.entity.ChainedSickle;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+
+/**
+ * Zanpakutō that are released as two blades and not one. The soul has one item, in its main hand; the other blade is only
+ * drawn, in its other hand, if that is empty. A client knows no spirits, so they are told by their model numbers.
+ */
+public final class PairedBlades {
+    private static final int KAZESHINI = 35;
+
+    private PairedBlades() {
+    }
+
+    /** What is drawn in this holder's off hand, which has this in it. */
+    public static ItemStack other(LivingEntity holder, ItemStack inHand) {
+        ItemStack held = holder.getMainHandItem();
+        if (!inHand.isEmpty() || !(held.getItem() instanceof ZanpakutoItem) || !paired(held)) {
+            return inHand;
+        }
+        // The one he has thrown is not in his hand.
+        return holder.level().getEntitiesOfClass(ChainedSickle.class, holder.getBoundingBox().inflate(32.0),
+                sickle -> sickle.owner() == holder).isEmpty() ? held : inHand;
+    }
+
+    private static boolean paired(ItemStack held) {
+        CustomModelData model = held.get(DataComponents.CUSTOM_MODEL_DATA);
+        return model != null && model.value() == KAZESHINI;
+    }
+}

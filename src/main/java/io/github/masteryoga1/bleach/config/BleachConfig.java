@@ -327,7 +327,8 @@ public final class BleachConfig {
             HAINEKO_COST_PER_SECOND, WABISUKE_HOOK_SHARE, SENBONZAKURA_BANKAI_SPEED, SODE_NO_SHIRAYUKI_WHITE_OUT_SHARE,
             SHINSO_THRUST_SHARE, SHINSO_SWING_SHARE, SHINSO_REACH, SHINSO_BANKAI_REACH, TOBIUME_BALL_SHARE, TOBIUME_NET_SHARE,
             ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE, ASHISOGI_JIZO_KONJIKI_SHARE,
-            RYUJIN_JAKKA_SWEEP_SHARE, RYUJIN_JAKKA_RING_SHARE, ZANKA_CUT_SHARE, ZANKA_ROBE_SHARE;
+            RYUJIN_JAKKA_SWEEP_SHARE, RYUJIN_JAKKA_RING_SHARE, ZANKA_CUT_SHARE, ZANKA_ROBE_SHARE,
+            KAZESHINI_THROW_SHARE, KAZESHINI_CHAIN_SHARE, KAZESHINI_SLAM_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -336,7 +337,7 @@ public final class BleachConfig {
             SODE_NO_SHIRAYUKI_THAW_TICKS, SHINSO_WAIT_TICKS, TOBIUME_WAIT_TICKS, TOBIUME_NET_WAIT_SECONDS,
             TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS,
             ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS, RYUJIN_JAKKA_BURN_SECONDS, RYUJIN_JAKKA_WAIT_TICKS,
-            RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS;
+            RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2345,6 +2346,19 @@ public final class BleachConfig {
                 .defineInRange("cut_share", 1.5, 0.0, 10.0);
         ZANKA_ROBE_SHARE = builder.comment("The share of its robe of heat, each half second. It lasts and waits as the ring does.")
                 .defineInRange("robe_share", 0.25, 0.0, 10.0);
+        builder.pop();
+        builder.comment("Kazeshini, the two sickles on one chain.").push("kazeshini");
+        KAZESHINI_THROW_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that a thrown sickle does, each time it cuts a body.")
+                .defineInRange("throw_share", 0.7, 0.0, 10.0);
+        KAZESHINI_WAIT_TICKS = builder.comment("Ticks from a sickle's coming home to the next throw.")
+                .defineInRange("wait_ticks", 30, 0, 1_200);
+        KAZESHINI_CHAIN_SHARE = builder.comment("The same share of Kubikake, as the chain takes a body by the neck.")
+                .defineInRange("chain_share", 0.6, 0.0, 10.0);
+        KAZESHINI_SLAM_SHARE = builder.comment("The same share of the ground, when the chain pulls that body down again.")
+                .defineInRange("slam_share", 0.9, 0.0, 10.0);
+        KAZESHINI_CHAIN_WAIT_TICKS = builder.comment("Ticks from one Kubikake to the next.")
+                .defineInRange("chain_wait_ticks", 160, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

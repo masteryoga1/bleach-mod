@@ -19,6 +19,8 @@ public enum Nature implements StringRepresentable {
     BURDEN("burden", ZanpakutoType.POWER),
     /** It keeps its foe at the very end of its reach. */
     SPEAR("spear", ZanpakutoType.POWER),
+    /** It does not stop at one: it purifies a second foe within ten seconds of the first. */
+    REAP("reap", ZanpakutoType.POWER),
     /** It hunts, and sits in Jinzen, in the cold. */
     FROST("frost", ZanpakutoType.KIDO),
     /** It sits in Jinzen by night, where the sky's light falls unbroken. */

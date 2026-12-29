@@ -34,6 +34,11 @@ public class LongBlade extends ZabimaruLash {
         return blade;
     }
 
+    /** Whether its wielder still has it out. Asked on the server. */
+    protected boolean held(Player wielder) {
+        return Shinso.holds(wielder, this);
+    }
+
     @Override
     public int lifeTicks() {
         return Integer.MAX_VALUE;
@@ -56,7 +61,7 @@ public class LongBlade extends ZabimaruLash {
         Entity owner = owner();
         if (!(owner instanceof Player wielder) || owner.level() != level() || !owner.isAlive()) {
             discard();
-        } else if (!Shinso.holds(wielder, this)) {
+        } else if (!held(wielder)) {
             Vec3 home = wielder.getEyePosition().subtract(position());
             if (home.length() <= BACK) {
                 discard();

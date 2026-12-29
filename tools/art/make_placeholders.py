@@ -313,6 +313,9 @@ JIZO_POISON_DARK = rgb(98, 52, 132)
 RYUJIN_WRAP = rgb(86, 58, 112)
 RYUJIN_WRAP_DARK = rgb(52, 34, 72)
 RYUJIN_GUARD = rgb(150, 112, 52)
+KAZESHINI_WRAP = rgb(44, 102, 96)
+KAZESHINI_WRAP_DARK = rgb(24, 62, 60)
+KAZESHINI_BLACK = rgb(40, 44, 52)       # the back of his sickles
 RYUJIN_WHITE = rgb(255, 246, 196)      # his flames, from the blade out
 RYUJIN_YELLOW = rgb(255, 204, 72)
 RYUJIN_ORANGE = rgb(244, 126, 32)
@@ -1071,6 +1074,46 @@ def zanka_no_tachi():
         c.put(1 + i, 31 - i, RYUJIN_WRAP_DARK if i % 3 == 1 else RYUJIN_WRAP)
         c.put(1 + i, 30 - i, RYUJIN_WRAP)
         c.put(2 + i, 31 - i, RYUJIN_WRAP_DARK)
+    return c
+
+
+def curved(c, points, wide, tone, edge):
+    """A blade that curves through a start, a bend and a point, as broad as this at its root and drawn out to nothing, with
+    its edge along the inside of the bend."""
+    (x0, y0), (x1, y1), (x2, y2) = points
+    n = 48
+    way = []
+    for t in range(n + 1):
+        s = n - t
+        way.append((s * s * x0 + 2 * s * t * x1 + t * t * x2, s * s * y0 + 2 * s * t * y1 + t * t * y2, wide * s))
+    for y in range(c.height):
+        for x in range(c.width):
+            near = [(x * n * n - px) ** 2 + (y * n * n - py) ** 2 for px, py, _ in way]
+            i = min(range(n + 1), key=near.__getitem__)
+            px, py, broad = way[i]
+            reach = broad * n // 2 + n * n // 2
+            if near[i] <= reach * reach:
+                # Inside the bend is the side its chord lies on.
+                a, b = way[max(0, i - 1)], way[min(n, i + 1)]
+                side = (b[0] - a[0]) * (y * n * n - py) - (b[1] - a[1]) * (x * n * n - px)
+                turn = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)
+                inner = side * turn > 0 or near[i] * 9 < reach * reach
+                c.put(x, y, edge if inner else tone)
+
+
+def kazeshini(released=False):
+    """Kazeshini: a plain sword with a dark teal hilt and a steel guard; released, one of his two sickles: a short shaft with
+    two blades on it that curve away from each other as a pinwheel's do, black at the back and bright along the edge."""
+    if not released:
+        return recoloured(asauchi, {WRAP: KAZESHINI_WRAP, DIAMOND: KAZESHINI_WRAP_DARK, GUARD: SHADE})()
+    c = Canvas(32, 32)
+    curved(c, [(20, 10), (13, 1), (2, 6)], 5, KAZESHINI_BLACK, EDGE)
+    curved(c, [(18, 14), (30, 17), (27, 30)], 5, KAZESHINI_BLACK, EDGE)
+    line(c, 2, 30, 21, 11, KAZESHINI_WRAP)
+    line(c, 2, 29, 21, 10, KAZESHINI_WRAP_DARK)
+    line(c, 3, 30, 22, 11, KAZESHINI_BLACK)
+    for x, y in ((19, 12), (20, 11), (21, 10), (22, 9), (20, 12), (21, 11), (22, 10), (1, 31), (2, 31), (1, 30)):
+        c.put(x, y, SHADE)
     return c
 
 
@@ -8133,6 +8176,8 @@ TEXTURES = {
     "item/ashisogi_jizo_shikai.png": lambda: ashisogi_jizo(True),
     "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
     "item/zanka_no_tachi.png": zanka_no_tachi,
+    "item/kazeshini.png": kazeshini,
+    "item/kazeshini_shikai.png": lambda: kazeshini(True),
     "item/ryujin_jakka.png": ryujin_jakka,
     "item/ryujin_jakka_shikai.png": lambda: ryujin_jakka(True),
     "item/suzumebachi.png": suzumebachi,

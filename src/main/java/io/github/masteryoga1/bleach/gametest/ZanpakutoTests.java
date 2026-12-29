@@ -486,7 +486,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit ryujin = spirit(helper, ZanpakutoSpirits.RYUJIN_JAKKA);
         helper.assertTrue(ryujin.type() == ZanpakutoType.KIDO && ryujin.shikai().equals(new ZanpakutoSpirit.Form(
                 31, 7.5F, 1.3F, 0.0F)) && ryujin.ability() == ZanpakutoSpirit.Ability.FLAMES, "it is " + ryujin);
-        helper.assertTrue(spirits.size() == 13 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit kazeshini = spirit(helper, ZanpakutoSpirits.KAZESHINI);
+        helper.assertTrue(kazeshini.type() == ZanpakutoType.POWER && kazeshini.shikai().equals(new ZanpakutoSpirit.Form(
+                35, 5.5F, 1.8F, 0.5F)) && kazeshini.ability() == ZanpakutoSpirit.Ability.CHAINED_SICKLES, "it is " + kazeshini);
+        helper.assertTrue(spirits.size() == 14 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -528,6 +531,7 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.HORNET, 20), ZanpakutoSpirits.SUZUMEBACHI, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.BURDEN, 20), ZanpakutoSpirits.WABISUKE, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.SPEAR, 20), ZanpakutoSpirits.SHINSO, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.REAP, 20), ZanpakutoSpirits.KAZESHINI, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.SPARK, 20), ZanpakutoSpirits.TOBIUME, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.VENOM, 20), ZanpakutoSpirits.ASHISOGI_JIZO, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.PYRE, 20), ZanpakutoSpirits.RYUJIN_JAKKA, 200, 200);
@@ -538,11 +542,12 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.TOBIUME, 15, 70);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.ASHISOGI_JIZO, 15, 70);
         // With no habit, a hint of one, or two much alike, souls part.
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 25, 90);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 25, 90);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 25, 90);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.WABISUKE, 30, 70);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SHINSO, 20, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 15, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 15, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 15, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.WABISUKE, 15, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SHINSO, 15, 70);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.KAZESHINI, 15, 70);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         // The kind comes first, whatever the habit.
@@ -561,7 +566,7 @@ public final class ZanpakutoTests {
         MappedRegistry<ZanpakutoSpirit> more = new MappedRegistry<>(ZanpakutoSpirits.REGISTRY, Lifecycle.stable());
         spirits.entrySet().forEach(shipped -> Registry.register(more, shipped.getKey(), shipped.getValue()));
         Registry.register(more, third, BankaiTests.parse(helper, file).orElseThrow());
-        assertMeet(helper, more, past(data, 40, 0, 0, 0, 0), third, 30, 110);
+        assertMeet(helper, more, past(data, 40, 0, 0, 0, 0), third, 15, 110);
         assertMeet(helper, more, past(data, 40, 0, 0, 20, 0), third, 0, 0);
         assertMeet(helper, more, past(data, 40, 0, 0, 0, 20), third, 0, 0);
         helper.succeed();
