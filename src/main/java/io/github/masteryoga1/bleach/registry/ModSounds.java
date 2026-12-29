@@ -214,6 +214,10 @@ public final class ModSounds {
     /** A blow on Starrk while his hands are empty; and his pistols up out of his belts, 1 second before he is ready again. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STARRK_OPEN = variable("entity.starrk.open"),
             STARRK_DRAW = variable("entity.starrk.draw");
+    /** The wind gathers at Dordoni's feet as he is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DORDONI_WHIRL = variable("entity.dordoni.whirl");
+    /** He, or a bird of his wind, strikes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DORDONI_PECK = variable("entity.dordoni.peck");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

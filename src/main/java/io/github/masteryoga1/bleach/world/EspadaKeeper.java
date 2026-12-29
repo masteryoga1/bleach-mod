@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.BossLedger;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.network.chat.Component;
@@ -72,12 +73,16 @@ public final class EspadaKeeper implements Boss {
     /** Starrk, the Primera, outside the dome on his bed once it and its ribs stand in its four chunks. */
     public static final EspadaKeeper STARRK = new EspadaKeeper("starrk", ModEntities.STARRK, EspadaGround.STARRK,
             BleachConfig.STARRK_RETURN_DAYS);
-    /**
-     * Every Espada kept at a post, each one's part adding his own: the one list the ledger and the grounds read. Declare
-     * each keeper's constant above this list.
-     */
+    /** Dordoni, Privaron Espada 103, in Tres Cifras. */
+    public static final EspadaKeeper DORDONI = new EspadaKeeper("dordoni", ModEntities.DORDONI, EspadaGround.DORDONI,
+            BleachConfig.DORDONI_RETURN_DAYS);
+    /** The ten who hold the seats, each one's part adding his own. Declare each keeper's constant above this list. */
     private static final List<EspadaKeeper> ALL = List.of(GRIMMJOW, AARONIERO, SZAYELAPORRO, ZOMMARI, NNOITRA, ULQUIORRA,
             YAMMY, HARRIBEL, BARAGGAN, STARRK);
+    /** Those who held a seat once ({@code FormerEspada}): kept the same way, with no seat to win. */
+    private static final List<EspadaKeeper> FORMER = List.of(DORDONI);
+    /** Both: the one list the ledger and the grounds read. */
+    private static final List<EspadaKeeper> KEPT = Stream.concat(ALL.stream(), FORMER.stream()).toList();
 
     private final String id;
     private final Supplier<? extends EntityType<? extends NamedEspada>> type;
@@ -92,15 +97,20 @@ public final class EspadaKeeper implements Boss {
         this.returnDays = returnDays;
     }
 
-    /** Every Espada kept at a post, in the order listed: the ledger's table lists them so, after the other bosses. */
+    /** The ten Espada of the seats, in the order listed. */
     public static List<EspadaKeeper> all() {
         return ALL;
+    }
+
+    /** All who are kept at a post, the ten and then the former: the ledger's table lists them so, after the other bosses. */
+    public static List<EspadaKeeper> kept() {
+        return KEPT;
     }
 
     /** The keeper whose kept body this is, or null for any other body, one made by {@code /summon} among them. */
     @Nullable
     public static EspadaKeeper keeping(LivingEntity body) {
-        return ALL.stream().filter(keeper -> keeper.isBody(body)).findFirst().orElse(null);
+        return KEPT.stream().filter(keeper -> keeper.isBody(body)).findFirst().orElse(null);
     }
 
     /** The keeper of the Espada whose row holds this seat ({@link #seat}), or null for a seat no kept Espada holds. */
@@ -130,7 +140,7 @@ public final class EspadaKeeper implements Boss {
     public static void keepAll(MinecraftServer server) {
         ServerLevel hueco = server.getLevel(BleachWorlds.HUECO_MUNDO);
         if (hueco != null) {
-            ALL.forEach(keeper -> keeper.keep(hueco));
+            KEPT.forEach(keeper -> keeper.keep(hueco));
         }
     }
 

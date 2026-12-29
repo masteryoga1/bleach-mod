@@ -317,7 +317,7 @@ public final class GrimmjowKeeperTests extends NamedEspadaSupport {
                 .map(palace -> structures.get(LasNoches.key(palace))).toList();
         helper.assertTrue(halls != null && !palaces.contains(null) && !LasNoches.hallsStand(level, chunk),
                 "the halls or a laid palace have no structure, or the halls stand in the test's own chunk");
-        for (EspadaKeeper keeper : EspadaKeeper.all()) {
+        for (EspadaKeeper keeper : EspadaKeeper.kept()) {
             BoundingBox box = keeper.ground().box();
             Set<ChunkPos> under = BlockPos.betweenClosedStream(box.minX(), 0, box.minZ(), box.maxX(), 0, box.maxZ())
                     .map(ChunkPos::new).collect(Collectors.toSet());

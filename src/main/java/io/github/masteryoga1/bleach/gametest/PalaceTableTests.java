@@ -66,7 +66,8 @@ public final class PalaceTableTests {
 
     /**
      * The ground table: the Sexta's, Aaroniero's hall, Szayelaporro's laboratory and Zommari's hall, laid, Nnoitra's floor,
-     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, Baraggan's hall and Starrk's ground, laid.
+     * bare, Ulquiorra's crown, laid, Yammy's rooms, bare, and Harribel's court, Baraggan's hall, Starrk's ground and the
+     * halls of Tres Cifras, laid.
      * The tallest forms are the mod's: Grimmjow 1.8, Glotonería 4, Fornicarás 2.2, Brujería 3.5, Santa Teresa 3, Segunda
      * Etapa 1.8, Ira 10, Tiburón 1.8 and Arrogante 1.8, and Starrk's own 1.8.
      */
@@ -91,7 +92,9 @@ public final class PalaceTableTests {
             new Ground("baraggan_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.BARAGGAN_HALL,
                     HuecoMundoPlan.BARAGGAN_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
             new Ground("starrk_ground", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.STARRK_GROUND,
-                    HuecoMundoPlan.STARRK_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
+                    HuecoMundoPlan.STARRK_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT),
+            new Ground("dordoni_hall", HuecoMundoPlan.Region.ON_GROUNDS, HuecoMundoPlan.DORDONI_HALL,
+                    HuecoMundoPlan.DORDONI_POST, 20, 0, 1.8, HuecoMundoPlan.HEIGHT));
     /** Starrk's ground from above, its northern half: the rows from z -91 down to -81, each from x -61 to -40. */
     private static final List<String> RIBS = List.of(
             ".........BBBB.........",
@@ -525,10 +528,11 @@ public final class PalaceTableTests {
                         .anyMatch(row -> row.ground() == keeper.ground())),
                 "the keepers' grounds are not the rows', one each");
         List<String> listed = BossLedger.bosses().stream().map(boss -> boss.id()).toList();
-        List<String> order = Stream.of(Stream.of("shrieker", "grand_fisher", "runuganga"), keepers.stream().map(EspadaKeeper::id),
+        List<String> order = Stream.of(Stream.of("shrieker", "grand_fisher", "runuganga"),
+                EspadaKeeper.kept().stream().map(EspadaKeeper::id),
                 SternritterKeeper.all().stream().map(SternritterKeeper::id)).flatMap(ids -> ids).toList();
         helper.assertTrue(listed.equals(order), "the ledger lists " + listed + ", not " + order);
-        for (EspadaKeeper keeper : keepers) {
+        for (EspadaKeeper keeper : EspadaKeeper.kept()) {
             EspadaGround ground = keeper.ground();
             HuecoMundoPlan.Palace palace = ground.palace();
             helper.assertTrue(HuecoMundoPlan.Palace.ALL.contains(palace), keeper.id() + "'s palace is no row of the table");

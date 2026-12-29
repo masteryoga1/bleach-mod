@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancements.bleach.dordoni.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.dordoni.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "dordoni": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "dordoni"
+      }
+    }
+  }
+}
