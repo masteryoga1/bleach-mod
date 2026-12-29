@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KuroiGetsuga;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.Sogyo;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Whirl;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
@@ -239,6 +240,7 @@ public final class ZanpakutoItem extends SwordItem {
         if (attacker instanceof Player player && player.level() instanceof ServerLevel level) {
             Crests.sting(level, player, target, level.getGameTime());
             KuroiGetsuga.burst(level, player, target);
+            Sogyo.struck(level, player, target, level.getGameTime());
         }
         return super.hurtEnemy(stack, target, attacker);
     }

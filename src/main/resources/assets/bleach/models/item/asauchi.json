@@ -39,6 +39,8 @@
     {"predicate": {"custom_model_data": 33}, "model": "bleach:item/zanka_no_tachi"},
     {"predicate": {"custom_model_data": 34}, "model": "bleach:item/kazeshini"},
     {"predicate": {"custom_model_data": 35}, "model": "bleach:item/kazeshini_shikai"},
-    {"predicate": {"custom_model_data": 36}, "model": "bleach:item/fushi_no_kojo"}
+    {"predicate": {"custom_model_data": 36}, "model": "bleach:item/fushi_no_kojo"},
+    {"predicate": {"custom_model_data": 37}, "model": "bleach:item/sogyo_no_kotowari"},
+    {"predicate": {"custom_model_data": 38}, "model": "bleach:item/sogyo_no_kotowari_shikai"}
   ]
 }

@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -65,6 +66,7 @@ public final class ZanpakutoEvents {
         bus.addListener(ZanpakutoEvents::onClone);
         bus.addListener(ZanpakutoEvents::onWakeUp);
         bus.addListener(ZanpakutoEvents::onDamaged);
+        bus.addListener(ZanpakutoEvents::onShieldBlock);
         bus.addListener(ZanpakutoEvents::onLoggedOut);
     }
 
@@ -374,6 +376,21 @@ public final class ZanpakutoEvents {
                 && hollow.getBoundingBox().distanceToSqr(player.getEyePosition()) >= AT_REACH * AT_REACH) {
             data.lastFarBlowAt = now;
             stir(data, Nature.SPEAR, 1, now);
+        }
+    }
+
+    /** A Hollow's blow or shot taken on a raised shield, a nameless Asauchi in the other hand, stirs what likes that as often. */
+    private static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (event.getBlocked() && event.getEntity() instanceof Player player && !player.level().isClientSide()
+                && event.getDamageSource().getEntity() instanceof Hollow
+                && (ZanpakutoLogic.isUnboundAsauchi(player.getMainHandItem())
+                || ZanpakutoLogic.isUnboundAsauchi(player.getOffhandItem()))) {
+            SoulData data = SoulLogic.get(player);
+            long now = player.level().getGameTime();
+            if (now - data.lastBlockAt >= FLANK_COOLDOWN_TICKS) {
+                data.lastBlockAt = now;
+                stir(data, Nature.MIRROR, 1, now);
+            }
         }
     }
 

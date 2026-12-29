@@ -42,6 +42,10 @@ public final class BleachTags {
     /** The Overworld's Academy structures, which no new chunk starts: kept for the old chunks that name them. */
     public static final TagKey<Structure> ACADEMY = TagKey.create(Registries.STRUCTURE, BleachMod.id("academy"));
 
+    /** What strikes from afar with iron and not with reiryoku: Sōgyo no Kotowari takes none of these in. */
+    public static final TagKey<EntityType<?>> SOLID_SHOTS =
+            TagKey.create(Registries.ENTITY_TYPE, BleachMod.id("solid_shots"));
+
     /** Every kind of Hollow mob, Fishbone D included. */
     public static final TagKey<EntityType<?>> HOLLOWS = TagKey.create(Registries.ENTITY_TYPE, BleachMod.id("hollows"));
 

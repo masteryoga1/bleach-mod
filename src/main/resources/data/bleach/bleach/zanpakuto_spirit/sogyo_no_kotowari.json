@@ -1,0 +1,26 @@
+{
+  "type": "kido",
+  "name": {"translate": "zanpakuto.bleach.sogyo_no_kotowari"},
+  "command": {"translate": "zanpakuto.bleach.sogyo_no_kotowari.command"},
+  "colour": "#7FC4E8",
+  "weights": {"power": 0.2, "kido": 1.0, "constant_release": 0.0, "natures": {"mirror": 1.0}},
+  "sealed": {"model": 37, "damage": 6.0, "speed": 1.6},
+  "shikai": {"model": 38, "damage": 5.5, "speed": 1.7},
+  "ability": "twin_blades",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#7FC4E8"},
+  "tests": [{"kind": "still", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.sogyo_no_kotowari.still"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.sogyo_no_kotowari.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.sogyo_no_kotowari.answer.take"}, {"translate": "zanpakuto.bleach.sogyo_no_kotowari.answer.strike"}, {"translate": "zanpakuto.bleach.sogyo_no_kotowari.answer.step"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.sogyo_no_kotowari.intro.1"}, {"translate": "zanpakuto.bleach.sogyo_no_kotowari.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.sogyo_no_kotowari.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.sogyo_no_kotowari.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.sogyo_no_kotowari.visit.1"}]
+  }
+}

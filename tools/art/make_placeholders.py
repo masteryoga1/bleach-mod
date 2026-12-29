@@ -317,6 +317,10 @@ KAZESHINI_WRAP = rgb(44, 102, 96)
 KAZESHINI_WRAP_DARK = rgb(24, 62, 60)
 KAZESHINI_BLACK = rgb(40, 44, 52)       # the back of his sickles
 KAZESHINI_IRON = rgb(70, 76, 86)
+SOGYO_WRAP = rgb(142, 42, 52)
+SOGYO_WRAP_DARK = rgb(94, 24, 34)
+SOGYO_BLUE = rgb(150, 208, 236)         # the edge of his released blades
+SOGYO_PAPER = rgb(240, 236, 220)        # the charms on their cord
 KAZESHINI_LINK = rgb(126, 134, 146)
 KAZESHINI_SKIN = rgb(52, 66, 62)        # his spirit
 KAZESHINI_SKIN_DARK = rgb(34, 44, 42)
@@ -1133,6 +1137,34 @@ def fushi_no_kojo():
         x, y = 2 + i, 29 - i
         c.rect(x, y, x + 3, y + 1, KAZESHINI_LINK)
         c.put(x + 1, y + 1, KAZESHINI_LINK)
+    return c
+
+
+def sogyo_no_kotowari(released=False):
+    """Sōgyo no Kotowari: a plain sword with a crimson hilt and a bronze guard; released, one of its twin blades: straight and
+    slender, blue along the edge, with a prong that turns back towards the hand, and a red cord with paper charms from the hilt."""
+    if not released:
+        return recoloured(asauchi, {WRAP: SOGYO_WRAP, DIAMOND: SOGYO_WRAP_DARK, GUARD: BRONZE})()
+    c = Canvas(32, 32)
+    line(c, 10, 21, 29, 2, STEEL)
+    line(c, 10, 20, 28, 2, SHADE)
+    line(c, 11, 21, 30, 2, SOGYO_BLUE)
+    c.put(30, 1, EDGE)
+    for x, y, colour in ((20, 13, STEEL), (21, 13, SOGYO_BLUE), (21, 14, STEEL), (22, 14, SOGYO_BLUE), (22, 15, STEEL),
+                         (22, 16, STEEL), (23, 15, SOGYO_BLUE), (23, 16, SOGYO_BLUE), (22, 17, STEEL), (22, 18, EDGE)):
+        c.put(x, y, colour)                                     # the prong
+    line(c, 7, 20, 11, 24, BRONZE)
+    line(c, 7, 19, 12, 24, BRONZE)
+    for i in range(8):
+        c.put(1 + i, 30 - i, SOGYO_WRAP_DARK if i % 3 == 1 else SOGYO_WRAP)
+        c.put(2 + i, 30 - i, SOGYO_WRAP)
+        c.put(2 + i, 31 - i, SOGYO_WRAP_DARK)
+    for i in range(16):                                         # the cord, hanging in a bow, and its charms
+        x, y = 3 + i, 31 - (15 - abs(2 * i - 15)) // 7
+        c.put(x, y, SOGYO_WRAP)
+        if i % 5 == 4:
+            c.rect(x, y - 3, x + 2, y, SOGYO_PAPER)
+            c.put(x, y - 2, SOGYO_WRAP)
     return c
 
 
@@ -8225,6 +8257,8 @@ TEXTURES = {
     "item/konjiki_ashisogi_jizo.png": konjiki_ashisogi_jizo,
     "item/zanka_no_tachi.png": zanka_no_tachi,
     "item/fushi_no_kojo.png": fushi_no_kojo,
+    "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
+    "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
     "item/kazeshini.png": kazeshini,
     "item/kazeshini_shikai.png": lambda: kazeshini(True),
     "item/ryujin_jakka.png": ryujin_jakka,

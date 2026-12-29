@@ -227,6 +227,9 @@ public final class SoulData {
     Ryujin.Ring ring;
     /** Game time until which Zanka no Tachi's heat is about this soul as a robe ({@link Zanka}). */
     long robedUntil = NEVER;
+    /** The harm Sōgyo no Kotowari's charms hold for his next full blow, and until when, in game time ({@link Sogyo}). */
+    float charms;
+    long charmsUntil = NEVER;
     /** Where the puddle he is last had room for his own body, or null ({@link LiquidEffect}). */
     @Nullable
     Vec3 solidAt;
@@ -243,6 +246,8 @@ public final class SoulData {
     long lastFlankAt = NEVER;
     /** The same of a blow that met a Hollow at the end of its reach. */
     long lastFarBlowAt = NEVER;
+    /** The same of a Hollow's blow taken on a shield. */
+    long lastBlockAt = NEVER;
     /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */
     long lastHurtAt = NEVER;
     /** Client side, for one click: sneak-use with the Asauchi gave way to a full off hand. */
