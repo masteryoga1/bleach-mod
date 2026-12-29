@@ -1437,6 +1437,16 @@
       }
     ]
   },
+  "entity.bawabawa.calls": {
+    "subtitle": "subtitles.bleach.entity.bawabawa.calls",
+    "sounds": [
+      {
+        "name": "minecraft:entity.sniffer.happy",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.nel.laughs": {
     "subtitle": "subtitles.bleach.entity.nel.laughs",
     "sounds": [

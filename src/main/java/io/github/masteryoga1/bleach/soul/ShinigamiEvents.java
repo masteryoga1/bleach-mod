@@ -134,6 +134,7 @@ public final class ShinigamiEvents {
         bus.addListener(EndlessTag::onServerStopped);
         bus.addListener(NelCompany::onServerTick);
         bus.addListener(NelCompany::onServerStopped);
+        bus.addListener(NelCompany::onLoggedOut);
         bus.addListener(NelCompany::onHurt);
         bus.addListener(HellDwellers::onServerTick);
         bus.addListener(SchattenGarrison::onServerTick);

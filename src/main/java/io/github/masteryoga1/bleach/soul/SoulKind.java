@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.HellBeing;
@@ -72,7 +73,8 @@ public enum SoulKind {
         if (target instanceof ArrancarNpc || target instanceof NelFriend) {
             return ARRANCAR;
         }
-        if (target.getType().is(BleachTags.HOLLOWS) || target instanceof InnerHollow || target instanceof GrandFisherLure) {
+        if (target.getType().is(BleachTags.HOLLOWS) || target instanceof InnerHollow || target instanceof GrandFisherLure
+                || target instanceof Bawabawa) {
             return HOLLOW;
         }
         if (target instanceof ShinigamiNpc || target instanceof GateKeeper || target instanceof MaterialisedSpirit) {

@@ -420,6 +420,7 @@ LUPPI_SKIN, LUPPI_BLUSH = rgb(242, 220, 206), rgb(228, 190, 182)
 TREPADORA_HIDE, TREPADORA_FOLD, TREPADORA_UNDER = rgb(226, 214, 222), rgb(190, 170, 190), rgb(206, 130, 176)
 NEL_SKIN, NEL_HAIR, NEL_HAIR_SHADE, NEL_EYE = rgb(246, 220, 196), rgb(98, 190, 142), rgb(68, 152, 112), rgb(140, 128, 74)
 NEL_LINE, NEL_SMOCK, NEL_SMOCK_SHADE = rgb(222, 96, 104), rgb(112, 128, 84), rgb(84, 98, 62)
+EEL, EEL_SHADE, EEL_BELLY, EEL_RING, EEL_EYE = rgb(112, 92, 142), rgb(90, 72, 118), rgb(222, 206, 178), rgb(184, 164, 134), rgb(236, 196, 84)
 PESCHE_SKIN, PESCHE_SKIN_SHADE, PESCHE_CLOTH = rgb(206, 164, 128), rgb(178, 136, 104), rgb(236, 234, 226)
 ULTIMA_LIGHT = rgb(190, 246, 236)
 IBEX_HIDE, IBEX_SHADE = rgb(150, 108, 74), rgb(118, 82, 56)
@@ -4194,6 +4195,34 @@ def dondochakka():
     return c
 
 
+def bawabawa():
+    """Bawabawa's sheet, on BawabawaModel's boxes: a dusky violet back, a pale belly in rings, and a plate of bone on his face
+    with two holes for eyes, and two horns."""
+    c = Canvas(256, 128)
+    for u, v, w, h, d in ((0, 0, 26, 24, 26), (104, 0, 28, 26, 28), (0, 68, 16, 16, 26)):
+        box(c, u, v, w, h, d, EEL)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, EEL_SHADE, 11)
+        c.rect(u + d + w, v, u + d + 2 * w, v + d, EEL_BELLY)
+        c.rect(u, v + d + h * 2 // 3, u + 2 * (w + d), v + d + h, EEL_BELLY)
+        for x in range(u + 3, u + 2 * (w + d), 7):
+            c.rect(x, v + d + h * 2 // 3, x + 1, v + d + h, EEL_RING)
+        for y in range(v + 3, v + d, 7):
+            c.rect(u + d + w, y, u + d + 2 * w, y + 1, EEL_RING)
+    box(c, 0, 50, 24, 16, 2, BONE)
+    c.rect(2, 66, 26, 68, BONE_SHADE)
+    for x in (6, 17):
+        c.rect(x, 56, x + 5, 61, BLACK)
+        c.rect(x + 2, 58, x + 3, 59, EEL_EYE)
+    c.rect(13, 54, 15, 62, BONE_SHADE)
+    box(c, 52, 50, 20, 7, 6, EEL_BELLY)
+    c.rect(58, 59, 78, 60, EEL_RING)
+    for u, v, w, h, d in ((216, 0, 5, 12, 5), (216, 17, 3, 10, 3)):
+        box(c, u, v, w, h, d, BONE)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, BONE_SHADE, 5)
+    box(c, 84, 68, 2, 20, 16, EEL_SHADE)
+    return c
+
+
 def nelliel():
     """Nelliel's sheet, on NellielModel's boxes: Nel's face grown up, her line over the nose, long green hair, the ram's skull
     and its ringed horns, a white uniform edged in black; the ibex's brown hide and pale belly, plates, blade and lance."""
@@ -7406,6 +7435,7 @@ TEXTURES = {
     "entity/luppi_look.png": luppi_look,
     "entity/nel.png": nel,
     "entity/nelliel.png": nelliel,
+    "entity/bawabawa.png": bawabawa,
     "entity/pesche.png": pesche,
     "entity/dondochakka.png": dondochakka,
     "entity/starrk.png": starrk,

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
+import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.FishboneD;
@@ -65,6 +66,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -132,6 +134,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onPlayerTickPre);
         NeoForge.EVENT_BUS.addListener(BleachClient::onRenderLiving);
+        NeoForge.EVENT_BUS.addListener(BleachClient::onCameraDistance);
         NeoForge.EVENT_BUS.addListener(BleachClient::onInteractionKey);
         if (ClientSmokeTest.isEnabled()) {
             NeoForge.EVENT_BUS.addListener(ClientSmokeTest::onClientTick);
@@ -315,6 +318,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.LUPPI.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.LUPPI.get(), new LuppiModel(context.bakeLayer(BleachModelLayers.LUPPI))));
         event.registerEntityRenderer(ModEntities.NELLIEL.get(), NellielRenderer::new);
+        event.registerEntityRenderer(ModEntities.BAWABAWA.get(), BawabawaRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->
                 new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));
         event.registerEntityRenderer(ModEntities.PESCHE.get(), context ->
@@ -521,6 +525,13 @@ public final class BleachClient {
 
         if (minecraft.level != null) {
             SpiritShimmer.tick(minecraft);
+        }
+    }
+
+    /** Seen from behind, Bawabawa's rider is seen past those who sit behind it. */
+    private static void onCameraDistance(CalculateDetachedCameraDistanceEvent event) {
+        if (event.getCamera().getEntity().getVehicle() instanceof Bawabawa) {
+            event.setDistance(event.getDistance() + 7.0F);
         }
     }
 
