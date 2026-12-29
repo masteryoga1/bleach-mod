@@ -46,6 +46,7 @@ import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -156,6 +157,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach garganta &lt;players&gt; [kind|numero|privaron]   (a tear now; not on Peaceful)
  *                                    (kind: spider|hexapodus|hound|serpent|fishbone_d|gillian|adjuchas|shrieker)
  *                                    (numero: a lone Número; privaron: a Privaron Espada and its Fracción)
+ * /bleach hell &lt;players&gt; &lt;enter|leave&gt;   (into Hell from any world, or out of it to the Human World, past
+ *                                    the Gate of Hell)
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
  * /bleach hollow &lt;players&gt; satiety &lt;0..100&gt;   (soul hunger, started if it had not; Hollow players only)
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
@@ -325,6 +328,10 @@ public final class BleachCommand {
                                         .suggests(GARGANTA_KINDS)
                                         .executes(context -> garganta(context,
                                                 StringArgumentType.getString(context, "kind"))))))
+                .then(Commands.literal("hell")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("enter").executes(context -> hell(context, true)))
+                                .then(Commands.literal("leave").executes(context -> hell(context, false)))))
                 .then(Commands.literal("firsthollow")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("reset")
@@ -806,6 +813,25 @@ public final class BleachCommand {
         }
         source.sendSuccess(() -> boss.summoned(near), true);
         return 1;
+    }
+
+    /** Sets each player down in Hell, or one that is in Hell down in the Human World; one it cannot move is named. */
+    private static int hell(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
+        int moved = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            if (enter ? HellTravel.enter(player) : HellTravel.leave(player)) {
+                moved++;
+            } else {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.hell.failed",
+                        player.getDisplayName()));
+            }
+        }
+        if (moved > 0) {
+            int count = moved;
+            context.getSource().sendSuccess(() -> Component.translatable(enter ? "commands.bleach.hell.enter"
+                    : "commands.bleach.hell.leave", count), true);
+        }
+        return moved;
     }
 
     /**

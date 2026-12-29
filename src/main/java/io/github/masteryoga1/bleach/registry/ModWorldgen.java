@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.registry;
 import com.mojang.serialization.MapCodec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.world.gen.DangaiLaneFeature;
+import io.github.masteryoga1.bleach.world.gen.HellBonesFeature;
+import io.github.masteryoga1.bleach.world.gen.HellChainFeature;
 import io.github.masteryoga1.bleach.world.gen.LasNochesHallsPiece;
 import io.github.masteryoga1.bleach.world.gen.LasNochesHallsStructure;
 import io.github.masteryoga1.bleach.world.gen.LasNochesPiece;
@@ -51,6 +53,11 @@ public final class ModWorldgen {
     /** {@code bleach:dangai_lane}, which the Dangai's biome places. */
     public static final DeferredHolder<Feature<?>, DangaiLaneFeature> DANGAI_LANE =
             FEATURES.register("dangai_lane", DangaiLaneFeature::new);
+    /** {@code bleach:hell_chain} and {@code bleach:hell_bones}, which Hell's biome places. */
+    public static final DeferredHolder<Feature<?>, HellChainFeature> HELL_CHAIN =
+            FEATURES.register("hell_chain", HellChainFeature::new);
+    public static final DeferredHolder<Feature<?>, HellBonesFeature> HELL_BONES =
+            FEATURES.register("hell_bones", HellBonesFeature::new);
     /** {@code bleach:site}, where Soul Society's planned sites start. Saved in no chunk; registered for good all the same. */
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<SitePlacement>> SITE_PLACEMENT =
             STRUCTURE_PLACEMENTS.register("site", () -> (StructurePlacementType<SitePlacement>) () -> SitePlacement.CODEC);

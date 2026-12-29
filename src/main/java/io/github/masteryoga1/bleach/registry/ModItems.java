@@ -113,6 +113,9 @@ public final class ModItems {
     public static final DeferredItem<DoubleHighBlockItem> WICKET = ITEMS.register("wicket",
             () -> new DoubleHighBlockItem(ModBlocks.WICKET.get(), new Item.Properties()));
 
+    public static final DeferredItem<BlockItem> HELL_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.HELL_STONE);
+    public static final DeferredItem<BlockItem> BLACK_IRON = ITEMS.registerSimpleBlockItem(ModBlocks.BLACK_IRON);
+
     /** The soul pager every Shinigami carries. See {@link DenreishinkiItem}. */
     public static final DeferredItem<DenreishinkiItem> DENREISHINKI = ITEMS.register("denreishinki",
             () -> new DenreishinkiItem(new Item.Properties().stacksTo(1)));

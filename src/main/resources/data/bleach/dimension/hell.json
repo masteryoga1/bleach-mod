@@ -1,0 +1,5 @@
+{
+  "type": "bleach:hell",
+  "generator": {"type": "minecraft:noise", "settings": "bleach:hell",
+    "biome_source": {"type": "minecraft:fixed", "biome": "bleach:hell"}}
+}

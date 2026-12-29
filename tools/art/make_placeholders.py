@@ -417,6 +417,15 @@ LAS_NOCHES = rgb(246, 247, 250)
 LAS_NOCHES_GRAIN = rgb(234, 236, 241)
 LAS_NOCHES_LIT = rgb(253, 253, 254)
 LAS_NOCHES_SEAM = rgb(210, 213, 221)
+# Hell's rock, its shade, its red grain and its cracks; and the black iron of its chains.
+HELL_ROCK = rgb(38, 28, 30)
+HELL_ROCK_SHADE = rgb(30, 21, 24)
+HELL_ROCK_GRAIN = rgb(58, 30, 31)
+HELL_ROCK_CRACK = rgb(76, 28, 26)
+BLACK_IRON = rgb(34, 33, 38)
+BLACK_IRON_GRAIN = rgb(42, 41, 47)
+BLACK_IRON_LIT = rgb(64, 62, 70)
+BLACK_IRON_RUST = rgb(72, 40, 32)
 LAS_NOCHES_TRIM = rgb(38, 38, 44)
 LAS_NOCHES_TRIM_GRAIN = rgb(48, 48, 55)
 # Las Noches' sky, the clear day blue that lines the dome, with a paler haze and a near-white wisp.
@@ -4936,6 +4945,30 @@ def las_noches_trim():
     return c
 
 
+def hell_stone():
+    """Hell stone: near-black rock, a dark red grain through it, and a few thin cracks a little redder."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, HELL_ROCK)
+    mottle(c, 0, 0, 16, 16, HELL_ROCK_SHADE, 5, seed=1)
+    mottle(c, 0, 0, 16, 16, HELL_ROCK_GRAIN, 11, seed=4)
+    for x0, y0, x1, y1 in ((1, 3, 5, 5), (5, 5, 6, 9), (10, 1, 12, 4), (9, 12, 14, 10), (2, 13, 4, 15)):
+        line(c, x0, y0, x1, y1, HELL_ROCK_CRACK)
+    return c
+
+
+def black_iron():
+    """Black iron: dark metal with a lit upper left edge, a dark lower right one, and a few flecks of old rust."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, BLACK_IRON)
+    mottle(c, 0, 0, 16, 16, BLACK_IRON_GRAIN, 6, seed=3)
+    mottle(c, 2, 2, 14, 14, BLACK_IRON_RUST, 23, seed=7)
+    c.rect(0, 0, 16, 1, BLACK_IRON_LIT)
+    c.rect(0, 0, 1, 16, BLACK_IRON_LIT)
+    c.rect(0, 15, 16, 16, VOID)
+    c.rect(15, 0, 16, 16, VOID)
+    return c
+
+
 def las_noches_sky():
     """Las Noches sky: a clear day blue crossed by fine diagonal stripes of haze, every fourth fleck a pale wisp."""
     c = Canvas(16, 16)
@@ -5496,6 +5529,8 @@ TEXTURES = {
     "block/las_noches_tiles.png": las_noches_tiles,
     "block/las_noches_trim.png": las_noches_trim,
     "block/las_noches_sky.png": las_noches_sky,
+    "block/hell_stone.png": hell_stone,
+    "block/black_iron.png": black_iron,
     "block/white_plaster.png": white_plaster,
     "block/black_plaster.png": recoloured(white_plaster, {PLASTER: BLACK_PLASTER, PLASTER_GRAIN: BLACK_PLASTER_GRAIN},
                                           "black_plaster"),
