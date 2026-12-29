@@ -107,7 +107,9 @@ public enum DialogueView {
     /** The Captain-Commander greets one he has nothing to offer, in words chosen as his officers' are. */
     COMMANDER,
     /** The Captain-Commander greets a member of any division, which may ask him for the captain's test. */
-    COMMANDER_TEST;
+    COMMANDER_TEST,
+    /** One of the Royal Guard greets a soul, in words chosen by its kind ({@link RoyalGuard#speechKey}), with nothing to give it now. */
+    ROYAL;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

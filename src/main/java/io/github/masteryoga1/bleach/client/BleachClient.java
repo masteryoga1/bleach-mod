@@ -235,6 +235,7 @@ public final class BleachClient {
             renderer.addLayer(new BeardLayer(renderer, context.getModelSet()));
             return renderer;
         });
+        event.registerEntityRenderer(ModEntities.ROYAL_GUARD.get(), RoyalGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
         // Kisuke Urahara in his gigai: a player's model in the placeholder skin, his striped hat on its hat layer.
         ResourceLocation urahara = BleachMod.id("textures/entity/kisuke_urahara.png");

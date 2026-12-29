@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.world.HillWorks;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
+import io.github.masteryoga1.bleach.world.RoyalKeeper;
 import io.github.masteryoga1.bleach.world.SchattenGarrison;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaRoom;
@@ -145,6 +146,7 @@ public final class ShinigamiEvents {
         bus.addListener(EspadaKeeper::onServerTick);
         // The officers in the Gotei 13's halls, likewise.
         bus.addListener(OfficerKeeper::onServerTick);
+        bus.addListener(RoyalKeeper::onServerTick);
         // The houses' great gates, laid once each house stands, and moved a row at a time.
         bus.addListener(GateState::onServerTick);
         // The last change to a blow on a gatekeeper: none takes him below a tenth of his health.

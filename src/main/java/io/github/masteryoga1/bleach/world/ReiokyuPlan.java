@@ -154,6 +154,11 @@ public final class ReiokyuPlan {
             Island.SENJUMARU, Island.SENJUMARU.place(0, 0, 31),
             Island.ICHIBE, Island.ICHIBE.place(0, MOUNTAIN_UP, -2));
 
+    /** Whether this block lies on the top of Ichibē's mountain, where his dojo stands and the air is thick with reishi. */
+    public static boolean thick(BlockPos at) {
+        return at.getY() >= Island.ICHIBE.y + MOUNTAIN_UP - 1 && Island.ICHIBE.holds(at.getX(), at.getZ());
+    }
+
     /** Every dais of the palace, the way down first. */
     public static final List<Dais> DAISES = List.of(
             new Dais(Island.APPROACH, null, new BlockPos(0, Island.APPROACH.y - 1, 52)),

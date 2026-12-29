@@ -1109,6 +1109,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue MEDALLION_DAYS;
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
+    public static final ModConfigSpec.DoubleValue DOJO_TRAINING;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
     public static final ModConfigSpec.IntValue GARRISON;
@@ -4891,6 +4892,12 @@ public final class BleachConfig {
         GARRISON_SECONDS = builder
                 .comment("Seconds between looks for a street for one more patrol about each soul in the Schatten Bereich.")
                 .defineInRange("garrison_seconds", 12, 1, 3600);
+        builder.pop();
+
+        builder.push("royal_guard");
+        DOJO_TRAINING = builder
+                .comment("Multiplies all training in the thick air about Ichibē Hyōsube's dojo in the Soul King Palace.")
+                .defineInRange("dojo_training", 2.0, 1.0, 20.0);
         builder.pop();
 
         SPEC = builder.build();

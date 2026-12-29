@@ -1,6 +1,11 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -87,6 +92,9 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation CAPTAIN_HAORI = layer("captain_haori");
     /** Yamamoto's beard (see {@link BeardLayer}). */
     public static final ModelLayerLocation YAMAMOTO_BEARD = layer("yamamoto_beard");
+    /** The five of the Royal Guard, by {@code RoyalGuard.Person} (see {@link RoyalGuardModel}). */
+    public static final Map<RoyalGuard.Person, ModelLayerLocation> ROYAL_GUARD = Stream.of(RoyalGuard.Person.values())
+            .collect(Collectors.toUnmodifiableMap(Function.identity(), person -> layer("royal_guard_" + person.key())));
     /** Zabimaru drawn out, the baboon and its snake tail (see {@link ZabimaruSpiritModel}). */
     public static final ModelLayerLocation ZABIMARU_SPIRIT = layer("zabimaru_spirit");
 
@@ -136,6 +144,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(BAMBIETTA, SternritterModel::bambietta);
         event.registerLayerDefinition(AS_NODT, SternritterModel::asNodt);
         event.registerLayerDefinition(MASK_DE_MASCULINE, SternritterModel::maskDeMasculine);
+        ROYAL_GUARD.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> RoyalGuardModel.layer(person)));
         event.registerLayerDefinition(VEIN_SHELL,
                 () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(VEIN_SHELL_SIZE), 64, 64));
         event.registerLayerDefinition(HOLLOW_PLAYER_MASK, HollowMaskModel::createLayer);

@@ -19,6 +19,9 @@ public final class ReiokyuEvents {
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.REIOKYU) {
             ReiokyuTravel.tick(soul);
+            if (soul.isAlive()) {
+                RoyalGifts.tick(soul);
+            }
         }
     }
 

@@ -157,9 +157,9 @@ public final class SoulLogic {
         return BleachConfig.get(BleachConfig.MAX_STAT_LEVEL);
     }
 
-    /** Adds training XP to a stat. Each level gained grows reiryoku and is announced to players. */
+    /** Adds training XP to a stat, more where all training counts for more. Each level gained grows reiryoku and is announced to players. */
     public static void addStatXp(LivingEntity entity, SoulData data, Stat stat, int amount) {
-        int gained = data.addXp(stat, amount, maxStatLevel());
+        int gained = data.addXp(stat, RoyalGifts.lesson(entity, amount), maxStatLevel());
         if (gained <= 0) {
             return;
         }

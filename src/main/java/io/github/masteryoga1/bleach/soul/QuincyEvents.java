@@ -524,7 +524,7 @@ public final class QuincyEvents {
     public static void train(Player player, SoulData data, int points) {
         int before = QuincyLogic.tier(data);
         boolean wasUnlocked = QuincyArtsLogic.vollUnlocked(data);
-        int gained = QuincyLogic.addTraining(data, points);
+        int gained = QuincyLogic.addTraining(data, RoyalGifts.lesson(player, points));
         if (!wasUnlocked && QuincyArtsLogic.vollUnlocked(data)) {
             player.sendSystemMessage(Component.translatable("message.bleach.vollstandig.unlocked",
                     Component.keybind("key.bleach.quincy_form")).withStyle(ChatFormatting.AQUA));
