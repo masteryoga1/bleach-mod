@@ -26,6 +26,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -76,13 +78,13 @@ public final class ShadowPoolTests {
         ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5));
         BlockPos left = soul.blockPosition();
         soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SUN_KEY.get()));
-        helper.runAtTickTime(5, () -> {
-            ServerLevel level = helper.getLevel();
-            helper.assertTrue(level.getMaxLocalRawBrightness(soul.blockPosition()) > 7
-                    && SchattenTravel.open(soul, level) == TravelLogic.Refusal.NO_SHADOW, "a shadow opened in the sun");
+        ServerLevel level = helper.getLevel();
+        // A light of its own: the test server's day runs on, and it may be night by now.
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.GLOWSTONE);
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, level.getBrightness(LightLayer.BLOCK, left) > 12, "it is dark")).thenExecute(() -> {
+            helper.assertTrue(SchattenTravel.open(soul, level) == TravelLogic.Refusal.NO_SHADOW, "a shadow opened in the light");
             helper.assertTrue(SchattenTravel.enter(soul), "the soul was not sent");
-        });
-        helper.runAtTickTime(30, () -> {
+        }).thenExecuteAfter(25, () -> {
             ServerLevel shadow = soul.serverLevel();
             helper.assertTrue(soul.gameMode.useItem(soul, shadow, soul.getMainHandItem(), InteractionHand.MAIN_HAND).consumesAction()
                     && soul.getMainHandItem().is(ModItems.SUN_KEY.get()) && soul.getCooldowns().isOnCooldown(ModItems.SUN_KEY.get()), "the key was used up, or not used");
@@ -104,9 +106,8 @@ public final class ShadowPoolTests {
             helper.assertTrue(pools.size() == 1, "the call opened " + pools.size());
             soul.teleportTo(pools.getFirst().getX(), pools.getFirst().getY(), pools.getFirst().getZ());
             soul.setShiftKeyDown(true);
-        });
-        helper.succeedWhen(() -> helper.assertTrue(helper.getTick() > 40 && soul.level() == helper.getLevel()
-                && soul.blockPosition().closerThan(left, 3.0), "the soul that sank in the city is at " + TravelTests.where(soul)));
+        }).thenWaitUntil(() -> helper.assertTrue(soul.level() == level && soul.blockPosition().closerThan(left, 3.0),
+                "the soul that sank in the city is at " + TravelTests.where(soul))).thenSucceed();
     }
 
     @GameTest(template = "empty")
