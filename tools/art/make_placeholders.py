@@ -423,6 +423,10 @@ LOLY_HAIR, LOLY_HAIR_SHADE = rgb(34, 30, 42), rgb(66, 58, 84)
 ESCOLOPENDRA_PLATE, ESCOLOPENDRA_SHADE, ESCOLOPENDRA_LEG = rgb(214, 204, 206), rgb(132, 84, 140), rgb(150, 44, 60)
 MENOLY_SKIN, MENOLY_EYE = rgb(244, 220, 198), rgb(72, 148, 96)
 MENOLY_HAIR, MENOLY_HAIR_SHADE = rgb(226, 204, 122), rgb(188, 160, 82)
+# Orihime's skin, eyes and hair, and her flower pins.
+ORIHIME_SKIN, ORIHIME_EYE = rgb(248, 222, 202), rgb(118, 104, 104)
+ORIHIME_HAIR, ORIHIME_HAIR_SHADE = rgb(214, 112, 48), rgb(172, 82, 36)
+ORIHIME_PIN, ORIHIME_PIN_SHADE = rgb(122, 198, 226), rgb(70, 142, 186)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -4961,6 +4965,43 @@ def bawabawa():
     return c
 
 
+def orihime():
+    """Orihime's sheet, on OrihimeModel's boxes: grey eyes, burnt orange hair, blue flower pins, and a long white dress edged
+    in black with a seam down its front."""
+    c = Canvas(128, 64)
+    box(c, 0, 0, 8, 8, 8, ORIHIME_SKIN)
+    for white, eye in ((9, 10), (14, 13)):
+        c.put(white, 12, WHITE)
+        c.put(eye, 12, ORIHIME_EYE)
+        c.put(white, 11, ORIHIME_HAIR_SHADE)
+        c.put(eye, 11, ORIHIME_HAIR_SHADE)
+    c.rect(11, 14, 13, 15, rgb(212, 132, 124))
+    tressed(c, 32, 0, 8, 8, 8, ORIHIME_HAIR, ORIHIME_HAIR_SHADE)
+    c.rect(48, 0, 56, 8, CLEAR)
+    c.rect(41, 11, 47, 16, CLEAR)
+    c.rect(43, 10, 44, 11, CLEAR)
+    tressed(c, 64, 0, 9, 17, 2, ORIHIME_HAIR, ORIHIME_HAIR_SHADE, 1)
+    tressed(c, 88, 0, 2, 9, 2, ORIHIME_HAIR, ORIHIME_HAIR_SHADE, 1)
+    box(c, 98, 0, 1, 3, 3, ORIHIME_PIN)
+    paint_where(c, faces(98, 0, 1, 3, 3)[2:], ORIHIME_PIN_SHADE, lambda x, y: (x + y) % 2 == 0)
+    box(c, 16, 16, 8, 12, 4, ARRANCAR_WHITE)
+    c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    c.rect(24, 21, 25, 32, ARRANCAR_FOLD)
+    c.rect(16, 30, 40, 31, ARRANCAR_BLACK)
+    box(c, 40, 16, 3, 12, 4, ARRANCAR_WHITE)
+    paint_where(c, faces(40, 16, 3, 12, 4)[2:], ORIHIME_SKIN, lambda x, y: y > 28)
+    c.rect(47, 16, 50, 20, ORIHIME_SKIN)
+    box(c, 56, 20, 4, 4, 5, ARRANCAR_WHITE)
+    paint_where(c, faces(56, 20, 4, 4, 5)[2:], ARRANCAR_BLACK, lambda x, y: y == 28)
+    box(c, 0, 16, 4, 12, 4, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 16, 4, 12, 4)[2:], ARRANCAR_BLACK, lambda x, y: y > 29)
+    for u, w, h, d in ((0, 9, 6, 5), (28, 10, 5, 6)):
+        box(c, u, 32, w, h, d, ARRANCAR_WHITE)
+        paint_where(c, faces(u, 32, w, h, d)[2:], ARRANCAR_FOLD, lambda x, y: x % 4 == 1)
+    paint_where(c, faces(28, 32, 10, 5, 6)[2:], ARRANCAR_BLACK, lambda x, y: y == 42)
+    return c
+
+
 def nelliel():
     """Nelliel's sheet, on NellielModel's boxes: Nel's face grown up, her line over the nose, long green hair, the ram's skull
     and its ringed horns, a white uniform edged in black; the ibex's brown hide and pale belly, plates, blade and lance."""
@@ -8246,6 +8287,7 @@ TEXTURES = {
     "entity/nel.png": nel,
     "entity/nelliel.png": nelliel,
     "entity/bawabawa.png": bawabawa,
+    "entity/orihime.png": orihime,
     "entity/pesche.png": pesche,
     "entity/dondochakka.png": dondochakka,
     "entity/starrk.png": starrk,
