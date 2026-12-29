@@ -256,7 +256,7 @@ public final class SchattenTests {
     }
 
     /** Asserts that these, laid in rows this wide, make exactly this. */
-    private static void crafts(GameTestHelper helper, ItemStack expected, int wide, ItemLike... grid) {
+    static void crafts(GameTestHelper helper, ItemStack expected, int wide, ItemLike... grid) {
         ServerLevel level = helper.getLevel();
         CraftingInput input = CraftingInput.of(wide, grid.length / wide, Arrays.stream(grid).map(ItemStack::new).toList());
         ItemStack made = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)

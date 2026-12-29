@@ -180,6 +180,20 @@ SUN_LIGHT = (255, 206, 92, 190)
 SUN_LIGHT_MID = (255, 224, 138, 200)
 SUN_LIGHT_PALE = (255, 246, 205, 215)
 
+# The Soul King Palace: white stone with a vein of gold, red lacquer, and the sky's noon sun.
+REIOKYU = rgb(243, 240, 232)
+REIOKYU_LIT = rgb(253, 251, 246)
+REIOKYU_GRAIN = rgb(233, 229, 219)
+REIOKYU_SEAM = rgb(206, 199, 184)
+REIOKYU_GOLD = rgb(226, 184, 82)
+REIOKYU_GOLD_LIT = rgb(250, 222, 134)
+REIOKYU_GOLD_SHADE = rgb(178, 132, 44)
+REIOKYU_RED = rgb(176, 40, 32)
+REIOKYU_RED_LIT = rgb(206, 66, 52)
+REIOKYU_RED_SHADE = rgb(136, 26, 24)
+PALACE_SUN = rgb(255, 250, 226)
+PALACE_SUN_GOLD = rgb(255, 224, 140)
+
 # The Quincy: a silver cross, white cloth with blue trim, and pale blue reishi.
 SILVER = rgb(206, 212, 222)
 SILVER_SHADE = rgb(140, 148, 162)
@@ -5303,6 +5317,143 @@ def sun_gate():
     return c
 
 
+def reiokyu_stone():
+    """Reiokyu stone: one great white block, lit along its top and left, with a thin vein of gold wandering through it."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, REIOKYU)
+    mottle(c, 0, 0, 16, 16, REIOKYU_GRAIN, 11, seed=2)
+    c.rect(0, 0, 16, 1, REIOKYU_LIT)
+    c.rect(0, 15, 16, 16, REIOKYU_SEAM)
+    for x, y in ((3, 4), (4, 4), (5, 5), (11, 10), (12, 11), (13, 11)):
+        c.put(x, y, REIOKYU_GOLD_LIT)
+    return c
+
+
+def reiokyu_tiles():
+    """Reiokyu tiles: four white slabs to a block, a small golden square set where they meet."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, REIOKYU)
+    mottle(c, 0, 0, 16, 16, REIOKYU_GRAIN, 9, seed=4)
+    for at in (0, 8):
+        c.rect(at, 0, at + 1, 16, REIOKYU_SEAM)
+        c.rect(0, at, 16, at + 1, REIOKYU_SEAM)
+    for x, y in ((8, 8), (0, 0), (0, 8), (8, 0)):
+        c.rect(x, y, x + 1, y + 1, REIOKYU_GOLD)
+    for x, y in ((7, 8), (9, 8), (8, 7), (8, 9)):
+        c.put(x, y, REIOKYU_GOLD_LIT)
+    return c
+
+
+def reiokyu_pillar():
+    """A Reiokyu pillar's side: red lacquer, rounded by its light, with a golden band at its foot."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, REIOKYU_RED)
+    c.rect(3, 0, 6, 16, REIOKYU_RED_LIT)
+    c.rect(0, 0, 1, 16, REIOKYU_RED_SHADE)
+    c.rect(12, 0, 16, 16, REIOKYU_RED_SHADE)
+    c.rect(0, 14, 16, 15, REIOKYU_GOLD)
+    c.rect(3, 14, 6, 15, REIOKYU_GOLD_LIT)
+    return c
+
+
+def reiokyu_pillar_top():
+    """A Reiokyu pillar's end: a golden plate in a red rim."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, REIOKYU_RED_SHADE)
+    c.rect(1, 1, 15, 15, REIOKYU_RED)
+    c.rect(3, 3, 13, 13, REIOKYU_GOLD_SHADE)
+    c.rect(4, 4, 12, 12, REIOKYU_GOLD)
+    c.rect(4, 4, 12, 5, REIOKYU_GOLD_LIT)
+    return c
+
+
+def reiokyu_crest():
+    """The palace's crest: a golden ring open to a white heart, eight short rays about it, on a framed white stone."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, REIOKYU_GOLD_SHADE)
+    c.rect(1, 1, 15, 15, REIOKYU)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = 2 * x - 15, 2 * y - 15
+            out = dx * dx + dy * dy
+            if 20 <= out < 66:
+                c.put(x, y, REIOKYU_GOLD_LIT if dx + dy < 0 else REIOKYU_GOLD)
+    for x, y in ((7, 2), (8, 2), (7, 13), (8, 13), (2, 7), (2, 8), (13, 7), (13, 8), (3, 3), (12, 3), (3, 12), (12, 12)):
+        c.put(x, y, REIOKYU_GOLD)
+    return c
+
+
+def reiokyu_dais():
+    """A dais' top: three golden rings on white stone, the innermost the brightest."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, REIOKYU)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = 2 * x - 15, 2 * y - 15
+            out = math.isqrt(dx * dx + dy * dy)
+            if out < 4:
+                c.put(x, y, PALACE_SUN)
+            elif 6 <= out < 8 or 13 <= out < 15:
+                c.put(x, y, REIOKYU_GOLD_LIT)
+            elif 10 <= out < 11:
+                c.put(x, y, REIOKYU_GOLD)
+    return c
+
+
+def palace_sun():
+    """The Soul King Palace's sun: a white disc, a soft golden glow, and two thin rings of gold about it."""
+    c = Canvas(128, 128)
+    for y in range(128):
+        for x in range(128):
+            dx, dy = 2 * x - 127, 2 * y - 127
+            out = math.isqrt(dx * dx + dy * dy)
+            if out < 34:
+                c.put(x, y, PALACE_SUN)
+            elif 70 <= out < 74 or 104 <= out < 106:
+                c.put(x, y, PALACE_SUN_GOLD[:3] + (170 if out < 80 else 110,))
+            elif out < 100:
+                fade = 150 - (out - 34) * 9 // 4
+                if fade > 0:
+                    c.put(x, y, PALACE_SUN_GOLD[:3] + (fade,))
+    return c
+
+
+# The Tenchuren's boxes, as in TenchurenModel: its pillar, its base and cap, the cap's step, its finial and its posts.
+TENCHUREN_PILLAR = (0, 0, 22, 46, 22)
+TENCHUREN_BASE = (0, 68, 26, 3, 26)
+TENCHUREN_STEP = (0, 97, 16, 5, 16)
+TENCHUREN_FINIAL = (88, 0, 4, 6, 4)
+TENCHUREN_POST = (104, 0, 3, 46, 3)
+
+
+def tenchuren():
+    """The Tenchuren: white walls with two golden bands and a ring on each side, red posts, golden base, cap and finial."""
+    c = Canvas(128, 128)
+    box(c, *TENCHUREN_PILLAR, REIOKYU)
+    for x0, y0, x1, y1 in faces(*TENCHUREN_PILLAR)[2:]:
+        mottle(c, x0, y0, x1, y1, REIOKYU_GRAIN, 13)
+        for y in (y0 + 5, y1 - 8):
+            c.rect(x0, y, x1, y + 2, REIOKYU_GOLD)
+            c.rect(x0, y, x1, y + 1, REIOKYU_GOLD_LIT)
+        line(c, (x0 + x1) // 2, y0 + 7, (x0 + x1) // 2, y1 - 9, REIOKYU_SEAM)
+        middle = (y0 + y1) // 2
+        for y in range(middle - 7, middle + 7):
+            for x in range(x0, x1):
+                dx, dy = 2 * x - (x0 + x1 - 1), 2 * y - (2 * middle - 1)
+                if 80 <= dx * dx + dy * dy < 150:
+                    c.put(x, y, REIOKYU_GOLD)
+    for part in (TENCHUREN_BASE, TENCHUREN_STEP, TENCHUREN_FINIAL):
+        box(c, *part, REIOKYU_GOLD)
+        for x0, y0, x1, y1 in faces(*part)[2:]:
+            c.rect(x0, y0, x1, y0 + 1, REIOKYU_GOLD_LIT)
+            c.rect(x0, y1 - 1, x1, y1, REIOKYU_GOLD_SHADE)
+    box(c, *TENCHUREN_POST, REIOKYU_RED)
+    for x0, y0, x1, y1 in faces(*TENCHUREN_POST)[2:]:
+        c.rect(x0, y0, x0 + 1, y1, REIOKYU_RED_LIT)
+        c.rect(x1 - 1, y0, x1, y1, REIOKYU_RED_SHADE)
+    return c
+
+
 def shadow_sun():
     """The Schatten Bereich's sun: a black disc, the shadow before it, with a cold rim that frays into four faint rays."""
     c = Canvas(64, 64)
@@ -6180,6 +6331,14 @@ TEXTURES = {
     "block/silbern_crest.png": silbern_crest,
     "block/sun_gate.png": sun_gate,
     "environment/shadow_sun.png": shadow_sun,
+    "block/reiokyu_stone.png": reiokyu_stone,
+    "block/reiokyu_tiles.png": reiokyu_tiles,
+    "block/reiokyu_pillar.png": reiokyu_pillar,
+    "block/reiokyu_pillar_top.png": reiokyu_pillar_top,
+    "block/reiokyu_crest.png": reiokyu_crest,
+    "block/reiokyu_dais.png": reiokyu_dais,
+    "environment/palace_sun.png": palace_sun,
+    "entity/tenchuren.png": tenchuren,
     "block/black_iron.png": black_iron,
     "block/white_plaster.png": white_plaster,
     "block/black_plaster.png": recoloured(white_plaster, {PLASTER: BLACK_PLASTER, PLASTER_GRAIN: BLACK_PLASTER_GRAIN},

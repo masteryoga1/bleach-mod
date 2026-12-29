@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"top": "bleach:block/reiokyu_dais", "side": "bleach:block/reiokyu_stone", "bottom": "bleach:block/reiokyu_stone"}}

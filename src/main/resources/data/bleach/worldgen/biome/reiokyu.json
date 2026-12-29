@@ -1,0 +1,12 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.7,
+  "downfall": 0.4,
+  "effects": {"sky_color": 5938143, "fog_color": 13493759, "water_color": 9425129, "water_fog_color": 7324352,
+    "grass_color": 9422442, "foliage_color": 7845457,
+    "particle": {"options": {"type": "minecraft:cherry_leaves"}, "probability": 0.0006}},
+  "carvers": {},
+  "features": [[], [], [], [], [], [], [], [], [], ["bleach:reiokyu"]],
+  "spawners": {},
+  "spawn_costs": {}
+}

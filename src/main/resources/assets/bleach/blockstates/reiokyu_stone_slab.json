@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": {"model": "bleach:block/reiokyu_stone_slab"},
+    "type=double": {"model": "bleach:block/reiokyu_stone"},
+    "type=top": {"model": "bleach:block/reiokyu_stone_slab_top"}
+  }
+}

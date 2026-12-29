@@ -59,6 +59,11 @@ public final class Brush {
         return new Brush(level, chunk, x, y, z, size, rotation);
     }
 
+    /** This one, drawing from so much higher. */
+    public Brush up(int by) {
+        return new Brush(level, chunk, x, y + by, z, size, rotation);
+    }
+
     private int worldX(int x, int z) {
         return this.x + switch (rotation) {
             case NONE -> x;

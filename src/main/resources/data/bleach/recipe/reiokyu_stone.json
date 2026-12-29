@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": "minecraft:polished_diorite"}, "I": {"item": "minecraft:gold_nugget"}}, "pattern": ["###", "#I#", "###"], "result": {"count": 8, "id": "bleach:reiokyu_stone"}}

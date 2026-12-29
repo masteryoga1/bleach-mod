@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {"bottom": "bleach:block/reiokyu_stone", "side": "bleach:block/reiokyu_stone", "top": "bleach:block/reiokyu_stone"}
+}

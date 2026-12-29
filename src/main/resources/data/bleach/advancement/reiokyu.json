@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:bankai",
+  "display": {
+    "icon": {
+      "id": "bleach:reiokyu_crest"
+    },
+    "title": {
+      "translate": "advancements.bleach.reiokyu.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.reiokyu.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "reiokyu": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "bleach:reiokyu"
+      }
+    }
+  }
+}
