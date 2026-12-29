@@ -21,6 +21,12 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         return body(CubeListBuilder.create().texOffs(0, 64).addBox(-1.0F, -13.0F, -4.5F, 2.0F, 5.0F, 10.0F));
     }
 
+    /** Bambietta's hair, down her back and before her shoulders. */
+    public static LayerDefinition bambietta() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -7.0F, 2.5F, 9.0F, 15.0F, 2.0F)
+                .texOffs(24, 64).addBox(-5.0F, -7.0F, -2.5F, 1.0F, 13.0F, 4.0F).addBox(4.0F, -7.0F, -2.5F, 1.0F, 13.0F, 4.0F));
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);

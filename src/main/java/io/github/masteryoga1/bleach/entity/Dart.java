@@ -95,8 +95,12 @@ public class Dart extends Projectile {
         public static final Kind ICE_DRAGON = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("hyorinmaru")),
                 BleachMod.id("textures/entity/ice_dragon_segment.png"), 16, 0, 0, 16, 16,
                 new Flight(0.9F, 27, 0.45, DankuWall.Art.GETSUGA));
+        /** Bambietta's reishi in a sphere: what it meets goes off, which does the harm. */
+        public static final Kind THE_EXPLODE = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("the_explode")),
+                BleachMod.id("textures/entity/sternritter_darts.png"), 16, 0, 0, 8, 8,
+                new Flight(1.1F, 24, 0.25, DankuWall.Art.BALA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE);
 
         public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
                     int along) {

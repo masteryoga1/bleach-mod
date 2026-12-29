@@ -179,6 +179,8 @@ public final class Milestones {
     public static final String INVASION = "invasion";
     /** Felled Bazz-B of the Sternritter. Granted when it happens (WarDeeds). */
     public static final String BAZZ_B = "bazz_b";
+    /** Felled Bambietta Basterbine of the Sternritter. Granted when it happens (WarDeeds). */
+    public static final String BAMBIETTA = "bambietta";
     /** Brought a Shrieker down: killed or purified one by a blow of one's own. Granted when it happens. */
     public static final String SHRIEKER = "shrieker";
     /** Brought Grand Fisher down: killed or purified it by a blow of one's own. Granted when it happens. */

@@ -262,11 +262,14 @@ public final class ModSounds {
             SOLDAT_DEATH = variable("entity.soldat.death"), WANDENREICH_SHADOW = variable("entity.wandenreich.shadow"),
             BLUE_PILLAR = variable("entity.blue_pillar.rise");
 
-    /** One of the Sternritter: struck, felled, an art told, its Vollständig; then Bazz-B's fire off a finger, and its bursts. */
+    /**
+     * One of the Sternritter: struck, felled, an art told, its Vollständig; then Bazz-B's fire off a finger, and its bursts; Bambietta's
+     * reishi thrown, and what it met going off. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STERNRITTER_HURT = variable("entity.sternritter.hurt"),
             STERNRITTER_DEATH = variable("entity.sternritter.death"), STERNRITTER_WINDS = variable("entity.sternritter.winds"),
             STERNRITTER_RELEASE = variable("entity.sternritter.release"), BURNER_FINGER = variable("entity.bazz_b.finger"),
-            BURNER_BLAST = variable("entity.bazz_b.blast");
+            BURNER_BLAST = variable("entity.bazz_b.blast"), EXPLODE_THROW = variable("entity.bambietta.throw"),
+            EXPLODE = variable("entity.bambietta.explode");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),
