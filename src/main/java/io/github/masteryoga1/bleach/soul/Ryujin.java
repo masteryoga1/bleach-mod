@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -35,7 +36,8 @@ import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
  * Ryūjin Jakka, the oldest and strongest blade of fire. A full swing sets whom it lands on alight. The Technique key is
  * Taimatsu: a torch swung, and a front of flame that goes out before him and burns all in its way, once. Sneaking, it is
  * Jōkaku Enjō: a ring of fire about where he looks, that nobody but he goes through unburnt, or easily. While he holds it
- * released no fire harms him. In Bankai there are no flames, and both are {@link Zanka}'s.
+ * released no fire harms him. Near a released {@link Wonderweiss} every flame of it goes into him. In Bankai there are no
+ * flames, and both are {@link Zanka}'s.
  */
 public final class Ryujin implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ryujin_jakka"));
@@ -78,6 +80,13 @@ public final class Ryujin implements SpiritArt {
     static void burn(LivingEntity body) {
         body.igniteForSeconds(BleachConfig.get(BleachConfig.RYUJIN_JAKKA_BURN_SECONDS));
         body.removeEffect(ModEffects.RIME);
+    }
+
+    /** Sets a body his swing has landed on alight, unless Wonderweiss keeps the blade from it there. */
+    static void lights(LivingEntity body) {
+        if (Wonderweiss.sealing(body.level(), body.position()) == null) {
+            burn(body);
+        }
     }
 
     /** Does a body this much harm by his fire, and sets it alight. True if it was hurt. */
@@ -165,6 +174,10 @@ public final class Ryujin implements SpiritArt {
                 Cloud.end(data, now, 0);
                 return;
             }
+            if (Wonderweiss.takes(level, wielder, from)) {
+                Cloud.end(data, now, 0);
+                return;
+            }
             double far = Math.min(REACH, (now - since) * PACE);
             float harm = harm(wielder, data, BleachConfig.get(BleachConfig.RYUJIN_JAKKA_SWEEP_SHARE));
             for (LivingEntity each : CeroBeam.inCone(level, wielder, eyes, DankuWall.Art.GETSUGA, from, way, far, WIDE)) {
@@ -223,6 +236,10 @@ public final class Ryujin implements SpiritArt {
                 || BankaiForms.remnantFlame(wielder, data)) {
             data.ring = null;
             SpiritSenses.play(level, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.0F, 0.6F, false);
+            return;
+        }
+        if (Wonderweiss.takes(level, wielder, at)) {
+            data.ring = null;
             return;
         }
         float harm = harm(wielder, data, BleachConfig.get(BleachConfig.RYUJIN_JAKKA_RING_SHARE));

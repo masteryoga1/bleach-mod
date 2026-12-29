@@ -30,7 +30,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Tests for what Ryūjin Jakka burns, by a mock whose ticks are given it one by one. */
+/**
+ * Tests for what Ryūjin Jakka burns, by a mock whose ticks are given it one by one. In a batch of their own: a Wonderweiss
+ * that another test has released near by would take the flames in.
+ */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class RyujinTests {
@@ -38,7 +41,7 @@ public final class RyujinTests {
     }
 
     /** The key's answer to this soul, whole, sneaking or not, and what it paid, in tenths. */
-    private static List<Object> press(Player yama, boolean sneaking) {
+    static List<Object> press(Player yama, boolean sneaking) {
         SoulData data = SoulLogic.get(yama);
         data.setReiryoku(data.maxReiryoku());
         yama.setShiftKeyDown(sneaking);
@@ -48,7 +51,7 @@ public final class RyujinTests {
     }
 
     /** What each of these has lost, in tenths, once these ticks after the press have run, as a player's own run them. */
-    private static List<Integer> run(GameTestHelper helper, Player yama, int first, int last, List<Husk> foes) {
+    static List<Integer> run(GameTestHelper helper, Player yama, int first, int last, List<Husk> foes) {
         SoulData data = SoulLogic.get(yama);
         long now = helper.getLevel().getGameTime();
         for (int tick = first; tick <= last; tick++) {
@@ -65,7 +68,7 @@ public final class RyujinTests {
      * behind him, past the 12 or behind stone. The next waits 60 ticks. Kills: another price, pace, harm, reach or breadth; one
      * that burns twice, burns through stone, or sets nobody alight.
      */
-    @GameTest(template = "field")
+    @GameTest(template = "field", batch = "ryujin")
     public static void aTorchBurnsAllBeforeHim(GameTestHelper helper) {
         List<Husk> foes = List.of(WhirlTests.husk(helper, 5.5, 8.0), WhirlTests.husk(helper, 7.0, 12.0),
                 WhirlTests.husk(helper, 3.0, 13.5), WhirlTests.husk(helper, 1.2, 5.0), WhirlTests.husk(helper, 7.0, 3.0));
@@ -98,7 +101,7 @@ public final class RyujinTests {
      * Kills: another price, place, breadth or harm; one that throws all the one way; one that burns whom it holds, or him, or
      * through stone, or for ever.
      */
-    @GameTest(template = "field")
+    @GameTest(template = "field", batch = "ryujin")
     public static void aRingHoldsWhoeverIsInIt(GameTestHelper helper) {
         List<Husk> foes = List.of(WhirlTests.husk(helper, 8.0, 8.0), WhirlTests.husk(helper, 8.0, 12.6),
                 WhirlTests.husk(helper, 8.0, 2.6), WhirlTests.husk(helper, 8.0, 14.6), WhirlTests.husk(helper, 12.6, 8.0));
@@ -133,7 +136,7 @@ public final class RyujinTests {
      * of its own 26.06, and none behind stone. Kills: only the middle of it touching nets, or one that touches them through a
      * wall.
      */
-    @GameTest(template = "field", timeoutTicks = 100)
+    @GameTest(template = "field", batch = "ryujin", timeoutTicks = 100)
     public static void aTorchSetsOffTheNetsItReaches(GameTestHelper helper) {
         List<Husk> foes = List.of(WhirlTests.husk(helper, 8.0, 3.0));
         Player yama = WhirlTests.wielder(helper, ZanpakutoSpirits.RYUJIN_JAKKA, 1.5);
@@ -163,7 +166,7 @@ public final class RyujinTests {
      * hand, and any does without. A Hollow purified by a soul that is itself on fire is 2 towards it, and by one that is not,
      * none. Kills: a blow that lights nothing, or any that does; one whose own fire harms him; the habit for all.
      */
-    @GameTest(template = "field")
+    @GameTest(template = "field", batch = "ryujin")
     public static void fireIsHisAlone(GameTestHelper helper) {
         List<Object> log = new ArrayList<>();
         for (double haste : List.of(4.0, 1024.0)) {

@@ -848,6 +848,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue CELL_WARDENS_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue WONDERWEISS_HEALTH;
     public static final ModConfigSpec.DoubleValue WONDERWEISS_MEND;
+    public static final ModConfigSpec.DoubleValue WONDERWEISS_BURST;
     public static final ModConfigSpec.IntValue WONDERWEISS_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ORIHIME_DAYS;
     public static final ModConfigSpec.DoubleValue EXEQUIAS_CHANCE;
@@ -4092,6 +4093,10 @@ public final class BleachConfig {
         WONDERWEISS_MEND = builder
                 .comment("The health he mends a second, released, once 3 seconds have gone by without a blow on him; 0 is none.")
                 .defineInRange("wonderweiss_mend", 4.0, 0.0, 100.0);
+        WONDERWEISS_BURST = builder
+                .comment("The harm the flames of Ryūjin Jakka he took in do as they burst out of him, beaten, if he is full of them"
+                        + " (eight); one alone does two fifths of it. 0 is none.")
+                .defineInRange("wonderweiss_burst", 24.0, 0.0, 1024.0);
         WONDERWEISS_RETURN_DAYS = builder
                 .comment("Game days before Wonderweiss is back after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("wonderweiss_return_days", 3, 0, 365);

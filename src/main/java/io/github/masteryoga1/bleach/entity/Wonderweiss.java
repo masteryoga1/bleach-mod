@@ -2,10 +2,13 @@ package io.github.masteryoga1.bleach.entity;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import javax.annotation.Nullable;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
@@ -16,9 +19,12 @@ import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -45,6 +51,10 @@ import org.joml.Vector3f;
  * of them, shoots five out in a fan with gaps between, and has them come down one after another where his foe stands; and
  * what is cut of him grows again while nobody cuts more. Only his body was made for this, not his head: a bare fist does him
  * half as much again then.
+ *
+ * <p>What it was made for is Ryūjin Jakka: while he stands released, whatever flame of it burns within {@link #SEALS} of him
+ * goes into him in place of whom it was meant for. It does not stay there: beaten, he swells and shines with it, and it
+ * bursts out of him.
  */
 public class Wonderweiss extends Fraccion {
     public static final Art ZARPA = new Art("zarpa", true, false, 12, 6, 3, 0.0, 3.4, 6.0F),
@@ -77,6 +87,14 @@ public class Wonderweiss extends Fraccion {
     /** How long nobody may have struck him for him to mend, in ticks, and how much more a bare fist does him, released. */
     public static final int UNHURT = 60;
     public static final float FIST = 1.5F;
+    /** How far off he takes in Ryūjin Jakka's flames, released, and how many fill him. */
+    public static final double SEALS = 24.0;
+    public static final int FULL = 8;
+    /** How long he swells with them, beaten, in ticks, and how far they burst; how much of their harm the first alone does. */
+    public static final int SWELLS = 60;
+    public static final double BURSTS = 8.0;
+    private static final float LEAST = 0.3F;
+    private static final int BURNS = 5;
     private static final DustParticleOptions FLESH = new DustParticleOptions(new Vector3f(0.86F, 0.82F, 0.93F), 1.4F);
 
     /** Those who have struck him, by id: whom alone he is after. Server side; never saved, as he is not. */
@@ -87,6 +105,8 @@ public class Wonderweiss extends Fraccion {
     private final List<Vec3> falls = new ArrayList<>();
     /** When a blow last landed on him, by his own ticks. Server side. */
     private int struckAt = -UNHURT;
+    /** How many flames he has taken in, and for how many more ticks he swells with them, beaten. Server side. */
+    private int eaten, swells;
 
     public Wonderweiss(EntityType<? extends Wonderweiss> type, Level level) {
         super(type, level);
@@ -144,7 +164,12 @@ public class Wonderweiss extends Fraccion {
     }
 
     private boolean sees(Player soul) {
-        return soul.isAlive() && standsOnGround(soul) && HollowPlayerLogic.survivalRules(soul) && SoulLogic.seesSpirits(soul);
+        return standsOnGround(soul) && reaches(soul);
+    }
+
+    /** Whether he could do this soul harm at all: it lives, by survival's rules, and sees him. */
+    private static boolean reaches(Player soul) {
+        return soul.isAlive() && HollowPlayerLogic.survivalRules(soul) && SoulLogic.seesSpirits(soul);
     }
 
     // ---- Whom he is after ----
@@ -202,6 +227,92 @@ public class Wonderweiss extends Fraccion {
         if (isReleased() && tickCount - struckAt >= UNHURT && getHealth() < getMaxHealth() && level() instanceof ServerLevel server) {
             heal((float) (double) BleachConfig.get(BleachConfig.WONDERWEISS_MEND));
             SpiritSenses.particles(server, FLESH, getX(), getY(0.7), getZ(), 10, 0.4, 0.3, 0.4, 0.0);
+        }
+    }
+
+    /** Someone lays a hand on Tōsen's screens: whom he would have let be he is after now. True if he sees to it. */
+    public boolean guards(Player soul) {
+        if (isBeaten() || !reaches(soul)) {
+            return false;
+        }
+        if (spares(soul)) {
+            tellOf(List.of(soul), "guards");
+            SpiritSenses.play(this, SoundEvents.GHAST_WARN, getSoundSource(), 1.5F, 0.8F, false);
+        }
+        provoked(soul);
+        return true;
+    }
+
+    // ---- What he was made for ----
+
+    /** The released one nearest there that takes in the flames that burn there, or null. */
+    @Nullable
+    public static Wonderweiss sealing(Level level, Vec3 at) {
+        return level.getEntitiesOfClass(Wonderweiss.class, new AABB(at, at).inflate(SEALS),
+                        boy -> boy.isAlive() && boy.isReleased() && !boy.isBeaten() && boy.position().closerThan(at, SEALS)).stream()
+                .min(Comparator.comparingDouble(boy -> boy.position().distanceToSqr(at))).orElse(null);
+    }
+
+    /** Whether one is near enough to take in this flame of this soul's, that burns there; if so, he has. */
+    public static boolean takes(ServerLevel server, Player wielder, Vec3 from) {
+        Wonderweiss boy = sealing(server, from);
+        if (boy == null) {
+            return false;
+        }
+        boy.eaten = Math.min(FULL, boy.eaten + 1);
+        trail(server, ParticleTypes.FLAME, from, boy.getEyePosition());
+        SpiritSenses.play(boy, SoundEvents.FIRE_EXTINGUISH, boy.getSoundSource(), 1.5F, 0.5F, false);
+        wielder.displayClientMessage(Component.translatable("message.bleach.wonderweiss.takes", boy.getDisplayName())
+                .withStyle(ChatFormatting.GOLD), true);
+        return true;
+    }
+
+    /** How many flames he has taken in. For the tests. */
+    public int eaten() {
+        return eaten;
+    }
+
+    @Override
+    protected void falls(ServerLevel server) {
+        super.falls(server);
+        if (eaten > 0) {
+            swells = SWELLS;
+            tellOf(hearers(server), "swells");
+        }
+    }
+
+    /** What he has taken in comes out before he goes. */
+    @Override
+    protected boolean goes(ServerLevel server) {
+        if (swells <= 0) {
+            return super.goes(server);
+        }
+        float full = 1.0F - (float) swells / SWELLS;
+        SpiritSenses.particles(server, ParticleTypes.FLAME, getX(), getY(0.5), getZ(), 2 + (int) (10 * full), 0.4, 0.6, 0.4, 0.02 + 0.1 * full);
+        if (swells % 10 == 0) {
+            SpiritSenses.play(this, SoundEvents.FIRECHARGE_USE, getSoundSource(), 1.0F + full, 0.5F + full, false);
+        }
+        if (--swells == 0) {
+            bursts(server);
+        }
+        return false;
+    }
+
+    /** Fire knows no friend: every soul near that sees him is burnt and thrown, but for one behind a wall. No block breaks. */
+    private void bursts(ServerLevel server) {
+        Vec3 at = chest();
+        SpiritSenses.play(this, SoundEvents.GENERIC_EXPLODE.value(), getSoundSource(), 3.0F, 0.6F, false);
+        SpiritSenses.particles(server, ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+        SpiritSenses.particles(server, ParticleTypes.FLAME, at.x, at.y, at.z, 200, 0.5, 0.5, 0.5, 0.5);
+        float harm = (float) (BleachConfig.get(BleachConfig.WONDERWEISS_BURST) * (LEAST + (1.0F - LEAST) * eaten / FULL));
+        DamageSource source = damageSources().source(BLOW, this);
+        for (ServerPlayer soul : server.players()) {
+            if (reaches(soul) && soul.getBoundingBox().getCenter().closerThan(at, BURSTS) && CeroBeam.inTheOpen(server, at, soul.getBoundingBox())
+                    && soul.hurt(source, harm)) {
+                soul.igniteForSeconds(BURNS);
+                soul.knockback(1.5, getX() - soul.getX(), getZ() - soul.getZ());
+                soul.hurtMarked = true;
+            }
         }
     }
 
