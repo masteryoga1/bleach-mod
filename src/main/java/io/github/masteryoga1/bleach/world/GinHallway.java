@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.soul.SafeLanding;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -119,10 +121,10 @@ public final class GinHallway {
         return HuecoMundoPlan.GIN_HALLWAY.isInside(at) && at.getX() < HuecoMundoPlan.GIN_HALLWAY.minX() + ENDS;
     }
 
-    /** Lets this soul out there, by chance or not, if nothing stands there. True if it is there. */
+    /** Lets this soul out there, by chance or not, if it may stand there. True if it is there. */
     public static boolean walks(ServerPlayer soul, Stop stop, boolean chance) {
         ServerLevel level = soul.serverLevel();
-        if (!open(level, stop)) {
+        if (!open(level, soul, stop)) {
             if (soul.tickCount % 20 == 0) {
                 soul.displayClientMessage(Component.translatable("message.bleach.hallway.wall").withStyle(ChatFormatting.GRAY), true);
             }
@@ -140,10 +142,11 @@ public final class GinHallway {
         return true;
     }
 
-    /** Whether a soul may stand there now, on a floor and in nothing. Loads its chunk. */
-    static boolean open(ServerLevel level, Stop stop) {
+    /** Whether this soul may stand there now, on a floor and in nothing, no lava or fire either. Loads its chunk. */
+    static boolean open(ServerLevel level, ServerPlayer soul, Stop stop) {
+        AABB box = EntityDimensions.scalable(0.6F, 1.8F).makeBoundingBox(stop.at);
         BlockPos floor = BlockPos.containing(stop.at).below();
         return level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
-                && level.noCollision(EntityDimensions.scalable(0.6F, 1.8F).makeBoundingBox(stop.at));
+                && level.noCollision(box) && !level.containsAnyLiquid(box) && !SafeLanding.isHarmful(level, soul, box);
     }
 }
