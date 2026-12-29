@@ -6,11 +6,13 @@ import io.github.masteryoga1.bleach.entity.BruteHollow;
 import io.github.masteryoga1.bleach.entity.HollowGatherGoal;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.HollowMask;
+import io.github.masteryoga1.bleach.entity.SandLizard;
 import io.github.masteryoga1.bleach.entity.ScorpionHollow;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
@@ -29,10 +31,12 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Tests for the later kinds of common Hollow, each by what sets it apart: the Bat Hollow in the air, the Brute
- * Hollow by its slam, the Scorpion Hollow under the sand. */
+ * Hollow by its slam, the Scorpion Hollow and the Sand Lizard under the sand. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HollowVariantTests {
+    /** Together, with no others: a soul another test sets free of its restraint would frighten these out of their wits. */
+    private static final String BATCH = "hollow_variants";
     private static final float AWARE = 40.0F;
     /** A joined player cannot be hurt for its first 60 ticks (ServerPlayer's spawn invulnerability). */
     private static final int SPAWN_SAFE_TICKS = 61;
@@ -49,7 +53,7 @@ public final class HollowVariantTests {
      * A Bat Hollow set on a soul that can be hurt circles over it out of reach, dives, strikes and blinds it, flutters low
      * a while with its mask where the soul's blade finds it, and climbs back up.
      */
-    @GameTest(template = "field", timeoutTicks = 300)
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 300)
     public static void aBatHollowDivesAndBlindsItsPrey(GameTestHelper helper) {
         ServerPlayer prey = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 8.5));
         prey.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
@@ -98,7 +102,7 @@ public final class HollowVariantTests {
      * A Bat Hollow cut down in the air by a zanpakutō hangs there while it dissolves, and one slain by a sword falls; it is
      * saved with the world, as a common Hollow is.
      */
-    @GameTest(template = "field", timeoutTicks = 100)
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 100)
     public static void aBatHollowDissolvesWhereItHangs(GameTestHelper helper) {
         helper.assertTrue(ModEntities.BAT_HOLLOW.get().canSerialize(), "a Bat Hollow is not saved with the world");
         Player purifier = HollowTests.shinigami(helper, AWARE);
@@ -133,7 +137,7 @@ public final class HollowVariantTests {
      * A Brute Hollow beside a soul that can be hurt heaves its arms up for a second, then slams: the soul on the ground is
      * struck and thrown up.
      */
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 200)
     public static void aBruteHollowSlamsTheGroundAndThrowsItsPrey(GameTestHelper helper) {
         ServerPlayer prey = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 8.5));
         BruteHollow[] brute = new BruteHollow[1];
@@ -164,7 +168,7 @@ public final class HollowVariantTests {
      * Who a slam finds: a soul on the ground about it, not one in the air over the blow, one further off, another Hollow or
      * a beast it does not hunt; and a blow to its mask while its arms are up breaks the slam off.
      */
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 200)
     public static void aSlamIsJumpedBackedAwayFromOrBroken(GameTestHelper helper) {
         ServerPlayer near = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 10.5));
         ServerPlayer leaping = ShriekerTests.aware(helper, new Vec3(10.5, 2.0, 8.5));
@@ -208,7 +212,7 @@ public final class HollowVariantTests {
      * On white sand with nobody about, a Scorpion Hollow buries itself: a low thing to strike, its mask out of reach. A
      * soul that walks up to it is stung, poisoned and thrown up as it bursts out, whole again; on bare stone it never digs.
      */
-    @GameTest(template = "field", timeoutTicks = 400)
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 400)
     public static void aScorpionHollowLiesInWaitUnderTheSand(GameTestHelper helper) {
         sand(helper, 2, 2, 7, 7);
         ServerPlayer prey = ShriekerTests.aware(helper, new Vec3(14.5, 2.0, 14.5));
@@ -240,7 +244,7 @@ public final class HollowVariantTests {
     }
 
     /** A blow brings a buried Scorpion Hollow out, and so does its sand being dug away; it comes through no tear by chance. */
-    @GameTest(template = "field", timeoutTicks = 100)
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 100)
     public static void aBlowBringsAScorpionHollowOut(GameTestHelper helper) {
         helper.assertTrue(HollowKind.SCORPION.arrivalWeight == 0, "a Scorpion Hollow comes by chance");
         sand(helper, 3, 3, 12, 6);
@@ -263,5 +267,39 @@ public final class HollowVariantTests {
                 });
             });
         });
+    }
+
+    // ---- The Sand Lizard Hollow ----
+
+    /**
+     * A Sand Lizard dives into the sand as a soul comes near and bolts as that soul all but treads on it, hunting nobody;
+     * where there is no sand it runs. A Hollow may swallow a hale one, and quickly, where a hale Spider is no meal yet.
+     */
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 300)
+    public static void aSandLizardHidesBoltsAndIsSwallowedWhole(GameTestHelper helper) {
+        sand(helper, 1, 1, 14, 14);
+        SandLizard lizard = helper.spawn(ModEntities.SAND_LIZARD.get(), new Vec3(8.0, 2.0, 8.0));
+        ServerPlayer soul = ShriekerTests.aware(helper, new Vec3(8.0, 2.0, 3.0));
+        SpiderHollow spider = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), 13, 2, 13);
+        helper.assertTrue(DevourLogic.weakEnough(lizard) && !DevourLogic.weakEnough(spider)
+                        && DevourLogic.holdTicks(lizard) < DevourLogic.holdTicks(spider),
+                "a hale lizard cannot be swallowed whole, or a hale Spider can");
+        Vec3[] hid = new Vec3[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(lizard.isBuried(), "the lizard has not hidden"))
+                .thenExecute(() -> {
+                    helper.assertTrue(lizard.getBbHeight() < 0.3F, "hidden, it stands " + lizard.getBbHeight());
+                    lizard.setTarget(soul);
+                    helper.assertFalse(lizard.canAttack(soul), "a lizard would fight a soul");
+                    hid[0] = lizard.position();
+                    soul.moveTo(lizard.position().add(1.0, 0.0, 0.0));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!lizard.isBuried() && lizard.position().distanceTo(hid[0]) > 3.0,
+                        "the lizard has not bolted"))
+                .thenExecute(() -> {
+                    lizard.discard();
+                    spider.discard();
+                })
+                .thenSucceed();
     }
 }

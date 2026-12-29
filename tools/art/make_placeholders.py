@@ -2076,6 +2076,39 @@ def scorpion_hollow_mask():
     return c
 
 
+# The Sand Lizard Hollow (SandLizardModel): all four legs share a net.
+LIZARD_BODY = (0, 0, 4, 2, 7)
+LIZARD_HEAD = (0, 9, 3, 2, 4)
+LIZARD_PARTS = [LIZARD_BODY, LIZARD_HEAD, (0, 15, 2, 2, 5), (14, 15, 1, 1, 5), (22, 0, 3, 1, 1)]
+LIZARD_SCALE = rgb(212, 200, 170)
+LIZARD_BAND = rgb(150, 134, 108)
+
+
+def sand_lizard():
+    """The colour of white sand, banded across the back and tail, with a tiny hole in the back."""
+    c = Canvas(32, 32)
+    for part in LIZARD_PARTS:
+        box(c, *part, LIZARD_SCALE)
+    for part in LIZARD_PARTS:
+        paint_where(c, faces(*part)[:1], LIZARD_BAND, lambda x, y: y % 3 == 0)
+    x0, y0, x1, _ = faces(*LIZARD_BODY)[0]
+    c.rect(x0 + 1, y0 + 3, x1 - 1, y0 + 4, VOID)
+    return c
+
+
+def sand_lizard_mask():
+    """A scrap of bone over the face and the top of the head, with two dots of eyes."""
+    c = Canvas(32, 32)
+    x0, y0, x1, y1 = faces(*LIZARD_HEAD)[3]   # the front: (4, 13) to (7, 15)
+    c.rect(x0, y0, x1, y1, BONE)
+    c.put(x0, y0, VOID)
+    c.put(x1 - 1, y0, VOID)
+    tx0, ty0, tx1, ty1 = faces(*LIZARD_HEAD)[0]
+    c.rect(tx0, ty0 + 1, tx1, ty1, BONE)
+    c.put(tx0 + 1, ty0 + 2, BONE_SHADE)
+    return c
+
+
 # The Gate of Hell (HellGateModel), as (u, v, w, h, d): a post (both share it), the lintel, a door (the right one
 # mirrored), the dark behind them, a door's skull and the blade; and its colours, bone-grey stone and darker doors.
 HELL_POST = (0, 0, 2, 26, 10)
@@ -8552,6 +8585,9 @@ TEXTURES = {
     "entity/hollow/scorpion.png": scorpion_hollow,
     "entity/hollow/scorpion_mask.png": scorpion_hollow_mask,
     "entity/hollow/scorpion_mask_cracked.png": cracked(scorpion_hollow_mask, [(57, 4), (56, 6), (55, 8)]),
+    "entity/hollow/lizard.png": sand_lizard,
+    "entity/hollow/lizard_mask.png": sand_lizard_mask,
+    "entity/hollow/lizard_mask_cracked.png": cracked(sand_lizard_mask, [(5, 11), (5, 14)]),
     "entity/hollow/shrieker.png": shrieker,
     "entity/hollow/shrieker_mask.png": shrieker_mask,
     "entity/hollow/shrieker_mask_cracked.png": cracked(shrieker_mask, [(57, 7), (58, 10), (57, 13), (59, 15)]),

@@ -149,14 +149,15 @@ public final class RegistrationTests {
     @GameTest(template = "empty")
     public static void hollowsAndPlusesAreRegistered(GameTestHelper helper) {
         for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus", "bat_hollow", "brute_hollow",
-                "scorpion_hollow",                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
+                "scorpion_hollow", "sand_lizard",                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
                 "vasto_lorde", "grimmjow", "aaroniero", "szayelaporro", "zommari", "nnoitra", "tesla", "ulquiorra",
                 "yammy", "harribel", "baraggan", "starrk", "lilynette", "dart")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
         }
         for (String name : List.of("spider_hollow_spawn_egg", "hexapodus_spawn_egg", "hound_hollow_spawn_egg",
                 "serpent_hollow_spawn_egg", "fishbone_d_spawn_egg", "plus_spawn_egg", "bat_hollow_spawn_egg",
-                "brute_hollow_spawn_egg", "scorpion_hollow_spawn_egg", "denreishinki")) {
+                "brute_hollow_spawn_egg", "scorpion_hollow_spawn_egg", "sand_lizard_spawn_egg",
+                "denreishinki")) {
             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an item");
         }
         for (String name : List.of("entity.hollow.ambient", "entity.hollow.hurt", "entity.hollow.death",

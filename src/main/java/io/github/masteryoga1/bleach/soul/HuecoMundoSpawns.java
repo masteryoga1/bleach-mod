@@ -49,6 +49,7 @@ public final class HuecoMundoSpawns {
         place(event, ModEntities.BAT_HOLLOW.get(), HuecoMundoSpawns::mayHollowSpawn);
         place(event, ModEntities.BRUTE_HOLLOW.get(), HuecoMundoSpawns::mayHollowSpawn);
         place(event, ModEntities.SCORPION_HOLLOW.get(), HuecoMundoSpawns::mayHollowSpawn);
+        place(event, ModEntities.SAND_LIZARD.get(), HuecoMundoSpawns::mayHollowSpawn);
         place(event, ModEntities.GILLIAN.get(), HuecoMundoSpawns::mayMenosSpawn);
         place(event, ModEntities.ADJUCHAS.get(), HuecoMundoSpawns::mayMenosSpawn);
     }
