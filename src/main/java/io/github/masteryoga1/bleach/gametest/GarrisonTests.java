@@ -92,7 +92,7 @@ public final class GarrisonTests {
                     helper.assertTrue(patrol.size() >= 2 || shadow.getDifficulty() == Difficulty.PEACEFUL, "a patrol of " + patrol.size() + " came");
                     helper.assertTrue(most <= BleachConfig.get(BleachConfig.GARRISON), most + " are about at once");
                     for (Soldat each : patrol) {
-                        helper.assertTrue(each.position().distanceTo(about) >= SchattenGarrison.NEAREST - 4.0 && onStreet(each),
+                        helper.assertTrue(each.position().distanceTo(about) >= SchattenGarrison.NEAREST - 4.0 && onStreet(each, 0),
                                 "one came at " + each.blockPosition().toShortString());
                     }
                     from[0] = patrol.get(0).position();
@@ -101,19 +101,22 @@ public final class GarrisonTests {
                     // A world with nobody in it stops its creatures after a while.
                     shadow.resetEmptyTime();
                 })
-                .thenExecuteAfter(160, () -> {
+                // Asked as it goes: one that came between two crossings may walk to the one and be back by its place on the way to the other.
+                .thenWaitUntil(() -> helper.assertTrue(patrol.get(0).position().distanceTo(from[0]) > 5.0,
+                        "the first of them stands at " + patrol.get(0).position() + ", as it came"))
+                .thenExecuteAfter(100, () -> {
                     Soldat first = patrol.get(0);
-                    helper.assertTrue(first.position().distanceTo(from[0]) > 5.0, "the first of them stands at " + first.position() + ", as it came");
                     for (Soldat each : patrol) {
-                        helper.assertTrue(onStreet(each) && each.distanceTo(first) < 10.0, "one walks at " + each.position() + ", the first at " + first.position());
+                        helper.assertTrue(onStreet(each, 3) && each.distanceTo(first) < 10.0, "one walks at " + each.position() + ", the first at " + first.position());
                     }
                     patrol.forEach(Entity::discard);
                 })
                 .thenSucceed();
     }
 
-    private static boolean onStreet(Soldat soldier) {
-        return SchattenPlan.ground(soldier.getBlockX(), soldier.getBlockZ()) != SchattenPlan.Ground.SNOW
-                && Math.abs(soldier.getY() - SchattenPlan.GROUND_Y) < 0.6;
+    /** Whether it stands on a street, or so few blocks beside one: on its way it may cut a corner over the snow. */
+    private static boolean onStreet(Soldat soldier, int beside) {
+        return Math.abs(soldier.getY() - SchattenPlan.GROUND_Y) < 0.6 && BlockPos.betweenClosedStream(soldier.blockPosition().offset(-beside, 0, -beside),
+                soldier.blockPosition().offset(beside, 0, beside)).anyMatch(at -> SchattenPlan.ground(at.getX(), at.getZ()) != SchattenPlan.Ground.SNOW);
     }
 }
