@@ -36,6 +36,19 @@ public final class Retinue {
         }
     }
 
+    /** Whether one of this kind has ever come to him. */
+    boolean has(EntityType<?> type) {
+        return came.containsKey(type);
+    }
+
+    /** One made for him, not of those who came, serves him from here on too. */
+    void takes(Fraccion one, ServerLevel level, Vec3 at) {
+        came.put(one.getType(), one);
+        if (!one.serve(master, level, at)) {
+            one.discard();
+        }
+    }
+
     /** Those of them who still stand, unbeaten. */
     public List<Fraccion> standing() {
         return came.isEmpty() ? List.of()

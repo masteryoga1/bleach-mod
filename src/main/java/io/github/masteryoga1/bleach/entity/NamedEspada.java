@@ -808,6 +808,11 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
     }
 
+    /** He stands still for this many ticks, and no blow lands on him, as in his release's hold. Server side. */
+    protected void holdsFor(int ticks) {
+        untouchableUntil = level().getGameTime() + ticks;
+    }
+
     /** What the souls in the fight hear as he releases, now in the new form: his blade's command and name, by default. */
     protected void call(ServerLevel server) {
         String blade = "arrancar_blade.bleach." + look().blade();

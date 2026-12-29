@@ -64,6 +64,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation HARRIBEL = layer("harribel");
     /** Apacci's (see {@link ApacciModel}). */
     public static final ModelLayerLocation APACCI = layer("apacci");
+    /** Ayon's (see {@link AyonModel}). */
+    public static final ModelLayerLocation AYON = layer("ayon");
     /** Mila Rose's (see {@link MilaRoseModel}). */
     public static final ModelLayerLocation MILA_ROSE = layer("mila_rose");
     /** Sung-Sun's (see {@link SungSunModel}). */
@@ -156,6 +158,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(YAMMY, YammyModel::createLayer);
         event.registerLayerDefinition(HARRIBEL, HarribelModel::createLayer);
         event.registerLayerDefinition(APACCI, ApacciModel::createLayer);
+        event.registerLayerDefinition(AYON, AyonModel::createLayer);
         event.registerLayerDefinition(MILA_ROSE, MilaRoseModel::createLayer);
         event.registerLayerDefinition(SUNG_SUN, SungSunModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);

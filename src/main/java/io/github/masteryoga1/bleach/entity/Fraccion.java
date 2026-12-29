@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -47,6 +48,8 @@ public abstract class Fraccion extends FormerEspada {
     private int masterId = -1;
     /** How long it has knelt, and in how many ticks it releases of itself, or 0. Server side. */
     private int knelt, releasesIn;
+    /** Whether it has come down from the leap going on. Server side. */
+    private boolean down;
 
     protected Fraccion(EntityType<? extends Fraccion> type, Level level) {
         super(type, level);
@@ -194,7 +197,46 @@ public abstract class Fraccion extends FormerEspada {
     /** Its bar comes up once it is in the fight, so that no soul on the ground sees a row of full ones. */
     @Override
     public boolean barReaches(Level world, BlockPos at) {
-        return (isReleased() || getHealth() < getMaxHealth()) && super.barReaches(world, at);
+        return fights() && super.barReaches(world, at);
+    }
+
+    /** Whether it is in the fight: hurt or released. */
+    protected boolean fights() {
+        return isReleased() || getHealth() < getMaxHealth();
+    }
+
+    /**
+     * A leap: off at its first tick, going up this fast, to come down this far short of where its foe was then; at most this
+     * many ticks long. Whether it comes down on this tick, once a leap.
+     */
+    protected boolean leaps(Art art, int ticks, int longest, double up, double shortBy) {
+        if (ticks == 0) {
+            down = false;
+            LivingEntity foe = getTarget();
+            double far = foe == null ? art.far() * 0.5
+                    : Math.min(art.far(), foe.position().subtract(position()).horizontalDistance());
+            dash(foe == null ? getForward() : foe.position().subtract(position()), Math.max(0.0, far - shortBy) / carries(up), up);
+            SpiritSenses.play(this, SoundEvents.GOAT_LONG_JUMP, getSoundSource(), 1.2F, 0.7F, false);
+        }
+        fallDistance = 0.0F;
+        if (down || ticks <= 3 || !onGround() && ticks < longest) {
+            return false;
+        }
+        down = true;
+        setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** How many times its first speed along the ground a leap that goes up this fast carries it, till it is down as low. */
+    private static double carries(double up) {
+        double high = 0.0, rises = up, goes = 1.0, all = 0.0;
+        do {
+            all += goes;
+            goes *= 0.91;
+            high += rises;
+            rises = (rises - 0.08) * 0.98;
+        } while (high > 0.0);
+        return all;
     }
 
     /** This way along the ground. */

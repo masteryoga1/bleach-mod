@@ -378,6 +378,10 @@ CIERVA_HORN, CIERVA_HOOF = rgb(196, 168, 128), rgb(52, 38, 32)
 MILA_SKIN, MILA_BLUSH, MILA_EYE = rgb(158, 106, 74), rgb(128, 78, 60), rgb(86, 178, 116)
 MILA_HAIR, MILA_HAIR_SHADE = rgb(70, 42, 32), rgb(96, 60, 44)
 LEONA_MANE, LEONA_MANE_SHADE, LEONA_GOLD = rgb(182, 116, 48), rgb(140, 82, 34), rgb(222, 180, 84)
+# Ayon: its hide, that of its swollen arms, its mane, its hooves, and the light in its one open eye.
+AYON_HIDE, AYON_HIDE_SHADE, AYON_VEIN = rgb(98, 88, 92), rgb(72, 64, 70), rgb(134, 72, 70)
+AYON_MANE, AYON_MANE_SHADE, AYON_MANE_TIP = rgb(92, 58, 36), rgb(62, 38, 26), rgb(134, 90, 54)
+AYON_HOOF, AYON_EYE = rgb(40, 34, 34), rgb(255, 122, 40)
 SUNG_SKIN, SUNG_EYE, SUNG_MARK = rgb(246, 232, 226), rgb(168, 104, 184), rgb(230, 130, 168)
 SUNG_HAIR, SUNG_HAIR_SHADE = rgb(44, 78, 62), rgb(62, 104, 84)
 ANACONDA_SCALE, ANACONDA_SHADE, ANACONDA_BELLY = rgb(236, 226, 228), rgb(204, 156, 176), rgb(250, 244, 236)
@@ -3382,6 +3386,42 @@ def sung_sun_look():
     box(c, 80, 20, 1, 1, 12, STEEL)
     box(c, 106, 20, 1, 1, 4, EDGE)
     box(c, 80, 34, 5, 1, 1, GUARD)
+    return c
+
+
+def ayon_look():
+    """All of Ayon, on AyonModel's boxes: a deer's skull, one eye dark and the other alight, a jaw, antlers; a lion's mane on
+    its head and down its back; its hide, and its swollen arms, veined; hooves; and a snake for a tail."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d in ((0, 0, 8, 7, 7), (30, 0, 5, 4, 5), (50, 0, 4, 1, 8), (76, 0, 1, 8, 1), (82, 0, 1, 4, 1)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d), BONE_SHADE, lambda x, y: y == v + d and w > 1 or (x * 5 + y * 3) % 23 == 0)
+    for x in (7, 12):  # its sockets
+        c.rect(x, 8, x + 3, 11, AYON_HOOF)
+    c.rect(13, 9, 14, 10, AYON_EYE)
+    c.rect(35, 6, 36, 7, AYON_HOOF)
+    c.rect(39, 6, 40, 7, AYON_HOOF)
+    paint_where(c, [(35, 8, 40, 9)], AYON_HOOF, lambda x, y: x % 2 == 1)
+    for u, v, w, h, d in ((0, 16, 13, 14, 9), (46, 16, 13, 14, 4)):
+        box(c, u, v, w, h, d, AYON_MANE)
+        paint_where(c, faces(u, v, w, h, d), AYON_MANE_SHADE, lambda x, y: (x * 2 + y) % 5 == 0)
+        paint_where(c, faces(u, v, w, h, d), AYON_MANE_TIP, lambda x, y: (x * 2 + y) % 11 == 3)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y >= v + d + h - 1 - x % 3)
+    for u, v, w, h, d in ((0, 40, 16, 9, 9), (50, 40, 10, 6, 6), (0, 60, 6, 10, 6), (24, 60, 7, 11, 7), (52, 60, 10, 14, 10),
+                          (92, 60, 8, 9, 8), (0, 86, 6, 7, 7), (26, 86, 4, 6, 4)):
+        box(c, u, v, w, h, d, AYON_HIDE)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, AYON_HIDE_SHADE, 9)
+        paint_where(c, [(u, v, u + d, v + d), (u + d + 2 * w, v, u + 2 * (w + d), v + d)], CLEAR, lambda x, y: True)
+        if v == 60:  # its knuckles
+            paint_where(c, faces(u, v, w, h, d)[2:], AYON_HIDE_SHADE, lambda x, y: h > 10 and y >= v + d + h - 3 and x % 2 == 0)
+        if u in (52, 92):
+            paint_where(c, faces(u, v, w, h, d)[2:], AYON_VEIN, lambda x, y: (x + y // 2 + (y // 5) % 2) % 6 == 0)
+    paint_where(c, faces(0, 40, 16, 9, 9)[3:4], AYON_HIDE_SHADE, lambda x, y: x in (16, 17) or y == 54)
+    paint_where(c, faces(0, 86, 6, 7, 7), AYON_MANE, lambda x, y: (x * 2 + y) % 3 != 0)
+    box(c, 42, 86, 5, 2, 6, AYON_HOOF)
+    for u, v, w, h, d in ((80, 28, 3, 3, 7), (100, 16, 4, 3, 6)):
+        box(c, u, v, w, h, d, ANACONDA_SCALE)
+        paint_where(c, faces(u, v, w, h, d), ANACONDA_SHADE, lambda x, y: (x + y) % 4 == 0 or (x - y) % 4 == 0 and y % 2 == 0)
     return c
 
 
@@ -7223,6 +7263,10 @@ TEXTURES = {
     "models/armor/sung_sun_uniform_layer_2.png": sung_sun_uniform_layer_2,
     "models/armor/sung_sun_uniform_layer_1_released.png": lambda: sung_sun_uniform_layer_1(True),
     "models/armor/sung_sun_uniform_layer_2_released.png": lambda: sung_sun_uniform_layer_2(True),
+    "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
+    "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
+    "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
+    "models/armor/ayon_uniform_layer_2_released.png": lambda: Canvas(64, 32),
     "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
     "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/harribel_uniform_layer_1_released.png": harribel_uniform_layer_1_released,
@@ -7339,6 +7383,8 @@ TEXTURES = {
     "entity/harribel_look.png": harribel_look,
     "entity/apacci.png": apacci,
     "entity/apacci_look.png": apacci_look,
+    "entity/ayon.png": lambda: Canvas(64, 64),
+    "entity/ayon_look.png": ayon_look,
     "entity/mila_rose.png": mila_rose,
     "entity/mila_rose_look.png": mila_rose_look,
     "entity/sung_sun.png": sung_sun,
