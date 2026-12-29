@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:baraggan",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancements.bleach.baraggan_fraccion.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.baraggan_fraccion.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "baraggan_fraccion": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "baraggan_fraccion"
+      }
+    }
+  }
+}

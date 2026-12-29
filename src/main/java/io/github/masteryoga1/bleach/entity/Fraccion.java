@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.entity;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -11,6 +13,8 @@ import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -28,6 +32,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -48,6 +53,8 @@ public abstract class Fraccion extends FormerEspada {
     private int masterId = -1;
     /** How long it has knelt, and in how many ticks it releases of itself, or 0. Server side. */
     private int knelt, releasesIn;
+    /** The lines it has said that it says once ({@link #names}). Server side. */
+    private final Set<String> named = new HashSet<>();
     /** Whether it has come down from the leap going on. Server side. */
     private boolean down;
 
@@ -80,6 +87,7 @@ public abstract class Fraccion extends FormerEspada {
         setYHeadRot(his.getYRot());
         setYBodyRot(his.getYRot());
         setUp(ArrancarRank.NONE, random, NEVER);
+        vanish(level); // It comes out of the ink it goes in.
         return level.addFreshEntity(this);
     }
 
@@ -174,8 +182,8 @@ public abstract class Fraccion extends FormerEspada {
     protected void falls(ServerLevel server) {
         setPose(Pose.CROUCHING);
         NamedEspada his = master();
-        if (his != null && his.retinue.standing().isEmpty()) {
-            his.say(audience(server), "alone");
+        if (his != null && !his.leads()) {
+            his.say(his.hearers(server), "alone");
         }
     }
 
@@ -237,6 +245,58 @@ public abstract class Fraccion extends FormerEspada {
             rises = (rises - 0.08) * 0.98;
         } while (high > 0.0);
         return all;
+    }
+
+    // ---- What many of their arts do ----
+
+    /** A cut of its blade, this wide an arc as far as this, over the first three ticks of the art. */
+    protected void cuts(ServerLevel server, Art art, int ticks, Vec3 way, double range, float angle, float push, float pitch) {
+        if (ticks == 0) {
+            SpiritSenses.play(this, SoundEvents.PLAYER_ATTACK_SWEEP, getSoundSource(), 1.2F, pitch, false);
+        }
+        if (ticks < 3) {
+            sweep(server, art, BLOW, flat(way), range, angle, push);
+        }
+    }
+
+    /** The ground breaks there, and all within this of it are struck, thrown back this hard and up this fast. */
+    protected void breaks(ServerLevel server, Art art, Vec3 at, double about, float push, double up, float pitch) {
+        SpiritSenses.play(this, SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 1.5F, pitch, false);
+        SpiritSenses.particles(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
+                at.x, at.y + 0.1, at.z, (int) (15 * about), about * 0.4, 0.1, about * 0.4, 0.2);
+        toss(sweep(server, art, BLOW, at.add(0.0, 0.6, 0.0), flat(getForward()), about, 360.0F, push), up);
+    }
+
+    /** Runs straight on that way this fast until it has caught someone, whom it throws back this hard and up this fast. */
+    protected void rushes(ServerLevel server, Art art, Vec3 way, double speed, double range, float push, double up) {
+        if (harmed().isEmpty()) {
+            dash(way, speed, Math.min(getDeltaMovement().y, -0.08)); // Pressed to the ground, or no slab would be a step to it.
+            toss(sweep(server, art, BLOW, flat(way), range, 80.0F, push), up);
+        }
+    }
+
+    /** Throws these up, this fast. */
+    protected static void toss(List<LivingEntity> struck, double up) {
+        for (LivingEntity foe : struck) {
+            foe.setDeltaMovement(foe.getDeltaMovement().add(0.0, up, 0.0));
+            foe.hurtMarked = true;
+        }
+    }
+
+    /** Motes of this from there to there, one each half block. */
+    protected static void trail(ServerLevel server, ParticleOptions mote, Vec3 from, Vec3 to) {
+        double far = from.distanceTo(to);
+        for (double at = 0.0; at < far; at += 0.5) {
+            Vec3 there = from.lerp(to, at / far);
+            SpiritSenses.particles(server, mote, there.x, there.y, there.z, 1, 0.05, 0.05, 0.05, 0.0);
+        }
+    }
+
+    /** The first time in its life it does this, it says this line of its to who hears it. */
+    protected void names(ServerLevel server, String line) {
+        if (named.add(line)) {
+            say(hearers(server), line);
+        }
     }
 
     /** This way along the ground. */

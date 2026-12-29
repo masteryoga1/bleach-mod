@@ -70,6 +70,10 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation MILA_ROSE = layer("mila_rose");
     /** Sung-Sun's (see {@link SungSunModel}). */
     public static final ModelLayerLocation SUNG_SUN = layer("sung_sun");
+    /** Charlotte's (see {@link CharlotteModel}). */
+    public static final ModelLayerLocation CHARLOTTE = layer("charlotte");
+    /** Abirama's (see {@link AbiramaModel}). */
+    public static final ModelLayerLocation ABIRAMA = layer("abirama");
     /** Baraggan's, his crown, face, hair and fur, his coat's skirts and his release's robe (see {@link BaragganModel}). */
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     /** Starrk's, his hair, his collar and the jaw of bone round his throat (see {@link StarrkModel}). */
@@ -163,6 +167,8 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(AYON, AyonModel::createLayer);
         event.registerLayerDefinition(MILA_ROSE, MilaRoseModel::createLayer);
         event.registerLayerDefinition(SUNG_SUN, SungSunModel::createLayer);
+        event.registerLayerDefinition(CHARLOTTE, CharlotteModel::createLayer);
+        event.registerLayerDefinition(ABIRAMA, AbiramaModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);
         event.registerLayerDefinition(DORDONI, DordoniModel::createLayer);

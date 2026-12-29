@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,18 +23,31 @@ public final class Retinue {
         this.master = master;
     }
 
-    /** Brings each who serves him and has not come yet to its place about this spot, where its chunk ticks creatures. */
+    /**
+     * Brings each who serves him and has not come yet to its place about this spot, where its chunk ticks creatures, in
+     * their order and no more than he has stand at once: the next comes as one before it is beaten.
+     */
     public void gather(ServerLevel level, Vec3 about) {
+        int stand = standing().size();
         for (EntityType<? extends Fraccion> type : master.served()) {
             Fraccion one = came.get(type);
+            if (one == null && stand >= master.servedAtOnce()) {
+                return;
+            }
             if (one == null || one.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
                 Fraccion fresh = type.create(level);
                 Vec3 at = fresh == null ? about : about.add(fresh.place());
                 if (fresh != null && level.isPositionEntityTicking(BlockPos.containing(at)) && fresh.serve(master, level, at)) {
                     came.put(type, fresh);
+                    stand++;
                 }
             }
         }
+    }
+
+    /** Whether some have come, and others will yet. */
+    public boolean waits() {
+        return !came.isEmpty() && BleachConfig.get(BleachConfig.FRACCION_COME) && !came.keySet().containsAll(master.served());
     }
 
     /** Whether one of this kind has ever come to him. */
