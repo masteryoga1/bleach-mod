@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hell_gate",
+  "display": {
+    "icon": {
+      "id": "bleach:hell_stone"
+    },
+    "title": {
+      "translate": "advancements.bleach.hell.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hell.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "hell": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "bleach:hell"
+      }
+    }
+  }
+}

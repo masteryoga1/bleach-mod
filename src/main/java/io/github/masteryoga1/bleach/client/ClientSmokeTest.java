@@ -500,7 +500,7 @@ public final class ClientSmokeTest {
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
-            HALF_MASK_AT = MASKS_AT + 60, RUN_ENDS_AT = HALF_MASK_AT + 20;
+            HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, RUN_ENDS_AT = HELL_AT + 120;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
@@ -1080,6 +1080,8 @@ public final class ClientSmokeTest {
         checkFullbring(minecraft, player);
         checkAdvancedArts(minecraft, player);
         checkMasks(minecraft);
+        expectWithin(minecraft, HELL_AT + 5, HELL_AT + 60, () -> inHell(minecraft, player),
+                "the soul sent to Hell never stood there on the client, under Hell's own sky");
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2753,6 +2755,8 @@ public final class ClientSmokeTest {
                 minecraft.options.hideGui = false;
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             }
+            case HELL_AT -> command(minecraft, "bleach hell @s enter");
+            case HELL_AT + 100 -> shot(minecraft, "hell");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -4085,6 +4089,12 @@ public final class ClientSmokeTest {
         }
     }
 
+    /** Whether the soul stands in Hell with its ground loaded, under its own effects and not the Overworld's. */
+    private static boolean inHell(Minecraft minecraft, LocalPlayer player) {
+        return minecraft.level.dimension() == BleachWorlds.HELL && minecraft.level.effects() instanceof HellEffects
+                && player.onGround();
+    }
+
     /** Whether a mask's window is about to run out with the mask not yet drawn. */
     private static boolean maskLate() {
         int since = ticksInWorld - MASKS_AT - 7;
@@ -5268,6 +5278,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == SHUNKO_AT + 24 && !windowsPassed.contains(SHUNKO_AT + 9) && !ShunkoLayer.shows(player)
                 || ticksInWorld == SHUNKO_AT + 43 && !windowsPassed.contains(SHUNKO_AT + 35) && ShunkoLayer.shows(player)
                 || maskLate()
+                || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

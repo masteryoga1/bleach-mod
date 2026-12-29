@@ -128,6 +128,14 @@ public final class ModBlocks {
             () -> new WicketBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN)
                     .instrument(NoteBlockInstrument.BASS).strength(-1.0F, 3600000.0F).noOcclusion().noLootTable()
                     .pushReaction(PushReaction.BLOCK).isValidSpawn((state, level, pos, type) -> false)));
+    /** Hell's rock, near black with a red grain: fire on it never goes out. As hard as deepslate. */
+    public static final DeferredBlock<Block> HELL_STONE = BLOCKS.registerSimpleBlock("hell_stone",
+            BlockBehaviour.Properties.of().mapColor(MapColor.CRIMSON_HYPHAE).instrument(NoteBlockInstrument.BASEDRUM)
+                    .requiresCorrectToolForDrops().strength(3.0F, 6.0F).sound(SoundType.NETHER_BRICKS));
+    /** The black iron of Hell's great chains, which no blast breaks, nor the Wither. */
+    public static final DeferredBlock<Block> BLACK_IRON = BLOCKS.registerSimpleBlock("black_iron",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.IRON_XYLOPHONE)
+                    .requiresCorrectToolForDrops().strength(12.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK));
 
     private ModBlocks() {
     }

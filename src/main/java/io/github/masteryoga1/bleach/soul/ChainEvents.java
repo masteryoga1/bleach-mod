@@ -203,11 +203,12 @@ public final class ChainEvents {
      * not end in a long fall.
      *
      * @return false, leaving them at their respawn point, if that spot is unsafe (see {@link SafeLanding#tryMoveTo})
-     *         or in the Dangai, where a soul with no crossing to follow would only be put out again
+     *         or in the Dangai, where a soul with no crossing to follow would only be put out again, or in Hell, which
+     *         keeps no soul that dies there
      */
     public static boolean returnToDeathPoint(ServerPlayer player, GlobalPos location, @Nullable Vec3 exact) {
         ServerLevel level = player.server.getLevel(location.dimension());
-        if (level == null || location.dimension() == BleachWorlds.DANGAI) {
+        if (level == null || location.dimension() == BleachWorlds.DANGAI || location.dimension() == BleachWorlds.HELL) {
             return false;
         }
         return SafeLanding.tryMoveTo(player, level, exact != null ? exact : Vec3.atBottomCenterOf(location.pos()));

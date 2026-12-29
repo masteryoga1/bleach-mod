@@ -108,6 +108,7 @@ public final class BleachClient {
         modEventBus.addListener(BleachClient::registerRenderers);
         modEventBus.addListener(BleachModelLayers::register);
         modEventBus.addListener(HuecoMundoEffects::register);
+        modEventBus.addListener(HellEffects::register);
         modEventBus.addListener(BleachClient::registerClientExtensions);
         modEventBus.addListener(BleachClient::onClientSetup);
         QuincyClient.register(modEventBus);

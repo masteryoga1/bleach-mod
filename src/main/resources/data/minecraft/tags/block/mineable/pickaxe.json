@@ -13,6 +13,8 @@
     "bleach:black_plaster",
     "bleach:roof_tiles",
     "bleach:roof_tile_stairs",
-    "bleach:roof_tile_slab"
+    "bleach:roof_tile_slab",
+    "bleach:hell_stone",
+    "bleach:black_iron"
   ]
 }

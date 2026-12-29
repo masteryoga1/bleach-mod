@@ -1,0 +1,16 @@
+{
+  "has_precipitation": false,
+  "temperature": 2.0,
+  "downfall": 0.0,
+  "effects": {"sky_color": 1705472, "fog_color": 5903370, "water_color": 4159204, "water_fog_color": 329011,
+    "particle": {"options": {"type": "minecraft:ash"}, "probability": 0.012},
+    "ambient_sound": "minecraft:ambient.basalt_deltas.loop",
+    "mood_sound": {"sound": "minecraft:ambient.nether_wastes.mood", "tick_delay": 6000, "block_search_extent": 8,
+      "offset": 2.0},
+    "additions_sound": {"sound": "minecraft:ambient.soul_sand_valley.additions", "tick_chance": 0.0111}},
+  "carvers": {},
+  "features": [[], [], [], [], [], [], [], [], [],
+    ["bleach:hell_bones", "bleach:hell_chain", "bleach:hell_fire", "bleach:hell_soul_fire"]],
+  "spawners": {},
+  "spawn_costs": {}
+}
