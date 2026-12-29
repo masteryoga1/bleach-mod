@@ -211,7 +211,7 @@ public class Baraggan extends NamedEspada {
     /** His Fracción, by their numbers, two at a time. */
     @Override
     public List<EntityType<? extends Fraccion>> served() {
-        return List.of(ModEntities.CHARLOTTE.get(), ModEntities.ABIRAMA.get());
+        return List.of(ModEntities.CHARLOTTE.get(), ModEntities.ABIRAMA.get(), ModEntities.FINDORR.get(), ModEntities.POWW.get());
     }
 
     @Override

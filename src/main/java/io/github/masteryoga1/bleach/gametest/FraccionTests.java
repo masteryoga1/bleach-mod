@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -12,14 +13,17 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.Bestia;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Charlotte;
+import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +35,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -437,6 +442,107 @@ public final class FraccionTests extends NamedEspadaSupport {
             helper.assertTrue(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) == stays && foe.getHealth() < foe.getMaxHealth() == stays,
                     stays ? "they let it go" : "they hold one who stepped out");
             shutting.stop();
+        }
+        helper.succeed();
+    }
+
+    /** Test FR14. A piece of Findorr's mask breaks at each step of his hurt, and all three as he releases; each adds harm. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void hisMaskBreaksPieceByPiece(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> breaksPieceByPiece(helper));
+    }
+
+    private static void breaksPieceByPiece(GameTestHelper helper) {
+        Findorr body = (Findorr) FormerEspadaTests.ready(helper, ModEntities.FINDORR.get(), Findorr.TAJO);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        double[] harms = new double[Findorr.PIECES + 1];
+        for (int gone = 0; gone <= Findorr.PIECES; gone++) {
+            body.setHealth(body.getMaxHealth() * (0.95F - 0.13F * gone));
+            body.tick();
+            body.tick();
+            helper.assertTrue(body.state() == gone, body.state() + " pieces are gone, not " + gone);
+            foe.setHealth(foe.getMaxHealth());
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 2.0);
+            FormerEspada.ArtGoal cutting = FormerEspadaTests.goal(body, Findorr.TAJO);
+            cutting.start();
+            GantenbainneTests.ticks(cutting, Findorr.TAJO.tell());
+            harms[gone] = foe.getMaxHealth() - foe.getHealth();
+            cutting.stop();
+            foe.invulnerableTime = 0;
+        }
+        for (int gone = 1; gone <= Findorr.PIECES; gone++) {
+            helper.assertTrue(harms[gone] > harms[gone - 1] + 0.1, "his cuts do " + Arrays.toString(harms));
+        }
+        Findorr other = (Findorr) FormerEspadaTests.ready(helper, ModEntities.FINDORR.get(), Findorr.CHORRO);
+        other.tick();
+        other.tick();
+        other.tick();
+        helper.assertTrue(other.isReleased() && other.state() == Findorr.PIECES, "released he keeps " + other.state());
+        other.discard();
+        helper.succeed();
+    }
+
+    /** Test FR15. Findorr's jet goes from his left to his right: who stands at either edge is met only in its turn. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void theJetGoesAcross(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> goesAcross(helper));
+    }
+
+    private static void goesAcross(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.FINDORR.get(), Findorr.CHORRO);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        for (int side : new int[] {1, 0, -1}) { // his left, before him, his right
+            foe.setHealth(foe.getMaxHealth());
+            foe.invulnerableTime = 0;
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 7.0);
+            FormerEspada.ArtGoal spraying = FormerEspadaTests.goal(body, Findorr.CHORRO);
+            spraying.start();
+            GantenbainneTests.ticks(spraying, Findorr.CHORRO.tell() - 1);
+            Vec3 way = body.getForward().multiply(1.0, 0.0, 1.0).normalize().yRot((float) Math.toRadians(side * 28.0)).scale(7.0);
+            HarribelArtsTests.stand(foe, body.position(), way.x, 0.0, way.z);
+            int met = 0;
+            while (foe.getHealth() == foe.getMaxHealth() && met <= Findorr.SPRAYS) {
+                GantenbainneTests.ticks(spraying, 1);
+                met++;
+            }
+            int first = side > 0 ? 1 : side == 0 ? 5 : 9, last = side > 0 ? 3 : side == 0 ? 8 : Findorr.SPRAYS;
+            helper.assertTrue(met >= first && met <= last, "at side " + side + " it meets it on tick " + met);
+            spraying.stop();
+        }
+        helper.succeed();
+    }
+
+    /** Test FR16. Poww swells to his released size bit by bit, but no further than there is room for him. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void heGrowsAsFarAsThereIsRoom(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> growsAsFar(helper));
+    }
+
+    private static void growsAsFar(GameTestHelper helper) {
+        for (boolean roof : new boolean[] {true, false}) {
+            Poww body = (Poww) FormerEspadaTests.ready(helper, ModEntities.POWW.get(), Poww.PALMADA);
+            BlockPos over = body.blockPosition().above(3);
+            Runnable open = () -> helper.getLevel().setBlockAndUpdate(over, Blocks.AIR.defaultBlockState());
+            GrimmjowFallTests.Ends.atEnd(helper, () -> {
+                open.run();
+                sweep(helper, body);
+            });
+            helper.assertTrue(Math.abs(body.getScale() - Poww.SIZE) < 0.01, "sealed he is " + body.getScale());
+            if (roof) {
+                helper.getLevel().setBlockAndUpdate(over, Blocks.STONE.defaultBlockState());
+            }
+            body.release(0);
+            for (int i = 0; i < 30; i++) {
+                body.tick();
+            }
+            helper.assertTrue(roof ? body.getBbHeight() > 2.7F && body.getBbHeight() <= 3.0F : Math.abs(body.getScale() - Poww.GREAT) < 0.01,
+                    (roof ? "under a roof" : "in the open") + " he is " + body.getBbHeight() + " high");
+            open.run();
+            body.discard();
         }
         helper.succeed();
     }

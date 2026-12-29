@@ -112,6 +112,11 @@ public class Ayon extends Fraccion {
         return Milestones.AYON;
     }
 
+    @Override
+    protected double size() {
+        return SIZE;
+    }
+
     /** Too heavy for a blow to move, whatever its rank says. */
     @Override
     public void setUp(ArrancarRank rank, RandomSource random, long leaveAt) {
