@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
@@ -65,6 +66,7 @@ import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Starrk;
+import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
@@ -83,6 +85,7 @@ import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -197,6 +200,24 @@ public final class ModEntities {
                     .eyeHeight(1.62F)
                     .clientTrackingRange(8)
                     .build(BleachMod.id("soldat").toString()));
+
+    /** Bazz-B, Sternritter "H", The Heat. Bosses of flesh and blood, saved, that never go because nobody is near. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BazzB>> BAZZ_B = sternritter("bazz_b", BazzB::new);
+
+    /** Every one of the Sternritter there is. */
+    public static List<EntityType<? extends Sternritter>> sternritter() {
+        return List.of(BAZZ_B.get());
+    }
+
+    private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
+                                                                                                 EntityType.EntityFactory<T> factory) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(factory, MobCategory.MONSTER)
+                .sized(0.6F, 1.8F)
+                .eyeHeight(1.62F)
+                .fireImmune()
+                .clientTrackingRange(10)
+                .build(BleachMod.id(name).toString()));
+    }
 
     // ---- Hollows (see HollowKind for their stats) ----
 
@@ -1063,6 +1084,7 @@ public final class ModEntities {
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());
+        event.put(BAZZ_B.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

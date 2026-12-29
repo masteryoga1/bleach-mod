@@ -175,6 +175,11 @@ WANDENREICH_WHITE = rgb(240, 240, 236)
 WANDENREICH_BLACK = rgb(34, 34, 40)
 WANDENREICH_SILVER = rgb(176, 184, 196)
 WANDENREICH_FOLD = rgb(206, 206, 200)
+# Bazz-B's mohawk, its tips, his shaven sides and his eyes.
+BAZZ_HAIR = rgb(224, 86, 122)
+BAZZ_TIPS = rgb(246, 142, 160)
+BAZZ_STUBBLE = rgb(196, 140, 132)
+BAZZ_EYE = rgb(150, 60, 40)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -4028,6 +4033,45 @@ def soldat():
     return c
 
 
+def sternritter(hair, brows, eyes, sheet=96):
+    """What the Sternritter share, in the player skin layout with wide arms on a sheet half as tall again: a fair face with
+    white-rimmed eyes, a white coat's cloth under the uniform, black gloves and boots, and hair over the scalp and nape."""
+    c = Canvas(64, sheet)
+    box(c, 0, 0, 8, 8, 8, DUTY_SKIN)
+    box(c, 16, 16, 8, 12, 4, WANDENREICH_WHITE)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, WANDENREICH_WHITE)
+        c.rect(u, v + 13, u + 16, v + 16, WANDENREICH_BLACK)
+        c.rect(u + 8, v, u + 12, v + 4, WANDENREICH_BLACK)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, WANDENREICH_BLACK)
+    if hair:
+        c.rect(8, 0, 16, 8, hair)
+        c.rect(24, 8, 32, 15, hair)
+    for x in (9, 13):
+        c.rect(x, 11, x + 2, 12, brows)
+        c.put(x if x == 9 else x + 1, 12, WANDENREICH_WHITE)
+        c.put(x + 1 if x == 9 else x, 12, eyes)
+    c.rect(11, 14, 13, 15, WANDENREICH_FOLD)
+    return c
+
+
+def bazz_b():
+    """Bazz-B: shaven at the sides, a pink mohawk standing from brow to nape (its own box at 0, 64), a chain of nuts in
+    his ears and a grin."""
+    c = sternritter(None, BAZZ_HAIR, BAZZ_EYE)
+    c.rect(11, 0, 13, 8, BAZZ_HAIR)
+    c.rect(27, 8, 29, 14, BAZZ_HAIR)
+    for x0 in (0, 16):
+        paint_where(c, [(x0, 8, x0 + 8, 11)], BAZZ_STUBBLE, lambda x, y: (x + y) % 2 == 0)
+        c.rect(x0 + 3, 12, x0 + 5, 14, WANDENREICH_FOLD)
+        c.put(x0 + 3, 13, WANDENREICH_BLACK)
+    c.rect(10, 14, 14, 15, WANDENREICH_WHITE)
+    box(c, 0, 64, 2, 5, 10, BAZZ_HAIR)
+    paint_where(c, [(0, 74, 24, 79)], BAZZ_TIPS, lambda x, y: y < 76 and x % 3 != 1)
+    return c
+
+
 def duty_shinigami():
     """The skin a Shinigami on duty wears under its Shihakushō, in the player skin layout with wide arms: warm skin on
     the head, body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
@@ -5578,6 +5622,7 @@ TEXTURES = {
     "entity/kushanada.png": kushanada(False),
     "entity/kushanada_embers.png": kushanada(True),
     "entity/soldat.png": soldat,
+    "entity/bazz_b.png": bazz_b,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
                                            BONE, rgb(255, 150, 40), False),
     "entity/togabito/lasher.png": togabito(rgb(104, 96, 104), rgb(82, 74, 84), rgb(44, 34, 48), rgb(32, 24, 36),

@@ -26,7 +26,12 @@ public class QuincyNpcRenderer<T extends Mob & QuincyArcher> extends HumanoidMob
     private final ResourceLocation texture;
 
     public QuincyNpcRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
-        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        this(context, texture, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false));
+    }
+
+    /** One with a body of its own, laid out as a player's. */
+    protected QuincyNpcRenderer(EntityRendererProvider.Context context, ResourceLocation texture, PlayerModel<T> body) {
+        super(context, body, 0.5F);
         this.texture = texture;
         addLayer(new HumanoidArmorLayer<>(this,
                 new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),

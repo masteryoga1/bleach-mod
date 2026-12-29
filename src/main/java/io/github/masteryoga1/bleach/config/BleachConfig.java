@@ -1104,6 +1104,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SOLDAT_HEALTH;
     public static final ModConfigSpec.DoubleValue SOLDAT_DAMAGE;
     public static final ModConfigSpec.DoubleValue INVASION_DAYS;
+    public static final ModConfigSpec.BooleanValue INVASION_STERNRITTER;
+    public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
+    public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
     public static final ModConfigSpec.IntValue WANDENREICH_LEAST_REIRYOKU;
 
@@ -4846,10 +4849,19 @@ public final class BleachConfig {
         SOLDAT_DAMAGE = builder
                 .comment("Multiplies every Soldat's harm: 6 for an archer's arrow, 8 for a blade's cut.")
                 .defineInRange("soldat_damage", 1.0, 0.0, 20.0);
+        STERNRITTER_HEALTH = builder
+                .comment("Multiplies the health of every one of the Sternritter: Bazz-B's 420.")
+                .defineInRange("sternritter_health", 1.0, 0.1, 20.0);
+        STERNRITTER_DAMAGE = builder
+                .comment("Multiplies the harm of all their arts.")
+                .defineInRange("sternritter_damage", 1.0, 0.0, 20.0);
         INVASION_DAYS = builder
                 .comment("About how many days (of 20 minutes) pass between the invasions that come by themselves for one soul.",
                         "0 for none; a declaration of war or the command still calls one.")
                 .defineInRange("invasion_days", 4.0, 0.0, 1000.0);
+        INVASION_STERNRITTER = builder
+                .comment("Whether one of the Sternritter comes with an invasion's last wave.")
+                .define("invasion_sternritter", true);
         PATROL_MINUTES = builder
                 .comment("About how many minutes pass between the patrols that come for one soul. 0 for none.")
                 .defineInRange("patrol_minutes", 40.0, 0.0, 100000.0);

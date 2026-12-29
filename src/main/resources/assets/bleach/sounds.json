@@ -974,6 +974,30 @@
     "subtitle": "subtitles.bleach.entity.blue_pillar.rise",
     "sounds": [{"name": "minecraft:entity.blaze.shoot", "type": "event", "pitch": 0.5, "volume": 1.0}]
   },
+  "entity.sternritter.hurt": {
+    "subtitle": "subtitles.bleach.entity.sternritter.hurt",
+    "sounds": [{"name": "minecraft:entity.player.hurt", "type": "event", "pitch": 0.95, "volume": 1.0}]
+  },
+  "entity.sternritter.death": {
+    "subtitle": "subtitles.bleach.entity.sternritter.death",
+    "sounds": [{"name": "minecraft:entity.player.death", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.sternritter.winds": {
+    "subtitle": "subtitles.bleach.entity.sternritter.winds",
+    "sounds": [{"name": "minecraft:block.beacon.power_select", "type": "event", "pitch": 1.4, "volume": 1.0}]
+  },
+  "entity.sternritter.release": {
+    "subtitle": "subtitles.bleach.entity.sternritter.release",
+    "sounds": [{"name": "minecraft:block.beacon.activate", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.bazz_b.finger": {
+    "subtitle": "subtitles.bleach.entity.bazz_b.finger",
+    "sounds": [{"name": "minecraft:entity.blaze.shoot", "type": "event", "pitch": 1.0, "volume": 1.0}]
+  },
+  "entity.bazz_b.blast": {
+    "subtitle": "subtitles.bleach.entity.bazz_b.blast",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.0, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

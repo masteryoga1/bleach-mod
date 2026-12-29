@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.Soldat;
+import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Invasion;
@@ -71,7 +72,7 @@ public final class InvasionTests {
         Invasion invasion = Invasion.begin(soul, 5, 2.0, 6.0);
         helper.assertTrue(invasion != null && Invasion.begin(soul, 5) == null && invasion.souls().equals(List.of(soul)),
                 "no invasion began, or a second did beside it");
-        int[] felled = {0};
+        int[] felled = {0, 0};
         helper.onEachTick(() -> {
             soul.setHealth(soul.getMaxHealth());
             for (var soldier : invasion.soldiers()) {
@@ -79,13 +80,15 @@ public final class InvasionTests {
                     helper.assertTrue(!soldier.saveAsPassenger(new net.minecraft.nbt.CompoundTag()), "an invasion's soldier is saved");
                     soldier.hurt(helper.getLevel().damageSources().playerAttack(soul), 1000.0F);
                     felled[0]++;
+                    felled[1] += soldier instanceof Sternritter ? 1 : 0;
                 }
             }
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(invasion.over(), "still fought: wave " + invasion.wave() + ", " + invasion.soldiers().size() + " left");
-            helper.assertTrue(invasion.wave() == 3 && felled[0] >= 9 && felled[0] <= 14, "it ended after wave " + invasion.wave()
+            helper.assertTrue(invasion.wave() == 3 && felled[0] >= 10 && felled[0] <= 15, "it ended after wave " + invasion.wave()
                     + " with " + felled[0] + " felled");
+            helper.assertTrue(felled[1] == 1, felled[1] + " of the Sternritter came with it");
             helper.assertTrue(DangaiTests.earned(soul, "invasion") && DangaiTests.earned(soul, "soldat")
                     && SoulLogic.get(soul).maxReiryoku() > most, "it was won for nothing");
             helper.assertTrue(Invasion.at(helper.getLevel(), soul.position(), 200.0) == null, "it is over and goes on");

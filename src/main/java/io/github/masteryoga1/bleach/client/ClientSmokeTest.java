@@ -55,6 +55,7 @@ import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Starrk;
+import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
@@ -504,7 +505,7 @@ public final class ClientSmokeTest {
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
             HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
-            RUN_ENDS_AT = WAR_AT + 40;
+            KNIGHTS_AT = WAR_AT + 40, RUN_ENDS_AT = KNIGHTS_AT + 40;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
@@ -1104,6 +1105,10 @@ public final class ClientSmokeTest {
         if (expectWithin(minecraft, WAR_AT + 4, WAR_AT + 38, ClientSmokeTest::warDrawn,
                 "not every kind of the Wandenreich's soldiers, or no pillar of its flame, was drawn before the soul")) {
             shot(minecraft, "soldiers");
+        }
+        if (expectWithin(minecraft, KNIGHTS_AT + 4, KNIGHTS_AT + 38, ClientSmokeTest::knightsDrawn,
+                "not every one of the Sternritter was drawn before the soul with its wings")) {
+            shot(minecraft, "sternritter");
         }
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
@@ -2807,6 +2812,14 @@ public final class ClientSmokeTest {
                 server.execute(() -> server.getPlayerList().getPlayers().forEach(each -> BluePillar.raise(each.serverLevel(),
                         each.position().add(each.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(9.0)),
                         BluePillar.SMALL, List.of())));
+            }
+            case KNIGHTS_AT -> {
+                command(minecraft, "kill @e[type=bleach:soldat]");
+                List<EntityType<? extends Sternritter>> knights = ModEntities.sternritter();
+                for (int i = 0; i < knights.size(); i++) {
+                    command(minecraft, "summon " + EntityType.getKey(knights.get(i)) + " ^" + (knights.size() - 1 - 2 * i)
+                            + " ^ ^4 {Released:1b,NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
+                }
             }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
@@ -5343,12 +5356,18 @@ public final class ClientSmokeTest {
                 || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
                 || ticksInWorld == WAR_AT + 37 && !windowsPassed.contains(WAR_AT + 4)
                 && !warDrawn()
+                || ticksInWorld == KNIGHTS_AT + 37 && !windowsPassed.contains(KNIGHTS_AT + 4) && !knightsDrawn()
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
                 || ticksInWorld == LINE_UP_AT + 58 && !windowsPassed.contains(LINE_UP_AT + 54)
                 && !grimmjowRaked(minecraft);
         return late && ++serverWaitTicks <= SERVER_WAIT_TICKS;
+    }
+
+    /** Whether every one of the Sternritter has been drawn in its Vollständig. */
+    private static boolean knightsDrawn() {
+        return SternritterRenderer.WINGED.size() == ModEntities.sternritter().size();
     }
 
     /** Whether both kinds of soldier and a pillar of blue flame have been drawn. */

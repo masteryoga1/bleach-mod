@@ -1,0 +1,68 @@
+package io.github.masteryoga1.bleach.client;
+
+import io.github.masteryoga1.bleach.entity.Sternritter;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.util.Mth;
+
+/** A Sternritter's body: a player's, with the hair of its own on its head, holding itself as its art asks. */
+public final class SternritterModel<T extends Sternritter> extends PlayerModel<T> {
+    public SternritterModel(ModelPart root) {
+        super(root, false);
+    }
+
+    /** Bazz-B's mohawk, from the brow to the nape. */
+    public static LayerDefinition bazzB() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-1.0F, -13.0F, -4.5F, 2.0F, 5.0F, 10.0F));
+    }
+
+    /** A player's mesh on a sheet half as tall again, this hair on its head. */
+    private static LayerDefinition body(CubeListBuilder hair) {
+        MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
+        mesh.getRoot().getChild("head").addOrReplaceChild("hair", hair, PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 96);
+    }
+
+    @Override
+    public void setupAnim(T knight, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        super.setupAnim(knight, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        Sternritter.Art art = knight.art();
+        if (art == null) {
+            return;
+        }
+        float age = knight.artAge() + (ageInTicks - Mth.floor(ageInTicks));
+        float told = Mth.clamp(age / Math.min(8.0F, art.tell()), 0.0F, 1.0F);
+        float done = Mth.clamp((age - art.tell()) / 3.0F, 0.0F, 1.0F);
+        float back = 1.0F - Mth.clamp((age - (art.ticks() - 6.0F)) / 6.0F, 0.0F, 1.0F);
+        float share = told * back;
+        switch (art.pose()) {
+            case POINT -> hold(rightArm, share, -Mth.HALF_PI + head.xRot, head.yRot, 0.0F);
+            case SWING -> hold(rightArm, share, Mth.lerp(done, -2.7F, -0.7F), Mth.lerp(done, 0.5F, -0.9F), 0.0F);
+            case GROUND -> {
+                hold(rightArm, share, -0.6F, -0.3F, 0.0F);
+                hold(leftArm, share, -0.6F, 0.3F, 0.0F);
+            }
+            case SPREAD -> {
+                hold(rightArm, share, 0.1F, 0.0F, 1.35F);
+                hold(leftArm, share, 0.1F, 0.0F, -1.35F);
+            }
+            case LIFT -> {
+                hold(rightArm, share, Mth.lerp(done, -1.3F, -2.9F), 0.0F, 0.1F);
+                hold(leftArm, share, 0.0F, 0.0F, -0.15F);
+            }
+        }
+        rightSleeve.copyFrom(rightArm);
+        leftSleeve.copyFrom(leftArm);
+    }
+
+    private static void hold(ModelPart arm, float share, float x, float y, float z) {
+        arm.xRot = Mth.lerp(share, arm.xRot, x);
+        arm.yRot = Mth.lerp(share, arm.yRot, y);
+        arm.zRot = Mth.lerp(share, arm.zRot, z);
+    }
+}

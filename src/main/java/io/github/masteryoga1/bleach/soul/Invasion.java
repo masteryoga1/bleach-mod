@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.Soldat;
+import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -25,7 +28,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * An invasion of the Wandenreich, come for one soul: pillars of blue flame rise about it and set down soldiers, in
- * {@link #WAVES} waves, each once the last has fallen. It is won when the last wave falls, by every soul that stands
+ * {@link #WAVES} waves, each once the last has fallen, one of the {@link Sternritter} with the last. It is won when the last wave falls, by every soul that stands
  * there, and lost once none has stood within {@link #REACH} blocks of where it began for {@link #GONE_TICKS}. It is kept
  * in memory only, and its soldiers are never saved: a closed world ends it.
  */
@@ -180,6 +183,10 @@ public final class Invasion {
             Soldat soldier = ModEntities.SOLDAT.get().create(level);
             soldier.become(i % 5 == 1 || i % 5 == 4 ? Soldat.Kind.BLADE : Soldat.Kind.ARCHER);
             bring(souls.get(i % souls.size()), soldier, BluePillar.SMALL);
+        }
+        if (wave == WAVES.length - 1 && BleachConfig.get(BleachConfig.INVASION_STERNRITTER)) {
+            List<EntityType<? extends Sternritter>> knights = ModEntities.sternritter();
+            bring(souls.get(0), knights.get(level.random.nextInt(knights.size())).create(level), BluePillar.GREAT);
         }
         if (soldiers.isEmpty()) {
             return false;
