@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:nel",
+  "display": {
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "advancements.bleach.nelliel.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.nelliel.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "nelliel": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "nelliel"
+      }
+    }
+  }
+}

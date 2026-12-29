@@ -407,6 +407,7 @@ NEL_SKIN, NEL_HAIR, NEL_HAIR_SHADE, NEL_EYE = rgb(246, 220, 196), rgb(98, 190, 1
 NEL_LINE, NEL_SMOCK, NEL_SMOCK_SHADE = rgb(222, 96, 104), rgb(112, 128, 84), rgb(84, 98, 62)
 PESCHE_SKIN, PESCHE_SKIN_SHADE, PESCHE_CLOTH = rgb(206, 164, 128), rgb(178, 136, 104), rgb(236, 234, 226)
 ULTIMA_LIGHT = rgb(190, 246, 236)
+IBEX_HIDE, IBEX_SHADE = rgb(150, 108, 74), rgb(118, 82, 56)
 DONDO_SUIT, DONDO_SPOT, DONDO_MASK, DONDO_MASK_SHADE = rgb(232, 190, 62), rgb(38, 34, 30), rgb(196, 146, 92), rgb(150, 104, 62)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
@@ -3920,6 +3921,77 @@ def dondochakka():
     return c
 
 
+def nelliel():
+    """Nelliel's sheet, on NellielModel's boxes: Nel's face grown up, her line over the nose, long green hair, the ram's skull
+    and its ringed horns, a white uniform edged in black; the ibex's brown hide and pale belly, plates, blade and lance."""
+    c = Canvas(128, 128)
+    box(c, 0, 0, 8, 8, 8, NEL_SKIN)
+    for white, eye in ((9, 10), (14, 13)):
+        c.put(white, 12, WHITE)
+        c.put(eye, 12, NEL_EYE)
+        c.put(white, 11, NEL_HAIR_SHADE)
+        c.put(eye, 11, NEL_HAIR_SHADE)
+    c.rect(8, 13, 16, 14, NEL_LINE)
+    c.rect(11, 15, 13, 16, rgb(206, 128, 122))
+    box(c, 32, 0, 8, 8, 8, NEL_HAIR)
+    paint_where(c, faces(32, 0, 8, 8, 8), NEL_HAIR_SHADE, lambda x, y: (x * 2 + y) % 6 == 0)
+    c.rect(48, 0, 56, 8, CLEAR)
+    c.rect(41, 11, 47, 16, CLEAR)
+    c.rect(43, 10, 45, 11, CLEAR)
+    c.rect(40, 14, 48, 16, CLEAR)
+    box(c, 16, 16, 8, 12, 4, ARRANCAR_WHITE)
+    for x, y in ((21, 20), (22, 21), (23, 22), (23, 23), (26, 20), (25, 21), (24, 22), (24, 23)):
+        c.put(x, y, ARRANCAR_BLACK)
+    c.rect(22, 20, 26, 21, NEL_SKIN)
+    c.rect(23, 21, 25, 22, NEL_SKIN)
+    c.rect(16, 30, 40, 32, ARRANCAR_BLACK)
+    box(c, 40, 32, 7, 4, 2, ARRANCAR_WHITE)
+    c.rect(45, 34, 46, 38, ARRANCAR_BLACK)
+    box(c, 40, 16, 3, 12, 4, ARRANCAR_WHITE)
+    paint_where(c, faces(40, 16, 3, 12, 4)[2:], ARRANCAR_BLACK, lambda x, y: y == 28)
+    paint_where(c, faces(40, 16, 3, 12, 4)[2:], NEL_SKIN, lambda x, y: y > 28)
+    c.rect(47, 16, 50, 20, NEL_SKIN)
+    box(c, 0, 16, 4, 12, 4, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 16, 4, 12, 4)[2:], ARRANCAR_FOLD, lambda x, y: x % 4 == 1 and y < 29)
+    paint_where(c, faces(0, 16, 4, 12, 4)[2:], ARRANCAR_BLACK, lambda x, y: y > 29)
+    box(c, 0, 48, 9, 7, 5, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 48, 9, 7, 5)[2:], ARRANCAR_FOLD, lambda x, y: x % 4 == 0)
+    paint_where(c, faces(0, 48, 9, 7, 5)[2:], ARRANCAR_BLACK, lambda x, y: y == 59 or y == 53)
+    c.rect(14, 48, 23, 53, CLEAR)
+    for u, v, w, h, d in ((0, 34, 9, 9, 2), (22, 34, 8, 6, 1)):
+        box(c, u, v, w, h, d, NEL_HAIR)
+        paint_where(c, faces(u, v, w, h, d), NEL_HAIR_SHADE, lambda x, y: (x + y // 3) % 3 == 0)
+    paint_where(c, faces(22, 34, 8, 6, 1)[2:], CLEAR, lambda x, y: y == 40 and x % 2 == 0)
+    box(c, 64, 0, 6, 3, 6, BONE)
+    for x in (71, 74):
+        c.put(x, 7, VOID)
+    box(c, 88, 0, 4, 2, 2, BONE)
+    paint_where(c, faces(88, 0, 4, 2, 2)[2:], VOID, lambda x, y: y == 3 and x % 2 == 0)
+    for u, v, w, h, d in ((64, 9, 2, 2, 6), (80, 9, 2, 6, 2), (88, 9, 1, 1, 4)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d), BONE_SHADE, lambda x, y: (x + y) % 2 == 0)
+    box(c, 64, 18, 5, 4, 6, BONE)
+    paint_where(c, faces(64, 18, 5, 4, 6)[2:], BONE_SHADE, lambda x, y: y == 27 or x % 5 == 0)
+    box(c, 120, 0, 1, 16, 1, STEEL)
+    paint_where(c, faces(120, 0, 1, 16, 1), EDGE, lambda x, y: x % 2 == 0)
+    box(c, 112, 0, 2, 1, 2, STAR_GOLD)
+    box(c, 112, 4, 1, 5, 1, NEL_SMOCK)
+    box(c, 120, 20, 1, 28, 1, BONE_SHADE)
+    for u, v, w, h, d in ((100, 20, 4, 7, 4), (100, 31, 2, 7, 2)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: (x + y) % 3 == 0)
+    box(c, 0, 64, 9, 9, 19, IBEX_HIDE)
+    paint_where(c, faces(0, 64, 9, 9, 19), IBEX_SHADE, lambda x, y: (x * 5 + y * 3) % 11 == 0)
+    c.rect(28, 64, 37, 83, BONE)
+    paint_where(c, faces(0, 64, 9, 9, 19)[2:], BONE, lambda x, y: y > 90)
+    box(c, 56, 64, 3, 9, 4, IBEX_HIDE)
+    paint_where(c, faces(56, 64, 3, 9, 4), IBEX_SHADE, lambda x, y: (x + y * 2) % 7 == 0)
+    box(c, 70, 64, 2, 6, 2, IBEX_SHADE)
+    paint_where(c, faces(70, 64, 2, 6, 2)[2:], HOLLOW_BLACK, lambda x, y: y > 69)
+    box(c, 78, 64, 2, 2, 5, IBEX_SHADE)
+    return c
+
+
 def lilynette():
     """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
     one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
@@ -7036,6 +7108,7 @@ TEXTURES = {
     "entity/luppi.png": luppi,
     "entity/luppi_look.png": luppi_look,
     "entity/nel.png": nel,
+    "entity/nelliel.png": nelliel,
     "entity/pesche.png": pesche,
     "entity/dondochakka.png": dondochakka,
     "entity/starrk.png": starrk,

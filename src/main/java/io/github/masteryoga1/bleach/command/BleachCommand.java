@@ -97,6 +97,7 @@ import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EndlessTag;
 import io.github.masteryoga1.bleach.world.GateState;
+import io.github.masteryoga1.bleach.world.NelCompany;
 import io.github.masteryoga1.bleach.world.Rukongai;
 import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -352,6 +353,7 @@ public final class BleachCommand {
                                         moved(context, "nel.meet", "nel.failed", player -> EndlessTag.come(player) != null)))
                                 .then(Commands.literal("friend").executes(context -> nel(context, new NelBond(true, false))))
                                 .then(Commands.literal("along").executes(context -> nel(context, new NelBond(true, true))))
+                                .then(Commands.literal("grow").executes(context -> moved(context, "nel.grow", "nel.failed", NelCompany::growUp)))
                                 .then(Commands.literal("forget").executes(context -> nel(context, NelBond.NONE)))))
                 .then(Commands.literal("schatten")
                         .then(Commands.argument("players", EntityArgument.players())

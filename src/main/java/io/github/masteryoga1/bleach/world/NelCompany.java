@@ -1,13 +1,16 @@
 package io.github.masteryoga1.bleach.world;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.NelFriend;
+import io.github.masteryoga1.bleach.entity.Nelliel;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
@@ -34,12 +37,14 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Vector3f;
 
 /**
  * Little Nel out with her friend, a soul that has asked her along ({@link NelBond#along}): she runs after it, waits where she
  * is told to, drools on its wounds once a fight is over, and is beside it again wherever it goes. Her body is never saved and
  * is made anew whenever it is missing, too far off or in another world, so that she cannot be lost. In Hueco Mundo Pesche
- * and Dondochakka come too, and fight whoever fights her friend.
+ * and Dondochakka come too, and fight whoever fights her friend; and when a monster has all but beaten it, she grows up into
+ * {@link Nelliel} for a while.
  */
 public final class NelCompany {
     /** Within this she stands still, beyond this she comes, and beyond this she is suddenly there, waiting or not. */
@@ -62,11 +67,19 @@ public final class NelCompany {
     private static final float SINCRETICO = 22.0F;
     public static final int GATHER_TICKS = 30, SINCRETICO_TICKS = 600;
     private static final int SINCRETICO_COLOUR = 0xC79BF2;
+    /** Below this share of its health her friend is in dire need. */
+    private static final float DIRE = 0.3F;
+    private static final Vector3f ROSE = new Vector3f(0.96F, 0.56F, 0.76F);
 
     private static final Map<UUID, NelCompany> ALL = new HashMap<>();
 
     @Nullable
     private NelFriend nel;
+    /** Nel grown up, in her place, for so many ticks more; and whether she is to grow up in the next. */
+    @Nullable
+    private Nelliel grown;
+    private int grownLeft;
+    private boolean grows;
     private boolean waits;
     private int drools, cries, missing, hushed;
     /** Ticks until the last blow her friend gave or took is long enough ago for her, and whom it was given to or taken from. */
@@ -118,7 +131,7 @@ public final class NelCompany {
 
     /** Nel comes along with this soul from now on; the body she had, if any, is the one that comes. */
     public static void join(ServerPlayer soul, @Nullable NelFriend body) {
-        NelBond.set(soul, new NelBond(true, true));
+        NelBond.set(soul, NelBond.of(soul).along(true));
         NelCompany company = with(soul);
         if (body != null) {
             company.vanish();
@@ -129,7 +142,7 @@ public final class NelCompany {
 
     /** Nel goes home, and plays on the dunes again. */
     public static void part(ServerPlayer soul) {
-        NelBond.set(soul, new NelBond(NelBond.of(soul).friend(), false));
+        NelBond.set(soul, NelBond.of(soul).along(false));
         NelCompany company = ALL.remove(soul.getUUID());
         if (company != null) {
             company.vanish();
@@ -139,6 +152,12 @@ public final class NelCompany {
     @Nullable
     public NelFriend nel() {
         return nel;
+    }
+
+    /** She who was the Tercera, while Nel is grown up. */
+    @Nullable
+    public Nelliel grown() {
+        return grown;
     }
 
     public boolean waits() {
@@ -158,6 +177,9 @@ public final class NelCompany {
 
     private void vanish() {
         nel = gone(nel);
+        gone(grown);
+        grown = null;
+        grows = false;
         for (int i = 0; i < brothers.length; i++) {
             brothers[i] = gone(brothers[i]);
         }
@@ -185,11 +207,15 @@ public final class NelCompany {
 
     /** Its company goes for whom the soul itself strikes, and for who strikes it only while it has no foe. */
     private static void fights(@Nullable LivingEntity one, @Nullable LivingEntity with, boolean strikes) {
-        NelCompany company = one instanceof ServerPlayer soul && one != with ? of(soul) : null;
+        NelCompany company = one instanceof ServerPlayer his && one != with ? of(his) : null;
         if (company != null) {
+            ServerPlayer soul = (ServerPlayer) one;
             company.fought = PEACE_TICKS;
-            if ((strikes || company.struck == null) && fair((ServerPlayer) one, with)) {
+            if ((strikes || company.struck == null) && fair(soul, with)) {
                 company.struck = with;
+            }
+            if (!strikes && soul.getHealth() < soul.getMaxHealth() * DIRE && fair(soul, with) && company.mayGrow(soul)) {
+                company.grows = true; // In her next tick, if this blow leaves it alive.
             }
         }
     }
@@ -200,7 +226,7 @@ public final class NelCompany {
     static void asked(ServerPlayer soul, NelFriend one) {
         NelCompany company = of(soul);
         if (one.who() != NelFriend.Who.NEL) {
-            one.say(List.of(soul), "asked");
+            one.say(List.of(soul), "asked"); // The brothers, and Nelliel, do as they please.
         } else if (company == null || company.nel != one) {
             one.say(List.of(soul), "busy");
         } else if (soul.isShiftKeyDown()) {
@@ -212,7 +238,7 @@ public final class NelCompany {
         }
     }
 
-    /** A soul has struck her: she cries a while, and stays for all that. */
+    /** A soul has struck her: she cries a while, and stays for all that. Grown up, it only tickles. */
     static void struck(ServerPlayer soul, NelFriend one) {
         for (NelCompany company : ALL.values()) {
             if (company.nel == one && company.cries <= 0) {
@@ -221,6 +247,9 @@ public final class NelCompany {
                 one.getNavigation().stop();
                 one.say(List.of(soul), "struck");
                 one.cry(true);
+            } else if (company.grown == one && company.hushed <= 0) {
+                company.hushed = HUSH_TICKS;
+                one.say(List.of(soul), "struck");
             }
         }
     }
@@ -247,7 +276,15 @@ public final class NelCompany {
             struck = null;
         }
         LivingEntity foe = struck;
-        nel(soul, foe);
+        if (grows) {
+            grows = false;
+            growUp(soul);
+        }
+        if (grown != null) {
+            grown(soul, foe);
+        } else {
+            nel(soul, foe);
+        }
         if (called || soul.level().dimension() == BleachWorlds.HUECO_MUNDO) {
             brothers(soul, foe);
         } else {
@@ -316,6 +353,95 @@ public final class NelCompany {
                 one.mood(NelFriend.Mood.TRIPPED);
             }
         }
+    }
+
+    // ---- Nelliel ----
+
+    /** Whether she may grow up for this soul now by herself: near it, rested. */
+    private boolean mayGrow(ServerPlayer soul) {
+        return nel != null && !nel.isRemoved() && grown == null && nel.level() == soul.level() && nel.distanceTo(soul) <= LOST
+                && soul.level().getGameTime() >= NelBond.of(soul).rested();
+    }
+
+    /** Has Nel, out with this soul and beside it, grow up now, rested or not. */
+    public static boolean growUp(ServerPlayer soul) {
+        NelCompany company = of(soul);
+        int seconds = BleachConfig.get(BleachConfig.NELLIEL_SECONDS);
+        if (company == null || company.nel == null || company.nel.isRemoved() || company.grown != null || seconds <= 0) {
+            return false;
+        }
+        ServerLevel level = soul.serverLevel();
+        NelFriend child = company.nel;
+        Nelliel her = new Nelliel(ModEntities.NELLIEL.get(), level);
+        Vec3 at = level.noCollision(ModEntities.NELLIEL.get().getSpawnAABB(child.getX(), child.getY(), child.getZ())) ? child.position()
+                : beside(soul, ModEntities.NELLIEL.get());
+        if (child.level() != level || at == null) {
+            return false;
+        }
+        her.moveTo(at.x, at.y, at.z, child.getYRot(), 0.0F);
+        her.setYHeadRot(child.getYRot());
+        child.discard();
+        company.nel = null;
+        company.grown = her;
+        level.addFreshEntity(her);
+        Nelliel.cloud(level, her, ROSE, 70);
+        her.say(List.of(soul), "grows");
+        her.playSound(ModSounds.SONIDO.get(), 1.0F, 0.7F);
+        company.waits = false;
+        company.grownLeft = seconds * SECOND;
+        company.fought = PEACE_TICKS;
+        NelBond.set(soul, NelBond.of(soul).resting(level.getGameTime() + BleachConfig.get(BleachConfig.NELLIEL_MINUTES) * 60L * SECOND));
+        soul.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 5 * SECOND, 2, false, false, true), her);
+        Milestones.grant(soul, Milestones.NELLIEL);
+        return true;
+    }
+
+    /** One tick of Nelliel: at the foe, or beside her friend; a child again once the fight or her time is over. */
+    private void grown(ServerPlayer soul, @Nullable LivingEntity foe) {
+        if (grown.isRemoved() || grown.level() != soul.level() || grown.distanceTo(soul) > LOST + FIGHT || --grownLeft <= 0
+                || foe == null && fought <= 0) {
+            Vec3 at = grown.isRemoved() || grown.level() != soul.level() ? null : grown.position();
+            float turned = grown.getYRot();
+            if (at != null) {
+                Nelliel.cloud(soul.serverLevel(), grown, ROSE, 50);
+            }
+            grown.discard();
+            grown = null;
+            if (at != null) {
+                nel = put(soul, ModEntities.NEL.get(), at);
+                nel.setYHeadRot(turned);
+                nel.say(List.of(soul), "shrinks");
+            }
+            return;
+        }
+        grown.goOn();
+        if (grown.act() != Nelliel.Act.SWALLOWS) {
+            grown.fight(foe, soul);
+        }
+        LivingEntity against = grown.foe();
+        if (against != null && against.isAlive()) {
+            grown.battle(against, soul, (float) BleachConfig.get(BleachConfig.NELLIEL_DAMAGE));
+        } else {
+            grown.getLookControl().setLookAt(soul, 30.0F, 30.0F);
+            follow(grown, soul, CLOSE, FOLLOW);
+        }
+    }
+
+    /**
+     * Whether a grown Nelliel swallows the Cero of this harm which this one fires now: it is in a fight with her friend, and
+     * she can.
+     */
+    public static boolean swallows(ServerLevel level, LivingEntity caster, float harm) {
+        for (Map.Entry<UUID, NelCompany> entry : ALL.entrySet()) {
+            Nelliel her = entry.getValue().grown;
+            if (her != null && !her.isRemoved() && her.level() == level && caster != her
+                    && level.getPlayerByUUID(entry.getKey()) instanceof ServerPlayer soul && fair(soul, caster)
+                    && (caster == entry.getValue().struck || caster instanceof Mob mob && mob.getTarget() == soul)
+                    && her.swallows(caster, harm, soul, (float) BleachConfig.get(BleachConfig.NELLIEL_DAMAGE))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---- What her brothers do ----

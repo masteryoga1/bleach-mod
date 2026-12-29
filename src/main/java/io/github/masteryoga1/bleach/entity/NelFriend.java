@@ -43,7 +43,9 @@ import net.minecraft.world.phys.Vec3;
 public class NelFriend extends PathfinderMob implements CeroBeam.Caster {
     /** Who one is: how fast on its feet, once in how many ticks of running it falls on its face, and for how many. */
     public enum Who {
-        NEL(0.345, 150, 26, 1.7F, 300.0F), PESCHE(0.34, 200, 20, 1.15F, 900.0F), DONDOCHAKKA(0.32, 110, 34, 0.7F, 900.0F);
+        NEL(0.345, 150, 26, 1.7F, 300.0F), PESCHE(0.34, 200, 20, 1.15F, 900.0F), DONDOCHAKKA(0.32, 110, 34, 0.7F, 900.0F),
+        /** {@link Nelliel}, who never falls. */
+        NELLIEL(0.37, Integer.MAX_VALUE, 1, 1.2F, 2_400.0F);
 
         public final double speed;
         final int trips, down;

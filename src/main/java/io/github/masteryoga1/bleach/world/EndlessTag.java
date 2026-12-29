@@ -258,7 +258,8 @@ public final class EndlessTag {
         if (left() == 0) {
             boolean first = !NelBond.of(soul).friend();
             three.getFirst().say(List.of(soul), first ? "won" : "won_again");
-            NelBond.set(soul, new NelBond(true, NelBond.of(soul).along()));
+            NelBond bond = NelBond.of(soul);
+            NelBond.set(soul, new NelBond(true, bond.along(), bond.rested()));
             if (first) {
                 soul.sendSystemMessage(Component.translatable("message.bleach.nel.ask_along").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             }
