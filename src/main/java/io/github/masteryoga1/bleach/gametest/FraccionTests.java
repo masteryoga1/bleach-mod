@@ -6,11 +6,14 @@ import java.util.List;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Apacci;
+import io.github.masteryoga1.bleach.entity.Ayon;
+import io.github.masteryoga1.bleach.entity.Bestia;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.MilaRose;
+import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -23,6 +26,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -39,7 +43,7 @@ public final class FraccionTests extends NamedEspadaSupport {
     @GameTest(template = "field")
     public static void eachIsWholeAndANumero(GameTestHelper helper) {
         String lang = new String(BankaiFormTests.asset(helper, "lang/en_us.json"), StandardCharsets.UTF_8);
-        for (EntityType<? extends Fraccion> type : ModEntities.fraccion()) {
+        for (EntityType<? extends Fraccion> type : withAyon()) {
             Fraccion body = espada(helper, type, 8, 2, 8);
             String id = EntityType.getKey(type).getPath();
             helper.assertTrue(body.rank().kind() == ArrancarRank.Kind.NUMERO && body.rank().seat() == 0 && !body.isLeader()
@@ -66,7 +70,14 @@ public final class FraccionTests extends NamedEspadaSupport {
     /** Test FR2. Each art, begun at a foe near by, harms it as it strikes and not while it is told, and is over then. */
     @GameTest(template = "field", timeoutTicks = 400)
     public static void eachArtIsToldThenStrikes(GameTestHelper helper) {
-        FormerEspadaTests.onShownField(helper, () -> FormerEspadaTests.toldThenStrikes(helper, ModEntities.fraccion()));
+        FormerEspadaTests.onShownField(helper, () -> FormerEspadaTests.toldThenStrikes(helper, withAyon()));
+    }
+
+    /** Every one of the Fracción, and Ayon, who is a servant as they are. */
+    private static List<EntityType<? extends Fraccion>> withAyon() {
+        List<EntityType<? extends Fraccion>> all = new ArrayList<>(ModEntities.fraccion());
+        all.add(ModEntities.AYON.get());
+        return all;
     }
 
     /**
@@ -216,10 +227,13 @@ public final class FraccionTests extends NamedEspadaSupport {
         float once = foe.getHealth();
         HarribelArtsTests.stand(foe, body.position(), 4.0, 0.0, 6.0); // Whole again.
         GantenbainneTests.ticks(striking, SungSun.SECOND - 1);
-        helper.assertTrue(once < foe.getMaxHealth() && foe.getHealth() == foe.getMaxHealth(), "the first missed, or the second came at once");
+        helper.assertTrue(once < foe.getMaxHealth() && foe.getHealth() == foe.getMaxHealth(),
+                "the first missed, or the second came at once");
         GantenbainneTests.ticks(striking, 1);
         helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "her second snake went where it had stood");
-        helper.assertTrue(Math.abs(Mth.wrapDegrees(body.yBodyRot - (float) (Mth.atan2(foe.getZ() - body.getZ(), foe.getX() - body.getX()) * Mth.RAD_TO_DEG) + 90.0F)) < 5.0F, "her body did not turn to it");
+        Vec3 off = foe.position().subtract(body.position());
+        double yaw = Mth.atan2(off.z, off.x) * Mth.RAD_TO_DEG - 90.0;
+        helper.assertTrue(Math.abs(Mth.wrapDegrees(body.yBodyRot - yaw)) < 5.0, "her body did not turn to it");
         striking.stop();
         HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 2.0);
         FormerEspada.ArtGoal holding = FormerEspadaTests.goal(body, SungSun.ABRAZO);
@@ -254,8 +268,85 @@ public final class FraccionTests extends NamedEspadaSupport {
             GantenbainneTests.ticks(leaping, 1);
         }
         helper.assertTrue(foe.getHealth() < foe.getMaxHealth() && body.onGround() && body.distanceTo(foe) < 2.5
-                && behind.getHealth() == behind.getMaxHealth(), "she lands " + body.distanceTo(foe) + " off and harms nobody, or one far off");
+                && behind.getHealth() == behind.getMaxHealth(),
+                "she lands " + body.distanceTo(foe) + " off and harms nobody, or one far off");
         leaping.stop();
+        helper.succeed();
+    }
+
+    /**
+     * Test FR9. The blow that would beat the first of the three, all released, has them give their left arms for Ayon in its
+     * place. Unseen and untouched while it is made, it then fights before them, who hold back with her till it is beaten; and
+     * then a like blow beats one, as no second is made.
+     */
+    @GameTest(template = "field", batch = "fraccion", timeoutTicks = 400)
+    public static void theirArmsMakeAyon(GameTestHelper helper) {
+        List<Entity> made = new ArrayList<>();
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, made.toArray(new Entity[0])));
+        ServerPlayer striker = joined(helper, GameType.SURVIVAL, 2.5, 8.5);
+        List<Bestia> three = new ArrayList<>();
+        Harribel[] hers = new Harribel[1];
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            Harribel her = hers[0] = espada(helper, ModEntities.HARRIBEL.get(), 10, 2, 8);
+            made.add(her);
+            her.retinue.gather(helper.getLevel(), her.position());
+            her.retinue.standing().forEach(one -> {
+                made.add(QuincyTests.still(one));
+                three.add((Bestia) one);
+            });
+            three.forEach(one -> one.release(0));
+            helper.assertTrue(three.size() == 3 && fell(three.getFirst(), striker.damageSources().playerAttack(striker))
+                    && !three.getFirst().isBeaten() && beast(her) != null, "she is beaten, or they make nothing");
+            made.add(QuincyTests.still(beast(her)));
+            helper.assertTrue(beast(her).bodiless() && three.stream().allMatch(NamedEspada::isImmobile)
+                    && !strike(three.getFirst(), striker, 50.0F) && !strike(beast(her), striker, 50.0F), "a blow lands as they make it");
+        }).thenIdle(Ayon.COMES + 2).thenExecute(() -> {
+            Ayon it = beast(hers[0]);
+            helper.assertTrue(!it.bodiless() && it.getBbHeight() > 4.0F && it.mayFight()
+                    && it.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 1.0 && three.stream().allMatch(one ->
+                    one.armless() && !one.mayFight() && !one.isImmobile()) && !hers[0].mayFight(), "it does not fight before them");
+            it.release(0);
+            helper.assertTrue(fell(it, striker.damageSources().playerAttack(striker)) && it.isBeaten()
+                    && DangaiTests.earned(striker, "ayon"), "it is not beaten");
+            helper.assertTrue(three.stream().allMatch(NamedEspada::mayFight) && !hers[0].mayFight(), "they do not fight on after it");
+            Bestia last = three.getLast();
+            last.invulnerableTime = 0;
+            helper.assertTrue(fell(last, striker.damageSources().playerAttack(striker)) && last.isBeaten(), "a second is made");
+        }).thenSucceed();
+    }
+
+    /** What her three have made, or null. */
+    private static Ayon beast(Harribel her) {
+        return her.retinue.standing().stream().filter(Ayon.class::isInstance).map(Ayon.class::cast).findFirst().orElse(null);
+    }
+
+    /** Test FR10. El Martillo strikes three times, and turns after a foe who has stepped aside between two of its blows. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void itsHammerFollows(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> hammerFollows(helper));
+    }
+
+    private static void hammerFollows(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.AYON.get(), Ayon.MARTILLO);
+        LivingEntity foe = MenosTests.husk(helper, 8, 8);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 4.0);
+        FormerEspadaTests.foe(body, foe);
+        FormerEspada.ArtGoal pounding = FormerEspadaTests.goal(body, Ayon.MARTILLO);
+        pounding.start();
+        GantenbainneTests.ticks(pounding, Ayon.MARTILLO.tell());
+        for (int blow = 0; blow < 3; blow++) {
+            helper.assertTrue(foe.getHealth() < foe.getMaxHealth() && foe.getDeltaMovement().y > 0.3, "blow " + blow + " misses");
+            HarribelArtsTests.stand(foe, body.position(), blow == 0 ? 6.0 : -6.0, 0.0, 2.0);
+            GantenbainneTests.ticks(pounding, Ayon.EVERY - 1);
+            helper.assertTrue(foe.getHealth() == foe.getMaxHealth(), "a blow lands between two");
+            GantenbainneTests.ticks(pounding, 1);
+            if (blow == 1) {
+                break;
+            }
+        }
+        helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "its third misses");
+        pounding.stop();
         helper.succeed();
     }
 }

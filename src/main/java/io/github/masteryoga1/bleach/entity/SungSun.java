@@ -66,7 +66,7 @@ public class SungSun extends Bestia {
             if (ticks == SECOND - FIXED && foe != null) {
                 reaim(foe.getBoundingBox().getCenter().subtract(chest()));
             }
-            if (ticks == 0 || ticks == SECOND) {
+            if (ticks == 0 || ticks == SECOND && !armless()) { // Her second is her left arm.
                 harmed().clear();
                 SpiritSenses.play(this, SoundEvents.EVOKER_FANGS_ATTACK, getSoundSource(), 1.0F, ticks == 0 ? 1.2F : 1.0F, false);
                 thrusts(server, art, way, 12.0, 0.45);

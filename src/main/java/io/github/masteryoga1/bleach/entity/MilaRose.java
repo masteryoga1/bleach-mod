@@ -33,9 +33,6 @@ public class MilaRose extends Bestia {
     /** How long her roar weakens, in ticks. */
     public static final int WEAK = 100;
 
-    /** Whether she has come down from the leap going on. Server side. */
-    private boolean down;
-
     public MilaRose(EntityType<? extends MilaRose> type, Level level) {
         super(type, level);
     }
@@ -70,34 +67,17 @@ public class MilaRose extends Bestia {
                 SpiritSenses.play(this, SoundEvents.PLAYER_ATTACK_SWEEP, getSoundSource(), 1.2F, 0.6F, false);
             }
             sweep(server, art, BLOW, flat(way), 4.3, 60.0F, 0.8F);
-        } else if (art == SALTO) {
-            leaps(server, ticks, way);
+        } else if (art == SALTO && leaps(art, ticks, LEAP, 0.52, 1.5)) {
+            SpiritSenses.play(this, SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 1.2F, 1.0F, false);
+            SpiritSenses.particles(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
+                    getX(), getY() + 0.1, getZ(), 60, BREAKS * 0.4, 0.1, BREAKS * 0.4, 0.2);
+            sweep(server, art, BLOW, flat(way), BREAKS, 360.0F, 0.9F);
         } else if (art == RUGIDO && ticks == 0) {
             SpiritSenses.play(this, SoundEvents.RAVAGER_ROAR, getSoundSource(), 2.0F, 1.1F, false);
             SpiritSenses.particles(server, ParticleTypes.SONIC_BOOM, getX(), getY() + 1.2, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
             for (LivingEntity foe : sweep(server, art, BLOW, flat(way), 6.0, 360.0F, 1.6F)) {
                 foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAK), this);
             }
-        }
-    }
-
-    /** Up, and down on where her foe stood; and as she lands, or once it is time she had, all about her are struck. */
-    private void leaps(ServerLevel server, int ticks, Vec3 way) {
-        if (ticks == 0) {
-            down = false;
-            LivingEntity foe = getTarget();
-            double far = foe == null ? 6.0 : Math.min(SALTO.far(), foe.position().subtract(position()).horizontalDistance());
-            dash(way, Math.max(0.0, far - 1.5) / 8.1, 0.52); // The air slows her: 14 ticks carry her 8.1 times her speed.
-            SpiritSenses.play(this, SoundEvents.GOAT_LONG_JUMP, getSoundSource(), 1.2F, 0.7F, false);
-        }
-        fallDistance = 0.0F;
-        if (!down && ticks > 3 && (onGround() || ticks >= LEAP)) {
-            down = true;
-            setDeltaMovement(Vec3.ZERO);
-            SpiritSenses.play(this, SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 1.2F, 1.0F, false);
-            SpiritSenses.particles(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
-                    getX(), getY() + 0.1, getZ(), 60, BREAKS * 0.4, 0.1, BREAKS * 0.4, 0.2);
-            sweep(server, SALTO, BLOW, flat(way), BREAKS, 360.0F, 0.9F);
         }
     }
 }

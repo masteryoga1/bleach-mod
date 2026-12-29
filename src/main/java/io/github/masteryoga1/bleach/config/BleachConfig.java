@@ -840,6 +840,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue FORMER_ART_DAMAGE;
     public static final ModConfigSpec.BooleanValue FRACCION_COME;
     public static final ModConfigSpec.DoubleValue HARRIBEL_BESTIAS_HEALTH;
+    public static final ModConfigSpec.DoubleValue AYON_HEALTH;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue CIRUCCI_HEALTH;
@@ -4044,6 +4045,10 @@ public final class BleachConfig {
                 .comment("The health of each of Harribel's Tres Bestias, sealed and released alike (2 is a heart): each releases"
                         + " at half of it. The rest of their bodies is a Número's (arrancar.npc.numero).")
                 .defineInRange("harribel_bestias_health", 110.0, 1.0, 1024.0);
+        AYON_HEALTH = builder
+                .comment("The health of Ayon, the beast the Tres Bestias make of their left arms, before its arms swell and after"
+                        + " alike (2 is a heart): they do at half of it.")
+                .defineInRange("ayon_health", 240.0, 1.0, 1024.0);
         DORDONI_HEALTH = builder
                 .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
                         + " his body is a Privaron Espada's (arrancar.npc.privaron).")

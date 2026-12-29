@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.Bestia;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,6 +65,9 @@ public class NamedEspadaRenderer extends ArrancarNpcRenderer {
                 super.setupAnim(npc, walked, stride, age, yaw, pitch);
                 if (npc instanceof NamedEspada espada) {
                     look.pose(espada, this, age);
+                    if (npc instanceof Bestia sister) { // All that is hung on the arm she gave goes with it.
+                        leftArm.xScale = leftArm.yScale = leftArm.zScale = sister.armless() ? 0.0F : 1.0F;
+                    }
                     rightSleeve.copyFrom(rightArm);
                     leftSleeve.copyFrom(leftArm);
                     rightPants.copyFrom(rightLeg);

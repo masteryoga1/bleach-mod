@@ -101,7 +101,7 @@ final class SungSunModel extends NamedEspadaRenderer.LookModel {
                 float at = right ? since : since - SungSun.SECOND, last = twice ? 9.0F : art.lasts();
                 his.rightArm.setRotation(strikes ? ahead : Mth.lerp(told, 0.0F, -0.7F), strikes ? his.head.yRot : 0.0F, 0.0F);
                 his.leftArm.setRotation(twice ? strikes ? ahead : Mth.lerp(told, 0.0F, -0.7F) : -0.5F, 0.0F, 0.0F);
-                out.visible = strikes && at >= 0.0F && at < last;
+                out.visible = strikes && at >= 0.0F && at < last && (right || !her.armless());
                 float far = her.span() * Mth.clamp(Math.min(at / 2.0F, (last - at) / 4.0F), 0.05F, 1.0F);
                 thrust(right ? -5.0F : 5.0F, his.head.xRot, far, twice);
             }

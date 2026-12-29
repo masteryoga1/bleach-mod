@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.Apacci;
+import io.github.masteryoga1.bleach.entity.Ayon;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.AsNodt;
 import io.github.masteryoga1.bleach.entity.Bambietta;
@@ -640,6 +641,11 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MilaRose>> MILA_ROSE = fraccion("mila_rose", MilaRose::new);
     /** Cyan Sung-Sun, of the same. */
     public static final DeferredHolder<EntityType<?>, EntityType<SungSun>> SUNG_SUN = fraccion("sung_sun", SungSun::new);
+
+    /** Ayon, the giant those three make; its box is grown with it, by its scale. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
+            ENTITY_TYPES.register("ayon", () -> EntityType.Builder.<Ayon>of(Ayon::new, MobCategory.MONSTER).sized(0.9F, 1.95F)
+                    .eyeHeight(1.7F).fireImmune().noSave().clientTrackingRange(10).build(BleachMod.id("ayon").toString()));
 
     /** Every one of an Espada's own Fracción. */
     public static List<EntityType<? extends Fraccion>> fraccion() {
@@ -1297,6 +1303,7 @@ public final class ModEntities {
         event.put(YAMMY.get(), Yammy.createAttributes().build());
         event.put(HARRIBEL.get(), ArrancarNpc.createAttributes().build());
         fraccion().forEach(type -> event.put(type, ArrancarNpc.createAttributes().build()));
+        event.put(AYON.get(), Ayon.createAttributes().build());
         event.put(BARAGGAN.get(), ArrancarNpc.createAttributes().build());
         event.put(STARRK.get(), ArrancarNpc.createAttributes().build());
         event.put(DORDONI.get(), ArrancarNpc.createAttributes().build());

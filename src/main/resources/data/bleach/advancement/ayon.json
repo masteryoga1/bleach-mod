@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:tres_bestias",
+  "display": {
+    "icon": {
+      "id": "minecraft:heavy_core"
+    },
+    "title": {
+      "translate": "advancements.bleach.ayon.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.ayon.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "ayon": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "ayon"
+      }
+    }
+  }
+}

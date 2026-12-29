@@ -200,7 +200,12 @@ public abstract class FormerEspada extends NamedEspada {
     /** Strikes all in this arc before it, as far as this, whom the art has not harmed yet. Returns those it harmed now. */
     protected List<LivingEntity> sweep(ServerLevel server, Art art, ResourceKey<DamageType> kind, Vec3 way, double range,
                                        float angle, float push) {
-        Vec3 from = chest();
+        return sweep(server, art, kind, chest(), way, range, angle, push);
+    }
+
+    /** The same from this point in place of its middle. */
+    protected List<LivingEntity> sweep(ServerLevel server, Art art, ResourceKey<DamageType> kind, Vec3 from, Vec3 way,
+                                       double range, float angle, float push) {
         DamageSource source = CeroBeam.sourceOf(server, this, stand(server, from),
                 new CeroBeam.Kind(kind, true, Integer.MAX_VALUE));
         List<LivingEntity> struck = new ArrayList<>();
