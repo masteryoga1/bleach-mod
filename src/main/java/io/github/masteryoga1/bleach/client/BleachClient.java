@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
+import io.github.masteryoga1.bleach.entity.BatHollow;
 import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
@@ -394,6 +395,10 @@ public final class BleachClient {
                 context -> new HollowRenderer<SerpentHollow, SerpentHollowModel>(context,
                         new SerpentHollowModel(context.bakeLayer(BleachModelLayers.SERPENT_HOLLOW)),
                         HollowKind.SERPENT, 90.0F));
+        event.registerEntityRenderer(ModEntities.BAT_HOLLOW.get(),
+                context -> new HollowRenderer<BatHollow, BatHollowModel>(context,
+                        new BatHollowModel(context.bakeLayer(BleachModelLayers.BAT_HOLLOW)),
+                        HollowKind.BAT, 90.0F));
         event.registerEntityRenderer(ModEntities.FISHBONE_D.get(),
                 context -> new HollowRenderer<FishboneD, FishboneDModel>(context,
                         new FishboneDModel(context.bakeLayer(BleachModelLayers.FISHBONE_D)),

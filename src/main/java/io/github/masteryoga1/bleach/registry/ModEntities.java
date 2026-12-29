@@ -6,15 +6,16 @@ import io.github.masteryoga1.bleach.entity.Abirama;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.Apacci;
-import io.github.masteryoga1.bleach.entity.Ayon;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.AsNodt;
+import io.github.masteryoga1.bleach.entity.Ayon;
 import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.BatHollow;
 import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.BazzB;
-import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BlackSun;
+import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Calavera;
@@ -72,10 +73,10 @@ import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NelFriend;
-import io.github.masteryoga1.bleach.entity.Orihime;
 import io.github.masteryoga1.bleach.entity.Nelliel;
 import io.github.masteryoga1.bleach.entity.Nirgge;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
+import io.github.masteryoga1.bleach.entity.Orihime;
 import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.PersonSpirit;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
@@ -117,8 +118,8 @@ import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
-import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.entity.Wonderweiss;
+import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.Yylfordt;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
@@ -323,6 +324,15 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("serpent_hollow").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<BatHollow>> BAT_HOLLOW =
+            ENTITY_TYPES.register("bat_hollow", () -> EntityType.Builder
+                    .<BatHollow>of(BatHollow::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.1F)
+                    .eyeHeight(0.85F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("bat_hollow").toString()));
 
     /** The first Hollow. Never saved: if the world stops mid-hunt, it has simply gone, and comes back later. */
     public static final DeferredHolder<EntityType<?>, EntityType<FishboneD>> FISHBONE_D =
@@ -1370,6 +1380,7 @@ public final class ModEntities {
             case GRAND_FISHER -> GRAND_FISHER.get();
             case VASTO_LORDE -> VASTO_LORDE.get();
             case RUNUGANGA -> RUNUGANGA.get();
+            case BAT -> BAT_HOLLOW.get();
         };
     }
 
@@ -1403,6 +1414,7 @@ public final class ModEntities {
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());
         event.put(SERPENT_HOLLOW.get(), SerpentHollow.createAttributes().build());
+        event.put(BAT_HOLLOW.get(), BatHollow.createAttributes().build());
         event.put(FISHBONE_D.get(), FishboneD.createAttributes().build());
         event.put(GILLIAN.get(), Gillian.createAttributes().build());
         event.put(ADJUCHAS.get(), Adjuchas.createAttributes().build());

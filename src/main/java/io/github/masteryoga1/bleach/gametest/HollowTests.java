@@ -36,6 +36,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSources;
@@ -94,7 +95,8 @@ public final class HollowTests {
             new KindStats(HollowKind.ADJUCHAS, 140.0, 9.0, 10.0, 0.34),
             new KindStats(HollowKind.SHRIEKER, 120.0, 7.0, 4.0, 0.25),
             new KindStats(HollowKind.GRAND_FISHER, 180.0, 8.0, 4.0, 0.25),
-            new KindStats(HollowKind.VASTO_LORDE, 400.0, 16.0, 14.0, 0.35));
+            new KindStats(HollowKind.VASTO_LORDE, 400.0, 16.0, 14.0, 0.35),
+            new KindStats(HollowKind.BAT, 35.0, 4.0, 0.0, 0.28));
 
     private HollowTests() {
     }
@@ -195,15 +197,19 @@ public final class HollowTests {
     public static void hollowsGetASoulOnTheirFirstTick(GameTestHelper helper) {
         List<Hollow> hollows = new ArrayList<>();
         int x = 1;
-        // Two blocks apart, so all eight that are no Menos and not Runuganga fit the field's row, the human-sized Vasto
-        // Lorde at its end.
+        int z = 6;
+        // Two blocks apart, eight to a row and the rows four apart, so all that are no Menos and not Runuganga have room.
         for (HollowKind kind : HollowKind.values()) {
             if (kind.isMenos() || kind == HollowKind.RUNUGANGA) {
                 // Too big for this row; MenosTests checks a Gillian's soul, and RunugangaTests his.
                 continue;
             }
-            hollows.add(helper.spawnWithNoFreeWill(ModEntities.hollowType(kind), x, 2, 8));
+            hollows.add(helper.spawnWithNoFreeWill(ModEntities.hollowType(kind), x, 2, z));
             x += 2;
+            if (x > 15) {
+                x = 1;
+                z += 4;
+            }
         }
         helper.runAfterDelay(1, () -> {
             for (Hollow hollow : hollows) {
@@ -571,6 +577,15 @@ public final class HollowTests {
         helper.assertTrue(eighty.size() == 4 && Set.copyOf(eighty).equals(
                         Set.of(HollowKind.SPIDER, HollowKind.HEXAPODUS, HollowKind.HOUND, HollowKind.SERPENT)),
                 "the pool at 80 is " + eighty);
+        List<HollowKind> hundred = HollowLogic.arrivalPool(100.0F);
+        helper.assertTrue(hundred.size() == 5 && hundred.containsAll(eighty) && hundred.contains(HollowKind.BAT),
+                "the pool at 100 is " + hundred);
+        // A field trial is hunted on foot: none that flies is its practice Hollow, however strong the student.
+        RandomSource random = RandomSource.create(7L);
+        for (int i = 0; i < 200; i++) {
+            HollowKind practice = HollowLogic.pickPractice(Float.MAX_VALUE, random);
+            helper.assertTrue(practice.arrivalWeight > 0 && !practice.flies(), "a field trial brought a " + practice);
+        }
         helper.assertFalse(HollowLogic.arrivalPool(Float.MAX_VALUE).contains(HollowKind.FISHBONE_D),
                 "Fishbone D can come by chance");
 

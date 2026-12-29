@@ -1291,6 +1291,7 @@ public final class ClientSmokeTest {
                 command(minecraft, "summon bleach:serpent_hollow ~4 ~ ~-7 " + STILL);
                 command(minecraft, "summon bleach:fishbone_d ~ ~ ~-11 " + STILL);
                 command(minecraft, "summon bleach:plus ~-2 ~ ~-3 " + STILL);
+                command(minecraft, "summon bleach:bat_hollow ~2 ~2 ~-5 " + STILL);
             }
             case 600 -> shot(minecraft, "hollows");
             // Each thing summoned gets twenty ticks or more to reach the client before it is looked for.
@@ -6275,7 +6276,7 @@ public final class ClientSmokeTest {
     private static boolean summonedSeen(Minecraft minecraft) {
         List<EntityType<?>> types = List.of(ModEntities.SPIDER_HOLLOW.get(), ModEntities.HEXAPODUS.get(),
                 ModEntities.HOUND_HOLLOW.get(), ModEntities.SERPENT_HOLLOW.get(), ModEntities.FISHBONE_D.get(),
-                ModEntities.PLUS.get());
+                ModEntities.BAT_HOLLOW.get(), ModEntities.PLUS.get());
         for (EntityType<?> type : types) {
             if (nearest(minecraft, Entity.class, SUMMONED_RANGE,
                     entity -> entity.getType() == type && !ClientSouls.isHiddenFromViewer(entity)) == null) {

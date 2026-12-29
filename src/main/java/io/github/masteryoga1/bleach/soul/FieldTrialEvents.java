@@ -319,7 +319,7 @@ public final class FieldTrialEvents {
      */
     private static void spawnPractice(ServerPlayer student, Hunt hunt) {
         ServerLevel level = student.serverLevel();
-        HollowKind kind = HollowLogic.pickArrival(SoulLogic.get(student).maxReiryoku(), false, level.getRandom());
+        HollowKind kind = HollowLogic.pickPractice(SoulLogic.get(student).maxReiryoku(), level.getRandom());
         EntityType<? extends Hollow> type = ModEntities.hollowType(kind);
         Vec3 at = SpawnSpots.openGround(level, student, type, kind.scaleMax, SPOT_MIN, SPOT_MAX, SPOT_TRIES, SPOT_RISE);
         if (at == null) {

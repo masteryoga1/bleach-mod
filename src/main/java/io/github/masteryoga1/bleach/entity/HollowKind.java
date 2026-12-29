@@ -79,7 +79,11 @@ public enum HollowKind implements StringRepresentable {
      */
     RUNUGANGA("runuganga", new Stats(300.0, 12.0, 6.0, 0.22, 48.0, 1.0, 1.5, 1.5), 60, 1.0, 600.0F, 80,
             null, 1.0F, 1.0F,
-            new MaskSpot(1.25, 9.9, 2.0), new Look(4.0F, 0.0F, 0.0F, 2.0F), 0, Float.MAX_VALUE);
+            new MaskSpot(1.25, 9.9, 2.0), new Look(4.0F, 0.0F, 0.0F, 2.0F), 0, Float.MAX_VALUE),
+    /** A Bat Hollow, small and frail, that flies (see {@link BatHollow}): its time between bites is that between dives. */
+    BAT("bat", new Stats(35.0, 4.0, 0.0, 0.28, 40.0, 0.0, 0.2, 0.6), 40, 1.0, 55.0F, 10,
+            new OnHit(MobEffects.BLINDNESS, 3, 5, 0), 0.90F, 1.15F,
+            new MaskSpot(0.4, 0.84, 0.55), new Look(1.0F, 0.0F, 0.2F, 0.4F), 15, 100.0F);
 
     public static final Codec<HollowKind> CODEC = StringRepresentable.fromEnum(HollowKind::values);
 
@@ -174,6 +178,11 @@ public enum HollowKind implements StringRepresentable {
     /** Whether this kind is the Vasto Lorde, the Menos class above the Adjuchas, which comes alone and is no Menos here. */
     public boolean isVasto() {
         return this == VASTO_LORDE;
+    }
+
+    /** Whether this kind hunts from the air ({@link FlyingHollow}). */
+    public boolean flies() {
+        return this == SHRIEKER || this == BAT;
     }
 
     /**

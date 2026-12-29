@@ -148,14 +148,14 @@ public final class RegistrationTests {
 
     @GameTest(template = "empty")
     public static void hollowsAndPlusesAreRegistered(GameTestHelper helper) {
-        for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus",
+        for (String name : List.of("spider_hollow", "hexapodus", "hound_hollow", "serpent_hollow", "fishbone_d", "plus", "bat_hollow",
                 "garganta", "shrieker", "shrieker_leech", "grand_fisher", "grand_fisher_lure", "hell_gate",
                 "vasto_lorde", "grimmjow", "aaroniero", "szayelaporro", "zommari", "nnoitra", "tesla", "ulquiorra",
                 "yammy", "harribel", "baraggan", "starrk", "lilynette", "dart")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
         }
         for (String name : List.of("spider_hollow_spawn_egg", "hexapodus_spawn_egg", "hound_hollow_spawn_egg",
-                "serpent_hollow_spawn_egg", "fishbone_d_spawn_egg", "plus_spawn_egg", "denreishinki")) {
+                "serpent_hollow_spawn_egg", "fishbone_d_spawn_egg", "plus_spawn_egg", "bat_hollow_spawn_egg", "denreishinki")) {
             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an item");
         }
         for (String name : List.of("entity.hollow.ambient", "entity.hollow.hurt", "entity.hollow.death",
@@ -163,7 +163,7 @@ public final class RegistrationTests {
                 "entity.shrieker.ambient", "entity.shrieker.hurt", "entity.shrieker.death", "entity.shrieker.swoop",
                 "entity.hell_gate.rise", "entity.hell_gate.open", "entity.hell_gate.blade", "entity.hell_gate.laugh",
                 "entity.hell_gate.slam", "entity.hell_gate.crumble",
-                "entity.shrieker.flap", "entity.shrieker.loose", "entity.shrieker_leech.cling", "entity.shrieker.ring",
+                "entity.shrieker.flap", "entity.bat_hollow.ambient", "entity.bat_hollow.swoop", "entity.shrieker.loose", "entity.shrieker_leech.cling", "entity.shrieker.ring",
                 "entity.shrieker_leech.burst", "entity.grand_fisher.ambient", "entity.grand_fisher.hurt",
                 "entity.grand_fisher.death", "entity.grand_fisher_lure.sob", "entity.grand_fisher_lure.cry",
                 "entity.vasto_lorde.dash", "entity.runuganga.rise", "entity.runuganga.slump",

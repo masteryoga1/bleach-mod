@@ -549,6 +549,32 @@
       }
     ]
   },
+  "entity.bat_hollow.ambient": {
+    "subtitle": "subtitles.bleach.entity.bat_hollow.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:mob/bat/idle1",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:mob/bat/idle2",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:mob/bat/idle3",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.bat_hollow.swoop": {
+    "subtitle": "subtitles.bleach.entity.bat_hollow.swoop",
+    "sounds": [
+      {
+        "name": "minecraft:mob/bat/takeoff",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.shrieker.loose": {
     "subtitle": "subtitles.bleach.entity.shrieker.loose",
     "sounds": [

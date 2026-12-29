@@ -1,6 +1,5 @@
 package io.github.masteryoga1.bleach.entity;
 
-import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
@@ -10,42 +9,37 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * How a Shrieker fights. It circles its prey high in the air, out of reach of a blade swung from the ground, lower only
- * under a roof over the prey. When its claws are ready, after a while on the wing, with its prey near and in sight, it
- * swoops at the prey's middle and strikes as it reaches it. After the strike, or a swoop that comes to the ground, it
- * keeps its claws low a while, its mask near the height of the prey's eyes, where a blade swung at it meets the mask
- * before its body; then it climbs back to its circle. A swoop that misses gives up when it comes to the ground, runs
- * into a wall or takes too long. While a blow to its mask holds it, it sinks where it is to that low height, and any
- * swoop it was in is over. From its circle, before any swoop, it looses its leeches at its prey a few at a time and,
- * once every one it loosed clings, rings its tongue ({@link Shrieker#looseLeeches}, {@link Shrieker#startRing}); while
- * it rings it hangs where it is until the ring ends or a blow to its mask breaks it off. Under a roof low enough to keep
- * its head near the leeches on its prey's back it never rings, and they fall apart in time.
+ * How a flying Hollow fights. It circles its prey in the air, by its {@link Style} out of reach of a blade swung from the
+ * ground, lower only under a roof over the prey. When its claws are ready, after a while on the wing, with its prey near
+ * and in sight, it swoops at the prey's middle and strikes as it reaches it. After the strike, or a swoop that comes to
+ * the ground, it keeps its claws low a while, its mask near the height of the prey's eyes, where a blade swung at it meets
+ * the mask before its body; then it climbs back to its circle. A swoop that misses gives up when it comes to the ground,
+ * runs into a wall or takes too long. While a blow to its mask holds it, it sinks where it is to that low height, and any
+ * swoop it was in is over. What a kind does from its circle, before any swoop, is its own ({@link FlyingHollow#actAloft}),
+ * and while it hangs still for it ({@link FlyingHollow#hangsStill}) it neither circles nor swoops: a Shrieker looses its
+ * leeches there and rings its tongue ({@link Shrieker#looseLeeches}, {@link Shrieker#startRing}). Under a roof low enough
+ * to keep its head near the leeches on its prey's back a Shrieker never rings, and they fall apart in time.
  *
  * <p>With its prey far off or long out of sight it flies to it by a path, round what stands between; near and in sight
  * it steers straight. Held where it is while it steers (by a hill, a tree, a wall), it wishes itself higher, a little
  * more each tick, until it is free, and lets the wish down again after. The prey is never let go here: losing it is for
  * the target goals to judge.
  */
-final class ShriekerFlightGoal extends Goal {
-    /** How high over its prey's feet it circles, in blocks: out of reach of a blade swung from the ground. */
-    static final double HOVER_HEIGHT = 6.0;
-    /** How far out from its prey it circles. */
-    static final double HOVER_RADIUS = 4.0;
+final class HollowFlightGoal extends Goal {
+    /**
+     * How a kind flies at its prey: how high over the prey's feet it circles and how far out, how high its feet are over
+     * the prey's with its claws held low after a strike, how far out it circles then and for how many ticks, and the least
+     * ticks on the wing before a swoop. Low, its mask must be a little over the prey's eyes, within a blade's reach of
+     * them, so that a blade swung at it meets the mask before its body; any higher, the body comes first.
+     */
+    record Style(double height, double radius, double lowHeight, double lowRadius, int lowTicks, int hoverTicks) {
+    }
+
     /** How far round the circle it goes each tick, in radians: about three degrees. */
     private static final double CIRCLE_STEP = 0.05;
     /** How far on round the circle it looks for room when its point has none, in radians, and how many times. */
     private static final double SKIP_STEP = 0.3;
     private static final int SKIP_TRIES = 21;
-    /**
-     * Its claws held low after a strike: how high its feet are over the prey's, how far out it circles and for how long.
-     * Its mask is then a little over the prey's eyes and within a blade's reach of them, and a blade swung at it meets
-     * the mask before its body; any higher, the body comes first.
-     */
-    static final double CLAWS_LOW_HEIGHT = 1.5;
-    static final double CLAWS_LOW_RADIUS = 2.0;
-    static final int CLAWS_LOW_TICKS = 20;
-    /** The least time on the wing before a swoop. */
-    static final int MIN_HOVER_TICKS = 30;
     /** How long a swoop may go on before it gives up. */
     static final int SWOOP_TIMEOUT_TICKS = 40;
     /** How long a swoop runs before meeting the ground or a wall ends it, so it can leave its circle first. */
@@ -74,7 +68,8 @@ final class ShriekerFlightGoal extends Goal {
     private static final float LOOK_TURN = 30.0F;
     private static final float SWOOP_VOLUME = 1.5F;
 
-    private final Shrieker shrieker;
+    private final FlyingHollow hollow;
+    private final Style style;
     private boolean swooping;
     /** Ticks since it last went back to its circle, or since the swoop began. */
     private int phaseTicks;
@@ -94,15 +89,16 @@ final class ShriekerFlightGoal extends Goal {
     private Vec3 askedAt;
     private int askIn;
 
-    ShriekerFlightGoal(Shrieker shrieker) {
-        this.shrieker = shrieker;
+    HollowFlightGoal(FlyingHollow hollow, Style style) {
+        this.hollow = hollow;
+        this.style = style;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     @Override
     public boolean canUse() {
-        LivingEntity prey = shrieker.getTarget();
-        return prey != null && prey.isAlive() && shrieker.canAttack(prey);
+        LivingEntity prey = hollow.getTarget();
+        return prey != null && prey.isAlive() && hollow.canAttack(prey);
     }
 
     @Override
@@ -113,13 +109,13 @@ final class ShriekerFlightGoal extends Goal {
     /** It takes up its circle on the side it is already on, steering straight until it finds it needs a path. */
     @Override
     public void start() {
-        shrieker.getNavigation().stop();
+        hollow.getNavigation().stop();
         pathing = false;
         unseenTicks = 0;
         lift = 0.0;
         held = false;
         askedAt = null;
-        backToCircle(shrieker.getTarget(), false);
+        backToCircle(hollow.getTarget(), false);
     }
 
     @Override
@@ -127,29 +123,29 @@ final class ShriekerFlightGoal extends Goal {
         backToCircle(null, false);
         if (pathing) {
             pathing = false;
-            shrieker.getNavigation().stop();
+            hollow.getNavigation().stop();
         }
     }
 
     @Override
     public void tick() {
-        LivingEntity prey = shrieker.getTarget();
+        LivingEntity prey = hollow.getTarget();
         if (prey == null) {
             return;
         }
         phaseTicks++;
-        shrieker.getLookControl().setLookAt(prey, LOOK_TURN, LOOK_TURN);
-        if (shrieker.isStalled()) {
+        hollow.getLookControl().setLookAt(prey, LOOK_TURN, LOOK_TURN);
+        if (hollow.isStalled()) {
             // Reeling from a blow to its mask: no swoop, no path, and down where it is to the height of its claws held low.
             if (swooping) {
                 backToCircle(prey, false);
             }
             steerStraight();
-            wish(new Vec3(shrieker.getX(), prey.getY() + CLAWS_LOW_HEIGHT, shrieker.getZ()), HOVER_SPEED);
+            wish(new Vec3(hollow.getX(), prey.getY() + style.lowHeight(), hollow.getZ()), HOVER_SPEED);
             return;
         }
-        if (shrieker.isRinging()) {
-            // Ringing its tongue: no path and no wish, so it eases to a hover where it is (ShriekerMoveControl).
+        if (hollow.hangsStill()) {
+            // Busy where it is: no path and no wish, so it eases to a hover there (ShriekerMoveControl).
             steerStraight();
             return;
         }
@@ -161,9 +157,9 @@ final class ShriekerFlightGoal extends Goal {
     }
 
     private void circle(LivingEntity prey) {
-        boolean seen = shrieker.getSensing().hasLineOfSight(prey);
+        boolean seen = hollow.getSensing().hasLineOfSight(prey);
         unseenTicks = seen ? 0 : unseenTicks + 1;
-        double distance = shrieker.distanceTo(prey);
+        double distance = hollow.distanceTo(prey);
         if (pathing ? seen && distance <= DIRECT_RANGE : distance > PATH_RANGE || unseenTicks > LOST_SIGHT_TICKS) {
             if (pathing) {
                 steerStraight();
@@ -181,33 +177,32 @@ final class ShriekerFlightGoal extends Goal {
         if (low) {
             lowTicks--;
         }
-        Vec3 at = low ? circlePoint(prey, CLAWS_LOW_RADIUS, CLAWS_LOW_HEIGHT) : circlePoint(prey, HOVER_RADIUS, HOVER_HEIGHT);
+        Vec3 at = low ? circlePoint(prey, style.lowRadius(), style.lowHeight())
+                : circlePoint(prey, style.radius(), style.height());
         wish(at.add(0.0, liftFor(at), 0.0), HOVER_SPEED);
         if (low || !seen || distance > SWOOP_RANGE) {
             return;
         }
-        // Its ring once every leech it loosed clings, else its next leeches if their time has come, before any swoop.
-        if (!shrieker.startRing() && shrieker.looseLeeches() == 0 && phaseTicks >= MIN_HOVER_TICKS
-                && shrieker.attackReady()) {
+        if (!hollow.actAloft() && phaseTicks >= style.hoverTicks() && hollow.attackReady()) {
             swooping = true;
             phaseTicks = 0;
-            shrieker.setSwooping(true);
-            shrieker.playSound(ModSounds.SHRIEKER_SWOOP.get(), SWOOP_VOLUME, 0.9F + shrieker.getRandom().nextFloat() * 0.2F);
+            hollow.setSwooping(true);
+            hollow.playSound(hollow.swoopSound(), SWOOP_VOLUME, 0.9F + hollow.getRandom().nextFloat() * 0.2F);
         }
     }
 
     /** Its middle at the prey's middle; the blow lands as its body, claws and all, reaches the prey's. */
     private void swoop(LivingEntity prey) {
-        wish(new Vec3(prey.getX(), prey.getY(0.5) - shrieker.getBbHeight() * 0.5, prey.getZ()), SWOOP_SPEED);
-        if (shrieker.getBoundingBox().inflate(STRIKE_REACH).intersects(prey.getBoundingBox())) {
-            shrieker.swing(InteractionHand.MAIN_HAND);
-            shrieker.doHurtTarget(prey);
+        wish(new Vec3(prey.getX(), prey.getY(0.5) - hollow.getBbHeight() * 0.5, prey.getZ()), SWOOP_SPEED);
+        if (hollow.getBoundingBox().inflate(STRIKE_REACH).intersects(prey.getBoundingBox())) {
+            hollow.swing(InteractionHand.MAIN_HAND);
+            hollow.doHurtTarget(prey);
             backToCircle(prey, true);
         } else if (phaseTicks >= SWOOP_TIMEOUT_TICKS) {
             backToCircle(prey, false);
-        } else if (phaseTicks >= SWOOP_GRACE_TICKS && (shrieker.onGround() || shrieker.horizontalCollision)) {
+        } else if (phaseTicks >= SWOOP_GRACE_TICKS && (hollow.onGround() || hollow.horizontalCollision)) {
             // Down on the ground beside its prey it keeps its claws low; against a wall it goes back up.
-            backToCircle(prey, shrieker.onGround());
+            backToCircle(prey, hollow.onGround());
         }
     }
 
@@ -218,8 +213,8 @@ final class ShriekerFlightGoal extends Goal {
     private void backToCircle(@Nullable LivingEntity prey, boolean low) {
         swooping = false;
         phaseTicks = 0;
-        lowTicks = low ? CLAWS_LOW_TICKS : 0;
-        shrieker.setSwooping(false);
+        lowTicks = low ? style.lowTicks() : 0;
+        hollow.setSwooping(false);
         if (prey != null) {
             angle = bearing(prey);
         }
@@ -227,12 +222,12 @@ final class ShriekerFlightGoal extends Goal {
 
     /** The angle about its prey of where it is now, so a circle taken up starts on the side it is on. */
     private double bearing(LivingEntity prey) {
-        return Math.atan2(shrieker.getZ() - prey.getZ(), shrieker.getX() - prey.getX());
+        return Math.atan2(hollow.getZ() - prey.getZ(), hollow.getX() - prey.getX());
     }
 
     /** Flies on by its path to its prey, sought afresh now and then; false while it has none to follow. */
     private boolean followPath(LivingEntity prey) {
-        PathNavigation navigation = shrieker.getNavigation();
+        PathNavigation navigation = hollow.getNavigation();
         if (--repathIn <= 0) {
             repathIn = REPATH_TICKS;
             navigation.moveTo(prey, HOVER_SPEED);
@@ -244,12 +239,12 @@ final class ShriekerFlightGoal extends Goal {
     private void steerStraight() {
         if (pathing) {
             pathing = false;
-            shrieker.getNavigation().stop();
+            hollow.getNavigation().stop();
         }
     }
 
     private void wish(Vec3 at, double speed) {
-        shrieker.getMoveControl().setWantedPosition(at.x, at.y, at.z, speed);
+        hollow.getMoveControl().setWantedPosition(at.x, at.y, at.z, speed);
     }
 
     /**
@@ -258,14 +253,14 @@ final class ShriekerFlightGoal extends Goal {
      * free, so it climbs over what holds it and comes back down after.
      */
     private double liftFor(Vec3 at) {
-        Vec3 here = shrieker.position();
+        Vec3 here = hollow.position();
         boolean off = here.distanceTo(at.add(0.0, lift, 0.0)) > HELD_WISH;
         if (--askIn <= 0) {
             askIn = HELD_CHECK_TICKS;
             held = askedAt != null && here.distanceTo(askedAt) < HELD_MOVE && off;
             askedAt = here;
         }
-        boolean pressed = shrieker.horizontalCollision && Math.hypot(at.x - here.x, at.z - here.z) > HELD_WISH;
+        boolean pressed = hollow.horizontalCollision && Math.hypot(at.x - here.x, at.z - here.z) > HELD_WISH;
         lift = held || pressed ? Math.min(lift + LIFT_STEP, MAX_LIFT) : Math.max(lift - LIFT_STEP, 0.0);
         return lift;
     }
@@ -303,7 +298,7 @@ final class ShriekerFlightGoal extends Goal {
     }
 
     private boolean hasRoom(double x, double y, double z) {
-        return shrieker.level().noCollision(shrieker,
-                shrieker.getDimensions(shrieker.getPose()).makeBoundingBox(new Vec3(x, y, z)));
+        return hollow.level().noCollision(hollow,
+                hollow.getDimensions(hollow.getPose()).makeBoundingBox(new Vec3(x, y, z)));
     }
 }

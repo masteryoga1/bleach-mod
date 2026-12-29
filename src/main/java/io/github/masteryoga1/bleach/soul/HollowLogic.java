@@ -198,7 +198,17 @@ public final class HollowLogic {
 
     /** Picks the kind of an arrival by weight. The Hexapodus comes three times as often where there are Pluses. */
     public static HollowKind pickArrival(float reiatsu, boolean plusesNearby, RandomSource random) {
+        return pickFrom(arrivalPool(reiatsu), plusesNearby, random);
+    }
+
+    /** Picks the kind of a field trial's practice Hollow as an arrival's, but for those that fly: a student hunts on foot. */
+    public static HollowKind pickPractice(float reiatsu, RandomSource random) {
         List<HollowKind> pool = arrivalPool(reiatsu);
+        pool.removeIf(HollowKind::flies);
+        return pickFrom(pool, false, random);
+    }
+
+    private static HollowKind pickFrom(List<HollowKind> pool, boolean plusesNearby, RandomSource random) {
         int total = 0;
         for (HollowKind kind : pool) {
             total += arrivalWeight(kind, plusesNearby);

@@ -1921,6 +1921,57 @@ def shrieker_mask():
     return c
 
 
+# The Bat Hollow (BatHollowModel): each ear, wing and leg is drawn once, the left one mirrored.
+BAT_HEAD = (0, 0, 8, 7, 6)
+BAT_EAR = (28, 0, 4, 7, 1)
+BAT_JAW = (38, 0, 4, 1, 3)
+BAT_BODY = (0, 13, 6, 7, 5)
+BAT_LEG = (22, 13, 2, 3, 2)
+BAT_SPAR = (0, 26, 14, 1, 1)
+BAT_MEMBRANE = (0, 28, 14, 0, 11)
+BAT_FUR = rgb(58, 48, 64)
+BAT_WING = rgb(104, 62, 78)
+BAT_EAR_INNER = rgb(150, 98, 104)
+
+
+def bat_hollow():
+    """Dusky fur, wide ears rosy inside, thin wings of wine-red membrane with darker ribs on spars of bone, claws of bone,
+    and the hole through the chest."""
+    c = Canvas(64, 64)
+    for part in (BAT_HEAD, BAT_EAR, BAT_BODY, BAT_LEG):
+        box(c, *part, BAT_FUR)
+    mottle(c, 0, 0, 38, 26, HOLLOW_SHADE, 6)
+    x0, y0, x1, y1 = faces(*BAT_EAR)[3]
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y1, BAT_EAR_INNER)
+    box(c, *BAT_JAW, BONE_SHADE)
+    box(c, *BAT_SPAR, BONE_SHADE)
+    box(c, *BAT_MEMBRANE, BAT_WING)
+    paint_where(c, faces(*BAT_MEMBRANE), HOLLOW_SHADE, lambda x, y: x % 4 == 0)
+    lx0, ly0, lx1, ly1 = BAT_LEG[0], BAT_LEG[1] + BAT_LEG[4] + BAT_LEG[3] - 1, BAT_LEG[0] + 8, BAT_LEG[1] + 5
+    c.rect(lx0, ly0, lx1, ly1, BONE_SHADE)
+    bx0, by0, _, _ = faces(*BAT_BODY)[3]
+    c.rect(bx0 + 2, by0 + 2, bx0 + 4, by0 + 4, VOID)
+    return c
+
+
+def bat_hollow_mask():
+    """A short, wide bone face: big round eyes, a snub nose, and two long fangs over a dark grin."""
+    c = Canvas(64, 64)
+    x0, y0, x1, y1 = faces(*BAT_HEAD)[3]   # the front: (6, 6) to (14, 13)
+    c.rect(x0, y0, x1, y1, BONE)
+    c.rect(x0 + 1, y0 + 1, x0 + 3, y0 + 3, VOID)
+    c.rect(x1 - 3, y0 + 1, x1 - 1, y0 + 3, VOID)
+    c.rect(x0 + 3, y0 + 3, x1 - 3, y0 + 4, BONE_SHADE)
+    c.rect(x0 + 1, y1 - 2, x1 - 1, y1, VOID)
+    for x in (x0 + 1, x1 - 2):
+        c.rect(x, y1 - 2, x + 1, y1, BONE)
+    c.put(x0 + 3, y1 - 2, BONE)
+    c.put(x0 + 4, y1 - 2, BONE)
+    tx0, _, tx1, ty1 = faces(*BAT_HEAD)[0]
+    c.rect(tx0, ty1 - 2, tx1, ty1, BONE)
+    return c
+
+
 # The Gate of Hell (HellGateModel), as (u, v, w, h, d): a post (both share it), the lintel, a door (the right one
 # mirrored), the dark behind them, a door's skull and the blade; and its colours, bone-grey stone and darker doors.
 HELL_POST = (0, 0, 2, 26, 10)
@@ -8388,6 +8439,9 @@ TEXTURES = {
     "entity/hollow/adjuchas.png": adjuchas,
     "entity/hollow/adjuchas_mask.png": adjuchas_mask,
     "entity/hollow/adjuchas_mask_cracked.png": cracked(adjuchas_mask, [(63, 6), (64, 9), (66, 10), (65, 12)]),
+    "entity/hollow/bat.png": bat_hollow,
+    "entity/hollow/bat_mask.png": bat_hollow_mask,
+    "entity/hollow/bat_mask_cracked.png": cracked(bat_hollow_mask, [(8, 6), (9, 8), (8, 10), (10, 11)]),
     "entity/hollow/shrieker.png": shrieker,
     "entity/hollow/shrieker_mask.png": shrieker_mask,
     "entity/hollow/shrieker_mask_cracked.png": cracked(shrieker_mask, [(57, 7), (58, 10), (57, 13), (59, 15)]),
