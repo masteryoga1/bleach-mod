@@ -206,11 +206,17 @@ public abstract class FormerEspada extends NamedEspada {
     /** The same from this point in place of its middle. */
     protected List<LivingEntity> sweep(ServerLevel server, Art art, ResourceKey<DamageType> kind, Vec3 from, Vec3 way,
                                        double range, float angle, float push) {
+        return sweep(server, art, kind, from, way, range, angle, push, foe -> false);
+    }
+
+    /** The same, letting these be. */
+    protected List<LivingEntity> sweep(ServerLevel server, Art art, ResourceKey<DamageType> kind, Vec3 from, Vec3 way,
+                                       double range, float angle, float push, Predicate<LivingEntity> spares) {
         DamageSource source = CeroBeam.sourceOf(server, this, stand(server, from),
                 new CeroBeam.Kind(kind, true, Integer.MAX_VALUE));
         List<LivingEntity> struck = new ArrayList<>();
         for (LivingEntity foe : CeroBeam.inCone(server, this, from, way, range, angle)) {
-            if (harmed.contains(foe)) {
+            if (harmed.contains(foe) || spares.test(foe)) {
                 continue;
             }
             if (foe.hurt(source, harm(art))) {

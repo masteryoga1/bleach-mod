@@ -399,6 +399,12 @@ FINDORR_HAIR, FINDORR_HAIR_SHADE = rgb(230, 204, 118), rgb(190, 160, 82)
 PINZA_SHELL, PINZA_SHADE, PINZA_PALE = rgb(212, 108, 74), rgb(162, 70, 52), rgb(240, 214, 186)
 POWW_SKIN, POWW_SKIN_SHADE, POWW_EYE = rgb(188, 140, 106), rgb(158, 112, 84), rgb(70, 50, 40)
 CALDERON_HIDE, CALDERON_SHADE, CALDERON_PALE = rgb(74, 92, 112), rgb(56, 70, 88), rgb(214, 214, 204)
+# Ggio: his skin, hair, eyes, and released his fur and its stripes. Nirgge: his skin and eyes, and released his fur.
+GGIO_SKIN, GGIO_EYE = rgb(228, 190, 158), rgb(216, 166, 52)
+GGIO_HAIR, GGIO_HAIR_SHADE = rgb(38, 34, 44), rgb(64, 58, 72)
+TIGRE_FUR, TIGRE_STRIPE, TIGRE_CREAM = rgb(216, 152, 70), rgb(70, 44, 28), rgb(238, 220, 186)
+NIRGGE_SKIN, NIRGGE_SKIN_SHADE, NIRGGE_EYE = rgb(146, 100, 74), rgb(118, 78, 58), rgb(196, 150, 60)
+MAMUT_FUR, MAMUT_SHADE, MAMUT_PALE = rgb(112, 76, 50), rgb(82, 54, 36), rgb(150, 110, 78)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3618,6 +3624,25 @@ def findorr_look():
     return c
 
 
+def fat_giant(c, skin, shade):
+    """The belly, arms and legs of FraccionPoses.giant: an open white jacket edged in black, and a hakama."""
+    box(c, 0, 0, 13, 13, 9, ARRANCAR_WHITE)
+    x0, y0, x1, y1 = faces(0, 0, 13, 13, 9)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, skin)
+    c.rect(x0 + 2, y0, x0 + 3, y1, ARRANCAR_BLACK)
+    c.rect(x1 - 3, y0, x1 - 2, y1, ARRANCAR_BLACK)
+    c.put(x0 + 6, y1 - 4, shade)
+    c.rect(x0 + 4, y0 + 4, x1 - 4, y0 + 5, shade)
+    paint_where(c, faces(0, 0, 13, 13, 9)[2:], ARRANCAR_BLACK, lambda x, y: y in (y1 - 2, y1 - 1))
+    box(c, 0, 22, 6, 13, 6, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 22, 6, 13, 6)[2:], skin, lambda x, y: y >= 37)
+    paint_where(c, faces(0, 22, 6, 13, 6)[2:], ARRANCAR_BLACK, lambda x, y: y == 36)
+    c.rect(12, 22, 18, 28, skin)
+    box(c, 24, 22, 6, 12, 6, ARRANCAR_WHITE)
+    paint_where(c, faces(24, 22, 6, 12, 6)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 0)
+    paint_where(c, faces(24, 22, 6, 12, 6)[2:], ARRANCAR_BLACK, lambda x, y: y >= 38)
+
+
 def poww():
     """Poww's skin: brown and bald, heavy lids over small eyes, thick lips."""
     c = fraccion_skin(POWW_SKIN, POWW_SKIN, POWW_EYE, POWW_EYE, POWW_SKIN_SHADE)()
@@ -3635,21 +3660,7 @@ def poww_look():
     paint_where(c, faces(44, 0, 2, 2, 9)[2:], BONE_SHADE, lambda x, y: x % 3 == 0)
     box(c, 66, 0, 8, 1, 8, BONE)
     paint_where(c, faces(66, 0, 8, 1, 8)[:1], POWW_SKIN, lambda x, y: x in (75, 76, 79, 80))
-    box(c, 0, 0, 13, 13, 9, ARRANCAR_WHITE)
-    x0, y0, x1, y1 = faces(0, 0, 13, 13, 9)[3]
-    c.rect(x0 + 3, y0, x1 - 3, y1, POWW_SKIN)
-    c.rect(x0 + 2, y0, x0 + 3, y1, ARRANCAR_BLACK)
-    c.rect(x1 - 3, y0, x1 - 2, y1, ARRANCAR_BLACK)
-    c.put(x0 + 6, y1 - 4, POWW_SKIN_SHADE)
-    c.rect(x0 + 4, y0 + 4, x1 - 4, y0 + 5, POWW_SKIN_SHADE)
-    paint_where(c, faces(0, 0, 13, 13, 9)[2:], ARRANCAR_BLACK, lambda x, y: y in (y1 - 2, y1 - 1))
-    box(c, 0, 22, 6, 13, 6, ARRANCAR_WHITE)
-    paint_where(c, faces(0, 22, 6, 13, 6)[2:], POWW_SKIN, lambda x, y: y >= 37)
-    paint_where(c, faces(0, 22, 6, 13, 6)[2:], ARRANCAR_BLACK, lambda x, y: y == 36)
-    c.rect(12, 22, 18, 28, POWW_SKIN)
-    box(c, 24, 22, 6, 12, 6, ARRANCAR_WHITE)
-    paint_where(c, faces(24, 22, 6, 12, 6)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 0)
-    paint_where(c, faces(24, 22, 6, 12, 6)[2:], ARRANCAR_BLACK, lambda x, y: y >= 38)
+    fat_giant(c, POWW_SKIN, POWW_SKIN_SHADE)
     for u, v, w, h, d in ((0, 42, 20, 20, 14), (68, 58, 14, 6, 9), (0, 76, 9, 18, 9), (36, 76, 7, 12, 8), (66, 76, 8, 6, 9), (66, 92, 16, 1, 7)):
         box(c, u, v, w, h, d, CALDERON_HIDE)
         mottle(c, u, v, u + 2 * (w + d), v + d + h, CALDERON_SHADE, 19)
@@ -3664,6 +3675,127 @@ def poww_look():
     paint_where(c, faces(0, 76, 9, 18, 9)[2:], CALDERON_PALE, lambda x, y: y >= 99)
     paint_where(c, faces(36, 76, 7, 12, 8)[2:], CALDERON_PALE, lambda x, y: y >= 94)
     c.rect(66 + 7 + 7, 92, 66 + 7 + 9, 95, CLEAR)
+    return c
+
+
+def striped(c, u, v, w, h, d, every=4):
+    """A box of a tiger's fur, barred across, its middle paler."""
+    box(c, u, v, w, h, d, TIGRE_FUR)
+    paint_where(c, faces(u, v, w, h, d), TIGRE_STRIPE, lambda x, y: (y + (x // 2) % 2) % every == 1 and x % 5 != 2)
+
+
+def ggio():
+    """Ggio's skin: black hair, yellow eyes, thick brows."""
+    c = fraccion_skin(GGIO_SKIN, GGIO_HAIR, GGIO_EYE, GGIO_EYE)()
+    c.rect(9, 10, 11, 11, GGIO_HAIR)
+    c.rect(13, 10, 15, 11, GGIO_HAIR)
+    return c
+
+
+def ggio_uniform_layer_1(released=False):
+    """Ggio's white coat with a black collar, closed at the side, its sleeves wide; released, stripes on his arms and chest."""
+    c = arrancar_uniform_layer_1()
+    if released:
+        c.rect(40, 16, 56, 32, TIGRE_FUR)
+        paint_where(c, [(40, 20, 56, 32)], TIGRE_STRIPE, lambda x, y: (y + (x // 2) % 2) % 4 == 1)
+        c.rect(0, 16, 16, 32, CLEAR)
+        c.rect(22, 20, 26, 27, GGIO_SKIN)
+        c.rect(21, 20, 22, 27, ARRANCAR_BLACK)
+        c.rect(26, 20, 27, 27, ARRANCAR_BLACK)
+        return c
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(16, 20, 40, 22, ARRANCAR_BLACK)
+    c.rect(26, 22, 27, 32, ARRANCAR_BLACK)
+    c.rect(40, 30, 56, 32, ARRANCAR_BLACK)
+    return c
+
+
+def ggio_uniform_layer_2(released=False):
+    """Ggio's hakama; released, a cat's legs from the knee."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(0, 26, 16, 32, TIGRE_FUR)
+        paint_where(c, [(0, 26, 16, 32)], TIGRE_STRIPE, lambda x, y: y % 3 == 1)
+    return c
+
+
+def ggio_look():
+    """Ggio's own parts, on GgioModel's boxes: hair and braid, a band of bone with two fangs, a short sword; released, ears, a
+    tail, a curved blade for each arm; and El Sable's mane, snout, fangs, shoulders and limbs."""
+    c = Canvas(128, 96)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 4), (26, 12, 2, 5, 2)):
+        tressed(c, u, v, w, h, d, GGIO_HAIR, GGIO_HAIR_SHADE)
+    c.rect(26, 20, 34, 21, TIGRE_FUR)
+    striped(c, 34, 12, 1, 1, 5, 3)
+    box(c, 36, 0, 9, 2, 6, BONE)
+    paint_where(c, faces(36, 0, 9, 2, 6)[2:], BONE_SHADE, lambda x, y: x % 4 == 3)
+    box(c, 68, 0, 1, 6, 1, BONE)
+    c.rect(68, 6, 72, 7, BONE_SHADE)
+    box(c, 74, 0, 3, 3, 1, TIGRE_FUR)
+    c.rect(76, 2, 77, 4, TIGRE_CREAM)
+    box(c, 86, 0, 1, 15, 3, STEEL)
+    paint_where(c, faces(86, 0, 1, 15, 3)[2:], EDGE, lambda x, y: (x - 86) % 4 == 0)
+    paint_where(c, faces(86, 0, 1, 15, 3)[2:], CLEAR, lambda x, y: y > 13 and (x - 86) % 4 < y - 14)
+    tressed(c, 0, 24, 12, 12, 6, TIGRE_FUR, TIGRE_STRIPE, 2)
+    striped(c, 62, 24, 9, 4, 4, 3)
+    box(c, 36, 24, 6, 3, 3, TIGRE_CREAM)
+    c.rect(41, 27, 43, 28, HOLLOW_BLACK)
+    box(c, 54, 24, 1, 8, 2, BONE)
+    paint_where(c, faces(54, 24, 1, 8, 2)[2:], BONE_SHADE, lambda x, y: y < 28)
+    for u, v, w, h, d in ((0, 42, 16, 9, 9), (50, 42, 11, 6, 7), (0, 60, 7, 8, 7), (28, 60, 6, 9, 6), (66, 60, 6, 13, 6)):
+        striped(c, u, v, w, h, d)
+    for u, v, w, h, d in ((0, 42, 16, 9, 9), (50, 42, 11, 6, 7)):
+        x0, y0, x1, y1 = faces(u, v, w, h, d)[3]
+        c.rect(x0 + 3, y0, x1 - 3, y1, TIGRE_CREAM)
+    box(c, 52, 60, 5, 2, 2, BONE)
+    paint_where(c, faces(52, 60, 5, 2, 2)[2:], CLEAR, lambda x, y: x % 2 == 0)
+    plain_sword(c, 88, 80, 2, 10)
+    return c
+
+
+def nirgge():
+    """Nirgge's skin: dark, small eyes, a wide mouth."""
+    c = fraccion_skin(NIRGGE_SKIN, NIRGGE_SKIN, NIRGGE_EYE, NIRGGE_EYE, NIRGGE_SKIN_SHADE)()
+    c.rect(10, 14, 14, 15, HOLLOW_BLACK)
+    return c
+
+
+def furred(c, u, v, w, h, d, ragged=2):
+    """A box of a mammoth's fur, hanging in strands."""
+    tressed(c, u, v, w, h, d, MAMUT_FUR, MAMUT_SHADE, ragged)
+    paint_where(c, faces(u, v, w, h, d), MAMUT_PALE, lambda x, y: (x * 5 + y) % 13 == 0 and c.get(x, y)[3] != 0)
+
+
+def nirgge_look():
+    """Nirgge's own parts, on NirggeModel's boxes: a cap of bone with two short tusks, a giant's body in white; released, a
+    mammoth's skull, ears, tusks and trunk, its hump, and fur to its feet."""
+    c = Canvas(128, 128)
+    fat_giant(c, NIRGGE_SKIN, NIRGGE_SKIN_SHADE)
+    box(c, 44, 0, 9, 3, 9, BONE)
+    paint_where(c, faces(44, 0, 9, 3, 9)[2:], BONE_SHADE, lambda x, y: y == 11 or x % 5 == 4)
+    box(c, 80, 0, 1, 5, 1, BONE)
+    furred(c, 0, 42, 11, 12, 11, 0)
+    x0, y0, x1, y1 = faces(0, 42, 11, 12, 11)[3]
+    c.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 6, BONE)
+    c.rect(x0 + 1, y0 + 6, x1 - 1, y0 + 7, BONE_SHADE)
+    for x in (x0 + 2, x1 - 4):
+        c.rect(x, y0 + 4, x + 2, y0 + 5, HOLLOW_BLACK)
+        c.put(x + (x == x0 + 2), y0 + 4, NIRGGE_EYE)
+    furred(c, 44, 42, 8, 2, 7, 1)
+    for i in range(5):
+        w = int(4.0 - 0.5 * i)
+        box(c, 74, 42 + 9 * i, w, 5, w, MAMUT_PALE)
+        paint_where(c, faces(74, 42 + 9 * i, w, 5, w)[2:], MAMUT_FUR, lambda x, y: y % 2 == 0)
+    furred(c, 92, 0, 7, 9, 1, 1)
+    for u, w in ((92, 2), (102, 1)):
+        box(c, u, 12, w, 8, w, BONE)
+        paint_where(c, faces(u, 12, w, 8, w)[2:], BONE_SHADE, lambda x, y: x == u)
+    furred(c, 0, 65, 18, 17, 12)
+    furred(c, 60, 87, 14, 5, 10, 1)
+    furred(c, 0, 95, 8, 17, 8)
+    furred(c, 32, 103, 8, 12, 8, 0)
+    paint_where(c, faces(32, 103, 8, 12, 8)[2:], NIRGGE_SKIN_SHADE, lambda x, y: y >= 120)
+    paint_where(c, faces(32, 103, 8, 12, 8)[2:], BONE, lambda x, y: y == 122 and x % 3 == 0)
     return c
 
 
@@ -7585,6 +7717,14 @@ TEXTURES = {
     "models/armor/poww_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/poww_uniform_layer_1_released.png": lambda: Canvas(64, 32),
     "models/armor/poww_uniform_layer_2_released.png": lambda: Canvas(64, 32),
+    "models/armor/ggio_uniform_layer_1.png": ggio_uniform_layer_1,
+    "models/armor/ggio_uniform_layer_2.png": ggio_uniform_layer_2,
+    "models/armor/ggio_uniform_layer_1_released.png": lambda: ggio_uniform_layer_1(True),
+    "models/armor/ggio_uniform_layer_2_released.png": lambda: ggio_uniform_layer_2(True),
+    "models/armor/nirgge_uniform_layer_1.png": lambda: Canvas(64, 32),
+    "models/armor/nirgge_uniform_layer_2.png": lambda: Canvas(64, 32),
+    "models/armor/nirgge_uniform_layer_1_released.png": lambda: Canvas(64, 32),
+    "models/armor/nirgge_uniform_layer_2_released.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -7719,6 +7859,10 @@ TEXTURES = {
     "entity/findorr_look.png": findorr_look,
     "entity/poww.png": poww,
     "entity/poww_look.png": poww_look,
+    "entity/ggio.png": ggio,
+    "entity/ggio_look.png": ggio_look,
+    "entity/nirgge.png": nirgge,
+    "entity/nirgge_look.png": nirgge_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,

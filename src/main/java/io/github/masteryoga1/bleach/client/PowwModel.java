@@ -31,7 +31,7 @@ final class PowwModel extends NamedEspadaRenderer.LookModel {
         head.addOrReplaceChild(CREST, CubeListBuilder.create()
                 .texOffs(44, 0).addBox(-1.0F, -10.0F, -4.5F, 2.0F, 2.0F, 9.0F)
                 .texOffs(66, 0).addBox(-4.4F, -8.4F, -4.4F, 8.8F, 1.0F, 8.8F), PartPose.ZERO);
-        body.addOrReplaceChild(MAN, CubeListBuilder.create().texOffs(0, 0).addBox(-6.5F, -0.5F, -4.5F, 13.0F, 13.0F, 9.0F), PartPose.ZERO);
+        FraccionPoses.giant(root, MAN);
         PartDefinition whale = body.addOrReplaceChild(WHALE, CubeListBuilder.create()
                 .texOffs(0, 42).addBox(-10.0F, -6.0F, -6.0F, 20.0F, 20.0F, 14.0F)
                 .texOffs(68, 42).addBox(-8.0F, 0.0F, -8.0F, 16.0F, 13.0F, 2.0F)
@@ -43,12 +43,8 @@ final class PowwModel extends NamedEspadaRenderer.LookModel {
         for (int side = -1; side <= 1; side += 2) {
             boolean left = side > 0;
             PartDefinition arm = root.getChild(left ? "left_arm" : "right_arm"), leg = root.getChild(left ? "left_leg" : "right_leg");
-            arm.addOrReplaceChild(MAN, CubeListBuilder.create().mirror(left).texOffs(0, 22)
-                    .addBox(-3.0F, -2.5F, -3.0F, 6.0F, 13.0F, 6.0F), PartPose.ZERO);
             arm.addOrReplaceChild(WHALE, CubeListBuilder.create().mirror(left).texOffs(0, 76)
                     .addBox(-4.5F, -3.5F, -4.5F, 9.0F, 18.0F, 9.0F), PartPose.ZERO);
-            leg.addOrReplaceChild(MAN, CubeListBuilder.create().mirror(left).texOffs(24, 22)
-                    .addBox(-3.0F, 0.0F, -3.0F, 6.0F, 12.0F, 6.0F), PartPose.ZERO);
             leg.addOrReplaceChild(WHALE, CubeListBuilder.create().mirror(left).texOffs(36, 76)
                     .addBox(-3.5F, 0.0F, -4.0F, 7.0F, 12.0F, 8.0F), PartPose.ZERO);
         }
@@ -75,8 +71,7 @@ final class PowwModel extends NamedEspadaRenderer.LookModel {
             float since = him.artAge(age - him.tickCount), told = Mth.clamp(since / 10.0F, 0.0F, 1.0F);
             float out = strikes ? Mth.clamp(since / 3.0F, 0.0F, 1.0F) : 0.0F;
             if (art == Poww.PALMADA) {
-                his.rightArm.setRotation(Mth.lerp(out, 0.9F * told, -1.5F), Mth.lerp(out, 0.0F, -0.4F), 0.2F);
-                his.leftArm.setRotation(-0.5F * told, 0.0F, -0.4F);
+                FraccionPoses.punches(his, told, out);
             } else if (art == Poww.PISOTON) {
                 his.rightLeg.xRot = -1.2F * told * (1.0F - out);
                 his.leftLeg.xRot = 0.0F;
@@ -98,10 +93,7 @@ final class PowwModel extends NamedEspadaRenderer.LookModel {
             }
         }
         his.body.xScale = his.body.zScale = swells;
-        his.rightArm.x = released ? -14.0F : -8.5F;
-        his.leftArm.x = released ? 14.0F : 8.5F;
-        his.rightLeg.x = released ? -5.0F : -3.2F;
-        his.leftLeg.x = released ? 5.0F : 3.2F;
+        FraccionPoses.wide(his, released ? 14.0F : 8.5F, released ? 5.0F : 3.2F);
         if (released) { // His head sits low before the bulk.
             his.head.y -= 4.0F;
             his.head.z = -6.0F;

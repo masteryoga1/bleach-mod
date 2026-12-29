@@ -78,6 +78,10 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation FINDORR = layer("findorr");
     /** Choe's (see {@link PowwModel}). */
     public static final ModelLayerLocation POWW = layer("poww");
+    /** Ggio's (see {@link GgioModel}). */
+    public static final ModelLayerLocation GGIO = layer("ggio");
+    /** Nirgge's (see {@link NirggeModel}). */
+    public static final ModelLayerLocation NIRGGE = layer("nirgge");
     /** Baraggan's, his crown, face, hair and fur, his coat's skirts and his release's robe (see {@link BaragganModel}). */
     public static final ModelLayerLocation BARAGGAN = layer("baraggan");
     /** Starrk's, his hair, his collar and the jaw of bone round his throat (see {@link StarrkModel}). */
@@ -175,6 +179,8 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(ABIRAMA, AbiramaModel::createLayer);
         event.registerLayerDefinition(FINDORR, FindorrModel::createLayer);
         event.registerLayerDefinition(POWW, PowwModel::createLayer);
+        event.registerLayerDefinition(GGIO, GgioModel::createLayer);
+        event.registerLayerDefinition(NIRGGE, NirggeModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);
         event.registerLayerDefinition(DORDONI, DordoniModel::createLayer);
