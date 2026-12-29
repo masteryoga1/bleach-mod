@@ -172,7 +172,7 @@ public final class RegistrationTests {
                 "entity.nnoitra.laugh", "entity.baraggan.bell", "entity.baraggan.ring", "entity.baraggan.breath",
                 "entity.lilynette.duck", "entity.baraggan.rattle", "entity.yammy.snore", "entity.yammy.bark",
                 "entity.yammy.gonzui", "entity.starrk.light", "entity.starrk.metralleta", "entity.starrk.open",
-                "entity.starrk.draw")) {
+                "entity.starrk.draw", "entity.dordoni.whirl", "entity.dordoni.peck")) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(BleachMod.id(name)), "bleach:" + name + " is not a sound event");
         }
         helper.assertTrue(helper.getLevel().getRecipeManager().byKey(BleachMod.id("denreishinki")).isPresent(),
@@ -186,7 +186,7 @@ public final class RegistrationTests {
         EntityType<?> vasto = ModEntities.VASTO_LORDE.get();
         helper.assertTrue(vasto.is(SoulLogic.SPIRITS) && vasto.is(BleachTags.HOLLOWS) && !vasto.canSerialize()
                 && vasto.canSummon(), "bleach:vasto_lorde is no spirit or Hollow, is saved, or cannot be summoned");
-        for (EspadaKeeper keeper : EspadaKeeper.all()) {
+        for (EspadaKeeper keeper : EspadaKeeper.kept()) {
             EntityType<?> espada = keeper.type();
             String name = "bleach:" + keeper.id();
             helper.assertTrue(espada.is(SoulLogic.SPIRITS) && espada.is(BleachTags.HOLLOWS) && !espada.canSerialize()

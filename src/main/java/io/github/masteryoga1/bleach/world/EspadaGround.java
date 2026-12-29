@@ -46,6 +46,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Starrk's: the mound and its ribs by the great tower, outside the dome, his post on the bed, facing east. */
     public static final EspadaGround STARRK = new EspadaGround(HuecoMundoPlan.Palace.STARRK,
             HuecoMundoPlan.STARRK_POST, HuecoMundoPlan.STARRK_YAW);
+    /** Dordoni's: his hall in Tres Cifras, outside the dome, his post at its middle, facing east. */
+    public static final EspadaGround DORDONI = new EspadaGround(HuecoMundoPlan.Palace.DORDONI,
+            HuecoMundoPlan.DORDONI_POST, HuecoMundoPlan.DORDONI_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 
@@ -77,6 +80,6 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
 
     /** Whether this cell is on any Espada's ground: each kept Espada's, as EspadaKeeper's list holds them. */
     public static boolean onAny(Level level, BlockPos cell) {
-        return EspadaKeeper.all().stream().anyMatch(keeper -> keeper.ground().holds(level, cell));
+        return EspadaKeeper.kept().stream().anyMatch(keeper -> keeper.ground().holds(level, cell));
     }
 }

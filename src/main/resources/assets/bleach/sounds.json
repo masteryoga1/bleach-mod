@@ -1337,6 +1337,26 @@
       }
     ]
   },
+  "entity.dordoni.whirl": {
+    "subtitle": "subtitles.bleach.entity.dordoni.whirl",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.charge",
+        "type": "event",
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.dordoni.peck": {
+    "subtitle": "subtitles.bleach.entity.dordoni.peck",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "pitch": 1.0
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [
