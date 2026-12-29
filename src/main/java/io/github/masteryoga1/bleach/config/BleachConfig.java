@@ -1098,6 +1098,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
     public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
     public static final ModConfigSpec.DoubleValue TOGABITO_DAMAGE;
+    public static final ModConfigSpec.IntValue KUSHANADA_MINUTES;
+    public static final ModConfigSpec.DoubleValue KUSHANADA_HEALTH;
+    public static final ModConfigSpec.DoubleValue KUSHANADA_DAMAGE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -4804,7 +4807,7 @@ public final class BleachConfig {
                 .defineInRange("gate_stays_seconds", 6, 0, 60);
         HELL_TOLL = builder
                 .comment("How many sinners a soul must fell in Hell before the Gate hears it and lets it out (0 for none). A"
-                        + " Togabito counts for one, a brute for two. In Peaceful, or with togabito at 0, none is owed.")
+                        + " Togabito counts for one, a brute for two, a Kushanada for five. In Peaceful, or with togabito at 0, none is owed.")
                 .defineInRange("toll", 7, 0, 1000);
         TOGABITO_NEAR = builder
                 .comment("How many Togabito, the chained sinners, may be within 64 blocks of a soul in Hell before no more come"
@@ -4819,6 +4822,16 @@ public final class BleachConfig {
         TOGABITO_DAMAGE = builder
                 .comment("Multiplies every Togabito's blow: 8, a brute's 14, and 1.25 times that where its fists come down.")
                 .defineInRange("togabito_damage", 1.0, 0.0, 20.0);
+        KUSHANADA_MINUTES = builder
+                .comment("How many minutes pass, on average, before a Kushanada, a giant warden of Hell, comes up for a soul there,"
+                        + " while none is about (0 for never). None comes in Peaceful or with mob spawning off.")
+                .defineInRange("kushanada_minutes", 4, 0, 1440);
+        KUSHANADA_HEALTH = builder
+                .comment("Multiplies every Kushanada's health, 360. No creature's passes 1024.")
+                .defineInRange("kushanada_health", 1.0, 0.1, 2.8);
+        KUSHANADA_DAMAGE = builder
+                .comment("Multiplies every Kushanada's harm: 18 where its foot comes down, 22.5 in its jaws.")
+                .defineInRange("kushanada_damage", 1.0, 0.0, 20.0);
         builder.pop();
 
         SPEC = builder.build();

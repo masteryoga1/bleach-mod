@@ -5027,6 +5027,102 @@ def togabito(skin, shade, cloth, fold, mask, slit, whole):
     return draw
 
 
+def kushanada(embers):
+    """A warden of Hell, in KushanadaModel's layout on 128 by 64, drawn twice as fine: old bone, ribs over the dark, a horned
+    skull with a fire in each socket, and black iron at the neck and on one shoulder. Its fires alone, if embers."""
+    def draw():
+        c = Canvas(256, 128)
+        ember, glow = rgb(170, 40, 16), rgb(255, 150, 40)
+        old, worn, lit = rgb(190, 180, 156), rgb(138, 126, 106), rgb(222, 214, 192)
+
+        def net(u, v, w, h, d):
+            return [tuple(2 * at for at in face) for face in faces(u, v, w, h, d)]
+
+        def fires(rects, test):
+            paint_where(c, rects, glow if embers else ember, test)
+
+        bones = ((0, 0, 10, 7, 16), (52, 0, 10, 9, 6), (0, 23, 8, 8, 8), (32, 23, 6, 2, 6), (56, 23, 4, 8, 4), (72, 23, 2, 8, 2),
+                 (80, 23, 4, 2, 5), (98, 23, 3, 3, 3), (0, 39, 2, 8, 2), (8, 39, 2, 9, 2), (16, 39, 3, 2, 3), (28, 39, 1, 3, 1),
+                 (66, 39, 1, 4, 2), (72, 39, 2, 2, 12), (100, 39, 2, 5, 2), (108, 39, 1, 4, 1))
+        for u, v, w, h, d in bones if not embers else ():
+            for x0, y0, x1, y1 in net(u, v, w, h, d):
+                c.rect(x0, y0, x1, y1, old)
+                mottle(c, x0, y0, x1, y1, worn, 9, seed=u + v)
+                # Lit along its left edge, dark along its right and its foot, so that each bone looks round.
+                c.rect(x0, y0, x0 + 1, y1, lit)
+                c.rect(x1 - 1, y0, x1, y1, worn)
+                c.rect(x0, y1 - 1, x1, y1, worn)
+        # Ribs, two pixels each, with the dark between them: down the barrel's sides, across the chest.
+        for u, v, w, h, d in bones[:2]:
+            for i, (x0, y0, x1, y1) in enumerate(net(u, v, w, h, d)):
+                if i < 2:
+                    continue
+                mid = (x0 + x1) // 2
+                if u == 0 and i in (2, 4):
+                    gap = lambda x, y, x0=x0, y0=y0: (x - x0) % 5 in (2, 3, 4) and y > y0 + 2
+                else:
+                    gap = lambda x, y, x0=x0, x1=x1, y0=y0, mid=mid: ((y - y0 + abs(x - mid) // 4) % 5 in (2, 3, 4)
+                                                                     and x not in (x0, x1 - 1) and not mid - 2 <= x < mid + 2)
+                if not embers:
+                    paint_where(c, [(x0, y0, x1, y1)], VOID, gap)
+                fires([(x0, y0, x1, y1)], lambda x, y, gap=gap: gap(x, y) and (x * 7 + y * 5) % 23 == 0)
+        # The skull's face: deep slanted sockets with a fire in each, a nose, and long teeth.
+        x0, y0, x1, y1 = net(0, 23, 8, 8, 8)[3]
+        for left in (True, False):
+            for step in range(5):
+                x = x0 + 2 + step if left else x1 - 3 - step
+                if not embers:
+                    c.rect(x, y0 + 4 + step // 2, x + 1, y0 + 10, VOID)
+            at = x0 + 4 if left else x1 - 6
+            c.rect(at, y0 + 7, at + 2, y0 + 9, glow)
+        if embers:
+            return c
+        c.rect(x0 + 7, y0 + 9, x0 + 9, y0 + 12, VOID)
+        paint_where(c, [(x0, y0 + 12, x1, y1)], VOID, lambda x, y: (x - x0) % 3 == 2 or y == y0 + 12 and (x - x0) % 3 == 0)
+        # A crack down the brow, a hollow at each temple, teeth along the sides, and nothing under it but the dark.
+        for step, x in enumerate((8, 8, 9, 9, 8, 7, 8)):
+            c.put(x0 + x, y0 + step, VOID)
+        for i in (2, 4):
+            sx0, sy0, sx1, sy1 = net(0, 23, 8, 8, 8)[i]
+            c.rect(sx0 + 5, sy0 + 5, sx1 - 5, sy0 + 9, worn)
+            c.rect(sx0 + 6, sy0 + 6, sx1 - 6, sy0 + 9, VOID)
+            paint_where(c, [(sx0, sy0 + 13, sx1, sy1)], VOID, lambda x, y: x % 3 == 2)
+        c.rect(*net(0, 23, 8, 8, 8)[1], VOID)
+        c.rect(*net(32, 23, 6, 2, 6)[0], VOID)
+        for i in (2, 3, 4):
+            jx0, jy0, jx1, _ = net(32, 23, 6, 2, 6)[i]
+            paint_where(c, [(jx0, jy0, jx1, jy0 + 2)], VOID, lambda x, y: x % 3 == 1)
+        # The spine along its back and its tail.
+        for x0, y0, x1, y1 in (net(0, 0, 10, 7, 16)[0], net(72, 39, 2, 2, 12)[0]):
+            mid = (x0 + x1) // 2
+            paint_where(c, [(x0, y0, x1, y1)], VOID, lambda x, y: y % 4 == 3 and abs(x - mid + 0.5) > 1)
+        # Claws and horns, darker to their tips.
+        for u, v, w, h, d in ((28, 39, 1, 3, 1), (108, 39, 1, 4, 1), (100, 39, 2, 5, 2)):
+            for x0, y0, x1, y1 in net(u, v, w, h, d)[2:]:
+                c.rect(x0, y0, x1, y1, CHAIN_IRON)
+                c.rect(x0, y0, x0 + 1, y1, BLACK_IRON_LIT)
+                paint_where(c, [(x0, y0, x1, y1)], BLACK_IRON, lambda x, y: y % 3 == 2)
+        for x0, y0, x1, y1 in net(80, 23, 4, 2, 5)[2:]:
+            paint_where(c, [(x0, y1 - 2, x1, y1)], CHAIN_IRON, lambda x, y: x % 3 != 2)
+        # The iron: the shoulder's plate, rimmed and studded, the collar, and its broken chains.
+        for u, v, w, h, d in ((40, 39, 6, 4, 7), (0, 51, 9, 2, 7)):
+            for x0, y0, x1, y1 in net(u, v, w, h, d):
+                c.rect(x0, y0, x1, y1, BLACK_IRON)
+                mottle(c, x0, y0, x1, y1, BLACK_IRON_RUST, 13, seed=u)
+                c.rect(x0, y0, x1, y0 + 1, BLACK_IRON_LIT)
+                c.rect(x0, y1 - 1, x1, y1, VOID)
+                paint_where(c, [(x0, y1 - 2, x1, y1 - 1)], BLACK_IRON_LIT, lambda x, y: x % 4 == 1)
+        for face in range(4):
+            for y in range(24):
+                for x in range(2):
+                    at = (y + 4 * (face % 2)) % 8
+                    if at < 6 and (at in (0, 5) or face % 2 == 0):
+                        c.put(64 + face * 2 + x, 104 + y, BLACK_IRON_LIT if x == 0 else CHAIN_IRON)
+        return c
+    draw.__name__ = "kushanada"
+    return draw
+
+
 def hell_chain():
     """A chain of Hell along a strip, for HellChain: the left half shows its links face on, the right half edge on."""
     c = Canvas(16, 16)
@@ -5397,6 +5493,8 @@ TEXTURES = {
     "entity/zabimaru_segment.png": zabimaru_segment,
     "entity/hell_butterfly.png": loose_hell_butterfly,
     "entity/hell_chain.png": hell_chain,
+    "entity/kushanada.png": kushanada(False),
+    "entity/kushanada_embers.png": kushanada(True),
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
                                            BONE, rgb(255, 150, 40), False),
     "entity/togabito/lasher.png": togabito(rgb(104, 96, 104), rgb(82, 74, 84), rgb(44, 34, 48), rgb(32, 24, 36),

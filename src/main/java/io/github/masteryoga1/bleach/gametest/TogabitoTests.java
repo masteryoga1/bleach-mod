@@ -29,16 +29,23 @@ public final class TogabitoTests {
     }
 
     /** One of this kind standing here in the test's box, with no will of its own. */
-    private static Togabito sinner(GameTestHelper helper, Togabito.Kind kind, Vec3 at) {
+    static Togabito sinner(GameTestHelper helper, Togabito.Kind kind, Vec3 at) {
         Togabito sinner = helper.spawnWithNoFreeWill(ModEntities.TOGABITO.get(), at);
         sinner.become(kind);
         return sinner;
     }
 
-    /** A joined player is spared all harm for its first 60 ticks. */
-    private static final int HURTABLE = 65;
+    /** One of this kind with its own will. */
+    static Togabito willed(GameTestHelper helper, Togabito.Kind kind, Vec3 at) {
+        Togabito sinner = helper.spawn(ModEntities.TOGABITO.get(), at);
+        sinner.become(kind);
+        return sinner;
+    }
 
-    private static ServerPlayer soul(GameTestHelper helper, Vec3 at) {
+    /** A joined player is spared all harm for its first 60 ticks. */
+    static final int HURTABLE = 65;
+
+    static ServerPlayer soul(GameTestHelper helper, Vec3 at) {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, at);
         SoulData data = SoulLogic.get(player);
         SoulLogic.initialize(data);
