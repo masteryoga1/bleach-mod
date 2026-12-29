@@ -262,6 +262,12 @@ public final class ModSounds {
             TOGABITO_HURT = variable("entity.togabito.hurt"), TOGABITO_DEATH = variable("entity.togabito.death"),
             TOGABITO_WINDS = variable("entity.togabito.winds"), TOGABITO_LASH = variable("entity.togabito.lash"),
             TOGABITO_SLAM = variable("entity.togabito.slam");
+    /** A warden of Hell: its growl, hurt and fall; its tread; its coming up or going down; its arts told; foot; jaws. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> KUSHANADA_AMBIENT = variable("entity.kushanada.ambient"),
+            KUSHANADA_HURT = variable("entity.kushanada.hurt"), KUSHANADA_DEATH = variable("entity.kushanada.death"),
+            KUSHANADA_STEP = variable("entity.kushanada.step"), KUSHANADA_RISE = variable("entity.kushanada.rise"),
+            KUSHANADA_WINDS = variable("entity.kushanada.winds"), KUSHANADA_STOMP = variable("entity.kushanada.stomp"),
+            KUSHANADA_BITE = variable("entity.kushanada.bite");
 
     private static DeferredHolder<SoundEvent, SoundEvent> variable(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BleachMod.id(name)));

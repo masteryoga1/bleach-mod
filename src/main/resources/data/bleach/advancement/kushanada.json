@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:togabito",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone_block"
+    },
+    "title": {
+      "translate": "advancements.bleach.kushanada.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.kushanada.description"
+    }
+  },
+  "criteria": {
+    "kushanada": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "kushanada"
+      }
+    }
+  }
+}

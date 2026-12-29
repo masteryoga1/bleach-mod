@@ -894,6 +894,38 @@
     "subtitle": "subtitles.bleach.entity.tesla.charge",
     "sounds": [{"name": "minecraft:entity.hoglin.angry", "type": "event"}]
   },
+  "entity.kushanada.ambient": {
+    "subtitle": "subtitles.bleach.entity.kushanada.ambient",
+    "sounds": [{"name": "minecraft:entity.ravager.ambient", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.kushanada.hurt": {
+    "subtitle": "subtitles.bleach.entity.kushanada.hurt",
+    "sounds": [{"name": "minecraft:entity.skeleton_horse.hurt", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.kushanada.death": {
+    "subtitle": "subtitles.bleach.entity.kushanada.death",
+    "sounds": [{"name": "minecraft:entity.ravager.death", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.kushanada.step": {
+    "subtitle": "subtitles.bleach.entity.kushanada.step",
+    "sounds": [{"name": "minecraft:entity.ravager.step", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.kushanada.rise": {
+    "subtitle": "subtitles.bleach.entity.kushanada.rise",
+    "sounds": [{"name": "minecraft:entity.warden.emerge", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.kushanada.winds": {
+    "subtitle": "subtitles.bleach.entity.kushanada.winds",
+    "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.kushanada.stomp": {
+    "subtitle": "subtitles.bleach.entity.kushanada.stomp",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.kushanada.bite": {
+    "subtitle": "subtitles.bleach.entity.kushanada.bite",
+    "sounds": [{"name": "minecraft:entity.evoker_fangs.attack", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
   "entity.togabito.ambient": {
     "subtitle": "subtitles.bleach.entity.togabito.ambient",
     "sounds": [{"name": "minecraft:entity.zombie_villager.ambient", "type": "event", "pitch": 0.7, "volume": 1.0}]

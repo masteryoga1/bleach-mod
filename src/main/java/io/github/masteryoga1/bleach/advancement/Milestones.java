@@ -167,6 +167,8 @@ public final class Milestones {
     public static final String MENOS_GRANDE = "menos_grande";
     /** Cut down a sinner, whom the Gate of Hell rises to take. Granted at the killing blow, beside {@link #PURIFIED}. */
     public static final String HELL_GATE = "hell_gate";
+    /** Felled a Kushanada, a warden of Hell. Granted when it happens (HellDeeds). */
+    public static final String KUSHANADA = "kushanada";
     /** Went out of Hell by its own Gate, the toll paid. Granted when it happens (HellTravel). */
     public static final String HELL_LEFT = "hell_left";
     /** Felled a Togabito in Hell or anywhere. Granted when it happens (HellDeeds). */

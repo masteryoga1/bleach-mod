@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -33,6 +35,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -44,7 +47,7 @@ import org.joml.Vector3f;
 /**
  * A Togabito, a sinner chained in Hell for good, who goes for any player that comes there. There are three kinds: a
  * wretch, quick and all claws; a lasher, which swings the chain of its wrist and drags in whoever it catches; and a brute,
- * half as large again, whose two fists shake the ground. The arts of the last two are told before they come ({@link Art}).
+ * half as large again, whose two fists shake the ground. All flee a warden that comes near. The arts of the last two are told before they come ({@link Art}).
  */
 public class Togabito extends HellBeing {
     /** What one is: its health, blow, speed, armour, footing, size, reiryoku, and the experience it leaves. */
@@ -178,6 +181,11 @@ public class Togabito extends HellBeing {
     }
 
     @Override
+    public String milestone() {
+        return Milestones.TOGABITO;
+    }
+
+    @Override
     public int toll() {
         return kind() == Kind.BRUTE ? 2 : 1;
     }
@@ -197,6 +205,7 @@ public class Togabito extends HellBeing {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new FleeWarden(this));
         goalSelector.addGoal(1, new Art());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
         goalSelector.addGoal(5, new RandomStrollGoal(this, 0.7));
@@ -206,10 +215,10 @@ public class Togabito extends HellBeing {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    /** One sinner never turns on another. */
+    /** It never turns on another that Hell keeps, sinner or warden. */
     @Override
     public boolean canAttack(LivingEntity target) {
-        return !(target instanceof Togabito) && super.canAttack(target);
+        return !(target instanceof HellBeing) && super.canAttack(target);
     }
 
     @Override
@@ -290,6 +299,27 @@ public class Togabito extends HellBeing {
             }
         }
         return struck;
+    }
+
+    /** Away from a warden within {@link #SHY} blocks, whom vanilla's own goal would not find, as a sinner never fights one. */
+    private static final class FleeWarden extends AvoidEntityGoal<Kushanada> {
+        private static final float SHY = 11.0F;
+
+        private FleeWarden(Togabito sinner) {
+            super(sinner, Kushanada.class, SHY, 1.1, 1.3);
+        }
+
+        @Override
+        public boolean canUse() {
+            toAvoid = mob.level().getEntitiesOfClass(Kushanada.class, mob.getBoundingBox().inflate(SHY),
+                    warden -> warden.isAlive() && warden.distanceTo(mob) <= SHY).stream().findFirst().orElse(null);
+            Vec3 away = toAvoid == null ? null : DefaultRandomPos.getPosAway(mob, 16, 7, toAvoid.position());
+            if (away == null || toAvoid.distanceToSqr(away) < toAvoid.distanceToSqr(mob)) {
+                return false;
+            }
+            path = pathNav.createPath(away.x, away.y, away.z, 0);
+            return path != null;
+        }
     }
 
     /** A lasher's chain or a brute's fists: it stands and tells it, turns no more in the last moment, and lets it go. */

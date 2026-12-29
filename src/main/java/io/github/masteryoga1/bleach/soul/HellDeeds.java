@@ -12,7 +12,7 @@ public final class HellDeeds {
     private HellDeeds() {
     }
 
-    /** A sinner felled by a player's own hand, blade or art: it grows by that kill as by any spirit's, learns by it, and pays its toll. */
+    /** A sinner or a warden felled by a player's own hand, blade or art: it grows by that kill as by any spirit's, learns by it, and pays its toll. */
     public static void onFelled(HellBeing fallen, DamageSource source) {
         if (!(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer || !SoulLogic.hasSoul(killer)) {
             return;
@@ -22,7 +22,7 @@ public final class HellDeeds {
         killer.giveExperiencePoints(fallen.experience());
         HellTravel.pay(killer, fallen.toll());
         if (killer instanceof ServerPlayer player) {
-            Milestones.grant(player, Milestones.TOGABITO);
+            Milestones.grant(player, fallen.milestone());
         }
     }
 }

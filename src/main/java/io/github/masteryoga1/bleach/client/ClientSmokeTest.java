@@ -1085,6 +1085,11 @@ public final class ClientSmokeTest {
                 "the soul sent to Hell never stood there on the client, under Hell's own sky");
         expectWithin(minecraft, HELL_AT + 64, HELL_AT + 98, () -> TogabitoRenderer.DRAWN.size() == Togabito.Kind.values().length,
                 "not every kind of sinner was drawn before the soul in Hell");
+        if (expectWithin(minecraft, HELL_AT + 102, HELL_AT + 132, () -> KushanadaRenderer.drawn,
+                "the warden of Hell was not drawn before the soul")) {
+            shot(minecraft, "hell_warden");
+            command(minecraft, "kill @e[type=bleach:kushanada]");
+        }
         if (expectWithin(minecraft, HELL_AT + 105, HELL_AT + 208, () -> gateStandsOpen(minecraft),
                 "the Gate of Hell called from there never stood open and empty before the soul")) {
             shot(minecraft, "hell_gate_called");
@@ -2773,6 +2778,7 @@ public final class ClientSmokeTest {
                 shot(minecraft, "hell");
                 command(minecraft, "kill @e[type=bleach:togabito]");
                 command(minecraft, "gamemode creative");
+                command(minecraft, "summon bleach:kushanada ^ ^ ^14 {NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
             }
             // In creative no toll is owed: called for 30 ticks, the Gate of Hell rises about HELL_AT + 135, open 55 later.
             case HELL_AT + 104 -> GateKeys.OPEN.setDown(true);
@@ -5306,6 +5312,7 @@ public final class ClientSmokeTest {
                 || maskLate()
                 || ticksInWorld == HELL_AT + 97 && !windowsPassed.contains(HELL_AT + 64)
                 && TogabitoRenderer.DRAWN.size() < Togabito.Kind.values().length
+                || ticksInWorld == HELL_AT + 131 && !windowsPassed.contains(HELL_AT + 102) && !KushanadaRenderer.drawn
                 || ticksInWorld == HELL_AT + 207 && !windowsPassed.contains(HELL_AT + 105) && !gateStandsOpen(minecraft)
                 || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)

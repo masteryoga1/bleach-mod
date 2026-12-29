@@ -43,6 +43,9 @@ public abstract class HellBeing extends Monster {
     /** The experience its slayer is given. */
     public abstract int experience();
 
+    /** What felling one is remembered as ({@code Milestones}). */
+    public abstract String milestone();
+
     /** How many sinners its fall counts for in the toll of whoever felled it. */
     public abstract int toll();
 

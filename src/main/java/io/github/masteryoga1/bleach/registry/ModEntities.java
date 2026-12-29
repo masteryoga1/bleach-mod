@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.entity.Kototsu;
+import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.Lilynette;
@@ -957,6 +958,16 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build(BleachMod.id("togabito").toString()));
 
+    /** A warden of Hell, a giant. Saved, and gone, as a sinner is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Kushanada>> KUSHANADA =
+            ENTITY_TYPES.register("kushanada", () -> EntityType.Builder
+                    .<Kushanada>of(Kushanada::new, MobCategory.MONSTER)
+                    .sized(Kushanada.WIDTH, Kushanada.HEIGHT)
+                    .eyeHeight(Kushanada.EYE_HEIGHT)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(BleachMod.id("kushanada").toString()));
+
     /** A Hell Butterfly loose in Seireitei: no creature, and never saved, as more come where one that sees them is. */
     public static final DeferredHolder<EntityType<?>, EntityType<HellButterfly>> HELL_BUTTERFLY =
             ENTITY_TYPES.register("hell_butterfly", () -> EntityType.Builder
@@ -1047,6 +1058,7 @@ public final class ModEntities {
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(TOGABITO.get(), Togabito.createAttributes().build());
+        event.put(KUSHANADA.get(), Kushanada.createAttributes().build());
         event.put(ZANGETSU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(ZABIMARU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(HYORINMARU_SPIRIT.get(), DragonSpirit.createAttributes().build());
