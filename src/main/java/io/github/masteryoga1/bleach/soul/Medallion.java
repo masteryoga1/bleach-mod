@@ -34,8 +34,12 @@ public final class Medallion {
     /** How long a Shin'eiyaku keeps a Bankai from every medallion. */
     public static final long SAFE_TICKS = DAY;
 
-    /** Thieves felled while the soul they robbed was away, until the server stops. */
-    private static final Set<UUID> FELLED = new HashSet<>();
+    /** A theft whose thief was felled while the soul it robbed was away. */
+    private record Felled(UUID thief, UUID from) {
+    }
+
+    /** All such thefts, until the server stops. */
+    private static final Set<Felled> FELLED = new HashSet<>();
 
     private Medallion() {
     }
@@ -77,6 +81,8 @@ public final class Medallion {
         }
         SoulData data = SoulLogic.get(soul);
         ShikaiEvents.endBankai(soul, data, null);
+        // One at home in Silbern comes again with the id it was felled with.
+        FELLED.remove(new Felled(thief.getUUID(), soul.getUUID()));
         long until = soul.level().getGameTime() + BleachConfig.get(BleachConfig.MEDALLION_DAYS) * DAY;
         set(data, new BankaiTheft(Optional.of(thief.getUUID()), until, ZanpakutoBond.NEVER));
         play(soul, ModSounds.MEDALLION_TAKES);
@@ -89,9 +95,20 @@ public final class Medallion {
     public static void fell(Sternritter thief, UUID from) {
         ServerPlayer soul = robbed(thief, from);
         if (soul == null) {
-            FELLED.add(thief.getUUID());
+            FELLED.add(new Felled(thief.getUUID(), from));
         } else if (SoulLogic.get(soul).zanpakuto().bankai().theft().by(thief.getUUID())) {
             giveBack(soul, "message.bleach.medallion.back");
+        }
+    }
+
+    /** One at home in Silbern has fallen: whatever its bodies before this one took from anyone here is back. */
+    public static void fellAtHome(Sternritter thief) {
+        if (thief.level() instanceof ServerLevel level) {
+            for (ServerPlayer soul : level.getServer().getPlayerList().getPlayers()) {
+                if (SoulLogic.hasSoul(soul) && SoulLogic.get(soul).zanpakuto().bankai().theft().by(thief.getUUID())) {
+                    giveBack(soul, "message.bleach.medallion.back");
+                }
+            }
         }
     }
 
@@ -142,7 +159,7 @@ public final class Medallion {
             return;
         }
         for (ServerLevel level : soul.server.getAllLevels()) {
-            if (level.getEntity(theft.by().orElseThrow()) instanceof Sternritter thief) {
+            if (level.getEntity(theft.by().orElseThrow()) instanceof Sternritter thief && thief.holdsBankaiOf(soul)) {
                 thief.losesBankai(true);
             }
         }
@@ -154,7 +171,7 @@ public final class Medallion {
             if (!theft.stolen()) {
                 return;
             }
-            if (FELLED.contains(theft.by().orElseThrow())) {
+            if (FELLED.contains(new Felled(theft.by().orElseThrow(), soul.getUUID()))) {
                 giveBack(soul, "message.bleach.medallion.back");
             } else if (!enabled() || soul.level().getDifficulty() == Difficulty.PEACEFUL || soul.level().getGameTime() >= theft.until()) {
                 giveBack(soul, "message.bleach.medallion.slipped");

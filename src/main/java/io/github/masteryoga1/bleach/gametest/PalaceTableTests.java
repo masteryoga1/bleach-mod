@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.LasNoches;
+import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.gen.LasNochesHallsPiece;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -524,8 +525,8 @@ public final class PalaceTableTests {
                         .anyMatch(row -> row.ground() == keeper.ground())),
                 "the keepers' grounds are not the rows', one each");
         List<String> listed = BossLedger.bosses().stream().map(boss -> boss.id()).toList();
-        List<String> order = Stream.concat(Stream.of("shrieker", "grand_fisher", "runuganga"),
-                keepers.stream().map(EspadaKeeper::id)).toList();
+        List<String> order = Stream.of(Stream.of("shrieker", "grand_fisher", "runuganga"), keepers.stream().map(EspadaKeeper::id),
+                SternritterKeeper.all().stream().map(SternritterKeeper::id)).flatMap(ids -> ids).toList();
         helper.assertTrue(listed.equals(order), "the ledger lists " + listed + ", not " + order);
         for (EspadaKeeper keeper : keepers) {
             EspadaGround ground = keeper.ground();

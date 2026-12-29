@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.world.SchattenGarrison;
+import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaRoom;
 import io.github.masteryoga1.bleach.world.UraharaShop;
 import java.util.List;
@@ -128,6 +129,7 @@ public final class ShinigamiEvents {
         bus.addListener(HellButterflies::onServerTick);
         bus.addListener(HellDwellers::onServerTick);
         bus.addListener(SchattenGarrison::onServerTick);
+        bus.addListener(SternritterKeeper::onServerTick);
         // The Wandenreich's patrols and invasions.
         WandenreichComing.register(bus);
         Invasion.register(bus);

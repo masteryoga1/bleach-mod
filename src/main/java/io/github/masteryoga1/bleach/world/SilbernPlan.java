@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.world;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Silbern, the ice palace at the Schatten Bereich's centre, drawn once for all that asks: the great keep with its throne
@@ -32,6 +33,12 @@ public final class SilbernPlan {
         /** The middle of its floor. */
         public BlockPos middle() {
             return new BlockPos(x, SchattenPlan.GROUND_Y, z);
+        }
+
+        /** Whether this place lies in it, its doorway too. */
+        public boolean holds(Vec3 place) {
+            return Math.hypot(place.x - x - 0.5, place.z - z - 0.5) < CHAMBER + 0.5 && place.y > SchattenPlan.GROUND_Y - 1
+                    && place.y < SchattenPlan.GROUND_Y + CHAMBER_HEIGHT;
         }
     }
 

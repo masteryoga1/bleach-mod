@@ -162,6 +162,11 @@ public abstract class WandenreichQuincy extends Monster implements QuincyArcher 
         return hunts(target) && !BakudoEffect.bound(this);
     }
 
+    /** Whether this one struck it or one of its own near it. */
+    protected final boolean isFoe(LivingEntity target) {
+        return foes.contains(target.getUUID());
+    }
+
     /** Hears that this one struck it or one of its own. */
     private void hears(LivingEntity foe) {
         foes.add(foe.getUUID());

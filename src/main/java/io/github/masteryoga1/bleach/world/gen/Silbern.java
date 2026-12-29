@@ -13,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -371,6 +372,31 @@ public final class Silbern {
             int px = sx + side.getStepX() * 2, pz = sz + side.getStepZ() * 2;
             brush.fill(px, 0, pz, px, 1, pz, PILLAR);
             brush.set(px, 2, pz, Blocks.SOUL_LANTERN);
+        }
+        // What tells whose it is, to either hand of the seat, in the order of the chambers; the others wait for theirs.
+        int knight = CHAMBERS.indexOf(chamber);
+        for (Direction side : new Direction[] {in.getClockWise(), in.getCounterClockWise()}) {
+            int px = x + in.getStepX() * 12 + side.getStepX() * 6, pz = z + in.getStepZ() * 12 + side.getStepZ() * 6;
+            switch (knight) {
+                case 0 -> {
+                    brush.set(px, 0, pz, STONE);
+                    brush.set(px, 1, pz, Blocks.CAMPFIRE);
+                }
+                case 1 -> {
+                    brush.set(px, 0, pz, STONE);
+                    brush.set(px, 1, pz, Blocks.PINK_CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, 4).setValue(CandleBlock.LIT, true));
+                }
+                case 2 -> {
+                    brush.fill(px, 0, pz, px, 2, pz, Blocks.BONE_BLOCK);
+                    brush.set(px, 3, pz, Blocks.SKELETON_SKULL);
+                }
+                case 3 -> {
+                    brush.fill(px, 0, pz, px, 1, pz, Blocks.RED_WOOL);
+                    brush.set(px, 2, pz, Blocks.GOLD_BLOCK);
+                }
+                default -> {
+                }
+            }
         }
     }
 

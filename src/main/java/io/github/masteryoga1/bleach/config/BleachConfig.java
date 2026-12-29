@@ -1109,6 +1109,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue MEDALLION_DAYS;
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
+    public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
     public static final ModConfigSpec.IntValue GARRISON;
     public static final ModConfigSpec.IntValue GARRISON_SECONDS;
@@ -4859,6 +4860,10 @@ public final class BleachConfig {
         STERNRITTER_DAMAGE = builder
                 .comment("Multiplies the harm of all their arts.")
                 .defineInRange("sternritter_damage", 1.0, 0.0, 20.0);
+        STERNRITTER_RETURN_DAYS = builder
+                .comment("Game days, of twenty minutes whether anyone sleeps or not, before one of the Sternritter felled at home",
+                        "in Silbern stands in its chamber again. 0 sets it there again at once.")
+                .defineInRange("sternritter_return_days", 3, 0, 365);
         INVASION_DAYS = builder
                 .comment("About how many days (of 20 minutes) pass between the invasions that come by themselves for one soul.",
                         "0 for none; a declaration of war or the command still calls one.")

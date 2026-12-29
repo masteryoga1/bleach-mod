@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit.BankaiAbility;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -66,6 +68,9 @@ import net.minecraft.world.phys.Vec3;
  * health, once, puts on its Vollständig ({@link #RELEASE}), wings and halo, after which its arts come faster and harder.
  * Its medallion can take the Bankai of a player that has one out ({@link Medallion}); while it holds one it fights with
  * that too ({@link #STOLEN}), and has no Vollständig.
+ * <p>
+ * At home in Silbern ({@link SternritterKeeper}) it goes only for who comes into its chamber, and for who has struck it
+ * as far as {@link #LEASH} from its seat; further off, or with no foe, it goes back there.
  */
 public abstract class Sternritter extends WandenreichQuincy {
     /** How its body tells an art. */
@@ -116,6 +121,9 @@ public abstract class Sternritter extends WandenreichQuincy {
     private static final double STEP_FAR = 16.0, STEP_MOST = 12.0, STEP_LEAST = 2.5;
     /** Ticks with no foe after which it mends, and how much of itself each second. */
     private static final int MENDS_AFTER = 300;
+    /** How far from its seat it goes after a foe, how far it strolls, and the ticks with no foe after which it is back. */
+    public static final double LEASH = 48.0;
+    private static final int STROLLS = 6, HOME_AFTER = 100;
     private static final float MENDS = 0.02F;
 
     /** Its art now, by its place in {@link #arts}, from 1; 0 for none; and the world's time it began. */
@@ -135,6 +143,9 @@ public abstract class Sternritter extends WandenreichQuincy {
     private Held held;
     private Vec3 marked = Vec3.ZERO;
     private int idle;
+    /** Its chamber in Silbern, if this is its body at home there. Server side. */
+    @Nullable
+    private SternritterKeeper home;
     /** The way its art goes: a unit vector from its chest to its foe's middle, as it last aimed. */
     protected Vec3 way = new Vec3(0.0, 0.0, 1.0);
 
@@ -218,6 +229,57 @@ public abstract class Sternritter extends WandenreichQuincy {
                                         @Nullable SpawnGroupData group) {
         setUp();
         return super.finalizeSpawn(level, difficulty, reason, group);
+    }
+
+    // ---- At home ----
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        home = level().isClientSide() ? null : SternritterKeeper.keeping(this);
+        if (home != null) {
+            restrictTo(BlockPos.containing(home.post()), STROLLS);
+        }
+    }
+
+    @Override
+    public boolean hunts(LivingEntity target) {
+        return super.hunts(target) && (home == null || home.chamber().holds(target.position()) || isFoe(target) && withinLeash(target));
+    }
+
+    private boolean withinLeash(LivingEntity foe) {
+        return foe.level() == level() && foe.position().closerThan(home.post(), LEASH);
+    }
+
+    /** Out of its chamber it goes with its chunk, unwritten, so that no other is met by an old one of its own there. */
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return (home == null || home.chamber().holds(position())) && super.saveAsPassenger(tag);
+    }
+
+    /** Whether it is too far from its seat for what it does; it then steps back there out of the shadows. */
+    private boolean goesHome(ServerLevel server) {
+        double far = position().distanceTo(home.post());
+        if (far <= LEASH && (idle < HOME_AFTER || far <= STROLLS * 2.0)) {
+            return false;
+        }
+        shadow(server);
+        begin(null);
+        setTarget(null);
+        teleportTo(home.post().x, home.post().y, home.post().z);
+        shadow(server);
+        return true;
+    }
+
+    private void shadow(ServerLevel server) {
+        puff(server, ParticleTypes.SQUID_INK, position().add(0.0, 0.8, 0.0), 24, 0.35, 0.02);
+        playSound(ModSounds.WANDENREICH_SHADOW.get(), 1.0F, 1.0F);
+    }
+
+    /** From its chamber it steps through no gate. */
+    @Override
+    public boolean canUsePortal(boolean riding) {
+        return home == null && super.canUsePortal(riding);
     }
 
     // ---- Its arts ----
@@ -309,6 +371,15 @@ public abstract class Sternritter extends WandenreichQuincy {
         if (!(level() instanceof ServerLevel server)) {
             return;
         }
+        if (home != null && tickCount % 10 == 0) {
+            // One it was set on when struck is given up by no goal of its own.
+            if (getTarget() != null && !canAttack(getTarget())) {
+                setTarget(null);
+            }
+            if (goesHome(server)) {
+                return;
+            }
+        }
         LivingEntity foe = getTarget() != null && getTarget().isAlive() ? getTarget() : null;
         Art art = art();
         if (art != null) {
@@ -325,6 +396,9 @@ public abstract class Sternritter extends WandenreichQuincy {
         if (foe == null) {
             if (++idle >= MENDS_AFTER && idle % 20 == 0) {
                 heal(getMaxHealth() * MENDS);
+                if (released() && getHealth() >= getMaxHealth()) {
+                    setReleased(false);
+                }
             }
             return;
         }
@@ -421,6 +495,11 @@ public abstract class Sternritter extends WandenreichQuincy {
     /** Whether its medallion holds somebody's Bankai. Server side. */
     public boolean holdsBankai() {
         return held != null;
+    }
+
+    /** Whether that is this soul's. */
+    public boolean holdsBankaiOf(ServerPlayer soul) {
+        return held != null && held.from.equals(soul.getUUID());
     }
 
     /** What its medallion has it do now: take a Bankai out near it, or let loose the one it holds; or null. */
@@ -630,10 +709,14 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     // ---- What strikes it ----
 
-    /** Nothing harms it while its Vollständig comes over it, but what harms anything. */
+    /**
+     * Nothing harms it while its Vollständig comes over it, and at home nothing from a foe further off than it would go
+     * after, but what harms anything.
+     */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || art() == RELEASE && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        return super.isInvulnerableTo(source) || !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && (art() == RELEASE || home != null && source.getEntity() instanceof LivingEntity foe && !withinLeash(foe));
     }
 
     @Override
@@ -644,6 +727,9 @@ public abstract class Sternritter extends WandenreichQuincy {
             if (held != null) {
                 Medallion.fell(this, held.from);
                 held = null;
+            }
+            if (home != null) {
+                Medallion.fellAtHome(this);
             }
         }
     }
