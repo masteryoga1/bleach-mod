@@ -1,11 +1,13 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.AsNodt;
 import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.HashSet;
@@ -37,7 +39,8 @@ public final class SternritterTests {
     /** One of this type standing here, set up, with no will of its own. */
     static <T extends Sternritter> T knight(GameTestHelper helper, EntityType<T> type, Vec3 at) {
         T knight = helper.spawnWithNoFreeWill(type, at);
-        knight.setPersistenceRequired();
+        // Without free will it would still pick a foe, and fight it.
+        knight.setNoAi(true);
         return knight;
     }
 
@@ -130,11 +133,15 @@ public final class SternritterTests {
         ServerPlayer soul = hardy(helper, new Vec3(7.5, 2.0, 9.5));
         Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(9.0, 2.0, 9.5));
         var level = helper.getLevel();
-        helper.runAtTickTime(TogabitoTests.HURTABLE, () -> {
-            // A shield held up to it is only what goes off.
+        // A shield held up to it, and up some ticks after it is raised, is only what goes off.
+        helper.runAtTickTime(TogabitoTests.HURTABLE - 10, () -> {
             soul.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             soul.setYRot(180.0F);
+            soul.setYHeadRot(180.0F);
             soul.startUsingItem(InteractionHand.OFF_HAND);
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE, () -> {
+            helper.assertTrue(soul.isBlocking(), "no shield is up");
             knight.setTarget(soul);
             knight.begin(Bambietta.SPHERES);
             helper.assertTrue(knight.sphere(level) != null, "no sphere flew");
@@ -161,6 +168,60 @@ public final class SternritterTests {
         });
         helper.runAtTickTime(TogabitoTests.HURTABLE + 85, () -> {
             helper.assertTrue(soul.getHealth() < soul.getMaxHealth(), "the rain fell on nobody");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void asNodtFrightensAndIsStruckFearless(GameTestHelper helper) {
+        AsNodt knight = knight(helper, ModEntities.AS_NODT.get(), HERE);
+        ServerPlayer soul = hardy(helper, new Vec3(7.5, 2.0, 8.5));
+        var level = helper.getLevel();
+        // A shield is up some ticks after it is raised.
+        helper.runAtTickTime(TogabitoTests.HURTABLE - 10, () -> {
+            soul.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            soul.setYRot(180.0F);
+            soul.setYHeadRot(180.0F);
+            soul.startUsingItem(InteractionHand.OFF_HAND);
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE, () -> {
+            // Behind a shield, facing him, a thorn harms nobody and frightens all the same.
+            knight.setTarget(soul);
+            knight.begin(AsNodt.THORNS);
+            knight.volley(level);
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 10, () -> {
+            helper.assertTrue(FearEffect.of(soul) == 1 && soul.getHealth() == soul.getMaxHealth(), "a volley on a shield left fear "
+                    + FearEffect.of(soul) + ", " + soul.getHealth() + " health");
+            soul.stopUsingItem();
+            knight.setReleased(true);
+            helper.assertTrue(knight.gaze(level).contains(soul) && FearEffect.of(soul) == 2, "looking at him left fear " + FearEffect.of(soul));
+            double slowed = soul.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            soul.setYRot(0.0F);
+            soul.setYHeadRot(0.0F);
+            helper.assertTrue(knight.gaze(level).isEmpty() && FearEffect.of(soul) == 2, "looking away was no help");
+            helper.assertTrue(knight.hurt(level.damageSources().playerAttack(soul), 10.0F) && FearEffect.of(soul) == 1
+                    && soul.getAttributeValue(Attributes.MOVEMENT_SPEED) > slowed, "a blow on him took no fear away");
+            float before = soul.getHealth();
+            soul.setPos(soul.position().subtract(0.0, 0.0, 2.0));
+            for (int i = 0; i < 3; i++) {
+                knight.ring(level);
+            }
+            helper.assertTrue(FearEffect.of(soul) == 4 && before - soul.getHealth() < 20.0F, "three rings left fear " + FearEffect.of(soul));
+            knight.ring(level);
+            helper.assertTrue(FearEffect.of(soul) == 0 && before - soul.getHealth() > 100.0F && soul.isAlive(), "a heart did not stop at the fifth: fear "
+                    + FearEffect.of(soul) + ", lost " + (before - soul.getHealth()));
+            heal(soul);
+            soul.setDeltaMovement(Vec3.ZERO);
+            knight.setNoAi(false);
+            knight.mark(level, soul.position());
+            helper.assertTrue(knight.spikes() == 1, "no spike is coming");
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 26, () -> {
+            helper.assertTrue(knight.spikes() == 0 && soul.getHealth() < soul.getMaxHealth() && FearEffect.of(soul) >= 1,
+                    "the spike pierced nobody");
+            knight.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(!knight.isAlive() && FearEffect.of(soul) == 0, "the fear outlived him");
             helper.succeed();
         });
     }

@@ -27,6 +27,16 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 .texOffs(24, 64).addBox(-5.0F, -7.0F, -2.5F, 1.0F, 13.0F, 4.0F).addBox(4.0F, -7.0F, -2.5F, 1.0F, 13.0F, 4.0F));
     }
 
+    /** Äs Nödt's hair, straight down his back and past his face, and the row of spikes on his mask. */
+    public static LayerDefinition asNodt() {
+        CubeListBuilder hair = CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -8.5F, 2.5F, 9.0F, 18.0F, 2.0F)
+                .texOffs(24, 64).addBox(-5.0F, -8.0F, -3.0F, 1.0F, 15.0F, 5.0F).addBox(4.0F, -8.0F, -3.0F, 1.0F, 15.0F, 5.0F);
+        for (int i = 0; i < 5; i++) {
+            hair.texOffs(40, 64).addBox(-3.75F + 1.75F * i, -2.5F, -5.5F, 0.5F, 0.5F, 1.5F);
+        }
+        return body(hair);
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);

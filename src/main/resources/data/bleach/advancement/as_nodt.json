@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:invasion",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancements.bleach.as_nodt.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.as_nodt.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "as_nodt": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "as_nodt"
+      }
+    }
+  }
+}

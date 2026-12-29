@@ -186,6 +186,12 @@ BAMBI_SHINE = rgb(58, 56, 74)
 BAMBI_EYE = rgb(70, 110, 200)
 EXPLODE_HEART = rgb(255, 246, 236)
 EXPLODE_RIM = rgb(120, 190, 255)
+# Äs Nödt's skin, his mask, his eyes, and a thorn's heart and rim.
+NODT_SKIN = rgb(214, 210, 212)
+NODT_MASK = rgb(40, 38, 46)
+NODT_EYE = rgb(150, 30, 60)
+THORN_HEART = rgb(250, 244, 255)
+THORN_RIM = rgb(176, 130, 240)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -4098,13 +4104,51 @@ def bambietta():
     return c
 
 
+def as_nodt():
+    """Äs Nödt: a corpse's pale face with sunken eyes over a black mask with spikes (their own boxes at 40, 64), long black
+    hair (its own at 0, 64 and 24, 64)."""
+    c = sternritter(BAMBI_HAIR, NODT_SKIN, NODT_EYE)
+    c.rect(8, 8, 16, 16, NODT_SKIN)
+    c.rect(0, 8, 6, 16, BAMBI_HAIR)
+    c.rect(18, 8, 24, 16, BAMBI_HAIR)
+    c.rect(8, 8, 9, 16, BAMBI_HAIR)
+    c.rect(15, 8, 16, 16, BAMBI_HAIR)
+    c.rect(9, 11, 15, 12, WANDENREICH_FOLD)
+    for x in (10, 13):
+        c.rect(x - (x == 10), 11, x + 1 + (x == 13), 13, SHADE)
+        c.put(x, 12, NODT_EYE)
+    c.rect(9, 13, 15, 16, NODT_MASK)
+    c.rect(6, 13, 9, 16, NODT_MASK)
+    c.rect(15, 13, 18, 16, NODT_MASK)
+    box(c, 0, 64, 9, 18, 2, BAMBI_HAIR)
+    box(c, 24, 64, 1, 15, 5, BAMBI_HAIR)
+    paint_where(c, [(0, 66, 22, 84), (24, 69, 36, 84)], BAMBI_SHINE, lambda x, y: x % 5 == 2 and y % 9 < 5)
+    c.rect(40, 64, 48, 68, WANDENREICH_WHITE)
+    return c
+
+
+def fear_icon():
+    """The icon of Äs Nödt's fear: a wide eye in the dark, slit down the middle."""
+    c = Canvas(18, 18)
+    for y in range(18):
+        for x in range(18):
+            if ((x - 8.5) / 8.5) ** 2 + ((y - 8.5) / 5.5) ** 2 <= 1.0:
+                c.put(x, y, THORN_RIM)
+            if (x - 8.5) ** 2 + (y - 8.5) ** 2 <= 17:
+                c.put(x, y, NODT_EYE)
+    c.rect(8, 5, 10, 13, NODT_MASK)
+    return c
+
+
 def sternritter_darts():
-    """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim."""
+    """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, and Äs Nödt's thorn at 8, 0."""
     c = Canvas(16, 16)
     for y in range(8):
         for x in range(8):
             d2 = (x - 3.5) ** 2 + (y - 3.5) ** 2
             c.put(x, y, EXPLODE_HEART if d2 <= 7 else EXPLODE_RIM)
+    c.rect(8, 0, 10, 14, THORN_RIM)
+    c.rect(8, 2, 9, 11, THORN_HEART)
     return c
 
 
@@ -5660,6 +5704,7 @@ TEXTURES = {
     "entity/soldat.png": soldat,
     "entity/bazz_b.png": bazz_b,
     "entity/bambietta.png": bambietta,
+    "entity/as_nodt.png": as_nodt,
     "entity/sternritter_darts.png": sternritter_darts,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
                                            BONE, rgb(255, 150, 40), False),
@@ -5778,6 +5823,7 @@ TEXTURES = {
     "mob_effect/senescencia.png": senescencia_icon,
     "mob_effect/rime.png": rime_icon,
     "mob_effect/weight.png": weight_icon,
+    "mob_effect/fear.png": fear_icon,
     "mob_effect/saketsu.png": saketsu_icon,
     "mob_effect/numb_legs.png": numb_legs_icon,
     "mob_effect/numb_arms.png": numb_arms_icon,

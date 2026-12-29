@@ -1006,6 +1006,18 @@
     "subtitle": "subtitles.bleach.entity.bambietta.explode",
     "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.3, "volume": 1.0}]
   },
+  "entity.as_nodt.thorns": {
+    "subtitle": "subtitles.bleach.entity.as_nodt.thorns",
+    "sounds": [{"name": "minecraft:entity.evoker_fangs.attack", "type": "event", "pitch": 1.6, "volume": 1.0}]
+  },
+  "entity.as_nodt.eyes": {
+    "subtitle": "subtitles.bleach.entity.as_nodt.eyes",
+    "sounds": [{"name": "minecraft:entity.warden.sonic_charge", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.as_nodt.stops": {
+    "subtitle": "subtitles.bleach.entity.as_nodt.stops",
+    "sounds": [{"name": "minecraft:entity.warden.heartbeat", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
   "entity.ulquiorra.hand": {
     "subtitle": "subtitles.bleach.entity.ulquiorra.hand",
     "sounds": [

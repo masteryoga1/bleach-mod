@@ -264,12 +264,13 @@ public final class ModSounds {
 
     /**
      * One of the Sternritter: struck, felled, an art told, its Vollständig; then Bazz-B's fire off a finger, and its bursts; Bambietta's
-     * reishi thrown, and what it met going off. */
+     * reishi thrown, and what it met going off; Äs Nödt's thorns and his eyes, and a heart that stops. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STERNRITTER_HURT = variable("entity.sternritter.hurt"),
             STERNRITTER_DEATH = variable("entity.sternritter.death"), STERNRITTER_WINDS = variable("entity.sternritter.winds"),
             STERNRITTER_RELEASE = variable("entity.sternritter.release"), BURNER_FINGER = variable("entity.bazz_b.finger"),
             BURNER_BLAST = variable("entity.bazz_b.blast"), EXPLODE_THROW = variable("entity.bambietta.throw"),
-            EXPLODE = variable("entity.bambietta.explode");
+            EXPLODE = variable("entity.bambietta.explode"), FEAR_THORNS = variable("entity.as_nodt.thorns"),
+            FEAR_EYES = variable("entity.as_nodt.eyes"), FEAR_STOPS = variable("entity.as_nodt.stops");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),
