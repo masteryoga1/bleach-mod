@@ -136,6 +136,11 @@ public final class BankaiForms {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.GREAT_COLD;
     }
 
+    /** Whether the soul holds Hakka no Togame, whose bearer goes as near to death as the cold it gives. */
+    static boolean whiteOut(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.WHITE_OUT;
+    }
+
     /** Whether the soul holds Shinsō's Bankai, whose blade runs out further and faster. */
     static boolean godSpear(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.GOD_SPEAR;

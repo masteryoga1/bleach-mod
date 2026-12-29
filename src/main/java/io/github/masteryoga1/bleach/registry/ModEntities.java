@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
+import io.github.masteryoga1.bleach.entity.AsNodt;
 import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.BazzB;
@@ -206,10 +207,12 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<BazzB>> BAZZ_B = sternritter("bazz_b", BazzB::new);
     /** Bambietta Basterbine, Sternritter "E", The Explode. */
     public static final DeferredHolder<EntityType<?>, EntityType<Bambietta>> BAMBIETTA = sternritter("bambietta", Bambietta::new);
+    /** Äs Nödt, Sternritter "F", The Fear. */
+    public static final DeferredHolder<EntityType<?>, EntityType<AsNodt>> AS_NODT = sternritter("as_nodt", AsNodt::new);
 
     /** Every one of the Sternritter there is. */
     public static List<EntityType<? extends Sternritter>> sternritter() {
-        return List.of(BAZZ_B.get(), BAMBIETTA.get());
+        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get());
     }
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
@@ -1089,6 +1092,7 @@ public final class ModEntities {
         event.put(SOLDAT.get(), Soldat.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());
         event.put(BAMBIETTA.get(), Sternritter.createAttributes().build());
+        event.put(AS_NODT.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());
