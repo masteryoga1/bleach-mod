@@ -106,6 +106,7 @@ import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.HollowCero;
+import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -263,7 +264,8 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * <p>Last of all the player becomes a Hollow while still in the Wandenreich uniform, which the hide
  * sheds into the inventory; Hollow sight comes on and the food bar is held full. Holding the real
  * Devour key on a summoned Plus opens the mask's jaw and devours it, and Sneak with the key turns the
- * sight off. The soul screen is opened a last time, and a look in first person, bare-handed, shows the
+ * sight off. It grows five parts of other Hollows by command, which must reach its look, and the soul screen is opened a
+ * last time with the Body page behind it, and a look in first person, bare-handed, shows the
  * claws and the edge of the mask. Then a Gillian and an Adjuchas are summoned to stand still, the
  * Gillian's hit boxes must sit on its body, and a summoned Cero is drawn.
  *
@@ -487,6 +489,9 @@ public final class ClientSmokeTest {
     private static final int TENSHINTAI_AT = BLADES_AT + 120;
     /** How many times a Tenshintai had been drawn as its beat began. */
     private static int dollsDrawn;
+    /** The grown parts the Hollow player shows, one for each place on the body. */
+    private static final List<HollowMutation> BODY_PARTS = List.of(HollowMutation.FEELERS, HollowMutation.WINGS,
+            HollowMutation.FISTS, HollowMutation.SPIDER_LEGS, HollowMutation.VENOM_TAIL);
     /** A Vasto Lorde's beat, as the Tenshintai's ends. */
     private static final int VASTO_LORDE_AT = TENSHINTAI_AT + 120;
     /** Runuganga's beat, as the Vasto Lorde's ends. */
@@ -1627,8 +1632,23 @@ public final class ClientSmokeTest {
                 HollowKeys.DEVOUR.setDown(false);
                 minecraft.options.keyShift.setDown(false);
             }
-            case 3412 -> minecraft.setScreen(new SoulStatsScreen());
-            case 3417 -> shot(minecraft, "stats_hollow");
+            // Parts of the Hollows it might have devoured, by command: the Menos shots below show them worn.
+            case 3390 -> {
+                for (HollowMutation part : BODY_PARTS) {
+                    command(minecraft, "bleach hollow @s part " + part.getSerializedName() + " grow");
+                }
+            }
+            case 3410 -> minecraft.setScreen(new SoulStatsScreen());
+            // The Body page, by the soul screen's own button.
+            case 3414 -> {
+                shot(minecraft, "stats_hollow");
+                Button body = minecraft.screen instanceof SoulStatsScreen stats ? stats.bodyButton() : null;
+                expect(minecraft, body != null, "the soul screen offered a Hollow no Body page");
+                if (body != null) {
+                    body.onPress();
+                }
+            }
+            case 3418 -> shot(minecraft, "body_page");
             // A last look in first person, bare-handed: the claws and the edge of the mask.
             case 3420 -> {
                 minecraft.setScreen(null);
@@ -3016,6 +3036,8 @@ public final class ClientSmokeTest {
                 "holding Devour on the Plus never opened the mask's jaw")) {
             shot(minecraft, "devour");
         }
+        expectWithin(minecraft, 3392, 3409, () -> BODY_PARTS.stream().allMatch(part -> hasLook(player, part.lookBit())),
+                "the parts grown by command never reached the client's own look");
         // The Plus's health reaches the client at once; its body goes 20 ticks later, which this does not wait for.
         expectWithin(minecraft, 3346, 3380,
                 () -> subject instanceof PlusSpirit plus && (!plus.isAlive() || plus.isRemoved())

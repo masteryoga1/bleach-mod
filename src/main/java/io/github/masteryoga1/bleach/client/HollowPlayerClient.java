@@ -150,5 +150,6 @@ public final class HollowPlayerClient {
         VertexConsumer claws = buffer.getBuffer(RenderType.entityCutoutNoCull(HollowBodyLayer.TEXTURE));
         arm.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
         sleeve.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
+        HollowPartsLayer.renderFist(player, arm, right, poseStack, buffer, light);
     }
 }

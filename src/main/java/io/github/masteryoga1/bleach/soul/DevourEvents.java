@@ -131,6 +131,7 @@ public final class DevourEvents {
                 HollowCero.cancel(player, data);
                 GranReyCero.cancel(player, data);
             }
+            case PART -> HollowMutations.pick(player, data, targetId);
             case GRAN_REY_CERO -> {
                 if (player.isAlive() && !player.isSpectator() && HollowPlayerLogic.isHollowOrArrancar(data)) {
                     if (!ArrancarLogic.isArrancar(data)) {

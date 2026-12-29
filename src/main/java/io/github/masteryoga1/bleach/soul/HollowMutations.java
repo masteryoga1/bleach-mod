@@ -97,11 +97,14 @@ public final class HollowMutations {
         return SoulLogic.hasSoul(player) && out(SoulLogic.get(player), part);
     }
 
-    /** The look bits of the parts that are out. */
+    /** The look bits of the parts that are out, but for a tail that is cast off. */
     static int lookBits(SoulData data) {
+        HollowProgress.Mutations own = data.hollow().mutations();
         int look = 0;
-        for (HollowMutation part : data.hollow().mutations().worn()) {
-            look |= part.lookBit();
+        for (HollowMutation part : own.worn()) {
+            if (part != HollowMutation.CAST_TAIL || own.tailReadyAt() == HollowProgress.NEVER) {
+                look |= part.lookBit();
+            }
         }
         return look != 0 && awake(data) ? look : 0;
     }
@@ -158,6 +161,15 @@ public final class HollowMutations {
         data.setHollow(data.hollow().withMutations(own.withWorn(part, on)));
         HollowBody.reconcile(player, data);
         return true;
+    }
+
+    /** A click on the Body page: the part with this number goes on, or away if it is worn. Any other number does nothing. */
+    public static void pick(Player player, SoulData data, int number) {
+        if (number < 0 || number >= HollowMutation.values().length || !HollowPlayerLogic.isHollowOrArrancar(data)) {
+            return;
+        }
+        HollowMutation part = HollowMutation.values()[number];
+        wear(player, data, part, !data.hollow().mutations().wears(part));
     }
 
     /** Takes a grown part back, and the Hollows devoured towards it with it. */

@@ -40,7 +40,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
  * sinks instead.
  *
  * <p>Held items, armour (which Hollows cannot wear), the cape, the Hollow mask and every other layer of the
- * player model are not drawn on these bodies. A Vasto Lorde keeps the player model, with bone over it
+ * player model are not drawn on these bodies, but an Adjuchas shows the parts it has grown (see {@link HollowPartsLayer}). A Vasto Lorde keeps the player model, with bone over it
  * (see {@link HollowBodyLayer}). The unaware never reach this: spirits are culled before any renderer
  * runs (see {@code mixin.client}). Both renderers are built again with every resource reload.
  */
@@ -89,6 +89,8 @@ public final class MenosPlayerRenderer extends LivingEntityRenderer<AbstractClie
         adjuchas = new MenosPlayerRenderer(context,
                 new AdjuchasModel<AbstractClientPlayer>(context.bakeLayer(BleachModelLayers.ADJUCHAS)),
                 HollowKind.ADJUCHAS, ADJUCHAS_FIT, ADJUCHAS_BACK_SHIFT, false);
+        adjuchas.addLayer(new HollowPartsLayer<>(adjuchas, context.getModelSet(),
+                model -> HollowPartsLayer.Frame.of((AdjuchasModel<?>) model)));
     }
 
     /**
