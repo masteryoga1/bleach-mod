@@ -6,6 +6,7 @@
   "mixins": [
     "AreaEffectCloudMixin",
     "CakeBlockMixin",
+    "ChunkMapMixin",
     "EntitySectionStorageMixin",
     "FireworkRocketEntityAccessor",
     "FoodDataMixin",

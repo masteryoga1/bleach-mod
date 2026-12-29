@@ -119,6 +119,36 @@ public final class FieldTrialTests {
         return practice(helper, student, Mth.floor(helper.relativeVec(student.position()).x), 5);
     }
 
+    /** Does this once the ground the tests' students and practice Hollows stand on ticks its creatures, and succeeds. */
+    private static void onShownGround(GameTestHelper helper, Runnable test) {
+        // A Hollow placed before its chunk is shown sits in a hidden section (mc PersistentEntitySectionManager.java:48),
+        // which getEntitiesOfClass skips (mc EntitySectionStorage.java:57), so the trial's end could not find it. The
+        // test forces only the chunks under its three blocks (mc StructureUtils.java:126, :167-168), and its spots reach
+        // past them, so their ground is forced here and waited on.
+        ServerLevel level = helper.getLevel();
+        Vec3 middle = helper.absoluteVec(new Vec3(4.5, 2.0, 3.5));
+        List<ChunkPos> forced = HollowBaitTests.forceAround(level, middle, PRACTICE_GROUND);
+        Runnable unforce = () -> {
+            forced.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+            forced.clear();
+        };
+        helper.runAtTickTime(390, () -> {
+            unforce.run();
+            helper.fail("the trial's ground did not tick entities in time");
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(level, middle, PRACTICE_GROUND),
+                        "the trial's ground does not tick entities"))
+                .thenExecute(() -> {
+                    try {
+                        test.run();
+                    } finally {
+                        unforce.run();
+                    }
+                })
+                .thenSucceed();
+    }
+
     /** This student's practice Hollows within 64 blocks, alive. */
     private static List<Hollow> practiceOf(ServerPlayer student) {
         return student.serverLevel().getEntitiesOfClass(Hollow.class, student.getBoundingBox().inflate(64.0),
@@ -220,32 +250,7 @@ public final class FieldTrialTests {
      */
     @GameTest(template = "empty", batch = "field_trial", timeoutTicks = 400)
     public static void practiceHollowsGiveNothingAndFade(GameTestHelper helper) {
-        // A Hollow placed before its chunk is shown sits in a hidden section (mc PersistentEntitySectionManager.java:48),
-        // which getEntitiesOfClass skips (mc EntitySectionStorage.java:57), so the trial's end could not find it. The
-        // test forces only the chunks under its three blocks (mc StructureUtils.java:126, :167-168), and its spots reach
-        // past them, so their ground is forced here and waited on.
-        ServerLevel level = helper.getLevel();
-        Vec3 middle = helper.absoluteVec(new Vec3(4.5, 2.0, 3.5));
-        List<ChunkPos> forced = HollowBaitTests.forceAround(level, middle, PRACTICE_GROUND);
-        Runnable unforce = () -> {
-            forced.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
-            forced.clear();
-        };
-        helper.runAtTickTime(390, () -> {
-            unforce.run();
-            helper.fail("the trial's ground did not tick entities in time");
-        });
-        helper.startSequence()
-                .thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(level, middle, PRACTICE_GROUND),
-                        "the trial's ground does not tick entities"))
-                .thenExecute(() -> {
-                    try {
-                        practiceFades(helper);
-                    } finally {
-                        unforce.run();
-                    }
-                })
-                .thenSucceed();
+        onShownGround(helper, () -> practiceFades(helper));
     }
 
     /** The body of {@link #practiceHollowsGiveNothingAndFade}, once its ground ticks entities. */
@@ -365,8 +370,13 @@ public final class FieldTrialTests {
      * with nothing marked, told why. Sent out by the instructor, a student timed out or without ground gets its gate home
      * at once, and the next as each goes, the third the last; the dead get theirs alive again, and one who left none.
      */
-    @GameTest(template = "empty", batch = "field_trial")
+    @GameTest(template = "empty", batch = "field_trial", timeoutTicks = 400)
     public static void timeDeathAndLeavingFail(GameTestHelper helper) {
+        onShownGround(helper, () -> trialsFail(helper));
+    }
+
+    /** The body of {@link #timeDeathAndLeavingFail}, once its ground ticks entities. */
+    private static void trialsFail(GameTestHelper helper) {
         ServerPlayer late = student(helper, new Vec3(1.5, 1.0, 1.5));
         ServerPlayer dying = student(helper, new Vec3(3.5, 1.0, 1.5));
         ServerPlayer leaving = student(helper, new Vec3(5.5, 1.0, 1.5));
@@ -419,7 +429,6 @@ public final class FieldTrialTests {
             });
             TravelTests.discard(hollows.toArray(new Entity[0]));
         }
-        helper.succeed();
     }
 
     // ---- The saved record, and a trial cut short ----
@@ -430,8 +439,13 @@ public final class FieldTrialTests {
      * gate home and keeping them owed. A trial saved under way by a stop or a crash fails, cut short and told, in its
      * student's first second back, and opens the gate home owed.
      */
-    @GameTest(template = "empty", batch = "field_trial")
+    @GameTest(template = "empty", batch = "field_trial", timeoutTicks = 400)
     public static void theRecordSavesAndAnAbsenceFails(GameTestHelper helper) {
+        onShownGround(helper, () -> recordSaves(helper));
+    }
+
+    /** The body of {@link #theRecordSavesAndAnAbsenceFails}, once its ground ticks entities. */
+    private static void recordSaves(GameTestHelper helper) {
         helper.assertTrue(FieldTrial.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).result()
                 .equals(Optional.of(FieldTrial.NONE)), "an empty record does not read as none");
         CompoundTag bad = new CompoundTag();
@@ -480,7 +494,6 @@ public final class FieldTrialTests {
             // Off the server for good, as its logout would have taken it.
             leaver.connection.disconnect(Component.literal("Logged out"));
         }
-        helper.succeed();
     }
 
     // ---- The operator's command ----
