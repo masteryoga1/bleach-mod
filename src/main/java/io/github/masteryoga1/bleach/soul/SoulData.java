@@ -172,6 +172,8 @@ public final class SoulData {
      * holds.
      */
     boolean enclosed;
+    /** Whether its zanpakutō has been through Ōetsu Nimaiya's fire, as its {@link RoyalRecord} says, looked up each tick. */
+    boolean reforged;
     /** Blows that landed on a Hollow's body in a row, without one to the mask, for the hint to aim for the mask. */
     int bodyHitsWithoutMask;
     /** The Jinzen this soul is sitting in, from settling down to opening its eyes: see {@link JinzenLogic}. */

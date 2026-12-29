@@ -3,17 +3,25 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DialogueView;
+import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
+import io.github.masteryoga1.bleach.soul.RoyalGifts;
+import io.github.masteryoga1.bleach.soul.RoyalRecord;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
+import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
+import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan.Island;
 import io.github.masteryoga1.bleach.world.RoyalKeeper;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -24,8 +32,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -172,6 +187,115 @@ public final class RoyalGuardTests {
             soul.moveTo(dojo.getX() + 6.5, Island.ICHIBE.y, dojo.getZ() + 40.5);
             helper.assertTrue(trained(soul, data) == 6, "at the foot of the mountain they were not six");
         }).thenSucceed();
+    }
+
+    /** One meal a day fills a soul and has it hold more, so many times and no more; tomorrow there is another. */
+    @GameTest(template = "field")
+    public static void hikifuneFeedsASoul(GameTestHelper helper) {
+        ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5));
+        SoulData data = SoulLogic.get(soul);
+        RoyalGuard hikifune = guard(helper, RoyalGuard.Person.HIKIFUNE);
+        data.setMaxReiryoku(1000.0F);
+        data.setReiryoku(1.0F);
+        soul.getFoodData().setFoodLevel(3);
+        helper.assertTrue(hikifune.viewFor(soul, data, 0L) == DialogueView.ROYAL_TABLE && !hikifune.unreadyFor(soul, data, 0L).contains(NpcAction.FEAST), "she has no meal for it");
+        hikifune.perform(soul, NpcAction.FEAST);
+        helper.assertTrue(Math.abs(data.maxReiryoku() - 1030.0F) < 0.1F && data.reiryoku() == data.maxReiryoku() && soul.getFoodData().getFoodLevel() == 20
+                && DangaiTests.earned(soul, "feast"), "after a meal it holds " + data.reiryoku() + " of " + data.maxReiryoku());
+        hikifune.perform(soul, NpcAction.FEAST);
+        RoyalRecord record = soul.getData(SoulAttachments.ROYAL);
+        helper.assertTrue(record.meals() == 1 && data.maxReiryoku() < 1031.0F && hikifune.unreadyFor(soul, data, 0L).contains(NpcAction.FEAST), "it ate twice in a day");
+        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, BleachConfig.get(BleachConfig.FEASTS) - 1, false));
+        hikifune.perform(soul, NpcAction.FEAST);
+        float most = data.maxReiryoku();
+        soul.setData(SoulAttachments.ROYAL, new RoyalRecord(record.mealDay() - 1L, soul.getData(SoulAttachments.ROYAL).meals(), false));
+        soul.getFoodData().setFoodLevel(3);
+        hikifune.perform(soul, NpcAction.FEAST);
+        helper.assertTrue(most > 1060.0F && data.maxReiryoku() == most && soul.getFoodData().getFoodLevel() == 20,
+                "its last meals made it hold " + most + ", then " + data.maxReiryoku());
+        helper.succeed();
+    }
+
+    /** A blade whose name is known, once, for the levels: its cuts and arts are the harder, and a borrowed blade's cuts are not. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void nimaiyaReforgesABlade(GameTestHelper helper) {
+        ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5));
+        SoulData data = SoulLogic.get(soul);
+        RoyalGuard nimaiya = guard(helper, RoyalGuard.Person.NIMAIYA);
+        helper.assertTrue(nimaiya.viewFor(soul, data, 0L) == DialogueView.ROYAL, "he would reforge a blade that has no name");
+        data.setState(SoulState.SHINIGAMI);
+        soul.setItemInHand(InteractionHand.MAIN_HAND, ZanpakutoTests.asauchi());
+        ZanpakutoEvents.learnName(soul, data, ZanpakutoSpirits.ZANGETSU.location(), ZanpakutoTests.spirit(helper, ZanpakutoSpirits.ZANGETSU), soul.getMainHandItem());
+        ItemStack blade = soul.getMainHandItem();
+        int asked = BleachConfig.get(BleachConfig.REFORGE_LEVELS);
+        soul.setExperienceLevels(asked - 1);
+        nimaiya.perform(soul, NpcAction.REFORGE);
+        helper.assertTrue(!soul.getData(SoulAttachments.ROYAL).reforged() && nimaiya.viewFor(soul, data, 0L) == DialogueView.ROYAL_FORGE, "he did it for too little");
+        soul.setExperienceLevels(asked + 2);
+        float plain = ZanpakutoLogic.getsugaDamage(data, 1.0F);
+        nimaiya.perform(soul, NpcAction.REFORGE);
+        helper.assertTrue(soul.getData(SoulAttachments.ROYAL).reforged() && soul.experienceLevel == 2 && DangaiTests.earned(soul, "reforged")
+                && nimaiya.viewFor(soul, data, 0L) == DialogueView.ROYAL, "it has " + soul.experienceLevel + " levels left, and a blade that is not done");
+        helper.startSequence().thenExecuteAfter(3, () -> {
+            float strength = (float) BleachConfig.get(BleachConfig.REFORGED), art = ZanpakutoLogic.getsugaDamage(data, 1.0F);
+            helper.assertTrue(Math.abs(art / plain - strength) < 0.001F, "its art strikes " + art + ", " + plain + " before");
+            float keen = cut(helper, soul, blade), borrowed = cut(helper, soul, ZanpakutoTests.asauchi());
+            soul.setData(SoulAttachments.ROYAL, RoyalRecord.NONE);
+            helper.runAfterDelay(3, () -> {
+                float dull = cut(helper, soul, blade);
+                helper.assertTrue(dull > 0.0F && Math.abs(keen / dull - strength) < 0.01F, "it cuts " + keen + ", and " + dull + " unforged");
+                helper.assertTrue(cut(helper, soul, ZanpakutoTests.asauchi()) == borrowed, "a borrowed blade cuts as if it were reforged");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** What a cut with this in hand does to an animal of a hundred hearts. */
+    private static float cut(GameTestHelper helper, ServerPlayer soul, ItemStack with) {
+        soul.setItemInHand(InteractionHand.MAIN_HAND, with);
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(6, 2, 4));
+        cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        cow.setHealth(200.0F);
+        cow.hurt(helper.getLevel().damageSources().playerAttack(soul), 10.0F);
+        float lost = 200.0F - cow.getHealth();
+        cow.discard();
+        return lost;
+    }
+
+    /** All of the mod's own cloth a soul wears, and nothing else, for its price; as hard as diamond, with what it had, and once. */
+    @GameTest(template = "field")
+    public static void senjumaruWeavesAGarb(GameTestHelper helper) {
+        ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(4.5, 2.0, 4.5));
+        SoulData data = SoulLogic.get(soul);
+        RoyalGuard senjumaru = guard(helper, RoyalGuard.Person.SENJUMARU);
+        soul.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        soul.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        soul.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        soul.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        helper.assertTrue(senjumaru.viewFor(soul, data, 0L) == DialogueView.ROYAL, "she would weave an iron helmet");
+        soul.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.SHIHAKUSHO_KOSODE.get()));
+        soul.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.SHIHAKUSHO_HAKAMA.get()));
+        soul.getInventory().add(new ItemStack(Items.GOLD_INGOT, 20));
+        soul.getInventory().add(new ItemStack(Items.STRING, 15));
+        senjumaru.perform(soul, NpcAction.WEAVE);
+        helper.assertTrue(!RoyalGifts.isWoven(soul.getItemBySlot(EquipmentSlot.CHEST)) && soul.getInventory().countItem(Items.GOLD_INGOT) == 20, "she did it for too little");
+        soul.getInventory().add(new ItemStack(Items.STRING, 2));
+        senjumaru.perform(soul, NpcAction.WEAVE);
+        ItemStack kosode = soul.getItemBySlot(EquipmentSlot.CHEST), hakama = soul.getItemBySlot(EquipmentSlot.LEGS);
+        helper.assertTrue(RoyalGifts.isWoven(kosode) && RoyalGifts.isWoven(hakama) && !RoyalGifts.isWoven(soul.getItemBySlot(EquipmentSlot.HEAD))
+                && soul.getInventory().countItem(Items.GOLD_INGOT) == 4 && soul.getInventory().countItem(Items.STRING) == 1
+                && DangaiTests.earned(soul, "woven") && senjumaru.viewFor(soul, data, 0L) == DialogueView.ROYAL, "she took " + soul.getInventory().items);
+        double[] guards = {0.0};
+        kosode.forEachModifier(EquipmentSlot.CHEST, (attribute, modifier) -> guards[0] += attribute.is(Attributes.ARMOR) ? modifier.amount() : 0.0);
+        hakama.forEachModifier(EquipmentSlot.LEGS, (attribute, modifier) -> guards[0] += attribute.is(Attributes.ARMOR) ? modifier.amount() : 0.0);
+        helper.assertTrue(guards[0] == 14.0, "the two guard as " + guards[0]);
+        helper.succeed();
+    }
+
+    private static RoyalGuard guard(GameTestHelper helper, RoyalGuard.Person person) {
+        RoyalGuard guard = helper.spawn(ModEntities.ROYAL_GUARD.get(), new Vec3(5.5, 2.0, 5.5));
+        guard.setPerson(person);
+        return guard;
     }
 
     /** What six points of Kidō come to where this soul stands. */

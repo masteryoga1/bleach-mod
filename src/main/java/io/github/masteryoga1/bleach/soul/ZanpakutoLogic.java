@@ -412,9 +412,9 @@ public final class ZanpakutoLogic {
                 * (bankai ? BleachConfig.get(BleachConfig.BANKAI_BLACK_GETSUGA_MULTIPLIER) : 1.0));
     }
 
-    /** A full-strength Getsuga Tenshō's base: it grows with the root of maximum reiryoku, up to the cap. */
+    /** A full-strength Getsuga Tenshō's base: it grows with the root of maximum reiryoku, up to the cap, and is more from a reforged blade. */
     private static double getsugaBase(SoulData data) {
-        return Math.min(BleachConfig.get(BleachConfig.GETSUGA_MAX_DAMAGE), BleachConfig.get(BleachConfig.GETSUGA_BASE_DAMAGE)
+        return RoyalGifts.fire(data) * Math.min(BleachConfig.get(BleachConfig.GETSUGA_MAX_DAMAGE), BleachConfig.get(BleachConfig.GETSUGA_BASE_DAMAGE)
                 + BleachConfig.get(BleachConfig.GETSUGA_DAMAGE_PER_ROOT_REIRYOKU) * Math.sqrt(data.maxReiryoku()));
     }
 

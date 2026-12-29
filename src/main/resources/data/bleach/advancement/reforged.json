@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:reiokyu",
+  "display": {
+    "icon": {
+      "id": "minecraft:blast_furnace"
+    },
+    "title": {
+      "translate": "advancements.bleach.reforged.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.reforged.description"
+    }
+  },
+  "criteria": {
+    "reforged": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "reforged"
+      }
+    }
+  }
+}

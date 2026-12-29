@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:reiokyu",
+  "display": {
+    "icon": {
+      "id": "minecraft:loom"
+    },
+    "title": {
+      "translate": "advancements.bleach.woven.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.woven.description"
+    }
+  },
+  "criteria": {
+    "woven": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "woven"
+      }
+    }
+  }
+}

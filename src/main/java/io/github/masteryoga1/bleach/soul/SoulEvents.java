@@ -143,6 +143,7 @@ public final class SoulEvents {
                 || JinzenLogic.isSitting(player, data);
         SekkisekiLogic.tick(player, data);
         HotSpring.tick(player);
+        data.reforged = player.getData(SoulAttachments.ROYAL).reforged();
         if (mayRegenerate(player, data)) {
             SoulLogic.regenTick(data, meditating || player.isSleeping(),
                     ShinigamiLogic.regenMultiplier(player, data, player.level().getGameTime()));
@@ -236,7 +237,7 @@ public final class SoulEvents {
         if (stat == Stat.HAKUDA) {
             event.setAmount((event.getAmount() + SoulLogic.hakudaBonus(data)) * Shunko.strength(data));
         } else {
-            event.setAmount(event.getAmount() * SoulLogic.zanjutsuMultiplier(data));
+            event.setAmount(event.getAmount() * SoulLogic.zanjutsuMultiplier(data) * RoyalGifts.edge(attacker, data));
         }
     }
 

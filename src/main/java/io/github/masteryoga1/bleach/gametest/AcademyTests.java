@@ -169,6 +169,9 @@ public final class AcademyTests {
                 case OFFICER_JOIN, OFFICER_OTHER -> List.of(NpcAction.JOIN_DIVISION);
                 case OFFICER_OWN -> List.of(NpcAction.LEAVE_DIVISION, NpcAction.RANK_BOUT);
                 case COMMANDER_TEST -> List.of(NpcAction.CAPTAIN_TEST);
+                case ROYAL_TABLE -> List.of(NpcAction.FEAST);
+                case ROYAL_FORGE -> List.of(NpcAction.REFORGE);
+                case ROYAL_LOOM -> List.of(NpcAction.WEAVE);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
                         KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_HOLLOW,

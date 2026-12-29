@@ -187,6 +187,12 @@ public final class Milestones {
     public static final String AS_NODT = "as_nodt";
     /** Felled Mask De Masculine of the Sternritter. Granted when it happens (WarDeeds). */
     public static final String MASK_DE_MASCULINE = "mask_de_masculine";
+    /** Ate at Kirio Hikifune's table in the Soul King Palace. Granted when it happens (RoyalGifts), as are the two below. */
+    public static final String FEAST = "feast";
+    /** Had its zanpakutō reforged by Ōetsu Nimaiya. */
+    public static final String REFORGED = "reforged";
+    /** Had its garb woven anew by Senjumaru Shutara. */
+    public static final String WOVEN = "woven";
     /** Brought a Shrieker down: killed or purified one by a blow of one's own. Granted when it happens. */
     public static final String SHRIEKER = "shrieker";
     /** Brought Grand Fisher down: killed or purified it by a blow of one's own. Granted when it happens. */

@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.soul.RoyalGifts;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan.Island;
 import java.util.Arrays;
@@ -107,6 +108,17 @@ public final class RoyalGuard extends KeptShinigami {
         return DialogueView.ROYAL;
     }
 
+    /** With a button for what it has to give this visitor, if that is not its palace itself. */
+    @Override
+    public DialogueView viewFor(Player visitor, SoulData data, long now) {
+        return RoyalGifts.viewFor(person(), visitor, data);
+    }
+
+    @Override
+    public List<NpcAction> unreadyFor(Player visitor, SoulData data, long now) {
+        return RoyalGifts.unready(visitor, data);
+    }
+
     /** How it greets this soul, as its words' key ends: a Shinigami of any kind, a Quincy, a Hollow or an Arrancar, or any other. */
     public static String greeting(SoulData visitor) {
         return switch (kindOf(visitor)) {
@@ -122,11 +134,10 @@ public final class RoyalGuard extends KeptShinigami {
         return "screen.bleach.dialogue." + dialogueKey() + "." + greeting(visitor);
     }
 
-    /** What its palace does for whoever comes, under the words of one whose gift is the place itself. */
+    /** What it has to give, or its palace does, for whoever comes, and how the visitor stands with that. */
     @Override
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
-        return person() == Person.KIRINJI || person() == Person.ICHIBE
-                ? List.of(Component.translatable("screen.bleach.dialogue." + dialogueKey() + ".gift")) : List.of();
+        return RoyalGifts.notes(person(), visitor, data);
     }
 
     @Override
