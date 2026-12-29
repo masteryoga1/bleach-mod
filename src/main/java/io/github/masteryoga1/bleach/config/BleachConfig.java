@@ -1092,6 +1092,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue HUECO_MUNDO_NATURAL_SPAWNS;
     public static final ModConfigSpec.IntValue HUECO_MUNDO_RESIDENTS;
     public static final ModConfigSpec.IntValue HUECO_MUNDO_RESIDENT_SECONDS;
+    public static final ModConfigSpec.IntValue TOGABITO_NEAR;
+    public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
+    public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
+    public static final ModConfigSpec.DoubleValue TOGABITO_DAMAGE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -4789,6 +4793,22 @@ public final class BleachConfig {
         HUECO_MUNDO_RESIDENT_SECONDS = builder
                 .comment("Seconds between looks for a place for one more resident, while any soul is in Hueco Mundo.")
                 .defineInRange("resident_seconds", 20, 5, 600);
+        builder.pop();
+
+        builder.push("hell");
+        TOGABITO_NEAR = builder
+                .comment("How many Togabito, the chained sinners, may be within 64 blocks of a soul in Hell before no more come"
+                        + " for it (0 for none). They never come in Peaceful or with mob spawning off.")
+                .defineInRange("togabito", 7, 0, 40);
+        TOGABITO_SECONDS = builder
+                .comment("Seconds between looks for a place for one more about each soul in Hell.")
+                .defineInRange("togabito_seconds", 5, 1, 600);
+        TOGABITO_HEALTH = builder
+                .comment("Multiplies every Togabito's health: a wretch's 45, a lasher's 60, a brute's 130.")
+                .defineInRange("togabito_health", 1.0, 0.1, 20.0);
+        TOGABITO_DAMAGE = builder
+                .comment("Multiplies every Togabito's blow: 8, a brute's 14, and 1.25 times that where its fists come down.")
+                .defineInRange("togabito_damage", 1.0, 0.0, 20.0);
         builder.pop();
 
         SPEC = builder.build();

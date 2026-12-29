@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:hell",
+  "display": {
+    "icon": {
+      "id": "minecraft:chain"
+    },
+    "title": {
+      "translate": "advancements.bleach.togabito.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.togabito.description"
+    }
+  },
+  "criteria": {
+    "togabito": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "togabito"
+      }
+    }
+  }
+}

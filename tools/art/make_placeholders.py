@@ -426,6 +426,7 @@ BLACK_IRON = rgb(34, 33, 38)
 BLACK_IRON_GRAIN = rgb(42, 41, 47)
 BLACK_IRON_LIT = rgb(64, 62, 70)
 BLACK_IRON_RUST = rgb(72, 40, 32)
+CHAIN_IRON = rgb(50, 48, 55)
 LAS_NOCHES_TRIM = rgb(38, 38, 44)
 LAS_NOCHES_TRIM_GRAIN = rgb(48, 48, 55)
 # Las Noches' sky, the clear day blue that lines the dome, with a paler haze and a near-white wisp.
@@ -4969,6 +4970,79 @@ def black_iron():
     return c
 
 
+def chain_strip(c, u, v, faces_wide, h):
+    """Links of black iron down a strip of one-pixel faces: a link seen flat, then the next one's edge, by turns."""
+    for face in range(faces_wide):
+        for y in range(h):
+            if (y + 2 * (face % 2)) % 4 != 3:
+                c.put(u + face, v + y, BLACK_IRON_LIT if (y + face) % 4 == 0 else CHAIN_IRON)
+
+
+def togabito(skin, shade, cloth, fold, mask, slit, whole):
+    """A Togabito's skin, in the humanoid layout on 64 by 96: ashen skin with cracks in it, a rag at the waist, a hood on the
+    hat layer; below, its iron collar, its mask (half gone unless whole), its ragged cloak and its chains."""
+    def draw():
+        c = Canvas(64, 96)
+        for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (0, 16, 4, 12, 4)):
+            box(c, u, v, w, h, d, skin)
+            for x0, y0, x1, y1 in faces(u, v, w, h, d):
+                mottle(c, x0, y0, x1, y1, shade, 5, seed=u)
+        # The eyes, embers in dark pits.
+        for x in (9, 13):
+            c.rect(x, 11, x + 2, 13, VOID)
+            c.put(x + (x == 9), 12, slit)
+        c.rect(10, 14, 14, 15, shade)
+        # The rag about the hips and thighs, torn at its hem.
+        paint_where(c, [(16, 26, 40, 32), (0, 20, 16, 27)], cloth, lambda x, y: y < 25 + (x * 5) % 3 or y >= 26)
+        paint_where(c, [(16, 26, 40, 32), (0, 20, 16, 25)], fold, lambda x, y: x % 4 == 1)
+        # The hood: over the crown, the sides and the back of the head, open at the face.
+        for x0, y0, x1, y1 in (faces(32, 0, 8, 8, 8)[i] for i in (0, 2, 4, 5)):
+            c.rect(x0, y0, x1, y1, cloth)
+            paint_where(c, [(x0, y0, x1, y1)], fold, lambda x, y: (x + y // 3) % 4 == 0)
+        c.rect(40, 8, 48, 9, fold)
+        # The collar, a band of black iron with a rivet to each few pixels.
+        box(c, 0, 64, 9, 2, 5, CHAIN_IRON)
+        paint_where(c, faces(0, 64, 9, 2, 5)[2:], BLACK_IRON_LIT, lambda x, y: x % 4 == 2 and y == 69)
+        # The mask: a skull's face with slits for eyes and a row of teeth; a wretch's has lost its left half.
+        box(c, 28, 64, 8, 8, 1, mask)
+        mottle(c, 28, 64, 46, 73, BONE_SHADE if mask == BONE else BLACK_IRON_LIT, 9, seed=3)
+        for x in (30, 34):
+            c.rect(x, 68, x + 2, 70, VOID)
+            c.put(x + (x == 30), 69, slit)
+        paint_where(c, [(30, 71, 36, 73)], VOID, lambda x, y: x % 2 == 1)
+        if not whole:
+            paint_where(c, [(33, 65, 37, 73)], CLEAR, lambda x, y: x > 33 + (y % 3 == 0))
+            c.rect(37, 64, 46, 73, CLEAR)
+            c.rect(29, 64, 33, 65, mask)
+        # The cloak, in folds, its hem in rags.
+        for x0, y0, x1, y1 in faces(0, 73, 10, 16, 6)[2:]:
+            paint_where(c, [(x0, y0, x1, y1)], cloth, lambda x, y: y < 95 - (x * 7 + 3) % 6)
+            paint_where(c, [(x0, y0, x1, y1)], fold, lambda x, y: x % 3 == 0 and y < 95 - (x * 7 + 3) % 6)
+        # Open down the front, over the rag.
+        paint_where(c, [faces(0, 73, 10, 16, 6)[3]], CLEAR, lambda x, y: 8 + (y < 84) <= x < 14 - (y < 84))
+        chain_strip(c, 48, 65, 4, 9)
+        chain_strip(c, 52, 65, 4, 22)
+        return c
+    draw.__name__ = "togabito"
+    return draw
+
+
+def hell_chain():
+    """A chain of Hell along a strip, for HellChain: the left half shows its links face on, the right half edge on."""
+    c = Canvas(16, 16)
+    for u, turned in ((0, 0), (8, 8)):
+        for top in (0, 8):
+            y0 = top + turned // 2
+            for y in range(6):
+                row = (y0 + y) % 16
+                for x in ((3, 4) if y in (0, 5) else (2, 5)):
+                    c.put(u + x, row, CHAIN_IRON)
+                    c.put(u + x - (x < 4), row, BLACK_IRON_LIT)
+            for y in range(-2, 2):
+                c.rect(u + 3, (y0 + y) % 16, u + 5, (y0 + y) % 16 + 1, BLACK_IRON)
+    return c
+
+
 def las_noches_sky():
     """Las Noches sky: a clear day blue crossed by fine diagonal stripes of haze, every fourth fleck a pale wisp."""
     c = Canvas(16, 16)
@@ -5322,6 +5396,13 @@ TEXTURES = {
     "entity/getsuga_tensho.png": getsuga_tensho,
     "entity/zabimaru_segment.png": zabimaru_segment,
     "entity/hell_butterfly.png": loose_hell_butterfly,
+    "entity/hell_chain.png": hell_chain,
+    "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
+                                           BONE, rgb(255, 150, 40), False),
+    "entity/togabito/lasher.png": togabito(rgb(104, 96, 104), rgb(82, 74, 84), rgb(44, 34, 48), rgb(32, 24, 36),
+                                           BONE, rgb(255, 60, 40), True),
+    "entity/togabito/brute.png": togabito(rgb(110, 62, 54), rgb(86, 46, 42), rgb(52, 40, 36), rgb(40, 30, 28),
+                                          BLACK_IRON, rgb(255, 120, 30), True),
     "entity/long_blade.png": long_blade,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,

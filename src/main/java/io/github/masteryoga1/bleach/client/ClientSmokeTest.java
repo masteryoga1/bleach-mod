@@ -59,6 +59,7 @@ import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
+import io.github.masteryoga1.bleach.entity.Togabito;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
@@ -1082,6 +1083,8 @@ public final class ClientSmokeTest {
         checkMasks(minecraft);
         expectWithin(minecraft, HELL_AT + 5, HELL_AT + 60, () -> inHell(minecraft, player),
                 "the soul sent to Hell never stood there on the client, under Hell's own sky");
+        expectWithin(minecraft, HELL_AT + 64, HELL_AT + 98, () -> TogabitoRenderer.DRAWN.size() == Togabito.Kind.values().length,
+                "not every kind of sinner was drawn before the soul in Hell");
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2756,7 +2759,16 @@ public final class ClientSmokeTest {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             }
             case HELL_AT -> command(minecraft, "bleach hell @s enter");
-            case HELL_AT + 100 -> shot(minecraft, "hell");
+            case HELL_AT + 62 -> {
+                for (Togabito.Kind kind : Togabito.Kind.values()) {
+                    command(minecraft, "summon bleach:togabito ^" + (2 - 2 * kind.ordinal()) + " ^ ^4 {Kind:\"" + kind.key()
+                            + "\",NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
+                }
+            }
+            case HELL_AT + 100 -> {
+                shot(minecraft, "hell");
+                command(minecraft, "kill @e[type=bleach:togabito]");
+            }
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -5278,6 +5290,8 @@ public final class ClientSmokeTest {
                 || ticksInWorld == SHUNKO_AT + 24 && !windowsPassed.contains(SHUNKO_AT + 9) && !ShunkoLayer.shows(player)
                 || ticksInWorld == SHUNKO_AT + 43 && !windowsPassed.contains(SHUNKO_AT + 35) && ShunkoLayer.shows(player)
                 || maskLate()
+                || ticksInWorld == HELL_AT + 97 && !windowsPassed.contains(HELL_AT + 64)
+                && TogabitoRenderer.DRAWN.size() < Togabito.Kind.values().length
                 || ticksInWorld == HELL_AT + 59 && !windowsPassed.contains(HELL_AT + 5) && !inHell(minecraft, player)
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
