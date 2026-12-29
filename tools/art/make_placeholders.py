@@ -37,6 +37,17 @@ DIAMOND = rgb(220, 220, 220)
 BLACK = rgb(26, 26, 26)
 FOLD = rgb(52, 52, 56)
 WHITE = rgb(240, 240, 236)
+KIRINJI_SKIN, KIRINJI_HAIR, KIRINJI_SHINE = rgb(214, 168, 128), rgb(26, 26, 36), rgb(72, 80, 112)
+HIKIFUNE_SKIN, HIKIFUNE_CHEEK = rgb(246, 208, 184), rgb(240, 160, 150)
+HIKIFUNE_HAIR, HIKIFUNE_SHINE = rgb(206, 104, 156), rgb(232, 146, 190)
+APRON, APRON_FOLD = rgb(250, 246, 238), rgb(222, 210, 200)
+NIMAIYA_SKIN, NIMAIYA_HAIR, NIMAIYA_LENS = rgb(196, 146, 106), rgb(30, 26, 28), rgb(58, 40, 86)
+PUFFER, PUFFER_LIT, PUFFER_SEAM = rgb(92, 58, 150), rgb(128, 92, 190), rgb(58, 34, 102)
+FUR, FUR_SHADE = rgb(236, 228, 214), rgb(202, 190, 172)
+SENJUMARU_SKIN, SENJUMARU_LIP = rgb(244, 222, 208), rgb(196, 62, 74)
+ICHIBE_SKIN, ICHIBE_SCALP = rgb(206, 158, 120), rgb(222, 178, 142)
+BEAD, BEAD_LIT, BEAD_SHADE = rgb(186, 34, 30), rgb(236, 104, 84), rgb(122, 16, 20)
+INK_ROBE, INK_FOLD = rgb(30, 30, 36), rgb(52, 52, 62)
 STRAW = rgb(196, 160, 100)
 STRAW_DARK = rgb(150, 118, 66)
 
@@ -4348,6 +4359,222 @@ def ukitake():
     return c
 
 
+def royal_body(skin, hair):
+    """What the five of the Royal Guard share, in the player skin layout with wide arms at the left of a sheet of 128 by 96: a
+    face with two dark eyes and hair over the scalp, a black Shihakushō with a white collar, bare hands, and white tabi in
+    straw sandals."""
+    c = Canvas(128, 96)
+    box(c, 0, 0, 8, 8, 8, skin)
+    if hair:
+        c.rect(8, 0, 16, 8, hair)
+        c.rect(0, 8, 8, 13, hair)
+        c.rect(16, 8, 24, 13, hair)
+        c.rect(24, 8, 32, 15, hair)
+    for x in (9, 13):
+        c.put(x if x == 9 else x + 1, 12, HAORI_WHITE)
+        c.put(x + 1 if x == 9 else x, 12, VOID)
+    box(c, 16, 16, 8, 12, 4, INK_ROBE)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, INK_ROBE)
+        c.rect(u, v + 13, u + 16, v + 16, skin)
+        c.rect(u + 8, v, u + 12, v + 4, skin)
+        c.rect(u, v + 12, u + 16, v + 13, INK_FOLD)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, INK_ROBE)
+        for x in range(u + 1, u + 16, 3):
+            c.rect(x, v + 4, x + 1, v + 14, INK_FOLD)
+        c.rect(u, v + 14, u + 16, v + 15, HAORI_WHITE)
+        c.rect(u, v + 15, u + 16, v + 16, STRAW)
+        c.rect(u + 8, v, u + 12, v + 4, STRAW)
+    # The collar, crossed at the throat, and a white sash.
+    for y in range(20, 25):
+        c.put(21 + (y - 20) // 2, y, HAORI_WHITE)
+        c.put(26 - (y - 20) // 2, y, HAORI_WHITE)
+    c.rect(16, 28, 40, 30, HAORI_FOLD)
+    return c
+
+
+def hair_net(c, part, hair, shine, every=4):
+    """A box of hair with light down its strands."""
+    box(c, *part, hair)
+    for x0, y0, x1, y1 in faces(*part):
+        paint_where(c, [(x0, y0, x1, y1)], shine, lambda x, y: x % every == 1 and (y + x) % 7 < 4)
+
+
+def kirinji():
+    """Tenjirō Kirinji: a black pompadour with a blue light on it (its own boxes at 64, 0 to 64, 34), thick brows, a stick in his
+    mouth (at 100, 0), and a haori cut down to a short white jacket, open over a bare chest and a white belly band."""
+    c = royal_body(KIRINJI_SKIN, KIRINJI_HAIR)
+    for part in ((64, 0, 9, 4, 9), (64, 16, 7, 6, 11), (64, 34, 8, 5, 2)):
+        hair_net(c, part, KIRINJI_HAIR, KIRINJI_SHINE)
+    c.rect(8, 8, 16, 10, KIRINJI_HAIR)
+    c.rect(9, 11, 11, 12, KIRINJI_HAIR)
+    c.rect(13, 11, 15, 12, KIRINJI_HAIR)
+    c.rect(100, 0, 108, 4, STRAW)
+    c.rect(22, 20, 26, 27, KIRINJI_SKIN)
+    c.rect(16, 27, 40, 31, HAORI_WHITE)
+    c.rect(16, 28, 40, 29, HAORI_FOLD)
+    # The jacket, on its overlay: to the ribs, open before, with sleeves to the elbow.
+    for x0, y0, x1, y1 in faces(16, 32, 8, 12, 4)[2:]:
+        c.rect(x0, y0, x1, y0 + 8, HAORI_WHITE)
+        c.rect(x0, y0 + 7, x1, y0 + 8, HAORI_FOLD)
+    c.rect(20, 32, 28, 36, HAORI_WHITE)
+    c.rect(22, 36, 26, 44, CLEAR)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, HAORI_WHITE)
+        c.rect(u, v + 4, u + 16, v + 10, HAORI_WHITE)
+        c.rect(u, v + 9, u + 16, v + 10, HAORI_FOLD)
+    return c
+
+
+def hikifune():
+    """Kirio Hikifune: pink hair in a bun with a pin through it (at 64, 42 and 88, 42), round red cheeks (at 64, 28), and a white
+    apron over a robe as wide as she is (at 64, 0 and 0, 64)."""
+    c = royal_body(HIKIFUNE_SKIN, HIKIFUNE_HAIR)
+    c.rect(8, 8, 16, 10, HIKIFUNE_HAIR)
+    c.rect(8, 10, 10, 11, HIKIFUNE_HAIR)
+    c.rect(14, 10, 16, 11, HIKIFUNE_HAIR)
+    hair_net(c, (64, 42, 5, 5, 5), HIKIFUNE_HAIR, HIKIFUNE_SHINE)
+    box(c, 88, 42, 10, 1, 1, REIOKYU_GOLD)
+    jowl = (64, 28, 9, 4, 8)
+    box(c, *jowl, HIKIFUNE_SKIN)
+    x0, y0, x1, _ = faces(*jowl)[3]
+    c.rect(x0, y0 + 1, x0 + 2, y0 + 3, HIKIFUNE_CHEEK)
+    c.rect(x1 - 2, y0 + 1, x1, y0 + 3, HIKIFUNE_CHEEK)
+    c.rect(x0 + 3, y0 + 1, x1 - 3, y0 + 2, SENJUMARU_LIP)
+    # The eyes, over the cheeks, closed with laughter.
+    c.rect(8, 11, 16, 13, HIKIFUNE_SKIN)
+    c.rect(9, 11, 11, 12, VOID)
+    c.rect(13, 11, 15, 12, VOID)
+    x0, y0, x1, y1 = faces(*jowl)[5]
+    c.rect(x0, y0, x1, y1, HIKIFUNE_HAIR)
+    belly, skirt = (64, 0, 15, 13, 13), (0, 64, 14, 8, 12)
+    box(c, *belly, INK_ROBE)
+    box(c, *skirt, INK_ROBE)
+    for x0, y0, x1, y1 in faces(*skirt)[2:]:
+        for x in range(x0 + 1, x1, 4):
+            c.rect(x, y0, x + 1, y1, INK_FOLD)
+    x0, y0, x1, y1 = faces(*belly)[3]
+    c.rect(x0 + 2, y0 + 2, x1 - 2, y1, APRON)
+    for x in (x0 + 2, x1 - 4):
+        c.rect(x, y0, x + 2, y0 + 2, APRON)
+    c.rect(x0 + 5, y0 + 6, x1 - 5, y0 + 9, APRON_FOLD)
+    for x0, y0, x1, y1 in (faces(*belly)[2], faces(*belly)[4], faces(*belly)[5]):
+        c.rect(x0, y0 + 7, x1, y0 + 9, APRON)
+    x0, y0, x1, y1 = faces(*skirt)[3]
+    c.rect(x0 + 1, y0, x1 - 1, y1 - 2, APRON)
+    c.rect(x0 + 1, y1 - 3, x1 - 1, y1 - 2, APRON_FOLD)
+    return c
+
+
+def nimaiya():
+    """Ōetsu Nimaiya: hair on end (at 64, 4), dark glasses in a gold frame (at 64, 0), a beard on his chin, and a long quilted
+    coat (at 64, 16) with a collar of fur (at 64, 42) over a bare chest."""
+    c = royal_body(NIMAIYA_SKIN, NIMAIYA_HAIR)
+    hair_net(c, (64, 4, 5, 3, 8), NIMAIYA_HAIR, INK_FOLD, 3)
+    c.rect(8, 8, 16, 9, NIMAIYA_HAIR)
+    c.rect(11, 15, 13, 16, NIMAIYA_HAIR)
+    c.rect(10, 14, 14, 15, HAORI_WHITE)
+    c.rect(64, 0, 84, 3, REIOKYU_GOLD)
+    c.rect(65, 1, 69, 3, NIMAIYA_LENS)
+    c.rect(70, 1, 74, 3, NIMAIYA_LENS)
+    c.rect(22, 20, 26, 26, NIMAIYA_SKIN)
+    coat, collar = (64, 16, 10, 18, 6), (64, 42, 11, 3, 7)
+    box(c, *coat, PUFFER)
+    for x0, y0, x1, y1 in faces(*coat)[2:]:
+        for y in range(y0, y1, 4):
+            c.rect(x0, y, x1, y + 1, PUFFER_LIT)
+            c.rect(x0, y + 3, x1, min(y + 4, y1), PUFFER_SEAM)
+    x0, y0, x1, y1 = faces(*coat)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, CLEAR)
+    c.rect(*faces(*coat)[1], CLEAR)
+    box(c, *collar, FUR)
+    mottle(c, 64, 42, 100, 52, FUR_SHADE, 3)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, PUFFER)
+        c.rect(u, v + 4, u + 16, v + 14, PUFFER)
+        for y in range(v + 4, v + 14, 4):
+            c.rect(u, y, u + 16, y + 1, PUFFER_LIT)
+            c.rect(u, y + 3, u + 16, min(y + 4, v + 14), PUFFER_SEAM)
+        c.rect(u, v + 13, u + 16, v + 14, FUR)
+    return c
+
+
+def senjumaru():
+    """Senjumaru Shutara: long black hair (at 64, 0 and 88, 0) under a crescent of gold (at 102, 0), red lips, layers of white
+    robe to the ground (at 0, 64 and 64, 24), and arms of golden bone (at 100, 20)."""
+    c = royal_body(SENJUMARU_SKIN, KIRINJI_HAIR)
+    for part in ((64, 0, 9, 20, 2), (88, 0, 1, 13, 5)):
+        hair_net(c, part, KIRINJI_HAIR, INK_FOLD, 5)
+    c.rect(8, 8, 16, 11, KIRINJI_HAIR)
+    c.rect(11, 9, 13, 11, SENJUMARU_SKIN)
+    c.rect(9, 11, 11, 12, KIRINJI_HAIR)
+    c.rect(13, 11, 15, 12, KIRINJI_HAIR)
+    c.rect(11, 14, 13, 15, SENJUMARU_LIP)
+    c.rect(102, 0, 114, 9, REIOKYU_GOLD)
+    c.rect(102, 0, 114, 1, REIOKYU_GOLD_LIT)
+    for u in (100, 106):
+        box(c, u, 20, 1, 9, 1, REIOKYU_GOLD_LIT)
+        c.rect(u, 24, u + 4, 25, REIOKYU_GOLD)
+    box(c, 112, 20, 2, 2, 1, REIOKYU_GOLD_LIT)
+    robe, collar = (0, 64, 12, 15, 8), (64, 24, 10, 4, 6)
+    box(c, *robe, HAORI_WHITE)
+    for x0, y0, x1, y1 in faces(*robe)[2:]:
+        for x in range(x0 + 2, x1, 5):
+            c.rect(x, y0 + 2, x + 1, y1 - 1, HAORI_FOLD)
+        c.rect(x0, y1 - 2, x1, y1 - 1, REIOKYU_GOLD)
+        c.rect(x0, y0, x1, y0 + 2, INK_ROBE)
+    box(c, *collar, HAORI_WHITE)
+    for x0, y0, x1, y1 in faces(*collar)[2:]:
+        c.rect(x0, y1 - 1, x1, y1, REIOKYU_GOLD)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, HAORI_WHITE)
+        c.rect(u, v + 4, u + 16, v + 14, HAORI_WHITE)
+        c.rect(u, v + 13, u + 16, v + 14, REIOKYU_GOLD)
+        for x in range(u + 1, u + 16, 4):
+            c.rect(x, v + 6, x + 1, v + 13, HAORI_FOLD)
+    return c
+
+
+def ichibe():
+    """Ichibē Hyōsube: a bald crown, thick black brows, a great black beard (at 64, 0), a string of red beads (at 64, 14), a robe over his
+    belly (at 64, 20) under a white haori, and his brush (its handle at 110, 0, its cap at 100, 40, its tip at 100, 46)."""
+    c = royal_body(ICHIBE_SKIN, None)
+    c.rect(8, 0, 16, 8, ICHIBE_SCALP)
+    c.rect(8, 10, 11, 12, VOID)
+    c.rect(13, 10, 16, 12, VOID)
+    c.rect(8, 12, 16, 13, ICHIBE_SKIN)
+    for x in (9, 14):
+        c.put(x, 12, HAORI_WHITE)
+        c.put(x + (1 if x == 9 else -1), 12, VOID)
+    for x0 in (5, 16):
+        c.rect(x0, 11, x0 + 3, 16, VOID)
+    hair_net(c, (64, 0, 10, 8, 4), VOID, INK_FOLD, 3)
+    x0, y0, x1, _ = faces(64, 0, 10, 8, 4)[3]
+    c.rect(x0 + 3, y0 + 1, x1 - 3, y0 + 2, HAORI_WHITE)
+    box(c, 64, 14, 2, 2, 2, BEAD)
+    for x0, y0, x1, y1 in faces(64, 14, 2, 2, 2):
+        c.put(x0, y0, BEAD_LIT)
+        c.put(x1 - 1, y1 - 1, BEAD_SHADE)
+    belly = (64, 20, 10, 13, 7)
+    box(c, *belly, HAORI_WHITE)
+    x0, y0, x1, y1 = faces(*belly)[3]
+    c.rect(x0 + 2, y0, x1 - 2, y1, INK_ROBE)
+    c.rect(x0 + 2, y0 + 8, x1 - 2, y0 + 10, HAORI_FOLD)
+    for x0, y0, x1, y1 in (faces(*belly)[2], faces(*belly)[4], faces(*belly)[5]):
+        for x in range(x0 + 1, x1, 4):
+            c.rect(x, y0 + 3, x + 1, y1, HAORI_FOLD)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, HAORI_WHITE)
+        c.rect(u, v + 4, u + 16, v + 13, HAORI_WHITE)
+        c.rect(u, v + 12, u + 16, v + 13, HAORI_FOLD)
+    box(c, 110, 0, 1, 26, 1, STRAW)
+    box(c, 100, 40, 2, 2, 2, BEAD)
+    box(c, 100, 46, 3, 6, 3, VOID)
+    c.rect(100, 49, 112, 50, REIOKYU_GOLD)
+    return c
+
+
 def kisuke_urahara():
     """Kisuke Urahara's placeholder, in the player skin layout with wide arms: a dark robe on the body and legs under a
     dark green coat open down the front, its sleeves to the wrist, bare hands, wooden sandals, pale hair over a fair
@@ -6306,6 +6533,11 @@ TEXTURES = {
     "entity/division_officer_2.png": division_officer(1, (8, 10, 9, 14), (15, 10, 16, 14)),  # a lock down each cheek
     "entity/division_officer_3.png": division_officer(2, (8, 14, 16, 16)),                   # a beard
     "entity/division_officer_4.png": division_officer(3, (12, 10, 16, 12), (15, 12, 16, 15)),  # a fringe swept to one side
+    "entity/kirinji.png": kirinji,
+    "entity/hikifune.png": hikifune,
+    "entity/nimaiya.png": nimaiya,
+    "entity/senjumaru.png": senjumaru,
+    "entity/ichibe.png": ichibe,
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,

@@ -198,7 +198,7 @@ public final class FullbringEvents {
         if (!FullbringLogic.isAwakened(data)) {
             return;
         }
-        int mastery = data.fullbring().mastery() + points;
+        int mastery = data.fullbring().mastery() + RoyalGifts.lesson(player, points);
         data.setFullbring(data.fullbring().withMastery(mastery));
         if (!FullbringLogic.isComplete(data) && mastery >= FullbringLogic.completeMastery()) {
             complete(player, data);

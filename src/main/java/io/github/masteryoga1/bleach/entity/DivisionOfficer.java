@@ -43,7 +43,6 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
@@ -53,9 +52,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -73,7 +70,7 @@ import net.minecraft.world.phys.Vec3;
  * nothing harms or moves, with a name, a face and words of his own. All he offers is the captain's test ({@link Bout}).
  * {@code {Person:2}} and {@code {Person:3}} bring Shunsui Kyōraku and Jūshirō Ukitake, who watch it and talk to nobody.
  */
-public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Floored {
+public final class DivisionOfficer extends KeptShinigami implements BossFloor.Floored {
     private static final String DIVISION_TAG = "Division", PERSON_TAG = "Person";
     private static final float REIRYOKU = 600.0F, HEALTH = 40.0F, BLOW = 2.0F;
     /** In a fight: the share of his health no blow takes him below, and that of a blow's push he withstands. */
@@ -81,8 +78,6 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
     /** How long the soul he fights may be out of his reach before he steps to it, and how far from it he then lands. */
     private static final int OUT_OF_REACH_TICKS = 60;
     private static final double BESIDE = 1.2;
-    /** How far his body turns back a tick towards where he was set, as fast as his head follows it. */
-    private static final float SETTLE_DEGREES = 10.0F;
     /** A second asking sooner than this is the same press of a hurried hand. */
     private static final int ASK_AGAIN_TICKS = 20;
     /** His division's number, 1 to 13. */
@@ -123,13 +118,11 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     public DivisionOfficer(EntityType<? extends DivisionOfficer> type, Level level) {
         super(type, level);
-        setInvulnerable(true);
     }
 
-    /** A Shinigami NPC's, unmoved by a blow or a blast. He can strike too: with no attack damage a mob's blow throws. */
+    /** He can strike too: with no attack damage a mob's blow throws. */
     public static AttributeSupplier.Builder createAttributes() {
-        return ShinigamiNpc.createAttributes().add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0).add(Attributes.ATTACK_DAMAGE, BLOW)
+        return KeptShinigami.createAttributes().add(Attributes.ATTACK_DAMAGE, BLOW)
                 .add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
@@ -398,12 +391,6 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         return REIRYOKU;
     }
 
-    /** Never asked, as he performs no Konsō. */
-    @Override
-    protected boolean sendsOn() {
-        return false;
-    }
-
     // ---- His fight ----
 
     /**
@@ -476,7 +463,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         return foe;
     }
 
-    /** Whether he fights this one now: it alone he may harm, and be harmed by. */
+    @Override
     public boolean fights(@Nullable Entity other) {
         return fighting && other == foe;
     }
@@ -585,22 +572,13 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         return air == null ? centre : air;
     }
 
-    /** With nobody to fight or to look at, his body turns back to where he was set and his head follows it there. */
     @Override
     protected void customServerAiStep() {
         if (fighting && level() instanceof ServerLevel server) {
             pursue(server);
-        } else if (!getLookControl().isLookingAtTarget()) {
-            yBodyRot = Mth.approachDegrees(yBodyRot, getYRot(), SETTLE_DEGREES);
+        } else {
+            super.customServerAiStep();
         }
-    }
-
-    /** Set down, his body and head face as he does, with no tick. */
-    @Override
-    public void moveTo(double x, double y, double z, float yRot, float xRot) {
-        super.moveTo(x, y, z, yRot, xRot);
-        setYBodyRot(getYRot());
-        setYHeadRot(getYRot());
     }
 
     @Override
@@ -612,8 +590,7 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
 
     /**
      * A summon's data. A number that is no division's, or none at all, is read as the First's, and one that is no person's
-     * as nobody's; each is read whole, as a byte of it would make the Sixth's of 262. Data without an "Invulnerable" entry
-     * keeps him invulnerable.
+     * as nobody's; each is read whole, as a byte of it would make the Sixth's of 262.
      */
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
@@ -622,89 +599,11 @@ public final class DivisionOfficer extends ShinigamiNpc implements BossFloor.Flo
         setDivision(named == null ? Division.FIRST : named);
         int person = tag.getInt(PERSON_TAG);
         setPerson(person > 0 && person < Person.values().length ? Person.values()[person] : Person.NOBODY);
-        if (!tag.contains("Invulnerable")) {
-            setInvulnerable(true);
-        }
     }
 
-    /** Never saved. He still counts as one to save, so that a chunk that unloads takes him with it. */
+    /** In a fight he moves as any other does. */
     @Override
-    public boolean saveAsPassenger(CompoundTag tag) {
-        return false;
-    }
-
-    /**
-     * Only {@code /kill}, the void and what comes from the soul he fights reach him: no other blow, a creative player's too,
-     * and no fire, fall, blast or art.
-     */
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return isRemoved() || !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD)
-                && !fights(source.getEntity());
-    }
-
-    /** No potion thrown or left in a cloud works on him, whoever threw it. */
-    @Override
-    public boolean isAffectedByPotions() {
-        return false;
-    }
-
-    /** No creature takes him for a foe, in a fight either: a Hollow or the soul's own wolf could do nothing but crowd it. */
-    @Override
-    public boolean canBeSeenAsEnemy() {
-        return false;
-    }
-
-    /** But in a fight he never moves: no step, fall, knockback, blast, push or current carries him, though he pushes back. */
-    @Override
-    public void travel(Vec3 input) {
-        // On a client this moves nobody, and only swings his legs as he goes.
-        if (fighting || level().isClientSide()) {
-            super.travel(input);
-        } else {
-            setDeltaMovement(Vec3.ZERO);
-        }
-    }
-
-    @Override
-    public boolean isPushable() {
-        return fighting && super.isPushable();
-    }
-
-    /** A boat or a Shulker set down in him takes no room from him, or it would drive him from his post. */
-    @Override
-    public boolean canCollideWith(Entity other) {
-        return false;
-    }
-
-    @Override
-    public boolean isPushedByFluid() {
-        return false;
-    }
-
-    @Override
-    public boolean ignoreExplosion(Explosion explosion) {
-        return true;
-    }
-
-    @Override
-    public PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
-    }
-
-    /** Nothing carries him off: not a boat or a cart, Negación's light or a Caja, nor a portal. */
-    @Override
-    public boolean startRiding(Entity vehicle, boolean force) {
-        return false;
-    }
-
-    @Override
-    public boolean canUsePortal(boolean allowPassengers) {
-        return false;
-    }
-
-    @Override
-    public boolean canChangeDimensions(Level from, Level to) {
-        return false;
+    protected boolean loose() {
+        return fighting;
     }
 }

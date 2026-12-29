@@ -58,8 +58,9 @@ public final class BleachNetwork {
      * 43: the souls felt, each with its kind, in place of the Pesquisa marks.
      * 44: the Sense key.
      * 45: the advanced art key.
+     * 48: the Royal Guard's ROYAL view.
      */
-    private static final String VERSION = "47";
+    private static final String VERSION = "48";
 
     private BleachNetwork() {
     }

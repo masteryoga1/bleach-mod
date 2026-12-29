@@ -57,6 +57,7 @@ import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
@@ -168,6 +169,16 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("division_officer").toString()));
+
+    /** One of the five of the Royal Guard, set down in its palace or brought by {@code /summon}. It cannot be hurt and is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RoyalGuard>> ROYAL_GUARD =
+            ENTITY_TYPES.register("royal_guard", () -> EntityType.Builder
+                    .<RoyalGuard>of(RoyalGuard::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("royal_guard").toString()));
 
     // ---- Living Quincy (see QuincyNpc): seen by everyone, and seeing spirits themselves ----
 
@@ -1128,6 +1139,7 @@ public final class ModEntities {
         event.put(TRAINING_DUMMY.get(), TrainingDummy.createAttributes().build());
         event.put(DUTY_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
+        event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());
