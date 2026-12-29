@@ -144,6 +144,9 @@ public final class ReiokyuPlan {
     /** The Soul King's crystal over the middle of its hall: the height of its middle, how far it reaches up and down, and out. */
     public static final int CRYSTAL_Y = 15, CRYSTAL_TALL = 9;
     public static final double CRYSTAL_WIDE = 4.5;
+    /** Where the Soul King hangs in it, by his feet, had he any; and how far his hall reaches from its middle, inside its walls. */
+    public static final Vec3 THRONE = new Vec3(0.5, Island.GREAT_PALACE.y + CRYSTAL_Y - 3.0, KEEP_Z + 0.5);
+    public static final double HALL_WIDE = 26.0, HALL_HIGH = 25.0;
     /** How deep under the Hōōden's ground the floor of its forge lies. */
     public static final int PIT_DEPTH = 13;
     /** Where each of the Royal Guard is to be found, standing there with their back to what they keep. */
@@ -157,6 +160,11 @@ public final class ReiokyuPlan {
     /** Whether this block lies on the top of Ichibē's mountain, where his dojo stands and the air is thick with reishi. */
     public static boolean thick(BlockPos at) {
         return at.getY() >= Island.ICHIBE.y + MOUNTAIN_UP - 1 && Island.ICHIBE.holds(at.getX(), at.getZ());
+    }
+
+    /** Whether this place is in the Soul King's hall. */
+    public static boolean inTheHall(Vec3 at) {
+        return at.y >= Island.GREAT_PALACE.y - 1.0 && at.y < Island.GREAT_PALACE.y + HALL_HIGH && Math.hypot(at.x - THRONE.x, at.z - THRONE.z) < HALL_WIDE;
     }
 
     /** Every dais of the palace, the way down first. */

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan.Island;
@@ -20,9 +21,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * Keeps each of the Royal Guard at its place in its palace ({@link ReiokyuPlan#SEATS}), as {@link OfficerKeeper} keeps the
  * officers of the Gotei 13: none is saved, so each goes with its chunk and is made anew as that comes back. One made by
- * {@code /summon} has an id of its own, and is left alone.
+ * {@code /summon} has an id of its own, and is left alone. It keeps the Soul King in his crystal the same way.
  */
 public final class RoyalKeeper {
+    private static final UUID KING = UUID.nameUUIDFromBytes("bleach:soul_king".getBytes(StandardCharsets.UTF_8));
+
     private RoyalKeeper() {
     }
 
@@ -33,6 +36,7 @@ public final class RoyalKeeper {
             for (RoyalGuard.Person person : RoyalGuard.Person.values()) {
                 keep(palace, person);
             }
+            keepKing(palace);
         }
     }
 
@@ -77,6 +81,22 @@ public final class RoyalKeeper {
         }
         guard.setUUID(id(person));
         return palace.tryAddFreshEntityWithPassengers(guard) ? guard : null;
+    }
+
+    /** The same for the Soul King in his crystal, whatever is left of that; null while its chunk is not ready. */
+    @Nullable
+    public static SoulKing keepKing(ServerLevel palace) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(ReiokyuPlan.THRONE));
+        if (palace.getEntity(KING) instanceof SoulKing king) {
+            return king;
+        }
+        if (palace.getChunkSource().getChunkNow(chunk.x, chunk.z) == null || !palace.areEntitiesLoaded(chunk.toLong())
+                || !palace.isPositionEntityTicking(chunk.getWorldPosition())) {
+            return null;
+        }
+        SoulKing king = SoulKing.of(palace);
+        king.setUUID(KING);
+        return palace.addFreshEntity(king) ? king : null;
     }
 
     /** Where this one stands, its back to what it keeps. */

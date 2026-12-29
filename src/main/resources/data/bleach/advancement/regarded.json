@@ -1,0 +1,26 @@
+{
+  "parent": "bleach:royal_bouts",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.bleach.regarded.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.regarded.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "regarded": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "regarded"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

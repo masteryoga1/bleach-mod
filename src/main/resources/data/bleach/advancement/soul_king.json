@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:reiokyu",
+  "display": {
+    "icon": {
+      "id": "minecraft:light_blue_stained_glass"
+    },
+    "title": {
+      "translate": "advancements.bleach.soul_king.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.soul_king.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "soul_king": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "soul_king"
+      }
+    }
+  }
+}

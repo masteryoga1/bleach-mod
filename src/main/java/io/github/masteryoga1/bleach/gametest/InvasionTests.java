@@ -46,6 +46,8 @@ public final class InvasionTests {
         for (Soldat each : brought) {
             each.become(Soldat.Kind.BLADE);
             each.setNoAi(true);
+            // Else it goes at once while the only souls about are another test's, over 128 blocks off.
+            each.setPersistenceRequired();
         }
         brought[0].setPos(at);
         brought[1].setPos(at.add(4.0, 0.0, 0.0));

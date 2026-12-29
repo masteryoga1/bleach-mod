@@ -267,6 +267,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.BLUE_PILLAR.get(), BluePillarRenderer::new);
         event.registerEntityRenderer(ModEntities.SHADOW_POOL.get(), ShadowPoolRenderer::new);
         event.registerEntityRenderer(ModEntities.TENCHUREN.get(), TenchurenRenderer::new);
+        event.registerEntityRenderer(ModEntities.SOUL_KING.get(), SoulKingRenderer::new);
         event.registerEntityRenderer(ModEntities.ARRANCAR.get(), ArrancarNpcRenderer::new);
         // Grimmjow in his own look: an NPC's in a skin with his blue hair, his class's hole, 6 and uniform, his jaw of bone.
         event.registerEntityRenderer(ModEntities.GRIMMJOW.get(), context -> new NamedEspadaRenderer(context,
