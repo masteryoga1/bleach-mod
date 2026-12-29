@@ -2,9 +2,14 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EndlessTag;
+import io.github.masteryoga1.bleach.world.NelCompany;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -20,6 +25,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,23 +37,26 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * One of the three who play Endless Tag on the white sand: little Nel, and Pesche and Dondochakka, who call themselves her
- * brothers. They fight nobody, nothing hurts them but the void or a command, and none is ever saved: {@link EndlessTag}
- * brings the three together, moves them and takes them away. One struck by a soul cries.
+ * brothers. Nel fights nobody, her brothers only beside her friend ({@link NelCompany}), nothing hurts them but the void or a command, and none is ever saved: {@link EndlessTag}
+ * brings the three together, moves them and takes them away, and so does the company. One struck by a soul cries.
  */
-public class NelFriend extends PathfinderMob {
+public class NelFriend extends PathfinderMob implements CeroBeam.Caster {
     /** Who one is: how fast on its feet, once in how many ticks of running it falls on its face, and for how many. */
     public enum Who {
-        NEL(0.345, 150, 26, 1.7F), PESCHE(0.34, 200, 20, 1.15F), DONDOCHAKKA(0.32, 110, 34, 0.7F);
+        NEL(0.345, 150, 26, 1.7F, 300.0F), PESCHE(0.34, 200, 20, 1.15F, 900.0F), DONDOCHAKKA(0.32, 110, 34, 0.7F, 900.0F);
 
         public final double speed;
         final int trips, down;
         final float pitch;
+        /** What its blows and Ceros are weighed by. */
+        final float reiryoku;
 
-        Who(double speed, int trips, int down, float pitch) {
+        Who(double speed, int trips, int down, float pitch, float reiryoku) {
             this.speed = speed;
             this.trips = trips;
             this.down = down;
             this.pitch = pitch;
+            this.reiryoku = reiryoku;
         }
 
         /** Its name in keys and files. */
@@ -55,13 +65,21 @@ public class NelFriend extends PathfinderMob {
         }
     }
 
-    /** What one is about: on its feet, on its face in the sand, caught and sitting out the game, or in tears. */
-    public enum Mood { WELL, TRIPPED, CAUGHT, CRIES }
+    /** What one is about: on its feet, on its face in the sand, sitting out the game, in tears, or drooling on a friend. */
+    public enum Mood { WELL, TRIPPED, CAUGHT, CRIES, DROOLS }
 
     private static final EntityDataAccessor<Byte> DATA_MOOD = SynchedEntityData.defineId(NelFriend.class, EntityDataSerializers.BYTE);
+    /** Whether it has its weapon out: Pesche's Ultima, a blade of light, or Dondochakka's club. */
+    private static final EntityDataAccessor<Boolean> DATA_ARMED = SynchedEntityData.defineId(NelFriend.class, EntityDataSerializers.BOOLEAN);
     /** How long one that ran into something goes round it, in ticks. */
     private static final int ROUND_TICKS = 20;
 
+    /** Whom it fights; the server's. */
+    @Nullable
+    private LivingEntity foe;
+    /** And beside whom. */
+    @Nullable
+    private ServerPlayer friend;
     private int moodTicks, roundTicks;
     private float round = 1.6F;
 
@@ -69,6 +87,13 @@ public class NelFriend extends PathfinderMob {
         super(type, level);
         setPersistenceRequired();
         setInvulnerable(true); // So that no soul's reiatsu weighs on it either.
+        if (!level.isClientSide) {
+            SoulData soul = getData(SoulAttachments.SOUL);
+            SoulLogic.initialize(soul);
+            SoulLogic.changeState(soul, SoulState.ARRANCAR);
+            soul.setMaxReiryoku(who().reiryoku);
+            soul.setReiryoku(who().reiryoku);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes(Who who) {
@@ -88,6 +113,7 @@ public class NelFriend extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_MOOD, (byte) 0);
+        builder.define(DATA_ARMED, false);
     }
 
     @Override
@@ -156,12 +182,12 @@ public class NelFriend extends PathfinderMob {
         shows();
     }
 
-    /** Tears, and the sand it throws up as it runs, for those who see spirits. */
+    /** Tears, drool, and the sand it throws up as it runs, for those who see spirits. */
     private void shows() {
         if (!(level() instanceof ServerLevel server) || tickCount % 3 != 0) {
             return;
         }
-        if (mood() == Mood.CRIES) {
+        if (mood() == Mood.CRIES || mood() == Mood.DROOLS) {
             Vec3 look = Vec3.directionFromRotation(0.0F, yHeadRot).scale(getBbWidth() * 0.6);
             SpiritSenses.particles(server, ParticleTypes.SPLASH, getX() + look.x, getEyeY(), getZ() + look.z, 3, 0.1, 0.05, 0.1, 0.1);
         } else if (onGround() && walkAnimation.speed() > 0.6F && !getBlockStateOn().isAir()) {
@@ -194,6 +220,61 @@ public class NelFriend extends PathfinderMob {
         }
     }
 
+    // ---- What it does to a foe of Nel's friend ----
+
+    /** From now on it fights this one beside this soul, its weapon out, or nobody. */
+    public void fight(@Nullable LivingEntity whom, ServerPlayer beside) {
+        foe = whom;
+        friend = beside;
+        entityData.set(DATA_ARMED, whom != null);
+    }
+
+    @Nullable
+    public LivingEntity foe() {
+        return foe;
+    }
+
+    public boolean isArmed() {
+        return entityData.get(DATA_ARMED);
+    }
+
+    /** Whether its Cero may strike this one: its foe, and whatever else is after its friend and fair to fight. */
+    boolean mayStrike(LivingEntity target) {
+        return foe != null && target.isAlive() && (target == foe || friend != null && target instanceof Mob mob
+                && mob.getTarget() == friend && NelCompany.fair(friend, mob));
+    }
+
+    @Override
+    public void aiStep() {
+        updateSwingTime();
+        super.aiStep();
+    }
+
+    @Override
+    public Vec3 ceroMuzzle(float partialTick) {
+        return getEyePosition(partialTick).add(getViewVector(partialTick).scale(getBbWidth() * 0.5 + 0.5));
+    }
+
+    @Nullable
+    @Override
+    public Vec3 ceroAim() {
+        Vec3 way = foe == null || !foe.isAlive() ? Vec3.ZERO : foe.getBoundingBox().getCenter().subtract(ceroMuzzle(1.0F));
+        return way.lengthSqr() < 1.0E-4 ? null : way.normalize();
+    }
+
+    @Override
+    public boolean keepsCharging() {
+        return mood() == Mood.WELL && foe != null && foe.isAlive() && foe.level() == level();
+    }
+
+    @Override
+    public void onCeroFired(CeroBeam.Shot shot) {
+    }
+
+    @Override
+    public void onCeroCancelled() {
+    }
+
     // ---- What a soul does to it ----
 
     /** Says this line of its own, {@code message.bleach.<who>.<line>}, in chat to these souls, under its name. */
@@ -223,7 +304,7 @@ public class NelFriend extends PathfinderMob {
     @Override
     public boolean skipAttackInteraction(Entity attacker) {
         if (attacker instanceof ServerPlayer soul) {
-            EndlessTag.struck(soul, this);
+            EndlessTag.struck(soul, this, true);
         }
         return attacker instanceof Player;
     }
@@ -234,7 +315,7 @@ public class NelFriend extends PathfinderMob {
             return super.hurt(source, amount);
         }
         if (source.getEntity() instanceof ServerPlayer soul && !level().isClientSide) {
-            EndlessTag.struck(soul, this);
+            EndlessTag.struck(soul, this, false);
         }
         return false;
     }

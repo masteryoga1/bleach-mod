@@ -1107,6 +1107,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue HELL_TOLL;
     public static final ModConfigSpec.IntValue NEL_MINUTES;
     public static final ModConfigSpec.IntValue NEL_TAG_SECONDS;
+    public static final ModConfigSpec.DoubleValue NEL_DROOL;
+    public static final ModConfigSpec.DoubleValue NEL_BROTHERS_DAMAGE;
     public static final ModConfigSpec.IntValue TOGABITO_NEAR;
     public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
     public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
@@ -4876,6 +4878,14 @@ public final class BleachConfig {
         NEL_TAG_SECONDS = builder
                 .comment("Seconds a soul has to catch all three in Endless Tag.")
                 .defineInRange("tag_seconds", 60, 10, 600);
+        NEL_DROOL = builder
+                .comment("Health little Nel's drool gives back to the soul she is out with every 2 seconds, once 8 have gone by"
+                        + " without a blow given or taken (0 for none).")
+                .defineInRange("drool", 1.0, 0.0, 20.0);
+        NEL_BROTHERS_DAMAGE = builder
+                .comment("Multiplies what Pesche and Dondochakka do to whoever fights the soul Nel is out with in Hueco Mundo:"
+                        + " 3 a cut, 6 a blow of the club, 22 the Cero Sincretico they fire together (0: they only come along).")
+                .defineInRange("brothers_damage", 1.0, 0.0, 20.0);
         builder.pop();
 
         builder.push("hell");
