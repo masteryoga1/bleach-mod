@@ -8,6 +8,7 @@ import java.util.UUID;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
+import io.github.masteryoga1.bleach.entity.Ggio;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
@@ -72,6 +73,9 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
         }
         if (art == Cirucci.GLADIADOR) {
             ((Cirucci) body).shed();
+        }
+        if (art == Ggio.MORDISCO) {
+            body.setState(Ggio.SABLE);
         }
         return body;
     }
@@ -158,6 +162,7 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
                 FormerEspada body = ready(helper, type, art);
                 LivingEntity foe = MenosTests.husk(helper, 8, 4);
                 HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, Math.max(art.near() + 0.1, 2.0));
+                foe.setOnGround(true);
                 foe(body, foe);
                 FormerEspada.ArtGoal goal = goal(body, art);
                 String its = EntityType.getKey(type).getPath() + "'s " + art.name();

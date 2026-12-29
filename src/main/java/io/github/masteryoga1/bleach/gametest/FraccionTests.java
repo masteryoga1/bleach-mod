@@ -16,9 +16,11 @@ import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
+import io.github.masteryoga1.bleach.entity.Ggio;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
+import io.github.masteryoga1.bleach.entity.Nirgge;
 import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -544,6 +546,130 @@ public final class FraccionTests extends NamedEspadaSupport {
             open.run();
             body.discard();
         }
+        helper.succeed();
+    }
+
+    /** Test FR17. Each run of Zarpazo strikes a foe who is still before him, three in all; badly hurt he is El Sable, larger. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void heRunsThreeTimesAndSwells(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> runsThreeTimes(helper));
+    }
+
+    private static void runsThreeTimes(GameTestHelper helper) {
+        Ggio body = (Ggio) FormerEspadaTests.ready(helper, ModEntities.GGIO.get(), Ggio.ZARPAZO);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 2.6);
+        FormerEspada.ArtGoal running = FormerEspadaTests.goal(body, Ggio.ZARPAZO);
+        running.start();
+        GantenbainneTests.ticks(running, Ggio.ZARPAZO.tell() - 1);
+        for (int run = 0; run < 3; run++) {
+            GantenbainneTests.ticks(running, Ggio.RUNS);
+            helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "run " + run + " misses");
+            // Now at one side of him, now at the other: only one who aims anew strikes it again.
+            HarribelArtsTests.stand(foe, body.position(), run == 0 ? -2.6 : 2.6, 0.0, 0.0);
+            GantenbainneTests.ticks(running, Ggio.EVERY - Ggio.RUNS);
+        }
+        running.stop();
+        helper.assertTrue(!body.wants(Ggio.MORDISCO, foe) && body.wants(Ggio.COLMILLOS, foe), "he pounces already");
+        body.setHealth(body.getMaxHealth() * Ggio.SABLE_SHARE);
+        for (int i = 0; i < 30; i++) {
+            body.tick();
+        }
+        helper.assertTrue(body.state() == Ggio.SABLE && Math.abs(body.getScale() - Ggio.GREAT) < 0.01
+                && body.wants(Ggio.MORDISCO, foe) && !body.wants(Ggio.COLMILLOS, foe), "hurt, he is no El Sable but " + body.getScale());
+        helper.succeed();
+    }
+
+    /** Test FR18. Nirgge's stamp heaves in rings: who is off the ground is let be, and each distance has its own. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void theGroundHeavesInRings(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> heavesInRings(helper));
+    }
+
+    private static void heavesInRings(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.NIRGGE.get(), Nirgge.TEMBLOR);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        for (int ring = 0; ring <= 3; ring++) {
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 6.0);
+            FormerEspada.ArtGoal stamping = FormerEspadaTests.goal(body, Nirgge.TEMBLOR);
+            stamping.start();
+            GantenbainneTests.ticks(stamping, Nirgge.TEMBLOR.tell() - 1);
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, ring < 3 ? Nirgge.WIDER * ring + 2.0 : 5.0);
+            foe.setOnGround(ring < 3);
+            int met = -1;
+            for (int tick = 0; tick <= 2 * Nirgge.EVERY; tick++) {
+                GantenbainneTests.ticks(stamping, 1);
+                if (foe.getHealth() < foe.getMaxHealth()) {
+                    helper.assertTrue(met < 0, "ring " + ring + " meets it twice");
+                    met = tick;
+                    foe.setHealth(foe.getMaxHealth());
+                }
+            }
+            helper.assertTrue(met == (ring < 3 ? ring * Nirgge.EVERY : -1), "ring " + ring + " meets it on tick " + met);
+            stamping.stop();
+        }
+        helper.succeed();
+    }
+
+    /** Test FR19. Nirgge's charge ends at a wall, which dazes him: he begins nothing till it is over. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void aWallDazesHim(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> wallDazes(helper));
+    }
+
+    private static void wallDazes(GameTestHelper helper) {
+        Nirgge body = (Nirgge) FormerEspadaTests.ready(helper, ModEntities.NIRGGE.get(), Nirgge.COLMILLADA);
+        LivingEntity foe = MenosTests.husk(helper, 8, 12);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        FormerEspada.ArtGoal charging = FormerEspadaTests.goal(body, Nirgge.COLMILLADA);
+        charging.start();
+        GantenbainneTests.ticks(charging, Nirgge.COLMILLADA.tell() + 5);
+        helper.assertTrue(!body.dazed() && body.getDeltaMovement().horizontalDistance() > 0.8, "he does not charge");
+        body.horizontalCollision = true;
+        GantenbainneTests.ticks(charging, 1);
+        helper.assertTrue(body.dazed() && body.isImmobile() && body.getDeltaMovement().horizontalDistance() < 0.01,
+                "the wall does not daze him");
+        body.setState(0); // As the daze ends: the charge is over all the same.
+        GantenbainneTests.ticks(charging, 3);
+        helper.assertTrue(body.getDeltaMovement().horizontalDistance() < 0.01, "after it he runs on");
+        charging.stop();
+        helper.succeed();
+    }
+
+    /** Test FR20. A slab in his way is a step to one who charges, and no wall. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void aSlabIsAStep(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> slabIsAStep(helper));
+    }
+
+    private static void slabIsAStep(GameTestHelper helper) {
+        Nirgge body = (Nirgge) FormerEspadaTests.ready(helper, ModEntities.NIRGGE.get(), Nirgge.COLMILLADA);
+        LivingEntity foe = MenosTests.husk(helper, 8, 14);
+        List<BlockPos> slabs = new ArrayList<>();
+        BlockPos.betweenClosed(body.blockPosition().offset(-3, 0, 4), body.blockPosition().offset(3, 0, 4)).forEach(at -> slabs.add(at.immutable()));
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            slabs.forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
+            sweep(helper, body, foe);
+        });
+        slabs.forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.STONE_SLAB.defaultBlockState()));
+        FormerEspadaTests.foe(body, foe);
+        double from = body.getZ();
+        FormerEspada.ArtGoal charging = FormerEspadaTests.goal(body, Nirgge.COLMILLADA);
+        charging.start();
+        GantenbainneTests.ticks(charging, Nirgge.COLMILLADA.tell() - 1);
+        for (int i = 0; i < 9 && body.getZ() < from + 6.0; i++) {
+            GantenbainneTests.ticks(charging, 1);
+            body.setNoAi(false);
+            body.travel(Vec3.ZERO);
+            body.setNoAi(true);
+        }
+        helper.assertTrue(!body.dazed() && body.getZ() >= from + 6.0, "he comes only " + (body.getZ() - from) + " far, dazed: " + body.dazed());
+        charging.stop();
         helper.succeed();
     }
 }
