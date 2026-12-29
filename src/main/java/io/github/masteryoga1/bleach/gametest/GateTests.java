@@ -289,6 +289,8 @@ public final class GateTests {
                 .thenExecute(() -> gates.lift(soul, SOUTH))
                 .thenWaitUntil(() -> assertIs(helper, gates, SOUTH, GateState.Status.LIFTED, LIFT))
                 .thenExecute(() -> {
+                    // A beast of the world's own under it would hold the gate up as the cow does.
+                    GateKeeperTests.clearBeasts(soul, SOUTH);
                     cow[0] = cow(held, under);
                     soul.setBlockAndUpdate(dirt, Blocks.DIRT.defaultBlockState());
                     spectator.teleportTo(soul, under.x + 2.0, under.y + 5.0, under.z, 0.0F, 0.0F);
@@ -308,6 +310,7 @@ public final class GateTests {
                     helper.assertFalse(items.isEmpty(), "the dirt the gate broke dropped nothing");
                     items.forEach(Entity::discard);
                     cow[0].discard();
+                    GateKeeperTests.clearBeasts(soul, SOUTH);
                     soul.setBlockAndUpdate(barrier, Blocks.BARRIER.defaultBlockState());
                 })
                 .thenWaitUntil(() -> assertIs(helper, gates, SOUTH, GateState.Status.WAITING, 1))
