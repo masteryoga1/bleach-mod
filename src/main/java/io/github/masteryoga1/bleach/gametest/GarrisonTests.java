@@ -102,7 +102,10 @@ public final class GarrisonTests {
                     shadow.resetEmptyTime();
                 })
                 // Asked as it goes: one that came between two crossings may walk to the one and be back by its place on the way to the other.
-                .thenWaitUntil(() -> helper.assertTrue(patrol.get(0).position().distanceTo(from[0]) > 5.0,
+                // And one that came by the edge of the ground held here stands still for ever once over it, where nothing ticks: it has
+                // walked there, for none comes where nothing ticks.
+                .thenWaitUntil(() -> helper.assertTrue(patrol.get(0).position().distanceTo(from[0]) > 5.0
+                                || !shadow.isPositionEntityTicking(patrol.get(0).blockPosition()),
                         "the first of them stands at " + patrol.get(0).position() + ", as it came"))
                 .thenIdle(100)
                 // One may fall back a while where the first turns a corner.
