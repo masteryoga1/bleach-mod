@@ -270,7 +270,10 @@ public final class ModSounds {
             STERNRITTER_RELEASE = variable("entity.sternritter.release"), BURNER_FINGER = variable("entity.bazz_b.finger"),
             BURNER_BLAST = variable("entity.bazz_b.blast"), EXPLODE_THROW = variable("entity.bambietta.throw"),
             EXPLODE = variable("entity.bambietta.explode"), FEAR_THORNS = variable("entity.as_nodt.thorns"),
-            FEAR_EYES = variable("entity.as_nodt.eyes"), FEAR_STOPS = variable("entity.as_nodt.stops");
+            FEAR_EYES = variable("entity.as_nodt.eyes"), FEAR_STOPS = variable("entity.as_nodt.stops"),
+            /** A medallion reaching for a Bankai, taking it, and a Bankai back where it belongs. */
+            MEDALLION_REACHES = variable("medallion.reaches"), MEDALLION_TAKES = variable("medallion.takes"),
+            MEDALLION_BACK = variable("medallion.back"), STOLEN_BANKAI = variable("medallion.stolen_bankai");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

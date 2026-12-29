@@ -56,6 +56,7 @@ import io.github.masteryoga1.bleach.soul.Invasion;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.Materialisation;
+import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -1951,6 +1952,9 @@ public final class BleachCommand {
         }
         if (!bond.named()) {
             return Component.translatable("commands.bleach.zanpakuto.bankai.nameless");
+        }
+        if (Medallion.giveBack(player, "message.bleach.medallion.back")) {
+            return null;
         }
         if (bond.bankai().achieved()) {
             return Component.translatable("commands.bleach.zanpakuto.bankai.already");

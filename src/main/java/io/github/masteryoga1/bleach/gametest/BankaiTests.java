@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
+import io.github.masteryoga1.bleach.soul.BankaiTheft;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -202,7 +203,8 @@ public final class BankaiTests {
     private static BankaiRecord road() {
         return new BankaiRecord(NOW - 100L, Component.translatable("zanpakuto.bleach.zabimaru.bankai").withColor(0xE0483A),
                 NOW + 72_000L, Optional.of(GlobalPos.of(Level.OVERWORLD, new BlockPos(3, 64, -7))), 0.25F, 3, NOW - 50L,
-                12_345L, Optional.of(ZanpakutoSpirits.HYORINMARU.location()), 678L);
+                12_345L, Optional.of(ZanpakutoSpirits.HYORINMARU.location()), 678L,
+                new BankaiTheft(Optional.of(new UUID(3L, 4L)), NOW + 900L, NOW + 1_000L));
     }
 
     /**
@@ -250,11 +252,11 @@ public final class BankaiTests {
         helper.assertTrue(kept.bankai().equals(BankaiRecord.NONE) && kept.isFull(), "a broken record read as " + kept);
 
         BankaiRecord odd = new BankaiRecord(NOW, Component.empty(), NOW, Optional.empty(), Float.NaN, -3, NOW, -9L,
-                Optional.empty(), -5L);
+                Optional.empty(), -5L, null);
         helper.assertTrue(odd.spiritHealth() == 1.0F && odd.tries() == 0 && odd.shikaiTicks() == 0L && odd.masteryTicks() == 0L,
                 "odd numbers were kept: " + odd);
         helper.assertTrue(new BankaiRecord(NOW, Component.empty(), NOW, Optional.empty(), 5.0F, 0, NOW, 0L,
-                Optional.empty(), 0L).spiritHealth() == 1.0F, "a share of health above whole was kept");
+                Optional.empty(), 0L, BankaiTheft.NONE).spiritHealth() == 1.0F, "a share of health above whole was kept");
         ZanpakutoBond oldArity = new ZanpakutoBond(0, Map.of(), Optional.empty(), false, Component.empty(),
                 false, false, 0, ZanpakutoBond.NEVER, ZanpakutoBond.NEVER, 0, 0, 0, false, ZanpakutoBond.NEVER);
         helper.assertTrue(oldArity.equals(ZanpakutoBond.NONE), "the bond at the old arity is " + oldArity);

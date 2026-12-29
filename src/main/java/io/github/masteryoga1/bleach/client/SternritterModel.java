@@ -12,8 +12,12 @@ import net.minecraft.util.Mth;
 
 /** A Sternritter's body: a player's, with the hair of its own on its head, holding itself as its art asks. */
 public final class SternritterModel<T extends Sternritter> extends PlayerModel<T> {
+    /** Its medallion, in the hand it holds out with it. */
+    private final ModelPart medallion;
+
     public SternritterModel(ModelPart root) {
         super(root, false);
+        medallion = rightArm.getChild("medallion");
     }
 
     /** Bazz-B's mohawk, from the brow to the nape. */
@@ -41,6 +45,8 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
         mesh.getRoot().getChild("head").addOrReplaceChild("hair", hair, PartPose.ZERO);
+        mesh.getRoot().getChild("right_arm").addOrReplaceChild("medallion", CubeListBuilder.create().texOffs(40, 80)
+                .addBox(-3.5F, 10.0F, -2.5F, 5.0F, 1.0F, 5.0F), PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 96);
     }
 
@@ -48,6 +54,7 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
     public void setupAnim(T knight, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(knight, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         Sternritter.Art art = knight.art();
+        medallion.visible = art == Sternritter.MEDALLION || art == Sternritter.STOLEN;
         if (art == null) {
             return;
         }

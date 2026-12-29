@@ -1105,6 +1105,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue SOLDAT_DAMAGE;
     public static final ModConfigSpec.DoubleValue INVASION_DAYS;
     public static final ModConfigSpec.BooleanValue INVASION_STERNRITTER;
+    public static final ModConfigSpec.BooleanValue MEDALLION;
+    public static final ModConfigSpec.IntValue MEDALLION_DAYS;
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -4862,6 +4864,13 @@ public final class BleachConfig {
         INVASION_STERNRITTER = builder
                 .comment("Whether one of the Sternritter comes with an invasion's last wave.")
                 .define("invasion_sternritter", true);
+        MEDALLION = builder
+                .comment("Whether a Sternritter's medallion can steal a Bankai called out near it. Off, every stolen one goes back.")
+                .define("medallion", true);
+        MEDALLION_DAYS = builder
+                .comment("Days (of 20 minutes) after which a stolen Bankai slips out of the medallion by itself, for a soul that",
+                        "neither fells the thief nor takes Shin'eiyaku.")
+                .defineInRange("medallion_days", 3, 1, 1000);
         PATROL_MINUTES = builder
                 .comment("About how many minutes pass between the patrols that come for one soul. 0 for none.")
                 .defineInRange("patrol_minutes", 40.0, 0.0, 100000.0);

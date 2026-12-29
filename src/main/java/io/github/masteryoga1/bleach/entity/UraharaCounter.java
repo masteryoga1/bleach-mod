@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Materialisation;
+import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -46,7 +47,7 @@ public final class UraharaCounter extends Marker implements Merchant {
     /** His word with a Tenshintai sold, with a Soul Candy, and with a gigai. */
     private static final String DOLL_WORD = "message.bleach.urahara.tenshintai",
             CANDY_WORD = "message.bleach.urahara.soul_candy", GIGAI_CANDY_WORD = "message.bleach.urahara.soul_candy.gigai",
-            GIGAI_WORD = "message.bleach.urahara.gigai";
+            GIGAI_WORD = "message.bleach.urahara.gigai", SHINEIYAKU_WORD = "message.bleach.urahara.shineiyaku";
     /** Emeralds for a Soul Candy: a pill a time out of the body, so it is cheap. */
     public static final int CANDY_PRICE = 2;
     /** Emeralds for a Denreishinki: a librarian's compass costs 4, and the pager takes a little more iron and a shard. */
@@ -59,6 +60,8 @@ public final class UraharaCounter extends Marker implements Merchant {
     public static final int UNLIMITED = Integer.MAX_VALUE;
     /** Emeralds for a gigai: a whole body, and his best work. */
     public static final int GIGAI_PRICE = 32;
+    /** Emeralds for a Shin'eiyaku: dear, but a Bankai is worth more. */
+    public static final int SHINEIYAKU_PRICE = 20;
     /** How many Tenshintai he sells a soul at a time, and how many gigai. */
     public static final int DOLLS_AT_ONCE = 1, GIGAI_AT_ONCE = 1;
 
@@ -89,11 +92,12 @@ public final class UraharaCounter extends Marker implements Merchant {
      * What he sells this soul, cheaper first: while the server has soul form on, Soul Candy to one with a body to leave, who
      * knows of spirits, or that a gigai is made for, and to the latter a gigai too; a Denreishinki to a soul it answers to; while the server allows bait,
      * Hollow Bait to one that could crush it somewhere, some day (aware, and no Hollow or Arrancar: its first refusals);
+     * while Sternritter may steal Bankai, Shin'eiyaku to one that has reached its own;
      * and a Tenshintai to one whose spirit could be drawn out to be fought for its Bankai ({@link Materialisation#mayCall}:
      * it knows the name and its power is its own), short of a Bankai that its spirit gives, with no doll on its record.
      */
     public static List<Item> waresFor(SoulData soul, long now, Level level) {
-        List<Item> wares = new ArrayList<>(5);
+        List<Item> wares = new ArrayList<>(6);
         boolean soulForm = BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED), wears = BodyRecord.wearsGigai(soul.state());
         if (soulForm && (wears || soul.state() == SoulState.HUMAN && SoulLogic.isAware(soul))) {
             wares.add(ModItems.SOUL_CANDY.get());
@@ -104,6 +108,9 @@ public final class UraharaCounter extends Marker implements Merchant {
         if (BleachConfig.get(BleachConfig.BAIT_ENABLED) && SoulLogic.isAware(soul) && soul.state() != SoulState.HOLLOW
                 && soul.state() != SoulState.ARRANCAR) {
             wares.add(ModItems.HOLLOW_BAIT.get());
+        }
+        if (Medallion.enabled() && Medallion.refusal(soul) == null) {
+            wares.add(ModItems.SHINEIYAKU.get());
         }
         if (soulForm && wears) {
             wares.add(ModItems.GIGAI.get());
@@ -145,6 +152,9 @@ public final class UraharaCounter extends Marker implements Merchant {
         }
         if (ware == ModItems.HOLLOW_BAIT.get()) {
             return new Terms(BAIT_PRICE, BAIT_A_DAY);
+        }
+        if (ware == ModItems.SHINEIYAKU.get()) {
+            return new Terms(SHINEIYAKU_PRICE, UNLIMITED);
         }
         if (ware == ModItems.GIGAI.get()) {
             return new Terms(GIGAI_PRICE, GIGAI_AT_ONCE);
@@ -228,6 +238,10 @@ public final class UraharaCounter extends Marker implements Merchant {
         if (offer.getResult().is(ModItems.SOUL_CANDY.get()) && offer.getUses() == 1) {
             customer.sendSystemMessage(Component.translatable(
                             BodyRecord.wearsGigai(SoulLogic.get(customer).state()) ? GIGAI_CANDY_WORD : CANDY_WORD)
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
+        if (offer.getResult().is(ModItems.SHINEIYAKU.get()) && offer.getUses() == 1) {
+            customer.sendSystemMessage(Component.translatable(SHINEIYAKU_WORD)
                     .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
         if (offer.getResult().is(ModItems.GIGAI.get())) {

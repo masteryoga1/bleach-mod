@@ -1,16 +1,29 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.soul.BankaiForms;
+import io.github.masteryoga1.bleach.soul.Medallion;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit.BankaiAbility;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -43,6 +56,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -50,6 +64,8 @@ import net.minecraft.world.phys.Vec3;
  * emperor. It fights by its letter's arts ({@link Art}), one at a time, each told by its body before it comes and aimed
  * no more in the last {@link #LOCK_TICKS} of the telling; keeps the distance it likes, by Hirenkyaku too; and at half its
  * health, once, puts on its Vollständig ({@link #RELEASE}), wings and halo, after which its arts come faster and harder.
+ * Its medallion can take the Bankai of a player that has one out ({@link Medallion}); while it holds one it fights with
+ * that too ({@link #STOLEN}), and has no Vollständig.
  */
 public abstract class Sternritter extends WandenreichQuincy {
     /** How its body tells an art. */
@@ -71,6 +87,23 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     /** Its Vollständig coming over it: nothing harms it meanwhile. */
     public static final Art RELEASE = new Art("vollstandig", Pose.SPREAD, 30, 20, 10);
+    /** Its medallion held up to a Bankai, which is taken as the telling ends. */
+    public static final Art MEDALLION = new Art("medallion", Pose.POINT, 50, 10, 30);
+    /** The Bankai its medallion holds let loose where its foe stands. */
+    public static final Art STOLEN = new Art("stolen_bankai", Pose.SWING, 30, 12, 30);
+    /** The arts every one of them has beside its own: {@link #DATA_ART} counts them down from -1. */
+    private static final List<Art> SHARED = List.of(MEDALLION, STOLEN);
+    private static final ResourceKey<DamageType> STOLEN_BANKAI =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("stolen_bankai"));
+    /** How far its medallion reaches, and the share of its health a soul must strike off it to shake it off. */
+    public static final double MEDALLION_REACH = 24.0;
+    private static final float SHAKEN = 0.05F;
+    /** Until its medallion tries again once it was shaken off, and until a stolen Bankai is let loose again. */
+    private static final int MEDALLION_WAIT = 400, STOLEN_WAIT = 160;
+    /** How wide a stolen Bankai strikes, and how hard, of its blow. */
+    private static final double STOLEN_REACH = 3.5, STOLEN_BLOW = 1.4;
+    /** What a Bankai with Hollow power in it does to the one whose medallion holds it, of its health. */
+    private static final float POISON = 0.08F;
     /** The ticks before a first strike in which it aims no more. */
     public static final int LOCK_TICKS = 6;
     private static final float RELEASE_AT = 0.5F;
@@ -91,6 +124,16 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     private final BossBar bar = new BossBar(this, nameKey(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
     protected long artAt;
+    /** Whom its medallion reaches for, its own health as it began, and whose Bankai it found it cannot hold. */
+    @Nullable
+    private ServerPlayer robbing;
+    private float robbingFrom;
+    private final Set<UUID> poisonous = new HashSet<>();
+    private long medallionAt, stolenAt;
+    /** The Bankai in its medallion, or null; and where it is about to be let loose. */
+    @Nullable
+    private Held held;
+    private Vec3 marked = Vec3.ZERO;
     private int idle;
     /** The way its art goes: a unit vector from its chest to its foe's middle, as it last aimed. */
     protected Vec3 way = new Vec3(0.0, 0.0, 1.0);
@@ -183,6 +226,9 @@ public abstract class Sternritter extends WandenreichQuincy {
     @Nullable
     public Art art() {
         int index = entityData.get(DATA_ART) - 1;
+        if (index < -1) {
+            return SHARED.get(Math.min(-index, SHARED.size() + 1) - 2);
+        }
         return index >= 0 && index < arts().size() ? arts().get(index) : null;
     }
 
@@ -193,12 +239,13 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     /** Begins this art now, whatever it did, aimed at its foe; null for none. Server side. */
     public void begin(@Nullable Art art) {
-        entityData.set(DATA_ART, (byte) (art == null ? 0 : arts().indexOf(art) + 1));
+        entityData.set(DATA_ART, (byte) (art == null ? 0 : SHARED.contains(art) ? -1 - SHARED.indexOf(art) : arts().indexOf(art) + 1));
         entityData.set(DATA_ART_AT, level().getGameTime());
         getNavigation().stop();
         if (art != null) {
             aim(getTarget());
-            playSound(art == RELEASE ? ModSounds.STERNRITTER_RELEASE.get() : ModSounds.STERNRITTER_WINDS.get(), 2.0F, 1.0F);
+            playSound(art == RELEASE ? ModSounds.STERNRITTER_RELEASE.get() : art == MEDALLION ? ModSounds.MEDALLION_REACHES.get()
+                    : ModSounds.STERNRITTER_WINDS.get(), 2.0F, 1.0F);
         }
     }
 
@@ -268,7 +315,10 @@ public abstract class Sternritter extends WandenreichQuincy {
             carryOn(server, art, (int) artAge(), foe);
             return;
         }
-        if (!released() && getHealth() <= getMaxHealth() * RELEASE_AT) {
+        if (held != null && tickCount % 20 == 0 && !stillHolds(server)) {
+            losesBankai(false);
+        }
+        if (!released() && held == null && getHealth() <= getMaxHealth() * RELEASE_AT) {
             begin(RELEASE);
             return;
         }
@@ -284,7 +334,10 @@ public abstract class Sternritter extends WandenreichQuincy {
             return;
         }
         if (server.getGameTime() >= artAt) {
-            Art next = choose(foe, far);
+            Art next = shared(server, foe, far);
+            if (next == null) {
+                next = choose(foe, far);
+            }
             if (next != null) {
                 begin(next);
                 return;
@@ -306,10 +359,20 @@ public abstract class Sternritter extends WandenreichQuincy {
         }
         face();
         if (struck < 0) {
-            tell(server, art, age);
+            if (art == MEDALLION) {
+                reach(server, age);
+            } else if (art == STOLEN) {
+                gather(server, struck, foe);
+            } else {
+                tell(server, art, age);
+            }
         } else if (struck % art.every == 0 && struck / art.every < art.times) {
             if (art == RELEASE) {
                 release(server);
+            } else if (art == MEDALLION) {
+                rob();
+            } else if (art == STOLEN) {
+                loose(server);
             } else {
                 strike(server, art, struck / art.every, foe);
             }
@@ -328,6 +391,154 @@ public abstract class Sternritter extends WandenreichQuincy {
                 near -> near != this && canAttack(near))) {
             near.knockback(1.4, getX() - near.getX(), getZ() - near.getZ());
             near.hurtMarked = true;
+        }
+    }
+
+    // ---- Its medallion ----
+
+    /** A stolen Bankai: whose it is, its colour, and its spirit's art, by which it looks. */
+    private record Held(UUID from, int colour, String of) {
+        /** What is seen of it. */
+        private ParticleOptions looks() {
+            return switch (of) {
+                case "two_clouds" -> ParticleTypes.CHERRY_LEAVES;
+                case "great_cold", "white_out" -> ParticleTypes.SNOWFLAKE;
+                case "remnant_flame" -> ParticleTypes.FLAME;
+                default -> dust(colour);
+            };
+        }
+    }
+
+    private static ParticleOptions dust(int colour) {
+        return new DustParticleOptions(Vec3.fromRGB24(colour).toVector3f(), 1.6F);
+    }
+
+    /** Whether its medallion holds somebody's Bankai. Server side. */
+    public boolean holdsBankai() {
+        return held != null;
+    }
+
+    /** What its medallion has it do now: take a Bankai out near it, or let loose the one it holds; or null. */
+    @Nullable
+    private Art shared(ServerLevel level, LivingEntity foe, double far) {
+        long now = level.getGameTime();
+        if (held != null) {
+            return now >= stolenAt && far < MEDALLION_REACH ? STOLEN : null;
+        }
+        if (released() || now < medallionAt || !Medallion.enabled()) {
+            return null;
+        }
+        robbing = level.getPlayers(each -> !poisonous.contains(each.getUUID()) && inReach(each)).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (robbing == null) {
+            return null;
+        }
+        setTarget(robbing);
+        robbingFrom = getHealth();
+        return MEDALLION;
+    }
+
+    /** Whether its medallion could take what this soul has out, from where both stand. */
+    private boolean inReach(ServerPlayer soul) {
+        return Medallion.tempts(soul) && soul.level() == level() && distanceTo(soul) <= MEDALLION_REACH && canAttack(soul)
+                && hasLineOfSight(soul);
+    }
+
+    /** The Bankai's power is drawn towards the medallion, till it is taken or the soul shakes it off. */
+    private void reach(ServerLevel level, int age) {
+        if (robbing == null || !inReach(robbing) || getHealth() < robbingFrom - getMaxHealth() * SHAKEN) {
+            if (robbing != null) {
+                robbing.displayClientMessage(Component.translatable("message.bleach.medallion.broken").withStyle(ChatFormatting.AQUA), true);
+            }
+            begin(null);
+            medallionAt = level.getGameTime() + MEDALLION_WAIT;
+            artAt = rested(MEDALLION);
+            return;
+        }
+        if (age % 10 == 1) {
+            robbing.displayClientMessage(Component.translatable("message.bleach.medallion.reaches",
+                    Component.keybind("key.bleach.zanpakuto_seal")).withStyle(ChatFormatting.AQUA), true);
+        }
+        // From a step before the soul, not in its own eyes.
+        Vec3 from = robbing.position().add(0.0, 0.8, 0.0).subtract(way.scale(1.8));
+        ParticleOptions looks = dust(ZanpakutoItem.blade(robbing.getMainHandItem()).colour());
+        if (age % 2 == 0) {
+            // It comes the whole way as the telling ends.
+            line(level, looks, from, from.lerp(hand(), Math.min(1.0, age / (double) (MEDALLION.tell - LOCK_TICKS))), 0.5);
+        }
+        puff(level, spark(), hand(), 1, 0.1, 0.0);
+    }
+
+    private void rob() {
+        ServerPlayer soul = robbing;
+        robbing = null;
+        if (soul == null || !inReach(soul)) {
+            return;
+        }
+        if (Medallion.poisoned(soul)) {
+            poisonous.add(soul.getUUID());
+            soul.displayClientMessage(Component.translatable("message.bleach.medallion.poisoned").withStyle(ChatFormatting.AQUA), true);
+            playSound(ModSounds.STERNRITTER_HURT.get(), 1.5F, 0.8F);
+            return;
+        }
+        Held taken = new Held(soul.getUUID(), ZanpakutoItem.blade(soul.getMainHandItem()).colour(),
+                BankaiForms.held(soul, SoulLogic.get(soul)).map(BankaiAbility::getSerializedName).orElse(""));
+        if (Medallion.take(this, soul)) {
+            held = taken;
+            stolenAt = level().getGameTime() + STOLEN_WAIT / 2;
+        }
+    }
+
+    /** Whether the soul it robbed has not got its Bankai back; one that is away has not. */
+    private boolean stillHolds(ServerLevel level) {
+        ServerPlayer soul = level.getServer().getPlayerList().getPlayer(held.from);
+        return Medallion.enabled() && (soul == null || SoulLogic.get(soul).zanpakuto().bankai().theft().by(getUUID()));
+    }
+
+    /** What its medallion held is gone from it, with Hollow power in it that harms it or without. */
+    public void losesBankai(boolean poisoned) {
+        held = null;
+        medallionAt = level().getGameTime() + MEDALLION_WAIT;
+        if (art() == STOLEN) {
+            begin(null);
+        }
+        if (poisoned && level() instanceof ServerLevel server) {
+            puff(server, ParticleTypes.SQUID_INK, hand(), 20, 0.3, 0.05);
+            invulnerableTime = 0;
+            hurt(damageSources().magic(), getMaxHealth() * POISON);
+        }
+    }
+
+    /** A ring in its look about where the stolen Bankai will strike, which follows its foe until the last moment. */
+    private void gather(ServerLevel level, int struck, @Nullable LivingEntity foe) {
+        if (foe != null && struck < -2 * LOCK_TICKS) {
+            marked = foe.position();
+        }
+        if (held == null) {
+            return;
+        }
+        for (int i = 0; i < 12; i++) {
+            Vec3 out = new Vec3(STOLEN_REACH, 0.2, 0.0).yRot((float) (Math.PI * (i / 6.0 + struck / 24.0)));
+            puff(level, held.looks(), marked.add(out), 1, 0.05, 0.0);
+        }
+        puff(level, dust(held.colour), hand(), 3, 0.2, 0.0);
+    }
+
+    private void loose(ServerLevel level) {
+        stolenAt = level.getGameTime() + STOLEN_WAIT;
+        if (held == null) {
+            return;
+        }
+        level.playSound(null, marked.x, marked.y, marked.z, ModSounds.STOLEN_BANKAI.get(), getSoundSource(), 2.0F, 1.0F);
+        for (int high = 0; high < 5; high++) {
+            puff(level, held.looks(), marked.add(0.0, 0.4 + high * 0.8, 0.0), 40, STOLEN_REACH * 0.45, 0.05);
+            puff(level, dust(held.colour), marked.add(0.0, 0.4 + high * 0.8, 0.0), 10, STOLEN_REACH * 0.45, 0.0);
+        }
+        for (LivingEntity struck : level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(marked, marked).inflate(STOLEN_REACH, 1.0, STOLEN_REACH).expandTowards(0.0, 3.0, 0.0),
+                one -> SpiritProjectiles.mayStrike(this, one)
+                        && one.position().subtract(marked).horizontalDistance() <= STOLEN_REACH + one.getBbWidth() * 0.5)) {
+            struck.hurt(source(STOLEN_BANKAI), harm(STOLEN_BLOW));
         }
     }
 
@@ -425,7 +636,20 @@ public abstract class Sternritter extends WandenreichQuincy {
         super.die(source);
         if (dead) {
             entityData.set(DATA_ART, (byte) 0);
+            if (held != null) {
+                Medallion.fell(this, held.from);
+                held = null;
+            }
         }
+    }
+
+    /** It takes what its medallion holds with it. */
+    @Override
+    public void withdraw() {
+        if (held != null && !isRemoved()) {
+            Medallion.gone(this, held.from);
+        }
+        super.withdraw();
     }
 
     @Override
@@ -467,6 +691,11 @@ public abstract class Sternritter extends WandenreichQuincy {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Released", released());
+        if (held != null) {
+            tag.putUUID("HeldFrom", held.from);
+            tag.putInt("HeldColour", held.colour);
+            tag.putString("HeldOf", held.of);
+        }
     }
 
     @Override
@@ -478,6 +707,7 @@ public abstract class Sternritter extends WandenreichQuincy {
         if (tag.getBoolean("Released")) {
             setReleased(true);
         }
+        held = tag.hasUUID("HeldFrom") ? new Held(tag.getUUID("HeldFrom"), tag.getInt("HeldColour"), tag.getString("HeldOf")) : null;
     }
 
     // ---- What is heard ----

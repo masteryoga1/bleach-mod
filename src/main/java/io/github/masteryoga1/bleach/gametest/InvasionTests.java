@@ -112,13 +112,14 @@ public final class InvasionTests {
             helper.assertTrue(again.wave() == 1 && !soldiers.isEmpty() && soldiers.stream().allMatch(each -> each.isAlive()
                     && each.isAddedToLevel() && !each.canUsePortal(false)), "the first wave did not come: " + soldiers.size());
             // Their chunks go from under them: none has fallen.
+            soldiers.getFirst().setHealth(7.0F);
             soldiers.forEach(each -> each.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK));
             sent[0] = soldiers.size();
         });
         helper.runAfterDelay(110, () -> {
             var soldiers = again.soldiers();
             helper.assertTrue(again.wave() == 1 && soldiers.size() == sent[0] && soldiers.stream().allMatch(each -> each.isAlive()
-                    && each.isAddedToLevel()), "those unloaded did not come again: " + soldiers.size() + " in wave " + again.wave());
+                    && each.isAddedToLevel()) && soldiers.stream().anyMatch(each -> each.getHealth() == 7.0F), "those unloaded did not come again: " + soldiers.size() + " in wave " + again.wave());
             GateTests.run(helper.getLevel(), "bleach wandenreich @a[tag=invaded,limit=1] end");
             helper.assertTrue(again.over() && soldiers.stream().allMatch(each -> each.isRemoved())
                     && !DangaiTests.earned(soul, "invasion"), "an invasion called off left its soldiers, or was won");
