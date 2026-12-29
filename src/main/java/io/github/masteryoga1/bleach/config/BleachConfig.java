@@ -847,6 +847,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue CELL_WARDENS_HEALTH;
     public static final ModConfigSpec.IntValue CELL_WARDENS_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ORIHIME_DAYS;
+    public static final ModConfigSpec.DoubleValue EXEQUIAS_CHANCE;
+    public static final ModConfigSpec.DoubleValue RUDBORNN_HEALTH;
+    public static final ModConfigSpec.DoubleValue CALAVERA_HEALTH;
+    public static final ModConfigSpec.DoubleValue CALAVERA_DAMAGE;
     public static final ModConfigSpec.IntValue RAID_LEAST_REIRYOKU;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
@@ -4081,6 +4085,18 @@ public final class BleachConfig {
         ORIHIME_DAYS = builder
                 .comment("Game days before Orihime puts the same soul under her shield again; 0 is whenever it asks.")
                 .defineInRange("orihime_days", 1, 0, 365);
+        EXEQUIAS_CHANCE = builder
+                .comment("The chance that the Exequias come for a soul that has felled one of those kept at a post in Las Noches; 0 is never.")
+                .defineInRange("exequias_chance", 0.4, 0.0, 1.0);
+        RUDBORNN_HEALTH = builder
+                .comment("The health of Rudbornn, who leads them, sealed and released alike (2 is a heart).")
+                .defineInRange("rudbornn_health", 100.0, 1.0, 1024.0);
+        CALAVERA_HEALTH = builder
+                .comment("The health of one of his soldiers.")
+                .defineInRange("calavera_health", 16.0, 1.0, 1024.0);
+        CALAVERA_DAMAGE = builder
+                .comment("The harm of one of their cuts, before armour.")
+                .defineInRange("calavera_damage", 4.0, 0.0, 1024.0);
         DORDONI_HEALTH = builder
                 .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
                         + " his body is a Privaron Espada's (arrancar.npc.privaron).")

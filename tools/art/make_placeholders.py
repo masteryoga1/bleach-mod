@@ -423,6 +423,8 @@ LOLY_HAIR, LOLY_HAIR_SHADE = rgb(34, 30, 42), rgb(66, 58, 84)
 ESCOLOPENDRA_PLATE, ESCOLOPENDRA_SHADE, ESCOLOPENDRA_LEG = rgb(214, 204, 206), rgb(132, 84, 140), rgb(150, 44, 60)
 MENOLY_SKIN, MENOLY_EYE = rgb(244, 220, 198), rgb(72, 148, 96)
 MENOLY_HAIR, MENOLY_HAIR_SHADE = rgb(226, 204, 122), rgb(188, 160, 82)
+# Rudbornn's bark, its grain, and the hollows of a skull.
+ARBOL_BARK, ARBOL_SHADE, SKULL_DARK = rgb(206, 196, 172), rgb(150, 136, 110), rgb(38, 30, 34)
 # Orihime's skin, eyes and hair, and her flower pins.
 ORIHIME_SKIN, ORIHIME_EYE = rgb(248, 222, 202), rgb(118, 104, 104)
 ORIHIME_HAIR, ORIHIME_HAIR_SHADE = rgb(214, 112, 48), rgb(172, 82, 36)
@@ -4965,6 +4967,90 @@ def bawabawa():
     return c
 
 
+def skull_face(c, u, v, w, h, d):
+    """A man's skull on a box's front: two sockets, the nose's hollow and a row of teeth."""
+    box(c, u, v, w, h, d, BONE)
+    paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: y == v + d + h - 1)
+    x, y = u + d, v + d
+    half = w // 2
+    gap = 1 if w > 6 else 0
+    c.rect(x + 1, y + h // 3 + 1, x + half - gap, y + h // 3 + 1 + max(1, h // 4), SKULL_DARK)
+    c.rect(x + half + w % 2 + gap, y + h // 3 + 1, x + w - 1, y + h // 3 + 1 + max(1, h // 4), SKULL_DARK)
+    if h > 5:
+        c.rect(x + half - 1, y + h - 3, x + half + 1, y + h - 2, BONE_SHADE)
+        for tooth in range(x + 1, x + w - 1, 2):
+            c.put(tooth, y + h - 1, SKULL_DARK)
+
+
+def calavera():
+    """One of the Exequias' soldiers: a skull, a white jacket with a black sash and collar, hakama and gloves."""
+    c = Canvas(64, 64)
+    skull_face(c, 0, 0, 8, 8, 8)
+    box(c, 16, 16, 8, 12, 4, ARRANCAR_WHITE)
+    c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    c.rect(23, 21, 25, 28, ARRANCAR_BLACK)
+    c.rect(16, 28, 40, 30, ARRANCAR_BLACK)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, ARRANCAR_WHITE)
+        paint_where(c, faces(u, v, 4, 12, 4)[2:], ARRANCAR_BLACK, lambda x, y: y > v + 12)
+        paint_where(c, faces(u, v, 4, 12, 4)[1:2], ARRANCAR_BLACK, lambda x, y: True)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, ARRANCAR_WHITE)
+        paint_where(c, faces(u, v, 4, 12, 4)[2:], ARRANCAR_FOLD, lambda x, y: x % 4 == 1)
+        paint_where(c, faces(u, v, 4, 12, 4)[2:], ARRANCAR_BLACK, lambda x, y: y > v + 13)
+    return c
+
+
+def rudbornn():
+    """Rudbornn's skin, of which only his hands are seen."""
+    return arrancar_npc()
+
+
+def rudbornn_uniform_layer_1(released=False):
+    """Rudbornn's white jacket, a black collar up to his skull and a black cross on his chest."""
+    c = arrancar_uniform_layer_1()
+    c.rect(16, 20, 40, 22, ARRANCAR_BLACK)
+    c.rect(23, 22, 25, 28, ARRANCAR_BLACK)
+    c.rect(21, 24, 27, 25, ARRANCAR_BLACK)
+    return c
+
+
+def rudbornn_uniform_layer_2(released=False):
+    """Rudbornn's hakama, the same in both forms."""
+    return arrancar_uniform_layer_2()
+
+
+def rudbornn_look():
+    """Rudbornn's own parts, on RudbornnModel's boxes: a bull's skull and horns, a cloak, a sword; released, bark and skulls."""
+    c = Canvas(128, 96)
+    box(c, 0, 0, 9, 9, 9, BONE)
+    paint_where(c, faces(0, 0, 9, 9, 9)[2:], BONE_SHADE, lambda x, y: y == 17 or (x * 7 + y * 3) % 23 == 0)
+    c.rect(10, 11, 12, 13, SKULL_DARK)
+    c.rect(15, 11, 17, 13, SKULL_DARK)
+    c.rect(4, 11, 7, 13, SKULL_DARK)
+    c.rect(20, 11, 23, 13, SKULL_DARK)
+    box(c, 36, 0, 5, 5, 5, BONE)
+    c.rect(41, 9, 46, 10, BONE_SHADE)
+    paint_where(c, faces(36, 0, 5, 5, 5)[2:4], SKULL_DARK, lambda x, y: y == 9 and x % 2 == 0)
+    c.rect(41, 7, 42, 9, SKULL_DARK)
+    c.rect(45, 7, 46, 9, SKULL_DARK)
+    for u, w, h in ((56, 5, 2), (70, 2, 6)):
+        box(c, u, 0, w, h, 2, BONE)
+        paint_where(c, faces(u, 0, w, h, 2), BONE_SHADE, lambda x, y: (x + y) % 3 == 0)
+    box(c, 0, 18, 10, 20, 1, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 18, 10, 20, 1)[2:], ARRANCAR_FOLD, lambda x, y: x % 4 == 2)
+    paint_where(c, faces(0, 18, 10, 20, 1)[2:], ARRANCAR_BLACK, lambda x, y: y > 36)
+    for u, w, h, d in ((0, 6, 18, 4), (20, 2, 14, 2), (28, 1, 9, 1), (48, 5, 8, 5)):
+        box(c, u, 40, w, h, d, ARBOL_BARK)
+        paint_where(c, faces(u, 40, w, h, d)[2:], ARBOL_SHADE, lambda x, y: (x * 3 + y // 3) % 5 == 0)
+    skull_face(c, 32, 40, 4, 4, 4)
+    box(c, 0, 64, 1, 2, 14, STEEL)
+    paint_where(c, faces(0, 64, 1, 2, 14)[2:], EDGE, lambda x, y: y == 79)
+    box(c, 88, 46, 1, 1, 7, ARRANCAR_BLACK)
+    box(c, 104, 46, 2, 3, 1, BONE_SHADE)
+    return c
+
+
 def orihime():
     """Orihime's sheet, on OrihimeModel's boxes: grey eyes, burnt orange hair, blue flower pins, and a long white dress edged
     in black with a seam down its front."""
@@ -8117,6 +8203,10 @@ TEXTURES = {
     "models/armor/loly_uniform_layer_2_released.png": lambda: loly_uniform_layer_2(True),
     "models/armor/menoly_uniform_layer_1.png": menoly_uniform_layer_1,
     "models/armor/menoly_uniform_layer_2.png": menoly_uniform_layer_2,
+    "models/armor/rudbornn_uniform_layer_1.png": rudbornn_uniform_layer_1,
+    "models/armor/rudbornn_uniform_layer_2.png": rudbornn_uniform_layer_2,
+    "models/armor/rudbornn_uniform_layer_1_released.png": lambda: rudbornn_uniform_layer_1(True),
+    "models/armor/rudbornn_uniform_layer_2_released.png": lambda: rudbornn_uniform_layer_2(True),
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -8269,6 +8359,8 @@ TEXTURES = {
     "entity/loly_look.png": loly_look,
     "entity/menoly.png": menoly,
     "entity/menoly_look.png": menoly_look,
+    "entity/rudbornn.png": rudbornn,
+    "entity/rudbornn_look.png": rudbornn_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,
@@ -8288,6 +8380,7 @@ TEXTURES = {
     "entity/nelliel.png": nelliel,
     "entity/bawabawa.png": bawabawa,
     "entity/orihime.png": orihime,
+    "entity/calavera.png": calavera,
     "entity/pesche.png": pesche,
     "entity/dondochakka.png": dondochakka,
     "entity/starrk.png": starrk,
