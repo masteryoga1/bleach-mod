@@ -838,6 +838,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue STARRK_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue FORMER_ART_DAMAGE;
+    public static final ModConfigSpec.BooleanValue FRACCION_COME;
+    public static final ModConfigSpec.DoubleValue HARRIBEL_BESTIAS_HEALTH;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue CIRUCCI_HEALTH;
@@ -4025,9 +4027,16 @@ public final class BleachConfig {
                 .comment("Game days before Starrk is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("starrk_return_days", 3, 0, 365);
         FORMER_ART_DAMAGE = builder
-                .comment("How hard the arts of those strike who held a seat once (Dordoni and the others of Tres Cifras):"
-                        + " 1 is as built, 0.5 half as hard.")
+                .comment("How hard the arts of those strike who held a seat once (Dordoni and the others of Tres Cifras), and"
+                        + " those of an Espada's Fracción: 1 is as built, 0.5 half as hard.")
                 .defineInRange("former_art_damage", 1.0, 0.0, 10.0);
+        FRACCION_COME = builder
+                .comment("Whether an Espada's own Fracción come to his side at his post, and fight before him. False: he is alone.")
+                .define("fraccion_come", true);
+        HARRIBEL_BESTIAS_HEALTH = builder
+                .comment("The health of each of Harribel's Tres Bestias, sealed and released alike (2 is a heart): each releases"
+                        + " at half of it. The rest of their bodies is a Número's (arrancar.npc.numero).")
+                .defineInRange("harribel_bestias_health", 110.0, 1.0, 1024.0);
         DORDONI_HEALTH = builder
                 .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
                         + " his body is a Privaron Espada's (arrancar.npc.privaron).")

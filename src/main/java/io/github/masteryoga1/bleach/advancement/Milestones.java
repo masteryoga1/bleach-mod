@@ -221,6 +221,8 @@ public final class Milestones {
     public static final String YAMMY = "yammy";
     /** Beat Harribel, as {@link #GRIMMJOW} is beaten. Granted at her fall. */
     public static final String HARRIBEL = "harribel";
+    /** Beat one of Harribel's Tres Bestias, as {@link #GRIMMJOW} is beaten. Granted at the fall. */
+    public static final String TRES_BESTIAS = "tres_bestias";
     /** Beat Baraggan, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
     public static final String BARAGGAN = "baraggan";
     /** Beat Starrk, as {@link #GRIMMJOW} is beaten. Granted at his fall. */

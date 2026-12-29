@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:harribel",
+  "display": {
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "advancements.bleach.tres_bestias.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.tres_bestias.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "tres_bestias": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "tres_bestias"
+      }
+    }
+  }
+}

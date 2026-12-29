@@ -281,12 +281,13 @@ public final class ArrancarNpcEvents {
      * After a blow landed on it, from {@link ArrancarNpc#hurt}: a living Número free of every hold, not leaving, not
      * pledged and not already kneeling, with no living leader in this world, struck down to {@code yield_health} of
      * its health or less by a seated Espada player (no fake player), kneels to that Espada for {@code yield_seconds},
-     * and the Espada is told it may take it with an empty hand. Never a Privaron Espada, and never with the Fracción
-     * off.
+     * and the Espada is told it may take it with an empty hand. Never a Privaron Espada or one with a name of its
+     * own, and never with the Fracción off.
      */
     public static void maybeYield(ArrancarNpc npc, DamageSource source) {
         if (!(npc.level() instanceof ServerLevel level) || !npc.isAlive() || npc.isDeparting() || Negacion.held(npc)
                 || npc.isPledged() || npc.isYielding() || npc.kind() != ArrancarRank.Kind.NUMERO || npc instanceof Tesla
+                || npc instanceof NamedEspada
                 || BleachConfig.get(BleachConfig.FRACCION_MAX) <= 0) {
             return;
         }

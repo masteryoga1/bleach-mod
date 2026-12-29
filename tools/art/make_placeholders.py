@@ -370,6 +370,11 @@ YAMMY_FUR, YAMMY_FUR_SHADE, YAMMY_FUR_TIP = rgb(104, 28, 26), rgb(70, 18, 20), r
 # Harribel: her tan skin, her green eyes, her fair hair and its shade, and the blue her blade's grip is wrapped in.
 HARRIBEL_SKIN, HARRIBEL_EYE = rgb(176, 124, 88), rgb(52, 160, 112)
 HARRIBEL_HAIR, HARRIBEL_HAIR_SHADE = rgb(232, 206, 120), rgb(192, 160, 78)
+# The Espada's own Fracción.
+APACCI_SKIN, APACCI_HAIR, APACCI_HAIR_SHADE = rgb(238, 204, 178), rgb(44, 50, 84), rgb(62, 72, 116)
+APACCI_BLUE, APACCI_AMBER, APACCI_MARK = rgb(88, 158, 222), rgb(224, 152, 52), rgb(192, 56, 56)
+CIERVA_FUR, CIERVA_FUR_SHADE, CIERVA_CREAM = rgb(134, 90, 56), rgb(104, 66, 40), rgb(228, 208, 176)
+CIERVA_HORN, CIERVA_HOOF = rgb(196, 168, 128), rgb(52, 38, 32)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3143,6 +3148,95 @@ def harribel_uniform_layer_1_released():
     c.rect(8, 16, 12, 20, BONE_SHADE)
     c.rect(0, 24, 16, 25, BONE_SHADE)
     c.rect(5, 25, 7, 31, WHITE)
+    return c
+
+
+def fraccion_skin(skin, hair, right, left, blush=None):
+    """The skin of one of an Espada's own Fracción, an Arrancar NPC's in this skin and hair: an eye of each colour, dark
+    lashes over them, and a line for the mouth."""
+    def draw():
+        c = recoloured(arrancar_npc, {ARRANCAR_SKIN: skin, HOLLOW_BLACK: hair})()
+        c.rect(9, 10, 15, 11, skin)
+        for outer, inner, eye in ((9, 10, right), (14, 13, left)):
+            c.put(outer, 11, HOLLOW_BLACK)
+            c.put(inner, 11, HOLLOW_BLACK)
+            c.put(outer, 12, WHITE)
+            c.put(inner, 12, eye)
+        if blush:
+            c.rect(11, 14, 13, 15, blush)
+        return c
+    return draw
+
+
+def apacci():
+    """Apacci's skin: fair, dark blue hair, one blue eye and one amber, red under the amber one."""
+    c = fraccion_skin(APACCI_SKIN, APACCI_HAIR, APACCI_BLUE, APACCI_AMBER, rgb(206, 158, 138))()
+    c.put(13, 13, APACCI_MARK)
+    c.put(14, 13, APACCI_MARK)
+    c.put(14, 14, APACCI_MARK)
+    return c
+
+
+def apacci_uniform_layer_1(released=False):
+    """Apacci's jacket, white, a black line down its front and round its hem, cut off at the elbow; released, brown fur down
+    her arms, a cream front and back."""
+    c = arrancar_uniform_layer_1()
+    if released:
+        c.rect(16, 16, 40, 32, CIERVA_FUR)
+        c.rect(21, 21, 27, 32, CIERVA_CREAM)
+        c.rect(40, 16, 56, 32, CIERVA_FUR)
+        c.rect(0, 16, 16, 32, CLEAR)
+        mottle(c, 16, 16, 56, 32, CIERVA_FUR_SHADE, 5)
+        return c
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(23, 20, 25, 28, ARRANCAR_BLACK)
+    c.rect(20, 20, 28, 21, ARRANCAR_BLACK)
+    c.rect(40, 26, 56, 32, CLEAR)
+    c.rect(48, 16, 52, 20, CLEAR)  # her open sleeve's end
+    c.rect(40, 25, 56, 26, ARRANCAR_BLACK)
+    return c
+
+
+def apacci_uniform_layer_2(released=False):
+    """Apacci's short white skirt over black stockings; released, a deer's legs, paler within."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(16, 26, 40, 32, CIERVA_FUR)
+        c.rect(0, 16, 16, 32, CIERVA_FUR)
+        c.rect(8, 20, 12, 32, CIERVA_FUR_SHADE)
+        mottle(c, 0, 16, 40, 32, CIERVA_FUR_SHADE, 5)
+        return c
+    c.rect(0, 24, 16, 30, ARRANCAR_BLACK)
+    return c
+
+
+def apacci_look():
+    """Apacci's own parts, on ApacciModel's boxes: ragged hair, a band of bone and its horn, and a ring of steel, sharp all
+    round; and released, antlers, an ear, a ruff of fur with a tail, and hooves with fur over them."""
+    c = Canvas(128, 64)
+    for u, v, w, h, d in ((0, 0, 9, 4, 9), (0, 13, 9, 4, 5)):
+        box(c, u, v, w, h, d, APACCI_HAIR)
+        paint_where(c, faces(u, v, w, h, d), APACCI_HAIR_SHADE, lambda x, y: (x + y // 2) % 4 == 1)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y >= v + d + h - 1 - x % 2 and x % 3 != 0)
+    for u, v, w, h, d in ((36, 0, 10, 2, 10), (76, 0, 2, 5, 2)):
+        for x0, y0, x1, y1 in faces(u, v, w, h, d)[2:]:
+            bone_plate(c, x0, y0, x1, y1)
+    box(c, 76, 0, 2, 0, 2, BONE)
+    for u in (10, 20):  # a ring's two sides
+        for y in range(10):
+            for x in range(10):
+                far = (x - 4.5) ** 2 + (y - 4.5) ** 2
+                if 9.0 < far < 26.0:
+                    c.put(u + x, 22 + y, EDGE if far > 16.0 else STEEL)
+    box(c, 40, 22, 1, 6, 1, CIERVA_HORN)
+    box(c, 46, 22, 1, 4, 1, CIERVA_HORN)
+    c.rect(46, 23, 50, 24, BONE)
+    for u, v, w, h, d in ((52, 22, 11, 5, 7), (0, 34, 3, 5, 2), (32, 34, 4, 2, 1), (10, 34, 6, 5, 6)):
+        box(c, u, v, w, h, d, CIERVA_FUR)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, CIERVA_CREAM if u == 52 else CIERVA_FUR_SHADE, 3)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == v + d + h - 1 and x % 3 == 0)
+    box(c, 84, 0, 5, 3, 6, CIERVA_HOOF)
+    c.rect(92, 6, 93, 9, CLEAR)  # cloven
     return c
 
 
@@ -6800,6 +6894,10 @@ TEXTURES = {
     "models/armor/yammy_uniform_layer_2.png": yammy_uniform_layer_2,
     "models/armor/yammy_uniform_layer_1_released.png": yammy_uniform_released,
     "models/armor/yammy_uniform_layer_2_released.png": yammy_uniform_released,
+    "models/armor/apacci_uniform_layer_1.png": apacci_uniform_layer_1,
+    "models/armor/apacci_uniform_layer_2.png": apacci_uniform_layer_2,
+    "models/armor/apacci_uniform_layer_1_released.png": lambda: apacci_uniform_layer_1(True),
+    "models/armor/apacci_uniform_layer_2_released.png": lambda: apacci_uniform_layer_2(True),
     "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
     "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/harribel_uniform_layer_1_released.png": harribel_uniform_layer_1_released,
@@ -6914,6 +7012,8 @@ TEXTURES = {
     "entity/yammy_last_look.png": yammy_last_look,
     "entity/harribel.png": harribel,
     "entity/harribel_look.png": harribel_look,
+    "entity/apacci.png": apacci,
+    "entity/apacci_look.png": apacci_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,

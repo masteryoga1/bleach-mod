@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.FishboneD;
+import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.Hexapodus;
@@ -34,6 +35,7 @@ import io.github.masteryoga1.bleach.registry.ModMenus;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.client.KeyMapping;
@@ -41,7 +43,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.SpiderModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -51,6 +55,7 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -292,6 +297,7 @@ public final class BleachClient {
                 ModEntities.YAMMY.get(), new YammyModel(context.bakeLayer(BleachModelLayers.YAMMY))));
         event.registerEntityRenderer(ModEntities.HARRIBEL.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.HARRIBEL.get(), new HarribelModel(context.bakeLayer(BleachModelLayers.HARRIBEL))));
+        fraccion(event, ModEntities.APACCI.get(), BleachModelLayers.APACCI, ApacciModel::new);
         event.registerEntityRenderer(ModEntities.BARAGGAN.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.BARAGGAN.get(), new BaragganModel(context.bakeLayer(BleachModelLayers.BARAGGAN))));
         event.registerEntityRenderer(ModEntities.STARRK.get(), context -> new NamedEspadaRenderer(context,
@@ -415,6 +421,12 @@ public final class BleachClient {
                 context -> new HeiligPfeilRenderer<LetztPfeil>(context, HeiligPfeilRenderer.LETZT_TEXTURE,
                         2.5F, 0.0F));
         event.registerEntityRenderer(ModEntities.GINTO_CAST.get(), GintoCastRenderer::new);
+    }
+
+    /** Draws one of an Espada's own Fracción in this look. */
+    private static <T extends Fraccion> void fraccion(EntityRenderersEvent.RegisterRenderers event, EntityType<T> type,
+                                                      ModelLayerLocation layer, Function<ModelPart, NamedEspadaRenderer.LookModel> look) {
+        event.registerEntityRenderer(type, context -> new NamedEspadaRenderer(context, type, look.apply(context.bakeLayer(layer))));
     }
 
     /**
