@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:block",
+  "pools": [{"bonus_rolls": 0.0, "entries": [{"type": "minecraft:item", "functions": [{"function": "minecraft:set_count",
+    "add": false, "count": 2.0, "conditions": [{"condition": "minecraft:block_state_property",
+    "block": "bleach:silbern_stone_slab", "properties": {"type": "double"}}]}, {"function": "minecraft:explosion_decay"}],
+    "name": "bleach:silbern_stone_slab"}], "rolls": 1.0}],
+  "random_sequence": "bleach:blocks/silbern_stone_slab"
+}

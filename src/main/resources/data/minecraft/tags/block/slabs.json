@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bleach:roof_tile_slab"
+    "bleach:roof_tile_slab",
+    "bleach:silbern_stone_slab"
   ]
 }

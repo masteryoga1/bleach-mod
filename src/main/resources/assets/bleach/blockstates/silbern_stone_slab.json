@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": {"model": "bleach:block/silbern_stone_slab"},
+    "type=double": {"model": "bleach:block/silbern_stone"},
+    "type=top": {"model": "bleach:block/silbern_stone_slab_top"}
+  }
+}

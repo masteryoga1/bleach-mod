@@ -1,0 +1,5 @@
+{
+  "type": "bleach:schatten_bereich",
+  "generator": {"type": "minecraft:noise", "settings": "bleach:schatten_bereich",
+    "biome_source": {"type": "minecraft:fixed", "biome": "bleach:schatten_bereich"}}
+}

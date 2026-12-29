@@ -7,7 +7,6 @@ import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.Hell;
 import java.util.Optional;
-import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
@@ -42,7 +41,7 @@ public final class HellTravel {
             return false;
         }
         GlobalPos from = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
-        if (!move(soul, hell, Hell.landing(soul, hell, soul.getX(), soul.getZ()))) {
+        if (!TravelEvents.carry(soul, hell, Hell.landing(soul, hell, soul.getX(), soul.getZ()), soul.getYRot())) {
             return false;
         }
         int toll = BleachConfig.get(BleachConfig.HELL_TOLL);
@@ -66,24 +65,7 @@ public final class HellTravel {
             back = BleachWorlds.level(soul.server, Level.OVERWORLD);
             spot = back == null ? null : TravelEvents.gargantaHomeward(soul, back);
         }
-        return back != null && move(soul, back, spot);
-    }
-
-    private static boolean move(ServerPlayer soul, ServerLevel to, @Nullable Vec3 spot) {
-        if (spot == null || !soul.isAlive()) {
-            return false;
-        }
-        GlobalPos left = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
-        soul.stopRiding();
-        soul.ejectPassengers();
-        soul.teleportTo(to, spot.x, spot.y, spot.z, Set.of(), soul.getYRot(), soul.getXRot());
-        // Another mod may refuse the change of world.
-        if (soul.level() != to) {
-            return false;
-        }
-        soul.resetFallDistance();
-        TravelEvents.arrived(soul, left);
-        return true;
+        return back != null && TravelEvents.carry(soul, back, spot, soul.getYRot());
     }
 
     // ---- The toll ----

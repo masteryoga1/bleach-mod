@@ -1,0 +1,1 @@
+{"render_type": "minecraft:translucent", "textures": {"particle": "bleach:block/sun_gate", "sheet": "bleach:block/sun_gate"}, "elements": [{"from": [0, 0, 6], "to": [16, 16, 10], "shade": false, "faces": {"north": {"texture": "#sheet", "uv": [0, 0, 16, 16]}, "south": {"texture": "#sheet", "uv": [0, 0, 16, 16]}}}]}

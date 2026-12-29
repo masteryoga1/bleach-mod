@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.world.gen.LasNochesStructure;
 import io.github.masteryoga1.bleach.world.gen.PalacePiece;
 import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
+import io.github.masteryoga1.bleach.world.gen.SchattenCityFeature;
 import io.github.masteryoga1.bleach.world.gen.SeireihekiFeature;
 import io.github.masteryoga1.bleach.world.gen.SeireiteiStreetsFeature;
 import io.github.masteryoga1.bleach.world.gen.SitePiece;
@@ -58,6 +59,9 @@ public final class ModWorldgen {
             FEATURES.register("hell_chain", HellChainFeature::new);
     public static final DeferredHolder<Feature<?>, HellBonesFeature> HELL_BONES =
             FEATURES.register("hell_bones", HellBonesFeature::new);
+    /** {@code bleach:schatten_city}, which the Schatten Bereich's biome places. */
+    public static final DeferredHolder<Feature<?>, SchattenCityFeature> SCHATTEN_CITY =
+            FEATURES.register("schatten_city", SchattenCityFeature::new);
     /** {@code bleach:site}, where Soul Society's planned sites start. Saved in no chunk; registered for good all the same. */
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<SitePlacement>> SITE_PLACEMENT =
             STRUCTURE_PLACEMENTS.register("site", () -> (StructurePlacementType<SitePlacement>) () -> SitePlacement.CODEC);
