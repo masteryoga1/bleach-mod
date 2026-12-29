@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.world.NelCompany;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -338,6 +339,14 @@ public class CeroBeam extends Entity {
         }
         if (direction == null) {
             cancel();
+            return;
+        }
+        if (kind == Kind.CERO && NelCompany.swallows(server, owner, spec.damage())) {
+            cancel();
+            if (owner instanceof Caster caster) {
+                // Swallowed, it was fired for all that: its caster waits as long for the next.
+                caster.onCeroFired(new Shot(position(), position(), false, false, List.of(), 0));
+            }
             return;
         }
         // Marked as fired before it strikes, so nothing the shot sets off can make it fizzle halfway.

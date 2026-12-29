@@ -2,8 +2,11 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Adjuchas;
+import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.NelFriend;
+import io.github.masteryoga1.bleach.entity.Nelliel;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -233,6 +236,151 @@ public final class NelCompanyTests {
                     helper.assertTrue(soul[0].getHealth() == soul[0].getMaxHealth(), "their Cero hurt Nel's friend");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Test P7. When a monster's blow leaves her friend under three tenths of its health, Nel beside it grows up at once, and no
+     * sooner; its time over or the fight, she is little again, and grows up again only once she has rested, or by command.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void sheGrowsUpForAFriendInNeed(GameTestHelper helper) {
+        ServerPlayer[] joined = new ServerPlayer[1];
+        FormerEspadaTests.onShownField(helper, () -> joined[0] = soul(helper, new NelBond(true, true)));
+        // One who has just joined cannot be hurt yet.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(joined[0] != null && joined[0].tickCount > 65, "no soul yet")).thenExecute(() -> {
+            ServerPlayer soul = joined[0];
+            LivingEntity foe = stout(helper, 7, 7);
+            NelCompany.join(soul, null);
+            NelCompany company = NelCompany.of(soul);
+            company.tick(soul);
+            harmed(soul, foe, 0.6F);
+            company.tick(soul);
+            helper.assertTrue(company.grown() == null && company.nel() != null, "Nel grew up for a scratch");
+            harmed(soul, foe, 0.2F);
+            company.tick(soul);
+            Nelliel her = company.grown();
+            helper.assertTrue(her != null && company.nel() == null && soul.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                    && DangaiTests.earned(soul, "nelliel"), "Nel did not grow up for her friend in need");
+            helper.assertTrue(NelBond.of(soul).rested() > helper.getLevel().getGameTime() && NelBond.of(soul).along(), "she needs no rest");
+            foe.discard();
+            for (int i = 0; i <= NelCompany.PEACE_TICKS; i++) {
+                company.tick(soul);
+            }
+            helper.assertTrue(company.grown() == null && her.isRemoved() && company.nel() != null, "she is not little again after the fight");
+            LivingEntity other = stout(helper, 7, 7);
+            harmed(soul, other, 0.2F);
+            company.tick(soul);
+            helper.assertTrue(company.grown() == null, "she grew up again without a rest");
+            helper.assertTrue(NelCompany.growUp(soul) && company.grown() != null && !NelCompany.growUp(soul), "a command does not make her grow, or twice");
+        }).thenSucceed();
+    }
+
+    /** Test P8. Grown up she fights her friend's foe, sealed first; then releases Gamuza, larger, and throws the Lanzador Verde. */
+    @GameTest(template = "field", timeoutTicks = 700)
+    public static void nellielFightsAndReleases(GameTestHelper helper) {
+        ServerPlayer[] soul = new ServerPlayer[1];
+        LivingEntity[] foe = new LivingEntity[1];
+        float[] least = new float[1];
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(),
+                helper.absoluteVec(new Vec3(8.0, 2.0, 8.0)), 7.0), "the field does not tick creatures"))
+                .thenExecute(() -> {
+                    soul[0] = soul(helper, new NelBond(true, true));
+                    foe[0] = stout(helper, 10, 10);
+                    NelCompany.join(soul[0], null);
+                    NelCompany.of(soul[0]).tick(soul[0]);
+                    strikes(soul[0], foe[0]);
+                    helper.assertTrue(NelCompany.growUp(soul[0]) && !her(soul[0]).isReleased(), "she did not grow up, or has released already");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(foe[0].getHealth() < 394.0F, "she did not strike the foe"))
+                .thenExecute(() -> helper.assertFalse(her(soul[0]).isReleased(), "she released before she drew her blade"))
+                .thenWaitUntil(() -> {
+                    strikes(soul[0], foe[0]);
+                    helper.assertTrue(her(soul[0]).isReleased() && her(soul[0]).getBbHeight() > 2.0F, "she did not release");
+                })
+                .thenWaitUntil(() -> {
+                    strikes(soul[0], foe[0]);
+                    helper.assertTrue(her(soul[0]).act() == Nelliel.Act.THROWS, "she threw no lance");
+                    least[0] = foe[0].getHealth();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(foe[0].getHealth() < least[0] - 20.0F, "her lance did "
+                        + (least[0] - foe[0].getHealth())))
+                .thenExecute(() -> helper.assertTrue(soul[0].getHealth() == soul[0].getMaxHealth(), "she hurt her friend"))
+                .thenSucceed();
+    }
+
+    /** Test P9. A Cero fired at her friend she swallows, so that it harms nobody, and gives back, more than it was. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void theCeroDobleGoesBack(GameTestHelper helper) {
+        ServerPlayer[] soul = new ServerPlayer[1];
+        Adjuchas[] foe = new Adjuchas[1];
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(),
+                helper.absoluteVec(new Vec3(8.0, 2.0, 8.0)), 7.0), "the field does not tick creatures"))
+                .thenExecute(() -> {
+                    soul[0] = soul(helper, new NelBond(true, true));
+                    foe[0] = QuincyTests.still(helper.spawnWithNoFreeWill(ModEntities.ADJUCHAS.get(), 12, 2, 12));
+                    GrimmjowFallTests.Ends.atEnd(helper, foe[0]::discard);
+                    foe[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+                    foe[0].setHealth(400.0F);
+                    foe[0].setTarget(soul[0]);
+                    NelCompany.join(soul[0], null);
+                    NelCompany.of(soul[0]).tick(soul[0]);
+                    helper.assertTrue(NelCompany.growUp(soul[0]), "she did not grow up");
+                    helper.assertTrue(NelCompany.swallows(helper.getLevel(), foe[0], 30.0F) && her(soul[0]).act() == Nelliel.Act.SWALLOWS,
+                            "she let the Cero by");
+                    helper.assertFalse(NelCompany.swallows(helper.getLevel(), foe[0], 30.0F), "she swallowed two at once");
+                    helper.assertFalse(NelCompany.swallows(helper.getLevel(), soul[0], 30.0F), "she swallowed her friend's own Cero");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(foe[0].getHealth() < 370.0F, "no more than " + (400.0F - foe[0].getHealth()) + " came back"))
+                .thenExecute(() -> helper.assertTrue(soul[0].getHealth() == soul[0].getMaxHealth(), "the friend was hurt"))
+                .thenSucceed();
+    }
+
+    /**
+     * Test P10. The Cero she swallows never strikes, and its caster waits for the next as after any it fired; and once what she
+     * gave back has felled it, she goes for the next foe.
+     */
+    @GameTest(template = "field", timeoutTicks = 500)
+    public static void sheGoesForTheNextFoe(GameTestHelper helper) {
+        ServerPlayer[] soul = new ServerPlayer[1];
+        LivingEntity[] next = new LivingEntity[1];
+        ArrancarNpc[] foe = new ArrancarNpc[1];
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(),
+                helper.absoluteVec(new Vec3(8.0, 2.0, 8.0)), 7.0), "the field does not tick creatures"))
+                .thenExecute(() -> {
+                    soul[0] = soul(helper, new NelBond(true, true));
+                    foe[0] = helper.spawnWithNoFreeWill(ModEntities.ARRANCAR.get(), 12, 2, 12);
+                    GrimmjowFallTests.Ends.atEnd(helper, foe[0]::discard);
+                    foe[0].setTarget(soul[0]);
+                    NelCompany.join(soul[0], null);
+                    NelCompany.of(soul[0]).tick(soul[0]);
+                    helper.assertTrue(NelCompany.growUp(soul[0]), "she did not grow up");
+                    CeroBeam beam = CeroBeam.charge(helper.getLevel(), foe[0], new CeroBeam.Spec(10.0F, 24.0, 0.5F, 0.0F, 0.0F, 0,
+                            0.0F, 0xFF0000, 20, 5, false));
+                    beam.fireNow();
+                    long waits = foe[0].ceroReadyAt() - helper.getLevel().getGameTime();
+                    helper.assertTrue(beam.isRemoved() && beam.lastShot() == null && her(soul[0]).act() == Nelliel.Act.SWALLOWS,
+                            "she let the Cero by");
+                    helper.assertTrue(waits > 60L, "the next Cero is " + waits + " ticks off");
+                })
+                .thenExecuteAfter(5, () -> foe[0].setHealth(5.0F)) // Its first tick has given it a rank, and the health of one.
+                .thenWaitUntil(() -> helper.assertFalse(foe[0].isAlive(), "the Cero Doble did not fell it"))
+                .thenExecute(() -> next[0] = stout(helper, 4, 12))
+                .thenWaitUntil(() -> {
+                    strikes(soul[0], next[0]);
+                    helper.assertTrue(next[0].getHealth() < 390.0F, "she left the next foe be");
+                })
+                .thenSucceed();
+    }
+
+    private static Nelliel her(ServerPlayer soul) {
+        return NelCompany.of(soul).grown();
+    }
+
+    /** This one strikes the soul, and leaves it with this share of its health. */
+    private static void harmed(ServerPlayer soul, LivingEntity by, float left) {
+        soul.setHealth(soul.getMaxHealth() * left + 1.0F);
+        soul.invulnerableTime = 0;
+        soul.hurt(soul.damageSources().mobAttack(by), 1.0F);
     }
 
     /** The soul strikes this one, for next to nothing. */

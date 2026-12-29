@@ -1107,6 +1107,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue NEL_TAG_SECONDS;
     public static final ModConfigSpec.DoubleValue NEL_DROOL;
     public static final ModConfigSpec.DoubleValue NEL_BROTHERS_DAMAGE;
+    public static final ModConfigSpec.IntValue NELLIEL_MINUTES;
+    public static final ModConfigSpec.IntValue NELLIEL_SECONDS;
+    public static final ModConfigSpec.DoubleValue NELLIEL_DAMAGE;
     public static final ModConfigSpec.IntValue TOGABITO_NEAR;
     public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
     public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
@@ -4877,6 +4880,17 @@ public final class BleachConfig {
                 .comment("Multiplies what Pesche and Dondochakka do to whoever fights the soul Nel is out with in Hueco Mundo:"
                         + " 3 a cut, 6 a blow of the club, 22 the Cero Sincretico they fire together (0: they only come along).")
                 .defineInRange("brothers_damage", 1.0, 0.0, 20.0);
+        NELLIEL_MINUTES = builder
+                .comment("Minutes before Nel can grow up into Nelliel again for the same soul: she does when a monster leaves it with"
+                        + " less than three tenths of its health.")
+                .defineInRange("nelliel_rest_minutes", 20, 0, 1440);
+        NELLIEL_SECONDS = builder
+                .comment("Seconds she stays grown up at most (0: she never grows up).")
+                .defineInRange("nelliel_seconds", 45, 0, 600);
+        NELLIEL_DAMAGE = builder
+                .comment("Multiplies what Nelliel does: 7 a blow, 11 with the lance, 34 the Lanzador Verde, 20 her own Cero in the"
+                        + " Cero Doble, on top of the one she swallowed.")
+                .defineInRange("nelliel_damage", 1.0, 0.0, 20.0);
         builder.pop();
 
         builder.push("hell");
