@@ -177,6 +177,11 @@ public class Togabito extends HellBeing {
         return kind().experience;
     }
 
+    @Override
+    public int toll() {
+        return kind() == Kind.BRUTE ? 2 : 1;
+    }
+
     /** Whether it winds up to its art. Both sides. */
     public boolean winds() {
         return entityData.get(DATA_WINDS);

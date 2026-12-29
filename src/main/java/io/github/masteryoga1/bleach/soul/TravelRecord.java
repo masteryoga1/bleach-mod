@@ -15,43 +15,56 @@ import net.minecraft.world.level.Level;
  * lenient so that later steps can add theirs and a bad field reads as its default.
  */
 public record TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyDay, Optional<Crossing> crossing,
-                           Optional<BlockPos> rukongaiHome) {
-    public static final TravelRecord NONE = new TravelRecord(Optional.empty(), -1L, Optional.empty(), Optional.empty());
+                           Optional<BlockPos> rukongaiHome, Optional<Descent> descent) {
+    public static final TravelRecord NONE = new TravelRecord(Optional.empty(), -1L);
     public static final Codec<TravelRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             GlobalPos.CODEC.lenientOptionalFieldOf("human_world_return").forGetter(TravelRecord::humanWorldReturn),
             Codec.LONG.lenientOptionalFieldOf("butterfly_day", -1L).forGetter(TravelRecord::butterflyDay),
             Crossing.CODEC.lenientOptionalFieldOf("crossing").forGetter(TravelRecord::crossing),
-            BlockPos.CODEC.lenientOptionalFieldOf("rukongai_home").forGetter(TravelRecord::rukongaiHome))
+            BlockPos.CODEC.lenientOptionalFieldOf("rukongai_home").forGetter(TravelRecord::rukongaiHome),
+            Descent.CODEC.lenientOptionalFieldOf("descent").forGetter(TravelRecord::descent))
             .apply(instance, TravelRecord::new));
 
     /** A record on no crossing and with no home, as every one was before the Dangai. */
     public TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyDay) {
-        this(humanWorldReturn, butterflyDay, Optional.empty(), Optional.empty());
+        this(humanWorldReturn, butterflyDay, Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A record with no Rukongai home, as every one was before Konsō sent souls to the Rukongai. */
     public TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyDay, Optional<Crossing> crossing) {
-        this(humanWorldReturn, butterflyDay, crossing, Optional.empty());
+        this(humanWorldReturn, butterflyDay, crossing, Optional.empty(), Optional.empty());
     }
 
     /** This record, with the block a gate was just taken from in the Human World. */
     public TravelRecord withHumanWorldReturn(GlobalPos at) {
-        return new TravelRecord(Optional.of(at), butterflyDay, crossing, rukongaiHome);
+        return new TravelRecord(Optional.of(at), butterflyDay, crossing, rukongaiHome, descent);
     }
 
     /** This record, with the day a Jigokuchō was last handed over. */
     public TravelRecord withButterflyDay(long day) {
-        return new TravelRecord(humanWorldReturn, day, crossing, rukongaiHome);
+        return new TravelRecord(humanWorldReturn, day, crossing, rukongaiHome, descent);
     }
 
     /** This record, on this crossing of the Dangai, or on none. */
     public TravelRecord withCrossing(Optional<Crossing> crossing) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome);
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent);
     }
 
     /** This record, with the block of the Rukongai its soul now calls home. */
     public TravelRecord withRukongaiHome(BlockPos home) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, Optional.of(home.immutable()));
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, Optional.of(home.immutable()), descent);
+    }
+
+    /** This record, with the last time its soul went down into Hell. */
+    public TravelRecord withDescent(Descent descent) {
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, Optional.of(descent));
+    }
+
+    /** A way down into Hell: the block it was taken from, in any world, and the toll of sinners owed before the way out. */
+    public record Descent(GlobalPos from, int toll) {
+        public static final Codec<Descent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                GlobalPos.CODEC.fieldOf("from").forGetter(Descent::from),
+                Codec.INT.lenientOptionalFieldOf("toll", 0).forGetter(Descent::toll)).apply(instance, Descent::new));
     }
 
     /**

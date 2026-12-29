@@ -43,6 +43,9 @@ public abstract class HellBeing extends Monster {
     /** The experience its slayer is given. */
     public abstract int experience();
 
+    /** How many sinners its fall counts for in the toll of whoever felled it. */
+    public abstract int toll();
+
     /** Makes it what it is, on the server, once in its life: its soul above all ({@link #ensoul}). */
     protected abstract void setUp();
 

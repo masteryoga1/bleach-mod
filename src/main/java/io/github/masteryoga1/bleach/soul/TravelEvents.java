@@ -80,7 +80,7 @@ public final class TravelEvents {
     /**
      * The Gate key, as sent by {@link GateKeyPayload} (and called directly by game tests): PRESS begins the turn,
      * RELEASE opens the gate, the turner's Senkaimon or Garganta, if the turn is done or else ends it, and CANCEL ends
-     * it. Returns the refusal told, or null.
+     * it. In Hell it calls the Gate of Hell instead ({@link HellTravel}). Returns the refusal told, or null.
      */
     @Nullable
     public static TravelLogic.Refusal onKey(Player player, GateKeyPayload.GateKey key, long now) {
@@ -90,7 +90,9 @@ public final class TravelEvents {
         SoulData data = SoulLogic.get(player);
         boolean turning = data.senkaimonOpensAt != SoulData.NEVER;
         return switch (key) {
-            case PRESS -> turning || SoulForm.shuts(player) ? null : press(player, data, level, now);
+            // Hell hears a soul in a gigai or a body too: it could not leave that behind there.
+            case PRESS -> turning || level.dimension() != BleachWorlds.HELL && SoulForm.shuts(player) ? null
+                    : press(player, data, level, now);
             // A key's now is the tick just ended, so a release one tick short of the turn's end still opens.
             case RELEASE -> !turning ? null
                     : now + 1 >= data.senkaimonOpensAt ? open(player, data, level, now) : slip(player, data);
@@ -101,6 +103,9 @@ public final class TravelEvents {
     /** The key alone: the turn begins, heard and told, or why not, told. Nothing is paid until the gate opens. */
     @Nullable
     private static TravelLogic.Refusal press(Player player, SoulData data, ServerLevel level, long now) {
+        if (level.dimension() == BleachWorlds.HELL) {
+            return HellTravel.press(player, data, level, now);
+        }
         TravelLogic.Gate gate = TravelLogic.gateFor(data);
         TravelLogic.Refusal refusal = mayOpen(gate, player, data, level, now);
         if (refusal != null) {
@@ -137,6 +142,9 @@ public final class TravelEvents {
     @Nullable
     private static TravelLogic.Refusal open(Player player, SoulData data, ServerLevel level, long now) {
         data.senkaimonOpensAt = SoulData.NEVER;
+        if (level.dimension() == BleachWorlds.HELL) {
+            return HellTravel.call(player, level);
+        }
         TravelLogic.Gate gate = TravelLogic.gateFor(data);
         TravelLogic.Refusal refusal = mayOpen(gate, player, data, level, now);
         if (refusal != null) {
@@ -162,6 +170,10 @@ public final class TravelEvents {
     /** The turn ends before the gate opens, and the soul is told its gate stays shut. Returns that refusal. */
     private static TravelLogic.Refusal slip(Player player, SoulData data) {
         data.senkaimonOpensAt = SoulData.NEVER;
+        if (player.level().dimension() == BleachWorlds.HELL) {
+            HellTravel.tell(player, "slipped");
+            return TravelLogic.Refusal.SLIPPED;
+        }
         tell(player, TravelLogic.gateFor(data), TravelLogic.Refusal.SLIPPED, data, player.level().getGameTime());
         return TravelLogic.Refusal.SLIPPED;
     }
