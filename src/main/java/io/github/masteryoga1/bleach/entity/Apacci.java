@@ -2,10 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import java.util.List;
 
-import io.github.masteryoga1.bleach.advancement.Milestones;
-import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
-import io.github.masteryoga1.bleach.world.EspadaGround;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -20,13 +17,12 @@ import net.minecraft.world.phys.Vec3;
  * wrist, and she throws one out and has it back. Released she is half a deer: she puts her antlers down and runs who stands
  * far off up into the air, and kicks who stands near.
  */
-public class Apacci extends Fraccion {
+public class Apacci extends Bestia {
     public static final Art ARO = new Art("aro", true, false, 14, 20, 4, 2.5, 10.0, 5.0F),
             CORNADA = new Art("cornada", false, true, 18, 14, 6, 2.5, 12.0, 8.0F),
             COZ = new Art("coz", false, true, 11, 6, 3, 0.0, 3.5, 6.0F);
     private static final List<Art> ARTS = List.of(ARO, COZ, CORNADA);
-    public static final Row ROW = row("apacci", 54, 900.0F, BleachConfig.HARRIBEL_BESTIAS_HEALTH, BossEvent.BossBarColor.BLUE,
-            BossEvent.BossBarColor.RED, EspadaGround.HARRIBEL, "cierva", 0x6F9BE8);
+    public static final Row ROW = row("apacci", 54, 900.0F, BossEvent.BossBarColor.BLUE, "cierva", 0x6F9BE8);
     /** When her ring turns back: once a foe it struck on its way out can be harmed again. */
     public static final int RETURN = 11;
 
@@ -42,11 +38,6 @@ public class Apacci extends Fraccion {
     @Override
     protected Vec3 place() {
         return new Vec3(-4.0, 0.0, -3.0);
-    }
-
-    @Override
-    protected String milestone() {
-        return Milestones.TRES_BESTIAS;
     }
 
     @Override

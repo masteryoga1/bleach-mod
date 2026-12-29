@@ -375,6 +375,12 @@ APACCI_SKIN, APACCI_HAIR, APACCI_HAIR_SHADE = rgb(238, 204, 178), rgb(44, 50, 84
 APACCI_BLUE, APACCI_AMBER, APACCI_MARK = rgb(88, 158, 222), rgb(224, 152, 52), rgb(192, 56, 56)
 CIERVA_FUR, CIERVA_FUR_SHADE, CIERVA_CREAM = rgb(134, 90, 56), rgb(104, 66, 40), rgb(228, 208, 176)
 CIERVA_HORN, CIERVA_HOOF = rgb(196, 168, 128), rgb(52, 38, 32)
+MILA_SKIN, MILA_BLUSH, MILA_EYE = rgb(158, 106, 74), rgb(128, 78, 60), rgb(86, 178, 116)
+MILA_HAIR, MILA_HAIR_SHADE = rgb(70, 42, 32), rgb(96, 60, 44)
+LEONA_MANE, LEONA_MANE_SHADE, LEONA_GOLD = rgb(182, 116, 48), rgb(140, 82, 34), rgb(222, 180, 84)
+SUNG_SKIN, SUNG_EYE, SUNG_MARK = rgb(246, 232, 226), rgb(168, 104, 184), rgb(230, 130, 168)
+SUNG_HAIR, SUNG_HAIR_SHADE = rgb(44, 78, 62), rgb(62, 104, 84)
+ANACONDA_SCALE, ANACONDA_SHADE, ANACONDA_BELLY = rgb(236, 226, 228), rgb(204, 156, 176), rgb(250, 244, 236)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3243,6 +3249,139 @@ def apacci_look():
         paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == v + d + h - 1 and x % 3 == 0)
     box(c, 84, 0, 5, 3, 6, CIERVA_HOOF)
     c.rect(92, 6, 93, 9, CLEAR)  # cloven
+    return c
+
+
+def mila_rose():
+    """Mila Rose's skin: dark, brown hair, green eyes."""
+    return fraccion_skin(MILA_SKIN, MILA_HAIR, MILA_EYE, MILA_EYE, MILA_BLUSH)()
+
+
+def mila_rose_uniform_layer_1(released=False):
+    """Mila Rose's white top edged in black, her arms bare over black bands at the wrist, and white boots to the knee;
+    released, a breastplate of bone edged in gold, and no boots."""
+    c = arrancar_uniform_layer_1()
+    c.rect(44, 16, 52, 20, CLEAR)
+    c.rect(40, 20, 56, 32, CLEAR)
+    if released:
+        for x0, y0, x1, y1 in ((20, 16, 36, 20), (16, 20, 40, 26), (16, 26, 40, 32)):
+            bone_plate(c, x0, y0, x1, y1)
+        c.rect(16, 20, 40, 21, LEONA_GOLD)
+        c.rect(23, 21, 25, 32, LEONA_GOLD)
+        c.rect(0, 16, 16, 32, CLEAR)
+        return c
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    c.rect(23, 21, 25, 26, MILA_SKIN)
+    c.rect(40, 28, 56, 31, ARRANCAR_BLACK)
+    c.rect(0, 25, 16, 32, ARRANCAR_WHITE)
+    c.rect(0, 25, 16, 26, ARRANCAR_BLACK)
+    c.rect(0, 31, 16, 32, ARRANCAR_BLACK)
+    return c
+
+
+def mila_rose_uniform_layer_2(released=False):
+    """Mila Rose's short white skirt, black at its hem; released, a skirt of leather straps and a lioness's legs."""
+    c = arrancar_uniform_layer_2()
+    c.rect(0, 25, 16, 32, CLEAR)
+    c.rect(0, 24, 16, 25, ARRANCAR_BLACK)
+    if released:
+        c.rect(0, 16, 16, 32, LEONA_GOLD)
+        mottle(c, 0, 20, 16, 32, LEONA_MANE, 6)
+        paint_where(c, [(0, 20, 16, 25), (16, 26, 40, 32)], LEONA_MANE_SHADE, lambda x, y: x % 3 != 0)
+    return c
+
+
+def mila_rose_look():
+    """Mila Rose's own parts, on MilaRoseModel's boxes: waves of hair, a crown and a collar of bone, a broad sword, plain and
+    great; and released, a mane and ears, plates edged in gold, and a tail with its tuft."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 10, 9, 5)):
+        box(c, u, v, w, h, d, MILA_HAIR)
+        paint_where(c, faces(u, v, w, h, d), MILA_HAIR_SHADE, lambda x, y: (x + (y // 2) % 2) % 4 == 1)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y >= v + d + h - 1 - x % 2 and x % 3 != 0)
+    for u, v, w, h, d in ((36, 0, 10, 1, 6), (68, 0, 2, 4, 1), (82, 0, 7, 2, 6)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: x % 4 == 3)
+    for u, v, w, h, d in ((0, 26, 14, 13, 4), (36, 26, 12, 15, 4), (74, 0, 3, 3, 1), (108, 8, 2, 2, 3)):
+        box(c, u, v, w, h, d, LEONA_MANE)
+        paint_where(c, faces(u, v, w, h, d), LEONA_MANE_SHADE, lambda x, y: (x * 2 + y) % 5 == 0)
+        paint_where(c, faces(u, v, w, h, d)[2:], LEONA_GOLD, lambda x, y: (x * 2 + y) % 11 == 3)
+        if h > 9:
+            paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y >= v + d + h - 2 + x % 2 and x % 4 != 0)
+    box(c, 108, 0, 1, 1, 5, LEONA_GOLD)
+    for u, v, w, h, d in ((68, 26, 6, 4, 6), (92, 26, 5, 4, 5), (68, 36, 6, 6, 6)):
+        for x0, y0, x1, y1 in faces(u, v, w, h, d):
+            bone_plate(c, x0, y0, x1, y1)
+        paint_where(c, faces(u, v, w, h, d)[2:], LEONA_GOLD, lambda x, y: y == v + d)
+    box(c, 88, 46, 1, 1, 7, WRAP)
+    box(c, 104, 46, 2, 5, 1, LEONA_GOLD)
+    for v, long in ((46, 15), (70, 22)):
+        box(c, 0, v, 1, 5, long, STEEL)
+        x0, y0, x1, y1 = faces(0, v, 1, 5, long)[2][0], v + long, 2 * long + 2, v + long + 5
+        paint_where(c, [(x0, y0, x1, y1)], EDGE, lambda x, y: y in (y0, y1 - 1))
+        paint_where(c, [(x0, y0, x1, y1)], SHADE, lambda x, y: y == y0 + 2)
+        for i in range(2):  # its point, at the far end: the first column of one side, the last of the other
+            for x in (i, 2 * long + 1 - i):
+                paint_where(c, [(x, y0, x + 1, y1)], CLEAR, lambda x, y: abs(y - y0 - 2) > i)
+    return c
+
+
+def sung_sun():
+    """Sung-Sun's skin: very fair, dark green hair, violet eyes, and three pink marks under one of them."""
+    c = fraccion_skin(SUNG_SKIN, SUNG_HAIR, SUNG_EYE, SUNG_EYE, SUNG_MARK)()
+    c.put(8, 13, SUNG_MARK)
+    c.put(9, 13, SUNG_MARK)
+    c.put(10, 13, SUNG_MARK)
+    return c
+
+
+def sung_sun_uniform_layer_1(released=False):
+    """Sung-Sun's long white robe, closed to the throat, a black line down it; released, its top alone."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 32, ARRANCAR_WHITE)
+    c.rect(23, 20, 25, 32, ARRANCAR_BLACK)
+    c.rect(16, 28, 40, 30, SUNG_MARK if released else ARRANCAR_BLACK)
+    c.rect(40, 31, 56, 32, ARRANCAR_WHITE)
+    if released:
+        c.rect(0, 16, 16, 32, CLEAR)
+    return c
+
+
+def sung_sun_uniform_layer_2(released=False):
+    """Sung-Sun's hakama; released, nothing, as she has no legs."""
+    return Canvas(64, 32) if released else arrancar_uniform_layer_2()
+
+
+def sung_sun_look():
+    """Sung-Sun's own parts, on SungSunModel's boxes: long straight hair, a clasp of bone, wide sleeves edged in black, a
+    snake's body and tail, scaled, pale before; a snake's head, a neck; and her sai."""
+    c = Canvas(128, 64)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 6, 4), (26, 12, 9, 11, 1)):
+        box(c, u, v, w, h, d, SUNG_HAIR)
+        paint_where(c, faces(u, v, w, h, d), SUNG_HAIR_SHADE, lambda x, y: x % 4 == 1)
+    for x0, y0, x1, y1 in faces(36, 0, 3, 3, 6):
+        bone_plate(c, x0, y0, x1, y1)
+    box(c, 54, 0, 6, 10, 7, ARRANCAR_WHITE)
+    paint_where(c, faces(54, 0, 6, 10, 7)[2:], ARRANCAR_FOLD, lambda x, y: x % 5 == 2)
+    c.rect(54, 16, 80, 17, ARRANCAR_BLACK)
+    for i, (u, v, w, h, d) in enumerate(((0, 30, 7, 6, 5), (26, 24, 7, 6, 7), (26, 34, 6, 6, 6), (26, 44, 5, 6, 5), (80, 0, 3, 3, 16))):
+        box(c, u, v, w, h, d, ANACONDA_SCALE)
+        paint_where(c, faces(u, v, w, h, d), ANACONDA_SHADE, lambda x, y: (x + y) % 4 == 0 or (x - y) % 4 == 0 and y % 2 == 0)
+        if i < 4:
+            x0, y0, x1, y1 = faces(u, v, w, h, d)[3]
+            c.rect(x0 + 1, y0, x1 - 1, y1, ANACONDA_BELLY)
+            paint_where(c, [(x0 + 1, y0, x1 - 1, y1)], ANACONDA_SHADE, lambda x, y: y % 3 == 0)
+    box(c, 54, 18, 4, 2, 6, ANACONDA_SCALE)
+    paint_where(c, faces(54, 18, 4, 2, 6)[:1], ANACONDA_SHADE, lambda x, y: (x + y) % 3 == 0)
+    c.put(57, 24, SUNG_EYE)
+    c.put(66, 24, SUNG_EYE)
+    c.rect(64, 18, 68, 24, SUNG_MARK)
+    box(c, 54, 27, 3, 1, 5, SUNG_MARK)
+    c.rect(62, 27, 65, 32, ANACONDA_SCALE)
+    box(c, 80, 20, 1, 1, 12, STEEL)
+    box(c, 106, 20, 1, 1, 4, EDGE)
+    box(c, 80, 34, 5, 1, 1, GUARD)
     return c
 
 
@@ -7076,6 +7215,14 @@ TEXTURES = {
     "models/armor/apacci_uniform_layer_2.png": apacci_uniform_layer_2,
     "models/armor/apacci_uniform_layer_1_released.png": lambda: apacci_uniform_layer_1(True),
     "models/armor/apacci_uniform_layer_2_released.png": lambda: apacci_uniform_layer_2(True),
+    "models/armor/mila_rose_uniform_layer_1.png": mila_rose_uniform_layer_1,
+    "models/armor/mila_rose_uniform_layer_2.png": mila_rose_uniform_layer_2,
+    "models/armor/mila_rose_uniform_layer_1_released.png": lambda: mila_rose_uniform_layer_1(True),
+    "models/armor/mila_rose_uniform_layer_2_released.png": lambda: mila_rose_uniform_layer_2(True),
+    "models/armor/sung_sun_uniform_layer_1.png": sung_sun_uniform_layer_1,
+    "models/armor/sung_sun_uniform_layer_2.png": sung_sun_uniform_layer_2,
+    "models/armor/sung_sun_uniform_layer_1_released.png": lambda: sung_sun_uniform_layer_1(True),
+    "models/armor/sung_sun_uniform_layer_2_released.png": lambda: sung_sun_uniform_layer_2(True),
     "models/armor/harribel_uniform_layer_1.png": harribel_uniform_layer_1,
     "models/armor/harribel_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/harribel_uniform_layer_1_released.png": harribel_uniform_layer_1_released,
@@ -7192,6 +7339,10 @@ TEXTURES = {
     "entity/harribel_look.png": harribel_look,
     "entity/apacci.png": apacci,
     "entity/apacci_look.png": apacci_look,
+    "entity/mila_rose.png": mila_rose,
+    "entity/mila_rose_look.png": mila_rose_look,
+    "entity/sung_sun.png": sung_sun,
+    "entity/sung_sun_look.png": sung_sun_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,

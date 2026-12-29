@@ -16,6 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -44,8 +45,8 @@ public abstract class Fraccion extends FormerEspada {
 
     /** The one body it serves, by its entity id, or below 0 for nobody's. Server side. */
     private int masterId = -1;
-    /** How long it has knelt. Server side. */
-    private int knelt;
+    /** How long it has knelt, and in how many ticks it releases of itself, or 0. Server side. */
+    private int knelt, releasesIn;
 
     protected Fraccion(EntityType<? extends Fraccion> type, Level level) {
         super(type, level);
@@ -144,6 +145,20 @@ public abstract class Fraccion extends FormerEspada {
             return;
         }
         super.tick();
+        if (releasesIn > 0 && --releasesIn == 0 && !isReleased() && level() instanceof ServerLevel) {
+            release(RELEASE_TICKS);
+        }
+    }
+
+    /** Has it release of itself, whatever its health, in this many ticks. Server side. */
+    void releaseIn(int ticks) {
+        releasesIn = ticks;
+    }
+
+    /** Whoever it has challenged hears its release too, as it may be no blow that brought it. */
+    @Override
+    protected List<ServerPlayer> hearCall(ServerLevel server) {
+        return hearers(server);
     }
 
     /** Beaten, it kneels where it is. */

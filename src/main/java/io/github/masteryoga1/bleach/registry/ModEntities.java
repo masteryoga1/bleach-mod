@@ -55,6 +55,7 @@ import io.github.masteryoga1.bleach.entity.LongBlade;
 import io.github.masteryoga1.bleach.entity.Luppi;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.Nelliel;
@@ -82,6 +83,7 @@ import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
+import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
@@ -634,10 +636,14 @@ public final class ModEntities {
 
     /** Emilou Apacci, of Harribel's Fracción. */
     public static final DeferredHolder<EntityType<?>, EntityType<Apacci>> APACCI = fraccion("apacci", Apacci::new);
+    /** Franceska Mila Rose, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<MilaRose>> MILA_ROSE = fraccion("mila_rose", MilaRose::new);
+    /** Cyan Sung-Sun, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SungSun>> SUNG_SUN = fraccion("sung_sun", SungSun::new);
 
     /** Every one of an Espada's own Fracción. */
     public static List<EntityType<? extends Fraccion>> fraccion() {
-        return List.of(APACCI.get());
+        return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */
