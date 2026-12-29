@@ -317,6 +317,9 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> SOLDAT_SPAWN_EGG = ITEMS.register(
             "soldat_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.SOLDAT, 0xF0F0EC, 0x2854AA, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> BAZZ_B_SPAWN_EGG = ITEMS.register(
+            "bazz_b_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.BAZZ_B, 0xF0F0EC, 0xE0567A, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> TOGABITO_SPAWN_EGG = ITEMS.register(
             "togabito_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOGABITO, 0x4A4246, 0x8C1E14, new Item.Properties()));

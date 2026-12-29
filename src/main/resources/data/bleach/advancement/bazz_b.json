@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:invasion",
+  "display": {
+    "icon": {
+      "id": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancements.bleach.bazz_b.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.bazz_b.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "bazz_b": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "bazz_b"
+      }
+    }
+  }
+}

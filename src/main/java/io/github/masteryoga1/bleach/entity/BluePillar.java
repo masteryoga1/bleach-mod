@@ -34,6 +34,10 @@ public class BluePillar extends Entity {
     private static final EntityDataAccessor<Float> DATA_HALF_WIDTH =
             SynchedEntityData.defineId(BluePillar.class, EntityDataSerializers.FLOAT);
 
+    /** Whether it is no blue flame but Bazz-B's, off his two fingers. */
+    private static final EntityDataAccessor<Boolean> DATA_RED =
+            SynchedEntityData.defineId(BluePillar.class, EntityDataSerializers.BOOLEAN);
+
     /** Whom it brings, not yet in the level. Server only. */
     private List<? extends WandenreichQuincy> brings = List.of();
 
@@ -44,8 +48,19 @@ public class BluePillar extends Entity {
 
     /** Raises one here, on the ground, that brings these; or null, and they are let go, if the level refuses it. */
     public static BluePillar raise(ServerLevel level, Vec3 at, float halfWidth, List<? extends WandenreichQuincy> brings) {
+        return raise(level, at, halfWidth, brings, false);
+    }
+
+    /** One of red flame, that brings nobody: Bazz-B's Burner Finger 2. */
+    public static BluePillar flare(ServerLevel level, Vec3 at) {
+        return raise(level, at, GREAT, List.of(), true);
+    }
+
+    private static BluePillar raise(ServerLevel level, Vec3 at, float halfWidth, List<? extends WandenreichQuincy> brings,
+                                    boolean red) {
         BluePillar pillar = new BluePillar(ModEntities.BLUE_PILLAR.get(), level);
         pillar.setPos(at);
+        pillar.entityData.set(DATA_RED, red);
         pillar.entityData.set(DATA_BORN_AT, level.getGameTime());
         pillar.entityData.set(DATA_HALF_WIDTH, halfWidth);
         pillar.brings = brings;
@@ -61,6 +76,11 @@ public class BluePillar extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_BORN_AT, 0L);
         builder.define(DATA_HALF_WIDTH, SMALL);
+        builder.define(DATA_RED, false);
+    }
+
+    public boolean red() {
+        return entityData.get(DATA_RED);
     }
 
     /** Ticks since its birth, by the world's own time. Both sides. */
@@ -84,7 +104,7 @@ public class BluePillar extends Entity {
         long age = age();
         float half = halfWidth(0.0F);
         if (age % 2 == 0 && half > 0.0F) {
-            server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.3, getZ(), 6, half * 0.6, 0.2, half * 0.6, 0.06);
+            server.sendParticles(red() ? ParticleTypes.FLAME : ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.3, getZ(), 6, half * 0.6, 0.2, half * 0.6, 0.06);
         }
         if (age % BURNS_EACH == 0 && half > 0.0F) {
             burn(half);
