@@ -10,11 +10,15 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.FormerEspada;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Harribel;
+import io.github.masteryoga1.bleach.entity.MilaRose;
+import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,7 +55,7 @@ public final class FraccionTests extends NamedEspadaSupport {
                 helper.assertTrue(lang.contains("\"" + key + "\": "), "the lang has no " + key);
             }
             for (FormerEspada.Art art : body.arts()) {
-                helper.assertTrue(art.sealed() != art.released() && art.tell() > FormerEspada.LOCK_TICKS && art.near() < art.far(),
+                helper.assertTrue((art.sealed() || art.released()) && art.tell() > FormerEspada.LOCK_TICKS && art.near() < art.far(),
                         id + "'s " + art + " can never strike, or is told too late to step from");
             }
             body.discard();
@@ -87,7 +91,7 @@ public final class FraccionTests extends NamedEspadaSupport {
         her.retinue.gather(helper.getLevel(), about);
         List<Fraccion> hers = new ArrayList<>(her.retinue.standing());
         hers.forEach(one -> made.add(QuincyTests.still(one)));
-        helper.assertTrue(hers.size() == 1 && hers.stream().allMatch(one -> one.master() == her
+        helper.assertTrue(hers.size() == 3 && hers.stream().allMatch(one -> one.master() == her
                 && one.position().distanceTo(about) < 6.0), "they are " + hers);
         helper.assertTrue(!her.mayFight() && hers.getFirst().mayFight(), "she does not watch, or they do not fight");
         her.setLastHurtByMob(striker);
@@ -108,7 +112,7 @@ public final class FraccionTests extends NamedEspadaSupport {
             next.retinue.gather(helper.getLevel(), about);
             hers.clear();
             hers.addAll(next.retinue.standing());
-            helper.assertTrue(hers.size() == 1, "none came to her next body");
+            helper.assertTrue(hers.size() == 3, "none came to her next body");
             next.discard();
         }).thenIdle(3).thenExecute(() -> helper.assertTrue(hers.stream().allMatch(Entity::isRemoved), "they stay without her"))
                 .thenSucceed();
@@ -173,5 +177,85 @@ public final class FraccionTests extends NamedEspadaSupport {
             helper.assertTrue(strike(hers.getFirst(), soul, 8.0F) && her.canAttack(soul)
                     && hers.stream().allMatch(one -> one.canAttack(soul)), "it strikes them and is let be");
         }).thenSucceed();
+    }
+
+    /** Test FR6. Once one of Harribel's three releases, the others who stand do too, one after the other, however whole. */
+    @GameTest(template = "field", batch = "fraccion", timeoutTicks = 200)
+    public static void oneReleasesAndAllDo(GameTestHelper helper) {
+        Harribel her = espada(helper, ModEntities.HARRIBEL.get(), 10, 2, 8);
+        List<Entity> made = new ArrayList<>(List.of(her));
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, made.toArray(new Entity[0])));
+        FormerEspadaTests.onShownField(helper, () -> {
+            her.retinue.gather(helper.getLevel(), her.position());
+            her.retinue.standing().forEach(one -> made.add(QuincyTests.still(one)));
+            ((Fraccion) made.get(2)).release(0);
+            helper.assertTrue(released(made) == 1, "all release at once");
+        });
+        helper.succeedWhen(() -> helper.assertTrue(made.size() == 4 && released(made) == 3, "only " + released(made) + " are released"));
+    }
+
+    private static long released(List<Entity> made) {
+        return made.stream().filter(one -> one instanceof Fraccion sister && sister.isReleased()).count();
+    }
+
+    /** Test FR7. Sung-Sun's second snake goes where her foe has stepped since the first; and her coils hold who is near. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void herSecondSnakeFollows(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> secondSnakeFollows(helper));
+    }
+
+    private static void secondSnakeFollows(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.SUNG_SUN.get(), SungSun.SERPIENTES);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 7.0);
+        FormerEspadaTests.foe(body, foe);
+        FormerEspada.ArtGoal striking = FormerEspadaTests.goal(body, SungSun.SERPIENTES);
+        striking.start();
+        GantenbainneTests.ticks(striking, SungSun.SERPIENTES.tell());
+        float once = foe.getHealth();
+        HarribelArtsTests.stand(foe, body.position(), 4.0, 0.0, 6.0); // Whole again.
+        GantenbainneTests.ticks(striking, SungSun.SECOND - 1);
+        helper.assertTrue(once < foe.getMaxHealth() && foe.getHealth() == foe.getMaxHealth(), "the first missed, or the second came at once");
+        GantenbainneTests.ticks(striking, 1);
+        helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "her second snake went where it had stood");
+        helper.assertTrue(Math.abs(Mth.wrapDegrees(body.yBodyRot - (float) (Mth.atan2(foe.getZ() - body.getZ(), foe.getX() - body.getX()) * Mth.RAD_TO_DEG) + 90.0F)) < 5.0F, "her body did not turn to it");
+        striking.stop();
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 2.0);
+        FormerEspada.ArtGoal holding = FormerEspadaTests.goal(body, SungSun.ABRAZO);
+        holding.start();
+        GantenbainneTests.ticks(holding, SungSun.ABRAZO.tell());
+        helper.assertTrue(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "her coils do not hold it");
+        holding.stop();
+        helper.succeed();
+    }
+
+    /** Test FR8. Mila Rose's leap strikes all about her once she is down, and nobody before. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void herLeapBreaksTheGround(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> leapBreaksTheGround(helper));
+    }
+
+    private static void leapBreaksTheGround(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.MILA_ROSE.get(), MilaRose.SALTO);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9), behind = MenosTests.husk(helper, 10, 3);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe, behind));
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 9.0);
+        FormerEspadaTests.foe(body, foe);
+        FormerEspada.ArtGoal leaping = FormerEspadaTests.goal(body, MilaRose.SALTO);
+        leaping.start();
+        GantenbainneTests.ticks(leaping, MilaRose.SALTO.tell());
+        helper.assertTrue(body.getDeltaMovement().y > 0.4, "she does not leap but goes " + body.getDeltaMovement());
+        for (int i = 1; i < MilaRose.LEAP && foe.getHealth() == foe.getMaxHealth(); i++) {
+            body.setNoAi(false);
+            body.travel(Vec3.ZERO);
+            body.setNoAi(true);
+            helper.assertTrue(i < 10 || body.distanceTo(foe) < 5.0, "she falls short: " + body.distanceTo(foe));
+            GantenbainneTests.ticks(leaping, 1);
+        }
+        helper.assertTrue(foe.getHealth() < foe.getMaxHealth() && body.onGround() && body.distanceTo(foe) < 2.5
+                && behind.getHealth() == behind.getMaxHealth(), "she lands " + body.distanceTo(foe) + " off and harms nobody, or one far off");
+        leaping.stop();
+        helper.succeed();
     }
 }
