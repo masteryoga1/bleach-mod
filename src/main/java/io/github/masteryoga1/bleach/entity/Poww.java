@@ -86,7 +86,7 @@ public class Poww extends Vasallo {
             Vec3 at = chest().add(flat(way).scale(1.5 + ticks * 1.2));
             double wide = 0.3 + ticks * 0.35;
             SpiritSenses.particles(server, ParticleTypes.CLOUD, at.x, at.y + 0.5, at.z, 14, wide, 0.5, wide, 0.1);
-            toss(sweep(server, art, BLOW, flat(way), BREATH * (ticks + 1) / 10.0, ARC, 2.6F), 0.4);
+            toss(sweep(server, art, SPIRIT, flat(way), BREATH * (ticks + 1) / 10.0, ARC, 2.6F), 0.4);
         } else if (art == PLANCHA && leaps(art, ticks, 26, 0.72, 0.5)) {
             breaks(server, art, position(), 5.0, 0.9F, 0.4, 0.5F);
         }

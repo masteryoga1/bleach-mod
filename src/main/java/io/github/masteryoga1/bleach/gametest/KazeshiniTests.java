@@ -87,7 +87,7 @@ public final class KazeshiniTests {
 
     /**
      * Sneaking, the chain takes the husk he looks at by the neck, throws it up and towards him, has it hang ten ticks, and
-     * pulls it down five before the ground strikes it. It costs 8%, and looks for somebody first. Kills: a throw for nobody;
+     * pulls it down five before the ground strikes it, though a harder blow struck it just before. It costs 8%, and looks for somebody first. Kills: a throw for nobody;
      * one blow for two; no way up, or none down; a chain that takes the husk beside.
      */
     @GameTest(template = "field")
@@ -97,12 +97,15 @@ public final class KazeshiniTests {
         GrimmjowKitTests.face(hisagi, 90.0F);
         List<Object> log = new ArrayList<>(List.of(press(hisagi, true)));
         GrimmjowKitTests.face(hisagi, -90.0F);
-        log.addAll(List.of(press(hisagi, true), run(helper, hisagi, 0, 3, foes),
+        log.addAll(List.of(press(hisagi, true), run(helper, hisagi, 0, 1, foes)));
+        foes.get(0).hurt(hisagi.damageSources().generic(), 50.0F);
+        foes.get(0).setHealth(100.0F);
+        log.addAll(List.of(run(helper, hisagi, 2, 3, foes),
                 Math.round(10.0 * foes.get(0).getDeltaMovement().y), foes.get(0).getDeltaMovement().x < -0.2));
         log.addAll(List.of(run(helper, hisagi, 4, 12, foes), Math.round(10.0 * foes.get(0).getDeltaMovement().y),
                 run(helper, hisagi, 13, 20, foes), SoulLogic.get(hisagi).isGathering(), press(hisagi, true).getFirst(),
                 press(hisagi, false).getFirst()));
-        helper.assertTrue(log.equals(List.of(List.of(GatherResult.NOBODY, 0), List.of(GatherResult.GATHERING, 408),
+        helper.assertTrue(log.equals(List.of(List.of(GatherResult.NOBODY, 0), List.of(GatherResult.GATHERING, 408), List.of(),
                 List.of("2=[156, 0]"), 8L, true, List.of(), -16L, List.of("17=[235, 0]"), false, GatherResult.COOLDOWN,
                 GatherResult.GATHERING)), "the chain gave " + log);
         helper.succeed();

@@ -301,7 +301,8 @@ public final class BleachConfig {
             BANKAI_ZAGA_TEPPO_SHARE, BANKAI_SENKEI_SHARE, BANKAI_HAKUTEIKEN_SHARE,
             BANKAI_HYOTEN_HYAKKASO_SHARE, BANKAI_BUTO_RENJIN_SHARE, BANKAI_KOROSE_SHARE,
             BANKAI_TOTSUGEKI_SHARE, BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE, BANKAI_DAISOJIN_SHARE, BANKAI_TENCHI_KAIJIN_SHARE, BANKAI_KUSARI_ARASHI_SHARE,
-            BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE;
+            BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE,
+            BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
@@ -332,7 +333,7 @@ public final class BleachConfig {
             KAZESHINI_THROW_SHARE, KAZESHINI_CHAIN_SHARE, KAZESHINI_SLAM_SHARE, KAZESHINI_NOOSE_SHARE, KAZESHINI_DRAG_SHARE,
             KAZESHINI_LIFE_COST, SOGYO_HOLD_SHARE, SOGYO_RETURN_SHARE, SOGYO_BOLT_SHARE,
             KATEN_TOP_SHARE, KATEN_LEAP_SHARE, KATEN_LEAP_PER_BLOCK, KATEN_LEAP_MOST, KATEN_SHADOW_SHARE, KATEN_HIGH_FACTOR,
-            KATEN_LOW_FACTOR;
+            KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -343,7 +344,7 @@ public final class BleachConfig {
             ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS, RYUJIN_JAKKA_BURN_SECONDS, RYUJIN_JAKKA_WAIT_TICKS,
             RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS,
             KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
-            KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS;
+            KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2136,6 +2137,10 @@ public final class BleachConfig {
                 .comment("Seconds Kusari Arashi holds a body no stronger than its wielder; a stronger one less, or not at all.")
                 .defineInRange("kusari_arashi_hold_seconds", 3.0, 0.0, 15.0);
         BANKAI_KOSHUKEI_SHARE = artShare(builder, "koshukei", "Kōshukei, Fushi no Kōjō's last art,", 6.0);
+        BANKAI_DANGYO_NO_FUCHI_SHARE = artShare(builder, "dangyo_no_fuchi",
+                "Dangyo no Fuchi, Karamatsu Shinjū's first art, each of the four times it drowns,", 0.5);
+        BANKAI_ITOKIRIBASAMI_SHARE = artShare(builder, "itokiribasami_chizome_no_nodobue",
+                "Itokiribasami Chizome no Nodobue, Karamatsu Shinjū's last art, before what each act adds,", 2.0);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2414,6 +2419,16 @@ public final class BleachConfig {
                 .comment("What a blow is multiplied by between the wielder and another, either way, from a block or more higher,")
                 .defineInRange("high_factor", 1.25, 0.0, 10.0);
         KATEN_LOW_FACTOR = builder.comment("and from a block or more lower.").defineInRange("low_factor", 0.8, 0.0, 10.0);
+        KARAMATSU_WOUND_SHARE = builder
+                .comment("In Karamatsu Shinjū, its Bankai: how much of a wound of the wielder's whoever struck it bears too.")
+                .defineInRange("shared_wound", 0.6, 0.0, 10.0);
+        KARAMATSU_SPOTS_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that the second act's black spots do each second.")
+                .defineInRange("spots_share", 0.25, 0.0, 10.0);
+        KARAMATSU_SPOTS_WAIT_TICKS = builder.comment("Ticks from one second act to the next.")
+                .defineInRange("spots_wait_ticks", 200, 0, 1_200);
+        KARAMATSU_ACT_SHARE = builder.comment("What each act a foe has been in adds to that share of the last act.")
+                .defineInRange("share_per_act", 2.0, 0.0, 50.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

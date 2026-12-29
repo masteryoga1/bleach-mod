@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -76,9 +77,15 @@ public final class Noose {
             return;
         }
         if (foe != tied(wielder, data)) {
+            LivingEntity before = data.noosed;
+            long since = data.noosedAt;
             data.noosed = foe;
             data.noosedAt = now;
-            tighten(level, wielder, data, foe, BleachConfig.get(BleachConfig.KAZESHINI_CHAIN_SHARE));
+            if (!tighten(level, wielder, data, foe, BleachConfig.get(BleachConfig.KAZESHINI_CHAIN_SHARE))) {
+                data.noosed = before; // What it cannot hurt, such as an armour stand, it cannot hold.
+                data.noosedAt = since;
+                return;
+            }
             if (foe instanceof Player held) {
                 ShikaiEvents.tell(held, Component.translatable("message.bleach.noose.tied").withStyle(ChatFormatting.DARK_GREEN));
             }
@@ -125,12 +132,9 @@ public final class Noose {
 
     /** The rope does him this share of harm, from over his head, so that no shield is in the way, and beside any other blow. */
     static boolean tighten(ServerLevel level, Player wielder, SoulData data, LivingEntity foe, double share) {
-        int hurt = foe.invulnerableTime;
-        foe.invulnerableTime = 0;
         Vec3 neck = foe.getEyePosition();
-        boolean done = BankaiArts.strike(level, wielder, foe, KIND, new Vec3(foe.getX(), neck.y + 1.0, foe.getZ()),
+        boolean done = BankaiArts.strikeBeside(level, wielder, foe, KIND, new Vec3(foe.getX(), neck.y + 1.0, foe.getZ()),
                 ZanpakutoLogic.artDamage(data, share, true));
-        foe.invulnerableTime = hurt;
         SpiritSenses.particles(level, ParticleTypes.SMOKE, neck.x, neck.y - 0.2, neck.z, 4, 0.2, 0.05, 0.2, 0.0);
         return done;
     }
@@ -146,7 +150,8 @@ public final class Noose {
         }
         SoulData data = SoulLogic.get(wielder);
         float health = wielder.getHealth(), soaks = wielder.getAbsorptionAmount();
-        if (data.noosed == null || health - Math.max(0.0F, event.getNewDamage() - soaks) > 0.0F || tied(wielder, data) == null) {
+        if (data.noosed == null || health - Math.max(0.0F, event.getNewDamage() - soaks) > 0.0F || tied(wielder, data) == null
+                || data.noosed instanceof TrainingDummy) {
             return;
         }
         float cost = (float) (BleachConfig.get(BleachConfig.KAZESHINI_LIFE_COST) * data.maxReiryoku());

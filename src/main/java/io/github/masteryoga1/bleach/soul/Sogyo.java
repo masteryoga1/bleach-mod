@@ -152,7 +152,7 @@ public final class Sogyo implements SpiritArt {
 
     /**
      * Whether his left blade is up in this one's way, and it is what that takes: of reiryoku or of fire, and shot, not struck
-     * by a hand or made of iron ({@link BleachTags#SOLID_SHOTS}, and vanilla's arrows). What passes a Kidō shield passes it.
+     * by a hand or made of iron ({@link BleachTags#SOLID_SHOTS}, {@link BleachTags#SOLID_BLOWS}, and vanilla's arrows). What passes a Kidō shield passes it.
      */
     static boolean takes(LivingEntity target, DamageSource source) {
         if (!(target instanceof Player wielder) || !(SoulLogic.get(wielder).cast instanceof Raised raised)
@@ -161,6 +161,7 @@ public final class Sogyo implements SpiritArt {
         }
         Entity shot = source.getDirectEntity();
         return shot != null && !(shot instanceof LivingEntity) && !shot.getType().is(BleachTags.SOLID_SHOTS)
+                && !source.is(BleachTags.SOLID_BLOWS)
                 && source.getEntity() != wielder
                 && (!(shot instanceof Projectile) || shot instanceof AbstractHurtingProjectile
                 || shot.getType().is(SoulLogic.SPIRITS)) && KidoWard.meets(wielder, source, ARC);

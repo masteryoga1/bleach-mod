@@ -48,9 +48,12 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * command makes serves nobody and stays. Beaten, it kneels a while and is gone, and no ledger hears of it.
  */
 public abstract class Fraccion extends FormerEspada {
-    /** What the blows of all their arts are: a shield stops them. */
+    /** What the blows of their arts are, by hand, blade or body: a shield stops them. */
     public static final ResourceKey<DamageType> BLOW =
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("fraccion"));
+    /** What those of their arts are that are no blow, but breath, fire, water or poison, or their reiryoku shot. */
+    public static final ResourceKey<DamageType> SPIRIT =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("fraccion_spirit"));
     /** How long it kneels, beaten, before it is gone, in ticks. */
     public static final int KNEELS = 40;
     /** How much it grows in a tick, as a share of an Arrancar's size, and a giant's pace beside another's. */

@@ -90,7 +90,7 @@ public class Charlotte extends Vasallo {
             shuts(server, art);
         } else if (art == CERO && ticks == 0) {
             SpiritSenses.play(this, SoundEvents.BEACON_POWER_SELECT, getSoundSource(), 1.5F, 1.6F, false);
-            Vec3 from = chest(), to = line(server, art, BLOW, from, way, REACH, 0.7, 0.9F, foe -> false);
+            Vec3 from = chest(), to = line(server, art, SPIRIT, from, way, REACH, 0.7, 0.9F, foe -> false);
             setSpan(Math.max(1.0, to.distanceTo(from)));
             trail(server, ROSE, from, to);
             SpiritSenses.particles(server, ParticleTypes.HEART, to.x, to.y, to.z, 6, 0.6, 0.6, 0.6, 0.0);

@@ -127,7 +127,7 @@ public class Findorr extends Vasallo {
                 harmed().clear();
                 SpiritSenses.play(this, SoundEvents.FIREWORK_ROCKET_BLAST, getSoundSource(), 1.0F, 1.8F, false);
                 Vec3 from = chest();
-                trail(server, SHOT, from, line(server, art, BLOW, from, way, 17.0, 0.2, 0.2F, one -> false));
+                trail(server, SHOT, from, line(server, art, SPIRIT, from, way, 17.0, 0.2, 0.2F, one -> false));
             }
         } else if (art == PINZA && ticks == 0) {
             SpiritSenses.play(this, SoundEvents.IRON_TRAPDOOR_CLOSE, getSoundSource(), 1.5F, 0.6F, false);
@@ -150,7 +150,7 @@ public class Findorr extends Vasallo {
                 ClipContext.Fluid.NONE, this)).block().getLocation();
         trail(server, WATER, from.add(way), to);
         SpiritSenses.particles(server, ParticleTypes.SPLASH, to.x, to.y, to.z, 12, 0.3, 0.3, 0.3, 0.1);
-        sweep(server, art, BLOW, way, JET, 8.0F, 1.2F);
+        sweep(server, art, SPIRIT, way, JET, 8.0F, 1.2F);
     }
 
     /** Where the jet goes on this tick of it, from his left to his right about that way. */

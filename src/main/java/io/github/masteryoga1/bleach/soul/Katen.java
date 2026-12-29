@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -37,7 +38,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  * blow between its wielder and anybody else is harder if it comes from above, and softer from below. The Technique key is
  * the same game's leap down upon whom he looks at, if that one is well below him; else Bushōgoma, a spinning top of wind
  * that runs along the ground and shuts in whom it meets. Sneaking it is Kageoni, shadow tag: he sinks into his shadow, and
- * is out of another's, with a stab from behind.
+ * is out of another's, with a stab from behind. In Bankai the bare key is the second act's ({@link Karamatsu}).
  */
 public final class Katen implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
@@ -62,10 +63,10 @@ public final class Katen implements SpiritArt {
     }
 
     /** What the key would play, as he stands and holds himself. */
-    private enum Game { TOP, LEAP, SHADOW }
+    private enum Game { TOP, LEAP, SHADOW, SPOTS }
 
-    private static Game game(Player wielder) {
-        return wielder.isShiftKeyDown() ? Game.SHADOW : under(wielder) == null ? Game.TOP : Game.LEAP;
+    private static Game game(Player wielder, SoulData data) {
+        return wielder.isShiftKeyDown() ? Game.SHADOW : BankaiForms.play(wielder, data) ? Game.SPOTS : under(wielder) == null ? Game.TOP : Game.LEAP;
     }
 
     /** Whom he looks at, if that one stands well below him. */
@@ -75,13 +76,13 @@ public final class Katen implements SpiritArt {
         return seen != null && wielder.getY() - seen.getY() >= BELOW ? seen : null;
     }
 
-    private static float cost(Player wielder) {
-        return wielder.isShiftKeyDown() ? SHADOW_COST : COST;
+    private static float cost(Player wielder, SoulData data) {
+        return wielder.isShiftKeyDown() ? SHADOW_COST : BankaiForms.play(wielder, data) ? Karamatsu.COST : COST;
     }
 
     @Override
     public boolean affords(Player wielder, SoulData data) {
-        return data.reiryoku() - cost(wielder) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
+        return data.reiryoku() - cost(wielder, data) * data.maxReiryoku() >= ZanpakutoLogic.RESERVE;
     }
 
     @Override
@@ -89,27 +90,36 @@ public final class Katen implements SpiritArt {
         return wielder.isShiftKeyDown() ? data.sneakArtReadyAt : data.artReadyAt;
     }
 
+    /** Whether something has his body fast where it is, so that he can neither leap nor sink away, as he could not flash step. */
+    private static boolean fast(Player wielder) {
+        return wielder.hasEffect(ModEffects.BAKUDO_HELD) || wielder.hasEffect(ModEffects.AMOR_LEG)
+                || wielder.hasEffect(ModEffects.HUSH);
+    }
+
     /** Shadow tag can be played while the top spins: it is over at once. */
     @Override
     @Nullable
     public ShikaiEvents.GatherResult waits(Player wielder, SoulData data, long now) {
-        if (!wielder.isShiftKeyDown()) {
-            return SpiritArt.super.waits(wielder, data, now);
-        }
         LivingEntity seen = BankaiArts.lookedAt(wielder, REACH);
+        if (!wielder.isShiftKeyDown()) {
+            ShikaiEvents.GatherResult wait = SpiritArt.super.waits(wielder, data, now);
+            return wait != null ? wait : seen == null && BankaiForms.play(wielder, data) ? ShikaiEvents.GatherResult.NOBODY
+                    : game(wielder, data) == Game.LEAP && fast(wielder) ? ShikaiEvents.GatherResult.HELD : null;
+        }
         return now < readyAt(wielder, data) ? ShikaiEvents.GatherResult.COOLDOWN
+                : fast(wielder) ? ShikaiEvents.GatherResult.HELD
                 : seen == null ? ShikaiEvents.GatherResult.NOBODY
                 : !casts(wielder) || !casts(seen) || behind(wielder, seen) == null ? ShikaiEvents.GatherResult.NO_SHADOW : null;
     }
 
     @Override
     public void press(Player wielder, SoulData data, long now) {
-        data.setReiryoku(data.reiryoku() - cost(wielder) * data.maxReiryoku());
+        data.setReiryoku(data.reiryoku() - cost(wielder, data) * data.maxReiryoku());
         data.gatherStartedAt = SoulData.NEVER; // A game is called, not held.
         if (!(wielder.level() instanceof ServerLevel level)) {
             return;
         }
-        switch (game(wielder)) {
+        switch (game(wielder, data)) {
             case TOP -> {
                 Vec3 along = Vec3.directionFromRotation(0.0F, wielder.getYRot());
                 data.cast = new Top(wielder.position().add(along), along.scale(Top.RUNS));
@@ -123,8 +133,17 @@ public final class Katen implements SpiritArt {
                 ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.takaoni"));
                 SpiritSenses.play(wielder, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.9F, 0.8F, false);
             }
+            case SPOTS -> {
+                data.artReadyAt = now + BleachConfig.get(BleachConfig.KARAMATSU_SPOTS_WAIT_TICKS);
+                Karamatsu.spots(wielder, data, BankaiArts.lookedAt(wielder, REACH), now);
+            }
             case SHADOW -> {
                 data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.KATEN_SHADOW_WAIT_TICKS);
+                if (data.cast instanceof Leap) {
+                    Cloud.end(data, now, BleachConfig.get(BleachConfig.KATEN_WAIT_TICKS)); // He is somewhere else now.
+                    wielder.setDeltaMovement(Vec3.ZERO);
+                    wielder.hurtMarked = true;
+                }
                 ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.kageoni"));
                 tag(level, wielder, data, BankaiArts.lookedAt(wielder, REACH));
             }
@@ -143,8 +162,9 @@ public final class Katen implements SpiritArt {
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity struck = event.getEntity();
         DamageSource source = event.getSource();
-        if (struck.level().isClientSide() || !(source.getEntity() instanceof LivingEntity striker) || striker == struck
-                || source.getDirectEntity() != striker || !plays(striker) && !plays(struck)) {
+        if (struck.level().isClientSide() || !BakudoEffect.ownBlow(source)
+                || !(source.getEntity() instanceof LivingEntity striker) || striker == struck
+                || !plays(striker) && !plays(struck)) {
             return;
         }
         int higher = higher(striker, struck);
@@ -293,7 +313,7 @@ public final class Katen implements SpiritArt {
                 && !level.noCollision(body, body.getBoundingBox().expandTowards(0.0, -SHADOW_FALLS, 0.0));
     }
 
-    /** Where he would come up: on the ground at this one's back, or else at a side of it, or null if there is no room. */
+    /** Where he would come up: on the ground at this one's back, or else at a side of it, or null if there is no room, or only fire. */
     @Nullable
     private static Vec3 behind(Player wielder, LivingEntity foe) {
         if (!(foe.level() instanceof ServerLevel level)) {
@@ -303,8 +323,11 @@ public final class Katen implements SpiritArt {
         for (float turn : new float[] {180.0F, 90.0F, -90.0F}) {
             Vec3 beside = foe.position().add(Vec3.directionFromRotation(0.0F, foe.yBodyRot + turn).scale(off));
             HitResult floor = clear(level, wielder, beside.add(0.0, 0.6, 0.0), beside.add(0.0, -SHADOW_FALLS, 0.0));
-            if (floor.getType() != HitResult.Type.MISS && level.noCollision(wielder,
-                    wielder.getDimensions(Pose.STANDING).makeBoundingBox(floor.getLocation().add(0.0, 1.0E-3, 0.0)))) {
+            // From the foe, whom he sees, to there the way is open: through no pane, fence or door.
+            AABB room = wielder.getDimensions(Pose.STANDING).makeBoundingBox(floor.getLocation().add(0.0, 1.0E-3, 0.0));
+            if (floor.getType() != HitResult.Type.MISS && clear(level, wielder, foe.getBoundingBox().getCenter(),
+                    floor.getLocation().add(0.0, 1.0, 0.0)).getType() == HitResult.Type.MISS && level.noCollision(wielder, room)
+                    && !SafeLanding.isHarmful(level, wielder, room) && !SafeLanding.touchesLava(level, room)) {
                 return floor.getLocation();
             }
         }

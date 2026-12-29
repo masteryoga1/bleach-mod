@@ -1,9 +1,11 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -18,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
@@ -99,7 +102,7 @@ public final class KatenTests {
 
     /**
      * From 3 blocks over the husk he looks at, he comes down on it for 0.8 and 0.25 a block, and on one beside it for half,
-     * and has not fallen; from 7 it is 2 at the most. Kills: one that is as hard from anywhere, or has no end; one that
+     * and has not fallen; from 7 it is 2 at the most. Shadow tag on the way ends the leap. Kills: one that is as hard from anywhere, or has no end; one that
      * strikes from up there, or hurts him.
      */
     @GameTest(template = "field")
@@ -116,8 +119,20 @@ public final class KatenTests {
                     his.position().distanceTo(foes.getFirst().position()) < 2.0));
             foes.forEach(Husk::discard);
         }
+        Husk under = WhirlTests.husk(helper, 7.0, 8.0), aside = WhirlTests.husk(helper, 9.0, 8.0);
+        aside.setPos(aside.position().add(0.0, 2.0, 0.0));
+        aside.yBodyRot = 90.0F;
+        Player his = WhirlTests.wielder(helper, ZanpakutoSpirits.KATEN_KYOKOTSU, 2.0);
+        his.setPos(his.position().add(0.0, 2.5, 0.0));
+        his.setOnGround(false);
+        looksAt(his, under);
+        log.addAll(List.of(press(his, false).getFirst(), run(helper, his, 0, 0, List.of(under, aside))));
+        looksAt(his, aside);
+        log.addAll(List.of(press(his, true).getFirst(), run(helper, his, 1, 30, List.of(under, aside)),
+                his.position().distanceTo(aside.position()) < 3.0));
         GatherResult yes = GatherResult.GATHERING;
-        helper.assertTrue(log.equals(List.of(yes, List.of("3=[404, 202]"), 0.0F, true, yes, List.of("4=[521, 261]"), 0.0F, true)),
+        helper.assertTrue(log.equals(List.of(yes, List.of("3=[404, 202]"), 0.0F, true, yes, List.of("4=[521, 261]"), 0.0F, true,
+                yes, List.of(), yes, List.of("1=[0, 313]"), true)),
                 "the leap gave " + log);
         helper.succeed();
     }
@@ -159,6 +174,40 @@ public final class KatenTests {
         helper.succeed();
     }
 
+    /** With a pane at its back and at both sides, or lava, he has no way out of its shadow; and held fast he neither sinks nor leaps. */
+    @GameTest(template = "field")
+    public static void noShadowLeadsThroughGlass(GameTestHelper helper) {
+        Husk foe = WhirlTests.husk(helper, 9.5, 8.5);
+        foe.setYRot(90.0F);
+        foe.yBodyRot = 90.0F;
+        for (BlockPos at : List.of(new BlockPos(10, 2, 8), new BlockPos(9, 2, 7), new BlockPos(9, 2, 9))) {
+            helper.setBlock(at, Blocks.IRON_BARS);
+            helper.setBlock(at.above(), Blocks.IRON_BARS);
+        }
+        Player his = WhirlTests.wielder(helper, ZanpakutoSpirits.KATEN_KYOKOTSU, 2.0);
+        his.setPos(his.position().add(0.0, 0.0, 0.5));
+        List<Object> log = new ArrayList<>(List.of(press(his, true).getFirst()));
+        foe.setPos(foe.position().add(-3.0, 0.0, 0.0));
+        his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 100));
+        log.add(press(his, true).getFirst());
+        his.setPos(his.position().add(0.0, 4.0, 0.0));
+        looksAt(his, foe);
+        log.add(press(his, false).getFirst());
+        his.removeEffect(ModEffects.BAKUDO_HELD);
+        his.setPos(his.position().add(0.0, -4.0, 0.0));
+        BlockPos behind = helper.absolutePos(new BlockPos(7, 2, 8));
+        List<BlockPos> about = List.of(behind, behind.offset(-1, 0, 1), behind.offset(-1, 0, -1));
+        about.forEach(at -> helper.getLevel().setBlock(at, Blocks.LAVA.defaultBlockState(), 2));
+        GrimmjowKitTests.face(his, -90.0F);
+        log.add(press(his, true).getFirst());
+        about.forEach(at -> helper.getLevel().setBlock(at, Blocks.AIR.defaultBlockState(), 2));
+        GrimmjowKitTests.face(his, -90.0F);
+        log.add(press(his, true).getFirst());
+        helper.assertTrue(log.equals(List.of(GatherResult.NO_SHADOW, GatherResult.HELD, GatherResult.HELD,
+                GatherResult.NO_SHADOW, GatherResult.GATHERING)), "the bars gave " + log);
+        helper.succeed();
+    }
+
     /** In a shut room with no light there is no shadow to step out of; with a torch in it there is. */
     @GameTest(template = "field")
     public static void thereAreNoShadowsInTheDark(GameTestHelper helper) {
@@ -181,7 +230,7 @@ public final class KatenTests {
 
     /**
      * A blow of 10 of his does 12.5 from a block over the husk, 10 from as high and 8 from a block under it, and the husk's
-     * on him the same way round. Another's Shikai does 10 from anywhere. Kills: a rule for one side alone; one of any blade's.
+     * on him the same way round, but not what it shoots at him. Another's Shikai does 10 from anywhere. Kills: a rule for one side alone; one of any blade's.
      */
     @GameTest(template = "field")
     public static void theHigherOneWins(GameTestHelper helper) {
@@ -199,11 +248,15 @@ public final class KatenTests {
                 his.setHealth(100.0F);
                 his.invulnerableTime = 0;
                 his.hurt(foe.damageSources().mobAttack(foe), 10.0F);
-                log.add(List.of(WhirlTests.lost(foe), Math.round(1000.0F - 10.0F * his.getHealth())));
+                int blow = Math.round(1000.0F - 10.0F * his.getHealth());
+                his.setHealth(100.0F);
+                his.invulnerableTime = 0;
+                his.hurt(CeroBeam.sourceOf(helper.getLevel(), foe, null, new CeroBeam.Kind(KidoEvents.HADO, true, 1)), 10.0F);
+                log.add(List.of(WhirlTests.lost(foe), blow, Math.round(1000.0F - 10.0F * his.getHealth())));
             }
         }
-        helper.assertTrue(log.equals(List.of(List.of(125, 47), List.of(100, 59), List.of(80, 74), List.of(100, 59),
-                List.of(100, 59), List.of(100, 59))), "the higher one gave " + log);
+        helper.assertTrue(log.equals(List.of(List.of(125, 47, 59), List.of(100, 59, 59), List.of(80, 74, 59),
+                List.of(100, 59, 59), List.of(100, 59, 59), List.of(100, 59, 59))), "the higher one gave " + log);
         helper.succeed();
     }
 

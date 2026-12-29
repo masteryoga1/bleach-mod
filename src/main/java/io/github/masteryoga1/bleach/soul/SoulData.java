@@ -131,6 +131,9 @@ public final class SoulData {
     @Nullable
     LivingEntity noosed;
     long noosedAt = NEVER;
+    /** What Karamatsu Shinjū has played so far, while this soul holds it, or null ({@link Karamatsu}). */
+    @Nullable
+    Karamatsu.Play play;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */

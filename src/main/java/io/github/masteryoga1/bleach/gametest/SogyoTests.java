@@ -3,8 +3,10 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.AaronieroArts;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Kazeshini;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
@@ -17,8 +19,10 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
@@ -71,6 +75,12 @@ public final class SogyoTests {
                 his.position().add(east, 1.0, 0.0)), new CeroBeam.Kind(KidoEvents.HADO, true, 1));
     }
 
+    /** Something of this kind of this foe's, from two blocks before him. */
+    private static DamageSource of(GameTestHelper helper, Player his, Husk foe, ResourceKey<DamageType> kind) {
+        return CeroBeam.sourceOf(helper.getLevel(), foe, AaronieroArts.standIn(helper.getLevel(),
+                his.position().add(2.0, 1.0, 0.0)), new CeroBeam.Kind(kind, true, 1));
+    }
+
     private static void letGo(Player his, boolean sneaks) {
         his.setShiftKeyDown(sneaks);
         ShikaiEvents.fire(his);
@@ -78,8 +88,8 @@ public final class SogyoTests {
     }
 
     /**
-     * Raised, the left blade takes in a Cero and a ball of fire from the front, but not a Cero from behind, an arrow or a
-     * fist; let go, the right gives back a quarter more than both, 16 blocks off through the first in its line. It costs 5%. With
+     * Raised, the left blade takes in a Cero and a ball of fire from the front, but not a Cero from behind, an arrow, a
+     * fist, a thrown sickle or a Fracción's cut; let go, the right gives back a quarter more than both, 16 blocks off through the first in its line. It costs 5%. With
      * nothing taken it gives a spark, no further than 12 blocks. Kills: one that takes all, or from all round; one that gives
      * back the last blow or the plain sum; one that stops at the first body; a spark as long as the rest.
      */
@@ -95,7 +105,8 @@ public final class SogyoTests {
         List<Object> log = new ArrayList<>(List.of(lost(his, beam(helper, his, foe, 2.0), 10.0F), press(his),
                 lost(his, beam(helper, his, foe, 2.0), 10.0F), lost(his, foe.damageSources().fireball(fire, foe), 14.0F),
                 lost(his, beam(helper, his, foe, -2.0), 10.0F), lost(his, foe.damageSources().arrow(arrow, foe), 4.0F),
-                lost(his, foe.damageSources().mobAttack(foe), 3.0F)));
+                lost(his, foe.damageSources().mobAttack(foe), 3.0F),
+                lost(his, of(helper, his, foe, Kazeshini.DAMAGE), 10.0F), lost(his, of(helper, his, foe, Fraccion.BLOW), 10.0F)));
         letGo(his, false);
         log.addAll(List.of(foes.stream().map(WhirlTests::lost).toList(), SoulLogic.get(his).isGathering(),
                 press(his).getFirst()));
@@ -104,7 +115,7 @@ public final class SogyoTests {
         letGo(other, false);
         log.add(foes.stream().map(WhirlTests::lost).toList());
         GatherResult yes = GatherResult.GATHERING;
-        helper.assertTrue(log.equals(List.of(59, List.of(yes, 255), 0, 0, 59, 24, 18, List.of(176, 176), false,
+        helper.assertTrue(log.equals(List.of(59, List.of(yes, 255), 0, 0, 59, 24, 18, 59, 59, List.of(176, 176), false,
                 GatherResult.COOLDOWN, yes, List.of(156, 0))), "the two blades gave " + log);
         helper.succeed();
     }
@@ -133,7 +144,7 @@ public final class SogyoTests {
 
     /**
      * Let go sneaking, they keep it: nothing leaves the blade till a blow lands. A weak one leaves it there; a full one gives
-     * it all, on top of its own 10; the next is a plain blow. Raised again, what they keep goes on from where it was. Kills:
+     * it all, on top of its own 10; the next is a plain blow. Raised again, what they keep goes on from where it was, with a Fracción's breath. Kills:
      * a blow that spends it with a weak arm, or gives it twice; charms that lose it or shoot it.
      */
     @GameTest(template = "field")
@@ -155,7 +166,7 @@ public final class SogyoTests {
             log.add(speed < 5.0 ? blow > 0 && blow < 100 : blow);
         }
         helper.runAfterDelay(41, () -> {
-            log.addAll(List.of(press(again).getFirst(), lost(again, beam(helper, again, foe, 2.0), 8.0F)));
+            log.addAll(List.of(press(again).getFirst(), lost(again, of(helper, again, foe, Fraccion.SPIRIT), 8.0F)));
             letGo(again, false);
             log.add(WhirlTests.lost(foe));
             GatherResult yes = GatherResult.GATHERING;

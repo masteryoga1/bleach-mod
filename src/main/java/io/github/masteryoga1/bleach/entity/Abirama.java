@@ -85,7 +85,7 @@ public class Abirama extends Vasallo {
             SpiritSenses.play(this, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), getSoundSource(), 1.5F, 0.8F, false);
             Vec3 at = chest().add(flat(way).scale(2.0));
             SpiritSenses.particles(server, ParticleTypes.CLOUD, at.x, at.y, at.z, 30, 0.8, 0.5, 0.8, 0.2);
-            sweep(server, art, BLOW, flat(way), 6.0, 160.0F, 2.4F);
+            sweep(server, art, SPIRIT, flat(way), 6.0, 160.0F, 2.4F);
         }
     }
 

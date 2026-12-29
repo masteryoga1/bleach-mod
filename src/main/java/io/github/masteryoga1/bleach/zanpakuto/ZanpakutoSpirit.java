@@ -350,7 +350,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Zanka no Tachi's: all of Ryūjin Jakka's fire drawn into one burnt edge, and its heat into a robe. */
         REMNANT_FLAME("remnant_flame"),
         /** Fushi no Kōjō's: a black sun of chains, and one rope about two necks, its wielder's and his foe's. */
-        NOOSE("noose");
+        NOOSE("noose"),
+        /** Karamatsu Shinjū's: a play in four acts, and whoever is near is in it. */
+        PLAY("play");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

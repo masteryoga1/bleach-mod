@@ -92,7 +92,7 @@ public final class ShikaiEvents {
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
         TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE, ART, UNMASTERED,
-        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN, NO_NOOSE;
+        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN, NO_NOOSE, NO_ACT;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -105,7 +105,7 @@ public final class ShikaiEvents {
      */
     public enum GatherResult {
         GATHERING, NO_BLADE, NOT_YOURS, NO_TECHNIQUE, NOT_RELEASED, LENT, SILENT, COOLDOWN, TOO_WEAK, ALREADY_GATHERING,
-        BOUND, LIQUID, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED, NOBODY, NO_SHADOW;
+        BOUND, LIQUID, TAKEN, NO_GROUND, NOT_YET, BEAT_LOST, UNWEIGHED, NOBODY, NO_SHADOW, HELD;
 
         public String messageKey() {
             return "message.bleach.getsuga." + name().toLowerCase(Locale.ROOT);
@@ -807,6 +807,7 @@ public final class ShikaiEvents {
         Zanka.mind(level, player, data, now);
         Ashisogi.mind(level, player, data);
         Noose.mind(level, player, data, now);
+        Karamatsu.mind(level, player, data, now);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {

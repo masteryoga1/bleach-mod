@@ -42,6 +42,10 @@ public final class BleachTags {
     /** The Overworld's Academy structures, which no new chunk starts: kept for the old chunks that name them. */
     public static final TagKey<Structure> ACADEMY = TagKey.create(Registries.STRUCTURE, BleachMod.id("academy"));
 
+    /** What strikes with a blade or a fist, however far off, and not with reiryoku: neither does it take these in. */
+    public static final TagKey<DamageType> SOLID_BLOWS =
+            TagKey.create(Registries.DAMAGE_TYPE, BleachMod.id("solid_blows"));
+
     /** What strikes from afar with iron and not with reiryoku: Sōgyo no Kotowari takes none of these in. */
     public static final TagKey<EntityType<?>> SOLID_SHOTS =
             TagKey.create(Registries.ENTITY_TYPE, BleachMod.id("solid_shots"));

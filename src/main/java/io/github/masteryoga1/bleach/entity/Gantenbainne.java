@@ -101,7 +101,7 @@ public class Gantenbainne extends FormerEspada {
             harmed().clear();
             dash(flat, 0.45, 0.0);
             blow(1.2F + 0.1F * ticks / CIENTOS_EVERY);
-            sweep(server, art, DRAGRA, flat, 3.8, 70.0F, ticks < 2 * CIENTOS_EVERY ? 0.1F : 1.2F);
+            sweep(server, art, Fraccion.BLOW, flat, 3.8, 70.0F, ticks < 2 * CIENTOS_EVERY ? 0.1F : 1.2F);
         } else if (art == DIOS && ticks < 4) {
             if (ticks == 0) {
                 SpiritSenses.play(this, ModSounds.GANTENBAINNE_ROAR.get(), getSoundSource(), 1.5F, 1.3F, false);
@@ -138,7 +138,7 @@ public class Gantenbainne extends FormerEspada {
                     20, 0.8, 0.5, 0.8, 0.08);
         }
         if (ticks >= SHUT && ticks < SHUT + 3) {
-            sweep(server, CAPARAZON, DRAGRA, flat, 5.0, 110.0F, 1.5F);
+            sweep(server, CAPARAZON, Fraccion.BLOW, flat, 5.0, 110.0F, 1.5F);
         }
     }
 
