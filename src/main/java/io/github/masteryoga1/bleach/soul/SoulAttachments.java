@@ -33,6 +33,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> TravelRecord.NONE)
                     .serialize(TravelRecord.CODEC, record -> !record.equals(TravelRecord.NONE)).copyOnDeath().build());
 
+    /** What the Royal Guard have given this soul (see {@link RoyalGifts}). Saved once anything was; kept through death; never sent. */
+    public static final Supplier<AttachmentType<RoyalRecord>> ROYAL = ATTACHMENT_TYPES.register("royal",
+            () -> AttachmentType.builder(() -> RoyalRecord.NONE)
+                    .serialize(RoyalRecord.CODEC, record -> !record.equals(RoyalRecord.NONE)).copyOnDeath().build());
+
     /**
      * The game time a Shinigami on duty last came down to this soul, so the next waits (see {@link DutyEvents}). Saved
      * once one has come; kept through death; never sent.

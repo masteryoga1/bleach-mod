@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:reiokyu",
+  "display": {
+    "icon": {
+      "id": "minecraft:mushroom_stew"
+    },
+    "title": {
+      "translate": "advancements.bleach.feast.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.feast.description"
+    }
+  },
+  "criteria": {
+    "feast": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "feast"
+      }
+    }
+  }
+}

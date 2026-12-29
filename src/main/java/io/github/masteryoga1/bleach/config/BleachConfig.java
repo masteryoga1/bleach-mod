@@ -1109,7 +1109,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue MEDALLION_DAYS;
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
-    public static final ModConfigSpec.DoubleValue DOJO_TRAINING;
+    public static final ModConfigSpec.DoubleValue DOJO_TRAINING, FEAST_SHARE, REFORGED;
+    public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
     public static final ModConfigSpec.IntValue GARRISON;
@@ -4898,6 +4899,18 @@ public final class BleachConfig {
         DOJO_TRAINING = builder
                 .comment("Multiplies all training in the thick air about Ichibē Hyōsube's dojo in the Soul King Palace.")
                 .defineInRange("dojo_training", 2.0, 1.0, 20.0);
+        FEAST_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by at each meal at Kirio Hikifune's table, one a day.")
+                .defineInRange("feast_share", 0.03, 0.0, 10.0);
+        FEASTS = builder
+                .comment("How many of a soul's meals there make it grow. The rest only fill it.")
+                .defineInRange("feasts", 10, 0, 1000000);
+        REFORGED = builder
+                .comment("Multiplies the cuts and the arts of a zanpakutō that Ōetsu Nimaiya has reforged.")
+                .defineInRange("reforged_strength", 1.15, 1.0, 20.0);
+        REFORGE_LEVELS = builder
+                .comment("The levels of experience he asks for it.")
+                .defineInRange("reforge_levels", 30, 0, 1000);
         builder.pop();
 
         SPEC = builder.build();

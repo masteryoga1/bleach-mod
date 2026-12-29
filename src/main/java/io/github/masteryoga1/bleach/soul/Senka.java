@@ -162,7 +162,7 @@ public final class Senka {
 
     /** The two thrusts, and what they leave in one that they harmed and that lives. */
     private static void thrust(ServerLevel level, ServerPlayer player, SoulData data, LivingEntity foe, long now) {
-        float harm = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * SoulLogic.zanjutsuMultiplier(data)
+        float harm = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * SoulLogic.zanjutsuMultiplier(data) * RoyalGifts.edge(player, data)
                 * BleachConfig.get(BleachConfig.SENKA_THRUST_SHARE));
         DamageSource source = CeroBeam.sourceOf(level, player, null, new CeroBeam.Kind(DAMAGE, true, 1));
         Vec3 at = foe.getBoundingBox().getCenter();

@@ -54,7 +54,11 @@ public enum NpcAction {
     /** A member's bout with its own division's officer for the seat above its own. What is lacking for it he says himself. */
     RANK_BOUT(DialogueView.OFFICER_OWN),
     /** A member's test for its own division's captaincy, asked of the Captain-Commander, who says himself what is lacking. */
-    CAPTAIN_TEST(DialogueView.COMMANDER_TEST);
+    CAPTAIN_TEST(DialogueView.COMMANDER_TEST),
+    /** What three of the Royal Guard have to give ({@code RoyalGifts}): a meal, a reforged blade, a garb woven anew. */
+    FEAST(DialogueView.ROYAL_TABLE),
+    REFORGE(DialogueView.ROYAL_FORGE),
+    WEAVE(DialogueView.ROYAL_LOOM);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

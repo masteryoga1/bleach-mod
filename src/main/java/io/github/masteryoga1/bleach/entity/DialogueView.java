@@ -109,7 +109,13 @@ public enum DialogueView {
     /** The Captain-Commander greets a member of any division, which may ask him for the captain's test. */
     COMMANDER_TEST,
     /** One of the Royal Guard greets a soul, in words chosen by its kind ({@link RoyalGuard#speechKey}), with nothing to give it now. */
-    ROYAL;
+    ROYAL,
+    /** Kirio Hikifune greets a soul that may sit down at her table. */
+    ROYAL_TABLE,
+    /** Ōetsu Nimaiya greets a soul whose zanpakutō he may reforge. */
+    ROYAL_FORGE,
+    /** Senjumaru Shutara greets a soul in a garb she may weave anew. */
+    ROYAL_LOOM;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

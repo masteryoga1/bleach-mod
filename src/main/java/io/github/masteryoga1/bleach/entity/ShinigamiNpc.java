@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.soul.HollowPlayerEvents;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
+import io.github.masteryoga1.bleach.soul.RoyalGifts;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -232,6 +233,11 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
             case LEAVE_DIVISION -> {
                 if (this instanceof DivisionOfficer officer) {
                     officer.letGo(visitor, data);
+                }
+            }
+            case FEAST, REFORGE, WEAVE -> {
+                if (this instanceof RoyalGuard && visitor instanceof ServerPlayer soul) {
+                    RoyalGifts.give(this, soul, data, action);
                 }
             }
             case RANK_BOUT, CAPTAIN_TEST -> {
