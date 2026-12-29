@@ -260,7 +260,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Ryūjin Jakka's: blows that set alight, a front of flame, and a ring of it. */
         FLAMES("flames"),
         /** Kazeshini's: one of his two sickles thrown and whirled on its chain, or the chain itself about a neck. */
-        CHAINED_SICKLES("chained_sickles");
+        CHAINED_SICKLES("chained_sickles"),
+        /** Sōgyo no Kotowari's: the left blade takes in what is shot at its wielder, and the right one gives it back. */
+        TWIN_BLADES("twin_blades");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

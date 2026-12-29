@@ -177,6 +177,11 @@ public final class KidoWard {
         return shield != null && now < shield.endsAt();
     }
 
+    /** Whether this creature's shield ({@link #shields}), or the left blade of Sōgyo no Kotowari, stands in this blow's way. */
+    public static boolean covers(LivingEntity target, DamageSource source) {
+        return SoulLogic.hasSoul(target) && (shields(target, source) || Sogyo.takes(target, source));
+    }
+
     /**
      * Whether this creature's shield stands in this blow's way, the first that fails ruling it out: a soul with a shield
      * up at its level's game time; a blow of no kind that passes a raised shield or a Kidō ward; one from a place; not
@@ -184,7 +189,7 @@ public final class KidoWard {
      * the shield faces ({@link #faces}). Cheap and changes nothing, so the engines that stop at a shield ask it before
      * each blow, as a blow may break the shield. A piercing arrow is not let by: the shield is reiryoku, not an item.
      */
-    public static boolean covers(LivingEntity target, DamageSource source) {
+    private static boolean shields(LivingEntity target, DamageSource source) {
         if (!SoulLogic.hasSoul(target)) {
             return false;
         }
@@ -244,7 +249,7 @@ public final class KidoWard {
     // ---- Listener ----
 
     /**
-     * A blow of some harm on a creature whose shield covers it ({@link #covers}), and that a raised shield in hand does
+     * A blow of some harm on a creature whose shield covers it ({@link #shields}), and that a raised shield in hand does
      * not already block, so the item alone takes what it stops. Taken whole, it is cancelled: no harm, no frames, no
      * knockback and none of what a landed blow does (a chant's break, a mask's crack, training), and those who see
      * spirits hear it ring on the shield. One that breaks the shield lands only what it has over, and is cancelled when
@@ -254,7 +259,7 @@ public final class KidoWard {
         LivingEntity wearer = event.getEntity();
         DamageSource source = event.getSource();
         float amount = event.getAmount();
-        if (wearer.level().isClientSide() || !(amount > 0.0F) || !covers(wearer, source)
+        if (wearer.level().isClientSide() || !(amount > 0.0F) || !shields(wearer, source)
                 || wearer.isDamageSourceBlocked(source)) {
             return;
         }

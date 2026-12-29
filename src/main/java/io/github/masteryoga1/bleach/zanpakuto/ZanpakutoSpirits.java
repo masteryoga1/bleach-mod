@@ -61,6 +61,9 @@ public final class ZanpakutoSpirits {
             ResourceKey.create(REGISTRY, BleachMod.id("ryujin_jakka"));
     /** Shūhei Hisagi's: a power type, two sickles on one chain, whose wielder is afraid of him. */
     public static final ResourceKey<ZanpakutoSpirit> KAZESHINI = ResourceKey.create(REGISTRY, BleachMod.id("kazeshini"));
+    /** Jūshirō Ukitake's: a kidō type, two blades on one cord that turn a foe's own power on it. */
+    public static final ResourceKey<ZanpakutoSpirit> SOGYO_NO_KOTOWARI =
+            ResourceKey.create(REGISTRY, BleachMod.id("sogyo_no_kotowari"));
 
     private ZanpakutoSpirits() {
     }

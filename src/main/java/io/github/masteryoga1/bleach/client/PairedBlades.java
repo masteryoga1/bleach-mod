@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import java.util.Set;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -12,7 +13,8 @@ import net.minecraft.world.item.component.CustomModelData;
  * drawn, in its other hand, if that is empty. A client knows no spirits, so they are told by their model numbers.
  */
 public final class PairedBlades {
-    private static final int KAZESHINI = 35, FUSHI_NO_KOJO = 36;
+    /** Kazeshini, Fushi no Kōjō and Sōgyo no Kotowari. */
+    private static final Set<Integer> PAIRS = Set.of(35, 36, 38);
 
     private PairedBlades() {
     }
@@ -30,6 +32,6 @@ public final class PairedBlades {
 
     private static boolean paired(ItemStack held) {
         CustomModelData model = held.get(DataComponents.CUSTOM_MODEL_DATA);
-        return model != null && (model.value() == KAZESHINI || model.value() == FUSHI_NO_KOJO);
+        return model != null && PAIRS.contains(model.value());
     }
 }

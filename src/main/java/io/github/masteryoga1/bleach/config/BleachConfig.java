@@ -330,7 +330,7 @@ public final class BleachConfig {
             ASHISOGI_JIZO_NUMB_SECONDS, ASHISOGI_JIZO_HOLD_SECONDS, ASHISOGI_JIZO_BREATH_SHARE, ASHISOGI_JIZO_KONJIKI_SHARE,
             RYUJIN_JAKKA_SWEEP_SHARE, RYUJIN_JAKKA_RING_SHARE, ZANKA_CUT_SHARE, ZANKA_ROBE_SHARE,
             KAZESHINI_THROW_SHARE, KAZESHINI_CHAIN_SHARE, KAZESHINI_SLAM_SHARE, KAZESHINI_NOOSE_SHARE, KAZESHINI_DRAG_SHARE,
-            KAZESHINI_LIFE_COST;
+            KAZESHINI_LIFE_COST, SOGYO_HOLD_SHARE, SOGYO_RETURN_SHARE, SOGYO_BOLT_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -340,7 +340,7 @@ public final class BleachConfig {
             TOBIUME_NET_LASTS_SECONDS, ASHISOGI_JIZO_BREATH_TICKS, ASHISOGI_JIZO_WAIT_TICKS,
             ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS, RYUJIN_JAKKA_BURN_SECONDS, RYUJIN_JAKKA_WAIT_TICKS,
             RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS,
-            KAZESHINI_DRAG_WAIT_TICKS;
+            KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2379,6 +2379,19 @@ public final class BleachConfig {
                 .comment("Share of maximum reiryoku a blow that would kill the wielder takes instead, while the rope holds somebody."
                         + " Without that much left it kills him.")
                 .defineInRange("life_cost", 0.2, 0.0, 1.0);
+        builder.pop();
+        builder.comment("Sōgyo no Kotowari, the twin blades.").push("sogyo_no_kotowari");
+        SOGYO_HOLD_SHARE = builder
+                .comment("The most harm its charms hold, as a share of a Getsuga Tenshō's damage before its charge.")
+                .defineInRange("hold_share", 3.0, 0.0, 100.0);
+        SOGYO_RETURN_SHARE = builder.comment("How much of what it took it gives back (1.25 = a quarter more).")
+                .defineInRange("return_share", 1.25, 0.0, 10.0);
+        SOGYO_BOLT_SHARE = builder.comment("Share of a Getsuga Tenshō's damage before its charge that its lightning does with nothing taken.")
+                .defineInRange("bolt_share", 0.6, 0.0, 10.0);
+        SOGYO_HOLD_TICKS = builder.comment("Ticks the left blade can be held up for.").defineInRange("hold_ticks", 60, 1, 1_200);
+        SOGYO_WAIT_TICKS = builder.comment("Ticks from giving back to the next raising.").defineInRange("wait_ticks", 40, 0, 1_200);
+        SOGYO_CHARM_SECONDS = builder.comment("Seconds the charms keep what they hold for the next blow.")
+                .defineInRange("charm_seconds", 30, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"
