@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -29,6 +30,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.level.Level;
@@ -48,6 +50,8 @@ public abstract class Fraccion extends FormerEspada {
             ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("fraccion"));
     /** How long it kneels, beaten, before it is gone, in ticks. */
     public static final int KNEELS = 40;
+    /** How much it grows in a tick, as a share of an Arrancar's size, and a giant's pace beside another's. */
+    private static final double GROWS = 0.04, SLOW = 0.8;
 
     /** The one body it serves, by its entity id, or below 0 for nobody's. Server side. */
     private int masterId = -1;
@@ -156,6 +160,7 @@ public abstract class Fraccion extends FormerEspada {
             return;
         }
         super.tick();
+        grows();
         if (releasesIn > 0 && --releasesIn == 0 && !isReleased() && level() instanceof ServerLevel) {
             release(RELEASE_TICKS);
         }
@@ -245,6 +250,43 @@ public abstract class Fraccion extends FormerEspada {
             rises = (rises - 0.08) * 0.98;
         } while (high > 0.0);
         return all;
+    }
+
+    // ---- Its size ----
+
+    /** How large it is beside an Arrancar, sealed or released, as it is now. */
+    protected double size() {
+        return 1.0;
+    }
+
+    /** Whether it is one of the giants: slow, never thrown by a blow, and striking down at who stands before it. */
+    protected boolean giant() {
+        return false;
+    }
+
+    @Override
+    public void setUp(ArrancarRank rank, RandomSource random, long leaveAt) {
+        super.setUp(rank, random, leaveAt);
+        getAttribute(Attributes.SCALE).setBaseValue(size());
+        refreshDimensions();
+        if (giant()) {
+            getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+            getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(getAttributeBaseValue(Attributes.MOVEMENT_SPEED) * SLOW);
+        }
+    }
+
+    /** It grows to its size bit by bit, as far as there is room for it. */
+    private void grows() {
+        double now = getAttributeBaseValue(Attributes.SCALE);
+        if (now < size() && !isRemoved() && level() instanceof ServerLevel server && server.noCollision(this,
+                getBoundingBox().inflate(GROWS, 0.0, GROWS).expandTowards(0.0, 2.0 * GROWS, 0.0))) {
+            getAttribute(Attributes.SCALE).setBaseValue(Math.min(size(), now + GROWS));
+        }
+    }
+
+    @Override
+    protected Vec3 chest() {
+        return giant() ? position().add(0.0, 1.2, 0.0) : super.chest();
     }
 
     // ---- What many of their arts do ----

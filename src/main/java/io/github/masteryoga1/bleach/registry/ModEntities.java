@@ -26,6 +26,7 @@ import io.github.masteryoga1.bleach.entity.Dordoni;
 import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
+import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Gantenbainne;
@@ -67,6 +68,7 @@ import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.PackWolf;
 import io.github.masteryoga1.bleach.entity.PersonSpirit;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
@@ -648,6 +650,10 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Charlotte>> CHARLOTTE = fraccion("charlotte", Charlotte::new);
     /** Abirama Redder, of the same. */
     public static final DeferredHolder<EntityType<?>, EntityType<Abirama>> ABIRAMA = fraccion("abirama", Abirama::new);
+    /** Findorr Calius, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Findorr>> FINDORR = fraccion("findorr", Findorr::new);
+    /** Choe Neng Poww, of the same. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Poww>> POWW = fraccion("poww", Poww::new);
 
     /** Ayon, the giant those three make; its box is grown with it, by its scale. */
     public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
@@ -656,7 +662,7 @@ public final class ModEntities {
 
     /** Every one of an Espada's own Fracción. */
     public static List<EntityType<? extends Fraccion>> fraccion() {
-        return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get());
+        return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get(), FINDORR.get(), POWW.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */

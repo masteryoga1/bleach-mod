@@ -254,7 +254,7 @@ public abstract class FormerEspada extends NamedEspada {
     }
 
     /** The harm of an art of its. */
-    protected static float harm(Art art) {
+    protected float harm(Art art) {
         return (float) (art.harm * BleachConfig.get(BleachConfig.FORMER_ART_DAMAGE));
     }
 

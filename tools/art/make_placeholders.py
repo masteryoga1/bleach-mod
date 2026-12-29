@@ -393,6 +393,12 @@ ROSE_PETAL, ROSE_SHADE, ROSE_BRIAR = rgb(200, 112, 218), rgb(150, 70, 170), rgb(
 ABIRAMA_SKIN, ABIRAMA_PAINT, ABIRAMA_EYE = rgb(206, 156, 116), rgb(166, 48, 40), rgb(222, 170, 52)
 ABIRAMA_HAIR, ABIRAMA_HAIR_SHADE = rgb(176, 84, 42), rgb(136, 58, 32)
 AGUILA_QUILL, AGUILA_SHADE, AGUILA_TIP = rgb(202, 92, 44), rgb(150, 60, 34), rgb(242, 196, 112)
+# Findorr: his skin, hair, eyes, and released his shell. Poww: his skin and eyes, and released his hide and throat.
+FINDORR_SKIN, FINDORR_EYE = rgb(238, 208, 184), rgb(120, 96, 170)
+FINDORR_HAIR, FINDORR_HAIR_SHADE = rgb(230, 204, 118), rgb(190, 160, 82)
+PINZA_SHELL, PINZA_SHADE, PINZA_PALE = rgb(212, 108, 74), rgb(162, 70, 52), rgb(240, 214, 186)
+POWW_SKIN, POWW_SKIN_SHADE, POWW_EYE = rgb(188, 140, 106), rgb(158, 112, 84), rgb(70, 50, 40)
+CALDERON_HIDE, CALDERON_SHADE, CALDERON_PALE = rgb(74, 92, 112), rgb(56, 70, 88), rgb(214, 214, 204)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3536,6 +3542,128 @@ def abirama_look():
     box(c, 88, 66, 5, 2, 8, CIERVA_HORN)
     paint_where(c, faces(88, 66, 5, 2, 8), HOLLOW_BLACK, lambda x, y: x % 2 == 0 and y > 74)
     plain_sword(c, 0, 46, 3, 15)
+    return c
+
+
+def findorr():
+    """Findorr's skin: fair, blond hair, violet eyes."""
+    return fraccion_skin(FINDORR_SKIN, FINDORR_HAIR, FINDORR_EYE, FINDORR_EYE)()
+
+
+def findorr_uniform_layer_1(released=False):
+    """Findorr's long white coat, closed, edged in black, its cuffs black; released, a crab's plates over his chest."""
+    c = arrancar_uniform_layer_1()
+    if released:
+        c.rect(16, 16, 40, 32, PINZA_SHELL)
+        c.rect(20, 20, 28, 32, PINZA_PALE)
+        paint_where(c, [(16, 20, 40, 32)], PINZA_SHADE, lambda x, y: y % 4 == 3)
+        c.rect(40, 16, 56, 32, PINZA_SHELL)
+        mottle(c, 40, 16, 56, 32, PINZA_SHADE, 5)
+        c.rect(0, 16, 16, 32, CLEAR)
+        return c
+    c.rect(20, 20, 28, 32, ARRANCAR_WHITE)
+    c.rect(24, 20, 25, 32, ARRANCAR_BLACK)
+    c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    c.rect(40, 29, 56, 32, ARRANCAR_BLACK)
+    return c
+
+
+def findorr_uniform_layer_2(released=False):
+    """Findorr's hakama; released, its legs too are plated."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(16, 26, 40, 32, PINZA_SHADE)
+        c.rect(0, 16, 16, 32, PINZA_SHELL)
+        paint_where(c, [(0, 20, 16, 32)], PINZA_SHADE, lambda x, y: y % 4 == 3)
+    return c
+
+
+def shelled(c, u, v, w, h, d, every=5):
+    """A box of a crab's shell, knobbed, and darker along its lower edge."""
+    box(c, u, v, w, h, d, PINZA_SHELL)
+    mottle(c, u, v, u + 2 * (w + d), v + d + h, PINZA_SHADE, every)
+    mottle(c, u, v, u + 2 * (w + d), v + d + h, PINZA_PALE, 23, 4)
+    paint_where(c, faces(u, v, w, h, d)[2:], PINZA_SHADE, lambda x, y: y == v + d + h - 1)
+
+
+def findorr_look():
+    """Findorr's own parts, on FindorrModel's boxes: long fair hair, the four pieces of his mask, a sword; released, eyes on
+    stalks, a crab's shell and legs, a great claw and a small one."""
+    c = Canvas(128, 96)
+    for u, v, w, h, d, r in ((0, 0, 9, 3, 9, 0), (0, 12, 9, 8, 5, 0), (28, 12, 8, 9, 2, 3)):
+        tressed(c, u, v, w, h, d, FINDORR_HAIR, FINDORR_HAIR_SHADE, r)
+    for i in range(4):
+        u, left = 36 + 14 * i, i % 2 == 0
+        box(c, u, 0, 4, 3, 1, BONE)
+        if i < 2:  # a slit for the eye
+            c.rect(u + (2 if left else 1), 3, u + (4 if left else 3), 4, HOLLOW_BLACK)
+        else:  # rows of round holes
+            for x in range(u + 1, u + 5, 2):
+                c.put(x, 1 + x % 4 // 2 + 1, HOLLOW_BLACK)
+        c.rect(u + (1 if left else 4), 1, u + (2 if left else 5), 4, BONE_SHADE)
+    box(c, 50, 12, 1, 4, 1, PINZA_SHADE)
+    box(c, 56, 12, 2, 2, 2, HOLLOW_BLACK)
+    c.put(58, 14, WHITE)
+    shelled(c, 0, 28, 14, 13, 4)
+    shelled(c, 36, 28, 10, 9, 2, 4)
+    shelled(c, 64, 12, 7, 2, 2)
+    box(c, 84, 12, 7, 1, 1, PINZA_SHADE)
+    for u, v, w, h, d in ((0, 46, 8, 8, 8), (34, 46, 7, 15, 5), (60, 46, 6, 13, 3), (0, 74, 4, 6, 4), (22, 74, 4, 9, 3), (38, 74, 3, 7, 1)):
+        shelled(c, u, v, w, h, d)
+    for u, v, w, h, d, back in ((34, 46, 7, 15, 5, True), (60, 46, 6, 13, 3, False), (22, 74, 4, 9, 3, True), (38, 74, 3, 7, 1, False)):
+        x0, y0, x1, y1 = faces(u, v, w, h, d)[5 if back else 3]  # the edge it bites with, toothed
+        paint_where(c, [(x0, y0, x1, y1)], PINZA_PALE, lambda x, y: (x + y) % 3 != 0)
+        paint_where(c, faces(u, v, w, h, d)[2:], HOLLOW_BLACK, lambda x, y: y >= y1 - 2)
+    plain_sword(c, 78, 56, 2, 15)
+    return c
+
+
+def poww():
+    """Poww's skin: brown and bald, heavy lids over small eyes, thick lips."""
+    c = fraccion_skin(POWW_SKIN, POWW_SKIN, POWW_EYE, POWW_EYE, POWW_SKIN_SHADE)()
+    c.rect(9, 11, 11, 12, POWW_SKIN_SHADE)
+    c.rect(13, 11, 15, 12, POWW_SKIN_SHADE)
+    c.rect(10, 14, 14, 15, POWW_SKIN_SHADE)
+    return c
+
+
+def poww_look():
+    """Poww's own parts, on PowwModel's boxes: a crest of bone, a round belly in an open white jacket, thick limbs; released, a
+    whale's bulk, dark above and pale and furrowed at the throat, long arms, stout legs, and a tail."""
+    c = Canvas(128, 128)
+    box(c, 44, 0, 2, 2, 9, BONE)
+    paint_where(c, faces(44, 0, 2, 2, 9)[2:], BONE_SHADE, lambda x, y: x % 3 == 0)
+    box(c, 66, 0, 8, 1, 8, BONE)
+    paint_where(c, faces(66, 0, 8, 1, 8)[:1], POWW_SKIN, lambda x, y: x in (75, 76, 79, 80))
+    box(c, 0, 0, 13, 13, 9, ARRANCAR_WHITE)
+    x0, y0, x1, y1 = faces(0, 0, 13, 13, 9)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, POWW_SKIN)
+    c.rect(x0 + 2, y0, x0 + 3, y1, ARRANCAR_BLACK)
+    c.rect(x1 - 3, y0, x1 - 2, y1, ARRANCAR_BLACK)
+    c.put(x0 + 6, y1 - 4, POWW_SKIN_SHADE)
+    c.rect(x0 + 4, y0 + 4, x1 - 4, y0 + 5, POWW_SKIN_SHADE)
+    paint_where(c, faces(0, 0, 13, 13, 9)[2:], ARRANCAR_BLACK, lambda x, y: y in (y1 - 2, y1 - 1))
+    box(c, 0, 22, 6, 13, 6, ARRANCAR_WHITE)
+    paint_where(c, faces(0, 22, 6, 13, 6)[2:], POWW_SKIN, lambda x, y: y >= 37)
+    paint_where(c, faces(0, 22, 6, 13, 6)[2:], ARRANCAR_BLACK, lambda x, y: y == 36)
+    c.rect(12, 22, 18, 28, POWW_SKIN)
+    box(c, 24, 22, 6, 12, 6, ARRANCAR_WHITE)
+    paint_where(c, faces(24, 22, 6, 12, 6)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 0)
+    paint_where(c, faces(24, 22, 6, 12, 6)[2:], ARRANCAR_BLACK, lambda x, y: y >= 38)
+    for u, v, w, h, d in ((0, 42, 20, 20, 14), (68, 58, 14, 6, 9), (0, 76, 9, 18, 9), (36, 76, 7, 12, 8), (66, 76, 8, 6, 9), (66, 92, 16, 1, 7)):
+        box(c, u, v, w, h, d, CALDERON_HIDE)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, CALDERON_SHADE, 19)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, CALDERON_PALE, 61, 5)
+    box(c, 68, 42, 16, 13, 2, CALDERON_PALE)
+    paint_where(c, faces(68, 42, 16, 13, 2)[2:], CALDERON_SHADE, lambda x, y: x % 3 == 0)
+    x0, y0, x1, y1 = faces(68, 58, 14, 6, 9)[0]
+    c.rect(x0 + 5, y0 + 3, x0 + 9, y0 + 5, HOLLOW_BLACK)  # its blowhole
+    x0, y0, x1, y1 = faces(68, 58, 14, 6, 9)[3]
+    for x in (x0 + 2, x1 - 3):
+        c.rect(x, y0 + 3, x + 1, y0 + 4, WHITE)
+    paint_where(c, faces(0, 76, 9, 18, 9)[2:], CALDERON_PALE, lambda x, y: y >= 99)
+    paint_where(c, faces(36, 76, 7, 12, 8)[2:], CALDERON_PALE, lambda x, y: y >= 94)
+    c.rect(66 + 7 + 7, 92, 66 + 7 + 9, 95, CLEAR)
     return c
 
 
@@ -7449,6 +7577,14 @@ TEXTURES = {
     "models/armor/abirama_uniform_layer_2.png": abirama_uniform_layer_2,
     "models/armor/abirama_uniform_layer_1_released.png": lambda: abirama_uniform_layer_1(True),
     "models/armor/abirama_uniform_layer_2_released.png": lambda: abirama_uniform_layer_2(True),
+    "models/armor/findorr_uniform_layer_1.png": findorr_uniform_layer_1,
+    "models/armor/findorr_uniform_layer_2.png": findorr_uniform_layer_2,
+    "models/armor/findorr_uniform_layer_1_released.png": lambda: findorr_uniform_layer_1(True),
+    "models/armor/findorr_uniform_layer_2_released.png": lambda: findorr_uniform_layer_2(True),
+    "models/armor/poww_uniform_layer_1.png": lambda: Canvas(64, 32),
+    "models/armor/poww_uniform_layer_2.png": lambda: Canvas(64, 32),
+    "models/armor/poww_uniform_layer_1_released.png": lambda: Canvas(64, 32),
+    "models/armor/poww_uniform_layer_2_released.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -7579,6 +7715,10 @@ TEXTURES = {
     "entity/charlotte_look.png": charlotte_look,
     "entity/abirama.png": abirama,
     "entity/abirama_look.png": abirama_look,
+    "entity/findorr.png": findorr,
+    "entity/findorr_look.png": findorr_look,
+    "entity/poww.png": poww,
+    "entity/poww_look.png": poww_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,
