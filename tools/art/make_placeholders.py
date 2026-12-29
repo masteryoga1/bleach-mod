@@ -180,6 +180,12 @@ BAZZ_HAIR = rgb(224, 86, 122)
 BAZZ_TIPS = rgb(246, 142, 160)
 BAZZ_STUBBLE = rgb(196, 140, 132)
 BAZZ_EYE = rgb(150, 60, 40)
+# Bambietta's hair and eyes, and her reishi's heart and rim.
+BAMBI_HAIR = rgb(34, 32, 42)
+BAMBI_SHINE = rgb(58, 56, 74)
+BAMBI_EYE = rgb(70, 110, 200)
+EXPLODE_HEART = rgb(255, 246, 236)
+EXPLODE_RIM = rgb(120, 190, 255)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -4072,6 +4078,36 @@ def bazz_b():
     return c
 
 
+def bambietta():
+    """Bambietta Basterbine: long black hair over the crown, the sides and in a fringe, down her back and in two locks (their own
+    boxes at 0, 64 and 24, 64); a short white skirt, bare knees and high black boots."""
+    c = sternritter(BAMBI_HAIR, BAMBI_HAIR, BAMBI_EYE)
+    c.rect(0, 8, 6, 16, BAMBI_HAIR)
+    c.rect(18, 8, 24, 16, BAMBI_HAIR)
+    for x in range(8, 16):
+        c.rect(x, 8, x + 1, 11 if x in (8, 15) else 10, BAMBI_HAIR)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, DUTY_SKIN)
+        c.rect(u, v + 4, u + 16, v + 8, WANDENREICH_WHITE)
+        c.rect(u, v + 7, u + 16, v + 8, WANDENREICH_FOLD)
+        c.rect(u, v + 10, u + 16, v + 16, WANDENREICH_BLACK)
+        c.rect(u + 8, v, u + 12, v + 4, WANDENREICH_BLACK)
+    box(c, 0, 64, 9, 15, 2, BAMBI_HAIR)
+    box(c, 24, 64, 1, 13, 4, BAMBI_HAIR)
+    paint_where(c, [(0, 66, 22, 81)], BAMBI_SHINE, lambda x, y: x % 4 == 1 and y % 7 < 4)
+    return c
+
+
+def sternritter_darts():
+    """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim."""
+    c = Canvas(16, 16)
+    for y in range(8):
+        for x in range(8):
+            d2 = (x - 3.5) ** 2 + (y - 3.5) ** 2
+            c.put(x, y, EXPLODE_HEART if d2 <= 7 else EXPLODE_RIM)
+    return c
+
+
 def duty_shinigami():
     """The skin a Shinigami on duty wears under its Shihakushō, in the player skin layout with wide arms: warm skin on
     the head, body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
@@ -5623,6 +5659,8 @@ TEXTURES = {
     "entity/kushanada_embers.png": kushanada(True),
     "entity/soldat.png": soldat,
     "entity/bazz_b.png": bazz_b,
+    "entity/bambietta.png": bambietta,
+    "entity/sternritter_darts.png": sternritter_darts,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
                                            BONE, rgb(255, 150, 40), False),
     "entity/togabito/lasher.png": togabito(rgb(104, 96, 104), rgb(82, 74, 84), rgb(44, 34, 48), rgb(32, 24, 36),

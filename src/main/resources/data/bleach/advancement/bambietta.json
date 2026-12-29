@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:invasion",
+  "display": {
+    "icon": {
+      "id": "minecraft:tnt"
+    },
+    "title": {
+      "translate": "advancements.bleach.bambietta.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.bambietta.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "bambietta": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "bambietta"
+      }
+    }
+  }
+}

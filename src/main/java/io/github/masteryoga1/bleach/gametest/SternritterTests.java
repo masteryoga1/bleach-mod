@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -13,9 +14,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -84,7 +89,7 @@ public final class SternritterTests {
     @GameTest(template = "field", timeoutTicks = 160)
     public static void bazzBsFingersBurn(GameTestHelper helper) {
         BazzB knight = knight(helper, ModEntities.BAZZ_B.get(), HERE);
-        ServerPlayer soul = TogabitoTests.soul(helper, new Vec3(7.5, 2.0, 9.5));
+        ServerPlayer soul = hardy(helper, new Vec3(7.5, 2.0, 9.5));
         Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(7.5, 2.0, 5.5));
         var level = helper.getLevel();
         helper.runAtTickTime(TogabitoTests.HURTABLE, () -> {
@@ -117,6 +122,55 @@ public final class SternritterTests {
                     "the melted ground burnt nobody, or a cow: " + soul.getHealth());
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void bambiettaMakesABombOfWhatSheTouches(GameTestHelper helper) {
+        Bambietta knight = knight(helper, ModEntities.BAMBIETTA.get(), HERE);
+        ServerPlayer soul = hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(9.0, 2.0, 9.5));
+        var level = helper.getLevel();
+        helper.runAtTickTime(TogabitoTests.HURTABLE, () -> {
+            // A shield held up to it is only what goes off.
+            soul.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            soul.setYRot(180.0F);
+            soul.startUsingItem(InteractionHand.OFF_HAND);
+            knight.setTarget(soul);
+            knight.begin(Bambietta.SPHERES);
+            helper.assertTrue(knight.sphere(level) != null, "no sphere flew");
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 12, () -> {
+            helper.assertTrue(soul.getMaxHealth() - soul.getHealth() > 3.0F, "the sphere did not go off through a shield: " + soul.getHealth());
+            heal(soul);
+            helper.assertTrue(knight.burst(level).isEmpty(), "what is close to her went off 6 blocks away");
+            soul.setPos(soul.position().subtract(0.0, 0.0, 3.0));
+            helper.assertTrue(knight.burst(level).contains(soul), "what is close to her did not go off");
+            heal(soul);
+            soul.setDeltaMovement(Vec3.ZERO);
+            knight.setNoAi(false);
+            knight.mine(level, soul.position());
+            helper.assertTrue(knight.mines() >= 5 && soul.getHealth() == soul.getMaxHealth(), knight.mines() + " bombs in the ground");
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 65, () -> {
+            helper.assertTrue(knight.mines() == 0 && soul.getHealth() < soul.getMaxHealth(), "the ground did not go off: "
+                    + knight.mines() + " left, " + soul.getHealth());
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "a cow was blasted");
+            knight.setNoAi(true);
+            heal(soul);
+            knight.rain(level, soul.position(), true);
+        });
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 85, () -> {
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth(), "the rain fell on nobody");
+            helper.succeed();
+        });
+    }
+
+    /** A joined soul with more health than any of them takes in a test. */
+    private static ServerPlayer hardy(GameTestHelper helper, Vec3 at) {
+        ServerPlayer soul = TogabitoTests.soul(helper, at);
+        soul.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        soul.setHealth(400.0F);
+        return soul;
     }
 
     private static void heal(ServerPlayer soul) {

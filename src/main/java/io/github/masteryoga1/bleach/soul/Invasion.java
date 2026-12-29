@@ -20,7 +20,9 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -57,6 +59,8 @@ public final class Invasion {
     private final ServerBossEvent bar = new ServerBossEvent(Component.translatable("event.bleach.invasion"),
             BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
     private final List<WandenreichQuincy> soldiers = new ArrayList<>();
+    /** Those of its last wave whose chunk went from under them, as they were. */
+    private final List<WandenreichQuincy> away = new ArrayList<>();
     /** The waves begun, how many the last one set down, and the ticks until the next, or since it came. */
     private int wave, sent, wait, waveAge, gone;
     private boolean over;
@@ -78,11 +82,14 @@ public final class Invasion {
 
     /** Why none can come for this soul here and now, or null if one can. */
     @Nullable
-    public static Component refusal(ServerPlayer soul) {
+    public static Component refusal(Player soul) {
         if (soul.level().getDifficulty() == Difficulty.PEACEFUL) {
             return Component.translatable("message.bleach.invasion.peaceful");
         }
-        return at(soul.serverLevel(), soul.position(), REACH * 2.0) != null
+        if (WandenreichQuincy.passes(soul)) {
+            return Component.translatable("message.bleach.invasion.their_own");
+        }
+        return soul.level() instanceof ServerLevel level && at(level, soul.position(), REACH * 2.0) != null
                 ? Component.translatable("message.bleach.invasion.already") : null;
     }
 
@@ -135,11 +142,19 @@ public final class Invasion {
             end(false);
             return;
         }
-        soldiers.removeIf(each -> each.isRemoved() || !each.isAlive());
+        for (WandenreichQuincy each : List.copyOf(soldiers)) {
+            if (each.isRemoved() || !each.isAlive()) {
+                soldiers.remove(each);
+                // One whose chunk went from under it has not fallen: it comes again.
+                if (each.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+                    away.add(each);
+                }
+            }
+        }
         if (level.getGameTime() % 20 == 0) {
             show();
         }
-        bar.setProgress(sent == 0 ? 1.0F : Mth.clamp(soldiers.size() / (float) sent, 0.0F, 1.0F));
+        bar.setProgress(sent == 0 ? 1.0F : Mth.clamp((soldiers.size() + away.size()) / (float) sent, 0.0F, 1.0F));
         if (souls.isEmpty()) {
             return;
         }
@@ -150,7 +165,10 @@ public final class Invasion {
             }
             return;
         }
-        if (soldiers.isEmpty()) {
+        if (!away.isEmpty() && level.getGameTime() % 20 == 0) {
+            sendAgain(souls);
+        }
+        if (soldiers.isEmpty() && away.isEmpty()) {
             if (wave >= WAVES.length) {
                 win(souls);
             } else {
@@ -165,7 +183,30 @@ public final class Invasion {
         if (waveAge == LIT_TICKS) {
             soldiers.forEach(each -> each.addEffect(new MobEffectInstance(MobEffects.GLOWING, LATE_TICKS, 0, false, false)));
         } else if (waveAge == LATE_TICKS) {
+            late();
+        }
+    }
+
+    /** A wave drags on: a few stragglers go, and it is beaten; one hardly fought, or with its Sternritter left, has won. */
+    private void late() {
+        if ((soldiers.size() + away.size()) * 2 > sent || soldiers.stream().anyMatch(Sternritter.class::isInstance)) {
+            end(false);
+        } else {
             soldiers.forEach(WandenreichQuincy::withdraw);
+        }
+    }
+
+    /** Those whose chunk went from under them come again, whole, about these souls. */
+    private void sendAgain(List<ServerPlayer> souls) {
+        List<WandenreichQuincy> gone = List.copyOf(away);
+        for (int i = 0; i < gone.size(); i++) {
+            WandenreichQuincy one = (WandenreichQuincy) gone.get(i).getType().create(level);
+            if (one instanceof Soldat soldier && gone.get(i) instanceof Soldat was) {
+                soldier.become(was.kind());
+            }
+            if (bring(souls.get(i % souls.size()), one, one instanceof Sternritter ? BluePillar.GREAT : BluePillar.SMALL)) {
+                away.remove(gone.get(i));
+            }
         }
     }
 
@@ -198,24 +239,26 @@ public final class Invasion {
         return true;
     }
 
-    /** Raises a pillar about this soul that brings this one, on open ground or any floor near; nothing if there is none. */
-    private void bring(ServerPlayer soul, WandenreichQuincy one, float halfWidth) {
+    /** Raises a pillar about this soul that brings this one, on open ground or any floor near. False if there is none. */
+    private boolean bring(ServerPlayer soul, WandenreichQuincy one, float halfWidth) {
         Vec3 spot = SpawnSpots.openGround(level, soul, one.getType(), nearest, furthest, TRIES, RISE);
         if (spot == null) {
             spot = SpawnSpots.floorNear(level, soul, one.getType(), Math.min(4.0, nearest), furthest, TRIES, RISE);
         }
         if (spot == null) {
             one.discard();
-            return;
+            return false;
         }
         one.setVisiting();
         one.moveTo(spot.x, spot.y, spot.z, (float) (Mth.atan2(soul.getZ() - spot.z, soul.getX() - spot.x)
                 * Mth.RAD_TO_DEG) - 90.0F, 0.0F);
         one.setYHeadRot(one.getYRot());
         one.setTarget(soul);
-        if (BluePillar.raise(level, spot, halfWidth, List.of(one)) != null) {
-            soldiers.add(one);
+        if (BluePillar.raise(level, spot, halfWidth, List.of(one)) == null) {
+            return false;
         }
+        soldiers.add(one);
+        return true;
     }
 
     /** Whoever of them has nobody in mind goes for the nearest soul, seen or not. */
@@ -248,6 +291,7 @@ public final class Invasion {
         over = true;
         soldiers.forEach(WandenreichQuincy::withdraw);
         soldiers.clear();
+        away.clear();
         tell(won ? "message.bleach.invasion.won" : "message.bleach.invasion.lost", won ? ChatFormatting.AQUA : ChatFormatting.GRAY);
         bar.removeAllPlayers();
     }
