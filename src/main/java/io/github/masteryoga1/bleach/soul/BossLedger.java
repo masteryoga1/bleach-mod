@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
+import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -55,12 +56,13 @@ public final class BossLedger extends SavedData {
     private static final Map<String, Boss> TABLE = new LinkedHashMap<>();
 
     static {
-        // One line per boss, and the kept Espada by their keepers' list. A boss's own class holds its Boss; it must not
+        // One line per boss, and the kept Espada and Sternritter by their keepers' lists. A boss's own class holds its Boss; it must not
         // read this table while it is made.
         add(ShriekerComing.BOSS);
         add(GrandFisherComing.BOSS);
         add(RunugangaComing.BOSS);
         EspadaKeeper.all().forEach(BossLedger::add);
+        SternritterKeeper.all().forEach(BossLedger::add);
     }
 
     // In the order the bosses were first noted, which is the order they are saved in.

@@ -77,6 +77,8 @@ public final class Medallion {
         }
         SoulData data = SoulLogic.get(soul);
         ShikaiEvents.endBankai(soul, data, null);
+        // One at home in Silbern comes again with the id it was felled with.
+        FELLED.remove(thief.getUUID());
         long until = soul.level().getGameTime() + BleachConfig.get(BleachConfig.MEDALLION_DAYS) * DAY;
         set(data, new BankaiTheft(Optional.of(thief.getUUID()), until, ZanpakutoBond.NEVER));
         play(soul, ModSounds.MEDALLION_TAKES);
