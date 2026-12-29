@@ -1,19 +1,28 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -34,9 +43,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The Gate of Hell, which rises behind a sinner a zanpakutō has cut down, for no blade washes clean what a soul did in
  * life: two doors decked with bones rise out of the ground and swing open on the dark, a giant blade from the dark runs
  * the body through, the body is drawn in along it, and the doors slam and crumble away. Nothing is seen of whatever holds
- * the blade. It holds the body where the blow left it until it draws it in, about six seconds in all ({@link #END_AGE}).
+ * the blade. It holds the body where the blow left it until it draws it in, about six seconds in all ({@link #END_AGE}),
+ * and the time its doors stand open after it ({@link #stay}).
  *
- * <p>It takes only its own body (see {@link Hollow#isHellbound}); anyone else in its way is pushed aside, never taken.
+ * <p>It takes only its own body (see {@link Hollow#isHellbound}); anyone else in its way is pushed aside, but a player who
+ * sneaks into its open doorway, whom it lets through into Hell ({@link HellTravel#enter}). One raised in Hell by a soul
+ * whose toll is paid ({@link #raise}) has no body and no blade, and lets such souls out.
  * It is a spirit, seen, heard and felt only by the aware, with no body to strike, never saved and never summoned. Its
  * time is the world's, from a synced birth, so a soul that comes near late sees it where it is. It
  * slams shut at once if its body goes first (a chunk unloading, Peaceful), and a body whose Gate goes first goes by
@@ -49,6 +61,10 @@ public class HellGate extends Entity {
             SynchedEntityData.defineId(HellGate.class, EntityDataSerializers.FLOAT);
     /** The entity id of the body it takes, so a client can find it; -1 once it has none. */
     private static final EntityDataAccessor<Integer> DATA_BODY =
+            SynchedEntityData.defineId(HellGate.class, EntityDataSerializers.INT);
+
+    /** How many ticks longer than its timeline its doors stand open: all from {@link #SLAM_AT} on comes that much later. */
+    private static final EntityDataAccessor<Integer> DATA_STAY =
             SynchedEntityData.defineId(HellGate.class, EntityDataSerializers.INT);
 
     /** Its timeline, in ticks from the killing blow: it rises, opens, the blade comes, the body is drawn in, it slams. */
@@ -78,12 +94,22 @@ public class HellGate extends Entity {
     /** How far behind the body's back the doorway rises, and how far down it looks for ground to rise from. */
     private static final double GAP = 1.0;
     private static final int GROUND_REACH = 4;
+    /** How far before the soul that called it one raised in Hell stands, and how long its doors stay open for it. */
+    private static final double CALLED_AHEAD = 4.0;
+    public static final int CALLED_STAY = 200;
+    /** How near an open one another is not called, and how near one its hint is told. */
+    private static final double CROWDED = 16.0;
+    private static final double TOLD = 12.0;
 
     // Server side, never saved.
     @Nullable
     private Hollow body;
     private Vec3 heldAt = Vec3.ZERO;
     private Vec3 takenTo = Vec3.ZERO;
+    /** Whether it was raised in Hell to let souls out. */
+    private boolean leadsOut;
+    /** The age at which each soul that owes its toll still is told so again. */
+    private final Map<UUID, Long> tellAgain = new HashMap<>();
     private long lastAge = -1L;
 
     public HellGate(EntityType<? extends HellGate> type, Level level) {
@@ -96,10 +122,6 @@ public class HellGate extends Entity {
      * over a drop. Holds the body from now. Returns whether it rose; one that cannot rise leaves the body as it was.
      */
     public static boolean open(ServerLevel level, Hollow body, @Nullable Entity killer) {
-        HellGate gate = ModEntities.HELL_GATE.get().create(level);
-        if (gate == null) {
-            return false;
-        }
         Vec3 away = killer == null ? Vec3.ZERO : new Vec3(body.getX() - killer.getX(), 0.0, body.getZ() - killer.getZ());
         if (away.lengthSqr() < 1.0E-6) {
             away = Vec3.directionFromRotation(0.0F, body.getYRot()).multiply(-1.0, 0.0, -1.0);
@@ -107,20 +129,75 @@ public class HellGate extends Entity {
         away = away.normalize();
         float scale = (float) Math.max(1.0, Math.max(body.getBbHeight() / FITS_HEIGHT, body.getBbWidth() / FITS_WIDTH));
         double back = body.getBbWidth() * 0.5 + GAP + DEPTH * scale * 0.5;
-        double x = body.getX() + away.x * back;
-        double z = body.getZ() + away.z * back;
-        gate.moveTo(x, groundUnder(level, x, body.getY(), z), z, (float) (Mth.atan2(away.x, -away.z) * Mth.RAD_TO_DEG), 0.0F);
-        gate.entityData.set(DATA_BORN_AT, level.getGameTime());
-        gate.entityData.set(DATA_SCALE, scale);
+        Vec3 foot = body.position().add(away.scale(back));
+        HellGate gate = at(level, foot, away, scale, BleachConfig.get(BleachConfig.HELL_GATE_STAYS) * 20);
+        if (gate == null) {
+            return false;
+        }
         gate.entityData.set(DATA_BODY, body.getId());
         gate.body = body;
         gate.heldAt = body.position();
-        gate.takenTo = new Vec3(x, gate.middleFor(body) - body.getBbHeight() * 0.5, z);
+        gate.takenTo = new Vec3(foot.x, gate.middleFor(body) - body.getBbHeight() * 0.5, foot.z);
         if (!level.addFreshEntity(gate)) {
             return false;
         }
         body.bindForHell();
         return true;
+    }
+
+    /**
+     * Raises one in Hell before the soul that calls it, facing it, to let out it and any other whose toll is paid; null if
+     * there is no ground about to walk to it on, or it cannot rise.
+     */
+    @Nullable
+    public static HellGate raise(ServerLevel level, Entity caller) {
+        Vec3 away = Vec3.directionFromRotation(0.0F, caller.getYRot());
+        Vec3 foot = null;
+        // Where it looks, or by eighths of a turn as near to that way as there is ground to walk to it on.
+        for (int i = 0; i < 8 && foot == null; i++) {
+            Vec3 way = Vec3.directionFromRotation(0.0F, caller.getYRot() + (i % 2 == 0 ? -45.0F : 45.0F) * ((i + 1) / 2));
+            foot = walkable(level, caller.position().add(way.scale(CALLED_AHEAD)));
+            away = foot == null ? away : way;
+        }
+        HellGate gate = foot == null ? null : at(level, foot, away, 1.0F, CALLED_STAY);
+        if (gate == null) {
+            return null;
+        }
+        gate.leadsOut = true;
+        return level.addFreshEntity(gate) ? gate : null;
+    }
+
+    /** This place at the height of ground a step or two over or under it with room to stand, or null with none. */
+    @Nullable
+    private static Vec3 walkable(ServerLevel level, Vec3 place) {
+        BlockPos.MutableBlockPos feet = BlockPos.containing(place.add(0.0, 2.0, 0.0)).mutable();
+        for (int i = 0; i <= 4; i++, feet.move(Direction.DOWN)) {
+            if (level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
+                    && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getFluidState(feet).isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                return new Vec3(place.x, feet.getY(), place.z);
+            }
+        }
+        return null;
+    }
+
+    /** Whether a Gate stands within {@link #CROWDED} blocks of it now. */
+    public static boolean near(ServerLevel level, Entity soul) {
+        return !level.getEntitiesOfClass(HellGate.class, soul.getBoundingBox().inflate(CROWDED)).isEmpty();
+    }
+
+    /** One about to rise here, on the ground under this place, its dark this way from its doorway. */
+    @Nullable
+    private static HellGate at(ServerLevel level, Vec3 foot, Vec3 away, float scale, int stay) {
+        HellGate gate = ModEntities.HELL_GATE.get().create(level);
+        if (gate != null) {
+            gate.moveTo(foot.x, groundUnder(level, foot.x, foot.y, foot.z), foot.z,
+                    (float) (Mth.atan2(away.x, -away.z) * Mth.RAD_TO_DEG), 0.0F);
+            gate.entityData.set(DATA_BORN_AT, level.getGameTime());
+            gate.entityData.set(DATA_SCALE, scale);
+            gate.entityData.set(DATA_STAY, stay);
+        }
+        return gate;
     }
 
     /** The top of the first block with a body found within {@link #GROUND_REACH} below this foot, or the foot itself. */
@@ -140,6 +217,7 @@ public class HellGate extends Entity {
         builder.define(DATA_BORN_AT, 0L);
         builder.define(DATA_SCALE, 1.0F);
         builder.define(DATA_BODY, -1);
+        builder.define(DATA_STAY, 0);
     }
 
     /**
@@ -163,7 +241,10 @@ public class HellGate extends Entity {
             body.setPos(at.x, at.y, at.z);
             body.setDeltaMovement(Vec3.ZERO);
         }
-        if (age < TAKEN_AT) {
+        if (age >= (leadsOut ? OPEN_AT + OPEN_TICKS : TAKEN_AT) && age < slamAt()) {
+            letThrough(server, age);
+        }
+        if (age < slamAt() + SLAM_TICKS) {
             pushAside(server);
         }
         if (crossed(0, age)) {
@@ -176,35 +257,35 @@ public class HellGate extends Entity {
         if (crossed(OPEN_AT, age)) {
             cue(ModSounds.HELL_GATE_OPEN.get());
         }
-        if (crossed(BLADE_AT, age)) {
+        if (crossed(BLADE_AT, age) && body != null) {
             cue(ModSounds.HELL_GATE_BLADE.get());
         }
         if (crossed(BLADE_AT + BLADE_TICKS, age) && body != null) {
             SpiritSenses.particles(server, ParticleTypes.SQUID_INK, body.getX(), body.getY(0.5), body.getZ(), 12, 0.3, 0.3,
                     0.3, 0.05);
         }
-        if (crossed(DRAW_AT, age)) {
+        if (crossed(DRAW_AT, age) && body != null) {
             cue(ModSounds.HELL_GATE_LAUGH.get());
         }
-        if (crossed(SLAM_AT, age)) {
+        if (crossed(TAKEN_AT, age) && body != null) {
+            // Taken as vanilla's death takes a body. A Shrieker's leeches fell apart already, the tick after its death
+            // at die, as on the purify path: they go with its life (ShriekerLeech reads !isAlive()), so the take adds
+            // nothing.
+            body.remove(RemovalReason.KILLED);
+            body = null;
+            entityData.set(DATA_BODY, -1);
+        }
+        if (crossed(slamAt(), age)) {
             cue(ModSounds.HELL_GATE_SLAM.get());
         }
-        if (crossed(TAKEN_AT, age)) {
-            if (body != null) {
-                // Taken as vanilla's death takes a body. A Shrieker's leeches fell apart already, the tick after its death
-                // at die, as on the purify path: they go with its life (ShriekerLeech reads !isAlive()), so the take adds
-                // nothing.
-                body.remove(RemovalReason.KILLED);
-                body = null;
-                entityData.set(DATA_BODY, -1);
-            }
+        if (crossed(slamAt() + SLAM_TICKS, age)) {
             cue(ModSounds.HELL_GATE_CRUMBLE.get());
         }
-        if (age >= TAKEN_AT && age % 3 == 0) {
+        if (age >= slamAt() + SLAM_TICKS && age % 3 == 0) {
             dust(server, Blocks.BONE_BLOCK.defaultBlockState(), HEIGHT * scale() * 0.5, HEIGHT * scale() * 0.4);
         }
         lastAge = age;
-        if (age >= END_AGE) {
+        if (age >= END_AGE + stay()) {
             discard();
         }
     }
@@ -218,11 +299,40 @@ public class HellGate extends Entity {
         }
         body = null;
         entityData.set(DATA_BODY, -1);
+        entityData.set(DATA_STAY, 0);
         if (age() < SLAM_AT) {
             // Its birth jumps so that it slams at once, which is meant: the body is gone, so there is nothing to wait for.
             // The steps it jumps over make no sound.
             entityData.set(DATA_BORN_AT, server.getGameTime() - SLAM_AT);
             lastAge = SLAM_AT - 1;
+        }
+    }
+
+    /**
+     * Its doors open and its body taken: a player who sneaks into it goes down into Hell, and out of one raised there goes any whose toll is
+     * paid, sneaking or not. The aware nearby are told so then, and those whose toll is owed as they come.
+     */
+    private void letThrough(ServerLevel server, long age) {
+        if (stay() > 0 && !leadsOut && crossed(TAKEN_AT, age)) {
+            for (ServerPlayer soul : SpiritSenses.awareNear(server, position(), TOLD)) {
+                soul.displayClientMessage(Component.translatable("message.bleach.hell.gate_open")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+        }
+        for (ServerPlayer soul : List.copyOf(server.players())) {
+            if (stay() <= 0 || !soul.isAlive() || soul.isSpectator() || !SpiritSenses.bodiesTouch(this, soul) || outOf(soul) == null) {
+                continue;
+            }
+            if (!leadsOut) {
+                if (soul.isShiftKeyDown()) {
+                    HellTravel.enter(soul);
+                }
+            } else if (HellTravel.toll(soul) == 0) {
+                HellTravel.through(soul);
+            } else if (age >= tellAgain.getOrDefault(soul.getUUID(), 0L)) {
+                tellAgain.put(soul.getUUID(), age + 20L);
+                HellTravel.tellToll(soul);
+            }
         }
     }
 
@@ -309,16 +419,26 @@ public class HellGate extends Entity {
         return ease(Mth.clamp((age() + partialTick) / RISE_TICKS, 0.0F, 1.0F));
     }
 
+    /** How many ticks longer than its timeline its doors stand open. */
+    public int stay() {
+        return entityData.get(DATA_STAY);
+    }
+
+    /** The age at which its doors slam. */
+    public int slamAt() {
+        return SLAM_AT + stay();
+    }
+
     /** How far its doors stand open, from 0 to 1: opening, then slamming. */
     public float openness(float partialTick) {
         float age = age() + partialTick;
-        if (age < SLAM_AT) {
+        if (age < slamAt()) {
             return Mth.clamp((age - OPEN_AT) / OPEN_TICKS, 0.0F, 1.0F);
         }
-        return 1.0F - Mth.clamp((age - SLAM_AT) / SLAM_TICKS, 0.0F, 1.0F);
+        return 1.0F - Mth.clamp((age - slamAt()) / SLAM_TICKS, 0.0F, 1.0F);
     }
 
-    /** How far out of the dark the blade has come, from 0 to 1, and 0 once the doors begin to slam. */
+    /** How far out of the dark the blade has come, from 0 to 1, and 0 once it has drawn the body in. */
     public float bladeReach(float partialTick) {
         float age = age() + partialTick;
         return age >= SLAM_AT ? 0.0F : Mth.clamp((age - BLADE_AT) / BLADE_TICKS, 0.0F, 1.0F);
@@ -326,7 +446,7 @@ public class HellGate extends Entity {
 
     /** How far it has crumbled away, from 0 to 1. */
     public float crumble(float partialTick) {
-        return Mth.clamp((age() + partialTick - TAKEN_AT) / (END_AGE - TAKEN_AT), 0.0F, 1.0F);
+        return Mth.clamp((age() + partialTick - stay() - TAKEN_AT) / (END_AGE - TAKEN_AT), 0.0F, 1.0F);
     }
 
     /** For game tests: moves its birth this many ticks earlier, as a chunk that stopped ticking that long would. */

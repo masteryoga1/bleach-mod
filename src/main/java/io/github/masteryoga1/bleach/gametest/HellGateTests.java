@@ -12,25 +12,33 @@ import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.Togabito;
+import io.github.masteryoga1.bleach.network.GateKeyPayload;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.BaitSite;
 import io.github.masteryoga1.bleach.soul.BaitSites;
+import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.PlusEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.TravelEvents;
+import io.github.masteryoga1.bleach.soul.TravelLogic;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,7 +75,7 @@ public final class HellGateTests {
     /** Room for a held body's position: it is set, not moved, so it stays exactly where it was. */
     private static final double HELD = 1.0E-3;
     /** Far enough past its end that a Gate's clock jumps over the taking in one tick. */
-    private static final int LATE_TICKS = 200;
+    private static final int LATE_TICKS = 400;
 
     private HellGateTests() {
     }
@@ -116,17 +124,111 @@ public final class HellGateTests {
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
+    // ---- The way in and out ----
+
+    /**
+     * The way in and the way out. Its sinner taken, the Gate stands open: a soul that walks into it is let nowhere, one
+     * that sneaks into it goes down into Hell and owes the toll. The key is refused it until it has felled that many, a
+     * brute counting for two; then it raises a Gate, which lets the soul out where it went in. Up to 100 ticks for the
+     * ground, 95 to the taking, 30 for the call and 55 for the doors, and as many again for Hell's chunks.
+     */
+    @GameTest(template = "field", timeoutTicks = 900)
+    public static void aSoulSneaksDownPaysItsTollAndIsLetOut(GameTestHelper helper) {
+        int owed = BleachConfig.get(BleachConfig.HELL_TOLL);
+        onceTicking(helper, () -> {
+            ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(3.5, 2.0, 3.5));
+            soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, REIRYOKU));
+            ServerLevel hell = helper.getLevel().getServer().getLevel(BleachWorlds.HELL);
+            SpiderHollow sinner = sinner(helper, 8.5, 6.5);
+            sinner.hurt(helper.getLevel().damageSources().playerAttack(shinigami(helper, 8.5, 2.5, ModItems.ASAUCHI.get())),
+                    KILLING_BLOW);
+            HellGate gate = gateOf(helper, sinner);
+            helper.startSequence()
+                    .thenExecuteAfter(HellGate.DRAW_AT, () -> {
+                        soul.moveTo(gate.position());
+                        soul.setShiftKeyDown(true);
+                    })
+                    .thenExecuteAfter(3, () -> {
+                        helper.assertTrue(soul.level() == helper.getLevel(), "the Gate let a soul in before it took its sinner");
+                        soul.setShiftKeyDown(false);
+                    })
+                    .thenExecuteAfter(HellGate.TAKEN_AT - HellGate.DRAW_AT, () -> {
+                        helper.assertTrue(sinner.isRemoved() && gate.openness(0.0F) == 1.0F && told(soul, "gate_open"),
+                                "the Gate that took its sinner does not stand open, or no one was told");
+                        soul.moveTo(gate.position());
+                    })
+                    .thenExecuteAfter(3, () -> {
+                        helper.assertTrue(soul.level() == helper.getLevel(), "the Gate took a soul that did not sneak");
+                        soul.moveTo(gate.position());
+                        soul.setShiftKeyDown(true);
+                    })
+                    .thenExecuteAfter(3, () -> {
+                        helper.assertTrue(soul.level() == hell && HellTravel.toll(soul) == owed, "the soul that sneaked in is in "
+                                + soul.level().dimension().location() + ", owing " + HellTravel.toll(soul));
+                        soul.setShiftKeyDown(false);
+                        // Held, as a player's own chunks there do not all tick: the Gate called may stand in the next one.
+                        ShakonmakuTests.hold(helper, hell, soul.chunkPosition().x, soul.chunkPosition().z);
+                    })
+                    .thenWaitUntil(() -> GateTests.patiently(helper, BlockPos.betweenClosedStream(-6, 0, -6, 6, 0, 6)
+                            .allMatch(off -> hell.isPositionEntityTicking(soul.blockPosition().offset(off))),
+                            "the ground about the soul in Hell has not begun to tick"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(key(soul) == TravelLogic.Refusal.TOLL, "the Gate heard a soul that has not paid");
+                        fell(soul, hell, Togabito.Kind.BRUTE);
+                        helper.assertTrue(HellTravel.toll(soul) == owed - 2, "a brute left " + HellTravel.toll(soul) + " to pay");
+                        for (int i = 2; i < owed; i++) {
+                            fell(soul, hell, Togabito.Kind.WRETCH);
+                        }
+                        helper.assertTrue(HellTravel.toll(soul) == 0 && told(soul, "paid") && key(soul) == null,
+                                "the toll is paid, but the Gate does not hear");
+                    })
+                    .thenWaitUntil(() -> GateTests.patiently(helper, called(soul) != null && called(soul).openness(0.0F) == 1.0F,
+                            "no Gate rose and opened before the soul that called it"))
+                    .thenExecute(() -> soul.moveTo(called(soul).position()))
+                    .thenWaitUntil(() -> GateTests.patiently(helper, soul.level() == helper.getLevel(),
+                            "the Gate called never let the soul out"))
+                    .thenExecute(() -> helper.assertTrue(soul.position().closerThan(gate.position(), 5.0) && done(soul, "hell_left"),
+                            "the soul let out is at " + soul.position() + ", not by " + gate.position() + ", or earned nothing"))
+                    .thenSucceed();
+        });
+    }
+
+    private static TravelLogic.Refusal key(ServerPlayer soul) {
+        return TravelEvents.onKey(soul, GateKeyPayload.GateKey.PRESS, soul.level().getGameTime());
+    }
+
+    private static boolean told(ServerPlayer soul, String line) {
+        return TestPlayers.actionBar(soul).stream().anyMatch(shown -> shown.getContents() instanceof TranslatableContents said
+                && said.getKey().equals("message.bleach.hell." + line));
+    }
+
+    /** The Gate that stands before this soul in Hell, or null. */
+    @Nullable
+    private static HellGate called(ServerPlayer soul) {
+        return soul.serverLevel().getEntitiesOfClass(HellGate.class, soul.getBoundingBox().inflate(8.0)).stream()
+                .findFirst().orElse(null);
+    }
+
+    private static void fell(ServerPlayer soul, ServerLevel hell, Togabito.Kind kind) {
+        Togabito sinner = new Togabito(ModEntities.TOGABITO.get(), hell);
+        sinner.moveTo(soul.position());
+        sinner.become(kind);
+        hell.addFreshEntity(sinner);
+        sinner.hurt(hell.damageSources().playerAttack(soul), KILLING_BLOW);
+        sinner.discard();
+    }
+
     // ---- The held death and the Gate's clock ----
 
     /**
      * A Shrieker, a sinner as every one is, its leeches loosed, cut down by a joined Shinigami's own Asauchi: held where
      * the blow left it, neither dissolving nor tipping over, before a Gate that rose behind it facing the killer; its
      * leeches gone with its life; credited at once as a purification; drawn into the doorway, where the Gate stands, by
-     * the slam; taken (removed as killed) when the doors have slammed, at the Gate's {@link HellGate#TAKEN_AT}; no soul
-     * rises; the Gate is gone at its end. Up to 100 ticks for the ground, then the blow; the body gone 90 after it, the
-     * Gate 120: 80 ticks of room.
+     * the time the doors would slam; taken (removed as killed) at the Gate's {@link HellGate#TAKEN_AT}; no soul rises; the
+     * Gate is gone at its end. Up to 100 ticks for the ground, then the blow; the body gone 90 after it, the Gate 240: 80
+     * ticks of room.
      */
-    @GameTest(template = "field", timeoutTicks = 300)
+    @GameTest(template = "field", timeoutTicks = 420)
     public static void aSinnerCutDownByAZanpakutoIsHeldAndTakenByTheGate(GameTestHelper helper) {
         onceTicking(helper, () -> {
             ServerPlayer killer = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(8.5, 2.0, 2.5));

@@ -1092,6 +1092,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue HUECO_MUNDO_NATURAL_SPAWNS;
     public static final ModConfigSpec.IntValue HUECO_MUNDO_RESIDENTS;
     public static final ModConfigSpec.IntValue HUECO_MUNDO_RESIDENT_SECONDS;
+    public static final ModConfigSpec.IntValue HELL_GATE_STAYS;
+    public static final ModConfigSpec.IntValue HELL_TOLL;
     public static final ModConfigSpec.IntValue TOGABITO_NEAR;
     public static final ModConfigSpec.IntValue TOGABITO_SECONDS;
     public static final ModConfigSpec.DoubleValue TOGABITO_HEALTH;
@@ -4796,6 +4798,14 @@ public final class BleachConfig {
         builder.pop();
 
         builder.push("hell");
+        HELL_GATE_STAYS = builder
+                .comment("Seconds the Gate of Hell stands open once it has taken its sinner, in which a player who sees spirits"
+                        + " can go down into Hell by sneaking into it. 0 slams it at once, and it lets nobody in.")
+                .defineInRange("gate_stays_seconds", 6, 0, 60);
+        HELL_TOLL = builder
+                .comment("How many sinners a soul must fell in Hell before the Gate hears it and lets it out (0 for none). A"
+                        + " Togabito counts for one, a brute for two. In Peaceful, or with togabito at 0, none is owed.")
+                .defineInRange("toll", 7, 0, 1000);
         TOGABITO_NEAR = builder
                 .comment("How many Togabito, the chained sinners, may be within 64 blocks of a soul in Hell before no more come"
                         + " for it (0 for none). They never come in Peaceful or with mob spawning off.")

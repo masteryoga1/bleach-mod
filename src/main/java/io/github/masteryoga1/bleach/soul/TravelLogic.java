@@ -64,6 +64,8 @@ public final class TravelLogic {
         SEKKISEKI("message.bleach.senkaimon.sekkiseki", "message.bleach.garganta.sekkiseki"),
         /** The new gate would stand within a soul's reach of an open one. */
         CROWDED("message.bleach.senkaimon.crowded", "message.bleach.garganta.crowded"),
+        /** In Hell, sinners still to be felled before the Gate hears its caller: told by {@link HellTravel}. */
+        TOLL(null, null),
         /** The turn ended before the gate opened. */
         SLIPPED("message.bleach.senkaimon.slipped", "message.bleach.garganta.slipped");
 
