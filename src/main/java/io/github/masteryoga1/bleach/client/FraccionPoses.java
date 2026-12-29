@@ -78,6 +78,12 @@ final class FraccionPoses {
         his.leftArm.setRotation(-0.5F * told, 0.0F, -0.4F);
     }
 
+    /** Bent forward from the hips by this, in radians: its head and arms go with its chest. */
+    static void bends(PlayerModel<ArrancarNpc> his, float by) {
+        his.body.xRot = by;
+        his.head.z = his.body.z = his.rightArm.z = his.leftArm.z = -10.0F * Mth.sin(by);
+    }
+
     /** Shows each of these or not. */
     static void show(boolean shown, ModelPart... parts) {
         for (ModelPart part : parts) {

@@ -24,7 +24,9 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.Nirgge;
 import io.github.masteryoga1.bleach.entity.Poww;
+import io.github.masteryoga1.bleach.entity.Shawlong;
 import io.github.masteryoga1.bleach.entity.SungSun;
+import io.github.masteryoga1.bleach.entity.Yylfordt;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import net.minecraft.core.BlockPos;
@@ -733,6 +735,57 @@ public final class FraccionTests extends NamedEspadaSupport {
         helper.assertTrue(!body.releases() && !body.isReleased() && !body.isBeaten(), "hurt, he is " + body.form());
         helper.assertTrue(fell(body, striker.damageSources().playerAttack(striker)) && body.isBeaten() && !body.isReleased()
                 && DangaiTests.earned(striker, "grimmjow_fraccion"), "he is not beaten");
+        helper.succeed();
+    }
+
+    /** Test FR23. Yylfordt runs at his foe twice, and the second time at where it is by then. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void heRunsAtItAgain(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> runsAgain(helper));
+    }
+
+    private static void runsAgain(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.YYLFORDT.get(), Yylfordt.EMBESTIDA);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 2.6);
+        FormerEspada.ArtGoal running = FormerEspadaTests.goal(body, Yylfordt.EMBESTIDA);
+        running.start();
+        GantenbainneTests.ticks(running, Yylfordt.EMBESTIDA.tell() + Yylfordt.RUNS);
+        helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "the first run misses");
+        HarribelArtsTests.stand(foe, body.position(), 2.6, 0.0, 0.0);
+        GantenbainneTests.ticks(running, Yylfordt.TURNS - Yylfordt.RUNS - 1);
+        helper.assertTrue(foe.getHealth() == foe.getMaxHealth(), "he strikes as he turns");
+        GantenbainneTests.ticks(running, 2);
+        helper.assertTrue(foe.getHealth() < foe.getMaxHealth(), "the second run misses");
+        running.stop();
+        helper.succeed();
+    }
+
+    /** Test FR24. Shawlong's five cuts lie apart: who stands in one is struck once, who stands between two is not. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void fiveCutsLieApart(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> cutsLieApart(helper));
+    }
+
+    private static void cutsLieApart(GameTestHelper helper) {
+        FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.SHAWLONG.get(), Shawlong.CINCO);
+        LivingEntity foe = MenosTests.husk(helper, 8, 9);
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
+        FormerEspadaTests.foe(body, foe);
+        for (float turned : new float[] {0.0F, 0.5F, 1.0F}) {
+            HarribelArtsTests.stand(foe, body.position(), 0.0, 0.0, 9.0);
+            FormerEspada.ArtGoal cutting = FormerEspadaTests.goal(body, Shawlong.CINCO);
+            cutting.start();
+            GantenbainneTests.ticks(cutting, Shawlong.CINCO.tell() - 1);
+            Vec3 at = new Vec3(0.0, 0.0, 9.0).yRot((float) Math.toRadians(Shawlong.APART * turned));
+            HarribelArtsTests.stand(foe, body.position(), at.x, 0.0, at.z);
+            GantenbainneTests.ticks(cutting, 1);
+            helper.assertTrue(foe.getHealth() < foe.getMaxHealth() == (turned != 0.5F), "it stands " + turned + " of the way to the next, at "
+                    + foe.getHealth());
+            cutting.stop();
+        }
         helper.succeed();
     }
 }
