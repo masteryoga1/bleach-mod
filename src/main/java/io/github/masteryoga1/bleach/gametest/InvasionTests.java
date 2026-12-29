@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.ShadowPool;
+import io.github.masteryoga1.bleach.entity.Tenchuren;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -101,6 +102,8 @@ public final class InvasionTests {
             helper.assertTrue(Invasion.at(helper.getLevel(), soul.position(), 200.0) == null, "it is over and goes on");
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(ShadowPool.class, soul.getBoundingBox().inflate(40.0)).size() == 1,
                     "no shadow was left open where they fell");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(Tenchuren.class, soul.getBoundingBox().inflate(16.0, 70.0, 16.0)).size() == 1,
+                    "the Royal Guard sent nothing for it");
         });
     }
 

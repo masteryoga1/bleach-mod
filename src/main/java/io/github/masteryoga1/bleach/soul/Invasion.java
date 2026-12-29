@@ -298,6 +298,7 @@ public final class Invasion {
                     .filter(place -> ShadowPool.open(level, place, WON_SHADOW_TICKS) != null)
                     .ifPresent(place -> tell("message.bleach.schatten.won", ChatFormatting.AQUA));
         }
+        ReiokyuTravel.sendFor(souls);
     }
 
     /** Ends it now: whoever is left of it goes back into the shadows, and those about are told how it went. */

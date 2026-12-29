@@ -1,8 +1,11 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan;
+import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -10,10 +13,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,7 +35,115 @@ public final class ReiokyuTravel {
     private static final double FALL_FROM = 110.0;
     private static final int SOFT_TICKS = 700;
 
+    /** How long a Tenchūren sent for stands open: one an Ōken called, and one the Royal Guard sent. */
+    private static final int CALLED_TICKS = 600, SENT_TICKS = 2400;
+    /** How far about a soul one comes down, and how near another may stand. */
+    private static final double AHEAD = 4.0, CROWDED = 8.0;
+
     private ReiokyuTravel() {
+    }
+
+    // ---- Up ----
+
+    /** Whether the palace lies over this world, so that a Tenchūren may come down in it. */
+    public static boolean liesOver(ResourceKey<Level> world) {
+        return world == BleachWorlds.SOUL_SOCIETY || world == Level.OVERWORLD;
+    }
+
+    /** This soul calls a Tenchūren down with an Ōken; whether one comes, else it is told why not. */
+    public static boolean call(ServerPlayer soul) {
+        if (!mayRise(soul)) {
+            return false;
+        }
+        if (!liesOver(soul.level().dimension())) {
+            tell(soul, Component.translatable("message.bleach.reiokyu.wrong_world"));
+            return false;
+        }
+        if (!soul.level().getEntitiesOfClass(Tenchuren.class, soul.getBoundingBox().inflate(CROWDED, Tenchuren.SKY, CROWDED)).isEmpty()) {
+            tell(soul, Component.translatable("message.bleach.reiokyu.stands"));
+            return false;
+        }
+        if (!send(soul, CALLED_TICKS, false)) {
+            tell(soul, Component.translatable("message.bleach.reiokyu.no_sky"));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * The Royal Guard, who saw these souls throw an invasion back, send a Tenchūren for each that has no Ōken yet, or, where
+     * none can come down, as under a roof, the Ōken itself.
+     */
+    public static void sendFor(List<ServerPlayer> souls) {
+        for (ServerPlayer soul : souls) {
+            if (holdsKey(soul)) {
+                continue;
+            }
+            if (liesOver(soul.level().dimension()) && send(soul, SENT_TICKS, true)) {
+                soul.sendSystemMessage(Component.translatable("message.bleach.reiokyu.sent").withStyle(ChatFormatting.GOLD));
+            } else {
+                giveKey(soul, "message.bleach.reiokyu.sent_key");
+            }
+        }
+    }
+
+    /** Has one come down on level ground under the open sky by this soul, before it if it can; whether one comes. Others may not take one meant for it alone. */
+    private static boolean send(ServerPlayer soul, int stay, boolean alone) {
+        ServerLevel level = soul.serverLevel();
+        for (int turn = 0; turn < 8; turn++) {
+            Vec3 way = Vec3.directionFromRotation(0.0F, soul.getYRot() + (turn % 2 == 0 ? 45.0F : -45.0F) * ((turn + 1) / 2));
+            Vec3 at = HellGate.walkable(level, soul.position().add(way.scale(AHEAD)));
+            if (at != null && level.canSeeSky(BlockPos.containing(at)) && Tenchuren.come(level, at, stay, alone ? soul.getUUID() : null) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether this soul may be carried up now; if not it is told why. */
+    public static boolean mayRise(ServerPlayer soul) {
+        if (!soul.isAlive() || soul.isSpectator() || SchattenTravel.stuck(soul)) {
+            return false;
+        }
+        if (Negacion.held(soul)) {
+            Negacion.refused(soul);
+            return false;
+        }
+        if (!SoulLogic.seesSpirits(soul)) {
+            tell(soul, Component.translatable("message.bleach.reiokyu.unaware"));
+            return false;
+        }
+        if (VisoredLogic.takenOver(SoulLogic.get(soul))) {
+            tell(soul, Component.translatable("message.bleach.visored.takeover.sealed"));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * This soul has gone up into the sky from this ground, which it is to come back to: it comes to the palace, where it is
+     * given an Ōken if it has none.
+     */
+    public static void risen(ServerPlayer soul, Vec3 ground) {
+        Vec3 sky = soul.position();
+        // Where it is as it goes is what is remembered of the way back.
+        soul.setPos(ground);
+        if (!enter(soul)) {
+            soul.setPos(sky);
+            soul.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SOFT_TICKS, 0, true, false, true));
+            tell(soul, Component.translatable("message.bleach.reiokyu.shut"));
+        } else if (!holdsKey(soul)) {
+            giveKey(soul, "message.bleach.reiokyu.key");
+        }
+    }
+
+    private static void giveKey(ServerPlayer soul, String line) {
+        soul.getInventory().placeItemBackInInventory(new ItemStack(ModItems.OKEN.get()));
+        soul.sendSystemMessage(Component.translatable(line).withStyle(ChatFormatting.GOLD));
+    }
+
+    private static boolean holdsKey(ServerPlayer soul) {
+        return soul.getInventory().contains(stack -> stack.is(ModItems.OKEN.get()));
     }
 
     // ---- In and out ----
@@ -143,7 +256,7 @@ public final class ReiokyuTravel {
         }
     }
 
-    static void tell(@Nullable ServerPlayer soul, MutableComponent line) {
+    public static void tell(@Nullable ServerPlayer soul, MutableComponent line) {
         if (soul != null) {
             soul.displayClientMessage(line.withStyle(ChatFormatting.GRAY), true);
         }

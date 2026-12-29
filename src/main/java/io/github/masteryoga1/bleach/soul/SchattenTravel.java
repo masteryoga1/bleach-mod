@@ -97,7 +97,7 @@ public final class SchattenTravel {
     }
 
     /** Whether a bind, or a gigai, which lets no art through, keeps this soul from any shadow; if so it is told. */
-    private static boolean stuck(Player player) {
+    static boolean stuck(Player player) {
         if (BakudoEffect.bound(player) || BakudoEffect.held(player)) {
             player.displayClientMessage(Component.translatable("message.bleach.bakudo.bound").withStyle(ChatFormatting.GRAY), true);
             return true;

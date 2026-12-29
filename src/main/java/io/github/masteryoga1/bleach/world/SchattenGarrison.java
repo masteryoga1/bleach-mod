@@ -142,13 +142,15 @@ public final class SchattenGarrison {
 
     /**
      * The rounds one of them walks while it has no foe, in the Schatten Bereich alone: from crossing to crossing, or, with
-     * another near that was there before it, behind that one.
+     * another near that was there before it, behind that one, which it then keeps to though it falls back a little.
      */
     public static final class Rounds extends Goal {
-        private static final double COMPANY = 12.0, BEHIND = 2.5, THERE = 3.0, SPEED = 0.75;
+        private static final double COMPANY = 12.0, LOST = 32.0, BEHIND = 2.5, THERE = 3.0, SPEED = 0.75;
         private final Soldat soldier;
         @Nullable
         private BlockPos to, last;
+        @Nullable
+        private Soldat led;
         private int look;
 
         public Rounds(Soldat soldier) {
@@ -204,14 +206,16 @@ public final class SchattenGarrison {
         /** The one it walks behind: of those near it, itself too, the one longest there; null if that is itself. */
         @Nullable
         private Soldat first() {
-            Soldat first = soldier;
+            boolean keeps = led != null && led.isAlive() && led.getTarget() == null && led.level() == soldier.level() && led.closerThan(soldier, LOST);
+            Soldat first = keeps ? led : soldier;
             for (Soldat each : soldier.level().getEntitiesOfClass(Soldat.class, soldier.getBoundingBox().inflate(COMPANY, 4.0, COMPANY),
                     each -> each.isAlive() && each.getTarget() == null)) {
                 if (each.getId() < first.getId()) {
                     first = each;
                 }
             }
-            return first == soldier ? null : first;
+            led = first == soldier ? null : first;
+            return led;
         }
     }
 }
