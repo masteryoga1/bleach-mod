@@ -808,6 +808,15 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
     }
 
+    /** Goes on with the fight of a body of its kind that went with its chunk: its form, its health and whose blows it took. */
+    protected void takesUp(NamedEspada was) {
+        while (form() < was.form() && form() < row().lastForm()) {
+            release(0);
+        }
+        setHealth(was.getHealth());
+        harm.putAll(was.harm);
+    }
+
     /** He stands still for this many ticks, and no blow lands on him, as in his release's hold. Server side. */
     protected void holdsFor(int ticks) {
         untouchableUntil = level().getGameTime() + ticks;

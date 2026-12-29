@@ -46,6 +46,7 @@ import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.GrimmjowRaid;
 import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
@@ -355,6 +356,17 @@ public final class BleachCommand {
                                 .then(Commands.literal("along").executes(context -> nel(context, new NelBond(true, true))))
                                 .then(Commands.literal("grow").executes(context -> moved(context, "nel.grow", "nel.failed", NelCompany::growUp)))
                                 .then(Commands.literal("forget").executes(context -> nel(context, NelBond.NONE)))))
+                .then(Commands.literal("raid")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("begin").executes(context -> moved(context, "raid.begin", "raid.begin.failed",
+                                        player -> GrimmjowRaid.begin(player, GrimmjowRaid.FIRST_TICKS) != null)))
+                                .then(Commands.literal("end").executes(context -> moved(context, "raid.end", "raid.end.failed", player -> {
+                                    GrimmjowRaid fought = GrimmjowRaid.at(player.serverLevel(), player.position(), GrimmjowRaid.REACH * 2.0);
+                                    if (fought != null) {
+                                        fought.end(false);
+                                    }
+                                    return fought != null;
+                                })))))
                 .then(Commands.literal("schatten")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> schatten(context, true)))

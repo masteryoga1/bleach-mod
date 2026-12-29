@@ -843,6 +843,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue AYON_HEALTH;
     public static final ModConfigSpec.DoubleValue BARAGGAN_FRACCION_HEALTH;
     public static final ModConfigSpec.DoubleValue GRIMMJOW_FRACCION_HEALTH;
+    public static final ModConfigSpec.DoubleValue RAID_NIGHTS;
+    public static final ModConfigSpec.IntValue RAID_LEAST_REIRYOKU;
     public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
     public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue CIRUCCI_HEALTH;
@@ -4060,6 +4062,13 @@ public final class BleachConfig {
                 .comment("The health of each of Grimmjow's Fracción, sealed and released alike (2 is a heart): those of them who"
                         + " have a release release at half of it.")
                 .defineInRange("grimmjow_fraccion_health", 80.0, 1.0, 1024.0);
+        RAID_NIGHTS = builder
+                .comment("About how many nights pass between the raids of Grimmjow's Fracción on one soul in the Overworld, where"
+                        + " Arrancar come through Gargantas at all. 0 for none; the command still calls one.")
+                .defineInRange("raid_nights", 6.0, 0.0, 1000.0);
+        RAID_LEAST_REIRYOKU = builder
+                .comment("The most reiryoku a soul must be able to hold before they come for it by themselves.")
+                .defineInRange("raid_least_reiryoku", 900, 0, 1000000);
         DORDONI_HEALTH = builder
                 .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
                         + " his body is a Privaron Espada's (arrancar.npc.privaron).")
