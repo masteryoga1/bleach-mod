@@ -837,6 +837,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue STARRK_HEALTH;
     public static final ModConfigSpec.DoubleValue STARRK_RELEASED_HEALTH_SHARE;
     public static final ModConfigSpec.IntValue STARRK_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue FORMER_ART_DAMAGE;
+    public static final ModConfigSpec.DoubleValue DORDONI_HEALTH;
+    public static final ModConfigSpec.IntValue DORDONI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
     public static final ModConfigSpec.DoubleValue STARRK_CERO_DAMAGE;
     public static final ModConfigSpec.IntValue STARRK_CERO_GATHER_TICKS;
@@ -4015,6 +4018,17 @@ public final class BleachConfig {
         STARRK_RETURN_DAYS = builder
                 .comment("Game days before Starrk is at his post again after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("starrk_return_days", 3, 0, 365);
+        FORMER_ART_DAMAGE = builder
+                .comment("How hard the arts of those strike who held a seat once (Dordoni and the others of Tres Cifras):"
+                        + " 1 is as built, 0.5 half as hard.")
+                .defineInRange("former_art_damage", 1.0, 0.0, 10.0);
+        DORDONI_HEALTH = builder
+                .comment("Dordoni's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
+                        + " his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("dordoni_health", 260.0, 1.0, 1024.0);
+        DORDONI_RETURN_DAYS = builder
+                .comment("Game days before Dordoni is back after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("dordoni_return_days", 2, 0, 365);
         STARRK_LET_BE_SECONDS = builder
                 .comment("Seconds with no blow of its own landed before Starrk, sealed, lets a foe be; and released, left"
                         + " alone at his post for 3 times as many, he goes back to bed. 0 is never, for both.")

@@ -227,6 +227,14 @@ public final class HuecoMundoPlan {
     /** Starrk's post: on the bed in the middle of his mound, its bolster behind him, facing the north gate's road, east. */
     public static final Vec3 STARRK_POST = new Vec3(-50.0, LEVEL_Y + 1, -80.0);
     public static final float STARRK_YAW = -90.0F;
+    /**
+     * Tres Cifras, where those live who lost their seats: three halls without roofs on the open sand about the south-west
+     * great tower. Dordoni's is at its foot, 28 columns square; the tower fills 37 of its columns, and is no part of it.
+     */
+    public static final BoundingBox DORDONI_HALL = new BoundingBox(-64, FLOOR_Y, 66, -37, LEVEL_Y + 5, 93);
+    /** Dordoni's post: the middle of his floor, facing the south gate's road, east. */
+    public static final Vec3 DORDONI_POST = new Vec3(-50.0, LEVEL_Y, 80.0);
+    public static final float DORDONI_YAW = -90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -292,12 +300,15 @@ public final class HuecoMundoPlan {
         /** Starrk's, on the open sand by the north-west great tower. */
         public static final Palace STARRK = new Palace("starrk_ground", "Starrk's ground", STARRK_GROUND,
                 Region.ON_GROUNDS, HuecoMundoPlan::starrkGroundAt);
+        /** Dordoni's, in Tres Cifras, on the open sand by the south-west great tower. */
+        public static final Palace DORDONI = new Palace("dordoni_hall", "Dordoni's hall", DORDONI_HALL,
+                Region.ON_GROUNDS, HuecoMundoPlan::dordoniHallAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -725,6 +736,31 @@ public final class HuecoMundoPlan {
         boolean corner = across > 6.0 && across < 9.0 && (sum == 15.0 || sum == 16.0) && (east > 0.0 || south < 0.0);
         boolean end = corner ? along < 7.0 || along > 9.0 : most == 9.5 && sum == 12.0;
         return (corner || end || most == 10.5 && sum <= 12.0) && up < (end ? 2 : 3) ? Hall.BONE : null;
+    }
+
+    /**
+     * What Dordoni's hall lays in this cell, of the halls' kinds, or null for what stands there: a round floor of tiles
+     * ringed with trim, in place of the sand's top course, and about it eight pillars, two and two, four of them whole, dark
+     * at foot and head and each with its lamps, and four long since kicked down to a jagged stump. It has no roof.
+     */
+    @Nullable
+    public static Hall dordoniHallAt(int x, int y, int z) {
+        double east = x + 0.5 - DORDONI_POST.x, south = z + 0.5 - DORDONI_POST.z, r = Math.hypot(east, south);
+        double most = Math.max(Math.abs(east), Math.abs(south)), least = Math.min(Math.abs(east), Math.abs(south));
+        if (!DORDONI_HALL.isInside(x, y, z)) {
+            return null;
+        }
+        if (y == FLOOR_Y) {
+            return r < 9.5 ? Hall.TILES : r < 13.0 ? Hall.TRIM : null;
+        }
+        int up = y - LEVEL_Y;
+        if (most != 10.5 && most != 11.5 || least != 4.5 && least != 5.5) {
+            return null;
+        }
+        if (east * south < 0.0) {
+            return up < 1 + (int) (most - least) % 3 ? Hall.STONE : null;
+        }
+        return up == 0 || up == 5 ? Hall.TRIM : up == 2 ? Hall.LAMP : Hall.STONE;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

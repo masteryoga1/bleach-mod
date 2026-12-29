@@ -390,6 +390,10 @@ STARRK_EYE, STARRK_HAIR, STARRK_HAIR_SHADE = rgb(84, 106, 128), rgb(58, 42, 36),
 LOS_LOBOS_WRAP, LOS_LOBOS_GUARD = rgb(40, 58, 88), rgb(62, 64, 72)
 STARRK_COAT, STARRK_COAT_SHADE = rgb(112, 112, 122), rgb(90, 90, 100)
 STARRK_FUR, STARRK_FUR_TIP = rgb(150, 148, 154), rgb(188, 186, 190)
+# Those who held a seat once.
+DORDONI_SKIN, DORDONI_SHADE, DORDONI_HAIR = rgb(214, 172, 138), rgb(186, 144, 112), rgb(44, 30, 26)
+DORDONI_EYE, GIRALDA_WRAP, GIRALDA_GUARD = rgb(110, 84, 48), rgb(96, 128, 116), rgb(190, 164, 92)
+WIND_PALE, WIND_DEEP, WIND_CREST = (214, 236, 228, 120), (150, 196, 184, 150), (244, 252, 250, 190)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
@@ -3463,6 +3467,82 @@ def starrk_look():
     return c
 
 
+def dordoni():
+    """Dordoni's skin, an Arrancar NPC's, tan, his dark hair swept back from his brow, with thick brows, a small beard and
+    brown eyes. His moustache is his look's."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: DORDONI_SKIN, HOLLOW_BLACK: DORDONI_HAIR})()
+    c.rect(9, 9, 15, 11, DORDONI_SKIN)
+    c.rect(0, 13, 6, 16, DORDONI_SKIN)
+    c.rect(18, 13, 24, 16, DORDONI_SKIN)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 11, DORDONI_HAIR)
+        c.put(inner, 11, DORDONI_HAIR)
+        c.put(outer, 12, WHITE)
+        c.put(inner, 12, DORDONI_EYE)
+    c.rect(11, 14, 13, 15, DORDONI_SHADE)
+    c.rect(11, 15, 13, 16, DORDONI_HAIR)
+    return c
+
+
+def dordoni_uniform_layer_1(released=False):
+    """Dordoni's jacket: short as a dancer's, open below the ruff on a black shirt, its edges and cuffs broad and black."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 32, ARRANCAR_BLACK)
+    for x in (20, 26):
+        c.rect(x, 20, x + 2, 27, ARRANCAR_WHITE)
+    c.rect(16, 26, 40, 28, ARRANCAR_BLACK)
+    c.rect(16, 28, 40, 30, GIRALDA_WRAP if released else ARRANCAR_WHITE)
+    c.rect(16, 30, 40, 32, ARRANCAR_BLACK)
+    c.rect(40, 29, 56, 32, ARRANCAR_BLACK)
+    return c
+
+
+def giralda():
+    """Giralda sealed: an Asauchi's blade over a wrap in the wind's green, its guard of brass curled up at both ends."""
+    c = recoloured(asauchi, {WRAP: GIRALDA_WRAP, GUARD: GIRALDA_GUARD})()
+    for x, y in ((3, 8), (3, 7), (7, 12), (8, 12)):
+        c.put(x, y, GIRALDA_GUARD)
+    return c
+
+
+def wind(c, x0, y0, x1, y1):
+    """Paints this rectangle with wind that is seen through, in slanting streaks."""
+    c.rect(x0, y0, x1, y1, WIND_PALE)
+    paint_where(c, [(x0, y0, x1, y1)], WIND_DEEP, lambda x, y: (x + 2 * y) % 7 < 2)
+    paint_where(c, [(x0, y0, x1, y1)], WIND_CREST, lambda x, y: (x + 2 * y) % 7 == 4)
+
+
+def dordoni_look():
+    """Dordoni's own parts, on DordoniModel's boxes: the band of bone and its horns, his moustache, the ruff; and released,
+    shin plates with their spurs, the hips' spikes, and all his wind: the cyclones' rings, the birds and their long necks."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d in ((0, 0, 9, 2, 9), (36, 0, 2, 5, 2), (44, 0, 1, 4, 1)):
+        box(c, u, v, w, h, d, BONE)
+    paint_where(c, faces(0, 0, 9, 2, 9)[2:], BONE_SHADE, lambda x, y: y == 10)
+    c.rect(9, 0, 27, 9, CLEAR)
+    paint_where(c, faces(36, 0, 2, 5, 2)[2:], BONE_SHADE, lambda x, y: x % 2 == 0)
+    box(c, 48, 0, 4, 1, 1, DORDONI_HAIR)
+    box(c, 48, 3, 1, 2, 1, DORDONI_HAIR)
+    box(c, 0, 12, 10, 2, 7, WHITE)
+    paint_where(c, faces(0, 12, 10, 2, 7), ARRANCAR_FOLD, lambda x, y: x % 2 == 0)
+    box(c, 0, 22, 6, 7, 6, BONE)
+    paint_where(c, faces(0, 22, 6, 7, 6)[2:], BONE_SHADE, lambda x, y: y in (28, 34) or x % 6 == 0)
+    c.rect(8, 30, 10, 33, GIRALDA_GUARD)
+    box(c, 24, 22, 1, 6, 4, BONE_SHADE)
+    box(c, 36, 22, 2, 9, 2, BONE)
+    paint_where(c, faces(36, 22, 2, 9, 2)[2:], BONE_SHADE, lambda x, y: x % 2 == 0)
+    wind(c, 0, 64, 64, 80)
+    c.rect(10, 64, 30, 74, CLEAR)
+    wind(c, 48, 64, 64, 76)
+    wind(c, 64, 64, 86, 75)
+    wind(c, 88, 64, 104, 76)
+    paint_where(c, [(88, 64, 104, 76)], WIND_CREST, lambda x, y: True)
+    for x in (68, 77):  # an eye at each side of its head
+        c.rect(x, 71, x + 1, 73, VOID)
+    wind(c, 0, 84, 38, 103)
+    return c
+
+
 def lilynette():
     """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
     one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
@@ -6248,6 +6328,7 @@ TEXTURES = {
     "item/tiburon.png": tiburon,
     "item/tiburon_lit.png": lambda: tiburon(OLA_LIGHT),
     "item/arrogante.png": arrogante,
+    "item/giralda.png": giralda,
     "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
@@ -6426,6 +6507,10 @@ TEXTURES = {
     "models/armor/baraggan_uniform_layer_1_released.png": baraggan_uniform_layer_1_released,
     "models/armor/baraggan_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/baraggan_uniform_layer_2_released.png": legless(arrancar_uniform_layer_2),
+    "models/armor/dordoni_uniform_layer_1.png": dordoni_uniform_layer_1,
+    "models/armor/dordoni_uniform_layer_2.png": arrancar_uniform_layer_2,
+    "models/armor/dordoni_uniform_layer_1_released.png": lambda: dordoni_uniform_layer_1(True),
+    "models/armor/dordoni_uniform_layer_2_released.png": arrancar_uniform_layer_2,
     "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
     "models/armor/starrk_uniform_layer_1_released.png": starrk_uniform_layer_1_released,
     "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
@@ -6521,6 +6606,8 @@ TEXTURES = {
     "entity/baraggan_look.png": baraggan_look,
     "entity/baraggan_released.png": baraggan_released,
     "entity/baraggan_released_look.png": baraggan_released_look,
+    "entity/dordoni.png": dordoni,
+    "entity/dordoni_look.png": dordoni_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
     "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),

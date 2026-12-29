@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
+import io.github.masteryoga1.bleach.entity.Dordoni;
 import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
@@ -74,8 +75,8 @@ import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
-import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
+import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
@@ -633,6 +634,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("starrk").toString()));
 
+    /** Dordoni Alessandro Del Socaccio, Privaron Espada 103, a former Espada, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Dordoni>> DORDONI =
+            ENTITY_TYPES.register("dordoni", () -> EntityType.Builder
+                    .<Dordoni>of(Dordoni::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("dordoni").toString()));
+
     /** Lilynette, who is with him, seen as far off as he is. No command can make her, as she is there only for him. */
     public static final DeferredHolder<EntityType<?>, EntityType<Lilynette>> LILYNETTE =
             ENTITY_TYPES.register("lilynette", () -> EntityType.Builder
@@ -1179,6 +1191,7 @@ public final class ModEntities {
         event.put(HARRIBEL.get(), ArrancarNpc.createAttributes().build());
         event.put(BARAGGAN.get(), ArrancarNpc.createAttributes().build());
         event.put(STARRK.get(), ArrancarNpc.createAttributes().build());
+        event.put(DORDONI.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(TOGABITO.get(), Togabito.createAttributes().build());

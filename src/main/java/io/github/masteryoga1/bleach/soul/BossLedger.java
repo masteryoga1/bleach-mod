@@ -61,7 +61,7 @@ public final class BossLedger extends SavedData {
         add(ShriekerComing.BOSS);
         add(GrandFisherComing.BOSS);
         add(RunugangaComing.BOSS);
-        EspadaKeeper.all().forEach(BossLedger::add);
+        EspadaKeeper.kept().forEach(BossLedger::add);
         SternritterKeeper.all().forEach(BossLedger::add);
     }
 

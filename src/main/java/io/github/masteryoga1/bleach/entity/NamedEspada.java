@@ -701,7 +701,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         setTarget(null);
         getNavigation().stop();
         bar.setHidden(true);
-        if (fresh) {
+        if (fresh && row().seat() <= ArrancarRank.SEATS) {
             offerSeat(host, credited, now);
         }
         harm.clear();
