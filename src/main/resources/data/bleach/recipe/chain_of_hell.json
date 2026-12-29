@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": {
+      "item": "bleach:hell_link"
+    },
+    "I": {
+      "item": "bleach:black_iron"
+    }
+  },
+  "pattern": [
+    "LL ",
+    "LIL",
+    " LL"
+  ],
+  "result": {
+    "id": "bleach:chain_of_hell"
+  }
+}

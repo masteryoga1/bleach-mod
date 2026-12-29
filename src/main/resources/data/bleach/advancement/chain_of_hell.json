@@ -1,0 +1,26 @@
+{
+  "parent": "bleach:togabito",
+  "display": {
+    "icon": {
+      "id": "bleach:chain_of_hell"
+    },
+    "title": {
+      "translate": "advancements.bleach.chain_of_hell.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.chain_of_hell.description"
+    }
+  },
+  "criteria": {
+    "chain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "bleach:chain_of_hell"
+          }
+        ]
+      }
+    }
+  }
+}

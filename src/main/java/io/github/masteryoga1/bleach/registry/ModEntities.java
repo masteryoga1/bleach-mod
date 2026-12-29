@@ -28,6 +28,7 @@ import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.HellButterfly;
 import io.github.masteryoga1.bleach.entity.HellGate;
+import io.github.masteryoga1.bleach.entity.HellHook;
 import io.github.masteryoga1.bleach.entity.Hexapodus;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
@@ -967,6 +968,18 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(12)
                     .build(BleachMod.id("kushanada").toString()));
+
+    /** The hook of a Chain of Hell while it is out: no creature, and never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<HellHook>> HELL_HOOK =
+            ENTITY_TYPES.register("hell_hook", () -> EntityType.Builder
+                    .<HellHook>of(HellHook::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .build(BleachMod.id("hell_hook").toString()));
 
     /** A Hell Butterfly loose in Seireitei: no creature, and never saved, as more come where one that sees them is. */
     public static final DeferredHolder<EntityType<?>, EntityType<HellButterfly>> HELL_BUTTERFLY =
