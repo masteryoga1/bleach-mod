@@ -1110,6 +1110,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
+    public static final ModConfigSpec.IntValue GARRISON;
+    public static final ModConfigSpec.IntValue GARRISON_SECONDS;
     public static final ModConfigSpec.IntValue WANDENREICH_LEAST_REIRYOKU;
 
     static {
@@ -4877,6 +4879,13 @@ public final class BleachConfig {
         WANDENREICH_LEAST_REIRYOKU = builder
                 .comment("The most reiryoku a soul must be able to hold before the empire comes for it by itself.")
                 .defineInRange("least_reiryoku", 500, 0, 1000000);
+        GARRISON = builder
+                .comment("How many Soldaten may be within 64 blocks of a soul in the Schatten Bereich before no more patrols come",
+                        "about it (0 for none). They never come in Peaceful or with mob spawning off.")
+                .defineInRange("garrison", 6, 0, 40);
+        GARRISON_SECONDS = builder
+                .comment("Seconds between looks for a street for one more patrol about each soul in the Schatten Bereich.")
+                .defineInRange("garrison_seconds", 12, 1, 3600);
         builder.pop();
 
         SPEC = builder.build();

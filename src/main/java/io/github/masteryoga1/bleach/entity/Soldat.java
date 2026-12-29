@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.world.SchattenGarrison;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -163,6 +164,7 @@ public class Soldat extends WandenreichQuincy {
                 return kind() == Kind.BLADE && super.canUse();
             }
         });
+        goalSelector.addGoal(4, new SchattenGarrison.Rounds(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));

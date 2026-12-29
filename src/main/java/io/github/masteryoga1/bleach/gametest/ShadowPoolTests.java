@@ -84,7 +84,9 @@ public final class ShadowPoolTests {
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, level.getBrightness(LightLayer.BLOCK, left) > 12, "it is dark")).thenExecute(() -> {
             helper.assertTrue(SchattenTravel.open(soul, level) == TravelLogic.Refusal.NO_SHADOW, "a shadow opened in the light");
             helper.assertTrue(SchattenTravel.enter(soul), "the soul was not sent");
-        }).thenExecuteAfter(25, () -> {
+        // A pool opened before the city's chunk is shown is there, but no search finds it (see FieldTrialTests.onShownGround).
+        }).thenWaitUntil(() -> GateTests.patiently(helper, soul.serverLevel().isPositionEntityTicking(soul.blockPosition()),
+                "the street's creatures never tick")).thenExecuteAfter(20, () -> {
             ServerLevel shadow = soul.serverLevel();
             helper.assertTrue(soul.gameMode.useItem(soul, shadow, soul.getMainHandItem(), InteractionHand.MAIN_HAND).consumesAction()
                     && soul.getMainHandItem().is(ModItems.SUN_KEY.get()) && soul.getCooldowns().isOnCooldown(ModItems.SUN_KEY.get()), "the key was used up, or not used");
