@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
+import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
@@ -76,6 +77,9 @@ public final class ModBlocks {
     /** Its sky, lining the dome's inner face and ringing the halls' floor: the fullest light, drawn unshaded. */
     public static final DeferredBlock<Block> LAS_NOCHES_SKY = BLOCKS.registerSimpleBlock("las_noches_sky",
             lasNoches(MapColor.COLOR_LIGHT_BLUE).lightLevel(state -> 15).emissiveRendering((state, level, pos) -> true));
+    /** A screen of its control rooms, set in a wall of its stone, that shows what goes on in its halls. */
+    public static final DeferredBlock<ScreenBlock> LAS_NOCHES_SCREEN = BLOCKS.register("las_noches_screen",
+            () -> new ScreenBlock(lasNoches(MapColor.COLOR_PURPLE).lightLevel(state -> 10)));
     /** Seireitei's white plaster, the walls of its halls and barracks: stone-like, as white concrete is. */
     public static final DeferredBlock<Block> WHITE_PLASTER = BLOCKS.registerSimpleBlock("white_plaster",
             plaster(MapColor.SNOW));

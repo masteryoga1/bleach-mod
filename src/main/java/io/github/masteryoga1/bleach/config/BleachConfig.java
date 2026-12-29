@@ -846,6 +846,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue RAID_NIGHTS;
     public static final ModConfigSpec.DoubleValue CELL_WARDENS_HEALTH;
     public static final ModConfigSpec.IntValue CELL_WARDENS_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue WONDERWEISS_HEALTH;
+    public static final ModConfigSpec.DoubleValue WONDERWEISS_MEND;
+    public static final ModConfigSpec.IntValue WONDERWEISS_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ORIHIME_DAYS;
     public static final ModConfigSpec.DoubleValue EXEQUIAS_CHANCE;
     public static final ModConfigSpec.DoubleValue RUDBORNN_HEALTH;
@@ -4082,6 +4085,16 @@ public final class BleachConfig {
         CELL_WARDENS_RETURN_DAYS = builder
                 .comment("Game days before either of them is back after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("cell_wardens_return_days", 2, 0, 365);
+        WONDERWEISS_HEALTH = builder
+                .comment("Wonderweiss's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
+                        + " his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("wonderweiss_health", 320.0, 1.0, 1024.0);
+        WONDERWEISS_MEND = builder
+                .comment("The health he mends a second, released, once 3 seconds have gone by without a blow on him; 0 is none.")
+                .defineInRange("wonderweiss_mend", 4.0, 0.0, 100.0);
+        WONDERWEISS_RETURN_DAYS = builder
+                .comment("Game days before Wonderweiss is back after a fall, counted as Grimmjow's; 0 is at once.")
+                .defineInRange("wonderweiss_return_days", 3, 0, 365);
         ORIHIME_DAYS = builder
                 .comment("Game days before Orihime puts the same soul under her shield again; 0 is whenever it asks.")
                 .defineInRange("orihime_days", 1, 0, 365);

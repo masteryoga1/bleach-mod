@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arrancar_slain",
+  "display": {
+    "icon": {
+      "id": "bleach:las_noches_screen"
+    },
+    "title": {
+      "translate": "advancements.bleach.wonderweiss.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.wonderweiss.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "wonderweiss": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "wonderweiss"
+      }
+    }
+  }
+}

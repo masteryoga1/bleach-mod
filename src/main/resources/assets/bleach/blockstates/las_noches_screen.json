@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "bleach:block/las_noches_screen"}, "facing=east": {"model": "bleach:block/las_noches_screen", "y": 90}, "facing=south": {"model": "bleach:block/las_noches_screen", "y": 180}, "facing=west": {"model": "bleach:block/las_noches_screen", "y": 270}}}

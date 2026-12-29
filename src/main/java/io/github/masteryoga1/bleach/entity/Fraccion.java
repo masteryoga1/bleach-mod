@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.Sonido;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import net.minecraft.ChatFormatting;
@@ -353,6 +354,18 @@ public abstract class Fraccion extends FormerEspada {
         for (double at = 0.0; at < far; at += 0.5) {
             Vec3 there = from.lerp(to, at / far);
             SpiritSenses.particles(server, mote, there.x, there.y, there.z, 1, 0.05, 0.05, 0.05, 0.0);
+        }
+    }
+
+    /** Behind that foe's back, if there is room for it and ground under it; else it stays. */
+    protected void stepsBehind(ServerLevel server, LivingEntity foe) {
+        Vec3 there = foe.position().subtract(flat(Vec3.directionFromRotation(0.0F, foe.getYRot())).scale(2.2));
+        if (server.noCollision(this, getDimensions(getPose()).makeBoundingBox(there))
+                && !server.noCollision(this, getDimensions(getPose()).makeBoundingBox(there.subtract(0.0, 1.0, 0.0)))) {
+            Sonido.effects(server, position());
+            teleportTo(there.x, there.y, there.z);
+            getNavigation().stop();
+            Sonido.effects(server, there);
         }
     }
 

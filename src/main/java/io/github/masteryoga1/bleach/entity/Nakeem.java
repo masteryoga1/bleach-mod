@@ -2,7 +2,6 @@ package io.github.masteryoga1.bleach.entity;
 
 import java.util.List;
 
-import io.github.masteryoga1.bleach.soul.Sonido;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -87,17 +86,5 @@ public class Nakeem extends Raider {
     private void shoves(ServerLevel server, Art art, Vec3 way) {
         SpiritSenses.play(this, SoundEvents.PLAYER_ATTACK_KNOCKBACK, getSoundSource(), 1.5F, 0.7F, false);
         sweep(server, art, BLOW, flat(way), 4.6, 80.0F, 1.8F);
-    }
-
-    /** Behind that foe's back, if there is room for him and ground under him; else he stays. */
-    private void stepsBehind(ServerLevel server, LivingEntity foe) {
-        Vec3 there = foe.position().subtract(flat(Vec3.directionFromRotation(0.0F, foe.getYRot())).scale(2.2));
-        if (server.noCollision(this, getDimensions(getPose()).makeBoundingBox(there))
-                && !server.noCollision(this, getDimensions(getPose()).makeBoundingBox(there.subtract(0.0, 1.0, 0.0)))) {
-            Sonido.effects(server, position());
-            teleportTo(there.x, there.y, there.z);
-            getNavigation().stop();
-            Sonido.effects(server, there);
-        }
     }
 }

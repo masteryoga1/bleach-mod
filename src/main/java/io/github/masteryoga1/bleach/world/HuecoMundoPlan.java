@@ -254,6 +254,11 @@ public final class HuecoMundoPlan {
     /** Loly's post and Menoly's: before the foot of the tower's stair, side by side, facing the road, south. */
     public static final Vec3 LOLY_POST = new Vec3(82.0, LEVEL_Y, -38.0), MENOLY_POST = new Vec3(88.0, LEVEL_Y, -38.0);
     public static final float WARDENS_YAW = 0.0F;
+    /** Tōsen's control room, north of the dome and west of the north gate's road: 28 columns square, clear of Starrk's ground. */
+    public static final BoundingBox TOSEN_ROOM = new BoundingBox(-35, FLOOR_Y, -95, -8, LEVEL_Y + 10, -68);
+    /** Wonderweiss's post: the middle of that room's floor, facing its door, east. */
+    public static final Vec3 WONDERWEISS_POST = new Vec3(-21.0, LEVEL_Y, -81.0);
+    public static final float WONDERWEISS_YAW = -90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -331,12 +336,15 @@ public final class HuecoMundoPlan {
         /** Orihime's cell in its tower, and the court at its foot, which Loly and Menoly keep. */
         public static final Palace CELL = new Palace("orihime_cell", "Orihime's cell", ORIHIME_GROUND,
                 Region.ON_GROUNDS, HuecoMundoPlan::orihimeCellAt);
+        /** Tōsen's control room, on the open sand by the north gate's road, where Wonderweiss waits for him. */
+        public static final Palace TOSEN = new Palace("tosen_room", "Tōsen's control room", TOSEN_ROOM,
+                Region.ON_GROUNDS, HuecoMundoPlan::tosenRoomAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL, TOSEN);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -417,12 +425,12 @@ public final class HuecoMundoPlan {
     /**
      * What the halls lay in a cell: air cut from the shell, Las Noches' three blocks, its sky, a stair whose high side
      * faces this way, or a slab on the cell's floor; and, in a palace alone, air cut from the crust, stone soft enough for
-     * every art to break, glass, a lamp, as bright as the sky, bone, its grain upright, a cushion, of wool, which burns, or
-     * bars across a window in a north or south wall.
+     * every art to break, glass, a lamp, as bright as the sky, bone, its grain upright, a cushion, of wool, which burns,
+     * bars across a window in a north or south wall, or a screen that shows what goes on in Las Noches.
      */
     public enum Hall {
         CUT, STONE, TILES, TRIM, SKY, STAIR_NORTH, STAIR_EAST, STAIR_SOUTH, STAIR_WEST, SLAB, SOFT, GLASS, LAMP, BONE,
-        CUSHION, BARS
+        CUSHION, BARS, SCREEN
     }
 
     private HuecoMundoPlan() {
@@ -888,6 +896,39 @@ public final class HuecoMundoPlan {
             return Hall.CUSHION;
         }
         return in == 0 && east == 13 && (south == 7 || south == 8) ? Hall.SLAB : null;
+    }
+
+    /**
+     * What Tōsen's control room lays in this cell, of the halls' kinds, or null for what stands there: one room 24 columns
+     * square and 9 high under a flat roof, its floor black but for a white cross, with a door 4 wide in its east wall and
+     * four pillars. No lamp burns in it, as its master needs none: what light there is comes from three screens in its west
+     * wall, a desk before them.
+     */
+    @Nullable
+    public static Hall tosenRoomAt(int x, int y, int z) {
+        int east = x - TOSEN_ROOM.minX(), south = z - TOSEN_ROOM.minZ(), up = y - LEVEL_Y;
+        if (!TOSEN_ROOM.isInside(x, y, z)) {
+            return null;
+        }
+        int in = Math.min(Math.min(east, 27 - east), Math.min(south, 27 - south));
+        if (up < 0) {
+            return in == 0 || in > 1 && east != 13 && east != 14 && south != 13 && south != 14 ? Hall.TRIM : Hall.TILES;
+        }
+        if (in == 0) {
+            return null;
+        }
+        if (up > 8) {
+            return up == 9 ? Hall.STONE : in == 1 ? Hall.TRIM : null;
+        }
+        if (in == 1) {
+            boolean door = east == 26 && south >= 12 && south <= 15 && up < 5;
+            boolean screen = east == 1 && up >= 3 && up <= 5 && (south - 4) % 8 < 4 && south >= 4 && south < 24;
+            return door ? null : screen ? Hall.SCREEN : up == 0 || up == 8 ? Hall.TRIM : Hall.STONE;
+        }
+        if ((east == 8 || east == 19) && (south == 8 || south == 19)) {
+            return up == 0 || up == 8 ? Hall.TRIM : Hall.STONE;
+        }
+        return up == 0 && east == 4 && south >= 11 && south <= 16 ? Hall.TRIM : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
