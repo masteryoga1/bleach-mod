@@ -96,6 +96,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation LOLY = layer("loly");
     /** Menoly's (see {@link MenolyModel}). */
     public static final ModelLayerLocation MENOLY = layer("menoly");
+    /** Wonderweiss's (see {@link WonderweissModel}). */
+    public static final ModelLayerLocation WONDERWEISS = layer("wonderweiss");
     /** Rudbornn's (see {@link RudbornnModel}). */
     public static final ModelLayerLocation RUDBORNN = layer("rudbornn");
     /** Baraggan's, his crown, face, hair and fur, his coat's skirts and his release's robe (see {@link BaragganModel}). */
@@ -205,6 +207,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(SHAWLONG, ShawlongModel::createLayer);
         event.registerLayerDefinition(LOLY, LolyModel::createLayer);
         event.registerLayerDefinition(MENOLY, MenolyModel::createLayer);
+        event.registerLayerDefinition(WONDERWEISS, WonderweissModel::createLayer);
         event.registerLayerDefinition(RUDBORNN, RudbornnModel::createLayer);
         event.registerLayerDefinition(BARAGGAN, BaragganModel::createLayer);
         event.registerLayerDefinition(STARRK, StarrkModel::createLayer);

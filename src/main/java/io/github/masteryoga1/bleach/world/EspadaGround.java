@@ -59,6 +59,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     public static final EspadaGround LOLY = new EspadaGround(HuecoMundoPlan.Palace.CELL, HuecoMundoPlan.LOLY_POST,
             HuecoMundoPlan.WARDENS_YAW), MENOLY = new EspadaGround(HuecoMundoPlan.Palace.CELL, HuecoMundoPlan.MENOLY_POST,
             HuecoMundoPlan.WARDENS_YAW);
+    /** Wonderweiss's: Tōsen's control room, his post at its middle, facing the door, east. */
+    public static final EspadaGround WONDERWEISS = new EspadaGround(HuecoMundoPlan.Palace.TOSEN,
+            HuecoMundoPlan.WONDERWEISS_POST, HuecoMundoPlan.WONDERWEISS_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

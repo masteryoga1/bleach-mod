@@ -908,7 +908,7 @@ public final class FraccionTests extends NamedEspadaSupport {
         helper.succeed();
     }
 
-    private static boolean clear(HuecoMundoPlan.Palace cell, BlockPos at) {
+    static boolean clear(HuecoMundoPlan.Palace cell, BlockPos at) {
         return cell.at(at.getX(), at.getY(), at.getZ()) == null && cell.at(at.getX(), at.getY() + 1, at.getZ()) == null;
     }
 }

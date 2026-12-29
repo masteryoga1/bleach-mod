@@ -423,6 +423,11 @@ LOLY_HAIR, LOLY_HAIR_SHADE = rgb(34, 30, 42), rgb(66, 58, 84)
 ESCOLOPENDRA_PLATE, ESCOLOPENDRA_SHADE, ESCOLOPENDRA_LEG = rgb(214, 204, 206), rgb(132, 84, 140), rgb(150, 44, 60)
 MENOLY_SKIN, MENOLY_EYE = rgb(244, 220, 198), rgb(72, 148, 96)
 MENOLY_HAIR, MENOLY_HAIR_SHADE = rgb(226, 204, 122), rgb(188, 160, 82)
+# Wonderweiss's skin, hair and eyes, his blade, and the pale flesh Extinguir grows on him.
+WONDERWEISS_SKIN, WONDERWEISS_EYE = rgb(244, 228, 222), rgb(166, 134, 206)
+WONDERWEISS_HAIR, WONDERWEISS_HAIR_SHADE = rgb(238, 220, 140), rgb(204, 178, 96)
+EXTINGUIR_BLADE, EXTINGUIR_SHADE, EXTINGUIR_EDGE = rgb(122, 88, 176), rgb(88, 60, 136), rgb(186, 160, 224)
+EXTINGUIR_FLESH, EXTINGUIR_FLESH_SHADE = rgb(224, 214, 234), rgb(178, 160, 200)
 # Rudbornn's bark, its grain, and the hollows of a skull.
 ARBOL_BARK, ARBOL_SHADE, SKULL_DARK = rgb(206, 196, 172), rgb(150, 136, 110), rgb(38, 30, 34)
 # Orihime's skin, eyes and hair, and her flower pins.
@@ -4134,6 +4139,72 @@ def menoly_look():
 
 
 
+def wonderweiss():
+    """Wonderweiss's skin: very fair, untidy fair hair, wide violet eyes, freckles, his mouth a little open."""
+    c = fraccion_skin(WONDERWEISS_SKIN, WONDERWEISS_HAIR, WONDERWEISS_EYE, WONDERWEISS_EYE)()
+    for x in (9, 10, 13, 14):
+        c.put(x, 11, WONDERWEISS_HAIR_SHADE)
+    for x in (9, 14):
+        c.put(x, 13, rgb(220, 178, 160))
+    c.put(11, 14, rgb(120, 60, 70))
+    c.put(12, 14, rgb(120, 60, 70))
+    return c
+
+
+def wonderweiss_uniform_layer_1(released=False):
+    """Wonderweiss's white robe, its collar high and its sleeves long over his hands; released, only his chest is wrapped."""
+    c = arrancar_uniform_layer_1()
+    if released:
+        c.rect(40, 16, 56, 32, CLEAR)
+        c.rect(16, 16, 40, 32, EXTINGUIR_FLESH)
+        paint_where(c, [(16, 20, 40, 32)], EXTINGUIR_FLESH_SHADE, lambda x, y: (x * 3 + y * 5) % 23 == 0)
+        c.rect(16, 22, 40, 26, ARRANCAR_WHITE)
+        c.rect(16, 24, 40, 25, ARRANCAR_FOLD)
+        c.rect(0, 16, 16, 32, CLEAR)
+    else:
+        c.rect(16, 28, 40, 30, ARRANCAR_WHITE)
+        c.rect(23, 20, 25, 32, ARRANCAR_BLACK)
+        c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    return c
+
+
+def wonderweiss_uniform_layer_2(released=False):
+    """The skirts of his robe; released, bare pale legs under a torn sash."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(0, 16, 16, 30, EXTINGUIR_FLESH)
+        paint_where(c, [(0, 20, 16, 30)], EXTINGUIR_FLESH_SHADE, lambda x, y: x in (4, 7) or (x * 5 + y * 3) % 23 == 0)
+    else:
+        c.rect(5, 20, 6, 30, ARRANCAR_BLACK)
+    return c
+
+
+def wonderweiss_look():
+    """Wonderweiss's own parts, on WonderweissModel's boxes: fair hair, a small crown of bone, a violet blade; released, a tall
+    crown, swollen shoulders and thighs, and the arms with their hands."""
+    c = Canvas(128, 64)
+    tressed(c, 0, 0, 9, 4, 9, WONDERWEISS_HAIR, WONDERWEISS_HAIR_SHADE, 2)
+    tressed(c, 36, 0, 9, 4, 5, WONDERWEISS_HAIR, WONDERWEISS_HAIR_SHADE, 2)
+    paint_where(c, faces(0, 13, 10, 1, 10)[2:], BONE, lambda x, y: True)
+    box(c, 40, 13, 1, 2, 1, BONE)
+    box(c, 0, 26, 2, 8, 1, ARRANCAR_BLACK)
+    paint_where(c, faces(0, 26, 2, 8, 1)[2:], EXTINGUIR_EDGE, lambda x, y: (x + y) % 3 == 0)
+    box(c, 6, 26, 8, 2, 2, EXTINGUIR_SHADE)
+    box(c, 26, 26, 5, 24, 1, EXTINGUIR_BLADE)
+    paint_where(c, faces(26, 26, 5, 24, 1)[2:], EXTINGUIR_SHADE, lambda x, y: (x + y // 4) % 5 == 0)
+    c.rect(27, 27, 28, 51, EXTINGUIR_EDGE)
+    c.rect(31, 27, 32, 51, EXTINGUIR_EDGE)
+    for u, v, w, h, d in ((64, 0, 10, 5, 10), (104, 0, 2, 7, 2), (112, 0, 3, 10, 2)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: (x * 3 + y) % 7 == 0 or y == v + d + h - 1)
+    for u, v, w, h, d in ((64, 15, 9, 9, 9), (100, 15, 6, 7, 6), (64, 34, 2, 14, 2), (72, 34, 3, 4, 4)):
+        box(c, u, v, w, h, d, EXTINGUIR_FLESH)
+        paint_where(c, faces(u, v, w, h, d), EXTINGUIR_FLESH_SHADE, lambda x, y: (x * 5 + y * 3) % 23 < 2)
+    paint_where(c, faces(64, 15, 9, 9, 9)[2:], HOLLOW_BLACK, lambda x, y: y in (27, 28) and x % 3 == 1)
+    paint_where(c, faces(72, 34, 3, 4, 4)[2:], EXTINGUIR_SHADE, lambda x, y: y > 39 and x % 2 == 0)
+    return c
+
+
 def ayon_look():
     """All of Ayon, on AyonModel's boxes: a deer's skull, one eye dark and the other alight, a jaw, antlers; a lion's mane on
     its head and down its back; its hide, and its swollen arms, veined; hooves; and a snake for a tail."""
@@ -7718,6 +7789,20 @@ def las_noches_sky():
     return c
 
 
+def las_noches_screen():
+    """A screen of Las Noches' control rooms: in a dark frame, a hall in violet light seen from above, lined as a picture sent."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, LAS_NOCHES_TRIM)
+    c.rect(1, 1, 15, 15, rgb(52, 40, 84))
+    c.rect(1, 9, 15, 15, rgb(120, 98, 176))
+    paint_where(c, [(1, 9, 15, 15)], rgb(154, 132, 206), lambda x, y: (x - 8) * (15 - y) % 5 == 0)
+    for x in (3, 7, 11):
+        c.rect(x, 3, x + 2, 10, rgb(172, 154, 218))
+        c.rect(x, 3, x + 1, 10, rgb(212, 200, 240))
+    paint_where(c, [(1, 1, 15, 15)], rgb(38, 30, 64), lambda x, y: y % 4 == 2 and x % 2 == 0)
+    return c
+
+
 def white_plaster():
     """White plaster: one flat white with a faint grain in a fixed scatter."""
     c = Canvas(16, 16)
@@ -8203,6 +8288,10 @@ TEXTURES = {
     "models/armor/loly_uniform_layer_2_released.png": lambda: loly_uniform_layer_2(True),
     "models/armor/menoly_uniform_layer_1.png": menoly_uniform_layer_1,
     "models/armor/menoly_uniform_layer_2.png": menoly_uniform_layer_2,
+    "models/armor/wonderweiss_uniform_layer_1.png": wonderweiss_uniform_layer_1,
+    "models/armor/wonderweiss_uniform_layer_2.png": wonderweiss_uniform_layer_2,
+    "models/armor/wonderweiss_uniform_layer_1_released.png": lambda: wonderweiss_uniform_layer_1(True),
+    "models/armor/wonderweiss_uniform_layer_2_released.png": lambda: wonderweiss_uniform_layer_2(True),
     "models/armor/rudbornn_uniform_layer_1.png": rudbornn_uniform_layer_1,
     "models/armor/rudbornn_uniform_layer_2.png": rudbornn_uniform_layer_2,
     "models/armor/rudbornn_uniform_layer_1_released.png": lambda: rudbornn_uniform_layer_1(True),
@@ -8359,6 +8448,8 @@ TEXTURES = {
     "entity/loly_look.png": loly_look,
     "entity/menoly.png": menoly,
     "entity/menoly_look.png": menoly_look,
+    "entity/wonderweiss.png": wonderweiss,
+    "entity/wonderweiss_look.png": wonderweiss_look,
     "entity/rudbornn.png": rudbornn,
     "entity/rudbornn_look.png": rudbornn_look,
     "entity/tiburon_water.png": tiburon_water,
@@ -8436,6 +8527,7 @@ TEXTURES = {
     "block/las_noches_tiles.png": las_noches_tiles,
     "block/las_noches_trim.png": las_noches_trim,
     "block/las_noches_sky.png": las_noches_sky,
+    "block/las_noches_screen.png": las_noches_screen,
     "block/hell_stone.png": hell_stone,
     "block/silbern_stone.png": silbern_stone,
     "block/silbern_tiles.png": silbern_tiles,

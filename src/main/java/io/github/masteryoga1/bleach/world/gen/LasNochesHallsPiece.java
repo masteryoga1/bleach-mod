@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.world.gen;
 
+import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModWorldgen;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
@@ -92,6 +93,7 @@ public final class LasNochesHallsPiece extends StructurePiece {
             case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
             case CUSHION -> Blocks.GRAY_WOOL.defaultBlockState();
             case BARS -> Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true);
+            case SCREEN -> ModBlocks.LAS_NOCHES_SCREEN.get().defaultBlockState().setValue(ScreenBlock.FACING, Direction.EAST);
         };
     }
 

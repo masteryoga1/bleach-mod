@@ -229,6 +229,8 @@ public final class Milestones {
     public static final String ORIHIME = "orihime";
     /** A blow of the player's own had landed on Loly or Menoly before she fell. */
     public static final String CELL_WARDENS = "cell_wardens";
+    /** Beat Wonderweiss, as {@link #GRIMMJOW} is beaten. Granted at his fall. */
+    public static final String WONDERWEISS = "wonderweiss";
     /** Stood out the raid of Grimmjow's five Fracción to the last of them. Granted as it is won (GrimmjowRaid). */
     public static final String GRIMMJOW_RAID = "grimmjow_raid";
     /** A blow of the player's own had landed on one of Grimmjow's Fracción before he fell. */

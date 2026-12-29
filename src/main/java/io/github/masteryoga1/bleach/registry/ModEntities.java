@@ -115,6 +115,7 @@ import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
+import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.Yylfordt;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
@@ -687,6 +688,9 @@ public final class ModEntities {
     /** Rudbornn Chelute, the head of the Exequias. */
     public static final DeferredHolder<EntityType<?>, EntityType<Rudbornn>> RUDBORNN = fraccion("rudbornn", Rudbornn::new);
 
+    /** Wonderweiss Margela, the one Arrancar who was made over, whom Tōsen looked after. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Wonderweiss>> WONDERWEISS = fraccion("wonderweiss", Wonderweiss::new);
+
     /** Ayon, the giant those three make; its box is grown with it, by its scale. */
     public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
             ENTITY_TYPES.register("ayon", () -> EntityType.Builder.<Ayon>of(Ayon::new, MobCategory.MONSTER).sized(0.9F, 1.95F)
@@ -696,7 +700,7 @@ public final class ModEntities {
     public static List<EntityType<? extends Fraccion>> fraccion() {
         return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get(), FINDORR.get(), POWW.get(),
                 GGIO.get(), NIRGGE.get(), DI_ROY.get(), NAKEEM.get(), EDRAD.get(), YYLFORDT.get(), SHAWLONG.get(), LOLY.get(),
-                MENOLY.get(), RUDBORNN.get());
+                MENOLY.get(), RUDBORNN.get(), WONDERWEISS.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */
