@@ -96,6 +96,8 @@ public final class GarrisonTests {
                                 "one came at " + each.blockPosition().toShortString());
                     }
                     from[0] = patrol.get(0).position();
+                    // Another test's soul may walk the city far from here, and they vanish once every soul is far off.
+                    patrol.forEach(Soldat::setPersistenceRequired);
                     // A world with nobody in it stops its creatures after a while.
                     shadow.resetEmptyTime();
                 })
