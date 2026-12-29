@@ -2,7 +2,10 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.EndlessTag;
 import io.github.masteryoga1.bleach.world.NelCompany;
@@ -40,17 +43,20 @@ import net.minecraft.world.phys.Vec3;
 public class NelFriend extends PathfinderMob implements CeroBeam.Caster {
     /** Who one is: how fast on its feet, once in how many ticks of running it falls on its face, and for how many. */
     public enum Who {
-        NEL(0.345, 150, 26, 1.7F), PESCHE(0.34, 200, 20, 1.15F), DONDOCHAKKA(0.32, 110, 34, 0.7F);
+        NEL(0.345, 150, 26, 1.7F, 300.0F), PESCHE(0.34, 200, 20, 1.15F, 900.0F), DONDOCHAKKA(0.32, 110, 34, 0.7F, 900.0F);
 
         public final double speed;
         final int trips, down;
         final float pitch;
+        /** What its blows and Ceros are weighed by. */
+        final float reiryoku;
 
-        Who(double speed, int trips, int down, float pitch) {
+        Who(double speed, int trips, int down, float pitch, float reiryoku) {
             this.speed = speed;
             this.trips = trips;
             this.down = down;
             this.pitch = pitch;
+            this.reiryoku = reiryoku;
         }
 
         /** Its name in keys and files. */
@@ -81,6 +87,13 @@ public class NelFriend extends PathfinderMob implements CeroBeam.Caster {
         super(type, level);
         setPersistenceRequired();
         setInvulnerable(true); // So that no soul's reiatsu weighs on it either.
+        if (!level.isClientSide) {
+            SoulData soul = getData(SoulAttachments.SOUL);
+            SoulLogic.initialize(soul);
+            SoulLogic.changeState(soul, SoulState.ARRANCAR);
+            soul.setMaxReiryoku(who().reiryoku);
+            soul.setReiryoku(who().reiryoku);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes(Who who) {
