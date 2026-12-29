@@ -118,6 +118,12 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> HELL_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.HELL_STONE);
     public static final DeferredItem<BlockItem> BLACK_IRON = ITEMS.registerSimpleBlockItem(ModBlocks.BLACK_IRON);
+    public static final DeferredItem<BlockItem> SILBERN_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.SILBERN_STONE);
+    public static final DeferredItem<BlockItem> SILBERN_STONE_STAIRS = ITEMS.registerSimpleBlockItem(ModBlocks.SILBERN_STONE_STAIRS);
+    public static final DeferredItem<BlockItem> SILBERN_STONE_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.SILBERN_STONE_SLAB);
+    public static final DeferredItem<BlockItem> SILBERN_TILES = ITEMS.registerSimpleBlockItem(ModBlocks.SILBERN_TILES);
+    public static final DeferredItem<BlockItem> SILBERN_PILLAR = ITEMS.registerSimpleBlockItem(ModBlocks.SILBERN_PILLAR);
+    public static final DeferredItem<BlockItem> SILBERN_CREST = ITEMS.registerSimpleBlockItem(ModBlocks.SILBERN_CREST);
 
     /** The soul pager every Shinigami carries. See {@link DenreishinkiItem}. */
     public static final DeferredItem<DenreishinkiItem> DENREISHINKI = ITEMS.register("denreishinki",

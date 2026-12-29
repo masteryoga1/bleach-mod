@@ -156,6 +156,24 @@ COAT = rgb(12, 12, 14)
 COAT_FOLD = rgb(36, 34, 40)
 COAT_LINING = rgb(58, 54, 62)
 
+# The Schatten Bereich: stone pale with frost, slate-blue paving, the Quincy's blue, and the Gate of the Sun's light.
+SILBERN = rgb(214, 224, 236)
+SILBERN_LIT = rgb(236, 243, 250)
+SILBERN_GRAIN = rgb(202, 213, 228)
+SILBERN_SEAM = rgb(168, 184, 206)
+SILBERN_TILE = rgb(128, 146, 172)
+SILBERN_TILE_GRAIN = rgb(118, 136, 163)
+SILBERN_TILE_LIT = rgb(156, 173, 197)
+SILBERN_TILE_SEAM = rgb(92, 108, 134)
+QUINCY_CREST = rgb(44, 92, 190)
+QUINCY_CREST_LIT = rgb(120, 180, 250)
+SHADOW_SUN_DARK = rgb(4, 7, 16)
+SHADOW_SUN_RIM = rgb(226, 240, 255)
+SHADOW_SUN_GLOW = rgb(130, 176, 236)
+SUN_LIGHT = (255, 206, 92, 190)
+SUN_LIGHT_MID = (255, 224, 138, 200)
+SUN_LIGHT_PALE = (255, 246, 205, 215)
+
 # The Quincy: a silver cross, white cloth with blue trim, and pale blue reishi.
 SILVER = rgb(206, 212, 222)
 SILVER_SHADE = rgb(140, 148, 162)
@@ -5136,6 +5154,102 @@ def hell_stone():
     return c
 
 
+def silbern_stone():
+    """Silbern stone: pale blue-white ashlar in two courses, each block lit along its top, with frost in its corners."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, SILBERN)
+    mottle(c, 0, 0, 16, 16, SILBERN_GRAIN, 9, seed=3)
+    for top, joint in ((0, 11), (8, 4)):
+        c.rect(0, top, 16, top + 1, SILBERN_LIT)
+        c.rect(0, top + 7, 16, top + 8, SILBERN_SEAM)
+        c.rect(joint, top, joint + 1, top + 8, SILBERN_SEAM)
+        c.rect(joint + 1, top, joint + 2, top + 7, SILBERN_LIT)
+    return c
+
+
+def silbern_tiles():
+    """Silbern tiles: one great slab of slate blue to a block, bevelled, with a fine inlaid square turned on its corner."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, SILBERN_TILE)
+    mottle(c, 0, 0, 16, 16, SILBERN_TILE_GRAIN, 7, seed=5)
+    c.rect(0, 0, 16, 1, SILBERN_TILE_LIT)
+    c.rect(0, 0, 1, 16, SILBERN_TILE_LIT)
+    c.rect(0, 15, 16, 16, SILBERN_TILE_SEAM)
+    c.rect(15, 0, 16, 16, SILBERN_TILE_SEAM)
+    for x0, y0, x1, y1 in ((8, 3, 12, 7), (12, 8, 8, 12), (7, 12, 3, 8), (3, 7, 7, 3)):
+        line(c, x0, y0, x1, y1, SILBERN_TILE_LIT)
+    return c
+
+
+def silbern_pillar():
+    """A Silbern pillar's side: five flutes, each shaded to its right."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, SILBERN)
+    for x in range(0, 16, 4):
+        c.rect(x, 0, x + 1, 16, SILBERN_LIT)
+        c.rect(x + 2, 0, x + 3, 16, SILBERN_GRAIN)
+        c.rect(x + 3, 0, x + 4, 16, SILBERN_SEAM)
+    return c
+
+
+def silbern_pillar_top():
+    """A Silbern pillar's end: a square within a square."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, SILBERN_SEAM)
+    c.rect(1, 1, 15, 15, SILBERN)
+    c.rect(3, 3, 13, 13, SILBERN_SEAM)
+    c.rect(4, 4, 12, 12, SILBERN_LIT)
+    return c
+
+
+def silbern_crest():
+    """The Silbern crest: the Quincy's five-armed cross in blue on a framed stone."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, SILBERN_SEAM)
+    c.rect(1, 1, 15, 15, SILBERN)
+    c.rect(1, 1, 15, 2, SILBERN_LIT)
+    # Up, to both sides, and two arms down and out.
+    c.rect(7, 2, 9, 9, QUINCY_CREST)
+    c.rect(3, 6, 13, 8, QUINCY_CREST)
+    for x, y in ((6, 9), (5, 10), (5, 11), (4, 12), (4, 13)):
+        c.rect(x, y, x + 2, y + 1, QUINCY_CREST)
+        c.rect(14 - x, y, 16 - x, y + 1, QUINCY_CREST)
+    c.rect(7, 7, 9, 9, QUINCY_CREST_LIT)
+    c.put(7, 2, QUINCY_CREST_LIT)
+    c.put(3, 6, QUINCY_CREST_LIT)
+    c.put(12, 6, QUINCY_CREST_LIT)
+    return c
+
+
+def sun_gate():
+    """The Gate of the Sun: a sheet of golden light, seen through, with slow bands of a paler gold rising in it."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            band = (x + 2 * y + (x * y) // 5) % 16
+            c.put(x, y, SUN_LIGHT_PALE if band < 3 else SUN_LIGHT_MID if band < 8 else SUN_LIGHT)
+    return c
+
+
+def shadow_sun():
+    """The Schatten Bereich's sun: a black disc, the shadow before it, with a cold rim that frays into four faint rays."""
+    c = Canvas(64, 64)
+    for y in range(64):
+        for x in range(64):
+            dx, dy = 2 * x - 63, 2 * y - 63
+            out = math.isqrt(dx * dx + dy * dy)
+            if out < 34:
+                c.put(x, y, SHADOW_SUN_DARK)
+            elif out < 38:
+                c.put(x, y, SHADOW_SUN_RIM)
+            else:
+                ray = min(abs(dx), abs(dy)) * 6
+                fade = max(0, 150 - (out - 38) * 10, 130 - (out - 38) * 5 - ray)
+                if fade > 0 and out < 63:
+                    c.put(x, y, SHADOW_SUN_GLOW[:3] + (min(fade, 150),))
+    return c
+
+
 def black_iron():
     """Black iron: dark metal with a lit upper left edge, a dark lower right one, and a few flecks of old rust."""
     c = Canvas(16, 16)
@@ -5945,6 +6059,13 @@ TEXTURES = {
     "block/las_noches_trim.png": las_noches_trim,
     "block/las_noches_sky.png": las_noches_sky,
     "block/hell_stone.png": hell_stone,
+    "block/silbern_stone.png": silbern_stone,
+    "block/silbern_tiles.png": silbern_tiles,
+    "block/silbern_pillar.png": silbern_pillar,
+    "block/silbern_pillar_top.png": silbern_pillar_top,
+    "block/silbern_crest.png": silbern_crest,
+    "block/sun_gate.png": sun_gate,
+    "environment/shadow_sun.png": shadow_sun,
     "block/black_iron.png": black_iron,
     "block/white_plaster.png": white_plaster,
     "block/black_plaster.png": recoloured(white_plaster, {PLASTER: BLACK_PLASTER, PLASTER_GRAIN: BLACK_PLASTER_GRAIN},

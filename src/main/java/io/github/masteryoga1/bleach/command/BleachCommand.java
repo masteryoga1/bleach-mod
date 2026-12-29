@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HellTravel;
+import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -163,6 +164,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    (numero: a lone Número; privaron: a Privaron Espada and its Fracción)
  * /bleach hell &lt;players&gt; &lt;enter|leave&gt;   (into Hell from any world, or out of it to the Human World, past
  *                                    the Gate of Hell)
+ * /bleach schatten &lt;players&gt; &lt;enter|leave&gt;   (into the Schatten Bereich from any world, or out of it to where
+ *                                    each came in)
  * /bleach wandenreich &lt;players&gt; &lt;invade|patrol|end&gt;   (an invasion or a patrol of the Wandenreich
  *     on each now, or the end of the invasion about it)
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
@@ -338,6 +341,10 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> hell(context, true)))
                                 .then(Commands.literal("leave").executes(context -> hell(context, false)))))
+                .then(Commands.literal("schatten")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("enter").executes(context -> schatten(context, true)))
+                                .then(Commands.literal("leave").executes(context -> schatten(context, false)))))
                 .then(Commands.literal("wandenreich")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",
@@ -854,21 +861,31 @@ public final class BleachCommand {
         return done;
     }
 
-    /** Sets each player down in Hell, or one that is in Hell down in the Human World; one it cannot move is named. */
+    /** Sets each player down in Hell, or one that is in Hell down in the Human World. */
     private static int hell(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
+        return moved(context, enter ? "hell.enter" : "hell.leave", "hell.failed", enter ? HellTravel::enter : HellTravel::leave);
+    }
+
+    /** Sets each player down in the Schatten Bereich, or one that is in it down where it came in. */
+    private static int schatten(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
+        return moved(context, enter ? "schatten.enter" : "schatten.leave", "schatten.failed",
+                enter ? SchattenTravel::enter : SchattenTravel::leave);
+    }
+
+    /** Moves each player so and tells how many went; one that cannot be moved is named. */
+    private static int moved(CommandContext<CommandSourceStack> context, String done, String failed, Predicate<ServerPlayer> move)
+            throws CommandSyntaxException {
         int moved = 0;
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
-            if (enter ? HellTravel.enter(player) : HellTravel.leave(player)) {
+            if (move.test(player)) {
                 moved++;
             } else {
-                context.getSource().sendFailure(Component.translatable("commands.bleach.hell.failed",
-                        player.getDisplayName()));
+                context.getSource().sendFailure(Component.translatable("commands.bleach." + failed, player.getDisplayName()));
             }
         }
         if (moved > 0) {
             int count = moved;
-            context.getSource().sendSuccess(() -> Component.translatable(enter ? "commands.bleach.hell.enter"
-                    : "commands.bleach.hell.leave", count), true);
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach." + done, count), true);
         }
         return moved;
     }

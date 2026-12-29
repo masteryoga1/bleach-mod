@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "bleach:block/silbern_pillar_top",
+    "side": "bleach:block/silbern_pillar"
+  }
+}

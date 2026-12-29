@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.network.GateKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -313,6 +314,24 @@ public final class TravelEvents {
             }
         }
         return top;
+    }
+
+    /** Carries this living soul to this spot of another world, facing so, as a way between the worlds does; whether it went. */
+    static boolean carry(ServerPlayer soul, ServerLevel to, @Nullable Vec3 spot, float yaw) {
+        if (spot == null || !soul.isAlive()) {
+            return false;
+        }
+        GlobalPos left = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
+        soul.stopRiding();
+        soul.ejectPassengers();
+        soul.teleportTo(to, spot.x, spot.y, spot.z, Set.of(), yaw, soul.getXRot());
+        // Another mod may refuse the change of world.
+        if (soul.level() != to) {
+            return false;
+        }
+        soul.resetFallDistance();
+        arrived(soul, left);
+        return true;
     }
 
     /**

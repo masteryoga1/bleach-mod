@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:soldat",
+  "display": {
+    "icon": {
+      "id": "bleach:silbern_crest"
+    },
+    "title": {
+      "translate": "advancements.bleach.schatten_bereich.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.schatten_bereich.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "schatten_bereich": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "bleach:schatten_bereich"
+      }
+    }
+  }
+}

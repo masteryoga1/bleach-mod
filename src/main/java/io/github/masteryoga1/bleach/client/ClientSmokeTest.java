@@ -505,7 +505,7 @@ public final class ClientSmokeTest {
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
             HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
-            KNIGHTS_AT = WAR_AT + 40, RUN_ENDS_AT = KNIGHTS_AT + 40;
+            KNIGHTS_AT = WAR_AT + 40, SHADOW_AT = KNIGHTS_AT + 40, RUN_ENDS_AT = SHADOW_AT + 170;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, LAST_BLADE = 33;
@@ -1110,6 +1110,10 @@ public final class ClientSmokeTest {
                 "not every one of the Sternritter was drawn before the soul with its wings")) {
             shot(minecraft, "sternritter");
         }
+        expectWithin(minecraft, SHADOW_AT + 5, SHADOW_AT + 60, () -> inShadow(minecraft, player),
+                "the soul sent into the Schatten Bereich never stood there on the client, under its own sky");
+        expectWithin(minecraft, SHADOW_AT + 102, SHADOW_AT + 165, () -> minecraft.level.dimension() != BleachWorlds.SCHATTEN_BEREICH,
+                "the soul that walked into a Gate of the Sun was not let out to where it came from");
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2821,6 +2825,14 @@ public final class ClientSmokeTest {
                             + " ^ ^4 {Released:1b,NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
                 }
             }
+            case SHADOW_AT -> command(minecraft, "bleach schatten @s enter");
+            case SHADOW_AT + 98 -> shot(minecraft, "schatten_bereich");
+            // The south gate's light, 3 blocks on.
+            case SHADOW_AT + 100 -> {
+                command(minecraft, "tp @s 0.5 72 383.5 0 0");
+                minecraft.options.keyUp.setDown(true);
+            }
+            case SHADOW_AT + 166 -> minecraft.options.keyUp.setDown(false);
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -4159,6 +4171,11 @@ public final class ClientSmokeTest {
                 && player.onGround();
     }
 
+    private static boolean inShadow(Minecraft minecraft, LocalPlayer player) {
+        return minecraft.level.dimension() == BleachWorlds.SCHATTEN_BEREICH
+                && minecraft.level.effects() instanceof SchattenEffects && player.onGround();
+    }
+
     /** Whether a Gate of Hell with no body stands wide open before the soul, unhidden. */
     private static boolean gateStandsOpen(Minecraft minecraft) {
         return nearest(minecraft, HellGate.class, SUMMONED_RANGE, gate -> !ClientSouls.isHiddenFromViewer(gate)
@@ -5357,6 +5374,9 @@ public final class ClientSmokeTest {
                 || ticksInWorld == WAR_AT + 37 && !windowsPassed.contains(WAR_AT + 4)
                 && !warDrawn()
                 || ticksInWorld == KNIGHTS_AT + 37 && !windowsPassed.contains(KNIGHTS_AT + 4) && !knightsDrawn()
+                || ticksInWorld == SHADOW_AT + 59 && !windowsPassed.contains(SHADOW_AT + 5) && !inShadow(minecraft, player)
+                || ticksInWorld == SHADOW_AT + 164 && !windowsPassed.contains(SHADOW_AT + 102)
+                && minecraft.level.dimension() == BleachWorlds.SCHATTEN_BEREICH
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()

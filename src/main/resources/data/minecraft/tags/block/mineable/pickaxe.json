@@ -15,6 +15,12 @@
     "bleach:roof_tile_stairs",
     "bleach:roof_tile_slab",
     "bleach:hell_stone",
-    "bleach:black_iron"
+    "bleach:black_iron",
+    "bleach:silbern_stone",
+    "bleach:silbern_stone_stairs",
+    "bleach:silbern_stone_slab",
+    "bleach:silbern_tiles",
+    "bleach:silbern_pillar",
+    "bleach:silbern_crest"
   ]
 }

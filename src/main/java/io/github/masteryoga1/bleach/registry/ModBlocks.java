@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
+import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
 import net.minecraft.sounds.SoundEvents;
@@ -136,8 +137,30 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> BLACK_IRON = BLOCKS.registerSimpleBlock("black_iron",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.IRON_XYLOPHONE)
                     .requiresCorrectToolForDrops().strength(12.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK));
+    /** Silbern stone, pale with frost, that the Schatten Bereich is built of; its paving, its pillars and its crest. */
+    public static final DeferredBlock<Block> SILBERN_STONE = BLOCKS.registerSimpleBlock("silbern_stone", silbern());
+    public static final DeferredBlock<StairBlock> SILBERN_STONE_STAIRS = BLOCKS.register("silbern_stone_stairs",
+            () -> new StairBlock(SILBERN_STONE.get().defaultBlockState(), silbern()));
+    public static final DeferredBlock<SlabBlock> SILBERN_STONE_SLAB = BLOCKS.register("silbern_stone_slab",
+            () -> new SlabBlock(silbern()));
+    public static final DeferredBlock<Block> SILBERN_TILES = BLOCKS.registerSimpleBlock("silbern_tiles", silbern());
+    public static final DeferredBlock<RotatedPillarBlock> SILBERN_PILLAR = BLOCKS.register("silbern_pillar",
+            () -> new RotatedPillarBlock(silbern()));
+    public static final DeferredBlock<Block> SILBERN_CREST = BLOCKS.registerSimpleBlock("silbern_crest", silbern());
+    /** The Gate of the Sun's light, the way out of the Schatten Bereich: no collision, unbreakable, and no item. */
+    public static final DeferredBlock<SunGateBlock> SUN_GATE = BLOCKS.register("sun_gate",
+            () -> new SunGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).noCollission().forceSolidOn()
+                    .strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK).noOcclusion()
+                    .lightLevel(state -> 15).emissiveRendering((state, level, pos) -> true)
+                    .isValidSpawn((state, level, pos, type) -> false)));
 
     private ModBlocks() {
+    }
+
+    /** What stone of the Schatten Bereich is like: a little harder than stone bricks, and it rings as calcite does. */
+    private static BlockBehaviour.Properties silbern() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.ICE).instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops().strength(2.0F, 8.0F).sound(SoundType.CALCITE);
     }
 
     /** Lets fire take the paper, cloth and straw blocks, with vanilla's odds for their kin. Run on the main thread. */
