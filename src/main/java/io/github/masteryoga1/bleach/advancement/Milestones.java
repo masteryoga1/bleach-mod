@@ -223,6 +223,8 @@ public final class Milestones {
     public static final String HARRIBEL = "harribel";
     /** Beat one of Harribel's Tres Bestias, as {@link #GRIMMJOW} is beaten. Granted at the fall. */
     public static final String TRES_BESTIAS = "tres_bestias";
+    /** A blow of the player's own had landed on Rudbornn, the head of the Exequias, before he fell. */
+    public static final String EXEQUIAS = "exequias";
     /** Healed under Orihime's shield in her cell. */
     public static final String ORIHIME = "orihime";
     /** A blow of the player's own had landed on Loly or Menoly before she fell. */

@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -707,6 +708,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         if (fresh && givesSeat()) {
             offerSeat(host, credited, now);
         }
+        if (fresh) {
+            Exequias.hears(this, credited);
+        }
         harm.clear();
     }
 
@@ -975,7 +979,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** His Gran Rey Cero as it would gather now, in his blade's colour: at home it breaks no block, as his Cero. */
     public CeroBeam.Spec granReyCeroSpec() {
-        return ArrancarNpcLogic.granReyCeroSpec(soul(), numbers(), look().bladeColour(), !atHome());
+        return ArrancarNpcLogic.granReyCeroSpec(soul(), numbers(), look().bladeColour(), !inHuecoMundo());
     }
 
     /** The game time his next Gran Rey Cero may begin. Server side; for the tests. */
@@ -1073,7 +1077,16 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
 
     /** Server side: whether he is at home, in Hueco Mundo, where his ground is. */
     final boolean atHome() {
+        return !roams() && inHuecoMundo();
+    }
+
+    private boolean inHuecoMundo() {
         return level() instanceof ServerLevel server && server.dimension() == BleachWorlds.HUECO_MUNDO;
+    }
+
+    /** Whether he has no ground, and is in Hueco Mundo as he is anywhere else: no, unless his class says. */
+    protected boolean roams() {
+        return false;
     }
 
     /** Whether this soul's own blows come to nothing: he is at home and it does not stand on his ground. */
@@ -1110,7 +1123,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     /** At home his Cero breaks no block, so his palace and the halls stand; elsewhere, as any Arrancar NPC's. */
     @Override
     public CeroBeam.Spec ceroSpec() {
-        return ArrancarNpcLogic.ceroSpec(soul(), numbers(), !atHome());
+        return ArrancarNpcLogic.ceroSpec(soul(), numbers(), !inHuecoMundo());
     }
 
     /**

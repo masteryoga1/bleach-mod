@@ -46,6 +46,7 @@ import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.GrimmjowRaid;
 import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.NelBond;
@@ -366,6 +367,17 @@ public final class BleachCommand {
                                         fought.end(false);
                                     }
                                     return fought != null;
+                                })))))
+                .then(Commands.literal("exequias")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("begin").executes(context -> moved(context, "exequias.begin", "exequias.begin.failed",
+                                        player -> Exequias.begin(player, 60) != null)))
+                                .then(Commands.literal("end").executes(context -> moved(context, "exequias.end", "exequias.end.failed", player -> {
+                                    Exequias hunt = Exequias.of(player);
+                                    if (hunt != null) {
+                                        hunt.end();
+                                    }
+                                    return hunt != null;
                                 })))))
                 .then(Commands.literal("schatten")
                         .then(Commands.argument("players", EntityArgument.players())

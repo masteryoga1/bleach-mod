@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
+import io.github.masteryoga1.bleach.entity.Calavera;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
@@ -81,6 +82,7 @@ import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import io.github.masteryoga1.bleach.entity.Rudbornn;
 import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
@@ -682,6 +684,8 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Loly>> LOLY = fraccion("loly", Loly::new);
     /** Menoly Mallia, of the same. */
     public static final DeferredHolder<EntityType<?>, EntityType<Menoly>> MENOLY = fraccion("menoly", Menoly::new);
+    /** Rudbornn Chelute, the head of the Exequias. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Rudbornn>> RUDBORNN = fraccion("rudbornn", Rudbornn::new);
 
     /** Ayon, the giant those three make; its box is grown with it, by its scale. */
     public static final DeferredHolder<EntityType<?>, EntityType<Ayon>> AYON =
@@ -692,7 +696,7 @@ public final class ModEntities {
     public static List<EntityType<? extends Fraccion>> fraccion() {
         return List.of(APACCI.get(), MILA_ROSE.get(), SUNG_SUN.get(), CHARLOTTE.get(), ABIRAMA.get(), FINDORR.get(), POWW.get(),
                 GGIO.get(), NIRGGE.get(), DI_ROY.get(), NAKEEM.get(), EDRAD.get(), YYLFORDT.get(), SHAWLONG.get(), LOLY.get(),
-                MENOLY.get());
+                MENOLY.get(), RUDBORNN.get());
     }
 
     /** One of an Espada's own Fracción, an Arrancar's size and never saved. */
@@ -1260,6 +1264,17 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build(BleachMod.id("bawabawa").toString()));
 
+    /** One of Rudbornn's soldiers. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Calavera>> CALAVERA =
+            ENTITY_TYPES.register("calavera", () -> EntityType.Builder
+                    .<Calavera>of(Calavera::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("calavera").toString()));
+
     /** Orihime, kept in her cell. */
     public static final DeferredHolder<EntityType<?>, EntityType<Orihime>> ORIHIME =
             ENTITY_TYPES.register("orihime", () -> EntityType.Builder
@@ -1334,6 +1349,8 @@ public final class ModEntities {
         event.put(NEL.get(), NelFriend.createAttributes(NelFriend.Who.NEL).build());
         event.put(PESCHE.get(), NelFriend.createAttributes(NelFriend.Who.PESCHE).build());
         event.put(DONDOCHAKKA.get(), NelFriend.createAttributes(NelFriend.Who.DONDOCHAKKA).build());
+        event.put(CALAVERA.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.29).add(Attributes.ATTACK_DAMAGE, 4.0)
+                .add(Attributes.ATTACK_KNOCKBACK).add(Attributes.FOLLOW_RANGE, 40.0).build());
         event.put(ORIHIME.get(), Mob.createMobAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
