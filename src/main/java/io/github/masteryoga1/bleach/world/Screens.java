@@ -19,7 +19,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * What Tōsen's screens show whoever lays a hand on one: who of those kept at a post in Las Noches stands there, whose post is
- * empty and for how long yet, and which souls are about. Wonderweiss, while he stands in the room, turns on who does.
+ * empty and for how long yet, and which souls are about. Wonderweiss, while he stands in the room, turns on who does. Gin's
+ * set where the hallway in his own room leads ({@link GinHallway}).
  */
 public final class Screens {
     private Screens() {
@@ -27,6 +28,10 @@ public final class Screens {
 
     /** This player lays a hand on the screen there. */
     public static void touched(ServerLevel level, Player soul, BlockPos at) {
+        if (GinHallway.inRoom(level, at)) {
+            GinHallway.turns(level, soul, at);
+            return;
+        }
         if (!EspadaGround.WONDERWEISS.holds(level, at)) {
             soul.displayClientMessage(Component.translatable("message.bleach.screen.nothing").withStyle(ChatFormatting.GRAY), true);
             return;

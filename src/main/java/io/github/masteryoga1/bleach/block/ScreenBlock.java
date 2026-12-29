@@ -17,7 +17,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A screen of Las Noches' control rooms: a block of its stone with a picture on the side it faces, set down facing who sets it.
- * A hand on one in Tōsen's room has it show what he saw by them ({@link Screens}).
+ * A hand on one in Tōsen's room has it show what he saw by them, and in Gin's sets his hallway ({@link Screens}).
  */
 public final class ScreenBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<ScreenBlock> CODEC = simpleCodec(ScreenBlock::new);
