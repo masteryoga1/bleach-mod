@@ -17,6 +17,9 @@ import net.minecraft.util.Mth;
  * and Dondochakka, a spotted barrel under a mask as wide as he is.
  */
 public final class NelFriendModel extends HierarchicalModel<NelFriend> {
+    /** What Pesche or Dondochakka fights with, in its right hand. */
+    private static final String ARMS = "arms";
+
     private final ModelPart root, head, body, rightArm, leftArm, rightLeg, leftLeg;
     /** How far the hips are over the ground, which is how far one that sits comes down. */
     private final float hips;
@@ -75,6 +78,9 @@ public final class NelFriendModel extends HierarchicalModel<NelFriend> {
                     PartPose.offsetAndRotation(0.0F, 13.0F, back == 0 ? -2.4F : 2.4F, back == 0 ? -0.08F : 0.08F, 0.0F, 0.0F));
         }
         limbs(root, 5.0F, -2.0F, 3, 13, 2.0F, 10.0F, 3, 14, 0, 34);
+        root.getChild("right_arm").addOrReplaceChild(ARMS, CubeListBuilder.create()
+                .texOffs(56, 28).addBox(-0.5F, -20.0F, -0.5F, 1.0F, 18.0F, 1.0F)
+                .texOffs(48, 28).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 11.0F, -1.0F, Mth.HALF_PI, 0.0F, 0.0F));
         for (int side = -1; side <= 1; side += 2) {
             root.getChild(side < 0 ? "right_arm" : "left_arm").addOrReplaceChild("guard", CubeListBuilder.create()
                     .texOffs(28, 5).addBox(-2.5F, -2.0F, -2.5F, 5.0F, 3.0F, 5.0F), PartPose.rotation(0.0F, 0.0F, side * 0.25F));
@@ -97,6 +103,9 @@ public final class NelFriendModel extends HierarchicalModel<NelFriend> {
                 .texOffs(0, 24).addBox(-8.0F, 0.0F, -6.0F, 16.0F, 16.0F, 12.0F)
                 .texOffs(56, 24).addBox(-7.0F, 3.0F, -7.5F, 14.0F, 11.0F, 2.0F), PartPose.offset(0.0F, 1.0F, 0.0F));
         limbs(root, 10.0F, 3.0F, 5, 13, 4.0F, 16.0F, 5, 8, 0, 52);
+        root.getChild("right_arm").addOrReplaceChild(ARMS, CubeListBuilder.create()
+                .texOffs(48, 52).addBox(-2.5F, -20.0F, -2.5F, 5.0F, 12.0F, 5.0F)
+                .texOffs(68, 52).addBox(-1.0F, -8.0F, -1.0F, 2.0F, 11.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 10.0F, -2.0F, Mth.HALF_PI, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, 128, 128);
     }
 
@@ -131,6 +140,14 @@ public final class NelFriendModel extends HierarchicalModel<NelFriend> {
         if (much > 0.7F) {
             // At a run: the arms thrown up, and all of it leaning into it.
             body.xRot = 0.18F;
+        }
+        if (friend.who() != NelFriend.Who.NEL) {
+            rightArm.getChild(ARMS).visible = friend.isArmed();
+        }
+        if (friend.isArmed()) {
+            float blow = Mth.sin(Mth.sqrt(attackTime) * Mth.PI);
+            rightArm.setRotation(-0.9F - 1.6F * (attackTime > 0.0F ? 1.0F - attackTime : 0.0F) + blow * 0.6F, -blow * 0.4F, 0.0F);
+        } else if (much > 0.7F) {
             rightArm.setRotation(-2.7F, 0.0F, -0.35F + Mth.cos(age * 0.9F) * 0.3F);
             leftArm.setRotation(-2.7F, 0.0F, 0.35F - Mth.cos(age * 0.9F) * 0.3F);
         }
@@ -155,6 +172,11 @@ public final class NelFriendModel extends HierarchicalModel<NelFriend> {
                 rightArm.setRotation(-2.1F, -0.5F, 0.0F);
                 leftArm.setRotation(-2.1F, 0.5F, 0.0F);
                 head.xRot = -0.35F + Mth.sin(age * 0.8F) * 0.08F;
+            }
+            case DROOLS -> {
+                rightArm.setRotation(-2.4F, 0.2F, 0.0F);
+                leftArm.setRotation(-2.4F, -0.2F, 0.0F);
+                head.xRot = -0.45F + Mth.sin(age * 0.35F) * 0.15F;
             }
             default -> { }
         }

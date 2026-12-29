@@ -406,6 +406,7 @@ TREPADORA_HIDE, TREPADORA_FOLD, TREPADORA_UNDER = rgb(226, 214, 222), rgb(190, 1
 NEL_SKIN, NEL_HAIR, NEL_HAIR_SHADE, NEL_EYE = rgb(246, 220, 196), rgb(98, 190, 142), rgb(68, 152, 112), rgb(140, 128, 74)
 NEL_LINE, NEL_SMOCK, NEL_SMOCK_SHADE = rgb(222, 96, 104), rgb(112, 128, 84), rgb(84, 98, 62)
 PESCHE_SKIN, PESCHE_SKIN_SHADE, PESCHE_CLOTH = rgb(206, 164, 128), rgb(178, 136, 104), rgb(236, 234, 226)
+ULTIMA_LIGHT = rgb(190, 246, 236)
 DONDO_SUIT, DONDO_SPOT, DONDO_MASK, DONDO_MASK_SHADE = rgb(232, 190, 62), rgb(38, 34, 30), rgb(196, 146, 92), rgb(150, 104, 62)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
@@ -3887,6 +3888,9 @@ def pesche():
     paint_where(c, faces(0, 34, 3, 13, 3)[2:], PESCHE_CLOTH, lambda x, y: 44 <= y < 47)
     box(c, 12, 34, 3, 14, 3, PESCHE_SKIN)
     paint_where(c, faces(12, 34, 3, 14, 3)[2:], HOLLOW_BLACK, lambda x, y: y >= 48)
+    box(c, 56, 28, 1, 18, 1, ULTIMA_LIGHT)
+    paint_where(c, faces(56, 28, 1, 18, 1), WHITE, lambda x, y: x % 2 == 0)
+    box(c, 48, 28, 2, 4, 2, BONE_SHADE)
     return c
 
 
@@ -3910,6 +3914,9 @@ def dondochakka():
         paint_where(c, faces(u, v, w, h, d), DONDO_SPOT, lambda x, y: (x + (y // 5) * 3) % 6 < 2 and y % 5 < 2)
     paint_where(c, faces(0, 52, 5, 13, 5)[2:], DONDO_MASK, lambda x, y: y > 66)
     paint_where(c, faces(20, 52, 5, 8, 5)[2:], HOLLOW_BLACK, lambda x, y: y > 62)
+    box(c, 48, 52, 5, 12, 5, DONDO_MASK_SHADE)
+    paint_where(c, faces(48, 52, 5, 12, 5), BONE, lambda x, y: x % 3 == 0 and y % 4 == 1)
+    box(c, 68, 52, 2, 11, 2, DONDO_MASK)
     return c
 
 

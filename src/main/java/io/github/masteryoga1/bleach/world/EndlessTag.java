@@ -103,7 +103,7 @@ public final class EndlessTag {
     public static boolean mayCome(ServerPlayer soul) {
         return watches(soul) && open(soul.getBlockX(), soul.getBlockZ()) && soul.getY() > soul.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, soul.getBlockX(), soul.getBlockZ()) - 1.0
                 && soul.tickCount - soul.getLastHurtByMobTimestamp() > 200 && soul.tickCount - soul.getLastHurtMobTimestamp() > 200
-                && near(soul.serverLevel(), soul.position(), APART) == null;
+                && !NelBond.of(soul).along() && near(soul.serverLevel(), soul.position(), APART) == null;
     }
 
     /** Whether this column is of the dunes they play on: Hueco Mundo's, well outside the wall of Las Noches. */
@@ -183,13 +183,23 @@ public final class EndlessTag {
         return BANDS.stream().filter(band -> band.three.contains(one)).findFirst().orElse(null);
     }
 
-    /** A soul has asked this one to play, or touched it in the game. */
+    /** A soul has asked this one to play, or touched it in the game; or, her friend and sneaking, has asked Nel along. */
     public static void asked(ServerPlayer soul, NelFriend one) {
         EndlessTag band = of(one);
-        if (band == null || band.away >= 0) {
+        if (band == null) {
+            NelCompany.asked(soul, one);
             return;
         }
-        if (band.chaser == null) {
+        if (band.away >= 0) {
+            return;
+        }
+        if (band.chaser == null && soul.isShiftKeyDown() && one == band.three.getFirst() && NelBond.of(soul).friend()) {
+            one.say(List.of(soul), "comes_along");
+            one.cry(false);
+            band.three.remove(one);
+            band.leave();
+            NelCompany.join(soul, one);
+        } else if (band.chaser == null) {
             band.begin(soul);
         } else if (band.chaser.equals(soul.getUUID())) {
             band.touch(one);
@@ -199,8 +209,11 @@ public final class EndlessTag {
     }
 
     /** A soul has struck this one: a touch, if it plays with them; else it cries, and they run away from that soul. */
-    public static void struck(ServerPlayer soul, NelFriend one) {
+    public static void struck(ServerPlayer soul, NelFriend one, boolean byHand) {
         EndlessTag band = of(one);
+        if (band == null && byHand) {
+            NelCompany.struck(soul, one); // Beside a friend it takes no offence at what goes wide in a fight.
+        }
         if (band == null || band.away >= 0 || soul.isSpectator()) {
             return;
         }
@@ -245,7 +258,10 @@ public final class EndlessTag {
         if (left() == 0) {
             boolean first = !NelBond.of(soul).friend();
             three.getFirst().say(List.of(soul), first ? "won" : "won_again");
-            NelBond.set(soul, new NelBond(true));
+            NelBond.set(soul, new NelBond(true, NelBond.of(soul).along()));
+            if (first) {
+                soul.sendSystemMessage(Component.translatable("message.bleach.nel.ask_along").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            }
             Milestones.grant(soul, Milestones.NEL);
             over(true);
         }

@@ -350,7 +350,8 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("meet").executes(context ->
                                         moved(context, "nel.meet", "nel.failed", player -> EndlessTag.come(player) != null)))
-                                .then(Commands.literal("friend").executes(context -> nel(context, new NelBond(true))))
+                                .then(Commands.literal("friend").executes(context -> nel(context, new NelBond(true, false))))
+                                .then(Commands.literal("along").executes(context -> nel(context, new NelBond(true, true))))
                                 .then(Commands.literal("forget").executes(context -> nel(context, NelBond.NONE)))))
                 .then(Commands.literal("schatten")
                         .then(Commands.argument("players", EntityArgument.players())
@@ -895,7 +896,7 @@ public final class BleachCommand {
 
     /** From now on little Nel thinks this of these players. */
     private static int nel(CommandContext<CommandSourceStack> context, NelBond bond) throws CommandSyntaxException {
-        return moved(context, bond.friend() ? "nel.friend" : "nel.forget", "nel.failed", player -> {
+        return moved(context, bond.along() ? "nel.along" : bond.friend() ? "nel.friend" : "nel.forget", "nel.failed", player -> {
             NelBond.set(player, bond);
             return true;
         });
