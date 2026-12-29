@@ -757,6 +757,8 @@ public final class ClientSmokeTest {
     private static int bloodlineWaitTicks;
     /** How many ticks the clock has waited for the server before the Soul Society checks' last ticks. */
     private static int serverWaitTicks;
+    /** How long the clock has waited for the sinners of Hell alone. */
+    private static int sinnerWaitTicks;
     /** How many ticks the sky beat has held the clock at its current step. */
     private static int skyWaitTicks;
     /** The first tick of each {@link #expectWithin} window that has already passed. */
@@ -4212,6 +4214,33 @@ public final class ClientSmokeTest {
     }
 
     /** Whether the soul stands in Hell with its ground loaded, under its own effects and not the Overworld's. */
+    /**
+     * Whether some kind of sinner has not been drawn yet. Once in many runs none is for as long as the soul stands still,
+     * in a world whose other runs draw them at once. So every 5 seconds of the wait the log is told what the client knows
+     * of them, and the world's sections are gone through anew, as they are whenever a player takes a few steps.
+     */
+    private static boolean sinnersLate(Minecraft minecraft) {
+        if (TogabitoRenderer.DRAWN.size() == Togabito.Kind.values().length) {
+            return false;
+        }
+        if (++sinnerWaitTicks % 100 == 0) {
+            StringBuilder told = new StringBuilder("drawn " + TogabitoRenderer.DRAWN + ", " + minecraft.gameMode.getPlayerMode()
+                    + ", screen " + minecraft.screen + ", camera at " + minecraft.gameRenderer.getMainCamera().getPosition()
+                    + " in a compiled section " + minecraft.levelRenderer.isSectionCompiled(
+                    minecraft.gameRenderer.getMainCamera().getBlockPosition()) + ", " + minecraft.levelRenderer.getSectionStatistics());
+            for (Entity each : minecraft.level.entitiesForRendering()) {
+                if (each instanceof Togabito sinner) {
+                    told.append("; ").append(sinner.kind()).append(" at ").append(sinner.position()).append(" alive ")
+                            .append(sinner.isAlive()).append(" hidden ").append(ClientSouls.isHiddenFromViewer(sinner))
+                            .append(" in a compiled section ").append(minecraft.levelRenderer.isSectionCompiled(sinner.blockPosition()));
+                }
+            }
+            BleachMod.LOGGER.warn("Smoke test: sinners of Hell not drawn after {} ticks more: {}", sinnerWaitTicks, told);
+            minecraft.levelRenderer.needsUpdate();
+        }
+        return true;
+    }
+
     private static boolean inHell(Minecraft minecraft, LocalPlayer player) {
         return minecraft.level.dimension() == BleachWorlds.HELL && minecraft.level.effects() instanceof HellEffects
                 && player.onGround();
@@ -5416,8 +5445,7 @@ public final class ClientSmokeTest {
                 || ticksInWorld == SHUNKO_AT + 24 && !windowsPassed.contains(SHUNKO_AT + 9) && !ShunkoLayer.shows(player)
                 || ticksInWorld == SHUNKO_AT + 43 && !windowsPassed.contains(SHUNKO_AT + 35) && ShunkoLayer.shows(player)
                 || maskLate()
-                || ticksInWorld == HELL_AT + 97 && !windowsPassed.contains(HELL_AT + 64)
-                && TogabitoRenderer.DRAWN.size() < Togabito.Kind.values().length
+                || ticksInWorld == HELL_AT + 97 && !windowsPassed.contains(HELL_AT + 64) && sinnersLate(minecraft)
                 || ticksInWorld == HELL_AT + 131 && !windowsPassed.contains(HELL_AT + 102) && !KushanadaRenderer.drawn
                 || ticksInWorld == HELL_AT + 237 && !windowsPassed.contains(HELL_AT + 210) && HellHookRenderer.drawn < 2
                 || ticksInWorld == HELL_AT + 207 && !windowsPassed.contains(HELL_AT + 105) && !gateStandsOpen(minecraft)
