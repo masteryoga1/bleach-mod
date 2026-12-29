@@ -394,6 +394,8 @@ STARRK_FUR, STARRK_FUR_TIP = rgb(150, 148, 154), rgb(188, 186, 190)
 DORDONI_SKIN, DORDONI_SHADE, DORDONI_HAIR = rgb(214, 172, 138), rgb(186, 144, 112), rgb(44, 30, 26)
 DORDONI_EYE, GIRALDA_WRAP, GIRALDA_GUARD = rgb(110, 84, 48), rgb(96, 128, 116), rgb(190, 164, 92)
 WIND_PALE, WIND_DEEP, WIND_CREST = (214, 236, 228, 120), (150, 196, 184, 150), (244, 252, 250, 190)
+CIRUCCI_HAIR, CIRUCCI_HAIR_SHADE, CIRUCCI_EYE = rgb(104, 62, 128), rgb(80, 46, 102), rgb(150, 96, 190)
+CIRUCCI_SKIN, CIRUCCI_BLUSH, GOLONDRINA_EDGE = rgb(240, 216, 200), rgb(220, 186, 176), rgb(204, 168, 240)
 CARTRIDGE = rgb(206, 168, 92)
 # Lilynette's pale green hair and its strands, and her rose eye.
 LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(156, 202, 136), rgb(222, 120, 150)
@@ -3543,6 +3545,108 @@ def dordoni_look():
     return c
 
 
+def cirucci():
+    """Cirucci's skin, an Arrancar NPC's, fair, in purple hair to her jaw, with violet eyes, long lashes and a dark drop under
+    each eye."""
+    c = recoloured(arrancar_npc, {ARRANCAR_SKIN: CIRUCCI_SKIN, HOLLOW_BLACK: CIRUCCI_HAIR})()
+    c.rect(9, 10, 12, 11, CIRUCCI_SKIN)
+    c.rect(8, 11, 9, 14, CIRUCCI_HAIR)
+    c.rect(15, 11, 16, 14, CIRUCCI_HAIR)
+    for outer, inner in ((9, 10), (14, 13)):
+        c.put(outer, 11, HOLLOW_BLACK)
+        c.put(inner, 11, HOLLOW_BLACK)
+        c.put(outer, 12, WHITE)
+        c.put(inner, 12, CIRUCCI_EYE)
+        c.put(outer, 14, CIRUCCI_EYE)
+    c.rect(11, 14, 13, 15, CIRUCCI_BLUSH)
+    c.rect(0, 14, 8, 16, CIRUCCI_SKIN)
+    c.rect(16, 14, 24, 16, CIRUCCI_SKIN)
+    return c
+
+
+def cirucci_uniform_layer_1():
+    """Cirucci's bodice, white and laced in black down the middle, with bare shoulders over long white gloves; and boots to
+    the knee, laced too."""
+    c = arrancar_uniform_layer_1()
+    c.rect(20, 20, 28, 28, ARRANCAR_WHITE)
+    c.rect(20, 20, 28, 21, ARRANCAR_BLACK)
+    paint_where(c, [(22, 22, 26, 30)], ARRANCAR_BLACK, lambda x, y: (x + y) % 3 == 0)
+    c.rect(44, 16, 52, 20, CLEAR)
+    c.rect(40, 20, 56, 32, CLEAR)
+    c.rect(40, 25, 56, 32, ARRANCAR_WHITE)
+    c.rect(40, 25, 56, 26, ARRANCAR_BLACK)
+    c.rect(0, 24, 16, 31, ARRANCAR_WHITE)
+    c.rect(0, 24, 16, 25, ARRANCAR_BLACK)
+    paint_where(c, [(5, 25, 7, 31)], ARRANCAR_BLACK, lambda x, y: (x + y) % 2 == 0)
+    return c
+
+
+def cirucci_uniform_layer_2():
+    """Under her skirt: short white drawers and dark stockings."""
+    c = arrancar_uniform_layer_2()
+    c.rect(0, 20, 16, 30, ARRANCAR_BLACK)
+    c.rect(0, 20, 16, 22, ARRANCAR_WHITE)
+    return c
+
+
+def golondrina():
+    """Golondrina sealed: a short handle, a loop of thread, and the round disc edged with points."""
+    c = Canvas(16, 16)
+    for i in range(5):
+        c.rect(1 + i, 13 - i, 3 + i, 15 - i, CIRUCCI_HAIR)
+    for x, y in ((6, 8), (7, 7), (7, 6), (6, 5), (5, 5), (4, 6), (4, 7), (5, 8), (8, 6)):
+        c.put(x, y, GOLONDRINA_EDGE)
+    for y in range(1, 9):
+        for x in range(7, 16):
+            far = (x - 11) ** 2 + (y - 4.5) ** 2
+            if far < 16:
+                c.put(x, y, EDGE if far > 9 else STEEL if far > 2.5 else CIRUCCI_HAIR)
+    for x, y in ((11, 0), (15, 2), (15, 7), (11, 9), (7, 7), (7, 2)):
+        c.put(x, y, WHITE)
+    return c
+
+
+def cirucci_look():
+    """Cirucci's own parts, on CirucciModel's boxes: hair, the pin of bone, a bow, skirts and sleeves with their frills; and
+    released, her claws, the wings' arms, one moon-shaped blade, the tail and its long edge; the thread and the disc."""
+    c = Canvas(128, 128)
+    for u, v, w, h, d in ((0, 0, 9, 3, 9), (0, 12, 9, 5, 5)):
+        box(c, u, v, w, h, d, CIRUCCI_HAIR)
+        paint_where(c, faces(u, v, w, h, d), CIRUCCI_HAIR_SHADE, lambda x, y: x % 4 == 1)
+    box(c, 36, 0, 1, 2, 6, BONE)
+    box(c, 50, 0, 1, 5, 1, BONE)
+    c.rect(50, 5, 54, 6, BONE_SHADE)
+    box(c, 56, 0, 5, 2, 1, ARRANCAR_BLACK)
+    c.rect(59, 1, 60, 3, CIRUCCI_EYE)
+    for u, v, w, h, d in ((0, 24, 10, 4, 7), (0, 36, 12, 4, 9), (36, 12, 6, 5, 6)):
+        box(c, u, v, w, h, d, ARRANCAR_WHITE)
+        paint_where(c, faces(u, v, w, h, d)[2:], ARRANCAR_FOLD, lambda x, y: x % 3 == 0)
+        base = v + d + h
+        c.rect(u, base - 2, u + 2 * (w + d), base - 1, ARRANCAR_BLACK)
+        paint_where(c, faces(u, v, w, h, d)[2:], CLEAR, lambda x, y: y == base - 1 and x % 3 == 1)
+    box(c, 64, 12, 5, 8, 5, BONE)
+    paint_where(c, faces(64, 12, 5, 8, 5)[2:], CIRUCCI_HAIR, lambda x, y: y in (17, 24) or x % 5 == 2 and y > 20)
+    box(c, 64, 0, 14, 2, 2, BONE)
+    paint_where(c, faces(64, 0, 14, 2, 2), BONE_SHADE, lambda x, y: x % 4 == 0)
+    for u in (0, 8):  # the blade's two sides, a moon on its back that bulges outwards
+        for y in range(20):
+            for x in range(8):
+                outer = (x + 3.0) ** 2 / 100.0 + (y - 9.5) ** 2 / 100.0
+                inner = (x + 5.0) ** 2 / 64.0 + (y - 9.5) ** 2 / 81.0
+                if outer <= 1.0 and inner > 1.0:
+                    shade = outer > 0.78
+                    c.put(u + (x if u == 0 else 7 - x), 64 + y, GOLONDRINA_EDGE if shade else EDGE if x % 3 else SILVER)
+    box(c, 96, 0, 2, 2, 6, BONE)
+    paint_where(c, faces(96, 0, 2, 2, 6), BONE_SHADE, lambda x, y: x % 3 == 0)
+    box(c, 96, 10, 1, 4, 14, EDGE)
+    paint_where(c, faces(96, 10, 1, 4, 14)[2:], GOLONDRINA_EDGE, lambda x, y: y in (24, 27))
+    c.rect(0, 92, 34, 110, GOLONDRINA_EDGE)
+    box(c, 36, 92, 7, 1, 7, STEEL)
+    paint_where(c, faces(36, 92, 7, 1, 7)[:2], EDGE, lambda x, y: (x - 36) % 7 in (0, 6) or y in (92, 98))
+    paint_where(c, faces(36, 92, 7, 1, 7)[:2], CIRUCCI_HAIR, lambda x, y: (x - 36) % 7 in (3, 4) and y in (95, 96))
+    return c
+
+
 def lilynette():
     """Lilynette's sheet, on LilynetteRenderer's boxes: a humanoid's, in a white jacket, trousers and boots edged in black,
     one eye showing; her hair about it; and below, the cap of her mask, the plate over her other eye, a horn and a stump."""
@@ -6329,6 +6433,7 @@ TEXTURES = {
     "item/tiburon_lit.png": lambda: tiburon(OLA_LIGHT),
     "item/arrogante.png": arrogante,
     "item/giralda.png": giralda,
+    "item/golondrina.png": golondrina,
     "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),
     "item/zangetsu.png": zangetsu,
     "item/zabimaru.png": zabimaru,
@@ -6511,6 +6616,10 @@ TEXTURES = {
     "models/armor/dordoni_uniform_layer_2.png": arrancar_uniform_layer_2,
     "models/armor/dordoni_uniform_layer_1_released.png": lambda: dordoni_uniform_layer_1(True),
     "models/armor/dordoni_uniform_layer_2_released.png": arrancar_uniform_layer_2,
+    "models/armor/cirucci_uniform_layer_1.png": cirucci_uniform_layer_1,
+    "models/armor/cirucci_uniform_layer_2.png": cirucci_uniform_layer_2,
+    "models/armor/cirucci_uniform_layer_1_released.png": cirucci_uniform_layer_1,
+    "models/armor/cirucci_uniform_layer_2_released.png": cirucci_uniform_layer_2,
     "models/armor/starrk_uniform_layer_1.png": starrk_uniform_layer_1,
     "models/armor/starrk_uniform_layer_1_released.png": starrk_uniform_layer_1_released,
     "models/armor/starrk_uniform_layer_2.png": arrancar_uniform_layer_2,
@@ -6608,6 +6717,8 @@ TEXTURES = {
     "entity/baraggan_released_look.png": baraggan_released_look,
     "entity/dordoni.png": dordoni,
     "entity/dordoni_look.png": dordoni_look,
+    "entity/cirucci.png": cirucci,
+    "entity/cirucci_look.png": cirucci_look,
     "entity/starrk.png": starrk,
     "entity/starrk_look.png": starrk_look,
     "entity/starrk_released.png": recoloured(starrk, dict.fromkeys((ARRANCAR_WHITE, ARRANCAR_FOLD), STARRK_SKIN)),

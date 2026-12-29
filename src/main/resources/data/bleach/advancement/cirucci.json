@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:grimmjow",
+  "display": {
+    "icon": {
+      "id": "minecraft:purple_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.cirucci.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cirucci.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "cirucci": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cirucci"
+      }
+    }
+  }
+}

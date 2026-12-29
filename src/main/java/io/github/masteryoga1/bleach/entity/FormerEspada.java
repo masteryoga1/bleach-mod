@@ -52,6 +52,10 @@ public abstract class FormerEspada extends NamedEspada {
         }
     }
 
+    /** What has become of its body, as its class counts it, 0 at first. */
+    private static final EntityDataAccessor<Byte> DATA_STATE =
+            SynchedEntityData.defineId(FormerEspada.class, EntityDataSerializers.BYTE);
+
     /** When the art shown now, or this part of it, began, by this body's own ticks. Both sides. */
     private int artSince;
     /** Where it aims: from its chest at the foe, until shortly before it strikes. Server side. */
@@ -82,6 +86,7 @@ public abstract class FormerEspada extends NamedEspada {
         super.defineSynchedData(builder);
         builder.define(DATA_ART, (byte) 0);
         builder.define(DATA_SPAN, 0.0F);
+        builder.define(DATA_STATE, (byte) 0);
     }
 
     @Override
@@ -129,6 +134,16 @@ public abstract class FormerEspada extends NamedEspada {
     /** Sets how far it is drawn to reach. Server side; public for pictures. */
     public void setSpan(double span) {
         entityData.set(DATA_SPAN, (float) span);
+    }
+
+    /** What has become of its body, as its class counts it: 0 at first. Both sides. */
+    public byte state() {
+        return entityData.get(DATA_STATE);
+    }
+
+    /** Sets that. Server side; public for the tests and for pictures. */
+    public void setState(int state) {
+        entityData.set(DATA_STATE, (byte) state);
     }
 
     /** Shows this art, told or striking, or none. Server side; public for the tests and for pictures. */
@@ -196,6 +211,13 @@ public abstract class FormerEspada extends NamedEspada {
         }
         harmed.addAll(struck);
         return struck;
+    }
+
+    /** Throws itself that way along the ground, this fast, and up a little. */
+    protected void dash(Vec3 way, double speed, double up) {
+        setDeltaMovement(new Vec3(way.x, 0.0, way.z).normalize().scale(speed).add(0.0, up, 0.0));
+        hasImpulse = true;
+        setOnGround(false);
     }
 
     /** A stand-in there, never added, for a shield to face in place of its hand. */

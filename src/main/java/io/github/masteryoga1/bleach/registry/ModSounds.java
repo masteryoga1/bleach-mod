@@ -218,6 +218,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DORDONI_WHIRL = variable("entity.dordoni.whirl");
     /** He, or a bird of his wind, strikes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DORDONI_PECK = variable("entity.dordoni.peck");
+    /** Golondrina begins to hum, before each blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CIRUCCI_HUM = variable("entity.cirucci.hum");
+    /** Her disc or her blades fly. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CIRUCCI_CUT = variable("entity.cirucci.cut");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

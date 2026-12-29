@@ -297,6 +297,8 @@ public final class BleachClient {
                 ModEntities.STARRK.get(), new StarrkModel(context.bakeLayer(BleachModelLayers.STARRK))));
         event.registerEntityRenderer(ModEntities.DORDONI.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.DORDONI.get(), new DordoniModel(context.bakeLayer(BleachModelLayers.DORDONI))));
+        event.registerEntityRenderer(ModEntities.CIRUCCI.get(), context -> new NamedEspadaRenderer(context,
+                ModEntities.CIRUCCI.get(), new CirucciModel(context.bakeLayer(BleachModelLayers.CIRUCCI))));
         event.registerEntityRenderer(ModEntities.LILYNETTE.get(), LilynetteRenderer::new);
         event.registerEntityRenderer(ModEntities.PACK_WOLF.get(), PackWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.SONIDO_IMAGE.get(), SonidoImageRenderer::new);

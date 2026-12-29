@@ -49,6 +49,9 @@ public record EspadaGround(HuecoMundoPlan.Palace palace, Vec3 post, float yaw) {
     /** Dordoni's: his hall in Tres Cifras, outside the dome, his post at its middle, facing east. */
     public static final EspadaGround DORDONI = new EspadaGround(HuecoMundoPlan.Palace.DORDONI,
             HuecoMundoPlan.DORDONI_POST, HuecoMundoPlan.DORDONI_YAW);
+    /** Cirucci's: her hall in Tres Cifras, her post at its middle, facing east. */
+    public static final EspadaGround CIRUCCI = new EspadaGround(HuecoMundoPlan.Palace.CIRUCCI,
+            HuecoMundoPlan.CIRUCCI_POST, HuecoMundoPlan.CIRUCCI_YAW);
     /** How far past his ground's farthest corner from his post his bound's circle reaches. */
     private static final int BOUND_PAST = 2;
 

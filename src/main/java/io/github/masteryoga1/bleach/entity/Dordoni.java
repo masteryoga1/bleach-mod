@@ -107,9 +107,7 @@ public class Dordoni extends FormerEspada {
     private void leaps(ServerLevel server, int ticks, Vec3 way) {
         Vec3 flat = new Vec3(way.x, 0.0, way.z).normalize();
         if (ticks == 0) {
-            setDeltaMovement(flat.x * 1.3, 0.34, flat.z * 1.3);
-            hasImpulse = true;
-            setOnGround(false);
+            dash(flat, 1.3, 0.34);
             SpiritSenses.play(this, ModSounds.DORDONI_PECK.get(), getSoundSource(), 1.0F, 1.5F, false);
         } else if (ticks > 3 && onGround()) {
             show(null, false);

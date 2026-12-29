@@ -235,6 +235,11 @@ public final class HuecoMundoPlan {
     /** Dordoni's post: the middle of his floor, facing the south gate's road, east. */
     public static final Vec3 DORDONI_POST = new Vec3(-50.0, LEVEL_Y, 80.0);
     public static final float DORDONI_YAW = -90.0F;
+    /** Cirucci's hall, west of the tower: 28 columns square, clear of it. */
+    public static final BoundingBox CIRUCCI_HALL = new BoundingBox(-98, FLOOR_Y, 32, -71, LEVEL_Y + 8, 59);
+    /** Cirucci's post: the middle of her floor, facing the dome, east. */
+    public static final Vec3 CIRUCCI_POST = new Vec3(-84.0, LEVEL_Y, 46.0);
+    public static final float CIRUCCI_YAW = -90.0F;
 
     /**
      * Where an Espada's palace may lay its cells: under the dome, on and over the halls' floor; under the floor, in the
@@ -303,12 +308,15 @@ public final class HuecoMundoPlan {
         /** Dordoni's, in Tres Cifras, on the open sand by the south-west great tower. */
         public static final Palace DORDONI = new Palace("dordoni_hall", "Dordoni's hall", DORDONI_HALL,
                 Region.ON_GROUNDS, HuecoMundoPlan::dordoniHallAt);
+        /** Cirucci's, in Tres Cifras. */
+        public static final Palace CIRUCCI = new Palace("cirucci_hall", "Cirucci's hall", CIRUCCI_HALL,
+                Region.ON_GROUNDS, HuecoMundoPlan::cirucciHallAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK, DORDONI);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -761,6 +769,31 @@ public final class HuecoMundoPlan {
             return up < 1 + (int) (most - least) % 3 ? Hall.STONE : null;
         }
         return up == 0 || up == 5 ? Hall.TRIM : up == 2 ? Hall.LAMP : Hall.STONE;
+    }
+
+    /**
+     * What Cirucci's hall lays in this cell, of the halls' kinds, or null for what stands there: a square floor of tiles
+     * edged with trim, in place of the sand's top course; a tall pillar at each corner; and over their heads a beam from
+     * each to the next, from the middle of which a lamp hangs. It has no roof and no wall.
+     */
+    @Nullable
+    public static Hall cirucciHallAt(int x, int y, int z) {
+        double along = Math.abs(x + 0.5 - CIRUCCI_POST.x), across = Math.abs(z + 0.5 - CIRUCCI_POST.z);
+        double most = Math.max(along, across), least = Math.min(along, across);
+        if (!CIRUCCI_HALL.isInside(x, y, z) || most > 12.0) {
+            return null;
+        }
+        if (y == FLOOR_Y) {
+            return most > 11.0 ? Hall.TRIM : Hall.TILES;
+        }
+        int up = y - LEVEL_Y;
+        if (most < 10.0) {
+            return null;
+        }
+        if (least > 10.0) {
+            return up == 0 || up == 6 ? Hall.TRIM : up == 8 ? Hall.BONE : Hall.STONE;
+        }
+        return up == 7 ? Hall.STONE : up == 6 && least < 1.0 ? Hall.LAMP : null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */

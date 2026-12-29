@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
@@ -645,6 +646,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("dordoni").toString()));
 
+    /** Cirucci Sanderwicci, Privaron Espada 105, a former Espada, and an Arrancar's size too. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Cirucci>> CIRUCCI =
+            ENTITY_TYPES.register("cirucci", () -> EntityType.Builder
+                    .<Cirucci>of(Cirucci::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("cirucci").toString()));
+
     /** Lilynette, who is with him, seen as far off as he is. No command can make her, as she is there only for him. */
     public static final DeferredHolder<EntityType<?>, EntityType<Lilynette>> LILYNETTE =
             ENTITY_TYPES.register("lilynette", () -> EntityType.Builder
@@ -1192,6 +1204,7 @@ public final class ModEntities {
         event.put(BARAGGAN.get(), ArrancarNpc.createAttributes().build());
         event.put(STARRK.get(), ArrancarNpc.createAttributes().build());
         event.put(DORDONI.get(), ArrancarNpc.createAttributes().build());
+        event.put(CIRUCCI.get(), ArrancarNpc.createAttributes().build());
         event.put(GATE_KEEPER.get(), GateKeeper.createAttributes().build());
         event.put(INNER_HOLLOW.get(), InnerHollow.createAttributes().build());
         event.put(TOGABITO.get(), Togabito.createAttributes().build());
