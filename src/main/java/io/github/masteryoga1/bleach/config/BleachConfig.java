@@ -851,6 +851,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue WONDERWEISS_BURST;
     public static final ModConfigSpec.IntValue WONDERWEISS_RETURN_DAYS;
     public static final ModConfigSpec.IntValue ORIHIME_DAYS;
+    public static final ModConfigSpec.DoubleValue ROKA_MENDS;
     public static final ModConfigSpec.DoubleValue EXEQUIAS_CHANCE;
     public static final ModConfigSpec.DoubleValue RUDBORNN_HEALTH;
     public static final ModConfigSpec.DoubleValue CALAVERA_HEALTH;
@@ -4103,6 +4104,9 @@ public final class BleachConfig {
         ORIHIME_DAYS = builder
                 .comment("Game days before Orihime puts the same soul under her shield again; 0 is whenever it asks.")
                 .defineInRange("orihime_days", 1, 0, 365);
+        ROKA_MENDS = builder
+                .comment("The health Roka's thread mends a second in the medical wing (2 is a heart).")
+                .defineInRange("roka_mends", 1.0, 0.0, 100.0);
         EXEQUIAS_CHANCE = builder
                 .comment("The chance that the Exequias come for a soul that has felled one of those kept at a post in Las Noches; 0 is never.")
                 .defineInRange("exequias_chance", 0.4, 0.0, 1.0);

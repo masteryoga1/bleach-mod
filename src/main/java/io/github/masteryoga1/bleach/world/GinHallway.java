@@ -56,6 +56,7 @@ public final class GinHallway {
             new Stop("cirucci_hall", new Vec3(-68.5, Y, 46.0), WEST),
             new Stop("gantenbainne_hall", new Vec3(-5.5, Y, 82.0), WEST),
             new Stop("orihime_cell", new Vec3(85.0, Y, -29.5), NORTH),
+            new Stop("medical_wing", new Vec3(85.0, Y, 29.5), SOUTH),
             new Stop("tosen_room", new Vec3(-5.5, Y, -81.0), WEST));
     /** How many columns from its end it takes a soul. */
     private static final int ENDS = 2;

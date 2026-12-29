@@ -1,0 +1,73 @@
+package io.github.masteryoga1.bleach.world;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+import io.github.masteryoga1.bleach.entity.Bystander;
+import io.github.masteryoga1.bleach.entity.Roka;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Keeps those of Las Noches who fight nobody where they belong, Orihime in her cell and Roka in the medical wing, as
+ * {@link RoyalKeeper} keeps the Royal Guard: never saved, each goes with her chunk and is there again as that comes back.
+ */
+public final class BystanderKeeper {
+    private BystanderKeeper() {
+    }
+
+    /** Once a second, never on the game-test server, whose tests keep them by hand. */
+    public static void onServerTick(ServerTickEvent.Post event) {
+        ServerLevel hueco = event.getServer().getLevel(BleachWorlds.HUECO_MUNDO);
+        if (hueco != null && event.getServer().getTickCount() % 20 == 0 && !(event.getServer() instanceof GameTestServer)) {
+            OrihimeKeeper.keep(hueco, HuecoMundoPlan.ORIHIME_POST);
+            roka(hueco, HuecoMundoPlan.ROKA_POST);
+        }
+    }
+
+    /** One look at this place for Roka ({@link #keep}). */
+    @Nullable
+    public static Roka roka(ServerLevel hueco, Vec3 post) {
+        return keep(hueco, post, HuecoMundoPlan.ROKA_YAW, ModEntities.ROKA.get(), Roka.class);
+    }
+
+    /**
+     * One look at this place: she who stands there after it, or null while its chunk is not ready, or where there is no
+     * floor under it, as before her walls stand. There is one of each. Loads no chunk.
+     */
+    @Nullable
+    static <T extends Bystander> T keep(ServerLevel hueco, Vec3 post, float yaw, EntityType<T> type, Class<T> kind) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(post));
+        if (hueco.getChunkSource().getChunkNow(chunk.x, chunk.z) == null || !hueco.areEntitiesLoaded(chunk.toLong())
+                || !hueco.isPositionEntityTicking(chunk.getWorldPosition())) {
+            return null;
+        }
+        UUID id = UUID.nameUUIDFromBytes(EntityType.getKey(type).toString().getBytes(StandardCharsets.UTF_8));
+        T standing = kind.isInstance(hueco.getEntity(id)) ? kind.cast(hueco.getEntity(id)) : null;
+        if (!hueco.getBlockState(BlockPos.containing(post).below()).blocksMotion()) {
+            if (standing != null) {
+                standing.discard();
+            }
+            return null;
+        }
+        T her = standing != null ? standing : type.create(hueco);
+        if (her == null) {
+            return null;
+        }
+        if (!her.position().equals(post)) {
+            her.moveTo(post.x, post.y, post.z, yaw, 0.0F);
+        }
+        if (standing != null) {
+            return standing;
+        }
+        her.setUUID(id);
+        return hueco.tryAddFreshEntityWithPassengers(her) ? her : null;
+    }
+}

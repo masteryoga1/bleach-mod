@@ -261,7 +261,12 @@ public final class HuecoMundoPlan {
     public static final float WONDERWEISS_YAW = -90.0F;
     /** Gin's control room, west of the dome and north of the west gate's road: 28 columns square, clear of the great tower. */
     public static final BoundingBox GIN_ROOM = new BoundingBox(-100, FLOOR_Y, -60, -73, LEVEL_Y + 10, -33);
-    /** The hallway that leads out of it, at its west end: the cells between its walls, from its mouth, east, to its end. */
+    /** The medical wing, east of the dome and south of the east gate's road: 28 columns square, one long ward. */
+    public static final BoundingBox MEDICAL_WING = new BoundingBox(71, FLOOR_Y, 32, 98, LEVEL_Y + 7, 59);
+    /** Roka's post: in the aisle between its beds, facing its door, north. */
+    public static final Vec3 ROKA_POST = new Vec3(85.0, LEVEL_Y, 44.5);
+    public static final float ROKA_YAW = 180.0F;
+    /** The hallway that leads out of Gin's room, at its west end: the cells between its walls, from its mouth, east, to its end. */
     public static final BoundingBox GIN_HALLWAY = new BoundingBox(-98, LEVEL_Y, -48, -94, LEVEL_Y + 4, -45);
 
     /**
@@ -346,12 +351,15 @@ public final class HuecoMundoPlan {
         /** Gin's control room, on the open sand by the west gate's road: nobody keeps it, and a hallway in it leads anywhere ({@link GinHallway}). */
         public static final Palace GIN = new Palace("gin_room", "Gin's control room", GIN_ROOM,
                 Region.ON_GROUNDS, HuecoMundoPlan::ginRoomAt);
+        /** The medical wing, a ward of eight beds, where Roka mends whoever comes ({@link BystanderKeeper}). */
+        public static final Palace WING = new Palace("medical_wing", "the medical wing", MEDICAL_WING,
+                Region.ON_GROUNDS, HuecoMundoPlan::medicalWingAt);
         /**
          * Every palace, the Sexta's first, each ground's part adding its own after: the order their stamps are to run.
          * Declare each palace's constant above this list.
          */
         public static final List<Palace> ALL = List.of(SEXTA, AARONIERO, LABORATORY, ZOMMARI, NNOITRA, CROWN, YAMMY,
-                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL, TOSEN, GIN);
+                HARRIBEL, BARAGGAN, STARRK, DORDONI, CIRUCCI, GANTENBAINNE, CELL, TOSEN, GIN, WING);
         /** The palaces that lay cells, in the table's order: each has a structure, a piece and a stamp; no bare one. */
         public static final List<Palace> LAID = laid(ALL);
 
@@ -973,6 +981,49 @@ public final class HuecoMundoPlan {
             return up == 0 || up == 8 ? Hall.TRIM : Hall.SKY;
         }
         return west == 13 && way && up < 2 ? up == 0 ? Hall.TRIM : Hall.SCREEN : null;
+    }
+
+    /**
+     * What the medical wing lays in this cell, of the halls' kinds, or null for what stands there: a ward 14 across and 22
+     * long under a flat roof with lamps in it, its door 4 wide in the north wall; along either side wall four beds, each a
+     * cushion with two slabs before it, glass between one and the next; and a cupboard of glass tanks across its far end.
+     */
+    @Nullable
+    public static Hall medicalWingAt(int x, int y, int z) {
+        int east = x - MEDICAL_WING.minX(), south = z - MEDICAL_WING.minZ(), up = y - LEVEL_Y;
+        if (!MEDICAL_WING.isInside(x, y, z)) {
+            return null;
+        }
+        boolean within = east >= 6 && east <= 21 && south >= 2 && south <= 25;
+        if (up < 0) {
+            return within ? (east == 13 || east == 14) && south > 2 ? Hall.TRIM : Hall.TILES
+                    : (east == 13 || east == 14) && south < 2 ? Hall.TRIM : null;
+        }
+        if (!within) {
+            return null;
+        }
+        boolean wall = east == 6 || east == 21 || south == 2 || south == 25;
+        int side = Math.min(east, 27 - east); // From either side wall inward: 6 is the wall, 13 the aisle's middle.
+        if (up == 7) {
+            return wall ? Hall.TRIM : null;
+        }
+        if (up == 6) {
+            return !wall && side == 10 && south % 5 == 1 ? Hall.LAMP : wall ? Hall.TRIM : Hall.STONE;
+        }
+        if (wall) {
+            return south == 2 && side >= 12 && up < 4 ? null : up == 0 ? Hall.TRIM : Hall.STONE;
+        }
+        if (south == 24) { // The cupboard: tanks in a frame.
+            return side < 8 ? null : up == 0 || up == 3 ? Hall.TRIM : up < 3 ? Hall.GLASS : null;
+        }
+        if (side <= 9 && south >= 4 && south <= 22) {
+            int bed = (south - 4) % 5;
+            if (bed == 4) {
+                return up < 2 ? Hall.GLASS : null;
+            }
+            return up == 0 && (bed == 1 || bed == 2) ? side == 7 ? Hall.CUSHION : Hall.SLAB : null;
+        }
+        return null;
     }
 
     /** Whole cells out along the nearer of the two axes' arms: 0 for the four columns about the centre's corner. */
