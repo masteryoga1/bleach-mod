@@ -411,6 +411,12 @@ NAKEEM_SKIN, NAKEEM_SKIN_SHADE, NAKEEM_HAIR = rgb(204, 160, 126), rgb(174, 128, 
 EDRAD_SKIN, EDRAD_EYE = rgb(198, 142, 104), rgb(222, 176, 70)
 EDRAD_HAIR, EDRAD_HAIR_SHADE = rgb(204, 72, 40), rgb(158, 48, 32)
 VOLCANICA_ROCK, VOLCANICA_SHADE, VOLCANICA_FIRE, VOLCANICA_CORE = rgb(82, 66, 62), rgb(56, 44, 44), rgb(240, 116, 36), rgb(255, 210, 90)
+# Yylfordt's skin, hair and eyes, and released his hide, horns and hooves; Shawlong's skin and hair, and released his shell.
+YYLFORDT_SKIN, YYLFORDT_EYE = rgb(232, 200, 172), rgb(150, 52, 48)
+YYLFORDT_HAIR, YYLFORDT_HAIR_SHADE = rgb(236, 214, 132), rgb(200, 172, 92)
+TORO_HIDE, TORO_SHADE, TORO_HORN, TORO_HOOF = rgb(222, 218, 210), rgb(186, 180, 172), rgb(200, 184, 150), rgb(78, 70, 66)
+SHAWLONG_SKIN, SHAWLONG_HAIR, SHAWLONG_HAIR_SHADE = rgb(210, 180, 146), rgb(38, 34, 42), rgb(64, 58, 70)
+TIJERETA_SHELL, TIJERETA_SHADE = rgb(206, 198, 178), rgb(146, 134, 116)
 TIBURON_WRAP = rgb(58, 104, 148)
 # The yellow light in her blade's hollow, and its edge.
 OLA_LIGHT, OLA_EDGE = rgb(255, 246, 178), rgb(255, 227, 107)
@@ -3916,6 +3922,131 @@ def edrad_look():
     c.rect(43, 27, 47, 31, VOLCANICA_FIRE)
     c.rect(44, 28, 46, 30, VOLCANICA_CORE)
     c.rect(62, 26, 64, 28, VOLCANICA_CORE)
+    return c
+
+
+def yylfordt():
+    """Yylfordt's skin: fair, long fair hair, dark red eyes."""
+    return fraccion_skin(YYLFORDT_SKIN, YYLFORDT_HAIR, YYLFORDT_EYE, YYLFORDT_EYE)()
+
+
+def yylfordt_uniform_layer_1(released=False):
+    """Yylfordt's white jacket, open to the belt, its cuffs black; released, a bull's white hide over chest and arms."""
+    c = arrancar_uniform_layer_1()
+    if released:
+        for x0, y0, x1, y1 in ((16, 16, 40, 32), (40, 16, 56, 32)):
+            c.rect(x0, y0, x1, y1, TORO_HIDE)
+            mottle(c, x0, y0, x1, y1, TORO_SHADE, 6)
+        c.rect(0, 16, 16, 32, CLEAR)
+        return c
+    c.rect(22, 20, 26, 28, YYLFORDT_SKIN)
+    c.rect(21, 20, 22, 29, ARRANCAR_BLACK)
+    c.rect(26, 20, 27, 29, ARRANCAR_BLACK)
+    c.rect(40, 30, 56, 32, ARRANCAR_BLACK)
+    return c
+
+
+def yylfordt_uniform_layer_2(released=False):
+    """Yylfordt's hakama; released, a bull's legs, dark hooves below."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(16, 26, 40, 32, TORO_HIDE)
+        c.rect(0, 16, 16, 32, TORO_HIDE)
+        mottle(c, 0, 16, 40, 32, TORO_SHADE, 6)
+        c.rect(0, 29, 16, 32, TORO_HOOF)
+    return c
+
+
+def yylfordt_look():
+    """Yylfordt's own parts, on YylfordtModel's boxes: fair hair to his waist, a horned piece of a mask, a sword; released, a
+    bull's helm and horns, its shoulders, plated fists, and a tufted tail."""
+    c = Canvas(128, 96)
+    for u, v, w, h, d, ragged in ((0, 0, 9, 3, 9, 0), (0, 12, 9, 7, 4, 0), (26, 12, 8, 11, 1, 3)):
+        tressed(c, u, v, w, h, d, YYLFORDT_HAIR, YYLFORDT_HAIR_SHADE, ragged)
+    for u, v, w, h, d in ((36, 0, 4, 3, 7), (60, 0, 3, 2, 2), (70, 0, 1, 4, 1)):
+        box(c, u, v, w, h, d, BONE)
+        paint_where(c, faces(u, v, w, h, d)[2:], BONE_SHADE, lambda x, y: y == v + d + h - 1)
+    box(c, 0, 26, 10, 7, 10, BONE)
+    paint_where(c, faces(0, 26, 10, 7, 10)[2:], BONE_SHADE, lambda x, y: y in (38, 42) and x % 2 == 0)
+    for x in (11, 17):
+        c.rect(x, 38, x + 2, 40, HOLLOW_BLACK)
+        c.put(x + 1, 39, YYLFORDT_EYE)
+    box(c, 40, 26, 6, 4, 3, BONE)
+    for x in (44, 47):
+        c.put(x, 30, HOLLOW_BLACK)
+    c.rect(43, 32, 49, 33, BONE_SHADE)
+    for u, v, w, h, d in ((58, 26, 6, 3, 3), (76, 26, 2, 2, 7), (94, 26, 1, 4, 1)):
+        box(c, u, v, w, h, d, TORO_HORN)
+        paint_where(c, faces(u, v, w, h, d), TORO_HOOF, lambda x, y: (x + y) % 5 == 0)
+    for u, v, w, h, d in ((0, 44, 11, 8, 8), (0, 60, 7, 7, 7)):
+        tressed(c, u, v, w, h, d, TORO_HIDE, TORO_SHADE, 2)
+    box(c, 28, 60, 6, 6, 6, BONE)
+    paint_where(c, faces(28, 60, 6, 6, 6)[2:], BONE_SHADE, lambda x, y: y % 3 == 0)
+    box(c, 52, 60, 1, 10, 1, TORO_HIDE)
+    tressed(c, 58, 60, 2, 4, 2, YYLFORDT_HAIR, YYLFORDT_HAIR_SHADE, 2)
+    plain_sword(c, 0, 78, 2, 15)
+    return c
+
+
+def shawlong():
+    """Shawlong's skin: sallow, narrow dark eyes, thin black moustaches down to his chin."""
+    c = fraccion_skin(SHAWLONG_SKIN, SHAWLONG_HAIR, HOLLOW_BLACK, HOLLOW_BLACK)()
+    c.rect(9, 11, 15, 12, SHAWLONG_SKIN)
+    for x in (10, 13):
+        c.rect(x, 14, x + 1, 16, SHAWLONG_HAIR)
+    return c
+
+
+def shawlong_uniform_layer_1(released=False):
+    """Shawlong's long white coat, buttoned to the throat, a line of black down it; released, an earwig's pale shell."""
+    c = arrancar_uniform_layer_1()
+    if released:
+        for x0, y0, x1, y1 in ((16, 16, 40, 32), (40, 16, 56, 32)):
+            c.rect(x0, y0, x1, y1, TIJERETA_SHELL)
+            paint_where(c, [(x0, y0 + 4, x1, y1)], TIJERETA_SHADE, lambda x, y: y % 3 == 1)
+        c.rect(0, 16, 16, 32, CLEAR)
+        return c
+    c.rect(20, 20, 28, 32, ARRANCAR_WHITE)
+    c.rect(23, 20, 25, 32, ARRANCAR_BLACK)
+    paint_where(c, [(23, 20, 24, 32)], BONE, lambda x, y: y % 3 == 1)
+    c.rect(16, 20, 40, 21, ARRANCAR_BLACK)
+    return c
+
+
+def shawlong_uniform_layer_2(released=False):
+    """Shawlong's hakama; released, his legs too are in rings of shell."""
+    c = arrancar_uniform_layer_2()
+    if released:
+        c.rect(16, 26, 40, 32, TIJERETA_SHADE)
+        c.rect(0, 16, 16, 32, TIJERETA_SHELL)
+        paint_where(c, [(0, 20, 16, 32)], TIJERETA_SHADE, lambda x, y: y % 3 == 1)
+    return c
+
+
+def shawlong_look():
+    """Shawlong's own parts, on ShawlongModel's boxes: black hair and a braid, half a helm of bone, a sword; released, a shell
+    in rings, a mask over his face, five blades to each hand, and a tail with pincers."""
+    c = Canvas(128, 96)
+    for u, v, w, h, d in ((0, 0, 8, 2, 8), (0, 12, 8, 6, 4), (26, 12, 2, 6, 2)):
+        tressed(c, u, v, w, h, d, SHAWLONG_HAIR, SHAWLONG_HAIR_SHADE)
+    box(c, 36, 0, 4, 5, 9, BONE)
+    paint_where(c, faces(36, 0, 4, 5, 9)[2:], BONE_SHADE, lambda x, y: y == 13 or y == 10 and x % 2 == 0)
+    c.rect(46, 12, 48, 13, HOLLOW_BLACK)
+    box(c, 64, 0, 1, 4, 3, BONE)
+    for u, v, w, h, d in ((34, 12, 4, 3, 6), (0, 26, 10, 9, 10), (0, 46, 10, 9, 6), (32, 46, 7, 4, 5), (0, 62, 6, 5, 6), (24, 62, 5, 6, 5)):
+        box(c, u, v, w, h, d, TIJERETA_SHELL)
+        paint_where(c, faces(u, v, w, h, d)[2:], TIJERETA_SHADE, lambda x, y: (y - v - d) % 3 == 2)
+    x0, y0, x1, y1 = faces(0, 26, 10, 9, 10)[3]
+    c.rect(x0, y0 + 2, x1, y1, BONE)
+    for x in (x0 + 1, x1 - 3):
+        c.rect(x, y0 + 4, x + 2, y0 + 5, HOLLOW_BLACK)
+    paint_where(c, [(x0 + 1, y0 + 7, x1 - 1, y0 + 8)], HOLLOW_BLACK, lambda x, y: x % 2 == 0)
+    box(c, 42, 26, 1, 5, 1, TIJERETA_SHADE)
+    box(c, 54, 12, 1, 1, 8, STEEL)
+    for one in range(5):
+        box(c, 44 + 6 * one, 62, 1, 13, 1, STEEL)
+        paint_where(c, faces(44 + 6 * one, 62, 1, 13, 1)[2:], EDGE, lambda x, y: x % 2 == 0)
+    plain_sword(c, 0, 76, 2, 15)
     return c
 
 
@@ -7853,6 +7984,14 @@ TEXTURES = {
     "models/armor/edrad_uniform_layer_2.png": edrad_uniform_layer_2,
     "models/armor/edrad_uniform_layer_1_released.png": lambda: edrad_uniform_layer_1(True),
     "models/armor/edrad_uniform_layer_2_released.png": lambda: edrad_uniform_layer_2(True),
+    "models/armor/yylfordt_uniform_layer_1.png": yylfordt_uniform_layer_1,
+    "models/armor/yylfordt_uniform_layer_2.png": yylfordt_uniform_layer_2,
+    "models/armor/yylfordt_uniform_layer_1_released.png": lambda: yylfordt_uniform_layer_1(True),
+    "models/armor/yylfordt_uniform_layer_2_released.png": lambda: yylfordt_uniform_layer_2(True),
+    "models/armor/shawlong_uniform_layer_1.png": shawlong_uniform_layer_1,
+    "models/armor/shawlong_uniform_layer_2.png": shawlong_uniform_layer_2,
+    "models/armor/shawlong_uniform_layer_1_released.png": lambda: shawlong_uniform_layer_1(True),
+    "models/armor/shawlong_uniform_layer_2_released.png": lambda: shawlong_uniform_layer_2(True),
     "models/armor/ayon_uniform_layer_1.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_2.png": lambda: Canvas(64, 32),
     "models/armor/ayon_uniform_layer_1_released.png": lambda: Canvas(64, 32),
@@ -7997,6 +8136,10 @@ TEXTURES = {
     "entity/nakeem_look.png": nakeem_look,
     "entity/edrad.png": edrad,
     "entity/edrad_look.png": edrad_look,
+    "entity/yylfordt.png": yylfordt,
+    "entity/yylfordt_look.png": yylfordt_look,
+    "entity/shawlong.png": shawlong,
+    "entity/shawlong_look.png": shawlong_look,
     "entity/tiburon_water.png": tiburon_water,
     "entity/tiburon_water_boiling.png": lambda: tiburon_water(True),
     "entity/tiburon_water_cascada.png": tiburon_cascada,

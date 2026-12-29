@@ -314,6 +314,8 @@ public final class BleachClient {
         fraccion(event, ModEntities.DI_ROY.get(), BleachModelLayers.DI_ROY, DiRoyModel::new);
         fraccion(event, ModEntities.NAKEEM.get(), BleachModelLayers.NAKEEM, NakeemModel::new);
         fraccion(event, ModEntities.EDRAD.get(), BleachModelLayers.EDRAD, EdradModel::new);
+        fraccion(event, ModEntities.YYLFORDT.get(), BleachModelLayers.YYLFORDT, YylfordtModel::new);
+        fraccion(event, ModEntities.SHAWLONG.get(), BleachModelLayers.SHAWLONG, ShawlongModel::new);
         event.registerEntityRenderer(ModEntities.BARAGGAN.get(), context -> new NamedEspadaRenderer(context,
                 ModEntities.BARAGGAN.get(), new BaragganModel(context.bakeLayer(BleachModelLayers.BARAGGAN))));
         event.registerEntityRenderer(ModEntities.STARRK.get(), context -> new NamedEspadaRenderer(context,
