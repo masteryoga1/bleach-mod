@@ -83,7 +83,11 @@ public enum HollowKind implements StringRepresentable {
     /** A Bat Hollow, small and frail, that flies (see {@link BatHollow}): its time between bites is that between dives. */
     BAT("bat", new Stats(35.0, 4.0, 0.0, 0.28, 40.0, 0.0, 0.2, 0.6), 40, 1.0, 55.0F, 10,
             new OnHit(MobEffects.BLINDNESS, 3, 5, 0), 0.90F, 1.15F,
-            new MaskSpot(0.4, 0.84, 0.55), new Look(1.0F, 0.0F, 0.2F, 0.4F), 15, 100.0F);
+            new MaskSpot(0.4, 0.84, 0.55), new Look(1.0F, 0.0F, 0.2F, 0.4F), 15, 100.0F),
+    /** A Brute Hollow, huge and slow, whose blows throw its prey (see {@link BruteHollow}). */
+    BRUTE("brute", new Stats(110.0, 9.0, 5.0, 0.23, 32.0, 0.8, 1.2, 1.0), 34, 1.0, 100.0F, 18,
+            null, 0.95F, 1.15F,
+            new MaskSpot(0.8, 2.27, 0.85), new Look(1.25F, 0.0F, 0.2F, 1.1F), 10, 150.0F);
 
     public static final Codec<HollowKind> CODEC = StringRepresentable.fromEnum(HollowKind::values);
 

@@ -1972,6 +1972,58 @@ def bat_hollow_mask():
     return c
 
 
+# The Brute Hollow (BruteHollowModel): each horn, arm, fist and leg is drawn once, the left one mirrored.
+BRUTE_BODY = (0, 0, 20, 20, 12)
+BRUTE_HEAD = (64, 0, 10, 10, 9)
+BRUTE_HORN = (102, 0, 3, 8, 3)
+BRUTE_ARM = (0, 32, 8, 24, 8)
+BRUTE_FIST = (62, 32, 10, 8, 10)
+BRUTE_LEG = (32, 32, 7, 10, 8)
+BRUTE_HIDE = rgb(74, 58, 52)
+BRUTE_HIDE_SHADE = rgb(54, 42, 40)
+BRUTE_BELLY = rgb(98, 80, 70)
+
+
+def brute_hollow():
+    """A thick brown hide, paler over the chest, ridged along the arms, with the hole through the chest, bone horns and
+    bone over the knuckles."""
+    c = Canvas(128, 64)
+    for part in (BRUTE_BODY, BRUTE_HEAD, BRUTE_ARM, BRUTE_FIST, BRUTE_LEG):
+        box(c, *part, BRUTE_HIDE)
+    x0, y0, x1, y1 = faces(*BRUTE_BODY)[3]
+    c.rect(x0 + 3, y0 + 3, x1 - 3, y1 - 1, BRUTE_BELLY)
+    paint_where(c, [(x0 + 3, y0 + 3, x1 - 3, y1 - 1)], BRUTE_HIDE, lambda x, y: y % 5 == 0)
+    mottle(c, 0, 0, 128, 64, BRUTE_HIDE_SHADE, 7)
+    paint_where(c, faces(*BRUTE_ARM)[2:], BRUTE_HIDE_SHADE, lambda x, y: y % 6 == 0)
+    c.rect(x0 + 8, y0 + 5, x1 - 8, y0 + 9, VOID)
+    box(c, *BRUTE_HORN, BONE_SHADE)
+    fx0, fy0, fx1, fy1 = faces(*BRUTE_FIST)[3]
+    c.rect(fx0, fy1 - 3, fx1, fy1, BONE_SHADE)   # knuckles, with gaps
+    for x in range(fx0 + 2, fx1, 3):
+        c.rect(x, fy1 - 3, x + 1, fy1, BRUTE_HIDE_SHADE)
+    return c
+
+
+def brute_hollow_mask():
+    """A square, heavy bone face with a brow over small eyes and a jaw of blunt tusks."""
+    c = Canvas(128, 64)
+    x0, y0, x1, y1 = faces(*BRUTE_HEAD)[3]   # the front: (73, 9) to (83, 19)
+    c.rect(x0, y0, x1, y1, BONE)
+    c.rect(x0, y0 + 2, x1, y0 + 3, BONE_SHADE)
+    c.rect(x0 + 1, y0 + 3, x0 + 4, y0 + 5, VOID)
+    c.rect(x1 - 4, y0 + 3, x1 - 1, y0 + 5, VOID)
+    c.rect(x0 + 1, y1 - 4, x1 - 1, y1 - 1, VOID)
+    for x in (x0 + 1, x0 + 4, x0 + 5, x1 - 2):
+        c.rect(x, y1 - 3, x + 1, y1 - 1, BONE)
+    for side in (2, 4):
+        sx0, sy0, sx1, sy1 = faces(*BRUTE_HEAD)[side]
+        edge = (sx1 - 3, sx1) if side == 2 else (sx0, sx0 + 3)
+        c.rect(edge[0], sy0, edge[1], sy1, BONE_SHADE)
+    tx0, _, tx1, ty1 = faces(*BRUTE_HEAD)[0]
+    c.rect(tx0, ty1 - 4, tx1, ty1, BONE)
+    return c
+
+
 # The Gate of Hell (HellGateModel), as (u, v, w, h, d): a post (both share it), the lintel, a door (the right one
 # mirrored), the dark behind them, a door's skull and the blade; and its colours, bone-grey stone and darker doors.
 HELL_POST = (0, 0, 2, 26, 10)
@@ -8442,6 +8494,9 @@ TEXTURES = {
     "entity/hollow/bat.png": bat_hollow,
     "entity/hollow/bat_mask.png": bat_hollow_mask,
     "entity/hollow/bat_mask_cracked.png": cracked(bat_hollow_mask, [(8, 6), (9, 8), (8, 10), (10, 11)]),
+    "entity/hollow/brute.png": brute_hollow,
+    "entity/hollow/brute_mask.png": brute_hollow_mask,
+    "entity/hollow/brute_mask_cracked.png": cracked(brute_hollow_mask, [(80, 9), (78, 12), (80, 14), (78, 17)]),
     "entity/hollow/shrieker.png": shrieker,
     "entity/hollow/shrieker_mask.png": shrieker_mask,
     "entity/hollow/shrieker_mask_cracked.png": cracked(shrieker_mask, [(57, 7), (58, 10), (57, 13), (59, 15)]),

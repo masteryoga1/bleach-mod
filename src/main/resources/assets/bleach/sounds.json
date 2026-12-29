@@ -575,6 +575,32 @@
       }
     ]
   },
+  "entity.brute_hollow.wind_up": {
+    "subtitle": "subtitles.bleach.entity.brute_hollow.wind_up",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:mob/ravager/roar2",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.brute_hollow.slam": {
+    "subtitle": "subtitles.bleach.entity.brute_hollow.slam",
+    "sounds": [
+      {
+        "name": "minecraft:item/mace/smash_ground1",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground2",
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.shrieker.loose": {
     "subtitle": "subtitles.bleach.entity.shrieker.loose",
     "sounds": [

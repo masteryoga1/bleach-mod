@@ -96,7 +96,8 @@ public final class HollowTests {
             new KindStats(HollowKind.SHRIEKER, 120.0, 7.0, 4.0, 0.25),
             new KindStats(HollowKind.GRAND_FISHER, 180.0, 8.0, 4.0, 0.25),
             new KindStats(HollowKind.VASTO_LORDE, 400.0, 16.0, 14.0, 0.35),
-            new KindStats(HollowKind.BAT, 35.0, 4.0, 0.0, 0.28));
+            new KindStats(HollowKind.BAT, 35.0, 4.0, 0.0, 0.28),
+            new KindStats(HollowKind.BRUTE, 110.0, 9.0, 5.0, 0.23));
 
     private HollowTests() {
     }
@@ -580,6 +581,9 @@ public final class HollowTests {
         List<HollowKind> hundred = HollowLogic.arrivalPool(100.0F);
         helper.assertTrue(hundred.size() == 5 && hundred.containsAll(eighty) && hundred.contains(HollowKind.BAT),
                 "the pool at 100 is " + hundred);
+        List<HollowKind> strong = HollowLogic.arrivalPool(150.0F);
+        helper.assertTrue(strong.size() == 6 && strong.containsAll(hundred) && strong.contains(HollowKind.BRUTE),
+                "the pool at 150 is " + strong);
         // A field trial is hunted on foot: none that flies is its practice Hollow, however strong the student.
         RandomSource random = RandomSource.create(7L);
         for (int i = 0; i < 200; i++) {

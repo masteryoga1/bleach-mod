@@ -23,6 +23,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation HOUND_HOLLOW = layer("hound_hollow");
     public static final ModelLayerLocation SERPENT_HOLLOW = layer("serpent_hollow");
     public static final ModelLayerLocation BAT_HOLLOW = layer("bat_hollow");
+    public static final ModelLayerLocation BRUTE_HOLLOW = layer("brute_hollow");
     public static final ModelLayerLocation FISHBONE_D = layer("fishbone_d");
     public static final ModelLayerLocation GILLIAN = layer("gillian");
     public static final ModelLayerLocation ADJUCHAS = layer("adjuchas");
@@ -166,6 +167,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(HOUND_HOLLOW, HoundHollowModel::createBodyLayer);
         event.registerLayerDefinition(SERPENT_HOLLOW, SerpentHollowModel::createBodyLayer);
         event.registerLayerDefinition(BAT_HOLLOW, BatHollowModel::createBodyLayer);
+        event.registerLayerDefinition(BRUTE_HOLLOW, BruteHollowModel::createBodyLayer);
         event.registerLayerDefinition(FISHBONE_D, FishboneDModel::createBodyLayer);
         event.registerLayerDefinition(GILLIAN, GillianModel::createBodyLayer);
         event.registerLayerDefinition(ADJUCHAS, AdjuchasModel::createBodyLayer);
