@@ -128,14 +128,12 @@ public class Dordoni extends FormerEspada {
         long now = server.getGameTime();
         if (now >= gustsAt) {
             turned = 0;
-            gustsAt = Long.MAX_VALUE;
         }
         if (turned >= GUSTS) {
             return false;
         }
-        if (++turned == GUSTS) {
-            gustsAt = now + GUST_REST;
-        }
+        turned++;
+        gustsAt = now + GUST_REST;
         SpiritSenses.particles(server, ParticleTypes.GUST, getX(), getY() + 1.0, getZ(), 1, 0.3, 0.3, 0.3, 0.0);
         if (source.getEntity() instanceof Player shooter) {
             shooter.displayClientMessage(Component.translatable(turned == GUSTS ? "message.bleach.dordoni.spent"

@@ -56,7 +56,7 @@ public abstract class FormerEspada extends NamedEspada {
     private int artSince;
     /** Where it aims: from its chest at the foe, until shortly before it strikes. Server side. */
     private Vec3 aim = Vec3.ZERO;
-    /** Whom the art going on has harmed. Server side. */
+    /** Whom the art going on has harmed, or whose shield took it. Server side. */
     private final List<LivingEntity> harmed = new ArrayList<>();
 
     protected FormerEspada(EntityType<? extends FormerEspada> type, Level level) {
@@ -184,9 +184,14 @@ public abstract class FormerEspada extends NamedEspada {
                 new CeroBeam.Kind(kind, true, Integer.MAX_VALUE));
         List<LivingEntity> struck = new ArrayList<>();
         for (LivingEntity foe : CeroBeam.inCone(server, this, from, way, range, angle)) {
-            if (!harmed.contains(foe) && foe.hurt(source, harm(art))) {
+            if (harmed.contains(foe)) {
+                continue;
+            }
+            if (foe.hurt(source, harm(art))) {
                 foe.knockback(push, getX() - foe.getX(), getZ() - foe.getZ());
                 struck.add(foe);
+            } else if (foe.isDamageSourceBlocked(source)) {
+                harmed.add(foe); // Its shield took this blow, so no later tick of the art wears it again.
             }
         }
         harmed.addAll(struck);
@@ -258,6 +263,9 @@ public abstract class FormerEspada extends NamedEspada {
             if (ticks < art.tell - LOCK_TICKS) {
                 aim();
             }
+            // Told to its look too, which would else level its gaze again before a client hears of it.
+            Vec3 at = body.getEyePosition().add(body.aim.scale(16.0));
+            body.getLookControl().setLookAt(at.x, at.y, at.z, 180.0F, 180.0F);
             body.setXRot((float) (-Mth.atan2(body.aim.y, body.aim.horizontalDistance()) * Mth.RAD_TO_DEG));
             if (ticks < art.tell && body.level() instanceof ServerLevel server) {
                 body.tells(server, art, ticks);

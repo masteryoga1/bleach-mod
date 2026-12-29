@@ -13,11 +13,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -48,11 +51,15 @@ public final class DordoniTests extends NamedEspadaSupport {
 
     /**
      * Test D1. The one bird strikes who stands 12 off, and who steps aside too soon, but not who steps two blocks aside once
-     * its aim is locked; and it reaches no farther than a wall. The twin birds close in, so one who steps two blocks aside
+     * its aim is locked; at one higher he looks up. The twin birds close in, so one who steps two blocks aside
      * is still caught from the side, one who steps five is not.
      */
-    @GameTest(template = "field")
+    @GameTest(template = "field", timeoutTicks = 400)
     public static void hisBirdsAreSteppedAside(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> birdsAreSteppedAside(helper));
+    }
+
+    private static void birdsAreSteppedAside(GameTestHelper helper) {
         FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.DORDONI.get(), Dordoni.PICOTEAR);
         LivingEntity foe = MenosTests.husk(helper, 8, 14);
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
@@ -60,14 +67,29 @@ public final class DordoniTests extends NamedEspadaSupport {
                 "it misses one who stands 12 off, or is drawn " + body.span() + " long");
         helper.assertTrue(struck(body, Dordoni.PICOTEAR, foe, 12.0, 2.0, 12), "its aim does not follow");
         helper.assertFalse(struck(body, Dordoni.PICOTEAR, foe, 12.0, 2.0, FormerEspada.LOCK_TICKS), "its aim is not locked");
+        // One who stands higher is aimed up at, and a client is told so: his look does not level his gaze.
+        HarribelArtsTests.stand(foe, body.position(), 0.0, 4.0, 6.0);
+        FormerEspada.ArtGoal goal = FormerEspadaTests.goal(body, Dordoni.PICOTEAR);
+        goal.start();
+        goal.tick();
+        body.getLookControl().tick();
+        helper.assertTrue(body.getXRot() < -25.0F, "he looks " + body.getXRot() + " at one 4 over him");
+        goal.stop();
         helper.assertTrue(struck(body, Dordoni.MELLIZOS, foe, 6.0, 2.0, FormerEspada.LOCK_TICKS), "the twins do not close in");
         helper.assertFalse(struck(body, Dordoni.MELLIZOS, foe, 4.0, 7.0, FormerEspada.LOCK_TICKS), "the twins come from all sides");
         helper.succeed();
     }
 
-    /** Test D2. Sealed, his kick throws him at a foe 6 off, off the ground; and released he kicks so no more. */
-    @GameTest(template = "field")
+    /**
+     * Test D2. Sealed, his kick throws him at a foe 6 off, off the ground; a shield takes it once, however long he flies; and
+     * released he kicks so no more.
+     */
+    @GameTest(template = "field", timeoutTicks = 400)
     public static void heLeapsAtAFoe(GameTestHelper helper) {
+        FormerEspadaTests.onShownField(helper, () -> leapsAtAFoe(helper));
+    }
+
+    private static void leapsAtAFoe(GameTestHelper helper) {
         FormerEspada body = FormerEspadaTests.ready(helper, ModEntities.DORDONI.get(), Dordoni.PATADA);
         LivingEntity foe = MenosTests.husk(helper, 8, 8);
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper, body, foe));
@@ -81,6 +103,26 @@ public final class DordoniTests extends NamedEspadaSupport {
         Vec3 way = body.getDeltaMovement();
         helper.assertTrue(way.z > 1.2 && way.y > 0.3 && Math.abs(way.x) < 0.01, "he leaps " + way);
         goal.stop();
+        Player shielded = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, STRIKER,
+                body.position().add(0.0, 0.0, 2.0), new ArrayList<>());
+        shielded.setYRot(180.0F);
+        shielded.setYHeadRot(180.0F);
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        shielded.setItemInHand(InteractionHand.OFF_HAND, shield);
+        helper.getLevel().addFreshEntity(shielded);
+        shielded.startUsingItem(InteractionHand.OFF_HAND);
+        for (int i = 0; i < 8; i++) {
+            shielded.tick();
+        }
+        FormerEspadaTests.foe(body, shielded);
+        goal.start();
+        for (int i = 0; i < Dordoni.PATADA.tell() + 3; i++) {
+            goal.tick();
+        }
+        helper.assertTrue(shielded.isBlocking() && shielded.getHealth() == shielded.getMaxHealth() && shield.getDamageValue() == 10
+                && body.harmed().contains(shielded), "his kick wore the shield by " + shield.getDamageValue());
+        goal.stop();
+        shielded.discard();
         body.release(0);
         helper.assertFalse(FormerEspadaTests.goal(body, Dordoni.PATADA).canUse(), "released, he would still kick");
         helper.succeed();

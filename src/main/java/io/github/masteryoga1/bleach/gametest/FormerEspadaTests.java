@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -42,6 +43,17 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
         return body.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal)
                 .filter(goal -> goal instanceof FormerEspada.ArtGoal its && its.art() == art)
                 .map(FormerEspada.ArtGoal.class::cast).findFirst().orElseThrow();
+    }
+
+    /**
+     * Does this once the field ticks its creatures,: till then a creature set down in it is
+     * in a hidden section, which no blow finds.
+     */
+    static void onShownField(GameTestHelper helper, Runnable test) {
+        Vec3 middle = helper.absoluteVec(new Vec3(8.0, 2.0, 8.0));
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper,
+                HollowBaitTests.allTicking(helper.getLevel(), middle, 7.0), "the field does not tick creatures"))
+                .thenExecute(test);
     }
 
     /** Has it fight this foe, as what it hunts and what last struck it. */
@@ -130,8 +142,12 @@ public final class FormerEspadaTests extends NamedEspadaSupport {
     }
 
     /** Test F3. Each art, begun at a foe near by, harms it as it strikes and not while it is told, and is over then. */
-    @GameTest(template = "field")
+    @GameTest(template = "field", timeoutTicks = 400)
     public static void eachArtIsToldThenStrikes(GameTestHelper helper) {
+        onShownField(helper, () -> toldThenStrikes(helper));
+    }
+
+    private static void toldThenStrikes(GameTestHelper helper) {
         for (EspadaKeeper keeper : formers()) {
             for (FormerEspada.Art art : ((FormerEspada) keeper.type().create(helper.getLevel())).arts()) {
                 FormerEspada body = ready(helper, keeper.type(), art);
