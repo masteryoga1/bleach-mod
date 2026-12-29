@@ -228,6 +228,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GANTENBAINNE_FIST = variable("entity.gantenbainne.fist");
     /** Both dragons fire. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GANTENBAINNE_ROAR = variable("entity.gantenbainne.roar");
+    /** His tentacles writhe, before each blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LUPPI_WRITHE = variable("entity.luppi.writhe");
+    /** A tentacle strikes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LUPPI_LASH = variable("entity.luppi.lash");
+    /** The cage closes, or squeezes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LUPPI_CRUSH = variable("entity.luppi.crush");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

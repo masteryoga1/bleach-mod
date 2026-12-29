@@ -844,6 +844,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue CIRUCCI_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue GANTENBAINNE_HEALTH;
     public static final ModConfigSpec.IntValue GANTENBAINNE_RETURN_DAYS;
+    public static final ModConfigSpec.DoubleValue LUPPI_HEALTH;
+    public static final ModConfigSpec.IntValue LUPPI_RETURN_DAYS;
     public static final ModConfigSpec.IntValue STARRK_LET_BE_SECONDS;
     public static final ModConfigSpec.DoubleValue STARRK_CERO_DAMAGE;
     public static final ModConfigSpec.IntValue STARRK_CERO_GATHER_TICKS;
@@ -4047,6 +4049,14 @@ public final class BleachConfig {
         GANTENBAINNE_RETURN_DAYS = builder
                 .comment("Game days before Gantenbainne is back after a fall, counted as Grimmjow's; 0 is at once.")
                 .defineInRange("gantenbainne_return_days", 2, 0, 365);
+        LUPPI_HEALTH = builder
+                .comment("Luppi's health, sealed and released alike (2 is a heart): he releases at half of it. The rest of"
+                        + " his body is a Privaron Espada's (arrancar.npc.privaron).")
+                .defineInRange("luppi_health", 300.0, 1.0, 1024.0);
+        LUPPI_RETURN_DAYS = builder
+                .comment("Game days before Luppi may be back after a fall, counted as Grimmjow's; 0 is at once. He comes"
+                        + " only while Grimmjow has been away for a day or more and no soul holds the seat.")
+                .defineInRange("luppi_return_days", 2, 0, 365);
         STARRK_LET_BE_SECONDS = builder
                 .comment("Seconds with no blow of its own landed before Starrk, sealed, lets a foe be; and released, left"
                         + " alone at his post for 3 times as many, he goes back to bed. 0 is never, for both.")

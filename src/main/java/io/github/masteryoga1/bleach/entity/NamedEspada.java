@@ -701,10 +701,15 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         setTarget(null);
         getNavigation().stop();
         bar.setHidden(true);
-        if (fresh && row().seat() <= ArrancarRank.SEATS) {
+        if (fresh && givesSeat()) {
             offerSeat(host, credited, now);
         }
         harm.clear();
+    }
+
+    /** Whether his fall offers his seat: it does, unless his class holds none to give. */
+    protected boolean givesSeat() {
+        return true;
     }
 
     /** The health this soul's blows have taken of him since he was last whole while sealed; none once his fall is over. */

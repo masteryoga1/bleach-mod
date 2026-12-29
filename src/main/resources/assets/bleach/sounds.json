@@ -1407,6 +1407,36 @@
       }
     ]
   },
+  "entity.luppi.writhe": {
+    "subtitle": "subtitles.bleach.entity.luppi.writhe",
+    "sounds": [
+      {
+        "name": "minecraft:entity.squid.ambient",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.luppi.lash": {
+    "subtitle": "subtitles.bleach.entity.luppi.lash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.luppi.crush": {
+    "subtitle": "subtitles.bleach.entity.luppi.crush",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.seal_engine.hum": {
     "subtitle": "subtitles.bleach.entity.seal_engine.hum",
     "sounds": [
