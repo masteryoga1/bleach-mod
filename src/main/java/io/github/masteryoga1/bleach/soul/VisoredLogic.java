@@ -304,13 +304,12 @@ public final class VisoredLogic {
         if (out.maskChangedAt() > now) {
             out = out.withMaskChangedAt(now);
         }
-        long latestEnd = now + maskMaxTicks();
+        long latestEnd = now + maskMaxTicks(out);
         if (out.maskEndsAt() > latestEnd) {
             out = out.withMaskEndsAt(latestEnd);
         }
         long longestWait = Math.max(Math.max(BleachConfig.get(BleachConfig.VISORED_MASK_CRUMBLE_WAIT_SECONDS),
-                BleachConfig.get(BleachConfig.VISORED_MASK_MIN_WAIT_SECONDS)),
-                BleachConfig.get(BleachConfig.VISORED_MASK_MAX_SECONDS)) * 20L;
+                BleachConfig.get(BleachConfig.VISORED_MASK_MIN_WAIT_SECONDS)) * 20L, maskMaxTicks(out));
         if (out.maskReadyAt() > now + longestWait) {
             out = out.withMaskReadyAt(now + longestWait);
         }
@@ -362,7 +361,12 @@ public final class VisoredLogic {
         double grown = BleachConfig.get(BleachConfig.VISORED_MASK_BASE_SECONDS) * 20.0
                 + Math.floor(Math.max(0L, trainedTicks)
                         * BleachConfig.get(BleachConfig.VISORED_MASK_SECONDS_PER_MINUTE_WORN) / 60.0);
-        return Math.max(1L, (long) Math.min((double) maskMaxTicks(), grown));
+        return Math.max(1L, (long) Math.min(BleachConfig.get(BleachConfig.VISORED_MASK_MAX_SECONDS) * 20.0, grown));
+    }
+
+    /** The same for this soul: longer for one that has learned Mashiro's trick ({@link MaskLesson#MASHIRO}). */
+    static long maskDurationTicks(ShinigamiProgress.Visored record) {
+        return Math.round(maskDurationTicks(record.maskTrainedTicks()) * (1.0 + MaskLesson.MASHIRO.share(record)));
     }
 
     /** Reiryoku the mask costs to call: {@code cost_share} of the maximum, and never less than {@code min_cost}. */
@@ -374,7 +378,7 @@ public final class VisoredLogic {
     /**
      * Reiryoku the mask drains each tick it is on: {@code drain_share_per_second} of the maximum a second, shrunk
      * by Reiatsu Control as Shikai's drain is ({@link ZanpakutoLogic#drainFraction}). The whole form drains more, and
-     * nothing while it does as it likes ({@link FullHollow}).
+     * nothing while it does as it likes ({@link FullHollow}), and one that has learned Rose's trick pays less.
      */
     public static float maskDrainPerTick(SoulData data) {
         if (FullHollow.wild(data)) {
@@ -383,7 +387,8 @@ public final class VisoredLogic {
         return (float) (Math.max(0.0F, data.maxReiryoku())
                 * BleachConfig.get(BleachConfig.VISORED_MASK_DRAIN_SHARE_PER_SECOND)
                 * ZanpakutoLogic.drainFraction(data) / 20.0
-                * (FullHollow.in(data) ? BleachConfig.get(BleachConfig.FULL_HOLLOW_DRAIN_MULTIPLIER) : 1.0));
+                * (FullHollow.in(data) ? BleachConfig.get(BleachConfig.FULL_HOLLOW_DRAIN_MULTIPLIER) : 1.0)
+                * (1.0 - MaskLesson.ROSE.share(data)));
     }
 
     /**
@@ -405,7 +410,7 @@ public final class VisoredLogic {
             return 0L;
         }
         long worn = Math.min(now, record.maskEndsAt()) - record.maskChangedAt();
-        return Math.max(0L, Math.min(maskMaxTicks(), worn));
+        return Math.max(0L, Math.min(maskMaxTicks(record), worn));
     }
 
     /**
@@ -420,6 +425,11 @@ public final class VisoredLogic {
         return Math.max(least, worn);
     }
 
+    /** The same for this soul: shorter for one that has learned Hiyori's trick ({@link MaskLesson#HIYORI}). */
+    static long maskWaitTicks(ShinigamiProgress.Visored record, boolean crumbled, long worn) {
+        return Math.round(maskWaitTicks(crumbled, worn) * (1.0 - MaskLesson.HIYORI.share(record)));
+    }
+
     /**
      * The record once the mask on comes off now: the change stamped (the wait's start), no end, the wait after it
      * and the time worn added to the training. In creative there is no wait and nothing is trained.
@@ -427,7 +437,7 @@ public final class VisoredLogic {
     public static ShinigamiProgress.Visored maskEnded(ShinigamiProgress.Visored record, long now, boolean crumbled,
                                                       boolean creative) {
         long worn = maskWorn(record, now);
-        long wait = creative ? 0L : maskWaitTicks(crumbled, worn);
+        long wait = creative ? 0L : maskWaitTicks(record, crumbled, worn);
         long trained = creative ? record.maskTrainedTicks() : record.maskTrainedTicks() + worn;
         return record.withMaskChangedAt(now).withMaskEndsAt(ShinigamiProgress.NEVER).withMaskReadyAt(now + wait)
                 .withMaskTrainedTicks(trained);
@@ -463,9 +473,9 @@ public final class VisoredLogic {
         return clampShare((double) (now - record.maskChangedAt()) / span);
     }
 
-    /** The longest a mask lasts, in ticks. */
-    static long maskMaxTicks() {
-        return BleachConfig.get(BleachConfig.VISORED_MASK_MAX_SECONDS) * 20L;
+    /** The longest this soul's mask lasts, in ticks. */
+    static long maskMaxTicks(ShinigamiProgress.Visored record) {
+        return Math.round(BleachConfig.get(BleachConfig.VISORED_MASK_MAX_SECONDS) * 20.0 * (1.0 + MaskLesson.MASHIRO.share(record)));
     }
 
     /** The share held between 0 and 1. */

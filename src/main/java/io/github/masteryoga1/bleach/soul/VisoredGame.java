@@ -21,7 +21,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * A Visored's fight with one of the eight, on the training ground under their warehouse ({@link GameStage#VISORED}), as they had
  * Ichigo fight them there. It is a {@link Bout}, by the rules of the world the stages lie in ({@link XcutionGame}): nobody dies
- * of it, and it goes back to where it was after. The first win over each brings growth. Shinji, who leads them, fights only
+ * of it, and it goes back to where it was after. The first win over each brings growth, and the trick that one has to its mask
+ * ({@link MaskLesson}). Shinji, who leads them, fights only
  * with one that has beaten the other seven.
  */
 public final class VisoredGame {
@@ -101,6 +102,7 @@ public final class VisoredGame {
         float before = data.maxReiryoku();
         SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.VISORED_SPAR_VICTORY_SHARE));
         soul.sendSystemMessage(Component.translatable(WORDS + "grown", Math.max(1, Math.round(data.maxReiryoku() - before))).withStyle(ChatFormatting.GOLD));
+        soul.sendSystemMessage(Component.translatable(WORDS + "learned", MaskLesson.of(person).does()).withStyle(ChatFormatting.AQUA));
         if (soul instanceof ServerPlayer player) {
             BleachNetwork.syncSoul(player, data);
             BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.VISORED_SPAR);

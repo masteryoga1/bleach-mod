@@ -183,7 +183,7 @@ public final class VisoredHideoutTests {
                         && speech.equals("screen.bleach.dialogue.visored." + person.key() + "." + kind)
                         && Language.getInstance().has(speech), person + " says " + speech + " to a " + kind);
                 boolean told = List.of("visored", "rooted", "shinigami").contains(kind);
-                helper.assertTrue(last.notes().size() == (told ? 2 : 1) && last.notes().stream()
+                helper.assertTrue(last.notes().size() == (kind.equals("visored") ? 3 : told ? 2 : 1) && last.notes().stream()
                         .allMatch(note -> Language.getInstance().has(key(note)) && !note.getString().contains("%s")),
                         person + " tells a " + kind + " " + last.notes());
             });

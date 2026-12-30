@@ -243,6 +243,7 @@ public final class VisoredEvents {
         bus.addListener(VisoredEvents::onDamageTaken);
         bus.addListener(EventPriority.HIGHEST, VisoredEvents::onIncomingDamage);
         bus.addListener(EventPriority.LOWEST, VisoredEvents::onDamagePre);
+        bus.addListener(EventPriority.LOWEST, MaskLesson::onBlow);
         bus.addListener(VisoredEvents::onDeath);
         bus.addListener(VisoredEvents::onLoggedOut);
         bus.addListener(VisoredEvents::onChangedDimension);
@@ -889,8 +890,9 @@ public final class VisoredEvents {
             SoulLogic.trySpend(player, data, cost);
         }
         VisoredLogic.setRecord(data, record.withMaskChangedAt(now)
-                .withMaskEndsAt(now + VisoredLogic.maskDurationTicks(record.maskTrainedTicks())));
+                .withMaskEndsAt(now + VisoredLogic.maskDurationTicks(record)));
         data.maskDamageShare = 0.0F;
+        data.maskWarded = MaskLesson.HACHIGEN.share(record) > 0.0;
         settleMask(player, data);
         applyMaskBody(player, data);
         // The hand drawn across the face; the swinging player sees it too.
@@ -948,6 +950,7 @@ public final class VisoredEvents {
         boolean creative = player.isCreative();
         VisoredLogic.setRecord(data, VisoredLogic.maskEnded(record, now, end.crumbles(), creative));
         data.maskDamageShare = 0.0F;
+        data.maskWarded = false;
         removeMaskBody(player);
         // The whole form is worn over the mask, and goes with it.
         FullHollow.end(player, data, end, now);

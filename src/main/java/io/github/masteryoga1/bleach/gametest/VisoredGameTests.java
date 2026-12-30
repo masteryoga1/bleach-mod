@@ -10,10 +10,12 @@ import io.github.masteryoga1.bleach.entity.VisoredMember.Person;
 import io.github.masteryoga1.bleach.entity.WornMask;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.MaskLesson;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import javax.annotation.Nullable;
 
 /** A Visored's fights with the eight under their warehouse: from the asking to the way home, their masks, and what each does. */
 @GameTestHolder(BleachMod.MODID)
@@ -182,5 +185,64 @@ public final class VisoredGameTests {
             helper.assertTrue(hiyori.masked() && !lisa.masked(), "Hiyori's is back no sooner than Lisa's");
             QuincyArtsTests.discardAll(all);
         }).thenSucceed();
+    }
+
+    /** What each of the eight teaches does for a Visored's own mask what it says, and nothing before that one is beaten. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void aWinTeachesTheTrickToThatMask(GameTestHelper helper) {
+        ShinigamiProgress.Visored none = ShinigamiProgress.Visored.NONE.withRootedAt(0L).withSubduedAt(0L).withMaskTrainedTicks(1_000_000L);
+        helper.assertTrue(gauge(helper, none, null).equals(gauge(helper, none, null)), "the same soul has two gauges");
+        List<Double> plain = gauge(helper, none, null);
+        double[] by = {1.25, 0.75, 1.15, 0.75, 1.0, 1.5, 1.5};
+        MaskLesson[] of = {MaskLesson.SHINJI, MaskLesson.HIYORI, MaskLesson.LOVE, MaskLesson.ROSE, MaskLesson.LISA, MaskLesson.KENSEI, MaskLesson.MASHIRO};
+        for (Person person : Person.values()) {
+            List<Double> taught = gauge(helper, none, person);
+            for (int i = 0; i < of.length; i++) {
+                boolean its = MaskLesson.of(person) == of[i];
+                double should = its ? of[i] == MaskLesson.LISA ? plain.get(i) + 0.1 : plain.get(i) * by[i] : plain.get(i);
+                helper.assertTrue(Math.abs(taught.get(i) - should) < 0.01 * Math.max(1.0, should) * 0.5, person + " taught of " + of[i] + ": " + plain.get(i) + " became " + taught.get(i));
+            }
+        }
+        helper.succeed();
+    }
+
+    /** What the seven tricks that are numbers work on, in their order, for a soul that has beaten this one alone. */
+    private static List<Double> gauge(GameTestHelper helper, ShinigamiProgress.Visored record, @Nullable Person beaten) {
+        return MaskLesson.gauge(VisoredHideoutTests.soul(beaten == null ? record : record.withBeaten(1 << beaten.ordinal())));
+    }
+
+    /** Hachigen's barrier takes one blow of a creature's for each mask put on; without his trick, or his mask, none is taken. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void hachigensBarrierTakesTheFirstBlow(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        Player taught = VisoredHoldTests.masked(helper, 500.0F, 0L), plain = VisoredHoldTests.masked(helper, 500.0F, 0L);
+        SoulData data = taught.getData(SoulAttachments.SOUL);
+        VisoredGame.setBeaten(data, Person.HACHIGEN, true);
+        VisoredMember foe = member(helper, Person.LOVE, new Vec3(8.5, 2.0, 4.5));
+        helper.assertTrue(blow(foe, plain) > 0.0F && blow(foe, taught) > 0.0F, "a mask from before the win has a barrier");
+        for (int i = 0; i < 2; i++) {
+            VisoredEvents.endMask(taught, data, VisoredEvents.MaskEnd.REMOVED, now);
+            if (i == 0) {
+                VisoredEvents.putOnMask(taught, data, now, true);
+            }
+        }
+        helper.assertTrue(blow(foe, taught) > 0.0F, "it has one with no mask on");
+        VisoredEvents.putOnMask(taught, data, now, true);
+        taught.invulnerableTime = 0;
+        taught.hurt(helper.getLevel().damageSources().starve(), 1.0F);
+        taught.invulnerableTime = 20;
+        taught.hurt(foe.damageSources().mobAttack(foe), 0.5F);
+        helper.assertTrue(blow(foe, taught) == 0.0F, "the first blow lands");
+        helper.assertTrue(blow(foe, taught) > 0.0F, "the second does not");
+        foe.discard();
+        helper.succeed();
+    }
+
+    /** What a blow of two from this one takes of a player. */
+    private static float blow(VisoredMember from, Player on) {
+        float before = on.getHealth();
+        on.invulnerableTime = 0;
+        on.hurt(from.damageSources().mobAttack(from), 2.0F);
+        return before - on.getHealth();
     }
 }
