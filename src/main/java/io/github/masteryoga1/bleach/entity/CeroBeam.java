@@ -777,7 +777,8 @@ public class CeroBeam extends Entity {
      * strikes likewise only its target, whatever last hurt it, or its prey ({@link ArrancarNpc#hunts}: a resident of
      * Las Noches hunts no Arrancar), and never another Arrancar NPC, its leader, a Plus, a Shinigami or Quincy NPC, or
      * a player in creative or spectator mode; a player's pledged Fracción has no prey of its own and spares what its
-     * Espada may not harm ({@link ArrancarNpc#mayHarmForEspada}). Nel's brothers' strikes who fights her friend. Anyone else's Cero keeps the rules of every soul's
+     * Espada may not harm ({@link ArrancarNpc#mayHarmForEspada}). Nel's brothers' strikes who fights her friend, and an inner
+     * Hollow's only its host. Anyone else's Cero keeps the rules of every soul's
      * projectiles ({@link SpiritProjectiles#mayStrike}).
      */
     public static boolean mayStrike(@Nullable Entity owner, LivingEntity target) {
@@ -797,6 +798,9 @@ public class CeroBeam extends Entity {
         }
         if (owner instanceof NelFriend friend) {
             return friend.mayStrike(target);
+        }
+        if (owner instanceof InnerHollow inner) {
+            return target.isAlive() && inner.canAttack(target);
         }
         if (!(owner instanceof Hollow hollow)) {
             return SpiritProjectiles.mayStrike(owner, target);

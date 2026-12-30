@@ -133,6 +133,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation VOLLSTANDIG = layer("vollstandig");
     /** An Arrancar's second release: wings, horns and a tail. */
     public static final ModelLayerLocation SEGUNDA = layer("segunda");
+    public static final ModelLayerLocation FULL_HOLLOW = layer("full_hollow");
+    public static final ModelLayerLocation FULL_HOLLOW_MANE = layer("full_hollow_mane");
     public static final ModelLayerLocation BAZZ_B = layer("bazz_b");
     public static final ModelLayerLocation BAMBIETTA = layer("bambietta");
     public static final ModelLayerLocation AS_NODT = layer("as_nodt");
@@ -256,6 +258,8 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(SANREI_GLOVE, SanreiGloveModel::createLayer);
         event.registerLayerDefinition(VOLLSTANDIG, VollstandigModel::createLayer);
         event.registerLayerDefinition(SEGUNDA, SegundaModel::createLayer);
+        event.registerLayerDefinition(FULL_HOLLOW, FullHollowModel::createLayer);
+        event.registerLayerDefinition(FULL_HOLLOW_MANE, FullHollowModel::createMane);
         event.registerLayerDefinition(BAZZ_B, SternritterModel::bazzB);
         event.registerLayerDefinition(BAMBIETTA, SternritterModel::bambietta);
         event.registerLayerDefinition(AS_NODT, SternritterModel::asNodt);

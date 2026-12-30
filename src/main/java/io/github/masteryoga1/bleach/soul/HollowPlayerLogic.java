@@ -72,6 +72,8 @@ public final class HollowPlayerLogic {
     public static final int LOOK_SHAPE_MASK = 0xF << LOOK_SHAPE_SHIFT;
     /** An Arrancar's second release, its wings, horns and tail (see {@link SegundaEtapa}); 22 to 29 are the grown parts'. */
     public static final int LOOK_SEGUNDA = 1 << 30;
+    /** A Visored's Hollow out whole (see {@link FullHollow}). The sign bit: ask {@code != 0}, never {@code > 0}. */
+    public static final int LOOK_FULL_HOLLOW = 1 << 31;
     /** How many mask shapes there are: 0 skull, 1 fanged, 2 horned, 3 beaked. */
     public static final int MASK_VARIANTS = 4;
     /** The food level a starving Hollow is held at: exactly the client's own limit for sprinting. */
@@ -343,6 +345,9 @@ public final class HollowPlayerLogic {
         }
         if (VisoredLogic.takenOver(data)) {
             look |= LOOK_TAKEN_OVER;
+        }
+        if (FullHollow.in(data)) {
+            look |= LOOK_FULL_HOLLOW;
         }
         return look;
     }

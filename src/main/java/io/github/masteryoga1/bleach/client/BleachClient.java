@@ -390,6 +390,10 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.INNER_HOLLOW.get(),
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,
                         new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F) {
+                    {
+                        addLayer(new FullHollowLayer<>(this, context.getModelSet(), false, FullHollowLayer.Look::of));
+                    }
+
                     // A mob's model is never told how its arms are posed: the blade is held out in the main hand.
                     @Override
                     public void render(InnerHollow entity, float entityYaw, float partialTick, PoseStack poseStack,
@@ -566,6 +570,8 @@ public final class BleachClient {
                 playerRenderer.addLayer(new LetztStilLayer(playerRenderer));
                 playerRenderer.addLayer(new VollstandigLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SegundaLayer(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new FullHollowLayer<>(playerRenderer, event.getEntityModels(),
+                        skin == PlayerSkin.Model.SLIM, FullHollowLayer.Look::of));
             }
         }
     }

@@ -6676,6 +6676,74 @@ def segunda_glow():
     return c
 
 
+HOLLOW_FUR, HOLLOW_FUR_SHADE = rgb(168, 28, 38), rgb(112, 14, 26)
+
+
+def fringe(c, x0, x1, y0, y1, deep=3):
+    """Cuts the last rows of a strip into points."""
+    paint_where(c, [(x0, y0, x1, y1)], CLEAR, lambda x, y: y1 - y <= (0, 1, 2, 1, 3, 2, 0, 2, 1)[(x * 5) % 9] * deep // 3)
+
+
+def full_hollow():
+    """A Visored's Hollow whole (FullHollowModel), all but its hair: the chalk-white head, bare chest and hands, the horns,
+    pale at the root and black to the tip, and the red fur."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, INNER_SKIN)
+    c.rect(9, 11, 12, 14, VOID)                # the eyes, where no mask covers them
+    c.rect(12 + 1, 11, 15, 14, VOID)
+    c.put(11, 12, HOLLOW_IRIS)
+    c.put(13, 12, HOLLOW_IRIS)
+    for u, w, long, colour in ((32, 3, 4, BONE), (44, 2, 5, BONE), (52, 2, 5, HOLLOW_BLACK), (60, 1, 4, HOLLOW_BLACK)):
+        box(c, u, 0, w, long, w, colour)
+        mottle(c, u, 0, u + 4 * w, w + long, BONE_SHADE if colour == BONE else HOLLOW_SHADE, 5, seed=u)
+    c.rect(32, 3 + 1, 44, 3 + 2, HOLLOW_BLACK)      # two bands round the root, and the black it runs into
+    c.rect(32, 3 + 3, 44, 3 + 4, HOLLOW_BLACK)
+    c.rect(44, 2, 52, 3, HOLLOW_BLACK)
+    # The chest: bare over a torn edge, with the hole in its middle and the black marks that run down to it.
+    box(c, 0, 16, 8, 7, 4, INNER_SKIN)
+    mottle(c, 0, 16, 24, 27, INNER_ROBE, 7)
+    for x, y in ((4, 20), (5, 21), (6, 22), (11, 20), (10, 21), (9, 22), (4, 23), (5, 23), (10, 23), (11, 23), (6, 25), (9, 25)):
+        c.put(x, y, HOLLOW_BLACK)
+    c.rect(7, 22, 9, 25, VOID)
+    c.rect(6, 23, 10, 24, VOID)
+    c.rect(19, 22, 21, 25, VOID)               # and out through the back
+    c.rect(18, 23, 22, 24, VOID)
+    fringe(c, 0, 24, 23, 27)
+    # A hand, with black nails.
+    box(c, 24, 16, 4, 3, 4, INNER_SKIN)
+    paint_where(c, [(24, 22, 40, 23)], HOLLOW_BLACK, lambda x, y: x % 2 == 0)
+    # The fur: a ruff round the neck, and a tuft for each limb.
+    for u, v, w, h, d in ((0, 28, 10, 3, 6), (32, 28, 4, 2, 4)):
+        box(c, u, v, w, h, d, HOLLOW_FUR)
+        mottle(c, u, v, u + 2 * (w + d), v + d + h, HOLLOW_FUR_SHADE, 3, seed=u)
+        paint_where(c, [(u + d + w, v, u + d + 2 * w, v + d), (u, v + d + h - 1, u + 2 * (w + d), v + d + h)], CLEAR,
+                    lambda x, y: y < v + d or x % 3 == 0)
+    return c
+
+
+def full_hollow_mane():
+    """Its long hair, in greys that take the colour it is drawn in: over the head but for the face, three lengths down the
+    back, each ending in points, and a lock before each shoulder."""
+    c = Canvas(64, 64)
+    light, mid, dark = (rgb(v, v, v) for v in (255, 226, 178))
+    box(c, 0, 0, 8, 8, 8, mid)
+    c.rect(8, 8, 16, 16, CLEAR)                # the face
+    c.rect(16, 0, 24, 8, CLEAR)                # and the neck
+    c.rect(8, 8, 16, 9, mid)
+    for x in (8, 9, 11, 14, 15):
+        c.put(x, 9, mid)
+    for u, v, w, h, d in ((0, 16, 9, 8, 2), (22, 16, 10, 9, 2), (0, 27, 9, 8, 1), (46, 16, 2, 11, 2)):
+        box(c, u, v, w, h, d, mid)
+    strands = [(0, 0, 32, 16), (0, 16, 54, 36)]
+    paint_where(c, strands, dark, lambda x, y: c.get(x, y)[3] != 0 and (x * 5 + (y // 5) * 3) % 7 == 0)
+    paint_where(c, strands, light, lambda x, y: c.get(x, y)[3] != 0 and (x * 5 + (y // 4) * 2) % 7 == 3)
+    fringe(c, 0, 8, 12, 16)
+    fringe(c, 16, 24, 12, 16)
+    fringe(c, 0, 20, 29, 36, deep=6)
+    fringe(c, 46, 54, 25, 29, deep=6)
+    return c
+
+
 def ginto_cast():
     """A Gintō spell's shapes, where GintoCastRenderer samples them: a disc of cloud for Wolke and
     Sprenger's ring (u 0..0.5, v 0..0.5), a column of reishi fading as it rises for Heizen and
@@ -10559,6 +10627,8 @@ TEXTURES = {
     "entity/vollstandig.png": vollstandig,
     "entity/segunda.png": segunda,
     "entity/segunda_glow.png": segunda_glow,
+    "entity/full_hollow.png": full_hollow,
+    "entity/full_hollow_mane.png": full_hollow_mane,
     "entity/ginto_cast.png": ginto_cast,
     "entity/hollow_player.png": hollow_player,
     "entity/hollow_vasto_lorde.png": hollow_vasto_lorde,

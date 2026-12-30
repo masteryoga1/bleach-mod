@@ -65,7 +65,7 @@ public final class BleachNetwork {
      * 52: Xcution's XCUTION view.
      * 53: their XCUTION_GAME view, and {@code NpcAction.GAME}.
      */
-    private static final String VERSION = "53";
+    private static final String VERSION = "54";
 
     private BleachNetwork() {
     }

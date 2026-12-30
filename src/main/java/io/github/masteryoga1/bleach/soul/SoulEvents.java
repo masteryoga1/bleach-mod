@@ -106,6 +106,8 @@ public final class SoulEvents {
         UtsusemiImage.register(bus);
         Shunko.register(bus);
         SoulForm.register(bus);
+        // After the trials, the bouts and the gigai: a blow they turn into an end of theirs is no deadly one.
+        FullHollow.register(bus);
         KidoEvents.register(bus);
         TravelEvents.register(bus);
         DangaiEvents.register(bus);

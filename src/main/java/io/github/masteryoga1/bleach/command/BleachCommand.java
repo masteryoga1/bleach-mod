@@ -52,6 +52,7 @@ import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.AspectRecord;
 import io.github.masteryoga1.bleach.soul.DeathAspect;
 import io.github.masteryoga1.bleach.soul.EspadaRecord;
+import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullbringShare;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
@@ -606,6 +607,21 @@ public final class BleachCommand {
                                         .then(Commands.argument("shape", StringArgumentType.word())
                                                 .suggests(VISORED_MASKS)
                                                 .executes(BleachCommand::visoredShape)))
+                                .then(Commands.literal("full")
+                                        .then(Commands.literal("wake")
+                                                .executes(context -> visoredFull(context, "wake", FullHollow::wake)))
+                                        .then(Commands.literal("won")
+                                                .executes(context -> visoredFull(context, "won", (player, data, now) -> {
+                                                    FullHollow.win(player, data);
+                                                    return true;
+                                                })))
+                                        .then(Commands.literal("enter")
+                                                .executes(context -> visoredFull(context, "enter", FullHollow::enter)))
+                                        .then(Commands.literal("forget")
+                                                .executes(context -> visoredFull(context, "forget", (player, data, now) -> {
+                                                    FullHollow.forget(player, data, now);
+                                                    return true;
+                                                }))))
                                 .then(Commands.argument("action", StringArgumentType.word())
                                         .suggests(VISORED_ACTIONS)
                                         .executes(BleachCommand::visored))))
@@ -2358,6 +2374,38 @@ public final class BleachCommand {
         return count;
     }
 
+    /** What {@code /bleach visored <players> full <does>} does to one Visored; false when it cannot be done now. */
+    @FunctionalInterface
+    private interface FullChange {
+        boolean apply(ServerPlayer player, SoulData data, long now);
+    }
+
+    /**
+     * The Hollow whole ({@link FullHollow}): has it come by itself, be won, come out under its host's hand, or be
+     * forgotten. Refused for a soul that is no Visored.
+     */
+    private static int visoredFull(CommandContext<CommandSourceStack> context, String does, FullChange change)
+            throws CommandSyntaxException {
+        int changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (!VisoredLogic.isVisored(data)) {
+                refuseArts(context.getSource(), player, Component.translatable("message.bleach.visored.mask.not_subdued"));
+            } else if (!change.apply(player, data, player.level().getGameTime())) {
+                refuseArts(context.getSource(), player, Component.literal("refused"));
+            } else {
+                BleachNetwork.syncSoul(player, data);
+                changed++;
+            }
+        }
+        int count = changed;
+        if (count > 0) {
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.visored.success",
+                    "full " + does, count), true);
+        }
+        return count;
+    }
+
     /** Does one {@code visored} action for one player, or says why it cannot. */
     @Nullable
     private static Component visoredFor(ServerPlayer player, SoulData data, VisoredAction action, long now) {
@@ -2371,8 +2419,9 @@ public final class BleachCommand {
                 }
                 ShinigamiProgress.Visored record = VisoredLogic.record(data);
                 if (action == VisoredAction.READY) {
-                    // A beaten Hollow is never faced again, but its mask can be called now.
+                    // A beaten Hollow's mask can be called now, its whole form too, and it can be faced for that.
                     VisoredLogic.setRecord(data, record.subdued() ? record.withMaskReadyAt(now)
+                            .withFull(record.full().withDuelReadyAt(now).withReadyAt(now))
                             : record.withDuelReadyAt(now));
                 }
             }

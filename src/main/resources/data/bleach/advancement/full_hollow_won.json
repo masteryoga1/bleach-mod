@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:full_hollow",
+  "display": {
+    "icon": {
+      "id": "minecraft:skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.bleach.full_hollow_won.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.full_hollow_won.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "full_hollow_won": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "full_hollow_won"
+      }
+    }
+  }
+}

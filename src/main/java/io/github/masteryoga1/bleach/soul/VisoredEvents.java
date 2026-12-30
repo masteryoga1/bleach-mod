@@ -168,12 +168,14 @@ public final class VisoredEvents {
         private final Vec3 centre;
         private final long startedAt;
         private final long endsAt;
+        /** Whether the Hollow came out whole, to a Visored that beat it once ({@link FullHollow}). */
+        private final boolean whole;
         /** Shown to a real player only. */
         @Nullable
         private final ServerBossEvent bar;
         private long lastHostBlowAt;
 
-        private Duel(Player host, InnerHollow hollow, Vec3 centre, long startedAt, long endsAt,
+        private Duel(Player host, InnerHollow hollow, Vec3 centre, long startedAt, long endsAt, boolean whole,
                      @Nullable ServerBossEvent bar) {
             this.host = host;
             this.hostId = host.getUUID();
@@ -182,6 +184,7 @@ public final class VisoredEvents {
             this.centre = centre;
             this.startedAt = startedAt;
             this.endsAt = endsAt;
+            this.whole = whole;
             this.bar = bar;
             this.lastHostBlowAt = startedAt;
         }
@@ -215,6 +218,11 @@ public final class VisoredEvents {
         /** When the time runs out, and the fight is lost. */
         public long endsAt() {
             return endsAt;
+        }
+
+        /** Whether the Hollow came out whole, for the second fight. */
+        public boolean whole() {
+            return whole;
         }
 
         /** When a blow from the host last landed on the Hollow; its start until then. */
@@ -357,6 +365,9 @@ public final class VisoredEvents {
      * already beaten, not ready yet or in creative or spectator mode (both skipped when forced), Peaceful, and another
      * fight too close by. A forced fight roots an unrooted soul silently first. A Hollow holding its host's body lets go
      * of it once it has stepped out. On the client, nothing happens and the result is {@link DuelStart#NOT_READY}.
+     *
+     * <p>Beaten, but come out whole since and not yet beaten so, it comes out whole ({@link FullHollow}): stronger, with
+     * the mask its host wore, which stays off for as long as they fight.
      */
     public static DuelStart beginDuel(Player host, SoulData data, long now, boolean force) {
         if (!(host.level() instanceof ServerLevel level)) {
@@ -371,7 +382,8 @@ public final class VisoredEvents {
         if (!ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isPowerLent(data, now)) {
             return DuelStart.NO_POWER;
         }
-        if (VisoredLogic.record(data).subdued()) {
+        boolean whole = VisoredLogic.record(data).subdued();
+        if (whole && (!FullHollow.enabled() || !FullHollow.record(data).stirred() || FullHollow.record(data).won())) {
             return DuelStart.SUBDUED;
         }
         if (!force && !VisoredLogic.duelReady(data, now)) {
@@ -392,7 +404,7 @@ public final class VisoredEvents {
         if (hollow == null) {
             return DuelStart.NOT_READY;
         }
-        hollow.setUp(host);
+        hollow.setUp(host, whole);
         Vec3 spot = spawnSpot(level, host, type);
         Vec3 toHost = host.position().subtract(spot);
         float yaw = toHost.horizontalDistanceSqr() < 1.0E-6 ? host.getYRot() + 180.0F
@@ -401,12 +413,12 @@ public final class VisoredEvents {
         hollow.setYHeadRot(yaw);
         hollow.setYBodyRot(yaw);
 
-        long endsAt = now + VisoredLogic.timeLimitTicks();
+        long endsAt = now + (whole ? FullHollow.duelTicks() : VisoredLogic.timeLimitTicks());
         ServerPlayer shown = host instanceof ServerPlayer serverPlayer ? serverPlayer : null;
         ServerBossEvent bar = shown == null ? null : new ServerBossEvent(barName(endsAt, now),
                 BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
         // In the table before it joins the world, so its first tick finds its fight.
-        Duel duel = new Duel(host, hollow, host.position(), now, endsAt, bar);
+        Duel duel = new Duel(host, hollow, host.position(), now, endsAt, whole, bar);
         DUELS.put(duel.hostId, duel);
         if (!level.addFreshEntity(hollow)) {
             DUELS.remove(duel.hostId);
@@ -414,6 +426,7 @@ public final class VisoredEvents {
         }
         // The Hollow comes out to fight, and lets go of the body.
         endTakeover(host, data, TakeoverEnd.REMOVED, now);
+        endMask(host, data, MaskEnd.REMOVED, now);
         hollow.setTarget(host);
         if (bar != null) {
             bar.setProgress(1.0F);
@@ -426,13 +439,17 @@ public final class VisoredEvents {
         }
         // Until the fight's own end says otherwise, so sitting in Jinzen mid-fight never reads as ready, and a fight
         // lost to a crash can be tried again once its time would have run out.
-        VisoredLogic.setRecord(data, record.withDuelReadyAt(endsAt));
+        if (whole) {
+            FullHollow.putOff(data, endsAt);
+        } else {
+            VisoredLogic.setRecord(data, record.withDuelReadyAt(endsAt));
+        }
 
         SpiritSenses.play(hollow, ModSounds.HOLLOW_AMBIENT.get(), hollow.getSoundSource(), 1.0F, 1.0F, false);
         burst(level, hollow);
         ring(level, duel);
-        chat(host, "begun", PLAIN);
-        speak(host, "begun");
+        chat(host, whole ? "begun.whole" : "begun", PLAIN);
+        speak(host, whole ? "begun.whole" : "begun");
         return DuelStart.STARTED;
     }
 
@@ -449,7 +466,8 @@ public final class VisoredEvents {
      * A win makes the soul a Visored; a loss is counted, leaves the host weak and puts the next fight off by
      * {@code retry_minutes}, and, with {@code fall_into_hollow} on, the loss that brings the count to
      * {@code losses_to_fall} makes the soul a Hollow at its next tick ({@link #fall}) instead of being told; a fight
-     * broken off puts the next off as long, and counts nothing.
+     * broken off puts the next off as long, and counts nothing. The second fight, with the Hollow whole, ends the same
+     * way on its own record, and never makes its host a Hollow.
      */
     public static void endDuel(Player host, SoulData data, DuelEnd end, long now) {
         Duel duel = DUELS.remove(host.getUUID());
@@ -471,13 +489,26 @@ public final class VisoredEvents {
             hollow.discard();
         }
         ShinigamiProgress.Visored record = VisoredLogic.record(data);
+        if (duel.whole) {
+            switch (end) {
+                case WIN -> FullHollow.win(host, data);
+                case LOSS -> {
+                    winded(host);
+                    FullHollow.lose(host, data, now);
+                }
+                case BROKEN_OFF -> {
+                    FullHollow.putOff(data, now + VisoredLogic.retryTicks());
+                    bar(host, "duel.broken_off");
+                }
+            }
+            return;
+        }
         switch (end) {
             case WIN -> subdue(host, data, now);
             case LOSS -> {
                 int losses = record.losses() + 1;
                 VisoredLogic.setRecord(data, record.withLosses(losses).withDuelReadyAt(now + VisoredLogic.retryTicks()));
-                host.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, VisoredLogic.LOSS_EFFECT_TICKS));
-                host.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, VisoredLogic.LOSS_EFFECT_TICKS));
+                winded(host);
                 if (VisoredLogic.fallsOnLoss(losses)) {
                     // The fall comes at the host's next tick (see tick): this may be inside the losing blow.
                     data.fallPending = true;
@@ -491,6 +522,12 @@ public final class VisoredEvents {
                 bar(host, "duel.broken_off");
             }
         }
+    }
+
+    /** What a lost fight leaves its host with. */
+    private static void winded(Player host) {
+        host.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, VisoredLogic.LOSS_EFFECT_TICKS));
+        host.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, VisoredLogic.LOSS_EFFECT_TICKS));
     }
 
     /**
@@ -757,7 +794,7 @@ public final class VisoredEvents {
     /** What came of calling the mask. Every one but PUT_ON, NO_HOLLOW and HELD is told here. */
     public enum MaskStart {
         PUT_ON(null), NO_HOLLOW(null), NOT_SUBDUED("mask.not_subdued"), DISABLED("disabled"),
-        NO_POWER("no_power"), ALREADY("mask.already"), HELD(null), WAITING("mask.waiting"),
+        NO_POWER("no_power"), FIGHTING("mask.fighting"), ALREADY("mask.already"), HELD(null), WAITING("mask.waiting"),
         TOO_WEAK("mask.too_weak");
 
         @Nullable
@@ -810,8 +847,8 @@ public final class VisoredEvents {
      * Calls the mask. Forced (the command) skips HELD, WAITING and TOO_WEAK and pays nothing.
      *
      * <p>The first check that fails gives the result: no Hollow at all (a soul that presses an unused key), one not
-     * yet beaten (which covers a soul in its fight), the path off, no Shinigami power or lent away, the mask already
-     * on, held by Negación or a Caja, the wait after the last mask, and a cost that would leave less than
+     * yet beaten (which covers a soul in its fight), the path off, no Shinigami power or lent away, a fight with the
+     * Hollow whole, which wears it, the mask already on, held by Negación or a Caja, the wait after the last mask, and a cost that would leave less than
      * {@link ZanpakutoLogic#RESERVE}; creative skips the wait and the cost. Then it pays, writes the record, settles the
      * mask's shape if this is its first, puts the boosts on, and the hand is drawn across the face in black reiatsu, with the sculk's charge, pitched low.
      */
@@ -828,6 +865,10 @@ public final class VisoredEvents {
         }
         if (!ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isPowerLent(data, now)) {
             return MaskStart.NO_POWER;
+        }
+        // The Hollow fought whole wears it itself.
+        if (isDuelling(player)) {
+            return MaskStart.FIGHTING;
         }
         if (record.masked()) {
             return MaskStart.ALREADY;
@@ -851,7 +892,7 @@ public final class VisoredEvents {
                 .withMaskEndsAt(now + VisoredLogic.maskDurationTicks(record.maskTrainedTicks())));
         data.maskDamageShare = 0.0F;
         settleMask(player, data);
-        applyMaskBody(player);
+        applyMaskBody(player, data);
         // The hand drawn across the face; the swinging player sees it too.
         player.swing(InteractionHand.MAIN_HAND, true);
         if (player.level() instanceof ServerLevel level) {
@@ -908,6 +949,8 @@ public final class VisoredEvents {
         VisoredLogic.setRecord(data, VisoredLogic.maskEnded(record, now, end.crumbles(), creative));
         data.maskDamageShare = 0.0F;
         removeMaskBody(player);
+        // The whole form is worn over the mask, and goes with it.
+        FullHollow.end(player, data, end, now);
         // A Cero gathering in the mask fizzles with it, for free; one already fired is paid for.
         HollowCero.cancel(player, data);
         if (end.crumbles() && !creative) {
@@ -926,15 +969,16 @@ public final class VisoredEvents {
     /**
      * A creature's blow landed on a masked wearer. The health it took, after armour and absorption, counts as a share
      * of maximum health; half of {@code shatter_health_share} in one wearing cracks the mask, heard once, which breaks
-     * a masked Cero's gathering, and all of it shatters it. A new wearing starts whole.
+     * a masked Cero's gathering, and all of it shatters it. A new wearing starts whole. The Hollow whole takes more
+     * ({@link FullHollow#shatterShare}), and none breaks it while it does as it likes.
      */
     public static void noteMaskBlow(Player player, SoulData data, float damage, long now) {
-        if (!VisoredLogic.isMasked(data) || !(damage > 0.0F)) {
+        if (!VisoredLogic.isMasked(data) || !(damage > 0.0F) || FullHollow.wild(data)) {
             return;
         }
         boolean wasCracked = VisoredLogic.maskCracked(data);
         data.maskDamageShare += damage / Math.max(1.0F, player.getMaxHealth());
-        if (data.maskDamageShare >= BleachConfig.get(BleachConfig.VISORED_MASK_SHATTER_HEALTH_SHARE)) {
+        if (data.maskDamageShare >= FullHollow.shatterShare(data)) {
             endMask(player, data, MaskEnd.SHATTERED, now);
         } else if (!wasCracked && VisoredLogic.maskCracked(data)) {
             // A fresh crack breaks a masked Cero's gathering, as a Hollow's does (HollowCero#tick).
@@ -974,18 +1018,21 @@ public final class VisoredEvents {
                 return;
             }
         }
-        applyMaskBody(player);
+        applyMaskBody(player, data);
+        if (FullHollow.in(data)) {
+            FullHollow.upkeep(player, data, now);
+        }
     }
 
     /**
-     * The mask's speed and melee damage, as transient modifiers through {@link HollowBody#setModifier}, which writes
+     * The mask's speed and melee damage, or the whole form's in their place, as transient modifiers through {@link HollowBody#setModifier}, which writes
      * only when they change: never saved, so no save holds them.
      */
-    private static void applyMaskBody(Player player) {
+    static void applyMaskBody(Player player, SoulData data) {
         HollowBody.setModifier(player, Attributes.MOVEMENT_SPEED, VisoredLogic.MASK_SPEED_ID,
-                BleachConfig.get(BleachConfig.VISORED_MASK_SPEED_BONUS), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+                FullHollow.speedBonus(data), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         HollowBody.setModifier(player, Attributes.ATTACK_DAMAGE, VisoredLogic.MASK_DAMAGE_ID,
-                BleachConfig.get(BleachConfig.VISORED_MASK_DAMAGE_MULTIPLIER) - 1.0,
+                FullHollow.damageMultiplier(data) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
@@ -1026,6 +1073,14 @@ public final class VisoredEvents {
         PINNED
     }
 
+    /** Whether the Hollow may seize this body at all now, mask or no mask (see {@link #startTakeover}). */
+    static boolean mayBeSeized(Player player, SoulData data, long now) {
+        return player.level() instanceof ServerLevel && VisoredLogic.enabled() && VisoredLogic.isRooted(data)
+                && ShinigamiLogic.hasShinigamiPower(data) && !ShinigamiLogic.isPowerLent(data, now)
+                && !SoulForm.artsShut(data) && !VisoredLogic.takenOver(data) && !isDuelling(player) && player.isAlive()
+                && !player.isCreative() && !player.isSpectator() && !Negacion.held(player);
+    }
+
     /**
      * The Hollow seizes the body, half a mask forming over its host's face, or behind the mask a Visored wears when
      * {@code masked}. False, changing nothing, off a server level, with the path off, unrooted, without Shinigami power or
@@ -1040,10 +1095,7 @@ public final class VisoredEvents {
      * Hollow's stir, for those who see spirits; the host is told in chat how to tear it off, and the Hollow speaks.
      */
     public static boolean startTakeover(Player player, SoulData data, boolean masked, long now) {
-        if (!(player.level() instanceof ServerLevel level) || !VisoredLogic.enabled() || !VisoredLogic.isRooted(data)
-                || !ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isPowerLent(data, now)
-                || SoulForm.artsShut(data) || VisoredLogic.takenOver(data) || isDuelling(player) || !player.isAlive() || player.isCreative()
-                || player.isSpectator() || Negacion.held(player)) {
+        if (!(player.level() instanceof ServerLevel level) || !mayBeSeized(player, data, now)) {
             return false;
         }
         if (masked ? !VisoredLogic.isMasked(data) : VisoredLogic.record(data).subdued()) {
@@ -1073,7 +1125,7 @@ public final class VisoredEvents {
      * <p>The boost comes off. REMOVED stops there, silent. A mask torn off, a time run out or a body pinned by a Bakudō
      * leaves the host slow and weak for {@code weariness_seconds}, and the half mask falls away in bone and white dust; a
      * tear-off and a pin are told, and a Hollow whose time ran out has the last word. A pin leaves a Visored's own mask
-     * on, as a time run out does.
+     * on, as a time run out does, unless the Hollow came whole ({@link FullHollow}): that goes with the mask.
      */
     public static void endTakeover(Player player, SoulData data, TakeoverEnd end, long now) {
         if (!VisoredLogic.takenOver(data)) {
@@ -1081,6 +1133,14 @@ public final class VisoredEvents {
         }
         data.takeoverEndsAt = ShinigamiProgress.NEVER;
         removeTakeoverBody(player);
+        if (FullHollow.wild(data)) {
+            // Whole, it goes with the mask it came with.
+            endMask(player, data, switch (end) {
+                case TORN_OFF -> MaskEnd.TAKEN_OFF;
+                case RAN_OUT, PINNED -> MaskEnd.CRUMBLED;
+                case REMOVED -> MaskEnd.REMOVED;
+            }, now);
+        }
         if (end == TakeoverEnd.REMOVED) {
             return;
         }
@@ -1339,7 +1399,7 @@ public final class VisoredEvents {
     // ---- Lines ----
 
     /** The Hollow speaks to its host, on the action bar in white italics. */
-    private static void speak(Player player, String key) {
+    static void speak(Player player, String key) {
         player.displayClientMessage(Component.translatable(SPEECH + key)
                 .withStyle(ChatFormatting.WHITE, ChatFormatting.ITALIC), true);
     }

@@ -23,7 +23,7 @@ public final class ClientSouls {
     /**
      * How an entity's soul looks: the local player's from its own data, others' from what the server sent.
      * The local player's Hollow jaw (and how long its hold is), cracked mask and the half mask its inner Hollow
-     * forms when it seizes the body come from the server too, which alone knows them, and so does an Arrancar's
+     * forms when it seizes the body, or its whole form, come from the server too, which alone knows them, and so does an Arrancar's
      * Resurrección, with the Vasto Lorde's bone it brings back to one that rose from a Vasto Lorde. A post in the
      * Gotei 13 is all the server's to tell, and so is Shunkō.
      */
@@ -36,7 +36,8 @@ public final class ClientSouls {
             // are taken for an Arrancar only: a Hollow's own data tells its form more freshly than a look sent
             // before the form changed.
             int fromServer = HollowPlayerLogic.LOOK_DEVOURING | HollowPlayerLogic.LOOK_DEVOURING_PLUS
-                    | HollowPlayerLogic.LOOK_MASK_CRACKED | HollowPlayerLogic.LOOK_TAKEN_OVER | HollowMutation.LOOK_MASK;
+                    | HollowPlayerLogic.LOOK_MASK_CRACKED | HollowPlayerLogic.LOOK_TAKEN_OVER | HollowMutation.LOOK_MASK
+                    | HollowPlayerLogic.LOOK_FULL_HOLLOW;
             if (own.state() == SoulState.ARRANCAR) {
                 fromServer |= HollowPlayerLogic.LOOK_RESURRECCION | HollowPlayerLogic.LOOK_SEGUNDA
                         | HollowPlayerLogic.LOOK_VASTO_LORDE;

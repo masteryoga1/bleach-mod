@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:masked",
+  "display": {
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "advancements.bleach.full_hollow.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.full_hollow.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "full_hollow": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "full_hollow"
+      }
+    }
+  }
+}

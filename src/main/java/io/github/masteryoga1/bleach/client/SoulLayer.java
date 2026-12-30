@@ -177,6 +177,11 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         poseStack.popPose();
     }
 
+    /** The texture of a Visored's whole mask in this shape. */
+    static ResourceLocation visoredMask(VisoredMask shape) {
+        return VISORED_MASKS.get(shape);
+    }
+
     /** Whether the last Visored's mask drawn was this one, whole or half. */
     static boolean drewVisoredMask(VisoredMask shape, boolean half) {
         return lastVisoredMask == shape && lastVisoredHalf == half;
@@ -187,7 +192,7 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
      * creative or spectator mode does, as one aware of spirits does, and every soul is seen before the server has
      * sent the viewer's own.
      */
-    private static boolean viewerSeesSpirits() {
+    static boolean viewerSeesSpirits() {
         LocalPlayer viewer = Minecraft.getInstance().player;
         if (viewer == null || viewer.isCreative() || viewer.isSpectator()) {
             return true;
