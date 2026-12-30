@@ -81,7 +81,7 @@ public final class TheLove implements SchriftArt {
             return Component.translatable("message.bleach.love.nobody");
         }
         List<LivingEntity> struck = full ? met : met.subList(0, 1);
-        flies(level, from, full ? end : struck.getFirst().getBoundingBox().getCenter(), full ? 1.0 : 0.5);
+        flies(level, from, full ? end : struck.getFirst().getBoundingBox().getCenter(), full ? 1.2 : 0.6);
         SpiritSenses.play(bearer, SoundEvents.ALLAY_AMBIENT_WITH_ITEM, SoundSource.PLAYERS, 1.5F, 1.3F, false);
         SpiritSenses.play(bearer, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 1.6F, false);
         for (LivingEntity each : struck) {
@@ -93,15 +93,15 @@ public final class TheLove implements SchriftArt {
 
     /** Hearts of light, one behind the other, from here to there. */
     private static void flies(ServerLevel level, Vec3 from, Vec3 to, double size) {
-        DustParticleOptions pink = new DustParticleOptions(new Vector3f(1.0F, 0.35F, 0.62F), 1.0F);
+        DustParticleOptions pink = new DustParticleOptions(new Vector3f(1.0F, 0.35F, 0.62F), size > 0.8 ? 0.9F : 0.6F);
         Vec3 way = to.subtract(from).normalize(), side = way.cross(new Vec3(0.0, 1.0, 0.0));
         side = side.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : side.normalize();
         Vec3 up = side.cross(way);
         double far = from.distanceTo(to);
-        for (double at = Math.min(2.0, far); at <= far; at += 2.5) {
+        for (double at = Math.min(3.0, far); at <= far; at += 4.0) {
             Vec3 middle = from.add(way.scale(at));
-            for (int i = 0; i < 20; i++) {
-                double turned = i * Math.PI / 10.0, sine = Math.sin(turned);
+            for (int i = 0; i < 28; i++) {
+                double turned = i * Math.PI / 14.0, sine = Math.sin(turned);
                 double over = sine * sine * sine;
                 double high = (13.0 * Math.cos(turned) - 5.0 * Math.cos(2.0 * turned) - 2.0 * Math.cos(3.0 * turned) - Math.cos(4.0 * turned)) / 16.0;
                 Vec3 dot = middle.add(side.scale(over * size)).add(up.scale(high * size));
