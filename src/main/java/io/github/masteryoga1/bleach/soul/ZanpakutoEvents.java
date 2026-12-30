@@ -57,9 +57,11 @@ public final class ZanpakutoEvents {
     /** The most light in which a purification counts as one in the dark: a night under the open sky has one more. */
     private static final int DARK = 3;
     private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2, BURNING_PYRE = 2, SECOND_REAP = 2,
-            DARK_GLOOM = 2, BACK_RETREAT = 2, HEARD_MELODY = 2;
+            DARK_GLOOM = 2, BACK_RETREAT = 2, HEARD_MELODY = 2, NEAR_CLINCH = 2;
     /** How far off a jukebox may play for {@link Nature#MELODY} to stir, in blocks. */
     private static final double HEARD = 24.0;
+    /** How near a Hollow is for {@link Nature#CLINCH}, in blocks between the two bodies. */
+    private static final double TOUCHES = 0.6;
     /** How fast it goes away from a Hollow as it purifies it, in blocks a tick, that stirs {@link Nature#RETREAT}: a third
      * of a walk. */
     private static final double GOES_BACK = 0.07;
@@ -322,8 +324,8 @@ public final class ZanpakutoEvents {
     /**
      * A Hollow purified with a nameless Asauchi: a lean to power, or in rain, water, snow or heat twice as much to kidō
      * instead, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, burden at half its
-     * health or less, venom if something ails the Hollow, gloom in the dark, retreat on its way back from it, melody where
-     * music plays, the nature of the place, then bond for the Hollow's reiatsu.
+     * health or less, venom if something ails the Hollow, gloom in the dark, retreat on its way back from it, clinch if they
+     * touch, melody where music plays, the nature of the place, then bond for the Hollow's reiatsu.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
         if (!ZanpakutoLogic.isUnboundAsauchi(weapon)) {
@@ -358,6 +360,9 @@ public final class ZanpakutoEvents {
         Vec3 away = killer.position().subtract(hollow.position()).multiply(1.0, 0.0, 1.0).normalize();
         if (killer.getKnownMovement().dot(away) >= GOES_BACK) {
             stir(data, Nature.RETREAT, BACK_RETREAT, now);
+        }
+        if (hollow.getBoundingBox().inflate(TOUCHES).intersects(killer.getBoundingBox())) {
+            stir(data, Nature.CLINCH, NEAR_CLINCH, now);
         }
         if (hears(killer)) {
             stir(data, Nature.MELODY, HEARD_MELODY, now);

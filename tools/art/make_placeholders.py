@@ -358,6 +358,13 @@ KINSHARA_WRAP_DARK = rgb(160, 78, 26)
 KINSHARA_GOLD = rgb(242, 194, 74)
 KINSHARA_GOLD_DARK = rgb(188, 134, 38)
 KINSHARA_PALE = rgb(255, 236, 160)
+TACHIKAZE_WHITE = rgb(228, 228, 232)     # Tachikaze, white where it is held, and lilac and grey when it blows
+TACHIKAZE_GREY = rgb(104, 104, 114)
+TACHIKAZE_GREY_DARK = rgb(68, 68, 78)
+TACHIKAZE_LILAC = rgb(190, 168, 226)
+TACHIKAZE_LILAC_DARK = rgb(140, 116, 184)
+TACHIKAZE_BRONZE = rgb(176, 124, 66)
+TACHIKAZE_BRONZE_DARK = rgb(124, 82, 40)
 BENIHIKO_RED = rgb(214, 40, 48)
 TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
 TENKEN_WRAP_DARK = rgb(70, 72, 82)
@@ -1549,6 +1556,48 @@ def sea_drift():
             band = (x + y * 2) % 16
             c.put(x, y, (214, 238, 246, 220) if y < 2 or band == 0 and y < 26 else (92, 168, 214, 150) if band < 5
                   else (44, 104, 176, 150) if band < 11 else (66, 134, 200, 130))
+    return c
+
+
+def tachikaze(released=False):
+    """Tachikaze: a short sword with white weaving and an H for a guard; released, a broad combat knife, its back straight and its
+    edge curved up to the point, with a bronze guard, a ring on that, and a grey grip wrapped with lilac about its middle."""
+    if not released:
+        c = Canvas(16, 16)
+        for i in range(8):
+            x, y = 5 + i, 10 - i
+            c.put(x, y, STEEL)
+            c.put(x - 1, y, SHADE if i < 7 else CLEAR)
+            c.put(x, y + 1, EDGE if i < 7 else CLEAR)
+        c.put(12, 3, EDGE)
+        for x, y in ((2, 9), (3, 9), (3, 10), (4, 11), (5, 12), (6, 12), (6, 13), (4, 9), (6, 11), (3, 11)):
+            c.put(x, y, SHADE)
+        for i in range(4):
+            c.put(3 - i, 12 + i, TACHIKAZE_WHITE if i % 2 else TACHIKAZE_GREY)
+            if i < 3:
+                c.put(4 - i, 12 + i, TACHIKAZE_WHITE)
+        return c
+    c = Canvas(32, 32)
+    for i in range(16):                                         # the blade, from its root to its point
+        x, y = 12 + i, 19 - i
+        half = 3 if i < 10 else (16 - i) // 2
+        for k in range(half + 1):
+            c.put(x + k, y + k, EDGE if k == half else STEEL)
+            if i < 12:
+                c.put(x + k + 1, y + k, EDGE if k == half else STEEL)
+        c.put(x, y, SHADE)
+    c.put(28, 3, EDGE)
+    for k in range(-3, 5):                                      # the guard, and its ring
+        c.put(11 + k, 20 + k, TACHIKAZE_BRONZE)
+        c.put(10 + k, 20 + k, TACHIKAZE_BRONZE_DARK)
+    for x, y in ((6, 14), (7, 14), (5, 15), (5, 16), (8, 15), (8, 16), (6, 17), (7, 17)):
+        c.put(x, y, TACHIKAZE_BRONZE)
+    for i in range(8):                                          # the grip
+        x, y = 9 - i, 22 + i
+        light, dark = (TACHIKAZE_LILAC, TACHIKAZE_LILAC_DARK) if 2 <= i <= 5 else (TACHIKAZE_GREY, TACHIKAZE_GREY_DARK)
+        for k, colour in ((-1, dark), (0, light), (1, light), (2, dark)):
+            c.put(x + k, y + (1 if k > 0 else 0), colour)
+            c.put(x + k, y + (1 if k > 0 else 0) + 1, dark if k > 0 else light)
     return c
 
 
@@ -9121,6 +9170,8 @@ TEXTURES = {
     "item/kinshara.png": kinshara,
     "item/kinshara_butodan.png": lambda: kinshara(True, True),
     "item/kinshara_shikai.png": lambda: kinshara(True),
+    "item/tachikaze.png": tachikaze,
+    "item/tachikaze_shikai.png": lambda: tachikaze(True),
     "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,

@@ -511,7 +511,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit kinshara = spirit(helper, ZanpakutoSpirits.KINSHARA);
         helper.assertTrue(kinshara.type() == ZanpakutoType.KIDO && kinshara.shikai().equals(new ZanpakutoSpirit.Form(
                 56, 6.5F, 1.5F, 2.0F)) && kinshara.ability() == ZanpakutoSpirit.Ability.WHIP, "it is " + kinshara);
-        helper.assertTrue(spirits.size() == 21 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit tachikaze = spirit(helper, ZanpakutoSpirits.TACHIKAZE);
+        helper.assertTrue(tachikaze.type() == ZanpakutoType.POWER && tachikaze.shikai().equals(new ZanpakutoSpirit.Form(
+                59, 5.0F, 2.1F, 0.0F)) && tachikaze.ability() == ZanpakutoSpirit.Ability.GALE, "it is " + tachikaze);
+        helper.assertTrue(spirits.size() == 22 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -557,6 +560,7 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.HEIGHT, 20), ZanpakutoSpirits.KATEN_KYOKOTSU, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.BRAWL, 20), ZanpakutoSpirits.HOZUKIMARU, 200, 200);
         assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.GUARD, 20), ZanpakutoSpirits.TENKEN, 200, 200);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, Nature.CLINCH, 20), ZanpakutoSpirits.TACHIKAZE, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.SPARK, 20), ZanpakutoSpirits.TOBIUME, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.VENOM, 20), ZanpakutoSpirits.ASHISOGI_JIZO, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.PYRE, 20), ZanpakutoSpirits.RYUJIN_JAKKA, 200, 200);
@@ -575,15 +579,16 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.TOBIUME, 10, 65);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.ASHISOGI_JIZO, 10, 65);
         // With no habit, a hint of one, or two much alike, souls part.
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.WABISUKE, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SHINSO, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.KAZESHINI, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.KATEN_KYOKOTSU, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.HOZUKIMARU, 7, 60);
-        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.TENKEN, 7, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SUZUMEBACHI, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.ZABIMARU, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SENBONZAKURA, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.WABISUKE, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.SHINSO, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.KAZESHINI, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.KATEN_KYOKOTSU, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.HOZUKIMARU, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.TENKEN, 5, 60);
+        assertMeet(helper, spirits, past(data, 40, 0, 0, 0, 0), ZanpakutoSpirits.TACHIKAZE, 5, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 3, 0), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         assertMeet(helper, spirits, past(data, 40, 0, 0, 26, 20), ZanpakutoSpirits.SENBONZAKURA, 1, 60);
         // The kind comes first, whatever the habit.

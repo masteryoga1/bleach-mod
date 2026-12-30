@@ -111,6 +111,7 @@ public record Cloud(double reach, DoubleValue speed, @Nullable DoubleSupplier dr
         data.crest = null;
         if (data.cast != null) {
             data.artReadyAt = data.cast.rests() ? now + rest : data.artReadyAt;
+            data.cast.ended();
             data.cast = null;
             data.gatherStartedAt = SoulData.NEVER;
         }

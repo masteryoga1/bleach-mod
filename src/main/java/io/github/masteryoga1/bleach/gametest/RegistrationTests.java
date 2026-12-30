@@ -41,6 +41,7 @@ import io.github.masteryoga1.bleach.soul.Ryujin;
 import io.github.masteryoga1.bleach.soul.Sakanade;
 import io.github.masteryoga1.bleach.soul.Senka;
 import io.github.masteryoga1.bleach.soul.Shinso;
+import io.github.masteryoga1.bleach.soul.Tachikaze;
 import io.github.masteryoga1.bleach.soul.Tobiume;
 import io.github.masteryoga1.bleach.soul.Sogyo;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -310,7 +311,7 @@ public final class RegistrationTests {
                         Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE,
                         Weights.DAMAGE, Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE, Zanka.DAMAGE,
                         Kazeshini.DAMAGE, Sogyo.DAMAGE, Katen.DAMAGE, Hozukimaru.DAMAGE,
-                        Tenken.DAMAGE, Suzumushi.DAMAGE, Sakanade.DAMAGE, Kinshara.DAMAGE);
+                        Tenken.DAMAGE, Suzumushi.DAMAGE, Sakanade.DAMAGE, Kinshara.DAMAGE, Tachikaze.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
@@ -320,7 +321,7 @@ public final class RegistrationTests {
             helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE, Weights.DAMAGE,
                     Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE, Kazeshini.DAMAGE,
                     Sogyo.DAMAGE, Katen.DAMAGE, Hozukimaru.DAMAGE, Tenken.DAMAGE,
-                    Suzumushi.DAMAGE, Sakanade.DAMAGE, Kinshara.DAMAGE).contains(art)
+                    Suzumushi.DAMAGE, Sakanade.DAMAGE, Kinshara.DAMAGE, Tachikaze.DAMAGE).contains(art)
                     || damage.get().is(DamageTypeTags.NO_KNOCKBACK), art.location() + " throws back");
             helper.assertTrue(art != Crests.DAMAGE || damage.get().is(DamageTypeTags.NO_IMPACT), "a sting undoes a push");
             helper.assertTrue(!List.of(Dances.DAMAGE, Aaroniero.NEJIBANA_DAMAGE).contains(art)
