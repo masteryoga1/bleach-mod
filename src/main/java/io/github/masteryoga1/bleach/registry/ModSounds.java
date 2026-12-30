@@ -324,7 +324,11 @@ public final class ModSounds {
             VISIONARY_COOKIES = variable("entity.gremmy.cookies"), VISIONARY_GUN = variable("entity.gremmy.gun"),
             VISIONARY_SPACE = variable("entity.gremmy.space"), VISIONARY_STONE = variable("entity.gremmy.stone"),
             VISIONARY_METEOR = variable("entity.gremmy.meteor"), VISIONARY_IMPACT = variable("entity.gremmy.impact"),
-            VISIONARY_CUT = variable("entity.gremmy.cut"), VISIONARY_TWICE = variable("entity.gremmy.twice");
+            VISIONARY_CUT = variable("entity.gremmy.cut"), VISIONARY_TWICE = variable("entity.gremmy.twice"),
+            /** Lille: his line fixed, a shot, his Trompete, his eye opening, what passes through him, and his light thrown back. */
+            X_AXIS_LOCKS = variable("entity.lille_barro.locks"), X_AXIS_SHOT = variable("entity.lille_barro.shot"),
+            X_AXIS_TROMPETE = variable("entity.lille_barro.trompete"), X_AXIS_EYE = variable("entity.lille_barro.eye"),
+            X_AXIS_PASSES = variable("entity.lille_barro.passes"), X_AXIS_THROWN_BACK = variable("entity.lille_barro.thrown_back");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

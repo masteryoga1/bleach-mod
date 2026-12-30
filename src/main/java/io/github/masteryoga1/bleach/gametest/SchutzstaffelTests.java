@@ -1,0 +1,219 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.LilleBarro;
+import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.SilbernPlan;
+import io.github.masteryoga1.bleach.world.SternritterKeeper;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The emperor's own guard, the Schutzstaffel. What they share with the other Sternritter is {@link SternritterTests}'. Lille's
+ * shots reach the fields of other tests, so each of his has the run of them alone.
+ */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class SchutzstaffelTests {
+    private static final Vec3 HERE = new Vec3(7.5, 2.0, 3.5);
+    private static final int THEN = TogabitoTests.HURTABLE;
+
+    private SchutzstaffelTests() {
+    }
+
+    // ---- Lille Barro ----
+
+    /** Neither a wall nor a shield long raised stops his shot; who stands off its line, or is no enemy, is not struck. */
+    @GameTest(template = "field", batch = "lille_1", timeoutTicks = 200)
+    public static void lillesShotGoesThroughWallsAndShields(GameTestHelper helper) {
+        LilleBarro lille = SternritterTests.knight(helper, ModEntities.LILLE_BARRO.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 10.5));
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(7.5, 2.0, 8.5));
+        for (BlockPos pos : BlockPos.betweenClosed(5, 2, 6, 10, 4, 6)) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
+        var level = helper.getLevel();
+        helper.runAtTickTime(THEN - 20, () -> {
+            soul.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            face(soul, 180.0F);
+            soul.startUsingItem(InteractionHand.OFF_HAND);
+        });
+        helper.runAtTickTime(THEN, () -> {
+            lille.setTarget(soul);
+            lille.begin(LilleBarro.X_AXIS);
+            Vec3 chest = lille.position().add(0.0, 1.3, 0.0), along = soul.getBoundingBox().getCenter().subtract(chest).normalize();
+            helper.assertTrue(soul.isBlocking() && lille.pierce(level, chest, along, 1.0, LilleBarro.SHOT_WIDTH).equals(List.of(soul))
+                    && soul.getHealth() < soul.getMaxHealth() && cow.getHealth() == cow.getMaxHealth(),
+                    "his shot did not go through a wall and a shield, or struck a cow: " + soul.getHealth());
+            helper.assertTrue(helper.getBlockState(new BlockPos(7, 3, 6)).is(Blocks.STONE), "it broke the wall");
+            SternritterTests.heal(soul);
+            soul.setPos(soul.position().add(1.5, 0.0, 0.0));
+            helper.assertTrue(lille.pierce(level, chest, along, 1.0, LilleBarro.SHOT_WIDTH).isEmpty(), "his shot struck one beside it");
+            helper.assertTrue(lille.pierce(level, chest, along, 1.0, LilleBarro.TROMPETE_WIDTH).equals(List.of(soul)),
+                    "the Trompete is no wider than a shot");
+            soul.stopUsingItem();
+            SternritterTests.heal(soul);
+            lille.setNoAi(false);
+            lille.begin(null);
+        });
+        // He sees nobody, and begins all the same.
+        helper.runAtTickTime(THEN + 4, () -> {
+            helper.assertTrue(!lille.hasLineOfSight(soul) && lille.art() == LilleBarro.X_AXIS, "a wall hides one from him: " + lille.art());
+            helper.succeed();
+        });
+    }
+
+    /** Hurt enough he opens his left eye for a moment, twice: nothing harms him but as he shoots. */
+    @GameTest(template = "field", batch = "lille_2", timeoutTicks = 300)
+    public static void everythingPassesThroughLilleWithHisEyeOpen(GameTestHelper helper) {
+        LilleBarro lille = SternritterTests.knight(helper, ModEntities.LILLE_BARRO.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 10.5));
+        var level = helper.getLevel();
+        helper.runAtTickTime(THEN, () -> {
+            helper.assertTrue(!lille.passes() && lille.hurt(level.damageSources().playerAttack(soul), 5.0F), "nothing harms him");
+            lille.setHealth(lille.getMaxHealth() * 0.8F);
+            lille.setNoAi(false);
+        });
+        helper.runAtTickTime(THEN + 2, () -> {
+            lille.setNoAi(true);
+            lille.begin(null);
+            lille.invulnerableTime = 0;
+            float had = lille.getHealth();
+            helper.assertTrue(lille.eyeOpen() && lille.passes() && !lille.hurt(level.damageSources().playerAttack(soul), 20.0F)
+                    && lille.getHealth() == had && !SpiritProjectiles.mayStrike(soul, lille) && !lille.canBeHitByProjectile(),
+                    "his eye is open, and something harms him");
+            lille.setTarget(soul);
+            lille.begin(LilleBarro.X_AXIS);
+            helper.assertTrue(lille.passes(), "he can be struck as he begins to aim");
+        });
+        helper.runAtTickTime(THEN + 2 + LilleBarro.X_AXIS.tell() - 4, () -> {
+            helper.assertTrue(!lille.passes() && lille.hurt(level.damageSources().playerAttack(soul), 5.0F), "he cannot be struck as he shoots");
+            lille.begin(null);
+            lille.setNoAi(false);
+            lille.setTarget(null);
+            soul.teleportTo(soul.getX(), soul.getY() + 60.0, soul.getZ());
+        });
+        helper.runAtTickTime(THEN + 110, () -> {
+            helper.assertTrue(!lille.eyeOpen(), "his eye stays open");
+            lille.setReleased(true);
+            helper.assertTrue(lille.eyeOpen(), "in his Vollständig his eye is shut");
+            helper.succeed();
+        });
+    }
+
+    /** A shield raised, or a blade swung, just as his light comes throws it back; those behind are sheltered, and he is dazed. */
+    @GameTest(template = "field", batch = "lille_3", timeoutTicks = 300)
+    public static void lillesLightIsThrownBack(GameTestHelper helper) {
+        LilleBarro lille = SternritterTests.knight(helper, ModEntities.LILLE_BARRO.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        ServerPlayer behind = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 12.5));
+        int shot = THEN + LilleBarro.X_AXIS.tell(), again = shot + LilleBarro.DAZED.ticks() + 10;
+        helper.runAtTickTime(THEN, () -> {
+            soul.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            face(soul, 180.0F);
+            aims(lille, soul);
+        });
+        helper.runAtTickTime(shot - 5, () -> soul.startUsingItem(InteractionHand.OFF_HAND));
+        helper.runAtTickTime(shot + 2, () -> {
+            helper.assertTrue(lille.art() == LilleBarro.DAZED && lille.getHealth() < lille.getMaxHealth()
+                    && soul.getHealth() == soul.getMaxHealth() && behind.getHealth() == behind.getMaxHealth(),
+                    "a shield did not throw his light back: " + lille.art() + ", he has " + lille.getHealth() + ", " + soul.getHealth()
+                            + " and " + behind.getHealth());
+            soul.stopUsingItem();
+            soul.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            soul.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            lille.setHealth(lille.getMaxHealth());
+        });
+        helper.runAtTickTime(again, () -> aims(lille, soul));
+        helper.runAtTickTime(again + LilleBarro.X_AXIS.tell() - 4, () -> soul.swing(InteractionHand.MAIN_HAND));
+        helper.runAtTickTime(again + LilleBarro.X_AXIS.tell() + 2, () -> {
+            helper.assertTrue(lille.art() == LilleBarro.DAZED && lille.getHealth() < lille.getMaxHealth() && soul.getHealth() == soul.getMaxHealth(),
+                    "a blade did not throw his light back: " + lille.art() + ", " + soul.getHealth());
+            helper.succeed();
+        });
+    }
+
+    private static void aims(LilleBarro lille, ServerPlayer soul) {
+        lille.setNoAi(false);
+        lille.setTarget(soul);
+        lille.begin(LilleBarro.X_AXIS);
+    }
+
+    /** Each shot of his wings goes where his foe was: who stands still takes them all, who goes on takes none. */
+    @GameTest(template = "field", batch = "lille_4", timeoutTicks = 200)
+    public static void lillesWingsStrikeWhoStandsStill(GameTestHelper helper) {
+        LilleBarro lille = SternritterTests.knight(helper, ModEntities.LILLE_BARRO.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 10.5));
+        float[] lost = {0.0F};
+        helper.runAtTickTime(THEN, () -> {
+            lille.setReleased(true);
+            lille.setNoAi(false);
+            lille.setTarget(soul);
+            lille.begin(LilleBarro.WINGS);
+        });
+        helper.runAtTickTime(THEN + LilleBarro.WINGS.ticks() - 4, () -> {
+            lost[0] = soul.getMaxHealth() - soul.getHealth();
+            helper.assertTrue(lost[0] > 40.0F, "eight shots took " + lost[0]);
+            lille.setNoAi(true);
+            lille.begin(null);
+            helper.succeed();
+        });
+    }
+
+    /** At home he stands on the keep's top floor, and never leaves it: fallen from it, he is back at once, his foe still his foe. */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void lilleKeepsTheTopFloor(GameTestHelper helper) {
+        ServerLevel shadow = helper.getLevel().getServer().getLevel(BleachWorlds.SCHATTEN_BEREICH);
+        SternritterKeeper keeper = SternritterKeeper.all().stream().filter(each -> each.id().equals("lille_barro")).findFirst().orElseThrow();
+        Vec3 post = keeper.post();
+        for (int x = -1; x <= 0; x++) {
+            ShakonmakuTests.hold(helper, shadow, x, -1);
+            ShakonmakuTests.hold(helper, shadow, x, 0);
+        }
+        ServerPlayer soul = ShakonmakuTests.soulAt(helper, shadow, GameType.SURVIVAL, post.add(0.0, 0.0, 30.0));
+        soul.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2000, 4));
+        LilleBarro[] body = {null};
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    body[0] = body[0] == null ? (LilleBarro) keeper.keep(shadow) : body[0];
+                    GateTests.patiently(helper, body[0] != null, "nobody was set down on the top floor");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(keeper.home() == SilbernPlan.TOP_FLOOR && shadow.noCollision(body[0])
+                            && shadow.getBlockState(BlockPos.containing(post.x - 0.5, post.y - 1.0, post.z - 0.5)).isSolid(), "he stands on nothing");
+                    body[0].setTarget(soul);
+                    body[0].teleportTo(0.0, post.y - 10.0, 0.0);
+                    helper.assertFalse(keeper.home().holds(body[0].position()), "ten blocks under it is still his room");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(keeper.home().holds(body[0].position()), "he fell, and did not come back"))
+                .thenExecute(() -> body[0].discard())
+                .thenSucceed();
+    }
+
+    /** Turned this way, its head too. */
+    private static void face(ServerPlayer soul, float yaw) {
+        soul.setYRot(yaw);
+        soul.setYHeadRot(yaw);
+        soul.setXRot(0.0F);
+    }
+}

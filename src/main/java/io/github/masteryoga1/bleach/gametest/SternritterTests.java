@@ -51,7 +51,7 @@ public final class SternritterTests {
 
     @GameTest(template = "field")
     public static void aSternritterIsSetUpAndSaved(GameTestHelper helper) {
-        for (EntityType<? extends Sternritter> type : ModEntities.sternritter()) {
+        for (EntityType<? extends Sternritter> type : ModEntities.allSternritter()) {
             Sternritter knight = knight(helper, type, HERE);
             helper.runAfterDelay(2, () -> {
                 helper.assertTrue(knight.getMaxHealth() >= 300.0F && knight.getHealth() == knight.getMaxHealth()

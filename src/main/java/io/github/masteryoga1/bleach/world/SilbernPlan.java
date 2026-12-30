@@ -28,19 +28,80 @@ public final class SilbernPlan {
     /** Where the dais begins, north of the middle, and how far each of its steps lies behind the last. */
     public static final int DAIS = 18, DAIS_STEP = 3, DAIS_STEPS = 3;
 
-    /** One of the Sternritter's chambers: the column its middle lies on, and the side its door is on, towards an avenue. */
-    public record Chamber(int x, int z, Direction door) {
+    /** A room in Silbern that one of the emperor's knights is at home in. */
+    public interface Home {
         /** The middle of its floor. */
+        BlockPos middle();
+
+        /** The side one comes in by, which its knight looks to. */
+        Direction door();
+
+        /** How far from its middle its last blocks lie. */
+        int reach();
+
+        /** Whether this place lies in it, its doorway too. */
+        boolean holds(Vec3 place);
+
+        /** Where its knight stands. */
+        Vec3 post();
+    }
+
+    /** One of the Sternritter's chambers: the column its middle lies on, and the side its door is on, towards an avenue. */
+    public record Chamber(int x, int z, Direction door) implements Home {
+        /** How far from its middle, away from its door, its knight stands, before its seat. */
+        private static final int BEFORE_SEAT = 11;
+
+        @Override
         public BlockPos middle() {
             return new BlockPos(x, SchattenPlan.GROUND_Y, z);
         }
 
-        /** Whether this place lies in it, its doorway too. */
+        @Override
+        public int reach() {
+            return CHAMBER;
+        }
+
+        @Override
         public boolean holds(Vec3 place) {
             return Math.hypot(place.x - x - 0.5, place.z - z - 0.5) < CHAMBER + 0.5 && place.y > SchattenPlan.GROUND_Y - 1
                     && place.y < SchattenPlan.GROUND_Y + CHAMBER_HEIGHT;
         }
+
+        @Override
+        public Vec3 post() {
+            return Vec3.atBottomCenterOf(middle().relative(door.getOpposite(), BEFORE_SEAT));
+        }
     }
+
+    /**
+     * A round room of the keep's, about the city's middle, come into from the south: the height of its floor and of what is
+     * over it, how far out it goes, and how far north of its middle its knight stands.
+     */
+    public record Round(int floor, int top, int reach, int back) implements Home {
+        @Override
+        public BlockPos middle() {
+            return new BlockPos(0, SchattenPlan.GROUND_Y + floor, 0);
+        }
+
+        @Override
+        public Direction door() {
+            return Direction.SOUTH;
+        }
+
+        @Override
+        public boolean holds(Vec3 place) {
+            return Math.hypot(place.x, place.z) < reach && place.y > SchattenPlan.GROUND_Y + floor - 1
+                    && place.y < SchattenPlan.GROUND_Y + top;
+        }
+
+        @Override
+        public Vec3 post() {
+            return new Vec3(0.0, SchattenPlan.GROUND_Y + floor, -back);
+        }
+    }
+
+    /** The lookout, the top floor of the keep's second stage. */
+    public static final Round TOP_FLOOR = new Round(LOOKOUT, SECOND_TOP, SECOND_INNER, 17);
 
     /** The eight chambers, the ones nearest the south gate first, east before west. */
     public static final List<Chamber> CHAMBERS = List.of(

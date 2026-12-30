@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -25,11 +24,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * One of the Sternritter at home in Silbern, in the chamber that is its own ({@link SilbernPlan#CHAMBERS}), as the ledger
- * lists it ({@link Boss}). Once a second, once every chunk of the chamber is loaded and ticks, its wait over and none of
- * its bodies about, one is made before its seat, with the one id the ledger keeps for it. That body is saved with its
- * chunk while it is in its chamber, with what its medallion holds. How it keeps to its chamber is its own affair ({@link Sternritter}). One that
- * comes with an invasion is no body of this one's: felled, it leaves the chamber as it is.
+ * One of the Sternritter at home in Silbern, in the room that is its own ({@link SilbernPlan#CHAMBERS}, and the keep's own
+ * for the emperor's guard), as the ledger
+ * lists it ({@link Boss}). Once a second, once every chunk of the room is loaded and ticks, its wait over and none of
+ * its bodies about, one is made at its post, with the one id the ledger keeps for it. That body is saved with its
+ * chunk while it is in its room, with what its medallion holds. How it keeps to its room is its own affair ({@link Sternritter}). One that
+ * comes with an invasion is no body of this one's: felled, it leaves the room as it is.
  */
 public final class SternritterKeeper implements Boss {
     private static final List<SternritterKeeper> ALL = List.of(new SternritterKeeper("bazz_b", ModEntities.BAZZ_B, 0),
@@ -37,21 +37,24 @@ public final class SternritterKeeper implements Boss {
             new SternritterKeeper("mask_de_masculine", ModEntities.MASK_DE_MASCULINE, 3),
             new SternritterKeeper("candice", ModEntities.CANDICE, 4),
             new SternritterKeeper("askin", ModEntities.ASKIN, 5),
-            new SternritterKeeper("gremmy", ModEntities.GREMMY, 6));
-    /** How far from a chamber's middle, away from its door, its knight stands. */
-    private static final int BEFORE_SEAT = 11;
+            new SternritterKeeper("gremmy", ModEntities.GREMMY, 6),
+            new SternritterKeeper("lille_barro", ModEntities.LILLE_BARRO, SilbernPlan.TOP_FLOOR));
 
     private final String id;
     private final Supplier<? extends EntityType<? extends Sternritter>> type;
-    private final SilbernPlan.Chamber chamber;
+    private final SilbernPlan.Home home;
 
     private SternritterKeeper(String id, Supplier<? extends EntityType<? extends Sternritter>> type, int chamber) {
-        this.id = id;
-        this.type = type;
-        this.chamber = SilbernPlan.CHAMBERS.get(chamber);
+        this(id, type, SilbernPlan.CHAMBERS.get(chamber));
     }
 
-    /** Every one with a chamber, in the order of the chambers. */
+    private SternritterKeeper(String id, Supplier<? extends EntityType<? extends Sternritter>> type, SilbernPlan.Home home) {
+        this.id = id;
+        this.type = type;
+        this.home = home;
+    }
+
+    /** Every one with a room, in the order of the chambers, the emperor's guard after them. */
     public static List<SternritterKeeper> all() {
         return ALL;
     }
@@ -72,17 +75,17 @@ public final class SternritterKeeper implements Boss {
         }
     }
 
-    /** Makes its body in its chamber if one should stand there and none does: the body made, or null. */
+    /** Makes its body in its room if one should stand there and none does: the body made, or null. */
     @Nullable
     public Sternritter keep(ServerLevel shadow) {
         return ready(shadow) && mayCome(shadow.getServer(), BossLedger.now(shadow.getServer())) ? make(shadow) : null;
     }
 
-    /** Whether its chamber may hold it now: not in Peaceful, and each of its chunks loaded, creatures and all. Loads none. */
+    /** Whether its room may hold it now: not in Peaceful, and each of its chunks loaded, creatures and all. Loads none. */
     private boolean ready(ServerLevel shadow) {
-        return shadow.getDifficulty() != Difficulty.PEACEFUL && ChunkPos.rangeClosed(new ChunkPos(chamber.middle()
-                        .offset(-SilbernPlan.CHAMBER, 0, -SilbernPlan.CHAMBER)),
-                new ChunkPos(chamber.middle().offset(SilbernPlan.CHAMBER, 0, SilbernPlan.CHAMBER)))
+        int reach = home.reach();
+        return shadow.getDifficulty() != Difficulty.PEACEFUL && ChunkPos.rangeClosed(
+                new ChunkPos(home.middle().offset(-reach, 0, -reach)), new ChunkPos(home.middle().offset(reach, 0, reach)))
                 .allMatch(pos -> shadow.getChunkSource().getChunkNow(pos.x, pos.z) != null && shadow.areEntitiesLoaded(pos.toLong())
                         && shadow.isPositionEntityTicking(pos.getWorldPosition()));
     }
@@ -94,7 +97,7 @@ public final class SternritterKeeper implements Boss {
             return null;
         }
         Vec3 post = post();
-        body.moveTo(post.x, post.y, post.z, chamber.door().toYRot(), 0.0F);
+        body.moveTo(post.x, post.y, post.z, home.door().toYRot(), 0.0F);
         body.setYHeadRot(body.getYRot());
         body.setYBodyRot(body.getYRot());
         body.finalizeSpawn(shadow, shadow.getCurrentDifficultyAt(body.blockPosition()), MobSpawnType.STRUCTURE, null);
@@ -102,14 +105,14 @@ public final class SternritterKeeper implements Boss {
         return shadow.addFreshEntity(body) ? body : null;
     }
 
-    public SilbernPlan.Chamber chamber() {
-        return chamber;
+    /** The room it is at home in. */
+    public SilbernPlan.Home home() {
+        return home;
     }
 
-    /** Where it stands: before its seat, which is opposite the door. */
+    /** Where it stands there. */
     public Vec3 post() {
-        Direction in = chamber.door().getOpposite();
-        return Vec3.atBottomCenterOf(chamber.middle().relative(in, BEFORE_SEAT));
+        return home.post();
     }
 
     // ---- The boss ----
@@ -144,7 +147,7 @@ public final class SternritterKeeper implements Boss {
         return 0;
     }
 
-    /** Makes it in its chamber now, whatever its wait and wherever the player; refused while the chamber is not loaded. */
+    /** Makes it in its room now, whatever its wait and wherever the player; refused while the room is not loaded. */
     @Override
     @Nullable
     public Component summon(MinecraftServer server, @Nullable ServerPlayer near) {

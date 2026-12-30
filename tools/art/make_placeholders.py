@@ -263,6 +263,11 @@ GREMMY_HAIR, GREMMY_SHADE, GREMMY_EYE = rgb(240, 214, 130), rgb(206, 172, 92), r
 COOKIE_BROWN, COOKIE_CHIP = rgb(214, 160, 92), rgb(92, 54, 34)
 SPACE_DARK, SPACE_BLUE = rgb(8, 8, 20), rgb(26, 22, 56)
 METEOR_ROCK, METEOR_DARK, METEOR_GLOW = rgb(98, 70, 62), rgb(56, 38, 38), rgb(255, 150, 50)
+# Lille Barro's skin, its shade, his white hair, his eyes, the green of his cloth and its fur, his rifle; and his wings.
+LILLE_SKIN, LILLE_SHADE, LILLE_HAIR = rgb(122, 82, 60), rgb(94, 62, 46), rgb(240, 240, 244)
+LILLE_EYE, LILLE_GREEN, LILLE_FUR = rgb(236, 196, 72), rgb(38, 68, 54), rgb(66, 104, 82)
+DIAGRAMM, DIAGRAMM_DARK = rgb(210, 220, 230), rgb(52, 58, 72)
+JILLIEL_LIGHT, JILLIEL_EDGE = (236, 250, 255, 190), (150, 214, 255, 235)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -6909,6 +6914,79 @@ def askin():
     return c
 
 
+def lille_barro():
+    """Lille Barro: dark of skin, his short white hair shaven at the sides, his left eye shut under a cross in a ring; the
+    same eye open (at 12, 84); green trousers, black boots; his bicorn and its brim of fur (0, 64 and 0, 76), the fur on his
+    shoulder (40, 64) and his rifle (0, 84, 8, 84 and 32, 76)."""
+    c = sternritter(LILLE_HAIR, LILLE_HAIR, LILLE_EYE)
+    box(c, 0, 0, 8, 8, 8, LILLE_SKIN)
+    c.rect(8, 0, 16, 8, LILLE_HAIR)
+    c.rect(24, 8, 32, 14, LILLE_HAIR)
+    for x0 in (0, 16):
+        c.rect(x0, 8, x0 + 8, 11, LILLE_HAIR)
+        paint_where(c, [(x0, 11, x0 + 8, 13)], LILLE_HAIR, lambda x, y: (x + y) % 2 == 0)
+    c.rect(8, 8, 16, 9, LILLE_HAIR)
+    c.rect(9, 11, 11, 12, LILLE_HAIR)
+    c.put(9, 12, WANDENREICH_WHITE)
+    c.put(10, 12, LILLE_EYE)
+    c.rect(11, 14, 13, 15, LILLE_SHADE)
+    for x, y in ((12, 10), (15, 10), (12, 13), (15, 13)):
+        c.put(x, y, DIAGRAMM_DARK)
+    c.rect(13, 12, 15, 13, LILLE_SHADE)
+    # The same, open: a ring about a bright eye.
+    c.rect(12, 84, 16, 88, DIAGRAMM_DARK)
+    c.rect(13, 85, 15, 87, WANDENREICH_WHITE)
+    c.put(13, 86, LILLE_EYE)
+    c.put(14, 86, LILLE_EYE)
+    c.rect(16, 84, 20, 88, LILLE_SKIN)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, LILLE_GREEN)
+        c.rect(u, v + 11, u + 16, v + 16, WANDENREICH_BLACK)
+        c.rect(u + 8, v, u + 12, v + 4, WANDENREICH_BLACK)
+    box(c, 0, 64, 10, 2, 10, LILLE_FUR)
+    paint_where(c, [(0, 64, 40, 76)], LILLE_GREEN, lambda x, y: (x * 3 + y * 5) % 7 < 2)
+    box(c, 0, 76, 14, 5, 2, LILLE_GREEN)
+    c.rect(2, 78, 16, 79, WANDENREICH_SILVER)
+    c.rect(18, 78, 32, 79, WANDENREICH_SILVER)
+    # Cut to two horns: its middle lies lower than its ends.
+    for x0 in (2, 18):
+        c.rect(x0 + 5, 78, x0 + 9, 80, LILLE_FUR)
+    box(c, 40, 64, 6, 4, 6, LILLE_FUR)
+    paint_where(c, [(40, 64, 64, 74)], LILLE_GREEN, lambda x, y: (x * 5 + y * 3) % 7 < 2)
+    box(c, 0, 84, 2, 8, 2, DIAGRAMM)
+    c.rect(0, 89, 8, 91, DIAGRAMM_DARK)
+    box(c, 8, 84, 1, 5, 1, DIAGRAMM_DARK)
+    box(c, 32, 76, 1, 13, 1, DIAGRAMM)
+    for y in (79, 84, 89):
+        c.rect(32, y, 36, y + 1, DIAGRAMM_DARK)
+    return c
+
+
+def jilliel():
+    """The wings of Lille Barro's Vollständig, laid out as those of vollstandig(): pale light with round holes in it, two to a
+    wing, and a whole halo."""
+    c = Canvas(64, 64)
+    c.rect(0, 0, 32, 24, JILLIEL_LIGHT)
+    for k in range(5):
+        line(c, 14, 1, 12 - 3 * k, 23, JILLIEL_EDGE)
+        line(c, 17, 1, 19 + 3 * k, 23, JILLIEL_EDGE)
+    c.rect(0, 0, 1, 24, JILLIEL_EDGE)
+    c.rect(31, 0, 32, 24, JILLIEL_EDGE)
+    for cx, cy, r in ((8, 8, 3.2), (5, 16, 2.6)):
+        for left in (cx, 32 - cx):
+            for y in range(24):
+                for x in range(32):
+                    far = math.hypot(x + 0.5 - left, y + 0.5 - cy)
+                    if far < r:
+                        c.put(x, y, CLEAR)
+                    elif far < r + 1.0:
+                        c.put(x, y, JILLIEL_EDGE)
+    for left in (12, 24):
+        halo_ring(c, left, 32)
+        halo_ring(c, left, 48)
+    return c
+
+
 def gremmy():
     """Gremmy Thoumeaux: a child's face with large red eyes, tousled blond hair (its own boxes at 0, 64 and 36, 64) with a
     ragged fringe, and a white hood on his shoulders (0, 76)."""
@@ -9494,6 +9572,8 @@ TEXTURES = {
     "entity/askin.png": askin,
     "entity/gift_sphere.png": gift_sphere,
     "entity/gremmy.png": gremmy,
+    "entity/lille_barro.png": lille_barro,
+    "entity/jilliel.png": jilliel,
     "entity/meteor.png": meteor,
     "entity/space_sphere.png": space_sphere,
     "entity/james.png": james,
