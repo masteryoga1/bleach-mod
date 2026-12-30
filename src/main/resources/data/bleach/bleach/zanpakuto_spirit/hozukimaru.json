@@ -1,0 +1,26 @@
+{
+  "type": "power",
+  "name": {"translate": "zanpakuto.bleach.hozukimaru"},
+  "command": {"translate": "zanpakuto.bleach.hozukimaru.command"},
+  "colour": "#D9A441",
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"brawl": 1.0}},
+  "sealed": {"model": 42, "damage": 6.5, "speed": 1.5},
+  "shikai": {"model": 43, "damage": 7.0, "speed": 1.5, "reach": 1.5},
+  "ability": "splitting",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#B5552E"},
+  "tests": [{"kind": "fangs", "seconds": 10, "prompt": {"translate": "zanpakuto.bleach.hozukimaru.fangs"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.hozukimaru.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.hozukimaru.answer.last"}, {"translate": "zanpakuto.bleach.hozukimaru.answer.over"}, {"translate": "zanpakuto.bleach.hozukimaru.answer.help"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.hozukimaru.intro.1"}, {"translate": "zanpakuto.bleach.hozukimaru.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.hozukimaru.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.hozukimaru.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.hozukimaru.visit.1"}]
+  }
+}

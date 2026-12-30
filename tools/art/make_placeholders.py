@@ -329,6 +329,10 @@ KATEN_HAIR_DARK = rgb(48, 28, 64)
 KATEN_ROBE = rgb(94, 40, 104)
 KATEN_ROBE_DARK = rgb(62, 26, 74)
 KATEN_BONE = rgb(232, 230, 214)
+HOZUKI_RED = rgb(190, 44, 38)
+HOZUKI_RED_DARK = rgb(124, 24, 26)
+HOZUKI_WOOD = rgb(222, 176, 84)         # wax wood
+HOZUKI_WOOD_DARK = rgb(168, 122, 48)
 SOGYO_WRAP = rgb(142, 42, 52)
 SOGYO_WRAP_DARK = rgb(94, 24, 34)
 SOGYO_BLUE = rgb(150, 208, 236)         # the edge of his released blades
@@ -1214,6 +1218,42 @@ def katen_kyokotsu(released=False):
         c.put(3 + i, 30 - i, KATEN_WRAP_DARK)
     for x, y in ((1, 29), (0, 28), (0, 27), (1, 26), (0, 26), (1, 25), (1, 27)):
         c.put(x, y, KATEN_TASSEL)
+    return c
+
+
+def hozukimaru(released=False, split=False):
+    """Hōzukimaru: a sword with a red hilt and a dark guard; released, a spear with a shaft of yellow wax wood in three
+    lengths, a broad leaf of steel at its head and a red tassel at its end; split, the first length alone, and its chain."""
+    if not released:
+        return recoloured(asauchi, {WRAP: HOZUKI_RED, DIAMOND: HOZUKI_RED_DARK, GUARD: KAZESHINI_LINK})()
+    c = Canvas(32, 32)
+    long = 9 if split else 22
+    line(c, 2, 29, 2 + long, 29 - long, HOZUKI_WOOD)
+    line(c, 3, 29, 3 + long, 29 - long, HOZUKI_WOOD_DARK)
+    for i in (0, 8, 16):                                        # the rings where it comes apart
+        if i <= long:
+            line(c, 1 + i, 28 - i, 3 + i, 30 - i, KAZESHINI_LINK)
+    if split:
+        for i in range(4):
+            c.put(12 + 2 * i, 18 - i, KAZESHINI_LINK)
+            c.put(13 + 2 * i, 18 - i, SHADE)
+    else:
+        for i, half in enumerate((1, 2, 2, 2, 1, 1, 0)):        # the head
+            line(c, 24 + i - half, 7 - i - half, 24 + i + half, 7 - i + half, STEEL)
+            line(c, 25 + i - half, 7 - i - half, 25 + i + half, 7 - i + half, EDGE)
+        line(c, 23, 8, 30, 1, SHADE)
+    for x, y in ((1, 30), (0, 30), (1, 31), (0, 29), (2, 31), (3, 31), (0, 28), (4, 31)):
+        c.put(x, y, HOZUKI_RED if (x + y) % 2 else HOZUKI_RED_DARK)
+    return c
+
+
+def split_staff():
+    """One of the three staves on each face: yellow wax wood, dark iron at both ends."""
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, HOZUKI_WOOD)
+    mottle(c, 0, 0, 8, 8, HOZUKI_WOOD_DARK, 5)
+    c.rect(0, 0, 8, 1, KAZESHINI_LINK)
+    c.rect(0, 7, 8, 8, KAZESHINI_LINK)
     return c
 
 
@@ -8589,6 +8629,9 @@ TEXTURES = {
     "item/karamatsu_shinju.png": karamatsu_shinju,
     "item/katen_kyokotsu.png": katen_kyokotsu,
     "item/katen_kyokotsu_shikai.png": lambda: katen_kyokotsu(True),
+    "item/hozukimaru.png": hozukimaru,
+    "item/hozukimaru_shikai.png": lambda: hozukimaru(True),
+    "item/hozukimaru_split.png": lambda: hozukimaru(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
     "item/kazeshini.png": kazeshini,
@@ -8686,6 +8729,7 @@ TEXTURES = {
     "entity/togabito/brute.png": togabito(rgb(110, 62, 54), rgb(86, 46, 42), rgb(52, 40, 36), rgb(40, 30, 28),
                                           BLACK_IRON, rgb(255, 120, 30), True),
     "entity/long_blade.png": long_blade,
+    "entity/split_staff.png": split_staff,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
     "item/denreishinki.png": denreishinki,

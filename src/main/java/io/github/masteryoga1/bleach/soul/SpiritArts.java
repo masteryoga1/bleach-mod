@@ -35,6 +35,7 @@ public final class SpiritArts {
             case CHAINED_SICKLES -> Kazeshini.ART;
             case TWIN_BLADES -> Sogyo.ART;
             case GAMES -> Katen.ART;
+            case SPLITTING -> Hozukimaru.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

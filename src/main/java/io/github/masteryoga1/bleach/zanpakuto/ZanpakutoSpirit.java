@@ -264,7 +264,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Sōgyo no Kotowari's: the left blade takes in what is shot at its wielder, and the right one gives it back. */
         TWIN_BLADES("twin_blades"),
         /** Katen Kyōkotsu's: children's games made real, the higher one wins, a spinning top and shadow tag. */
-        GAMES("games");
+        GAMES("games"),
+        /** Hōzukimaru's: a spear that splits into three staves on chains, and a salve in the end of its hilt. */
+        SPLITTING("splitting");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

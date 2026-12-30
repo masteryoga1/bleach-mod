@@ -48,6 +48,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook SOGYO_NO_KOTOWARI = new SheathLook(false, 0x26303E, 0xAA8450, 0x8E2A34, 0.70F, 0.09F);
     /** Katen Kyōkotsu, sealed or its two blades put away: a midnight blue saya, gold fittings and a rose hilt. */
     public static final SheathLook KATEN_KYOKOTSU = new SheathLook(false, 0x1E2440, 0xD8B04A, 0xC25A7E, 0.80F, 0.10F);
+    /** Hōzukimaru, sealed or its spear put together again: a saya of bare yellow wood, dark fittings and a red hilt. */
+    public static final SheathLook HOZUKIMARU = new SheathLook(false, 0xC99A4A, 0x3A3436, 0xA8322C, 0.72F, 0.09F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -76,6 +78,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 34, 35 -> KAZESHINI;
             case 37, 38 -> SOGYO_NO_KOTOWARI;
             case 39, 40 -> KATEN_KYOKOTSU;
+            case 42, 43 -> HOZUKIMARU;
             default -> ASAUCHI;
         };
     }

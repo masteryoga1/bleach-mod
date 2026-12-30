@@ -146,14 +146,16 @@ public final class BankaiFormTests {
         ZanpakutoSpirit zangetsu = ZanpakutoTests.spirit(helper, ZanpakutoSpirits.ZANGETSU);
         int tensa = ZanpakutoLogic.form(zangetsu, ZanpakutoStage.BANKAI).model();
         String asauchi = new String(asset(helper, "models/item/asauchi.json"), StandardCharsets.UTF_8);
-        int last = -1;
+        int last = -1, asked = 0;
         boolean rising = true;
         String drawn = "nothing";
         for (JsonElement override : JsonParser.parseString(asauchi).getAsJsonObject().getAsJsonArray("overrides")) {
             JsonObject entry = override.getAsJsonObject();
             int model = entry.getAsJsonObject("predicate").get("custom_model_data").getAsInt();
-            rising &= model > last;
+            int asks = entry.getAsJsonObject("predicate").size();
+            rising &= model > last || model == last && asks > asked; // The last that fits is drawn.
             last = model;
+            asked = asks;
             if (model == tensa) {
                 drawn = entry.get("model").getAsString();
             }
