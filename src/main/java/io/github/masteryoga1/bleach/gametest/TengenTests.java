@@ -19,6 +19,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -128,7 +130,8 @@ public final class TengenTests {
     /**
      * The grip asks for somebody looked at; it squeezes them, has them up, and beats the ground with them for three times
      * as much, half on whoever is beside. Bare, the giant strikes twice as fast and half as hard again, and no blow on it
-     * is his; and after fifteen seconds he is worn out. Kills: a grip on nobody; armour off for ever, or for nothing.
+     * is his; and after fifteen seconds he is worn out, or at once if he leaves the game before. Kills: a grip on nobody;
+     * armour off for ever, or for nothing.
      */
     @GameTest(template = "field")
     public static void theGripAndTheArmourOff(GameTestHelper helper) {
@@ -155,8 +158,19 @@ public final class TengenTests {
         run(helper, his, 299, 301, false, foes);
         log.addAll(List.of(giants(helper, his).getFirst().form(), his.hasEffect(MobEffects.WEAKNESS),
                 data.reiryoku() <= 0.1F * data.maxReiryoku()));
+        his.removeAllEffects();
+        ShikaiEvents.forgetWaits(data);
+        data.setReiryoku(data.maxReiryoku());
+        his.setShiftKeyDown(true);
+        BankaiArtsTests.comesTo(helper, his, Result.ART, "the armour off again");
+        his.setShiftKeyDown(false);
+        run(helper, his, 1, 40, false, foes);
+        log.addAll(List.of(giants(helper, his).getFirst().form(), his.hasEffect(MobEffects.WEAKNESS)));
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(his));
+        log.addAll(List.of(his.hasEffect(MobEffects.WEAKNESS), data.reiryoku() <= 0.1F * data.maxReiryoku()));
         helper.assertTrue(log.equals(List.of(List.of("10=[195, 0]"), true, List.of(), true, List.of("32=[586, 293]"),
-                List.of("65=[293, 293]"), List.of("75=[293, 293]"), Myoo.Form.BARE, 200.0F, false, Myoo.Form.WHOLE, true, true)),
+                List.of("65=[293, 293]"), List.of("75=[293, 293]"), Myoo.Form.BARE, 200.0F, false, Myoo.Form.WHOLE, true, true,
+                Myoo.Form.BARE, false, true, true)),
                 "the arts gave " + log);
         helper.succeed();
     }

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Tengen;
 import io.github.masteryoga1.bleach.soul.Tenken;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -172,6 +173,13 @@ public class Myoo extends LongBlade {
         } else if (DATA_FORM.equals(key)) {
             refreshDimensions();
         }
+    }
+
+    /** It faces as it did when the server first told of it, for as long as nothing more is heard. */
+    @Override
+    public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        heardYRot = packet.getYRot();
     }
 
     @Override

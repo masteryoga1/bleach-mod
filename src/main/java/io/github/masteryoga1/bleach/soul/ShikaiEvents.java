@@ -917,6 +917,7 @@ public final class ShikaiEvents {
 
     /** A release does not outlast the session; the blades are saved sealed. */
     private static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        Tengen.leaves(event.getEntity(), SoulLogic.get(event.getEntity()));
         forceSeal(event.getEntity(), SoulLogic.get(event.getEntity()), null);
     }
 

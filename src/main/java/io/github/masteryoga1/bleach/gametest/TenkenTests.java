@@ -51,7 +51,8 @@ public final class TenkenTests {
     /**
      * Called, the giant's sword falls at once on all who stand before him in a line of ten blocks, and on nobody beside it
      * or behind him; then it waits, and falls again as he swings, wherever he faces by then; after its third blow it is
-     * gone, and cannot be called at once. Kills: a sword that strikes by itself, or every tick of one swing; a fourth blow.
+     * gone, and cannot be called at once. His own blade just before takes nothing from it. Kills: a sword that strikes by
+     * itself, or every tick of one swing; a fourth blow; one that is lost on whom he has just struck himself.
      */
     @GameTest(template = "field")
     public static void theGiantStrikesAsHeDoes(GameTestHelper helper) {
@@ -59,25 +60,32 @@ public final class TenkenTests {
                 WhirlTests.husk(helper, 8.0, 11.0), WhirlTests.husk(helper, 2.0, 8.0));
         Player his = WhirlTests.wielder(helper, ZanpakutoSpirits.TENKEN, 5.0);
         List<Object> log = new ArrayList<>(List.of(KazeshiniTests.press(his, false), run(helper, his, 0, 30, false, foes),
-                out(helper, his), run(helper, his, 31, 45, true, foes)));
+                out(helper, his), run(helper, his, 31, 36, true, foes)));
+        foes.getFirst().hurt(his.damageSources().playerAttack(his), 12.0F);
+        foes.getFirst().setHealth(foes.getFirst().getMaxHealth());
+        log.add(run(helper, his, 37, 45, false, foes));
         GrimmjowKitTests.face(his, 90.0F);
         log.addAll(List.of(run(helper, his, 46, 70, true, foes), KazeshiniTests.press(his, false).getFirst()));
         helper.runAfterDelay(2, () -> {
             log.add(out(helper, his));
-            helper.assertTrue(log.equals(List.of(List.of(GatherResult.GATHERING, 408), List.of("6=[156, 156, 0, 0]"), 1,
+            helper.assertTrue(log.equals(List.of(List.of(GatherResult.GATHERING, 408), List.of("6=[156, 156, 0, 0]"), 1, List.of(),
                     List.of("37=[156, 156, 0, 0]"), List.of("52=[0, 0, 0, 156]"), GatherResult.COOLDOWN, 0)), "the sword gave " + log);
             helper.succeed();
         });
     }
 
-    /** Nobody asks it for a blow, and it goes by itself. Kills: an arm that stays, and keeps the key, for ever. */
+    /**
+     * Five seconds after its last blow, with none asked for, it goes by itself. Kills: an arm that stays, and keeps the key,
+     * for ever; one that goes five seconds after the call, however he fights.
+     */
     @GameTest(template = "field")
     public static void unaskedItGoes(GameTestHelper helper) {
         Player his = WhirlTests.wielder(helper, ZanpakutoSpirits.TENKEN, 5.0);
         List<Object> log = new ArrayList<>(List.of(KazeshiniTests.press(his, false).getFirst()));
-        run(helper, his, 0, 99, false, List.of());
+        run(helper, his, 0, 89, false, List.of());
+        run(helper, his, 90, 189, true, List.of());
         log.add(out(helper, his));
-        run(helper, his, 100, 101, false, List.of());
+        run(helper, his, 190, 191, false, List.of());
         ShikaiEvents.forgetWaits(SoulLogic.get(his));
         log.add(KazeshiniTests.press(his, false).getFirst());
         helper.assertTrue(log.equals(List.of(GatherResult.GATHERING, 1, GatherResult.GATHERING)), "it gave " + log);

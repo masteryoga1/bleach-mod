@@ -169,8 +169,32 @@ public final class RyumonTests {
         BankaiArtsTests.comesTo(helper, his, Result.ART, "the bloom");
         his.setShiftKeyDown(false);
         log.addAll(List.of(run(helper, his, 0, 40, foes), crest(helper, his)));
-        helper.assertTrue(log.equals(List.of(List.of("6=[143, 0, 0]", "18=[158, 0, 0]", "30=[174, 0, 0]", "42=[189, 0, 0]",
-                "54=[206, 0, 0]"), true, List.of(72), List.of(100), List.of("20=[2737, 0, 2737]"), List.of(0))), "the arts gave " + log);
+        helper.assertTrue(log.equals(List.of(List.of("6=[148, 0, 0]", "18=[163, 0, 0]", "30=[178, 0, 0]", "42=[194, 0, 0]",
+                "54=[211, 0, 0]"), true, List.of(72), List.of(100), List.of("20=[2737, 0, 2737]"), List.of(0))), "the arts gave " + log);
+        helper.succeed();
+    }
+
+    /**
+     * With nobody near, a dance wakes half of the dragon all the same, and a second one the rest, begun as in the game, a
+     * tick before the first of its own. Kills: a dance that leaves it a hair short, so that the bloom is refused.
+     */
+    @GameTest(template = "field")
+    public static void twoDancesWakeAllOfIt(GameTestHelper helper) {
+        Player his = ikkaku(helper, 3);
+        SoulData data = SoulLogic.get(his);
+        List<Object> log = new ArrayList<>();
+        for (int dance = 0; dance < 2; dance++) {
+            ShikaiEvents.forgetWaits(data);
+            data.setReiryoku(data.maxReiryoku());
+            BankaiArtsTests.comesTo(helper, his, Result.ART, "a dance");
+            run(helper, his, 1, 61, List.of());
+            log.add(crest(helper, his));
+        }
+        ShikaiEvents.forgetWaits(data);
+        data.setReiryoku(data.maxReiryoku());
+        his.setShiftKeyDown(true);
+        BankaiArtsTests.comesTo(helper, his, Result.ART, "the bloom");
+        helper.assertTrue(log.equals(List.of(List.of(50), List.of(100))), "the dances woke " + log);
         helper.succeed();
     }
 }

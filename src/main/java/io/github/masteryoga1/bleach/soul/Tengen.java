@@ -97,7 +97,7 @@ public final class Tengen {
         Vec3 way = Vec3.directionFromRotation(giant.getXRot(), giant.getYRot()), hand = Hozukimaru.hand(wielder);
         float harm = harm(data, BleachConfig.get(BleachConfig.TENKEN_GIANT_SHARE));
         for (LivingEntity each : Tenken.along(level, wielder, hand, way, FAR, WIDE)) {
-            BankaiArts.strike(level, wielder, each, Tenken.KIND, hand, harm);
+            BankaiArts.strikeBeside(level, wielder, each, Tenken.KIND, hand, harm);
         }
         Tenken.shakes(level, wielder, hand, way, FAR);
     }
@@ -129,7 +129,7 @@ public final class Tengen {
                     : BankaiArts.within(level, wielder, hand, SWEEPS).stream()
                     .filter(each -> each.position().subtract(wielder.position()).dot(way) > -0.5).toList();
             for (LivingEntity each : met) {
-                if (BankaiArts.strike(level, wielder, each, Tenken.KIND, hand, harm)) {
+                if (BankaiArts.strikeBeside(level, wielder, each, Tenken.KIND, hand, harm)) {
                     Vec3 off = fist ? way : each.position().subtract(wielder.position()).multiply(1.0, 0.0, 1.0).normalize();
                     Kazeshini.pull(each, new Vec3(off.x, Math.max(off.y, 0.0) + 0.25, off.z).scale(fist ? DRIVES : THROWS));
                 }
@@ -168,6 +168,14 @@ public final class Tengen {
     @Nullable
     static Myoo giant(SoulData data) {
         return data.stance == null ? null : data.stance.giant;
+    }
+
+    /** He goes while it is bare: he pays for it now, as nothing of it is saved. */
+    static void leaves(Player wielder, SoulData data) {
+        if (data.stance != null && data.stance.isBare()) {
+            data.stance.bareUntil = SoulData.NEVER;
+            wearsOut(wielder, data);
+        }
     }
 
     private static void wearsOut(Player wielder, SoulData data) {

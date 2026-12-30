@@ -31,7 +31,7 @@ public final class Tenken implements SpiritArt {
     private static final float SWORD_COST = 0.08F, FIST_COST = 0.06F;
     /** How far before him its blows go, and how far to either side of that line. */
     static final double FAR = 10.0, WIDE = 1.4;
-    /** How many blows it stays for, and at most how long, in ticks. */
+    /** How many blows it stays for, and at most how long after one with none asked for, in ticks. */
     private static final int BLOWS = 3, STAYS = 100;
     /** How hard the fist drives a body before it. */
     private static final double DRIVES = 1.5;
@@ -85,7 +85,6 @@ public final class Tenken implements SpiritArt {
     /** One arm of it, from the call until its blows are done, or nobody has asked it for one in a while. */
     private static final class Arm implements SpiritArt.Cast {
         private final boolean fist;
-        private final long from;
         private long blowAt;
         private int blows = 1;
         @Nullable
@@ -93,7 +92,6 @@ public final class Tenken implements SpiritArt {
 
         private Arm(boolean fist, long from) {
             this.fist = fist;
-            this.from = from;
             blowAt = from;
         }
 
@@ -104,7 +102,7 @@ public final class Tenken implements SpiritArt {
                 giant.strike(fist ? Myoo.Blow.FIST : Myoo.Blow.SWORD);
             }
             boolean rests = now - blowAt >= Myoo.BLOW;
-            if (giant.isRemoved() || giant.level() != level || rests && (fist || blows == BLOWS || now - from >= STAYS)) {
+            if (giant.isRemoved() || giant.level() != level || rests && (fist || blows == BLOWS || now - blowAt >= STAYS)) {
                 Cloud.end(data, now, BleachConfig.get(BleachConfig.TENKEN_WAIT_TICKS));
                 return;
             }
@@ -123,7 +121,7 @@ public final class Tenken implements SpiritArt {
             float harm = ZanpakutoLogic.artDamage(data, BleachConfig.get(fist ? BleachConfig.TENKEN_FIST_SHARE
                     : BleachConfig.TENKEN_SWORD_SHARE), false);
             for (LivingEntity each : along(level, wielder, hand, way, FAR, WIDE)) {
-                if (BankaiArts.strike(level, wielder, each, KIND, hand, harm) && fist) {
+                if (BankaiArts.strikeBeside(level, wielder, each, KIND, hand, harm) && fist) {
                     Kazeshini.pull(each, new Vec3(way.x, Math.max(way.y, 0.0) + 0.25, way.z).scale(DRIVES));
                 }
             }
