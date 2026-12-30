@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
@@ -130,13 +131,13 @@ public final class FlashStep {
         data.lastFlashStepAt = now;
         SoulLogic.addStatXp(player, data, Stat.HOHO, BleachConfig.get(BleachConfig.SHUNPO_HOHO_XP));
         Milestones.grant(player, Milestones.SHUNPO);
-        // Dust where the soul stood would give the image away.
+        // The streaks of a step where the soul stood would give the image away.
         if (leavesImage) {
             Utsusemi.shed(player, data, now);
         } else {
-            effects(level, start, direction);
+            effects(level, player, start, direction);
         }
-        effects(level, end, direction);
+        effects(level, player, end, direction);
         Vec3 heard = leavesImage ? end : start;
         level.playSound(player, heard.x, heard.y, heard.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         land(player, data, path, onFooting, grounded);
@@ -285,14 +286,13 @@ public final class FlashStep {
         player.displayClientMessage(Component.translatable(key, arguments).withStyle(ChatFormatting.GRAY), true);
     }
 
-    /** What a flash step this way leaves in the air, at either end of it: seen by all, as the one who steps is. */
-    public static void effects(ServerLevel level, Vec3 feet, Vec3 way) {
-        level.sendParticles(PowerLooks.step(PowerTint.STEP), feet.x, feet.y, feet.z, 0, way.x, way.y, way.z, 1.0);
-    }
-
-    /** The same, of a step nobody saw the way of. */
-    public static void effects(ServerLevel level, Vec3 feet) {
-        effects(level, feet, Vec3.ZERO);
+    /** What this body's flash step this way leaves in the air, at either end of it: seen by all who see the body. */
+    public static void effects(ServerLevel level, LivingEntity body, Vec3 feet, Vec3 way) {
+        if (SoulLogic.isSpirit(body)) {
+            PowerLooks.one(level, PowerLooks.step(PowerTint.STEP), feet, way);
+        } else {
+            level.sendParticles(PowerLooks.step(PowerTint.STEP), feet.x, feet.y, feet.z, 0, way.x, way.y, way.z, 1.0);
+        }
     }
 
     /**

@@ -29,14 +29,14 @@ import org.joml.Vector3f;
 
 /**
  * How the mod's own particles are drawn: each twice, its outer picture in the power's colour and its core over that, always
- * at full light. They hide nothing behind them, and fade as they come near the eye, so a soul can see out of its own power.
+ * at full light. They fade as they come near the eye, so a soul can see out of its own power.
  * What throws them is in {@link PowerBursts}.
  */
 public final class PowerParticles {
-    /** Blended as glass is, so a power keeps its colour against a bright sky. */
-    private static final ParticleRenderType POWER = sheet("BLEACH_POWER", GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-    /** Added to what is behind it, as light is. */
-    private static final ParticleRenderType LIGHT = sheet("BLEACH_LIGHT", GlStateManager.DestFactor.ONE);
+    /** Blended as glass is, so a power keeps its colour against a bright sky; the clouds, drawn later, stay behind it. */
+    private static final ParticleRenderType POWER = sheet("BLEACH_POWER", GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, true);
+    /** Added to what is behind it, as light is, and hiding nothing. */
+    private static final ParticleRenderType LIGHT = sheet("BLEACH_LIGHT", GlStateManager.DestFactor.ONE, false);
     /** What comes nearer to the eye than this, and its own size, is on its way out of sight. */
     private static final float NEAR = 0.45F;
 
@@ -75,11 +75,11 @@ public final class PowerParticles {
         }
     }
 
-    private static ParticleRenderType sheet(String name, GlStateManager.DestFactor over) {
+    private static ParticleRenderType sheet(String name, GlStateManager.DestFactor over, boolean hides) {
         return new ParticleRenderType() {
             @Override
             public BufferBuilder begin(Tesselator tesselator, TextureManager textures) {
-                RenderSystem.depthMask(false);
+                RenderSystem.depthMask(hides);
                 RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
                 RenderSystem.enableBlend();
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, over);

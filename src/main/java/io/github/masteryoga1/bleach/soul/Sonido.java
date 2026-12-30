@@ -21,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
  * needs no training and trains no Hohō. Its reach starts from the form the Arrancar rose from and grows with
  * maximum reiryoku, a quarter further in Resurrección, up to Shunpo's own cap; it costs a little reiryoku, and
  * its cooldown runs from the moment Shunpo's does ({@code lastFlashStepAt}), which an Arrancar has no other
- * use for. With no reishi footing, a Sonído from the air keeps the fall. It leaves no trail: a smudge of dark
- * dust and smoke and a low thud at both ends, for those who see spirits alone ({@link SpiritSenses}).
+ * use for. With no reishi footing, a Sonído from the air keeps the fall. It leaves no trail: a flicker of dark
+ * streaks and smoke and a low thud at both ends, for those who see spirits alone ({@link SpiritSenses}).
  *
  * <p>Kubo has said a Sonído turns the body's reishi into something that is not reishi (Q685). We read that as
  * a moment in which the Arrancar cannot be felt: for {@code unsensed_ticks} afterwards, Pesquisa misses it
@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Everything but {@link #perform} takes a {@link Player} or the soul alone, so game tests can use mock players.
  */
 public final class Sonido {
-    /** The dark shimmer at both ends of the step. */
+    /** The puffs of smoke at either end of the step. */
     private static final int SMOKE_COUNT = 4;
 
     /** Why a Sonído did not happen. Every one but {@link #COOLDOWN} is told on the action bar. */
@@ -194,7 +194,7 @@ public final class Sonido {
         SpiritSenses.play(level, feet.x, feet.y, feet.z, ModSounds.SONIDO.get(), SoundSource.PLAYERS, 0.8F, 1.0F, false);
     }
 
-    /** The dust and the smoke alone, unheard: what an image left behind goes out in. */
+    /** The streaks and the smoke alone, unheard: what an image left behind goes out in. */
     public static void dust(ServerLevel level, Vec3 feet) {
         dust(level, feet, Vec3.ZERO);
     }

@@ -276,7 +276,7 @@ final class PowerBursts {
             }
             if (tick < 4) {
                 Vec3 out = anyWay(random).scale(0.5 * strength);
-                small(ParticleTypes.LARGE_SMOKE, x + out.x, y + out.y, z + out.z, out.x * 0.05, 0.03, out.z * 0.05);
+                small(tint.wisp((float) (0.4 * root), 14), x + out.x, y + out.y, z + out.z, out.x * 0.05, 0.03, out.z * 0.05);
             }
         }
     }

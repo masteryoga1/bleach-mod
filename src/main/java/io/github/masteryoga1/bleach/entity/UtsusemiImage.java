@@ -127,7 +127,7 @@ public class UtsusemiImage extends LivingEntity {
     }
 
     private void goOut(ServerLevel server) {
-        FlashStep.effects(server, position());
+        FlashStep.effects(server, owner() instanceof LivingEntity soul ? soul : this, position(), Vec3.ZERO);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 0.8F, 1.4F);
         discard();
     }

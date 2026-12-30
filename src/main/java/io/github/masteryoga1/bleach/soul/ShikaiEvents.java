@@ -895,7 +895,7 @@ public final class ShikaiEvents {
         }
         Optional<ZanpakutoSpirit> spirit = ZanpakutoSpirits.get(player.level(), data.zanpakuto().spirit());
         if (data.bankaiActive) {
-            if (now % AURA_TICKS == 0L) {
+            if (holding && now % AURA_TICKS == 0L) {
                 PowerLooks.aura(player, PowerTint.blade(held), BANKAI_AURA, AURA_TICKS);
             }
             float drain = spirit.map(found -> ZanpakutoLogic.bankaiDrainPerTick(data, found)).orElse(0.0F);

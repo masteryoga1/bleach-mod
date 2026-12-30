@@ -3,9 +3,11 @@ package io.github.masteryoga1.bleach.gametest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModParticles;
 import io.github.masteryoga1.bleach.registry.PowerParticle;
 import io.github.masteryoga1.bleach.registry.PowerTint;
+import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -78,6 +80,13 @@ public final class PowerLooksTests {
                         && Math.round(one.getXDist() * one.getMaxSpeed()) == soul.getId(),
                 "the release was shown to its own soul as " + seen);
         helper.assertTrue(unseen.isEmpty(), "one who sees no spirits was shown " + unseen);
+        // A flash step is seen by whoever sees the one who steps.
+        FlashStep.effects(helper.getLevel(), blind, soul.position(), Vec3.ZERO);
+        helper.assertTrue(TestPlayers.takeEffects(blind).size() == 1, "the step of one in the body was hidden from the unaware");
+        TestPlayers.takeEffects(soul);
+        FlashStep.effects(helper.getLevel(), helper.spawnWithNoFreeWill(ModEntities.PLUS.get(), 3, 2, 3), soul.position(), Vec3.ZERO);
+        helper.assertTrue(TestPlayers.takeEffects(soul).size() == 1 && TestPlayers.takeEffects(blind).isEmpty(),
+                "a spirit's step was hidden from its like, or shown to the unaware");
         helper.succeed();
     }
 

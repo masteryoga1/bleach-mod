@@ -123,9 +123,9 @@ public final class VisoredEvents {
     private static final double BURST_SPREAD_UP = 1.0;
     private static final DustParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.2F);
     private static final DustParticleOptions RING_DUST = new DustParticleOptions(new Vector3f(0.92F, 0.92F, 0.96F), 1.0F);
-    /** Black reiatsu drawn across the face as the mask forms; its endings shed {@link #WHITE_DUST}. */
     /** How strong the black reiatsu looks that bursts out with the mask. */
     private static final float MASK_RELEASE = 0.9F;
+    /** Black reiatsu drawn across the face as the mask forms; its endings shed {@link #WHITE_DUST}. */
     private static final DustParticleOptions BLACK_DUST = new DustParticleOptions(new Vector3f(0.08F, 0.04F, 0.08F), 1.0F);
     private static final int MASK_ON_DUST = 16;
     private static final int MASK_OFF_DUST = 8;
