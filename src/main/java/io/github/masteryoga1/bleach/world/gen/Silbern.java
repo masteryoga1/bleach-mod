@@ -123,7 +123,7 @@ public final class Silbern {
     }
 
     /** Half the way a pointed arch this wide at its foot and this high is open so far over its sill. */
-    private static double arch(int half, int height, int up) {
+    static double arch(int half, int height, int up) {
         return up >= height ? 0.0 : Math.min(half, (height - up) * 0.9);
     }
 
@@ -349,7 +349,7 @@ public final class Silbern {
     }
 
     /** Whether this place lies in the Quincy's five-pointed star of this radius, a point of it to the north. */
-    private static boolean star(double dx, double dz, double radius) {
+    static boolean star(double dx, double dz, double radius) {
         double out = Math.hypot(dx, dz), part = Math.PI * 2.0 / 5.0;
         double off = Math.abs(Mth.positiveModulo(Math.atan2(dz, dx) + Math.PI / 2.0 + part / 2.0, part) - part / 2.0) / (part / 2.0);
         return out < radius * (1.0 - 0.62 * off);

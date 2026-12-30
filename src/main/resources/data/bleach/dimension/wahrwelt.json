@@ -1,0 +1,5 @@
+{
+  "type": "bleach:wahrwelt",
+  "generator": {"type": "minecraft:noise", "settings": "bleach:wahrwelt",
+    "biome_source": {"type": "minecraft:fixed", "biome": "bleach:wahrwelt"}}
+}

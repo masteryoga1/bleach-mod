@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A pool of shadow on the ground, the way the Wandenreich comes and goes: a soul that sees spirits and sneaks in it a
- * moment sinks into the Schatten Bereich, or out of it from one opened there ({@link SchattenTravel#sink}). It lies open
+ * moment sinks into the Schatten Bereich, or out of it from one opened there, or on to Wahrwelt from one before its throne ({@link SchattenTravel#sink}). It lies open
  * for a time, by the world's own clock, and is never saved.
  */
 public class ShadowPool extends Entity {
@@ -50,6 +50,9 @@ public class ShadowPool extends Entity {
     private final Map<UUID, Integer> sinking = new HashMap<>();
     private final Set<UUID> told = new HashSet<>();
 
+    /** Whether it leads not out of the Schatten Bereich but on, after the emperor. Server only. */
+    private boolean onward;
+
     public ShadowPool(EntityType<? extends ShadowPool> type, Level level) {
         super(type, level);
         noPhysics = true;
@@ -66,6 +69,16 @@ public class ShadowPool extends Entity {
             return null;
         }
         pool.playSound(SoundEvents.SCULK_CATALYST_BLOOM, 2.0F, 0.6F);
+        return pool;
+    }
+
+    /** Opens one before the emperor's empty throne in Silbern that leads after him; null if the level refuses it. */
+    @Nullable
+    public static ShadowPool openOnward(ServerLevel level, Vec3 at, int stay) {
+        ShadowPool pool = open(level, at, stay);
+        if (pool != null) {
+            pool.onward = true;
+        }
         return pool;
     }
 
@@ -127,7 +140,7 @@ public class ShadowPool extends Entity {
             server.sendParticles(ParticleTypes.SQUID_INK, soul.getX(), getY() + 0.1, soul.getZ(), 2, 0.3, 0.05, 0.3, 0.01);
         } else {
             sinking.put(id, -REFUSED_TICKS);
-            if (SchattenTravel.sink(soul)) {
+            if (SchattenTravel.sink(soul, onward)) {
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2.0F, 0.6F);
             }
         }

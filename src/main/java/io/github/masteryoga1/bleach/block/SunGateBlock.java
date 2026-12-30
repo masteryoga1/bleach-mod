@@ -21,8 +21,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Gate of the Sun, a sheet of golden light in each of the Schatten Bereich's four gates: whoever steps into it there
- * is let out of the shadow, to where they came into it ({@link SchattenTravel#leave}). Anywhere else it is only light.
+ * The Gate of the Sun, a sheet of golden light in each of the Schatten Bereich's four gates and in Wahrwelt's one: whoever
+ * steps into it there is let out, to where they came in ({@link SchattenTravel#step}). Anywhere else it is only light.
  */
 public final class SunGateBlock extends Block {
     public static final MapCodec<SunGateBlock> CODEC = simpleCodec(SunGateBlock::new);

@@ -8936,6 +8936,26 @@ def shadow_sun():
     return c
 
 
+def wahrwelt_sun():
+    """Wahrwelt's sun: the shadow before it, a pale rim, and the Quincy's five rays about it, one of them straight down."""
+    c = Canvas(128, 128)
+    for y in range(128):
+        for x in range(128):
+            dx, dy = 2 * x - 127, 2 * y - 127
+            out = math.isqrt(dx * dx + dy * dy)
+            if out < 44:
+                c.put(x, y, SHADOW_SUN_DARK)
+            elif out < 49:
+                c.put(x, y, SHADOW_SUN_RIM)
+            elif out < 126:
+                off = abs((int(math.degrees(math.atan2(dx, dy))) + 36) % 72 - 36)
+                wide = 24 * (126 - out) // 77
+                fade = max(120 - (out - 49) * 4, 190 - (out - 49) if off < wide else 0)
+                if fade > 0:
+                    c.put(x, y, (SHADOW_SUN_RIM if off * 2 < wide else SHADOW_SUN_GLOW)[:3] + (min(fade, 190),))
+    return c
+
+
 def shadow_pool():
     """A pool of shadow from above: black, a blue swirl in it, its edge frayed and thin, the Quincy's blue on its rim."""
     c = Canvas(64, 64)
@@ -10110,6 +10130,7 @@ TEXTURES = {
     "block/silbern_crest.png": silbern_crest,
     "block/sun_gate.png": sun_gate,
     "environment/shadow_sun.png": shadow_sun,
+    "environment/wahrwelt_sun.png": wahrwelt_sun,
     "block/reiokyu_stone.png": reiokyu_stone,
     "block/reiokyu_tiles.png": reiokyu_tiles,
     "block/reiokyu_pillar.png": reiokyu_pillar,

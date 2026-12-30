@@ -527,7 +527,7 @@ public final class ClientSmokeTest {
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
             HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
             KNIGHTS_AT = WAR_AT + 40, SHADOW_AT = KNIGHTS_AT + 40, PALACE_AT = SHADOW_AT + 170,
-            RUN_ENDS_AT = PALACE_AT + 340;
+            WAHRWELT_AT = PALACE_AT + 340, RUN_ENDS_AT = WAHRWELT_AT + 90;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; Kazeshini's; Katen Kyōkotsu's; the last. */
     private static final int SENBONZAKURA = 6, HYORINMARU = 8, SHIRAYUKI = 10, SHINSO = 23, ASHISOGI = 28,
             RYUJIN = 30, KONJIKI = 32, ZANKA = 33, KAZESHINI = 34, KATEN = 39, HOZUKIMARU = 42, TENKEN = 46, SUZUMUSHI = 49, SAKANADE = 52, KINSHARA = 55, TACHIKAZE = 58, LAST_BLADE = 60;
@@ -1172,6 +1172,12 @@ public final class ClientSmokeTest {
         }
         expectWithin(minecraft, PALACE_AT + 296, PALACE_AT + 336, () -> minecraft.level.dimension() != BleachWorlds.REIOKYU,
                 "the soul let down from the Soul King Palace is still there");
+        if (expectWithin(minecraft, WAHRWELT_AT + 5, WAHRWELT_AT + 60, () -> inWahrwelt(minecraft, player),
+                "the soul sent into Wahrwelt never stood there on the client, under its own sky")) {
+            shot(minecraft, "wahrwelt");
+        }
+        expectWithin(minecraft, WAHRWELT_AT + 64, WAHRWELT_AT + 86, () -> minecraft.level.dimension() != BleachWorlds.WAHRWELT,
+                "the soul let out of Wahrwelt is still there");
         expectWithin(minecraft, NNOITRA_AT + 5, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[0]) == 1,
                 "the Nnoitra winding up to his great sweep was not drawn with one arm raised");
         expectWithin(minecraft, NNOITRA_AT + 8, NNOITRA_AT + 39, () -> NamedEspadaRenderer.armsRaisedIn(seenAs[2]) == 5,
@@ -2983,6 +2989,8 @@ public final class ClientSmokeTest {
             }
             case PALACE_AT + 244 -> command(minecraft, "tp @s 0.5 213 -6.5 0 -40");
             case PALACE_AT + 294 -> command(minecraft, "bleach palace @s leave");
+            case WAHRWELT_AT -> command(minecraft, "bleach wahrwelt @s enter");
+            case WAHRWELT_AT + 62 -> command(minecraft, "bleach wahrwelt @s leave");
             case RUN_ENDS_AT -> {
                 holdHuecoMundo(minecraft, false);
                 holdCentre(minecraft, false);
@@ -4525,6 +4533,11 @@ public final class ClientSmokeTest {
                 && minecraft.level.effects() instanceof ReiokyuEffects && player.onGround();
     }
 
+    private static boolean inWahrwelt(Minecraft minecraft, LocalPlayer player) {
+        return minecraft.level.dimension() == BleachWorlds.WAHRWELT
+                && minecraft.level.effects() instanceof WahrweltEffects && player.onGround();
+    }
+
     /** Whether a Gate of Hell with no body stands wide open before the soul, unhidden. */
     private static boolean gateStandsOpen(Minecraft minecraft) {
         return nearest(minecraft, HellGate.class, SUMMONED_RANGE, gate -> !ClientSouls.isHiddenFromViewer(gate)
@@ -5768,6 +5781,9 @@ public final class ClientSmokeTest {
                 || ticksInWorld == PALACE_AT + 292 && !windowsPassed.contains(PALACE_AT + 248) && SoulKingRenderer.drawn == 0
                 || ticksInWorld == PALACE_AT + 335 && !windowsPassed.contains(PALACE_AT + 296)
                 && minecraft.level.dimension() == BleachWorlds.REIOKYU
+                || ticksInWorld == WAHRWELT_AT + 59 && !windowsPassed.contains(WAHRWELT_AT + 5) && !inWahrwelt(minecraft, player)
+                || ticksInWorld == WAHRWELT_AT + 85 && !windowsPassed.contains(WAHRWELT_AT + 64)
+                && minecraft.level.dimension() == BleachWorlds.WAHRWELT
                 || ticksInWorld == LINE_UP_AT + 51 && !windowsPassed.contains(LINE_UP_AT + 45)
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
