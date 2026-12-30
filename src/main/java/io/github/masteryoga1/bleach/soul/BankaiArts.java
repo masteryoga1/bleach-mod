@@ -51,6 +51,7 @@ public final class BankaiArts {
             case PLAY -> last ? KaramatsuAct.THREAD : KaramatsuAct.ABYSS;
             case CREST -> last ? RyumonArt.BLOOM : RyumonArt.DANCE;
             case GIANT -> last ? TengenArt.BARE : TengenArt.GRIP;
+            case DOME -> last ? EnmaArt.TONE : EnmaArt.CUTS;
             case NONE -> null;
         };
     }

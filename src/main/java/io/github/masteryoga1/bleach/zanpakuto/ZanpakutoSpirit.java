@@ -362,7 +362,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Ryūmon Hōzukimaru's: three great blades and a dragon crest that is redder, and they the harder, as the fight goes on. */
         CREST("crest"),
         /** Kokujō Tengen Myō'ō's: a giant behind its wielder that strikes as he does, and whose wounds are his. */
-        GIANT("giant");
+        GIANT("giant"),
+        /** Suzumushi Tsuishiki: Enma Kōrogi's: a dome in which nobody but its wielder has a sense left but touch. */
+        DOME("dome");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

@@ -54,6 +54,7 @@
     {"predicate": {"custom_model_data": 47}, "model": "bleach:item/tenken_shikai"},
     {"predicate": {"custom_model_data": 48}, "model": "bleach:item/kokujo_tengen_myoo"},
     {"predicate": {"custom_model_data": 49}, "model": "bleach:item/suzumushi"},
-    {"predicate": {"custom_model_data": 50}, "model": "bleach:item/suzumushi_shikai"}
+    {"predicate": {"custom_model_data": 50}, "model": "bleach:item/suzumushi_shikai"},
+    {"predicate": {"custom_model_data": 51}, "model": "bleach:item/enma_korogi"}
   ]
 }

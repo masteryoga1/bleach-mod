@@ -295,7 +295,7 @@ public final class RegistrationTests {
                         && BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(BleachMod.id("fullbring_bond")),
                 "the Fullbring bond component is not registered");
         for (String name : List.of("getsuga_tensho", "zabimaru_lash", "long_blade", "konjiki", "chained_sickle", "black_sun",
-                "split_staff", "ryumon_axe", "myoo", "benihiko")) {
+                "split_staff", "ryumon_axe", "myoo", "benihiko", "korogi_dome")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(BleachMod.id(name));
             helper.assertTrue(type.is(SoulLogic.SPIRITS), "bleach:" + name + " is not in #bleach:spirits, so the unaware could see it");

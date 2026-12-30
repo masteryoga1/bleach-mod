@@ -343,6 +343,9 @@ SUZUMUSHI_WRAP = rgb(154, 148, 200)     # Suzumushi, and the blades it rains
 SUZUMUSHI_WRAP_DARK = rgb(98, 90, 150)
 SUZUMUSHI_RING = rgb(180, 188, 196)
 SUZUMUSHI_GLOW = rgb(190, 196, 255)
+SUZUMUSHI_NIGHT = rgb(16, 13, 26)
+SUZUMUSHI_NIGHT_LIGHT = rgb(48, 42, 76)
+SUZUMUSHI_SKIN = rgb(122, 84, 60)
 BENIHIKO_RED = rgb(214, 40, 48)
 TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
 TENKEN_WRAP_DARK = rgb(70, 72, 82)
@@ -1415,12 +1418,14 @@ def myoo_bare():
                              BRONZE: TENKEN_GLOW}, "myoo_bare")()
 
 
-def suzumushi(released=False):
+def suzumushi(released=False, dome=False):
     """Suzumushi: a sword with a pale violet hilt and a long silver guard; released, its edge shines, and a ring that rings
-    as it is swung hangs from its back, near the guard."""
+    as it is swung hangs from its back, near the guard; in Bankai it is as black as its dome but for the edge."""
     base = {WRAP: SUZUMUSHI_WRAP, DIAMOND: SUZUMUSHI_WRAP_DARK, GUARD: SUZUMUSHI_RING}
     if released:
         base[EDGE] = SUZUMUSHI_GLOW
+    if dome:
+        base.update({STEEL: SUZUMUSHI_NIGHT_LIGHT, SHADE: SUZUMUSHI_NIGHT})
     c = recoloured(asauchi, base)()
     c.put(2, 9, SUZUMUSHI_RING)
     c.put(6, 13, SUZUMUSHI_RING)
@@ -1448,6 +1453,18 @@ def benihiko():
         if y > 12:
             c.put(10, y, (*BENIHIKO_RED[:3], strength // 3))
             c.put(13, y, (*BENIHIKO_RED[:3], strength // 3))
+    return c
+
+
+def korogi_dome():
+    """Enma Kōrogi: its black on the left half, and the light of its rings, brightest in the middle, on the right."""
+    c = Canvas(16, 8)
+    c.rect(0, 0, 8, 8, SUZUMUSHI_NIGHT)
+    for x, y in ((1, 2), (5, 1), (3, 5), (6, 6)):
+        c.put(x, y, rgb(20, 17, 32))
+    for y in range(8):
+        away = abs(2 * y - 7)
+        c.rect(8, y, 16, y + 1, (*SUZUMUSHI_GLOW[:3], 255 - 30 * away))
     return c
 
 
@@ -7499,6 +7516,32 @@ def tenken_spirit():
     return c
 
 
+def suzumushi_spirit():
+    """Suzumushi drawn out, in the player skin layout with wide arms: a slender figure in robes the colour of the night, a pale
+    band over its eyes, wings folded down its back like a cricket's, and two feelers over its hair."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, SUZUMUSHI_SKIN)
+    box(c, 0, 0, 8, 3, 8, SUZUMUSHI_WRAP_DARK)                  # its hair, longer behind
+    c.rect(24, 8, 32, 16, SUZUMUSHI_WRAP_DARK)
+    c.rect(0, 11, 32, 13, SUZUMUSHI_GLOW)                       # the band, all round
+    c.rect(11, 14, 13, 15, SUZUMUSHI_NIGHT)
+    for x in (41, 46):                                          # the feelers, in the hat's place: up the brow and back
+        c.rect(x, 8, x + 1, 10, SUZUMUSHI_RING)
+        c.rect(x, 0, x + 1, 8, SUZUMUSHI_RING)
+    for u, v, w in ((16, 16, 8), (40, 16, 4), (32, 48, 4), (0, 16, 4), (16, 48, 4)):
+        box(c, u, v, w, 12, 4, SUZUMUSHI_NIGHT)
+        c.rect(u, v + 14, u + 2 * (w + 4), v + 15, SUZUMUSHI_WRAP_DARK)
+    for i in range(4):                                          # the robe crossed over its chest, and a sash
+        c.put(20 + i, 20 + i, SUZUMUSHI_WRAP)
+        c.put(27 - i, 20 + i, SUZUMUSHI_WRAP)
+    c.rect(16, 27, 40, 29, SUZUMUSHI_WRAP)
+    for x in range(33, 39):                                     # wings
+        c.rect(x, 21, x + 1, 27 + (x % 2), SUZUMUSHI_NIGHT_LIGHT if x % 2 else SUZUMUSHI_RING)
+    for u, v in ((40, 20), (32, 52)):                           # its hands
+        c.rect(u, v + 10, u + 16, v + 12, SUZUMUSHI_SKIN)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -8904,6 +8947,7 @@ TEXTURES = {
     "item/tenken_shikai.png": lambda: tenken(True),
     "item/suzumushi.png": suzumushi,
     "item/suzumushi_shikai.png": lambda: suzumushi(True),
+    "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
@@ -9007,6 +9051,7 @@ TEXTURES = {
     "entity/ryumon_crest.png": ryumon_crest,
     "entity/myoo.png": myoo,
     "entity/benihiko.png": benihiko,
+    "entity/korogi_dome.png": korogi_dome,
     "entity/myoo_bare.png": myoo_bare,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
@@ -9350,6 +9395,7 @@ TEXTURES = {
     "entity/katen_kyokotsu_spirit.png": katen_kyokotsu_spirit,
     "entity/hozukimaru_spirit.png": hozukimaru_spirit,
     "entity/tenken_spirit.png": tenken_spirit,
+    "entity/suzumushi_spirit.png": suzumushi_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

@@ -144,6 +144,9 @@ public final class SoulData {
     /** The giant of Kokujō Tengen Myō'ō behind this soul, while it holds that Bankai, or null ({@link Tengen}). */
     @Nullable
     Tengen.Stance stance;
+    /** The dome of Enma Kōrogi this soul has raised, while it holds that Bankai, or null ({@link Enma}). */
+    @Nullable
+    Enma.Dome dome;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */
