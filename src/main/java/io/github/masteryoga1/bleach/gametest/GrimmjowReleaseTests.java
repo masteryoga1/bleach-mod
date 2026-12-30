@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModParticles;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
@@ -345,12 +346,13 @@ public final class GrimmjowReleaseTests {
         String blade = "arrancar_blade.bleach.pantera";
         helper.assertTrue(called(near, blade) == 1 && called(far, blade) == 0, "his release was called "
                 + called(near, blade) + " times to the soul in the fight and " + called(far, blade) + " to the one out");
-        Vec3 chest = new Vec3(grimmjow.getX(), grimmjow.getY(0.5), grimmjow.getZ());
+        Vec3 feet = grimmjow.position();
         helper.assertTrue(GranReyCeroTests.near(GranReyCeroTests.heard(effects, ModSounds.RESURRECCION.get(),
                                 SoundSource.HOSTILE), GranReyCeroTests.asSent(grimmjow.position()),
                         GranReyCeroTests.HEARD_NEAR) == 1
-                        && GranReyCeroTests.near(GranReyCeroTests.dust(effects), chest, GranReyCeroTests.SEEN_NEAR) == 1,
-                "the near soul did not hear his release once in the hostile sounds, or see its dust once at his chest");
+                        && GranReyCeroTests.near(GranReyCeroTests.seen(effects, ModParticles.RELEASE.get()), feet,
+                                GranReyCeroTests.SEEN_NEAR) == 1,
+                "the near soul did not hear his release once in the hostile sounds, or see it once at his feet");
         helper.assertTrue(near.getDeltaMovement().z > 0.5 && near.hurtMarked,
                 "the near soul was thrown " + near.getDeltaMovement() + ", marked " + near.hurtMarked);
         helper.assertTrue(far.getDeltaMovement().lengthSqr() == 0.0 && !far.hurtMarked,

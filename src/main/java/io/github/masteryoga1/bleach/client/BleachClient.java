@@ -127,6 +127,7 @@ public final class BleachClient {
         modEventBus.addListener(DigitalEffects::register);
         modEventBus.addListener(BleachClient::registerClientExtensions);
         modEventBus.addListener(BleachClient::onClientSetup);
+        PowerParticles.register(modEventBus);
         QuincyClient.register(modEventBus);
         HollowPlayerClient.register(NeoForge.EVENT_BUS);
         HollowGlide.register(NeoForge.EVENT_BUS);

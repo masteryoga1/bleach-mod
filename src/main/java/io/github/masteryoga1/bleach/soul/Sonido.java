@@ -4,8 +4,8 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +14,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /**
  * Sonído, the Arrancar's flash step, on the flash step key: a burst of speed as far as a Shunpo, its path found
@@ -33,11 +32,7 @@ import org.joml.Vector3f;
  */
 public final class Sonido {
     /** The dark shimmer at both ends of the step. */
-    private static final DustParticleOptions SHIMMER = new DustParticleOptions(new Vector3f(0.12F, 0.1F, 0.14F), 1.2F);
-    private static final int SHIMMER_COUNT = 12;
     private static final int SMOKE_COUNT = 4;
-    /** How far above the feet the shimmer is centred, so its spread reaches down to them and not into the ground. */
-    private static final double SHIMMER_HEIGHT = 0.6;
 
     /** Why a Sonído did not happen. Every one but {@link #COOLDOWN} is told on the action bar. */
     public enum Refusal {
@@ -157,8 +152,7 @@ public final class Sonido {
         stepped(data, now);
         Milestones.grant(player, Milestones.SONIDO);
         ServerLevel level = player.serverLevel();
-        effects(level, start);
-        effects(level, end);
+        effects(level, start, end);
         FlashStep.land(player, data, path, onFooting, grounded);
     }
 
@@ -182,17 +176,31 @@ public final class Sonido {
     }
 
     /**
-     * A smudge of dark dust and a puff of smoke at the feet, and the thud, for those who see spirits (an Arrancar
+     * Dark lines and streaks where the body stood and a puff of smoke at the feet, and the thud, for those who see spirits (an Arrancar
      * NPC's too).
      */
     public static void effects(ServerLevel level, Vec3 feet) {
-        dust(level, feet);
+        effects(level, feet, feet, feet);
+    }
+
+    /** The same at both ends of a step from here to there. */
+    public static void effects(ServerLevel level, Vec3 from, Vec3 to) {
+        effects(level, from, from, to);
+        effects(level, to, from, to);
+    }
+
+    private static void effects(ServerLevel level, Vec3 feet, Vec3 from, Vec3 to) {
+        dust(level, feet, to.subtract(from));
         SpiritSenses.play(level, feet.x, feet.y, feet.z, ModSounds.SONIDO.get(), SoundSource.PLAYERS, 0.8F, 1.0F, false);
     }
 
     /** The dust and the smoke alone, unheard: what an image left behind goes out in. */
     public static void dust(ServerLevel level, Vec3 feet) {
-        SpiritSenses.particles(level, SHIMMER, feet.x, feet.y + SHIMMER_HEIGHT, feet.z, SHIMMER_COUNT, 0.3, 0.6, 0.3, 0.0);
+        dust(level, feet, Vec3.ZERO);
+    }
+
+    private static void dust(ServerLevel level, Vec3 feet, Vec3 way) {
+        PowerLooks.one(level, PowerLooks.step(PowerTint.SONIDO), feet, way);
         SpiritSenses.particles(level, ParticleTypes.SMOKE, feet.x, feet.y + 0.1, feet.z, SMOKE_COUNT, 0.25, 0.05, 0.25,
                 0.0);
     }

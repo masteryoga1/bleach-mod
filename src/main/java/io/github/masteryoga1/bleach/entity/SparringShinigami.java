@@ -229,8 +229,8 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
             reachedAt = now;
             Vec3 from = position(), to = beside(level, foe);
             level.playSound(null, from.x, from.y, from.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-            FlashStep.effects(level, from);
-            FlashStep.effects(level, to);
+            FlashStep.effects(level, from, to.subtract(from));
+            FlashStep.effects(level, to, to.subtract(from));
             teleportTo(to.x, to.y, to.z);
             getNavigation().stop();
             swing(InteractionHand.MAIN_HAND);

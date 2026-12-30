@@ -26,6 +26,7 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -175,10 +176,15 @@ public final class GranReyCeroTests {
 
     /** Where each packet of dust among these watched effects was sent. */
     static List<Vec3> dust(List<Packet<?>> effects) {
+        return seen(effects, ParticleTypes.DUST);
+    }
+
+    /** Where each packet of this particle among these watched effects was sent. */
+    static List<Vec3> seen(List<Packet<?>> effects, ParticleType<?> particle) {
         List<Vec3> at = new ArrayList<>();
         for (Packet<?> packet : effects) {
             if (packet instanceof ClientboundLevelParticlesPacket motes
-                    && motes.getParticle().getType() == ParticleTypes.DUST) {
+                    && motes.getParticle().getType() == particle) {
                 at.add(new Vec3(motes.getX(), motes.getY(), motes.getZ()));
             }
         }

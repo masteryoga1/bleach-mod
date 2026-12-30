@@ -948,8 +948,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         getNavigation().stop();
         resetFallDistance();
         // Dust where it was and where it lands, as a player's Sonído leaves.
-        Sonido.effects(server, start);
-        Sonido.effects(server, end);
+        Sonido.effects(server, start, end);
         sonidoReadyAt = server.getGameTime() + sonidoWait();
         return true;
     }
