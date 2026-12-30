@@ -189,6 +189,8 @@ public final class Milestones {
     public static final String AS_NODT = "as_nodt";
     /** Felled Mask De Masculine of the Sternritter. Granted when it happens (WarDeeds). */
     public static final String MASK_DE_MASCULINE = "mask_de_masculine";
+    /** Felled Candice Catnipp of the Sternritter. Granted when it happens (WarDeeds). */
+    public static final String CANDICE = "candice";
     /** Ate at Kirio Hikifune's table in the Soul King Palace. Granted when it happens (RoyalGifts), as are the two below. */
     public static final String FEAST = "feast";
     /** Had its zanpakutō reforged by Ōetsu Nimaiya. */

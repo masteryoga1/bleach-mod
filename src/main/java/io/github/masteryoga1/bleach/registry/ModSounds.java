@@ -312,7 +312,10 @@ public final class ModSounds {
             /** Mask De Masculine: a leap, a blow, his star, and up again; and James's cheer. */
             SUPERSTAR_LEAPS = variable("entity.mask_de_masculine.leaps"), SUPERSTAR_LANDS = variable("entity.mask_de_masculine.lands"),
             SUPERSTAR_SHINES = variable("entity.mask_de_masculine.shines"), SUPERSTAR_RISES = variable("entity.mask_de_masculine.rises"),
-            JAMES_CHEERS = variable("entity.james.cheers");
+            JAMES_CHEERS = variable("entity.james.cheers"),
+            /** Candice: a javelin thrown, lightning that runs along the ground, her ride on it, and her six wings. */
+            THUNDERBOLT_THROW = variable("entity.candice.throw"), THUNDERBOLT_ARC = variable("entity.candice.arc"),
+            THUNDERBOLT_RIDE = variable("entity.candice.ride"), THUNDERBOLT_STRIKES = variable("entity.candice.strikes");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

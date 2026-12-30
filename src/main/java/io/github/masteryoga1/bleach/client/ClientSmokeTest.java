@@ -2957,7 +2957,7 @@ public final class ClientSmokeTest {
                 List<EntityType<? extends Sternritter>> knights = ModEntities.sternritter();
                 for (int i = 0; i < knights.size(); i++) {
                     command(minecraft, "summon " + EntityType.getKey(knights.get(i)) + " ^" + (knights.size() - 1 - 2 * i)
-                            + " ^ ^4 {Released:1b,NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
+                            + " ^ ^" + Math.max(4, knights.size()) + " {Released:1b,NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
                 }
             }
             case SHADOW_AT -> command(minecraft, "bleach schatten @s enter");

@@ -34,7 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class SternritterKeeper implements Boss {
     private static final List<SternritterKeeper> ALL = List.of(new SternritterKeeper("bazz_b", ModEntities.BAZZ_B, 0),
             new SternritterKeeper("bambietta", ModEntities.BAMBIETTA, 1), new SternritterKeeper("as_nodt", ModEntities.AS_NODT, 2),
-            new SternritterKeeper("mask_de_masculine", ModEntities.MASK_DE_MASCULINE, 3));
+            new SternritterKeeper("mask_de_masculine", ModEntities.MASK_DE_MASCULINE, 3),
+            new SternritterKeeper("candice", ModEntities.CANDICE, 4));
     /** How far from a chamber's middle, away from its door, its knight stands. */
     private static final int BEFORE_SEAT = 11;
 

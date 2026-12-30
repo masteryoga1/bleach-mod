@@ -102,8 +102,12 @@ public class Dart extends Projectile {
         /** Äs Nödt's thorn of light: it is the fear it leaves that counts ({@code FearEffect}). */
         public static final Kind THE_FEAR = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("the_fear")),
                 BleachMod.id("textures/entity/sternritter_darts.png"), 16, 8, 0, 2, 14);
+        /** Candice's javelin of lightning, quicker than any arrow: missing, it stays in the ground. */
+        public static final Kind GALVANO_JAVELIN = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("galvano_javelin")),
+                BleachMod.id("textures/entity/sternritter_darts.png"), 16, 10, 0, 3, 16,
+                new Flight(2.2F, 13, 0.2, DankuWall.Art.BALA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN);
 
         public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
                     int along) {

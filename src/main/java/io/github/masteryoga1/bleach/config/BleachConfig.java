@@ -5316,7 +5316,8 @@ public final class BleachConfig {
                 .comment("Multiplies every Soldat's harm: 6 for an archer's arrow, 8 for a blade's cut.")
                 .defineInRange("soldat_damage", 1.0, 0.0, 20.0);
         STERNRITTER_HEALTH = builder
-                .comment("Multiplies the health of every one of the Sternritter: Bazz-B's 420, Bambietta's 360, Äs Nödt's 340, Mask's 440.")
+                .comment("Multiplies the health of every one of the Sternritter: Bazz-B's 420, Bambietta's 360, Äs Nödt's 340,",
+                        "Mask's 440, Candice's 370.")
                 .defineInRange("sternritter_health", 1.0, 0.1, 20.0);
         STERNRITTER_DAMAGE = builder
                 .comment("Multiplies the harm of all their arts.")
