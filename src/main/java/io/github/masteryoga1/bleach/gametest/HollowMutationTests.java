@@ -16,11 +16,14 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -108,6 +111,24 @@ public final class HollowMutationTests {
                 "a lizard is a step on the road as a Menos");
         HollowBody.purify(data);
         helper.assertTrue(own(player).equals(HollowProgress.Mutations.NONE), "a purified soul kept its parts");
+        helper.succeed();
+    }
+
+    /** A Gillian that grows a part, asleep until it rises, is told so with it; an Adjuchas is not. */
+    @GameTest(template = "empty")
+    public static void aGillianIsToldThatItsNewPartSleeps(GameTestHelper helper) {
+        for (HollowTier tier : new HollowTier[] {HollowTier.GILLIAN, HollowTier.ADJUCHAS}) {
+            List<Component> told = new ArrayList<>();
+            Player menos = NamedEspadaSupport.soul(helper.getLevel(), GameType.SURVIVAL, SoulState.HOLLOW, 500.0F,
+                    helper.absoluteVec(new Vec3(1.5, 2.0, 1.5)), told);
+            SoulLogic.get(menos).setTier(PowerPath.HOLLOW, tier.tier());
+            for (HollowMutation part : new HollowMutation[] {HollowMutation.SPIDER_LEGS, HollowMutation.HOUND_LEGS}) {
+                told.clear();
+                HollowMutations.grow(menos, SoulLogic.get(menos), part);
+                helper.assertTrue(told.size() == 1 && GateTests.says(told.getFirst(), "message.bleach.mutation.asleep", -1)
+                        == (tier == HollowTier.GILLIAN), tier + " with new " + part + " was told " + told);
+            }
+        }
         helper.succeed();
     }
 

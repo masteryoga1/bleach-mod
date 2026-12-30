@@ -1577,6 +1577,7 @@
   "message.bleach.mutation.stirs": "Something of the %s stirs in your body. (%s of %s)",
   "message.bleach.mutation.grown": "Your body changes. You have grown %s. %s",
   "message.bleach.mutation.ready": "Your body could grow %1$s now, in place of what it wears there: press %3$s and choose on the Body page. %2$s",
+  "message.bleach.mutation.asleep": "The new part sleeps while you are a Gillian, and wakes as you rise.",
   "message.bleach.mutation.tail_cast": "Your tail comes off, and takes half the blow with it.",
   "message.bleach.mutation.tail_back": "Your tail has grown back.",
   "mutation.bleach.place.head": "Head",
