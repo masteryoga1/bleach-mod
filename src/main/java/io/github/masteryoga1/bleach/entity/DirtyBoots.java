@@ -29,14 +29,13 @@ public final class DirtyBoots extends XcutionStyle {
     public static final int DIRTIEST = 5;
     /** Her blow with clean boots, against her own, and what each coat of mud adds. */
     private static final double CLEAN = -0.3, COAT = 0.15;
-    /** How long she is weak once they are washed, and what a blow does to her then. */
+    /** How long she is weak once they are washed. */
     private static final int WEAK_TICKS = 120;
-    private static final float WEAK = 1.5F;
     /** How long the pool stays mud. */
     private static final int CLOUDED_TICKS = 300;
 
     private int dirt = 1;
-    private long weakUntil, clearAt;
+    private long clearAt;
 
     DirtyBoots(XcutionMember jackie) {
         super(jackie);
@@ -46,10 +45,6 @@ public final class DirtyBoots extends XcutionStyle {
     /** How many coats of mud are on them, up to five. */
     public int dirt() {
         return dirt;
-    }
-
-    public boolean weak() {
-        return now() < weakUntil;
     }
 
     private void dirty(int coats) {
@@ -69,7 +64,7 @@ public final class DirtyBoots extends XcutionStyle {
     void tick(ServerLevel level, Player foe) {
         if (member.isInWater() && dirt > 0) {
             dirty(0);
-            weakUntil = now() + WEAK_TICKS;
+            open(WEAK_TICKS, false);
             level.playSound(null, member.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.0F, 0.8F);
             level.sendParticles(ParticleTypes.SPLASH, member.getX(), member.getY() + 0.5, member.getZ(), 60, 0.6, 0.4, 0.6, 0.2);
             say("washed");
@@ -98,11 +93,6 @@ public final class DirtyBoots extends XcutionStyle {
         if (with.is(Blocks.MUD)) {
             level.getEntities(null, in).forEach(entity -> entity.teleportTo(entity.getX(), middle.getY() + 1.0, entity.getZ()));
         }
-    }
-
-    @Override
-    float taken(float harm) {
-        return weak() ? harm * WEAK : harm;
     }
 
     @Override

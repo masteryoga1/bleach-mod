@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BrittleEffect;
+import io.github.masteryoga1.bleach.soul.DollEffect;
 import io.github.masteryoga1.bleach.soul.DoseEffect;
 import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
@@ -72,6 +73,9 @@ public final class ModEffects {
 
     /** A Saketsu and Hakusui pierced by Senka, shown to who bears it. See {@link SaketsuEffect}. */
     public static final DeferredHolder<MobEffect, SaketsuEffect> SAKETSU = EFFECTS.register("saketsu", SaketsuEffect::new);
+
+    /** A body Riruka has stamped as cute, shown to whose it is. See {@link DollEffect}. */
+    public static final DeferredHolder<MobEffect, DollEffect> DOLL = EFFECTS.register("doll", DollEffect::new);
 
     private ModEffects() {
     }

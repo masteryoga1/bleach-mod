@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
@@ -108,6 +109,8 @@ public final class XcutionGame {
         foe.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
         level.addFreshEntity(foe);
         STAGES.put(person, new Playing(soul.getUUID(), foe));
+        // A new game begins with a full bar.
+        soul.setHealth(soul.getMaxHealth());
         return Bout.beginGame(soul, foe, now);
     }
 
@@ -130,6 +133,7 @@ public final class XcutionGame {
 
     /** A game has ended so: what is read over the stage, and what the soul has of a first win. */
     static void over(XcutionMember foe, Player soul, SoulData data, Bout.End how) {
+        soul.removeEffect(ModEffects.DOLL);
         if (soul instanceof ServerPlayer player) {
             LEAVING.put(player.getUUID(), player.level().getGameTime() + SENT_HOME_TICKS);
             if (!how.brokenOff()) {
@@ -161,6 +165,9 @@ public final class XcutionGame {
                 FullbringEvents.train(player, data, points);
             }
             BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_GAME);
+            if (soul.getData(SoulAttachments.XCUTION).hasBeatenTheFive()) {
+                BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_FIVE);
+            }
         }
     }
 
@@ -248,6 +255,21 @@ public final class XcutionGame {
         if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE) {
             tick(soul);
         }
+    }
+
+    /** A soul strikes a block of the stage it plays on: that may mean something to the one it plays against. */
+    @SubscribeEvent
+    static void onStrikeBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getEntity() instanceof ServerPlayer soul
+                && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE) {
+            strikes(soul, event.getPos());
+        }
+    }
+
+    /** The same, for the tests. */
+    public static void strikes(ServerPlayer soul, BlockPos at) {
+        STAGES.values().stream().map(Playing::foe).filter(foe -> foe.fights(soul) && foe.style() != null).findFirst()
+                .ifPresent(foe -> foe.style().touched(soul.serverLevel(), at));
     }
 
     // ---- The rules of the world ----

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:xcution_game",
+  "display": {
+    "icon": {
+      "id": "minecraft:jukebox"
+    },
+    "title": {
+      "translate": "advancements.bleach.xcution_five.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.xcution_five.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "xcution_five": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "xcution_five"
+      }
+    }
+  }
+}

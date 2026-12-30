@@ -3,11 +3,16 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DirtyBoots;
+import io.github.masteryoga1.bleach.entity.Dollhouse;
+import io.github.masteryoga1.bleach.entity.Invader;
+import io.github.masteryoga1.bleach.entity.InvadersMustDie;
+import io.github.masteryoga1.bleach.entity.JackpotKnuckle;
 import io.github.masteryoga1.bleach.entity.TimePact;
 import io.github.masteryoga1.bleach.entity.TimeTellsNoLies;
 import io.github.masteryoga1.bleach.entity.XcutionArt;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -26,6 +31,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -122,7 +128,9 @@ public final class XcutionGameTests {
         for (Bout.End end : List.of(Bout.End.LOST, Bout.End.WON, Bout.End.WON)) {
             steps = steps.thenExecute(() -> {
                 long now = level.getGameTime();
+                soul.setHealth(3.0F);
                 Bout.Start start = XcutionGame.play(soul, Person.JACKIE, now);
+                helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "it begins half dead");
                 helper.assertTrue(start == Bout.Start.STARTED && soul.level() == level && soul.position().closerThan(GameStage.JACKIE.mark(true), 1.0),
                         "asked, it is " + start + " at " + soul.position());
                 helper.assertTrue(XcutionGame.play(late, Person.JACKIE, now) == Bout.Start.TAKEN && late.level() != level, "two play on one stage");
@@ -202,14 +210,14 @@ public final class XcutionGameTests {
         DirtyBoots boots = (DirtyBoots) jackie.style();
         double[] blow = {jackie.getAttributeValue(Attributes.ATTACK_DAMAGE)};
         BlockPos water = helper.absolutePos(new BlockPos(4, 2, 7));
-        helper.assertTrue(boots.dirt() == 1 && !boots.weak(), "she begins with " + boots.dirt());
+        helper.assertTrue(boots.dirt() == 1 && !boots.open(), "she begins with " + boots.dirt());
         jackie.begin(XcutionArt.STOMP);
         helper.startSequence().thenExecuteAfter(XcutionArt.STOMP.tell() + 3, () -> {
             helper.assertTrue(boots.dirt() == 2 && jackie.getAttributeValue(Attributes.ATTACK_DAMAGE) > blow[0] * 1.1, "a stomp leaves " + boots.dirt());
             helper.assertTrue(jackie.barName().getString().contains("●●○○○"), "her bar says " + jackie.barName().getString());
             helper.getLevel().setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
             jackie.setPos(Vec3.atBottomCenterOf(water));
-        }).thenWaitUntil(() -> helper.assertTrue(boots.weak(), "water does not wash them")).thenExecute(() -> {
+        }).thenWaitUntil(() -> helper.assertTrue(boots.open(), "water does not wash them")).thenExecute(() -> {
             helper.assertTrue(boots.dirt() == 0 && jackie.getAttributeValue(Attributes.ATTACK_DAMAGE) < blow[0], "washed they have " + boots.dirt());
             helper.getLevel().setBlockAndUpdate(water, Blocks.AIR.defaultBlockState());
             jackie.invulnerableTime = 0;
@@ -283,5 +291,114 @@ public final class XcutionGameTests {
             helper.assertTrue(giriko.style() == null && !FullbringLogic.isComplete(XcutionTests.fullbringer(1)), "he keeps his Fullbring drawn");
             giriko.discard();
         }).thenSucceed();
+    }
+
+    /** Riruka in her box: nothing reaches her, a wrong one bites, the right one has her out and open; left alone she rests. And the fifth win counts. */
+    @GameTest(template = "field", timeoutTicks = 900)
+    public static void rirukaHidesInHerBoxes(GameTestHelper helper) {
+        ServerLevel level = digital(helper);
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.5, 2.0, 4.5));
+        soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(1));
+        soul.setData(SoulAttachments.XCUTION, XcutionRecord.NONE.withBeaten(Person.JACKIE, true).withBeaten(Person.GIRIKO, true).withBeaten(Person.YUKIO, true)
+                .withBeaten(Person.MOE, true));
+        XcutionMember[] riruka = {null};
+        BlockPos middle = GameStage.RIRUKA.middle();
+        helper.startSequence().thenExecuteAfter(5, () -> helper.assertTrue(XcutionGame.play(soul, Person.RIRUKA, level.getGameTime()) == Bout.Start.STARTED, "no game"))
+                .thenWaitUntil(() -> {
+                    List<XcutionMember> foes = level.getEntitiesOfClass(XcutionMember.class, GameStage.RIRUKA.room(), foe -> foe.foe() == soul);
+                    helper.assertTrue(foes.size() == 1 && Bout.of(soul).running() && foes.getFirst().fights(soul), "against it stand " + foes);
+                    riruka[0] = foes.getFirst();
+                }).thenExecute(() -> {
+                    riruka[0].setNoAi(true);
+                    riruka[0].setHealth(riruka[0].getMaxHealth() * 0.6F);
+                }).thenExecuteAfter(3, () -> {
+                    Dollhouse house = (Dollhouse) riruka[0].style();
+                    int in = house.box(), wrong = (in + 1) % GameStage.BOXES;
+                    helper.assertTrue(in >= 0 && riruka[0].isInvisible() && GameStage.boxAt(riruka[0].blockPosition().subtract(middle)) == in, "she is in no box, but " + in);
+                    helper.assertFalse(riruka[0].hurt(level.damageSources().playerAttack(soul), 5.0F), "a blow reaches her in it");
+                    float before = soul.getHealth();
+                    soul.invulnerableTime = 0;
+                    XcutionGame.strikes(soul, middle.offset(GameStage.box(wrong)).above(2));
+                    helper.assertTrue(soul.getHealth() < before && house.box() == in, "a wrong box does nothing");
+                    XcutionGame.strikes(soul, middle.offset(GameStage.box(in)).above(3));
+                    helper.assertTrue(house.box() < 0 && house.open() && !riruka[0].isInvisible() && level.noCollision(riruka[0]), "she is not out of the right one");
+                    house.hide(level, 3);
+                    soul.setHealth(soul.getMaxHealth());
+                    riruka[0].setHealth(riruka[0].getMaxHealth() * 0.5F);
+                }).thenWaitUntil(() -> helper.assertTrue(((Dollhouse) riruka[0].style()).box() < 0, "she stays in there")).thenExecute(() -> {
+                    helper.assertTrue(riruka[0].getHealth() > riruka[0].getMaxHealth() * 0.55F, "no better for it: " + riruka[0].getHealth());
+                    soul.addEffect(new MobEffectInstance(ModEffects.DOLL, 400));
+                    helper.assertTrue(soul.getScale() < 0.5F, "a doll of size " + soul.getScale());
+                    helper.assertFalse(DangaiTests.earned(soul, "xcution_five"), "the honour of five for four");
+                    Bout.end(soul, Bout.End.WON);
+                    helper.assertTrue(soul.getScale() == 1.0F && soul.getData(SoulAttachments.XCUTION).hasBeatenTheFive() && DangaiTests.earned(soul, "xcution_five"),
+                            "five are beaten, and it is of size " + soul.getScale());
+                }).thenWaitUntil(() -> helper.assertTrue(soul.level() == helper.getLevel(), "it is not home")).thenSucceed();
+    }
+
+    /** Behind his invaders next to nothing reaches Yukio. One that comes to its foe bursts on it; shot down, they leave him open. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void invadersMustDieFirst(GameTestHelper helper) {
+        Player soul = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 7.5));
+        XcutionMember yukio = against(helper, Person.YUKIO, new Vec3(3.5, 2.0, 7.5), soul);
+        yukio.setNoAi(true);
+        InvadersMustDie game = (InvadersMustDie) yukio.style();
+        int all = InvadersMustDie.COLUMNS * InvadersMustDie.ROWS;
+        game.send(helper.getLevel(), soul);
+        float[] health = {0.0F};
+        helper.startSequence().thenExecuteAfter(3, () -> {
+            List<Invader> wave = wave(helper, yukio);
+            helper.assertTrue(wave.size() == all && yukio.barName().getString().contains("" + all), "a wave of " + wave.size() + ", and " + yukio.barName().getString());
+            helper.assertTrue(Math.abs(loses(helper, yukio, soul) - 2.0F) < 0.1F, "the shield does not hold");
+            health[0] = soul.getHealth();
+            wave.getFirst().setPos(soul.position());
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(soul.getHealth() < health[0] && game.left() == all - 1, "one does nothing to a soul it touches; left are " + game.left());
+            wave(helper, yukio).forEach(invader -> invader.hurt(helper.getLevel().damageSources().playerAttack(soul), 1.0F));
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(game.left() == 0 && game.open() && Math.abs(loses(helper, yukio, soul) - 15.0F) < 0.1F, "with none left he is not open");
+            game.send(helper.getLevel(), soul);
+            yukio.standDown();
+            helper.assertTrue(wave(helper, yukio).isEmpty(), "they go on without a game");
+            yukio.discard();
+        }).thenSucceed();
+    }
+
+    private static List<Invader> wave(GameTestHelper helper, XcutionMember yukio) {
+        return helper.getLevel().getEntitiesOfClass(Invader.class, yukio.getBoundingBox().inflate(16.0), Invader::isAlive);
+    }
+
+    /** What a blow of 10 from this soul takes from one of them. */
+    private static float loses(GameTestHelper helper, XcutionMember member, Player soul) {
+        member.setHealth(member.getMaxHealth());
+        member.invulnerableTime = 0;
+        member.hurt(helper.getLevel().damageSources().playerAttack(soul), 10.0F);
+        return member.getMaxHealth() - member.getHealth();
+    }
+
+    /** Moe's punch is worth what the reels show; on heads some blows miss him, and on tails he is open. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void moeIsAsLuckyAsHisReels(GameTestHelper helper) {
+        Player soul = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 7.5));
+        XcutionMember moe = against(helper, Person.MOE, new Vec3(4.5, 2.0, 7.5), soul);
+        JackpotKnuckle luck = (JackpotKnuckle) moe.style();
+        int[][] reels = {{1, 2, 3}, {1, 2, 1}, {2, 2, 2}, {0, 0, 0}};
+        for (int i = 0; i < reels.length; i++) {
+            luck.stop(reels[i][0], reels[i][1], reels[i][2]);
+            helper.assertTrue(luck.worth() == JackpotKnuckle.WORTH[i] && XcutionArt.JACKPOT.harm(moe) == luck.worth(), i + " are worth " + luck.worth());
+        }
+        luck.land(helper.getLevel(), true);
+        int missed = 0;
+        for (int i = 0; i < 300; i++) {
+            missed += loses(helper, moe, soul) == 0.0F ? 1 : 0;
+        }
+        helper.assertTrue(luck.lucky() && missed > 60 && missed < 160, "in luck, " + missed + " of 300 miss him");
+        moe.standDown();
+        moe.takeUp(soul);
+        moe.fight();
+        ((JackpotKnuckle) moe.style()).land(helper.getLevel(), false);
+        helper.assertTrue(moe.style().open() && Math.abs(loses(helper, moe, soul) - 15.0F) < 0.1F, "on tails he is not open");
+        moe.discard();
+        helper.succeed();
     }
 }

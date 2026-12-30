@@ -1,14 +1,25 @@
 package io.github.masteryoga1.bleach.entity;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /** What the Fullbring of one of Xcution does all through a game, besides its arts ({@link XcutionArt}). One is made for each game. */
 public class XcutionStyle {
+    /** What a blow does to one that is open to it. */
+    private static final float OPEN = 1.5F;
+
     protected final XcutionMember member;
+    /** Until when it is open to blows, and whether it can do nothing itself meanwhile. */
+    private long openUntil;
+    private boolean dazed;
 
     XcutionStyle(XcutionMember member) {
         this.member = member;
@@ -18,6 +29,9 @@ public class XcutionStyle {
         return switch (member.person()) {
             case JACKIE -> new DirtyBoots(member);
             case GIRIKO -> new TimeTellsNoLies(member);
+            case RIRUKA -> new Dollhouse(member);
+            case YUKIO -> new InvadersMustDie(member);
+            case MOE -> new JackpotKnuckle(member);
             default -> new XcutionStyle(member);
         };
     }
@@ -30,9 +44,38 @@ public class XcutionStyle {
     void landed() {
     }
 
+    /** From now on, for so many ticks, blows do more to it, and, dazed, it stands there and takes them. */
+    protected void open(int ticks, boolean dazed) {
+        openUntil = now() + ticks;
+        this.dazed = dazed;
+    }
+
+    /** Whether a blow does more to it now than it would else. */
+    public boolean open() {
+        return now() < openUntil;
+    }
+
+    /** Whether it does nothing now, neither blows nor arts nor steps ({@link StandsStill}). */
+    boolean still() {
+        return dazed && open();
+    }
+
+    /** Whether nothing reaches it now. */
+    boolean hidden() {
+        return false;
+    }
+
     /** What a blow of its foe's that would do this much does to it. */
     float taken(float harm) {
-        return harm;
+        return open() ? harm * OPEN : harm;
+    }
+
+    /** Its foe has struck this block of the stage. */
+    public void touched(ServerLevel level, BlockPos at) {
+    }
+
+    /** The game is over, or was broken off: whatever its Fullbring made is gone. */
+    void end() {
     }
 
     /** Its foe has struck it. */
@@ -50,6 +93,19 @@ public class XcutionStyle {
             member.foe().sendSystemMessage(Component.translatable("chat.type.text", member.getDisplayName(),
                     Component.translatable("message.bleach.xcution." + member.person().key() + "." + line)));
         }
+    }
+
+    /** Shows this across its foe's screen for so many ticks. */
+    protected void show(Component title, Component under, int ticks) {
+        if (member.foe() instanceof ServerPlayer foe) {
+            foe.connection.send(new ClientboundSetTitlesAnimationPacket(0, ticks, 6));
+            foe.connection.send(new ClientboundSetSubtitleTextPacket(under));
+            foe.connection.send(new ClientboundSetTitleTextPacket(title));
+        }
+    }
+
+    protected Component word(String line, Object... about) {
+        return Component.translatable("message.bleach.xcution." + member.person().key() + "." + line, about);
     }
 
     protected long now() {
