@@ -441,14 +441,18 @@ public final class SchutzstaffelTests {
         ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
         ServerPlayer over = SternritterTests.hardy(helper, new Vec3(8.5, 2.8, 9.5));
         over.setNoGravity(true);
+        helper.setBlock(new BlockPos(6, 2, 10), Blocks.STONE);
+        ServerPlayer higher = SternritterTests.hardy(helper, new Vec3(6.5, 3.0, 10.5));
         helper.runAtTickTime(THEN, () -> {
-            int struck = 0;
+            int struck = 0, onStep = 0;
             for (int beat = 0; beat < Gerard.STOMP.times(); beat++) {
                 List<LivingEntity> met = gerard.wave(helper.getLevel(), beat);
                 helper.assertFalse(met.contains(over), "it struck one over the ground");
                 struck += met.contains(soul) ? 1 : 0;
+                onStep += met.contains(higher) ? 1 : 0;
             }
             helper.assertTrue(struck == 1 && soul.getHealth() < soul.getMaxHealth(), "it struck who stood there " + struck + " times");
+            helper.assertTrue(onStep == 1, "it struck who stood on a step " + onStep + " times");
             helper.succeed();
         });
     }

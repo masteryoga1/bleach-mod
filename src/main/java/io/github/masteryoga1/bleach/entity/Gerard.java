@@ -72,8 +72,9 @@ public class Gerard extends Schutzstaffel {
     /** His shield before him takes this much of a blow while he does nothing else. */
     private static final float SHIELDED = 0.5F;
     private static final double RUSH_STEP = 0.95, RUSH_FAR = 10.0;
-    /** The ring his foot sends out over the ground: how far it goes in a tick, how thick it is, and how high one must be over it. */
-    private static final double WAVE_STEP = 0.6, WAVE_THICK = 0.6, WAVE_HIGH = 0.35;
+    /** The ring his foot sends out over the ground: how far it goes in a tick, how thick it is, and how high one must be over it,
+     * and how high and deep it follows it over steps. */
+    private static final double WAVE_STEP = 0.6, WAVE_THICK = 0.6, WAVE_HIGH = 0.35, WAVE_CLIMBS = 3.5;
     private static final double ARROW_REACH = 28.0, HOPE_REACH = 15.0;
     private static final int LOCK = 9, RUSH_WAIT = 120, STOMP_WAIT = 100, HAND_WAIT = 140, HOFFNUNG_WAIT = 280;
 
@@ -314,13 +315,16 @@ public class Gerard extends Schutzstaffel {
         ParticleOptions dust = under.getRenderShape() == RenderShape.INVISIBLE ? ParticleTypes.CLOUD : new BlockParticleOption(ParticleTypes.BLOCK, under);
         for (int i = 0; i < 24; i++) {
             double turn = Math.PI * 2.0 * (i + beat * 0.5) / 24;
-            puff(level, i % 4 == 0 ? GOLD : dust, foot.add(Math.cos(turn) * out, 0.15, Math.sin(turn) * out), 2, 0.1, 0.0);
+            Vec3 here = ground(level, foot.add(Math.cos(turn) * out, WAVE_CLIMBS, Math.sin(turn) * out), WAVE_CLIMBS * 2.0);
+            if (here != null) {
+                puff(level, i % 4 == 0 ? GOLD : dust, here.add(0.0, 0.15, 0.0), 2, 0.1, 0.0);
+            }
         }
-        List<LivingEntity> struck = level.getEntitiesOfClass(LivingEntity.class, new AABB(foot, foot).inflate(out + 1.5, 1.0, out + 1.5),
-                one -> !met.contains(one.getUUID()) && SpiritProjectiles.mayStrike(this, one) && one.getY() - foot.y < WAVE_HIGH
+        List<LivingEntity> struck = level.getEntitiesOfClass(LivingEntity.class, new AABB(foot, foot).inflate(out + 1.5, WAVE_CLIMBS, out + 1.5),
+                one -> !met.contains(one.getUUID()) && SpiritProjectiles.mayStrike(this, one)
                         && Math.abs(one.position().subtract(foot).horizontalDistance() - out) < WAVE_THICK + one.getBbWidth() * 0.5
-                        && CeroBeam.inTheOpen(level, foot.add(0.0, 0.5, 0.0), one.getBoundingBox())
-                        && !DankuWall.shelters(level, foot.add(0.0, 0.5, 0.0), one.getBoundingBox().getCenter(), this, DankuWall.Art.BALA));
+                        && stands(level, one) && CeroBeam.inTheOpen(level, chest(), one.getBoundingBox())
+                        && !DankuWall.shelters(level, chest(), one.getBoundingBox().getCenter(), this, DankuWall.Art.BALA));
         for (LivingEntity one : struck) {
             met.add(one.getUUID());
             if (one.hurt(source(GIANT), force(GROUND))) {
@@ -329,6 +333,11 @@ public class Gerard extends Schutzstaffel {
             }
         }
         return struck;
+    }
+
+    /** Whether it is on the ground, be that a step or a ledge, and not over it. */
+    private boolean stands(ServerLevel level, LivingEntity one) {
+        return ground(level, one.position().add(0.0, 0.1, 0.0), WAVE_HIGH + 0.1) != null;
     }
 
     /** His hand comes down here on whoever stands there. Returns those. */
