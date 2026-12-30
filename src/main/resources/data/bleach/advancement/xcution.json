@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:fullbring",
+  "display": {
+    "icon": {
+      "id": "minecraft:music_disc_5"
+    },
+    "title": {
+      "translate": "advancements.bleach.xcution.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.xcution.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "xcution": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "xcution"
+      }
+    }
+  }
+}

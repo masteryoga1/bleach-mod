@@ -16,8 +16,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Shinigami who is kept at a post: only {@code /kill} and the void harm it, nothing moves it and no creature hunts it, as
- * with {@link KisukeUrahara}. It is never saved, as a {@link DutyShinigami} is not, and performs no Konsō. A keeper sets it
- * down. One that is to fight somebody lets go of all that for that one alone ({@link #fights}, {@link #loose}).
+ * with {@link KisukeUrahara}. It performs no Konsō, and is never saved, as a {@link DutyShinigami} is not, but set down by a
+ * keeper; only one that a building's template holds is ({@link #saved}). One that is to fight somebody lets go of all that for
+ * that one alone ({@link #fights}, {@link #loose}).
  */
 public abstract class KeptShinigami extends ShinigamiNpc {
     /** How far its body turns back a tick towards where it was set, as fast as its head follows it. */
@@ -75,10 +76,15 @@ public abstract class KeptShinigami extends ShinigamiNpc {
         }
     }
 
-    /** Never saved. It still counts as one to save, so that a chunk that unloads takes it with it. */
+    /** Whether it is saved with its chunk: not one a keeper sets down again. */
+    protected boolean saved() {
+        return false;
+    }
+
+    /** Never saved, unless it says so. It still counts as one to save, so that a chunk that unloads takes it with it. */
     @Override
     public boolean saveAsPassenger(CompoundTag tag) {
-        return false;
+        return saved() && super.saveAsPassenger(tag);
     }
 
     /**

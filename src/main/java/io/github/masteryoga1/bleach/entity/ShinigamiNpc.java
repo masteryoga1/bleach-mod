@@ -136,12 +136,27 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
     public void tick() {
         super.tick();
         if (!level().isClientSide && !SoulLogic.hasSoul(this)) {
-            SoulData soul = getData(SoulAttachments.SOUL);
-            SoulLogic.initialize(soul);
-            SoulLogic.changeState(soul, SoulState.SHINIGAMI);
-            soul.setMaxReiryoku(soulReiryoku());
-            soul.setReiryoku(soulReiryoku());
+            ensoul(soulReiryoku());
         }
+    }
+
+    /** Gives it its soul, whole, with this much reiryoku. */
+    protected final void ensoul(float reiryoku) {
+        SoulData soul = getData(SoulAttachments.SOUL);
+        SoulLogic.initialize(soul);
+        shapeSoul(soul);
+        soul.setMaxReiryoku(reiryoku);
+        soul.setReiryoku(reiryoku);
+    }
+
+    /** Makes its new soul what it is: a Shinigami's, unless the NPC is none. */
+    protected void shapeSoul(SoulData soul) {
+        SoulLogic.changeState(soul, SoulState.SHINIGAMI);
+    }
+
+    /** Whether a visitor with this soul can see and hear it, to talk: one aware of spirits, unless the NPC is none. */
+    protected boolean heardBy(SoulData visitor) {
+        return SoulLogic.isAware(visitor);
     }
 
     @Override
@@ -153,7 +168,7 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
             return InteractionResult.SUCCESS;
         }
         if (player instanceof ServerPlayer visitor && !visitor.isSpectator() && SoulLogic.hasSoul(visitor)
-                && SoulLogic.isAware(SoulLogic.get(visitor))) {
+                && heardBy(SoulLogic.get(visitor))) {
             openDialogue(visitor);
             return InteractionResult.SUCCESS;
         }
@@ -198,7 +213,7 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
 
     /**
      * Does what a visitor asked for in the dialogue, if they may still ask for it: the NPC is alive,
-     * the visitor is close and aware, and what they asked for is offered to a soul like theirs now.
+     * the visitor is close and hears it, and what they asked for is offered to a soul like theirs now.
      */
     @Override
     public void perform(Player visitor, NpcAction action) {
@@ -207,7 +222,7 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
         }
         SoulData data = SoulLogic.get(visitor);
         // A bout is answered whether it is offered still or not, as an officer says himself what is lacking for it.
-        if (!SoulLogic.isAware(data) || action != NpcAction.RANK_BOUT && action != NpcAction.CAPTAIN_TEST
+        if (!heardBy(data) || action != NpcAction.RANK_BOUT && action != NpcAction.CAPTAIN_TEST
                 && !action.allowedIn(viewFor(visitor, data, level().getGameTime()))) {
             return;
         }

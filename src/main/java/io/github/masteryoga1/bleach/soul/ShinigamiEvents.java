@@ -31,6 +31,7 @@ import io.github.masteryoga1.bleach.world.SchattenGarrison;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaRoom;
 import io.github.masteryoga1.bleach.world.UraharaShop;
+import io.github.masteryoga1.bleach.world.XcutionHouse;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -122,9 +123,12 @@ public final class ShinigamiEvents {
         bus.addListener(BarracksSite::onServerStopped);
         // The Urahara Shop likewise in the Overworld, unless players have lived where it would stand or its land will not
         // hold it; forgotten as a server stops, so the next world is planned afresh.
-        bus.addListener(UraharaShop::onChunkLoad);
-        bus.addListener(UraharaShop::onServerTick);
-        bus.addListener(UraharaShop::onServerStopped);
+        bus.addListener(UraharaShop.HOUSE::onChunkLoad);
+        bus.addListener(UraharaShop.HOUSE::onServerTick);
+        bus.addListener(UraharaShop.HOUSE::onServerStopped);
+        bus.addListener(XcutionHouse.HOUSE::onChunkLoad);
+        bus.addListener(XcutionHouse.HOUSE::onServerTick);
+        bus.addListener(XcutionHouse.HOUSE::onServerStopped);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
         bus.addListener(UraharaRoom::onChunkLoad);

@@ -29,6 +29,7 @@ import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaShop;
+import io.github.masteryoga1.bleach.world.XcutionHouse;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
@@ -174,7 +175,7 @@ public final class GuideBook {
                     chapters.add(new Chapter("quincy", quincy(view), false));
                 }
                 if (FullbringLogic.isBorn(data)) {
-                    chapters.add(new Chapter("fullbring", fullbring(), false));
+                    chapters.add(new Chapter("fullbring", fullbring(view), false));
                 }
                 if (chapters.isEmpty()) {
                     chapters.add(new Chapter("human", human(), false));
@@ -321,15 +322,17 @@ public final class GuideBook {
                 .progress(view -> view.data().quincy().training(), QuincyLogic.trainingForTier(tier));
     }
 
-    private static List<GuideStep> fullbring() {
+    private static List<GuideStep> fullbring(GuideView soul) {
         int minutes = BleachConfig.get(BleachConfig.FULLBRING_BOND_MINUTES);
         int mastery = BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_MASTERY);
+        GuideStep house = GuideStep.of("house", view -> view.has(Milestones.XCUTION)).way(GuideView::xcution);
         return List.of(
                 GuideStep.of("bond", view -> FullbringLogic.isAwakened(view.data()), minutes)
                         .progress(GuideBook::bondMinutes, minutes),
                 GuideStep.of("use", view -> view.data().fullbring().mastery() > 0
                                 || FullbringLogic.isComplete(view.data()), key("zanpakuto_release"),
                         key("zanpakuto_seal"), key("flash_step")),
+                XcutionHouse.HOUSE.whereabouts(soul.player().server) == null ? house.asExtra() : house,
                 GuideStep.of("complete", view -> FullbringLogic.isComplete(view.data()))
                         .progress(view -> view.data().fullbring().mastery(), mastery));
     }

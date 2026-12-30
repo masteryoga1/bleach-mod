@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import javax.annotation.Nullable;
@@ -144,7 +145,7 @@ public final class DutyEvents {
         if (player.isCreative() || player.isSpectator() || FieldTrialEvents.running(player)
                 || !homeward && !due(data, last, now)
                 || !player.serverLevel().getEntitiesOfClass(ShinigamiNpc.class, player.getBoundingBox()
-                        .inflate(EXCLUSION_RANGE), npc -> !(npc instanceof DivisionOfficer)).isEmpty()) {
+                        .inflate(EXCLUSION_RANGE), npc -> !(npc instanceof DivisionOfficer || npc instanceof XcutionMember)).isEmpty()) {
             return false;
         }
         ResourceKey<Level> world = player.level().dimension();

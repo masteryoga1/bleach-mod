@@ -872,6 +872,143 @@ def urahara_shop():
     return t
 
 
+def xcution_house():
+    """
+    The house of Xcution: a small block of flats in grey concrete, two storeys and a flat roof with a great glowing X on it. Its
+    front (low z) has a door under an awning with a sign over it. Below is a bar: a counter with stools before shelves of bottles
+    to the right, a sofa and a table to the left, and a corner with a screen for games. Stairs along the back wall lead up to a
+    library to the left and a bare floor with a target to the right. Each of the seven stands in it where they like to be.
+    """
+    t = Template(17, 17, 15)
+    wall, trim, floor = "minecraft:light_gray_concrete", "minecraft:gray_concrete", "minecraft:dark_oak_planks"
+    slab = dict(type="bottom", waterlogged="false")
+    hang = dict(block="minecraft:lantern", hanging="true", waterlogged="false")
+
+    def pane(x, y, z, along_x):
+        t.set(x, y, z, "minecraft:light_blue_stained_glass_pane", east=str(along_x).lower(), west=str(along_x).lower(),
+              north=str(not along_x).lower(), south=str(not along_x).lower(), waterlogged="false")
+
+    def stairs(x, y, z, block, facing, **more):
+        t.set(x, y, z, block, **{**dict(facing=facing, half="bottom", shape="straight", waterlogged="false"), **more})
+
+    # Ground: paving before the door, footing under the walls, planks within. Beside and behind the walls the land is kept.
+    t.fill(0, 0, 0, 16, 0, 14, VOID)
+    t.fill(5, 0, 0, 11, 0, 1, "minecraft:smooth_stone")
+    t.fill(1, 0, 2, 15, 0, 13, "minecraft:stone_bricks")
+    t.fill(2, 0, 3, 14, 0, 12, floor)
+
+    # The walls of both storeys, darker at the corners, the foot and the bands, and the floors between and over them.
+    for y in range(1, 11):
+        ring(t, y, 1, 2, 15, 13, trim if y in (1, 5, 10) else wall)
+        for x in (1, 15):
+            for z in (2, 13):
+                t.set(x, y, z, trim)
+    t.fill(2, 5, 3, 14, 5, 12, floor)
+    t.fill(2, 10, 3, 14, 10, 12, "minecraft:smooth_stone")
+    ring(t, 11, 1, 2, 15, 13, "minecraft:smooth_stone_slab", **slab)
+
+    # Windows: tall ones either side of the door, a row above, and two to each side of both storeys.
+    for y in (2, 3):
+        for x in (3, 4, 5, 11, 12, 13):
+            pane(x, y, 2, True)
+    for y in (7, 8):
+        for x in (3, 4, 5, 7, 8, 9, 11, 12, 13):
+            pane(x, y, 2, True)
+        for z in (5, 6, 9, 10):
+            pane(15, y, z, False)
+    for y in (2, 3):
+        for z in (5, 6):
+            pane(1, y, z, False)
+
+    # The door, the awning over it and the sign.
+    for y, half in ((1, "lower"), (2, "upper")):
+        t.set(8, y, 2, "minecraft:dark_oak_door", facing="south", half=half, hinge="left", open="false", powered="false")
+    t.fill(6, 5, 1, 10, 5, 1, "minecraft:smooth_stone_slab", **slab)
+    t.set(8, 4, 1, "minecraft:dark_oak_wall_sign", facing="north", waterlogged="false")
+    front = sign_lines("", {"translate": "sign.bleach.xcution"}, {"translate": "sign.bleach.xcution.members"}, "")
+    front.value.update(color=string("light_blue"), has_glowing_text=byte(1))
+    t.set_data(8, 4, 1, compound(id=string("minecraft:sign"), is_waxed=byte(1), front_text=front))
+    for x in (7, 9):
+        t.set(x, 3, 1, "minecraft:wall_torch", facing="north")
+
+    # The bar, along the right wall: a counter with a gap at its back end, stools before it, bottles behind it.
+    t.fill(11, 1, 4, 11, 1, 8, "minecraft:polished_blackstone")
+    t.set(11, 1, 3, "minecraft:polished_blackstone")
+    t.set(11, 2, 4, "minecraft:lantern", hanging="false", waterlogged="false")
+    t.set(11, 2, 8, "minecraft:flower_pot")
+    for z in (4, 6, 8):
+        t.set(10, 1, z, "minecraft:dark_oak_slab", **slab)
+    for z in range(3, 10):
+        t.set(14, 1, z, "minecraft:barrel", facing="west", open="false")
+        t.set(14, 2, z, *(("minecraft:brewing_stand",) if z % 2 else ("minecraft:decorated_pot",)),
+              **(dict(has_bottle_0="true", has_bottle_1="true", has_bottle_2="true") if z % 2
+                 else dict(cracked="false", facing="west", waterlogged="false")))
+        t.set(14, 4, z, "minecraft:chiseled_bookshelf", facing="west",
+              **{"slot_%d_occupied" % slot: "false" for slot in range(6)})
+    t.set(12, 4, 6, **hang)
+
+    # The sofa, along the left wall and round a corner, with a table before it and doughnuts on that.
+    for z in range(4, 8):
+        stairs(2, 1, z, "minecraft:crimson_stairs", "west")
+    stairs(2, 1, 3, "minecraft:crimson_stairs", "west", shape="inner_right")
+    for x in (3, 4, 5):
+        stairs(x, 1, 3, "minecraft:crimson_stairs", "north")
+    t.fill(4, 1, 5, 5, 1, 6, "minecraft:dark_oak_slab", type="top", waterlogged="false")
+    t.set(4, 2, 5, "minecraft:cake", bites="0")
+    t.set(5, 4, 5, **hang)
+
+    # The corner for games: a great screen on the back wall, its speakers, and a soft seat.
+    t.fill(2, 1, 12, 5, 4, 12, "minecraft:black_concrete")
+    t.fill(3, 2, 12, 4, 3, 12, "minecraft:verdant_froglight", axis="z")
+    t.set(2, 1, 11, "minecraft:note_block", instrument="harp", note="0", powered="false")
+    t.set(5, 1, 11, "minecraft:note_block", instrument="harp", note="0", powered="false")
+    t.fill(3, 0, 9, 4, 0, 10, "minecraft:purple_wool")
+
+    # Stairs along the back wall, from the right up to the left, under a gap in the floor with a rail round it.
+    for step in range(5):
+        x, y = 12 - step, 1 + step
+        t.fill(x, 1, 12, x, y, 12, "minecraft:dark_oak_planks")
+        stairs(x, y, 12, "minecraft:dark_oak_stairs", "west")
+    t.fill(9, 5, 12, 12, 5, 12, "minecraft:air")
+    for x in range(9, 13):
+        t.set(x, 6, 11, "minecraft:dark_oak_fence", east=str(x < 13).lower(), west=str(x > 9).lower(), north="false",
+              south="false", waterlogged="false")
+    t.fill(13, 6, 11, 13, 6, 12, "minecraft:dark_oak_planks")
+    t.set(9, 4, 9, **hang)
+
+    # The library, along the left wall and the back, with a deep chair, and lamps.
+    t.fill(2, 6, 4, 2, 8, 12, "minecraft:bookshelf")
+    t.fill(3, 6, 12, 6, 8, 12, "minecraft:bookshelf")
+    for x, y, z in ((2, 9, 6), (2, 9, 9), (4, 9, 12)):
+        t.set(x, y, z, "minecraft:candle", candles="3", lit="true", waterlogged="false")
+    t.fill(3, 6, 5, 6, 6, 9, "minecraft:green_carpet")
+    stairs(3, 6, 7, "minecraft:dark_oak_stairs", "west")
+    t.set(3, 6, 6, "minecraft:lectern", facing="east", has_book="false", powered="false")
+    t.set(5, 9, 7, **hang)
+
+    # Where Moe practises: a target on the wall, and a heap of what he has won.
+    t.set(14, 7, 8, "minecraft:target", power="0")
+    t.set(14, 7, 7, "minecraft:target", power="0")
+    t.set(14, 6, 3, "minecraft:gold_block")
+    t.set(13, 6, 3, "minecraft:heavy_weighted_pressure_plate", power="0")
+    t.set(11, 9, 7, **hang)
+
+    # On the roof, a board of black with an X in light, to be seen from afar.
+    t.fill(5, 11, 3, 11, 16, 3, "minecraft:black_concrete")
+    for i in range(5):
+        t.set(6 + i, 12 + i, 3, "minecraft:pearlescent_froglight", axis="y")
+        t.set(10 - i, 12 + i, 3, "minecraft:pearlescent_froglight", axis="y")
+    t.set(6, 11, 4, "minecraft:gray_concrete")
+    t.set(10, 11, 4, "minecraft:gray_concrete")
+
+    for number, (x, y, z, yaw) in enumerate(((7.5, 1.0, 5.5, 180.0), (4.5, 6.0625, 7.5, -90.0), (12.5, 1.0, 6.5, 90.0),
+                                             (3.5, 1.0, 5.5, -90.0), (9.5, 1.0, 9.5, 135.0), (3.5, 1.0, 9.5, 0.0),
+                                             (11.5, 6.0, 7.5, -90.0))):
+        t.add_entity(x, y, z, id=string("bleach:xcution"), Rotation=floats(yaw, 0.0), Person=byte(number),
+                     PersistenceRequired=byte(1), Invulnerable=byte(1), Spot=byte(1))
+    return t
+
+
 # The training room under the Urahara Shop, in the shop's own frame before its turn (x across, y up from its floor, z back
 # from its front). Its template's corner lies at ROOM_CORNER, so its box is the shop's 13 by 16 grown alike on each side,
 # and a jigsaw at the shop's corner, in its roof, lays it under whatever shop is laid out at that chunk. Its rock fills
@@ -1020,6 +1157,7 @@ TEMPLATES = {
     "lane.nbt": lane,
     "urahara_shop.nbt": urahara_shop,
     "urahara_training_room.nbt": training_room,
+    "xcution_house.nbt": xcution_house,
 }
 TEMPLATES.update((f"barracks/{name}.nbt", functools.partial(barracks, number))
                  for number, name in enumerate(DIVISIONS, 1))

@@ -10,7 +10,9 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import io.github.masteryoga1.bleach.world.RingHouse;
 import io.github.masteryoga1.bleach.world.UraharaShop;
+import io.github.masteryoga1.bleach.world.XcutionHouse;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -81,10 +83,19 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
 
     /** The way to the Urahara Shop, or that this world has none. */
     Component shop() {
-        BlockPos shop = UraharaShop.whereabouts(player.server);
-        return shop == null ? Component.translatable("guide.bleach.way.no_shop")
+        return house(UraharaShop.HOUSE, "no_shop");
+    }
+
+    /** The way to Xcution's house, or that this world has none. */
+    Component xcution() {
+        return house(XcutionHouse.HOUSE, "no_house");
+    }
+
+    private Component house(RingHouse house, String none) {
+        BlockPos at = house.whereabouts(player.server);
+        return at == null ? Component.translatable("guide.bleach.way." + none)
                 // Only its chunk is known, not how high it stands, so it is taken to be level with the player.
-                : way(Level.OVERWORLD, new Vec3(shop.getX() + 0.5, player.getY(), shop.getZ() + 0.5));
+                : way(Level.OVERWORLD, new Vec3(at.getX() + 0.5, player.getY(), at.getZ() + 0.5));
     }
 
     /** The way to the level sand around Las Noches, which Runuganga guards; none for one on it already. */
