@@ -112,6 +112,7 @@ public final class SoulEvents {
         ShakonmakuEvents.register(bus);
         QuincyEvents.register(bus);
         QuincyArtsEvents.register(bus);
+        SchriftEvents.register(bus);
         QuincyNpcEvents.register(bus);
         FullbringEvents.register(bus);
         BaitEvents.register(bus);

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
@@ -55,6 +56,8 @@ public final class SilbernTests {
             goals.put("the chamber at " + chamber.middle().toShortString(), chamber.middle());
         }
         goals.put("the throne", new BlockPos(0, GROUND + SilbernPlan.DAIS_STEPS, -SilbernPlan.DAIS - SilbernPlan.DAIS_STEP * SilbernPlan.DAIS_STEPS));
+        goals.put("the emperor's cup", SilbernPlan.CUP.west().below());
+        helper.assertTrue(shadow.getBlockState(SilbernPlan.CUP).is(ModBlocks.EMPERORS_CUP.get()), "no cup stands by the throne");
         goals.put("the keep's roof", new BlockPos(0, GROUND + SilbernPlan.KEEP_ROOF, 32));
         goals.put("the council", new BlockPos(9, GROUND + SilbernPlan.KEEP_ROOF, 0));
         goals.put("the treasury", new BlockPos(16, GROUND + SilbernPlan.TREASURY, 0));

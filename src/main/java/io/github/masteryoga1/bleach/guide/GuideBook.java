@@ -4,12 +4,15 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
+import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
+import io.github.masteryoga1.bleach.soul.SchriftLogic;
+import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -19,6 +22,7 @@ import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.SilbernPlan;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaShop;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -289,9 +293,18 @@ public final class GuideBook {
         steps.add(GuideStep.of("vollstandig", view -> view.has(Milestones.VOLLSTANDIG), key("quincy_form"))
                 .progress(view -> arts(view).stage() != QuincyStage.RESTORED ? 0
                         : view.data().quincy().training() - arts(view).trainingAtRestore(), more));
-        if (!ShinigamiLogic.hasShinigamiPower(soul.data())) {
-            steps.add(GuideStep.of("shadow", view -> view.has("schatten_bereich"), key("gate")).asExtra());
+        boolean passes = !ShinigamiLogic.hasShinigamiPower(soul.data());
+        if (passes) {
+            steps.add(GuideStep.of("shadow", view -> view.has("schatten_bereich"), key("gate")));
         }
+        steps.add(GuideStep.of(passes ? "letter" : "letter.war", view -> SchriftLogic.letter(view.data()).isPresent())
+                .way(view -> view.has("schatten_bereich")
+                        ? view.way(BleachWorlds.SCHATTEN_BEREICH, Vec3.atBottomCenterOf(SilbernPlan.CUP)) : null));
+        // Not an empty component, which comes over the network as an empty string.
+        Object does = SchriftLogic.letter(soul.data()).<Object>map(Schrift::does).orElse("");
+        steps.add(GuideStep.of(SchriftLogic.needsCross(soul.data()) ? "call.cross" : "call", view -> view.has(Milestones.SCHRIFT_CALLED), key("advanced_art"), does));
+        steps.add(GuideStep.of("master", view -> view.has(Milestones.SCHRIFT_MASTERED), config(BleachConfig.SCHRIFT_CHANGE_DAYS))
+                .progress(view -> SchriftLogic.record(view.data()).mastered(), SchriftRecord.FULL));
         return steps;
     }
 

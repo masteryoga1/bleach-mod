@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.world.gen;
 import static io.github.masteryoga1.bleach.world.SilbernPlan.*;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
 import net.minecraft.core.Direction;
@@ -448,6 +449,8 @@ public final class Silbern {
             brush.fill(side, floor, seat, side, floor + 3, seat, PILLAR);
             brush.set(side, floor + 4, seat, Blocks.SOUL_CAMPFIRE);
         }
+        brush.set(CUP.getX(), floor, CUP.getZ(), PILLAR);
+        brush.set(CUP.getX(), floor + 1, CUP.getZ(), ModBlocks.EMPERORS_CUP.get());
         // The cross: a star in a ring, of light behind blue glass.
         brush.fill(-SCREEN, 0, -SCREEN_AT - 1, SCREEN - 1, CROSS_UP + SCREEN + 1, -SCREEN_AT, STONE);
         for (int x = -SCREEN; x < SCREEN; x++) {

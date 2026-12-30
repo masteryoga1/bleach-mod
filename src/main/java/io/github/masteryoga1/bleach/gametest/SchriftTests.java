@@ -1,0 +1,334 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.quincy.Schrift;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.AdvancedArt;
+import io.github.masteryoga1.bleach.soul.EmperorsCup;
+import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
+import io.github.masteryoga1.bleach.soul.QuincyForms;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
+import io.github.masteryoga1.bleach.soul.QuincyProgress;
+import io.github.masteryoga1.bleach.soul.SchriftEvents;
+import io.github.masteryoga1.bleach.soul.SchriftLogic;
+import io.github.masteryoga1.bleach.soul.SchriftRecord;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.SilbernPlan;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Tests for a Quincy player's own letter: how it is saved, the emperor's cup that gives it, the key that calls on it, what a
+ * call costs and teaches, and what each letter does.
+ */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class SchriftTests {
+    private static final double EPSILON = 0.01;
+    /** The ticks after which a player who has just joined can be hurt. */
+    static final int LANDED = 62;
+
+    private SchriftTests() {
+    }
+
+    // ---- Shared helpers ----
+
+    /** A player whose Vollständig has come, full of reishi, in the world at this spot, looking south. */
+    static ServerPlayer quincy(GameTestHelper helper, Vec3 at) {
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, at);
+        become(soul, unlocked());
+        return soul;
+    }
+
+    /** The same, bearing this letter. */
+    static ServerPlayer bearer(GameTestHelper helper, Vec3 at, Schrift letter) {
+        ServerPlayer soul = quincy(helper, at);
+        SoulData data = SoulLogic.get(soul);
+        SchriftLogic.set(data, SchriftLogic.record(data).withLetter(Optional.of(letter)));
+        return soul;
+    }
+
+    /** A restored Quincy that has trained enough for its full form. */
+    static SoulData unlocked() {
+        SoulData data = QuincyArtsTests.restored(QuincyArtsTests.thirdTier());
+        QuincyProgress quincy = data.quincy();
+        data.setQuincy(quincy.withTraining(quincy.training() + QuincyArtsLogic.vollTrainingLeft(data)));
+        return data;
+    }
+
+    private static void become(ServerPlayer soul, SoulData like) {
+        SoulData data = SoulLogic.get(soul);
+        SoulLogic.initialize(data);
+        SoulLogic.changeState(data, like.state());
+        data.setMaxReiryoku(like.maxReiryoku());
+        data.setTier(PowerPath.QUINCY, QuincyLogic.tier(like));
+        data.setQuincy(like.quincy());
+        QuincyLogic.setReishi(data, QuincyLogic.maxReishi(data));
+        soul.setHealth(soul.getMaxHealth());
+    }
+
+    /** A creature that neither moves nor dies soon, with 400 health. */
+    static Mob foe(GameTestHelper helper, Vec3 at) {
+        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, at);
+        foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+        foe.setHealth(400.0F);
+        return foe;
+    }
+
+    /** This foe wounds him, whatever wounded him just before. */
+    static void wound(LivingEntity foe, ServerPlayer soul, float harm) {
+        soul.invulnerableTime = 0;
+        soul.hurt(foe.damageSources().mobAttack(foe), harm);
+    }
+
+    /** The key of the last line over his hand, or "none". */
+    static String said(ServerPlayer soul) {
+        var lines = TestPlayers.actionBar(soul);
+        return lines.isEmpty() ? "none" : lines.getLast().getContents() instanceof TranslatableContents words ? words.getKey()
+                : lines.getLast().getString();
+    }
+
+    private static void assertSaid(GameTestHelper helper, ServerPlayer soul, String key) {
+        helper.assertTrue(said(soul).equals(key), "he was told " + said(soul) + ", not " + key);
+    }
+
+    private static boolean call(ServerPlayer soul) {
+        return SchriftEvents.press(soul, SoulLogic.get(soul), soul.level().getGameTime());
+    }
+
+    // ---- The record ----
+
+    /** A letter is saved with its soul, one from before there were letters has none, and a bad value spoils only itself. */
+    @GameTest(template = "empty")
+    public static void aLetterIsSaved(GameTestHelper helper) {
+        QuincyProgress plain = unlocked().quincy();
+        SchriftRecord borne = new SchriftRecord(Optional.of(Schrift.ANTITHESIS), Map.of(Schrift.ANTITHESIS, 42), 77L, 55L);
+        CompoundTag saved = (CompoundTag) QuincyProgress.CODEC.encodeStart(NbtOps.INSTANCE, plain.withSchrift(borne)).getOrThrow();
+        QuincyProgress read = QuincyProgress.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        helper.assertTrue(read.schrift().equals(borne) && read.training() == plain.training(), "read back " + read);
+        CompoundTag bad = saved.copy();
+        bad.getCompound("schrift").putString("letter", "nonsense");
+        SchriftRecord spoiled = QuincyProgress.CODEC.parse(NbtOps.INSTANCE, bad).getOrThrow().schrift();
+        helper.assertTrue(spoiled.letter().isEmpty() && spoiled.mastery().equals(borne.mastery()), "a bad letter gave " + spoiled);
+        saved.remove("schrift");
+        helper.assertTrue(QuincyProgress.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().schrift().equals(SchriftRecord.NONE),
+                "an old save has a letter");
+        helper.succeed();
+    }
+
+    /** Mastery makes a letter stronger and its rest shorter, and never passes its bounds. */
+    @GameTest(template = "empty")
+    public static void masteryStrengthensALetter(GameTestHelper helper) {
+        SoulData data = unlocked();
+        SchriftLogic.set(data, SchriftRecord.NONE.withLetter(Optional.of(Schrift.ANTITHESIS)));
+        float harm = SchriftLogic.harm(data, 1.0);
+        int rest = SchriftLogic.rest(data, Schrift.ANTITHESIS);
+        helper.assertTrue(harm == QuincyArtsLogic.boostedFullDamage(data) && rest == Schrift.ANTITHESIS.rest(), "a new letter: " + harm + ", " + rest);
+        SchriftLogic.set(data, SchriftLogic.record(data).withMastered(1000));
+        helper.assertTrue(SchriftLogic.record(data).mastered() == SchriftRecord.FULL, "mastered " + SchriftLogic.record(data).mastered());
+        helper.assertTrue(Math.abs(SchriftLogic.harm(data, 1.0) - harm * 1.5F) < EPSILON
+                && SchriftLogic.rest(data, Schrift.ANTITHESIS) == Math.round(rest * 0.75F), "a mastered one is no better");
+        helper.succeed();
+    }
+
+    // ---- The cup ----
+
+    /** The cup answers only a Quincy whose full form has come. */
+    @GameTest(template = "empty")
+    public static void theCupKnowsWhoMayDrink(GameTestHelper helper) {
+        SoulData shinigami = ShinigamiTests.soul(SoulState.SHINIGAMI, 800.0F);
+        assertRefuses(helper, shinigami, "message.bleach.emperors_cup.no_quincy");
+        assertRefuses(helper, QuincyArtsTests.thirdTier(), "message.bleach.emperors_cup.not_yet");
+        assertRefuses(helper, QuincyArtsTests.restored(QuincyArtsTests.thirdTier()), "message.bleach.emperors_cup.not_yet");
+        assertRefuses(helper, unlocked(), null);
+        helper.succeed();
+    }
+
+    private static void assertRefuses(GameTestHelper helper, SoulData data, String key) {
+        String refusal = SchriftLogic.cupRefusal(data);
+        helper.assertTrue(Objects.equals(refusal, key), "the cup says " + refusal + ", not " + key);
+    }
+
+    /** Used, it shows a letter; used while sneaking, it gives that one, once; and the next only after the days it takes to settle. */
+    @GameTest(template = "field")
+    public static void aLetterIsDrunkFromTheCup(GameTestHelper helper) {
+        BlockPos cup = new BlockPos(8, 2, 8);
+        helper.setBlock(cup, ModBlocks.EMPERORS_CUP.get());
+        ServerPlayer soul = quincy(helper, new Vec3(8.5, 2.0, 6.5));
+        SoulData data = SoulLogic.get(soul);
+        soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 3));
+        helper.runAfterDelay(2, () -> {
+            soul.setShiftKeyDown(true);
+            use(helper, soul, cup);
+            helper.assertTrue(SchriftLogic.letter(data).isEmpty(), "it drank what it had not seen");
+            soul.setShiftKeyDown(false);
+            use(helper, soul, cup);
+            assertSaid(helper, soul, "message.bleach.emperors_cup.drink");
+            for (int i = 0; i < SchriftLogic.offered().size() - 1; i++) {
+                use(helper, soul, cup);
+            }
+            helper.assertTrue(SchriftLogic.letter(data).isEmpty() && !DangaiTests.earned(soul, "schrift"), "looking gave a letter");
+            soul.setShiftKeyDown(true);
+            use(helper, soul, cup);
+            helper.assertTrue(SchriftLogic.letter(data).isPresent() && DangaiTests.earned(soul, "schrift"), "drinking gave none");
+            helper.assertTrue(soul.getMainHandItem().getCount() == 3, "the stone in the hand was laid");
+            use(helper, soul, cup);
+            assertSaid(helper, soul, "message.bleach.emperors_cup.borne");
+            long now = helper.getLevel().getGameTime(), days = BleachConfig.get(BleachConfig.SCHRIFT_CHANGE_DAYS);
+            helper.assertTrue(SchriftLogic.settles(data, now) == days * Level.TICKS_PER_DAY
+                    && SchriftLogic.settles(data, now + days * Level.TICKS_PER_DAY) == 0L, "it settles in " + SchriftLogic.settles(data, now));
+            helper.succeed();
+        });
+    }
+
+    private static void use(GameTestHelper helper, ServerPlayer soul, BlockPos relative) {
+        BlockPos at = helper.absolutePos(relative);
+        soul.gameMode.useItemOn(soul, soul.level(), soul.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(at.getCenter(), Direction.NORTH, at, false));
+    }
+
+    // ---- The key ----
+
+    /** The advanced art key is a Quincy's letter's, but one trained as a Shinigami too must hold the Cross for it. */
+    @GameTest(template = "field")
+    public static void theKeyCallsOnTheLetter(GameTestHelper helper) {
+        ServerPlayer soul = quincy(helper, new Vec3(8.5, 2.0, 8.5));
+        SoulData data = SoulLogic.get(soul);
+        helper.runAfterDelay(2, () -> {
+            AdvancedArt.onKey(soul);
+            assertSaid(helper, soul, "message.bleach.schrift.none");
+            SchriftLogic.set(data, SchriftLogic.record(data).withLetter(Optional.of(Schrift.ANTITHESIS)));
+            AdvancedArt.onKey(soul);
+            assertSaid(helper, soul, "message.bleach.antithesis.nobody");
+            SoulLogic.changeState(data, SoulState.SHINIGAMI);
+            helper.assertTrue(ShinigamiLogic.hasShinigamiPower(data) && QuincyLogic.isAwakened(data), "no hybrid");
+            soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+            AdvancedArt.onKey(soul);
+            assertSaid(helper, soul, "message.bleach.advanced_art.hands");
+            soul.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.QUINCY_CROSS.get()));
+            AdvancedArt.onKey(soul);
+            helper.assertTrue(said(soul).startsWith("message.bleach.antithesis") || said(soul).startsWith("message.bleach.schrift"),
+                    "with the Cross he was told " + said(soul));
+            helper.succeed();
+        });
+    }
+
+    /** A call takes reishi, teaches, and lets the letter rest; one that did nothing is free. The last lesson is told. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aCallIsPaidFor(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.ANTITHESIS);
+        SoulData data = SoulLogic.get(soul);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 9.5));
+        helper.runAfterDelay(LANDED, () -> {
+            float full = QuincyLogic.reishi(data);
+            helper.assertTrue(!call(soul) && QuincyLogic.reishi(data) == full && SchriftLogic.record(data).readyAt() == 0L,
+                    "a call that did nothing was paid for");
+            SchriftLogic.set(data, SchriftLogic.record(data).withMastered(SchriftRecord.FULL - 1));
+            wound(foe, soul, 6.0F);
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            helper.assertTrue(Math.abs(full - QuincyLogic.reishi(data) - SchriftLogic.cost(data, Schrift.ANTITHESIS)) < EPSILON,
+                    "it took " + (full - QuincyLogic.reishi(data)));
+            helper.assertTrue(SchriftLogic.record(data).mastered() == SchriftRecord.FULL
+                    && DangaiTests.earned(soul, "schrift_called") && DangaiTests.earned(soul, "schrift_mastered"), "nothing was learnt");
+            wound(foe, soul, 6.0F);
+            helper.assertFalse(call(soul), "it answered again at once");
+            assertSaid(helper, soul, "message.bleach.schrift.rests");
+            SchriftLogic.set(data, SchriftLogic.record(data).withReadyAt(0L));
+            QuincyLogic.setReishi(data, 0.0F);
+            helper.assertFalse(call(soul), "it answered for nothing");
+            assertSaid(helper, soul, "message.bleach.schrift.reishi");
+            helper.succeed();
+        });
+    }
+
+    // ---- "A", The Antithesis ----
+
+    /** His wounds close and open in the one he looks at, as great a share of its life. Another that wounded him keeps none of it. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theAntithesisTurnsWounds(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.ANTITHESIS);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 9.5)), other = foe(helper, new Vec3(12.5, 2.0, 4.5));
+        helper.runAfterDelay(LANDED, () -> {
+            wound(foe, soul, 8.0F);
+            wound(other, soul, 4.0F);
+            float hurt = soul.getMaxHealth() - soul.getHealth();
+            QuincyArtsTests.face(soul, foe.getEyePosition());
+            helper.assertTrue(hurt > 0.0F && call(soul), "it did not answer: " + said(soul));
+            helper.assertTrue(foe.getHealth() < 400.0F && other.getHealth() == 400.0F, "the foes have " + foe.getHealth() + " and " + other.getHealth());
+            float left = soul.getMaxHealth() - soul.getHealth();
+            helper.assertTrue(left > 0.0F && left < hurt, "he was hurt " + hurt + " and is hurt " + left);
+            helper.succeed();
+        });
+    }
+
+    /** In Vollständig it turns the wounds of all who gave him any, wherever he looks. One too old is forgotten. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void inFullFormItTurnsAll(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.ANTITHESIS);
+        SoulData data = SoulLogic.get(soul);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 9.5)), other = foe(helper, new Vec3(12.5, 2.0, 4.5));
+        int remembers = (int) (BleachConfig.get(BleachConfig.ANTITHESIS_REMEMBERS_SECONDS) * 20.0);
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            wound(foe, soul, 6.0F);
+            wound(other, soul, 6.0F);
+            QuincyArtsTests.voll(data);
+            QuincyArtsTests.face(soul, soul.getEyePosition().add(0.0, 0.0, -5.0));
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            helper.assertTrue(foe.getHealth() < 400.0F && other.getHealth() < 400.0F, "the foes have " + foe.getHealth() + " and " + other.getHealth());
+            QuincyArtsTests.forms(data, QuincyForms.NONE);
+            SchriftLogic.set(data, SchriftLogic.record(data).withReadyAt(0L));
+            QuincyLogic.setReishi(data, QuincyLogic.maxReishi(data));
+            wound(foe, soul, 2.0F);
+        }).thenExecuteAfter(remembers + 5, () -> {
+            helper.assertFalse(call(soul), "it turned a wound of " + (remembers + 5) + " ticks ago");
+            assertSaid(helper, soul, "message.bleach.antithesis.nobody");
+        }).thenSucceed();
+    }
+
+    // ---- The city ----
+
+    /** A city from before there was a cup gets one, on its stand. */
+    @GameTest(template = "empty", batch = "emperorsCup")
+    public static void anOldCityGetsItsCup(GameTestHelper helper) {
+        ServerLevel city = helper.getLevel().getServer().getLevel(BleachWorlds.SCHATTEN_BEREICH);
+        BlockPos cup = SilbernPlan.CUP;
+        city.getChunk(cup);
+        city.removeBlock(cup, false);
+        city.removeBlock(cup.below(), false);
+        EmperorsCup.stand(city);
+        helper.assertTrue(city.getBlockState(cup).is(ModBlocks.EMPERORS_CUP.get())
+                && city.getBlockState(cup.below()).is(ModBlocks.SILBERN_PILLAR.get()), "no cup was put up");
+        helper.succeed();
+    }
+}

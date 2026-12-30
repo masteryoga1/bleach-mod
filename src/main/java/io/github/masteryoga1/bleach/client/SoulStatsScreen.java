@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyForms;
@@ -31,6 +32,7 @@ import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.QuincyProgress;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.QuincyTeaching;
+import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -534,15 +536,15 @@ public final class SoulStatsScreen extends Screen {
     }
 
     /**
-     * How far an awakened Quincy's arts have come, in up to three lines. First where the power stands:
+     * How far an awakened Quincy's arts have come, in up to four lines. First where the power stands:
      * the Sanrei Glove's training or its mastery, the time Letzt Stil has left, the wait while sealed,
      * or Ginrei Kojaku. Then, while a Gintō is in hand, the spell it casts; otherwise, once the power
-     * is restored, the way to Vollständig, or that it is ready (with its key) or taken. Last,
+     * is restored, the way to Vollständig, or that it is ready (with its key) or taken. Then its letter. Last,
      * Ransōtengai: woven now, or once learned, how long until the threads hold again after a
      * collapse, or simply that it is known.
      */
     private static List<Component> artsLines(SoulData data, Player player, long now) {
-        List<Component> lines = new ArrayList<>(3);
+        List<Component> lines = new ArrayList<>(4);
         QuincyArts arts = QuincyArtsLogic.arts(data);
         SanreiProgress glove = arts.glove();
         switch (arts.stage()) {
@@ -578,6 +580,9 @@ public final class SoulStatsScreen extends Screen {
             lines.add(Component.translatable("screen.bleach.soul.quincy.vollstandig_progress",
                     Math.max(0, needed - QuincyArtsLogic.vollTrainingLeft(data)), needed));
         }
+
+        SchriftLogic.letter(data).ifPresent(letter -> lines.add(Component.translatable("screen.bleach.soul.quincy.schrift",
+                EmperorsCup.name(letter), SchriftLogic.record(data).mastered(), BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage())));
 
         QuincyForms forms = arts.forms();
         if (QuincyRansotengai.isWoven(data)) {

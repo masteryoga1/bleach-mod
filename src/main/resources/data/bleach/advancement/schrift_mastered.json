@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:schrift_called",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.bleach.schrift_mastered.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.schrift_mastered.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "schrift_mastered": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "schrift_mastered"
+      }
+    }
+  }
+}

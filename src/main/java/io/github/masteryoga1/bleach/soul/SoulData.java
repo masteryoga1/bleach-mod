@@ -6,6 +6,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.entity.RyumonAxe;
+import io.github.masteryoga1.bleach.quincy.Schrift;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -314,6 +317,11 @@ public final class SoulData {
     long formArmedAt = NEVER;
     /** Game time a Licht Regen started gathering, or {@link #NEVER} when none is. */
     long lichtGatherFrom = NEVER;
+    /** What wounded this soul lately, for the letter that turns wounds round ({@link Antithesis}); the oldest first. */
+    final Deque<Antithesis.Wound> wounds = new ArrayDeque<>();
+    /** The letter the emperor's cup last showed this soul, or null ({@link EmperorsCup}). */
+    @Nullable
+    Schrift letterShown;
     /** Game time from which a Sprenger formation's fifth blade may bind again. */
     long sprengerBindReadyAt = NEVER;
     /** The Licht Regen volley still falling, or null. Lost on logging out, as a volley is short. */
