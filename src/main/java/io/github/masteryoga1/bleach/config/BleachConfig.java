@@ -5324,10 +5324,10 @@ public final class BleachConfig {
         VISORED_SPAR_HEALTH = builder
                 .comment("The health of one of the eight Visored in a fight under their warehouse, times what [gotei] bout_health",
                         "makes a division's officer's. Each of them is a little stronger or weaker than that.")
-                .defineInRange("health", 2.0, 0.1, 10.0);
+                .defineInRange("health", 2.4, 0.1, 10.0);
         VISORED_SPAR_BLOW = builder
                 .comment("Its blow there, times what [gotei] bout_blow makes an officer's. Its mask adds to that.")
-                .defineInRange("blow", 1.0, 0.0, 10.0);
+                .defineInRange("blow", 0.8, 0.0, 10.0);
         VISORED_SPAR_VICTORY_SHARE = builder
                 .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
                 .defineInRange("victory_share", 0.04, 0.0, 10.0);
@@ -5846,10 +5846,10 @@ public final class BleachConfig {
         XCUTION_HEALTH = builder
                 .comment("The health of one of Xcution in Yukio's game, times what [gotei] bout_health makes a division's officer's.",
                         "Each of the seven is a little stronger or weaker than that.")
-                .defineInRange("game_health", 1.4, 0.1, 10.0);
+                .defineInRange("game_health", 2.0, 0.1, 10.0);
         XCUTION_BLOW = builder
                 .comment("Its blow there, times what [gotei] bout_blow makes an officer's.")
-                .defineInRange("game_blow", 1.0, 0.0, 10.0);
+                .defineInRange("game_blow", 0.75, 0.0, 10.0);
         XCUTION_VICTORY_SHARE = builder
                 .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
                 .defineInRange("victory_share", 0.04, 0.0, 10.0);
