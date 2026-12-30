@@ -20,9 +20,11 @@ import net.minecraft.util.Mth;
  */
 public final class TreasureFlowerRenderer extends EntityRenderer<TreasureFlower> {
     private static final ResourceLocation TEXTURE = BleachMod.id("textures/entity/treasure_flower.png");
+    /** What petals of the same gold are drawn with, Kinshara's too. */
+    static final RenderType PETALS_OF = RenderType.entityCutoutNoCull(TEXTURE);
     private static final int PETALS = 8;
     /** A petal from its root to its tip, for each ring: how far out, how high, and how broad to either side, in blocks. */
-    private static final float[][] OUTER = {{0.4F, 0.05F, 0.2F}, {1.5F, 0.12F, 0.75F}, {2.5F, 0.4F, 0.8F}, {3.2F, 0.85F, 0.5F},
+    static final float[][] OUTER = {{0.4F, 0.05F, 0.2F}, {1.5F, 0.12F, 0.75F}, {2.5F, 0.4F, 0.8F}, {3.2F, 0.85F, 0.5F},
             {3.5F, 1.3F, 0.0F}}, INNER = {{0.4F, 0.1F, 0.15F}, {1.4F, 0.25F, 0.55F}, {2.1F, 0.6F, 0.6F}, {2.4F, 1.1F, 0.35F},
             {2.45F, 1.5F, 0.0F}};
     private static int drawn;
@@ -35,7 +37,7 @@ public final class TreasureFlowerRenderer extends EntityRenderer<TreasureFlower>
     @Override
     public void render(TreasureFlower flower, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int packedLight) {
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        VertexConsumer consumer = buffer.getBuffer(PETALS_OF);
         float age = flower.age() + partialTick, open = flower.open(partialTick);
         for (int i = 0; i < 2 * PETALS; i++) {
             boolean inner = i >= PETALS;
@@ -51,7 +53,7 @@ public final class TreasureFlowerRenderer extends EntityRenderer<TreasureFlower>
     }
 
     /** One petal, that goes out towards positive Z; shut, all of them stand up close about the middle. */
-    private static void petal(VertexConsumer consumer, PoseStack.Pose pose, float[][] shape, float open, int colour) {
+    static void petal(VertexConsumer consumer, PoseStack.Pose pose, float[][] shape, float open, int colour) {
         float out = 0.35F + 0.65F * open, up = 1.4F - 0.4F * open, whole = 0.2F + 0.8F * open;
         for (int i = 0; i + 1 < shape.length; i++) {
             float low = 1.0F - (float) i / (shape.length - 1), high = 1.0F - (float) (i + 1) / (shape.length - 1);

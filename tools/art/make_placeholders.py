@@ -353,6 +353,11 @@ SAKANADE_GOLD_DARK = rgb(150, 122, 56)
 SAKANADE_SCENT = rgb(231, 154, 198)
 SAKANADE_PALE = rgb(246, 228, 160)
 SAKANADE_SKIN = rgb(244, 214, 194)
+KINSHARA_WRAP = rgb(217, 120, 42)        # Kinshara, orange where it is held, and all gold when it plays
+KINSHARA_WRAP_DARK = rgb(160, 78, 26)
+KINSHARA_GOLD = rgb(242, 194, 74)
+KINSHARA_GOLD_DARK = rgb(188, 134, 38)
+KINSHARA_PALE = rgb(255, 236, 160)
 BENIHIKO_RED = rgb(214, 40, 48)
 TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
 TENKEN_WRAP_DARK = rgb(70, 72, 82)
@@ -1490,6 +1495,49 @@ def treasure_flower():
         c.rect(x, 0, x + 1, 16, rgb(196 + 5 * near, 162 + 6 * near, 76 + 7 * near) if near else SAKANADE_PALE)
     for y in range(11, 16):
         c.rect(1, y, 15, y + 1, SAKANADE_SCENT if y > 13 else rgb(222, 172, 146) if y == 13 else rgb(216, 176, 112))
+    return c
+
+
+def kinshara(released=False, baton=False):
+    """Kinshara: a sword with an orange hilt and a guard like a diamond with hollow sides; released, the same hilt and a whip of
+    gold, coiled, with a flower at its end. In Bankai the hand holds a conductor's slim baton."""
+    if not released:
+        return recoloured(asauchi, {WRAP: KINSHARA_WRAP, DIAMOND: KINSHARA_WRAP_DARK, GUARD: KINSHARA_GOLD})()
+    c = Canvas(32, 32)
+    for i in range(7):                                          # the hilt, and its pommel
+        for x, y, colour in ((3 + i, 28 - i, KINSHARA_WRAP if i % 2 else KINSHARA_WRAP_DARK), (4 + i, 28 - i, KINSHARA_WRAP)):
+            c.put(x, y, colour)
+    c.rect(2, 29, 4, 31, KINSHARA_GOLD_DARK)
+    for k in range(-3, 4):                                      # the guard, drawn out to four points
+        c.put(10 + k, 21 + k, KINSHARA_GOLD if abs(k) < 3 else KINSHARA_GOLD_DARK)
+    for x, y in ((11, 20), (9, 22), (11, 21), (10, 20), (12, 19)):
+        c.put(x, y, KINSHARA_GOLD)
+    if baton:
+        for i in range(17):
+            c.put(12 + i, 19 - i, KINSHARA_PALE if i % 5 else KINSHARA_GOLD)
+            if i < 6:
+                c.put(13 + i, 19 - i, KINSHARA_GOLD_DARK)
+        c.rect(28, 2, 30, 4, KINSHARA_GOLD)
+        return c
+    for i in range(240):                                        # the coil, from the guard round and inwards
+        t = i / 239
+        angle, off = 2.36 + t * 8.2, 10.2 - 6.0 * t
+        x, y = int(21 + off * math.cos(angle)), int(11 + off * math.sin(angle))
+        c.put(x, y, KINSHARA_GOLD if (x + y) % 3 else KINSHARA_GOLD_DARK)
+    for x, y in ((12, 18), (13, 18), (13, 17)):
+        c.put(x, y, KINSHARA_GOLD)
+    for dx, dy in ((0, -2), (2, 0), (1, 2), (-1, 2), (-2, 0)):   # the flower
+        c.rect(20 + dx, 10 + dy, 22 + dx, 12 + dy, KINSHARA_PALE)
+    c.rect(20, 10, 22, 12, KINSHARA_GOLD_DARK)
+    return c
+
+
+def golden_whip():
+    """The rope of Kinshara: gold, twisted."""
+    c = Canvas(8, 8)
+    for y in range(8):
+        for x in range(8):
+            c.put(x, y, (KINSHARA_PALE, KINSHARA_GOLD, KINSHARA_GOLD, KINSHARA_GOLD_DARK)[(x + y) % 4])
     return c
 
 
@@ -9035,6 +9083,8 @@ TEXTURES = {
     "item/sakanade_shikai.png": lambda: sakanade(True),
     "item/sakanade_spun.png": lambda: sakanade(True, True),
     "item/happo_fusagari.png": lambda: sakanade(True, flower=True),
+    "item/kinshara.png": kinshara,
+    "item/kinshara_shikai.png": lambda: kinshara(True),
     "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
@@ -9141,6 +9191,7 @@ TEXTURES = {
     "entity/benihiko.png": benihiko,
     "entity/korogi_dome.png": korogi_dome,
     "entity/treasure_flower.png": treasure_flower,
+    "entity/golden_whip.png": golden_whip,
     "entity/myoo_bare.png": myoo_bare,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,

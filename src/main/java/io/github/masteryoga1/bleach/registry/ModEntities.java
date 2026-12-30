@@ -44,6 +44,7 @@ import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.Ggio;
 import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.GintoCast;
+import io.github.masteryoga1.bleach.entity.GoldenWhip;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
@@ -1241,6 +1242,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(20)
                     .build(BleachMod.id("treasure_flower").toString()));
+
+    /** Kinshara out at its length, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<GoldenWhip>> GOLDEN_WHIP =
+            ENTITY_TYPES.register("golden_whip", () -> EntityType.Builder
+                    .<GoldenWhip>of(GoldenWhip::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("golden_whip").toString()));
 
     // ---- Quincy techniques ----
 
