@@ -490,10 +490,10 @@ public final class VisoredLogic {
 
     /**
      * Whether this soul gathers the masked Cero now: its mask on, a Visored, the path on and its masks worn long
-     * enough. Client-safe (the record and the server's synced config); reads the config only while masked.
+     * enough, or its Hollow out whole. Client-safe (the record and the server's synced config); reads the config only while masked.
      */
     public static boolean maskedCero(SoulData data) {
-        return isMasked(data) && isVisored(data) && enabled() && ceroUnlocked(data);
+        return isMasked(data) && isVisored(data) && enabled() && (ceroUnlocked(data) || FullHollow.in(data));
     }
 
     /** Whether a Getsuga Tenshō loosed now is the black one: its mask on, a Visored and the path on. */
@@ -501,9 +501,13 @@ public final class VisoredLogic {
         return isMasked(data) && isVisored(data) && enabled();
     }
 
-    /** What the mask multiplies a Getsuga Tenshō's damage by: {@code black_getsuga_multiplier} for the black one, else 1. */
+    /**
+     * What the mask multiplies a Getsuga Tenshō's damage by: {@code black_getsuga_multiplier} for the black one, more for one
+     * from the whole Hollow, else 1.
+     */
     public static float getsugaFactor(SoulData data) {
-        return blackGetsuga(data) ? (float) BleachConfig.get(BleachConfig.VISORED_BLACK_GETSUGA_MULTIPLIER) : 1.0F;
+        return !blackGetsuga(data) ? 1.0F : (float) BleachConfig.get(FullHollow.in(data)
+                ? BleachConfig.FULL_HOLLOW_BLACK_GETSUGA_MULTIPLIER : BleachConfig.VISORED_BLACK_GETSUGA_MULTIPLIER);
     }
 
     // ---- The Hollow's hold ----

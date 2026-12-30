@@ -347,6 +347,9 @@ public final class Milestones {
     public static final String FULL_HOLLOW = "full_hollow";
     /** Beat its Hollow whole, so that the whole form answers it. */
     public static final String FULL_HOLLOW_WON = "full_hollow_won";
+    /** Roared in the whole form, and loosed Cero and Getsuga Tenshō as one (FullHollowArts). */
+    public static final String FULL_HOLLOW_ROAR = "full_hollow_roar";
+    public static final String CERO_CRECIENTE = "cero_creciente";
     /** Reached the end of a Dangai lane before the Kōtotsu caught it. Granted when it happens (DangaiEvents). */
     public static final String DANGAI = "dangai";
     // Each soul state is also a milestone under its own name: "plus", "hollow", "rukongai" and so on.

@@ -288,6 +288,9 @@ public final class GuideBook {
             steps.add(GuideStep.of("beat_whole", view -> FullHollow.record(view.data()).won(),
                     config(BleachConfig.FULL_HOLLOW_STIR_MINUTES), Component.keybind("key.sneak").withStyle(ChatFormatting.YELLOW),
                     key("visored_mask")));
+            steps.add(GuideStep.of("roar", view -> view.has(Milestones.FULL_HOLLOW_ROAR),
+                    Component.keybind("key.sneak").withStyle(ChatFormatting.YELLOW), key("cero"), key("flash_step")));
+            steps.add(GuideStep.of("creciente", view -> view.has(Milestones.CERO_CRECIENTE), key("cero")).asExtra());
         }
         return steps;
     }

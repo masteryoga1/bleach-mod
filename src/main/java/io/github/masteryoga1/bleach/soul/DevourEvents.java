@@ -113,6 +113,11 @@ public final class DevourEvents {
                 }
             }
             case CERO -> {
+                // Sneaking, a Visored's whole Hollow roars instead.
+                if (player.isShiftKeyDown() && FullHollow.in(data)) {
+                    FullHollowArts.roar(player, data, now);
+                    return;
+                }
                 // A Visored is heard masked or not, so it is told why it gathers none (HollowCero#start).
                 if (player.isAlive() && !player.isSpectator() && (HollowPlayerLogic.isHollowOrArrancar(data)
                         || VisoredLogic.isVisored(data) && VisoredLogic.enabled())) {

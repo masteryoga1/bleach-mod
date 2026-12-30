@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:full_hollow_won",
+  "display": {
+    "icon": {
+      "id": "minecraft:redstone"
+    },
+    "title": {
+      "translate": "advancements.bleach.cero_creciente.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cero_creciente.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "cero_creciente": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cero_creciente"
+      }
+    }
+  }
+}

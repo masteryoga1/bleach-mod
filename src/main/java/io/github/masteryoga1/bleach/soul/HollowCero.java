@@ -51,6 +51,8 @@ public final class HollowCero {
         HELD,
         /** A puddle, which nothing can harm, and so may harm nothing (see {@link LiquidEffect}). */
         LIQUID,
+        /** A Visored whose whole Hollow does as it likes ({@link FullHollow#wild}). */
+        WILD,
         /** A Visored whose masks have not yet been worn long enough in all ({@link VisoredLogic#ceroUnlocked}). */
         UNTRAINED,
         /** A Visored whose masks have been worn long enough, with no mask on. */
@@ -93,6 +95,9 @@ public final class HollowCero {
         }
         if (player.hasEffect(ModEffects.LIQUID)) {
             return Refusal.LIQUID;
+        }
+        if (FullHollow.wild(data)) {
+            return Refusal.WILD;
         }
         // One beam at a time: a Gran Rey Cero gathering keeps the mouth busy, and says so itself.
         if (GranReyCero.charging(data)) {
@@ -226,7 +231,7 @@ public final class HollowCero {
         return new CeroBeam.Spec(damage(data, tier), BleachConfig.get(BleachConfig.CERO_RANGE), radius,
                 (float) (radius * BLAST_PER_RADIUS), (float) BleachConfig.get(BleachConfig.CERO_BLAST_SHARE),
                 (int) Math.round(radius * BLOCKS_PER_RADIUS), (float) (radius * KNOCKBACK_PER_RADIUS),
-                visored ? VISORED_CRIMSON : CeroBeam.MENOS_RED, chargeTicks(tier), 0,
+                visored ? VISORED_CRIMSON : CeroBeam.MENOS_RED, gatherTicks(data, tier), 0,
                 BleachConfig.get(BleachConfig.CERO_BREAKS_BLOCKS));
     }
 
@@ -235,11 +240,13 @@ public final class HollowCero {
      * up to {@link BleachConfig#CERO_MAX_DAMAGE}; then, for an Arrancar in Resurrección, the release's
      * multiplier, so a released Cero is the one that can pass the cap. The Hollow mobs' damage multiplier
      * is a mob setting and does not reach it. A Visored's is {@code [visored.arts] cero_damage_share} of a
-     * Gillian player's at the same maximum reiryoku, whatever the tier asked for.
+     * Gillian player's at the same maximum reiryoku, whatever the tier asked for, and more from its whole Hollow's horns
+     * ({@link FullHollowArts}).
      */
     public static float damage(SoulData data, HollowTier tier) {
         if (VisoredLogic.isVisored(data)) {
-            return (float) (baseDamage(data, HollowTier.GILLIAN) * BleachConfig.get(BleachConfig.VISORED_CERO_DAMAGE_SHARE));
+            return (float) (baseDamage(data, HollowTier.GILLIAN) * BleachConfig.get(BleachConfig.VISORED_CERO_DAMAGE_SHARE)
+                    * (FullHollow.in(data) ? BleachConfig.get(BleachConfig.FULL_HOLLOW_CERO_DAMAGE) : 1.0));
         }
         return (float) (baseDamage(data, tier) * ArrancarLogic.ceroMultiplier(data));
     }
@@ -270,6 +277,20 @@ public final class HollowCero {
         return BleachConfig.get(form(tier).ceroChargeTicks());
     }
 
+    /** The same for this soul now: its whole Hollow, while that is out, gathers it sooner. */
+    private static int gatherTicks(SoulData data, HollowTier tier) {
+        return !FullHollow.in(data) ? chargeTicks(tier)
+                : (int) Math.max(1L, Math.round(chargeTicks(tier) * BleachConfig.get(BleachConfig.FULL_HOLLOW_CERO_GATHER)));
+    }
+
+    /** Whether it could fire one now that needs no gathering: none gathers, the last has had its rest, and it can be paid for. */
+    static boolean ready(Player player, SoulData data, long now) {
+        return !charging(data) && ArrancarLogic.ceroForm(data).isMenos() && !Negacion.held(player)
+                && !player.hasEffect(ModEffects.LIQUID) && player.isAlive() && !player.isSpectator()
+                && now - data.lastCeroAt >= BleachConfig.get(BleachConfig.CERO_COOLDOWN_SECONDS) * 20L
+                && data.reiryoku() - cost(data) >= ZanpakutoLogic.RESERVE;
+    }
+
     /** The soul's gathering Cero, or null when it has gone (or is not this player's). */
     @Nullable
     private static CeroBeam beam(Player player, SoulData data) {
@@ -294,7 +315,7 @@ public final class HollowCero {
     }
 
     /** A Cero fired: its cost, never below the reserve, and the cooldown from now. */
-    private static void pay(SoulData data, long now) {
+    static void pay(SoulData data, long now) {
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - cost(data)));
         data.lastCeroAt = now;
     }
