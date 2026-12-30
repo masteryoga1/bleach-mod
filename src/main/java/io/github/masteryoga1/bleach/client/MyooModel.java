@@ -22,8 +22,8 @@ public final class MyooModel extends HierarchicalModel<Myoo> {
     private static final float UP = 0.3F, DOWN = (float) Myoo.LANDS / Myoo.BLOW;
     /** How far its lone fist flies out, in the model's pixels, how much lower than the shoulder, and how far towards the middle. */
     private static final float FLIES = 36.0F, LOW = 11.0F, INWARD = 5.0F;
-    /** How far the whole giant steps into a blow of its hand, in those pixels, and how it leans into one, in radians. */
-    private static final float LUNGES = 14.0F, LEANS = 0.45F;
+    /** How far the whole giant steps into a blow of its hand, in those pixels; how it leans into one, or stoops, in radians. */
+    private static final float LUNGES = 14.0F, LEANS = 0.45F, STOOPS = 1.2F;
     /** How far to each side its body turns as the sword sweeps. */
     private static final float SWEEPS = 1.4F;
     /** In shares of the grip: when the hand is shut, when it is up, and when it beats the ground. */
@@ -136,11 +136,12 @@ public final class MyooModel extends HierarchicalModel<Myoo> {
                 sword.xRot = Mth.HALF_PI * there;
             }
             case GRIP -> {
-                float reach = blow < SHUT ? blow / SHUT : blow < LIFTED ? 1.0F - (blow - SHUT) / (LIFTED - SHUT)
-                        : blow < BEATEN ? (blow - LIFTED) / (BEATEN - LIFTED) : (1.0F - blow) / (1.0F - BEATEN);
-                float raised = blow < SHUT || blow >= 1.0F ? 0.0F : blow < LIFTED ? 1.0F : (1.0F - blow) / (1.0F - LIFTED);
-                steps(reach);
-                fistArm.xRot = Mth.lerp(reach, -2.5F * raised, -1.3F);
+                float low = blow < SHUT ? blow / SHUT : blow < LIFTED ? 1.0F - (blow - SHUT) / (LIFTED - SHUT)
+                        : blow < BEATEN ? (blow - LIFTED) / (BEATEN - LIFTED) : 1.0F;
+                float out = blow < BEATEN ? Math.min(1.0F, blow / SHUT) : (1.0F - blow) / (1.0F - BEATEN);
+                steps(out);
+                body.xRot = Mth.lerp(low, LEANS, STOOPS) * out;
+                fistArm.xRot = Mth.lerp(low, -1.4F, -1.6F) * out;
             }
         }
     }
