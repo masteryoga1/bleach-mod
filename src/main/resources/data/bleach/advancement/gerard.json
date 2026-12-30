@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:silbern",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_sword"
+    },
+    "title": {
+      "translate": "advancements.bleach.gerard.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.gerard.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "gerard": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gerard"
+      }
+    }
+  }
+}

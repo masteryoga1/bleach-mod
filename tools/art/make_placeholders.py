@@ -273,6 +273,10 @@ HAND_SKIN, HAND_SHADE, HAND_LINE, HAND_NAIL = rgb(206, 192, 186), rgb(178, 160, 
 HAND_WHITE, HAND_IRIS, HAND_RIM = rgb(244, 240, 232), rgb(176, 40, 52), rgb(74, 40, 48)
 RAISED_STONE, RAISED_SHADE, RAISED_CRACK = rgb(140, 140, 144), rgb(116, 116, 122), rgb(78, 78, 86)
 NERVE_LIGHT, NERVE_DARK, NERVE_CORE = rgb(200, 255, 230), rgb(110, 214, 190), rgb(240, 255, 250)
+# Gerard's fair hair, its shade, his eyes; the gold and the steel of his arms, and his sword as it shines.
+GERARD_HAIR, GERARD_LOCK, GERARD_EYE = rgb(226, 190, 112), rgb(192, 152, 80), rgb(70, 116, 172)
+MIRACLE_GOLD, MIRACLE_STEEL, MIRACLE_EDGE = rgb(214, 168, 72), rgb(176, 186, 200), rgb(232, 238, 246)
+HOPE_LIGHT, HOPE_HEART = rgb(255, 214, 96), rgb(255, 250, 214)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -7048,6 +7052,44 @@ def nerve_knot():
     return c
 
 
+def gerard():
+    """Gerard Valkyrie: a broad grin under long fair hair (0, 64), a gold band with a wing at either temple (24, 64), a round
+    shield's face with the star cross (0, 96), and his sword (24, 96), its guard and grip (24, 88 and 24, 92), and the same
+    all light (32, 96)."""
+    c = sternritter(GERARD_HAIR, GERARD_LOCK, GERARD_EYE, 128)
+    c.rect(8, 8, 16, 9, GERARD_HAIR)
+    for x0 in (0, 16):
+        c.rect(x0, 8, x0 + 8, 13, GERARD_HAIR)
+    # The band about his head, a grin, and a scar's line down the cheek.
+    c.rect(0, 9, 32, 10, MIRACLE_GOLD)
+    c.rect(10, 14, 14, 15, WANDENREICH_WHITE)
+    c.put(9, 13, WANDENREICH_FOLD)
+    c.put(14, 13, WANDENREICH_FOLD)
+    box(c, 0, 64, 9, 14, 2, GERARD_HAIR)
+    paint_where(c, [(0, 66, 22, 80)], GERARD_LOCK, lambda x, y: x % 3 == 0)
+    box(c, 24, 64, 1, 5, 4, WANDENREICH_WHITE)
+    for y in range(68, 73, 2):
+        c.rect(24, y, 34, y + 1, MIRACLE_GOLD)
+    # The shield: gold rim, white face, a blue star cross on both.
+    box(c, 0, 96, 1, 12, 10, MIRACLE_GOLD)
+    for x0 in (0, 11):
+        c.rect(x0 + 1, 107, x0 + 9, 117, WANDENREICH_WHITE)
+        c.rect(x0 + 4, 107, x0 + 6, 117, MEDALLION_BLUE)
+        c.rect(x0 + 1, 111, x0 + 9, 113, MEDALLION_BLUE)
+        c.rect(x0 + 4, 111, x0 + 6, 113, MIRACLE_GOLD)
+        for x, y in ((0, 106), (9, 106), (0, 117), (9, 117)):
+            c.put(x0 + x, y, MIRACLE_STEEL)
+    box(c, 24, 96, 2, 17, 1, MIRACLE_STEEL)
+    for x in (25, 29):
+        c.rect(x, 97, x + 1, 114, MIRACLE_EDGE)
+    box(c, 32, 96, 2, 17, 1, HOPE_LIGHT)
+    for x in (33, 37):
+        c.rect(x, 97, x + 1, 114, HOPE_HEART)
+    box(c, 24, 88, 5, 1, 2, MIRACLE_GOLD)
+    box(c, 24, 92, 1, 3, 1, WANDENREICH_BLACK)
+    return c
+
+
 def jilliel():
     """The wings of Lille Barro's Vollständig, laid out as those of vollstandig(): pale light with round holes in it, two to a
     wing, and a whole halo."""
@@ -9664,6 +9706,7 @@ TEXTURES = {
     "entity/gift_sphere.png": gift_sphere,
     "entity/gremmy.png": gremmy,
     "entity/lille_barro.png": lille_barro,
+    "entity/gerard.png": gerard,
     "entity/pernida.png": pernida,
     "entity/pernida_hand.png": pernida_hand,
     "entity/pernida_stone_hand.png": pernida_stone_hand,

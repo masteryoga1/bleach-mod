@@ -294,7 +294,10 @@ public abstract class Sternritter extends WandenreichQuincy {
             return false;
         }
         shadow(server);
-        begin(null);
+        Art now = art();
+        if (now == null || !unbroken(now)) {
+            begin(null);
+        }
         if (!strayed) {
             setTarget(null);
         }

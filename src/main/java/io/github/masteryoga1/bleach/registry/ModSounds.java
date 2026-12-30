@@ -333,7 +333,12 @@ public final class ModSounds {
             COMPULSORY_RUNS = variable("entity.pernida.runs"), COMPULSORY_SEIZES = variable("entity.pernida.seizes"),
             COMPULSORY_TWITCHES = variable("entity.pernida.twitches"), COMPULSORY_CRUSHES = variable("entity.pernida.crushes"),
             COMPULSORY_SNAPS = variable("entity.pernida.snaps"), COMPULSORY_STONE = variable("entity.pernida.stone"),
-            COMPULSORY_LOOSES = variable("entity.pernida.looses"), COMPULSORY_SLAMS = variable("entity.pernida.slams");
+            COMPULSORY_LOOSES = variable("entity.pernida.looses"), COMPULSORY_SLAMS = variable("entity.pernida.slams"),
+            /** Gerard: his sword, his rush, his foot and his hand, his arrow, Hoffnung's cut and what it throws back, his shield; and he gets up. */
+            MIRACLE_CLEAVES = variable("entity.gerard.cleaves"), MIRACLE_RUSHES = variable("entity.gerard.rushes"),
+            MIRACLE_STAMPS = variable("entity.gerard.stamps"), MIRACLE_SHOOTS = variable("entity.gerard.shoots"),
+            MIRACLE_CUTS = variable("entity.gerard.cuts"), MIRACLE_THROWS_BACK = variable("entity.gerard.throws_back"),
+            MIRACLE_SHIELDS = variable("entity.gerard.shields"), MIRACLE_RISES = variable("entity.gerard.rises");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

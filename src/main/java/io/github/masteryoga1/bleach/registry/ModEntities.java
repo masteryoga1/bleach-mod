@@ -71,6 +71,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
+import io.github.masteryoga1.bleach.entity.Gerard;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.NerveKnot;
 import io.github.masteryoga1.bleach.entity.Pernida;
@@ -295,6 +296,8 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<LilleBarro>> LILLE_BARRO = sternritter("lille_barro", LilleBarro::new);
     /** Pernida Parnkgjas, Sternritter "C", The Compulsory, of the emperor's own guard. */
     public static final DeferredHolder<EntityType<?>, EntityType<Pernida>> PERNIDA = sternritter("pernida", Pernida::new);
+    /** Gerard Valkyrie, Sternritter "M", The Miracle, of the emperor's own guard. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Gerard>> GERARD = sternritter("gerard", Gerard::new, 2.0F);
 
     /** Where a nerve of Pernida's holds someone. It is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<NerveKnot>> NERVE_KNOT = thrall("nerve_knot", NerveKnot::new, 0.7F, 0.7F);
@@ -330,7 +333,7 @@ public final class ModEntities {
 
     /** The emperor's own guard, the Schutzstaffel: at home in Silbern alone, and with no invasion. */
     public static List<EntityType<? extends Sternritter>> schutzstaffel() {
-        return List.of(LILLE_BARRO.get(), PERNIDA.get());
+        return List.of(LILLE_BARRO.get(), PERNIDA.get(), GERARD.get());
     }
 
     private static <T extends PernidaThrall> DeferredHolder<EntityType<?>, EntityType<T>> thrall(String name, EntityType.EntityFactory<T> factory,
@@ -354,8 +357,14 @@ public final class ModEntities {
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
                                                                                                  EntityType.EntityFactory<T> factory) {
+        return sternritter(name, factory, 1.8F);
+    }
+
+    /** So high: a giant is struck at his head too. */
+    private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
+                                                                                                 EntityType.EntityFactory<T> factory, float high) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(factory, MobCategory.MONSTER)
-                .sized(0.6F, 1.8F)
+                .sized(0.6F, high)
                 .eyeHeight(1.62F)
                 .fireImmune()
                 .clientTrackingRange(10)
@@ -1653,6 +1662,7 @@ public final class ModEntities {
         event.put(GREMMY.get(), Sternritter.createAttributes().build());
         event.put(LILLE_BARRO.get(), Sternritter.createAttributes().build());
         event.put(PERNIDA.get(), Sternritter.createAttributes().build());
+        event.put(GERARD.get(), Sternritter.createAttributes().build());
         event.put(NERVE_KNOT.get(), NerveKnot.createAttributes().build());
         event.put(PERNIDA_FINGER.get(), PernidaFinger.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
