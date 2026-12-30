@@ -51,7 +51,7 @@ public final class AspectArtsTests {
         SoulData data = SoulLogic.get(soul);
         SoulLogic.initialize(data);
         SoulLogic.changeState(data, SoulState.HUMAN);
-        ArrancarEvents.become(soul, data, HollowTier.VASTO_LORDE, false);
+        ArrancarEvents.become(soul, data, HollowTier.ADJUCHAS, false);
         data.setMaxReiryoku(1000.0F);
         SegundaEtapa.hold(soul, data, aspect.seat());
         return soul;

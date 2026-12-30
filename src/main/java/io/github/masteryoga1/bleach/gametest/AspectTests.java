@@ -46,9 +46,12 @@ public final class AspectTests {
     private AspectTests() {
     }
 
-    /** A mock released Arrancar with 1000 reiryoku, looking south, that bears this aspect; in its second release if {@code full}. */
+    /**
+     * A mock released Arrancar with 1000 reiryoku, looking south, that bears this aspect; in its second release if {@code full}.
+     * Adjuchas-born: the ticks of a Vasto Lorde-born one would take one of the world's few places, for which other tests ask.
+     */
     static Player bearer(GameTestHelper helper, DeathAspect aspect, boolean full) {
-        Player player = ArrancarTests.arrancar(helper, HollowTier.VASTO_LORDE, 1000.0F, STAND);
+        Player player = ArrancarTests.arrancar(helper, HollowTier.ADJUCHAS, 1000.0F, STAND);
         SoulData data = SoulLogic.get(player);
         SegundaEtapa.hold(player, data, aspect.seat());
         ResurreccionEvents.release(player, data, HollowPlayerTests.now(helper));
@@ -90,7 +93,7 @@ public final class AspectTests {
     /** What this aspect should do a foe with no armour now: so many full Ceros, and more for what the bearer has learnt. */
     static float ceros(Player player, DeathAspect aspect, boolean full) {
         SoulData data = SoulLogic.get(player);
-        return (float) (HollowCero.damage(data, HollowTier.VASTO_LORDE) * aspect.share(full))
+        return (float) (HollowCero.damage(data, ArrancarLogic.ceroForm(data)) * aspect.share(full))
                 * AspectLogic.strength(data, aspect);
     }
 
@@ -134,7 +137,7 @@ public final class AspectTests {
         SoulData data = SoulLogic.get(soul);
         SoulLogic.initialize(data);
         SoulLogic.changeState(data, SoulState.HUMAN);
-        ArrancarEvents.become(soul, data, HollowTier.VASTO_LORDE, false);
+        ArrancarEvents.become(soul, data, HollowTier.ADJUCHAS, false);
         data.setMaxReiryoku(1000.0F);
         data.setReiryoku(1000.0F);
         AspectKeys keys = new AspectKeys(helper, soul);
