@@ -55,7 +55,7 @@ public final class Screens {
             if (left > 0L) {
                 away.add(Component.translatable("message.bleach.screen.away.one", keeper.name(),
                         String.format(Locale.ROOT, "%.1f", left / (double) BossLedger.TICKS_PER_DAY)));
-            } else if (keeper.mayCome(server, now)) {
+            } else if (keeper.present(server) > 0 || keeper.mayCome(server, now)) {
                 here.add(keeper.name());
             }
         }

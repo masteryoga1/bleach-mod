@@ -385,9 +385,10 @@ public final class WonderweissTests extends NamedEspadaSupport {
         Wonderweiss boy = espada(helper, ModEntities.WONDERWEISS.get(), 8, 2, 8);
         Player soul = soul(helper.getLevel(), GameType.SURVIVAL, SoulState.SHINIGAMI, 500.0F, boy.position().add(2.0, 0.0, 0.0), told);
         Player creative = soul(helper.getLevel(), GameType.CREATIVE, SoulState.SHINIGAMI, 500.0F, boy.position().add(2.0, 0.0, 0.0), told);
+        List<Entity> made = new ArrayList<>(List.of(boy));
         GrimmjowFallTests.Ends.atEnd(helper, () -> {
             all.forEach(keeper -> ledger.reset(keeper.id()));
-            sweep(helper, boy);
+            sweep(helper, made.toArray(Entity[]::new));
         });
         helper.assertTrue(!boy.guards(creative) && told.isEmpty() && !boy.hunts(soul), "he guards them from one he cannot fight");
         helper.assertTrue(boy.guards(soul) && boy.foes().contains(soul.getUUID()) && told.size() == 1
@@ -395,11 +396,14 @@ public final class WonderweissTests extends NamedEspadaSupport {
         all.forEach(keeper -> ledger.reset(keeper.id()));
         ledger.markAway("wonderweiss", now, 3, List.of());
         ledger.markAway("dordoni", now, 1, List.of());
+        // As those about the room do, she stands loaded at her post, and so is not to come again.
+        keptBody(helper, made, ModEntities.CIRUCCI.get(), "cirucci", 8, 11);
         List<String> lines = Screens.shown(helper.getLevel()).stream().map(Component::toString).toList();
         String here = lines.stream().filter(line -> line.contains("screen.here")).findFirst().orElse(""),
                 away = lines.stream().filter(line -> line.contains("screen.away'")).findFirst().orElse("");
         helper.assertTrue(here.contains("entity.bleach.starrk") && here.contains("entity.bleach.loly") && !here.contains("entity.bleach.dordoni")
                 && !here.contains("entity.bleach.wonderweiss") && !here.contains("entity.bleach.luppi"), "at their posts: " + here);
+        helper.assertTrue(here.contains("entity.bleach.cirucci"), "one who stands there is left out: " + here);
         helper.assertTrue(away.contains("entity.bleach.wonderweiss") && away.contains("3.0") && away.contains("entity.bleach.dordoni")
                 && away.contains("1.0") && !away.contains("entity.bleach.starrk"), "away: " + away);
         helper.succeed();
