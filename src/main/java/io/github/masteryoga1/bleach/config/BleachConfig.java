@@ -347,7 +347,7 @@ public final class BleachConfig {
             KATEN_TOP_SHARE, KATEN_LEAP_SHARE, KATEN_LEAP_PER_BLOCK, KATEN_LEAP_MOST, KATEN_SHADOW_SHARE, KATEN_HIGH_FACTOR,
             KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE,
             HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE, RYUMON_WHIRL_SHARE, RYUMON_CREST_BONUS,
-            RYUMON_CREST_FILL;
+            RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -359,7 +359,7 @@ public final class BleachConfig {
             RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS,
             KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
             KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
-            HOZUKIMARU_SALVE_WAIT_SECONDS;
+            HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2503,6 +2503,16 @@ public final class BleachConfig {
                 .comment("The harm given that fills the crest, as a share of a Getsuga Tenshō's damage before its charge. Harm taken"
                         + " counts twice.")
                 .defineInRange("crest_fill", 10.0, 0.1, 100.0);
+        builder.pop();
+        builder.comment("Tenken, the giant that does as its wielder does.").push("tenken");
+        TENKEN_SWORD_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that each blow of the giant's sword does,")
+                .defineInRange("sword_share", 0.6, 0.0, 10.0);
+        TENKEN_FIST_SHARE = builder.comment("and its fist.").defineInRange("fist_share", 0.7, 0.0, 10.0);
+        TENKEN_WAIT_TICKS = builder.comment("Ticks from the sword arm's going to its next call,")
+                .defineInRange("wait_ticks", 60, 0, 1_200);
+        TENKEN_FIST_WAIT_TICKS = builder.comment("and from one call of the fist to the next.")
+                .defineInRange("fist_wait_ticks", 120, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

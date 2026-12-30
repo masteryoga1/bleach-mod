@@ -363,8 +363,9 @@ public final class ZanpakutoEvents {
 
     /**
      * A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, one that meets it at the
-     * end of its reach what likes it there, one from ground a block or more higher what likes that, and one given back
-     * within a second of that Hollow's own what likes to trade them, each at most every 2 seconds.
+     * end of its reach what likes it there, one from ground a block or more higher what likes that, one given back
+     * within a second of that Hollow's own what likes to trade them, and one on a Hollow that is after somebody else what
+     * likes to stand between, each at most every 2 seconds.
      */
     public static void onHollowCut(Player player, Hollow hollow, DamageSource source, long now) {
         SoulData data = SoulLogic.get(player);
@@ -391,6 +392,10 @@ public final class ZanpakutoEvents {
                 && player.tickCount - player.getLastHurtByMobTimestamp() <= BACK_WITHIN) {
             data.lastBlowBackAt = now;
             stir(data, Nature.BRAWL, 1, now);
+        }
+        if (now - data.lastGuardBlowAt >= FLANK_COOLDOWN_TICKS && hollow.getTarget() != null && hollow.getTarget() != player) {
+            data.lastGuardBlowAt = now;
+            stir(data, Nature.GUARD, 1, now);
         }
     }
 

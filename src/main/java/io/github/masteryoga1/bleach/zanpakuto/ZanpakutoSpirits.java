@@ -69,6 +69,8 @@ public final class ZanpakutoSpirits {
             ResourceKey.create(REGISTRY, BleachMod.id("katen_kyokotsu"));
     /** Ikkaku Madarame's: a power type, a spear that comes apart into three staves on chains. */
     public static final ResourceKey<ZanpakutoSpirit> HOZUKIMARU = ResourceKey.create(REGISTRY, BleachMod.id("hozukimaru"));
+    /** Sajin Komamura's: a power type, and a giant that strikes as its wielder does. */
+    public static final ResourceKey<ZanpakutoSpirit> TENKEN = ResourceKey.create(REGISTRY, BleachMod.id("tenken"));
 
     private ZanpakutoSpirits() {
     }
