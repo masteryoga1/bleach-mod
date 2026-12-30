@@ -320,6 +320,24 @@ public final class SchriftTests {
         });
     }
 
+    /** A foe that nothing can harm just now takes no wounds, so he keeps them, and the call is not spent: a moment later it works. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theAntithesisIsNotSpentOnOneNothingHarms(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.ANTITHESIS);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 9.5));
+        helper.runAfterDelay(LANDED, () -> {
+            wound(foe, soul, 8.0F);
+            float left = soul.getHealth();
+            QuincyArtsTests.face(soul, foe.getEyePosition());
+            foe.setInvulnerable(true);
+            helper.assertTrue(!call(soul) && soul.getHealth() == left, "it is healed to " + soul.getHealth() + " though the foe took nothing");
+            assertSaid(helper, soul, "message.bleach.antithesis.refused");
+            foe.setInvulnerable(false);
+            helper.assertTrue(call(soul) && soul.getHealth() > left && foe.getHealth() < 400.0F, "later it did not answer: " + said(soul));
+            helper.succeed();
+        });
+    }
+
     /** In Vollständig it turns the wounds of all who gave him any, wherever he looks. One too old is forgotten. */
     @GameTest(template = "field", timeoutTicks = 400)
     public static void inFullFormItTurnsAll(GameTestHelper helper) {

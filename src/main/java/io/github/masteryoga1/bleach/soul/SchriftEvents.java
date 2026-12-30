@@ -58,7 +58,7 @@ public final class SchriftEvents {
     static void onKey(ServerPlayer player, SoulData data) {
         long now = player.level().getGameTime();
         if (player.isAlive() && !player.isSpectator() && !player.isSleeping() && !SoulForm.gigaiShuts(player)
-                && FlashStep.mayUseArts(player, data, now)) {
+                && FlashStep.hasItself(player, data)) {
             press(player, data, now);
         }
     }

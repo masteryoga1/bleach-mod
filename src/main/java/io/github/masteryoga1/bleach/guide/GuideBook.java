@@ -2,12 +2,14 @@ package io.github.masteryoga1.bleach.guide;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -177,11 +179,17 @@ public final class GuideBook {
                 if (ShinigamiLogic.isSubstitute(data)) {
                     chapters.add(new Chapter("substitute", shinigami(view, true), false));
                 }
-                if (QuincyLogic.isAwakened(data) || QuincyLogic.canAwaken(data)) {
-                    chapters.add(new Chapter("quincy", quincy(view), false));
+                // Blood that only sleeps comes after a power that is awake, or that one's next step would never be told.
+                boolean sleeps = !QuincyLogic.isAwakened(data) && FullbringLogic.isAwakened(data);
+                Chapter blood = QuincyLogic.isAwakened(data) || QuincyLogic.canAwaken(data) ? new Chapter("quincy", quincy(view), false) : null;
+                if (blood != null && !sleeps) {
+                    chapters.add(blood);
                 }
                 if (FullbringLogic.isBorn(data)) {
                     chapters.add(new Chapter("fullbring", fullbring(view), false));
+                }
+                if (blood != null && sleeps) {
+                    chapters.add(blood);
                 }
                 if (chapters.isEmpty()) {
                     chapters.add(new Chapter("human", human(), false));
@@ -431,6 +439,7 @@ public final class GuideBook {
         int seat = (int) Math.ceil(BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU));
         int minutes = config(BleachConfig.SEGUNDA_FOUGHT_MINUTES);
         Object does = AspectLogic.borne(soul.data()).<Object>map(DeathAspect::does).orElse("");
+        GuideStep granReyCero = GuideStep.of("gran_rey_cero", view -> view.has(Milestones.GRAN_REY_CERO), key("cero"));
         return List.of(
                 GuideStep.of("release", view -> view.has(Milestones.RESURRECCION), key("zanpakuto_release"),
                         key("zanpakuto_seal")),
@@ -440,7 +449,8 @@ public final class GuideBook {
                 GuideStep.of("seat", view -> view.has(Milestones.ESPADA), seat).progress(GuideView::reiryoku, seat)
                         .way(view -> view.way(BleachWorlds.HUECO_MUNDO, CENTRE)),
                 GuideStep.of("aspect", view -> view.has(Milestones.ASPECT), key("zanpakuto_release"), key("advanced_art"), does),
-                GuideStep.of("gran_rey_cero", view -> view.has(Milestones.GRAN_REY_CERO), key("cero")),
+                // A seat goes back to its Espada in a few days, and without one it can wait.
+                GranReyCero.eligible(soul.data()) ? granReyCero : granReyCero.asExtra(),
                 GuideStep.of("segunda", view -> view.has(Milestones.SEGUNDA_ETAPA), minutes, key("zanpakuto_release"))
                         .progress(view -> SegundaEtapa.minutesFought(view.data()), minutes),
                 GuideStep.of("aspect_master", view -> view.has(Milestones.ASPECT_MASTERED), key("advanced_art"))
@@ -478,7 +488,8 @@ public final class GuideBook {
                 // Only a Shinigami's blade opens it: no Hollow, Arrancar or Quincy will ever hold one of its own.
                 unless(hollow || arrancar || QuincyLogic.blocksShinigamiPower(soul.data()),
                         GuideStep.of("hell", view -> view.has("hell")).strength(900).asExtra()),
-                GuideStep.of("invasion", view -> view.has(Milestones.INVASION), invasion).strength(1000),
+                GuideStep.of("invasion", view -> view.has(Milestones.INVASION), invasion).strength(1000)
+                        .way(view -> WandenreichQuincy.passes(view.player()) ? Component.translatable("guide.bleach.world.invasion.uniform") : null),
                 GuideStep.of("palace", view -> view.has("reiokyu")),
                 GuideStep.of("royal_guard", view -> view.has(Milestones.ROYAL_BOUTS)).strength(1100),
                 GuideStep.of("hidden_city", view -> view.has("schatten_bereich")).strength(1200),

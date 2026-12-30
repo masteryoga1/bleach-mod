@@ -47,6 +47,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Vector3f;
 
@@ -123,6 +124,7 @@ public final class ShikaiEvents {
         bus.addListener(ShikaiEvents::onShieldBlock);
         bus.addListener(ShikaiEvents::onDeath);
         bus.addListener(ShikaiEvents::onLoggedOut);
+        bus.addListener(ShikaiEvents::onServerStopping);
         // What a soul has out in one world is lost with it: its place means nothing in another.
         bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             SoulData data = SoulLogic.get(event.getEntity());
@@ -932,8 +934,17 @@ public final class ShikaiEvents {
 
     /** A release does not outlast the session; the blades are saved sealed. */
     private static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        Tengen.leaves(event.getEntity(), SoulLogic.get(event.getEntity()));
-        forceSeal(event.getEntity(), SoulLogic.get(event.getEntity()), null);
+        leaves(event.getEntity());
+    }
+
+    /** A stop saves every player before any of them logs out, so every blade is sealed here first. */
+    private static void onServerStopping(ServerStoppingEvent event) {
+        event.getServer().getPlayerList().getPlayers().forEach(ShikaiEvents::leaves);
+    }
+
+    private static void leaves(Player player) {
+        Tengen.leaves(player, SoulLogic.get(player));
+        forceSeal(player, SoulLogic.get(player), null);
     }
 
     // ---- Helpers ----

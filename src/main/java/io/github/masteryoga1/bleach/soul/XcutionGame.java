@@ -64,6 +64,8 @@ public final class XcutionGame {
     private static final String WORDS = "message.bleach.game.";
     /** How long a soul stays on the stage once its game is over, for it to read how it went. */
     private static final int SENT_HOME_TICKS = 70;
+    /** The health a soul came to its game with, kept with it until it is home. */
+    private static final String CAME_WITH = "bleach:health_before_game";
     /** When each soul that plays no more is let go, by its UUID. Server thread only; one not in it has just come or logged in. */
     private static final Map<UUID, Long> LEAVING = new HashMap<>();
     /** Who was last on each stage. Server thread only. */
@@ -133,7 +135,8 @@ public final class XcutionGame {
         foe.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
         level.addFreshEntity(foe);
         STAGES.put(stage, new Playing(soul.getUUID(), foe));
-        // Each begins with a full bar.
+        // Each begins with a full bar, and goes home as hurt as it came: a game heals nobody.
+        soul.getPersistentData().putFloat(CAME_WITH, soul.getHealth());
         soul.setHealth(soul.getMaxHealth());
         return Bout.beginGame(soul, foe, now);
     }
@@ -253,8 +256,18 @@ public final class XcutionGame {
                 left.addAll(gather(soul, on.getKey()));
             }
         }
+        // One that left the session under its game comes back to a stage that knows nobody any more: what lies there is its own.
+        for (GameStage stage : GameStage.values()) {
+            if (!STAGES.containsKey(stage) && stage.room().contains(soul.position())) {
+                left.addAll(gather(soul, stage));
+            }
+        }
         Optional<GlobalPos> from = soul.getData(SoulAttachments.TRAVEL).game();
         boolean home = TravelEvents.letBack(soul, from);
+        if (soul.getPersistentData().contains(CAME_WITH)) {
+            soul.setHealth(Math.max(1.0F, soul.getPersistentData().getFloat(CAME_WITH)));
+            soul.getPersistentData().remove(CAME_WITH);
+        }
         left.forEach(soul.getInventory()::placeItemBackInInventory);
         return home;
     }

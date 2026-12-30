@@ -87,8 +87,13 @@ public final class Antithesis implements SchriftArt {
         }
         float healed = 0.0F;
         for (Map.Entry<LivingEntity, Float> each : turned.entrySet()) {
-            healed += each.getValue();
-            turn(level, bearer, data, each.getKey(), each.getValue());
+            if (turn(level, bearer, data, each.getKey(), each.getValue())) {
+                healed += each.getValue();
+            }
+        }
+        // None of them could be harmed just now: he keeps the wounds, and may call again.
+        if (healed <= 0.0F) {
+            return Component.translatable("message.bleach.antithesis.refused", turned.keySet().iterator().next().getDisplayName());
         }
         bearer.heal(healed);
         data.wounds.clear();
@@ -97,13 +102,15 @@ public final class Antithesis implements SchriftArt {
         return null;
     }
 
-    /** His wounds from this foe become its own: as great a share of its life, up to so many times a blow of his. */
-    private static void turn(ServerLevel level, Player bearer, SoulData data, LivingEntity foe, float took) {
+    /** His wounds from this foe become its own: as great a share of its life, up to so many times a blow of his. False if nothing can harm it now. */
+    private static boolean turn(ServerLevel level, Player bearer, SoulData data, LivingEntity foe, float took) {
         float share = Math.min(1.0F, took / bearer.getMaxHealth());
         float harm = share * Math.min(foe.getMaxHealth() * SchriftLogic.strength(data),
                 SchriftLogic.harm(data, BleachConfig.get(BleachConfig.ANTITHESIS_MOST_SHARE)));
         Vec3 his = bearer.getBoundingBox().getCenter(), its = foe.getBoundingBox().getCenter(), way = its.subtract(his);
-        BankaiArts.strikeBeside(level, bearer, foe, KIND, his, harm);
+        if (!BankaiArts.strikeBeside(level, bearer, foe, KIND, his, harm)) {
+            return false;
+        }
         // Two lines of motes that pass each other, white to the foe and dark to him.
         for (int i = 0; i < MOTES; i++) {
             double far = (i + 0.5) / MOTES, turns = far * Math.PI * 3.0;
@@ -112,5 +119,6 @@ public final class Antithesis implements SchriftArt {
             SpiritSenses.particles(level, ParticleTypes.END_ROD, there.x, there.y, there.z, 1, 0.0, 0.0, 0.0, 0.0);
             SpiritSenses.particles(level, ParticleTypes.SQUID_INK, back.x, back.y, back.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
+        return true;
     }
 }

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.joml.Vector3f;
 
 /**
@@ -65,6 +66,7 @@ public final class ResurreccionEvents {
     public static void register(IEventBus bus) {
         bus.addListener(ResurreccionEvents::onDeath);
         bus.addListener(ResurreccionEvents::onLoggedOut);
+        bus.addListener(ResurreccionEvents::onServerStopping);
         bus.addListener(ResurreccionEvents::onClone);
     }
 
@@ -198,6 +200,13 @@ public final class ResurreccionEvents {
     private static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         Player player = event.getEntity();
         end(player, SoulLogic.get(player), player.level().getGameTime(), null);
+    }
+
+    /** A stop saves every player before any of them logs out, so every release ends here first. */
+    private static void onServerStopping(ServerStoppingEvent event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            end(player, SoulLogic.get(player), player.level().getGameTime(), null);
+        }
     }
 
     /**

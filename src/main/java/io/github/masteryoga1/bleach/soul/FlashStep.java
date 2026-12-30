@@ -176,9 +176,18 @@ public final class FlashStep {
      * lent away. If something does, it is told what.
      */
     static boolean mayUseArts(ServerPlayer player, SoulData data, long now) {
-        if (SoulForm.shuts(player)) {
+        if (SoulForm.shuts(player) || !hasItself(player, data)) {
             return false;
         }
+        if (ShinigamiLogic.hasShinigamiPower(data) && ShinigamiLogic.isPowerLent(data, now)) {
+            refuse(player, "message.bleach.power_lent");
+            return false;
+        }
+        return true;
+    }
+
+    /** Whether this soul's body is its own to use, whatever art of whichever path it is for: if Gritz or the Hollow within has it, it is told so. */
+    static boolean hasItself(ServerPlayer player, SoulData data) {
         if (player.hasEffect(ModEffects.GRITZ)) {
             refuse(player, "message.bleach.gritz.bound");
             return false;
@@ -186,10 +195,6 @@ public final class FlashStep {
         // The Hollow holding the body uses none of them for its host.
         if (VisoredLogic.takenOver(data)) {
             refuse(player, "message.bleach.visored.takeover.sealed");
-            return false;
-        }
-        if (ShinigamiLogic.hasShinigamiPower(data) && ShinigamiLogic.isPowerLent(data, now)) {
-            refuse(player, "message.bleach.power_lent");
             return false;
         }
         return true;

@@ -60,6 +60,7 @@ public final class ShareEvents {
         FullbringShare share = ShareLogic.borne(data).orElse(null);
         long rests = ShareLogic.record(data).readyAt() - now;
         Component refusal = share == null ? Component.translatable(MESSAGE + "none")
+                : data.robbed ? Component.translatable("message.bleach.fullbring.robbed")
                 : !FullbringLogic.isDrawnOut(player, data) ? Component.translatable(MESSAGE + "sealed", Component.keybind("key.bleach.zanpakuto_release"))
                 : AspectEvents.armsShut(player) ? Component.translatable(ShikaiEvents.Result.BOUND.messageKey())
                 : data.going != null ? Component.translatable(MESSAGE + "going")
