@@ -7319,13 +7319,6 @@ def yhwach():
     return c
 
 
-def silver_head(c, x0, y0):
-    """An arrowhead of still silver, five wide and nine long, its point up."""
-    for y, half in enumerate((0, 1, 1, 2, 2, 2, 1, 0, 0)):
-        for x in range(2 - half, 3 + half):
-            c.put(x0 + x, y0 + y, BALANCE_EDGE if x < 2 else BALANCE_STEEL if x == 2 else WANDENREICH_SILVER)
-
-
 def darkness():
     """The dark that drowns Yhwach's floor, to be tiled: black, with red eyes in it here and there."""
     c = Canvas(32, 32)
@@ -7338,8 +7331,12 @@ def darkness():
 
 
 def still_silver():
+    """An arrowhead of still silver in flight, three wide and nine long: a bright edge, a grey one, and a dull shank."""
     c = Canvas(16, 16)
-    silver_head(c, 0, 0)
+    c.rect(0, 0, 1, 9, BALANCE_EDGE)
+    c.rect(1, 0, 2, 9, WANDENREICH_SILVER)
+    c.rect(2, 0, 3, 9, BALANCE_STEEL)
+    c.rect(0, 7, 3, 9, KING_FOLD)
     return c
 
 

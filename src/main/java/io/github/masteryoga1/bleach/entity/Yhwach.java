@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
@@ -215,12 +216,15 @@ public class Yhwach extends Schutzstaffel {
         foes.clear();
     }
 
-    /** At home he sleeps while his right hand may stand below, and wakes once that one is felled; not out of the middle of a fight. */
+    /**
+     * At home he sleeps while his right hand may stand below, and wakes once that one is felled; not out of the middle of a
+     * fight. Where that one is back as soon as it is felled, he never sleeps, or nobody could ever wake him.
+     */
     private void sleepOrWake(ServerLevel level) {
         if (!atHome()) {
             return;
         }
-        boolean borne = SternritterKeeper.stands(level.getServer(), "haschwalth");
+        boolean borne = SternritterKeeper.stands(level.getServer(), "haschwalth") && BleachConfig.get(BleachConfig.STERNRITTER_RETURN_DAYS) > 0;
         if (borne && !asleep() && getTarget() == null) {
             setAsleep(true);
         } else if (!borne && asleep()) {
@@ -235,6 +239,15 @@ public class Yhwach extends Schutzstaffel {
         if (tickCount % 100 == 0) {
             level.getPlayers(each -> each.distanceTo(this) < TOLD_WITHIN && SoulLogic.seesSpirits(each)).forEach(each ->
                     each.displayClientMessage(Component.translatable("message.bleach.almighty.sleeps").withStyle(ChatFormatting.AQUA), true));
+        }
+    }
+
+    /** He is asleep from the first, before anyone in his hall can wake him. */
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (level() instanceof ServerLevel server) {
+            sleepOrWake(server);
         }
     }
 
@@ -313,14 +326,14 @@ public class Yhwach extends Schutzstaffel {
             return super.hurt(source, amount);
         }
         // Still silver is a piece of what he took himself: he does not see it come.
-        if (!(source.getDirectEntity() instanceof Dart dart && dart.kind() == Dart.Kind.STILL_SILVER) && sawComing(by, amount)) {
+        if (source.getDirectEntity() instanceof Dart dart && dart.kind() == Dart.Kind.STILL_SILVER) {
+            return pierce(by);
+        }
+        if (sawComing(by, amount)) {
             return false;
         }
-        boolean hurt = super.hurt(source, silvered() ? amount * SILVER_HARDER : amount);
-        if (hurt) {
-            foes.add(by.getUUID());
-        }
-        return hurt;
+        foes.add(by.getUUID());
+        return super.hurt(source, silvered() ? amount * SILVER_HARDER : amount);
     }
 
     /**
@@ -729,8 +742,12 @@ public class Yhwach extends Schutzstaffel {
         super.die(source);
     }
 
+    private float standsWith() {
+        return getMaxHealth() * STANDS_WITH[Mth.clamp(rewritten - 1, 0, STANDS_WITH.length - 1)];
+    }
+
     private void rise(ServerLevel level) {
-        setHealth(getMaxHealth() * STANDS_WITH[Mth.clamp(rewritten - 1, 0, STANDS_WITH.length - 1)]);
+        setHealth(standsWith());
         puff(level, DARK, chest(), 80, 0.8, 0.2);
         for (LivingEntity near : about(level, 6.0, 3.0)) {
             near.knockback(1.4, getX() - near.getX(), getZ() - near.getZ());
@@ -743,7 +760,7 @@ public class Yhwach extends Schutzstaffel {
         return super.isInvulnerableTo(source) || (asleep() || art() == REWRITES) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
-    /** Neither his rewriting nor what is under way about the whole hall is broken off by a bind. */
+    /** No bind breaks off his rewriting. */
     @Override
     protected boolean unbroken(Art art) {
         return art == REWRITES || super.unbroken(art);
@@ -758,12 +775,12 @@ public class Yhwach extends Schutzstaffel {
 
     /** Looses an arrowhead of still silver: it falls to the ground where it meets no eyes to shut. */
     public static boolean loose(ServerPlayer soul) {
-        Dart dart = Dart.launch(soul.level(), Dart.Kind.STILL_SILVER, soul, soul.getEyePosition().subtract(0.0, 0.1, 0.0), soul.getLookAngle(), SILVER_BLOW * 0.5F);
+        Dart dart = Dart.launch(soul.level(), Dart.Kind.STILL_SILVER, soul, soul.getEyePosition().subtract(0.0, 0.1, 0.0), soul.getLookAngle(), SILVER_BLOW);
         if (dart == null) {
             return false;
         }
         dart.ended = (at, met, hurt) -> {
-            if (!(met instanceof Yhwach king && king.pierce(soul)) && !soul.hasInfiniteMaterials()) {
+            if (!(met instanceof Yhwach && hurt) && !soul.hasInfiniteMaterials()) {
                 ItemEntity left = new ItemEntity(soul.level(), at.x, at.y, at.z, ModItems.STILL_SILVER.toStack());
                 left.setDefaultPickUpDelay();
                 soul.level().addFreshEntity(left);
@@ -779,6 +796,7 @@ public class Yhwach extends Schutzstaffel {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Asleep", asleep());
         tag.putInt("Rewritten", rewritten);
+        tag.putBoolean("Rewriting", art() == REWRITES);
     }
 
     @Override
@@ -786,5 +804,9 @@ public class Yhwach extends Schutzstaffel {
         super.readAdditionalSaveData(tag);
         setFlag(FLAG_ASLEEP, tag.getBoolean("Asleep"));
         rewritten = Mth.clamp(tag.getInt("Rewritten"), 0, REWRITTEN);
+        // Put away as he was getting up again, he is up.
+        if (tag.getBoolean("Rewriting")) {
+            setHealth(standsWith());
+        }
     }
 }

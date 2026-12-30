@@ -15,6 +15,7 @@ import java.util.List;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -93,6 +94,11 @@ public final class YhwachTests {
                 struck(king, soul, 100_000.0F);
                 helper.assertTrue(king.isAlive() && king.released() && king.art() == Yhwach.REWRITES && king.rewritten() == times && !struck(king, soul, 50.0F),
                         "felled " + times + " times he does " + king.art() + ", alive: " + king.isAlive());
+                CompoundTag saved = new CompoundTag();
+                king.saveWithoutId(saved);
+                Yhwach loaded = ModEntities.YHWACH.get().create(helper.getLevel());
+                loaded.load(saved);
+                helper.assertTrue(loaded.rewritten() == times && loaded.getHealth() > loaded.getMaxHealth() * 0.25F, "put away as he rewrote it he has " + loaded.getHealth());
                 king.setNoAi(false);
             });
             helper.runAtTickTime(THEN + i * 70 + 50, () -> helper.assertTrue(king.getHealth() > king.getMaxHealth() * 0.25F

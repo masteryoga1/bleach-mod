@@ -5326,7 +5326,7 @@ public final class BleachConfig {
                 .defineInRange("sternritter_damage", 1.0, 0.0, 20.0);
         STERNRITTER_RETURN_DAYS = builder
                 .comment("Game days, of twenty minutes whether anyone sleeps or not, before one of the Sternritter felled at home",
-                        "in Silbern stands in its chamber again. 0 sets it there again at once.")
+                        "in Silbern or Wahrwelt stands in its chamber again. 0 sets it there again at once; Yhwach then never sleeps.")
                 .defineInRange("sternritter_return_days", 3, 0, 365);
         INVASION_DAYS = builder
                 .comment("About how many days (of 20 minutes) pass between the invasions that come by themselves for one soul.",
