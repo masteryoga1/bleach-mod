@@ -103,6 +103,9 @@ public final class SilbernPlan {
     /** The lookout, the top floor of the keep's second stage. */
     public static final Round TOP_FLOOR = new Round(LOOKOUT, SECOND_TOP, SECOND_INNER, 17);
 
+    /** The throne hall under all of the keep, as far as its ring of pillars. */
+    public static final Round THRONE_HALL = new Round(0, KEEP_ROOF - 2, 27, 13);
+
     /** The eight chambers, the ones nearest the south gate first, east before west. */
     public static final List<Chamber> CHAMBERS = List.of(
             new Chamber(CHAMBER_OFF, CHAMBER_ALONG, Direction.WEST), new Chamber(-CHAMBER_OFF - 1, CHAMBER_ALONG, Direction.EAST),

@@ -1264,6 +1264,38 @@
     "subtitle": "subtitles.bleach.entity.pernida.slams",
     "sounds": [{"name": "minecraft:entity.ravager.step", "type": "event", "pitch": 0.6, "volume": 1.0}]
   },
+  "entity.gerard.cleaves": {
+    "subtitle": "subtitles.bleach.entity.gerard.cleaves",
+    "sounds": [{"name": "minecraft:entity.player.attack.sweep", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.gerard.rushes": {
+    "subtitle": "subtitles.bleach.entity.gerard.rushes",
+    "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 1.3, "volume": 1.0}]
+  },
+  "entity.gerard.stamps": {
+    "subtitle": "subtitles.bleach.entity.gerard.stamps",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.gerard.shoots": {
+    "subtitle": "subtitles.bleach.entity.gerard.shoots",
+    "sounds": [{"name": "minecraft:entity.arrow.shoot", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.gerard.cuts": {
+    "subtitle": "subtitles.bleach.entity.gerard.cuts",
+    "sounds": [{"name": "minecraft:item.trident.thunder", "type": "event", "pitch": 1.5, "volume": 1.0}]
+  },
+  "entity.gerard.throws_back": {
+    "subtitle": "subtitles.bleach.entity.gerard.throws_back",
+    "sounds": [{"name": "minecraft:block.anvil.land", "type": "event", "pitch": 1.7, "volume": 1.0}]
+  },
+  "entity.gerard.shields": {
+    "subtitle": "subtitles.bleach.entity.gerard.shields",
+    "sounds": [{"name": "minecraft:item.shield.block", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.gerard.rises": {
+    "subtitle": "subtitles.bleach.entity.gerard.rises",
+    "sounds": [{"name": "minecraft:entity.ender_dragon.growl", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]

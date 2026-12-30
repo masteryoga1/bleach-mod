@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Gerard;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.NerveKnot;
 import io.github.masteryoga1.bleach.entity.Pernida;
@@ -25,6 +26,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ItemStack;
@@ -366,6 +368,106 @@ public final class SchutzstaffelTests {
             MobEffects.HEAL.value().applyInstantenousEffect(potion, soul, pernida, 0, 1.0);
             helper.assertTrue(pernida.getMaxHealth() - pernida.getHealth() < lost + 8.0F, "it bursts again at once");
             helper.succeed();
+        });
+    }
+
+    // ---- Gerard ----
+
+    /** Felled, he gets up again a giant, and again, in his Vollständig; the third time he falls. */
+    @GameTest(template = "field", batch = "gerard_1", timeoutTicks = 400)
+    public static void gerardFallsOnlyTheThirdTime(GameTestHelper helper) {
+        Gerard gerard = SternritterTests.knight(helper, ModEntities.GERARD.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 12.5));
+        int up = THEN + Gerard.MIRACLE.ticks() + 3, last = up + Gerard.MIRACLE.ticks() + Gerard.RELEASE.ticks() + 6;
+        helper.runAtTickTime(THEN, () -> {
+            gerard.setNoAi(false);
+            falls(helper, gerard, soul, 1);
+            helper.assertFalse(gerard.hurt(helper.getLevel().damageSources().playerAttack(soul), 100.0F), "he is struck as he gets up");
+        });
+        helper.runAtTickTime(up, () -> {
+            helper.assertTrue(gerard.getHealth() > gerard.getMaxHealth() * 0.6F && gerard.getScale() > 2.6F && !gerard.released(),
+                    "he got up with " + gerard.getHealth() + ", " + gerard.getScale() + " times as large");
+            falls(helper, gerard, soul, 2);
+        });
+        helper.runAtTickTime(last, () -> {
+            helper.assertTrue(gerard.released() && gerard.getScale() > 4.0F, "he is not in his Vollständig, " + gerard.getScale() + " times as large");
+            gerard.begin(null);
+            gerard.setHealth(1.0F);
+            gerard.invulnerableTime = 0;
+            gerard.hurt(helper.getLevel().damageSources().playerAttack(soul), 100.0F);
+            helper.assertFalse(gerard.isAlive(), "he gets up a third time");
+            helper.succeed();
+        });
+    }
+
+    private static void falls(GameTestHelper helper, Gerard gerard, ServerPlayer soul, int risen) {
+        gerard.begin(null);
+        gerard.setHealth(1.0F);
+        gerard.invulnerableTime = 0;
+        gerard.hurt(helper.getLevel().damageSources().playerAttack(soul), 100.0F);
+        helper.assertTrue(gerard.isAlive() && gerard.risen() == risen && gerard.art() == Gerard.MIRACLE, "he does not get up again: " + gerard.art());
+    }
+
+    /** While Hoffnung shines a blow comes back at who struck; else his shield takes half of what comes from before him. */
+    @GameTest(template = "field", batch = "gerard_2", timeoutTicks = 200)
+    public static void gerardThrowsBlowsBack(GameTestHelper helper) {
+        Gerard gerard = SternritterTests.knight(helper, ModEntities.GERARD.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 5.5));
+        ServerPlayer behind = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 1.5));
+        helper.runAtTickTime(THEN, () -> {
+            gerard.setTarget(soul);
+            gerard.setYRot(0.0F);
+            gerard.setYBodyRot(0.0F);
+            gerard.begin(Gerard.HOFFNUNG);
+            float had = gerard.getHealth();
+            helper.assertFalse(gerard.hurt(helper.getLevel().damageSources().playerAttack(soul), 30.0F), "Hoffnung lets a blow through");
+            helper.assertTrue(gerard.getHealth() == had && soul.getHealth() < soul.getMaxHealth() - 4.0F, "the blow did not come back: " + soul.getHealth());
+            gerard.begin(null);
+            gerard.hurt(helper.getLevel().damageSources().playerAttack(soul), 60.0F);
+            float before = had - gerard.getHealth();
+            gerard.setHealth(had);
+            gerard.invulnerableTime = 0;
+            gerard.hurt(helper.getLevel().damageSources().playerAttack(behind), 60.0F);
+            float back = had - gerard.getHealth();
+            helper.assertTrue(before > 0.0F && back > before * 1.7F, "his shield is no use: " + before + " before him, " + back + " behind him");
+            helper.succeed();
+        });
+    }
+
+    /** The ring his foot sends out strikes whoever stands on the ground as it passes, once, and none over it. */
+    @GameTest(template = "field", batch = "gerard_3", timeoutTicks = 200)
+    public static void gerardsStompIsJumpedOver(GameTestHelper helper) {
+        Gerard gerard = SternritterTests.knight(helper, ModEntities.GERARD.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        ServerPlayer over = SternritterTests.hardy(helper, new Vec3(8.5, 2.8, 9.5));
+        over.setNoGravity(true);
+        helper.runAtTickTime(THEN, () -> {
+            int struck = 0;
+            for (int beat = 0; beat < Gerard.STOMP.times(); beat++) {
+                List<LivingEntity> met = gerard.wave(helper.getLevel(), beat);
+                helper.assertFalse(met.contains(over), "it struck one over the ground");
+                struck += met.contains(soul) ? 1 : 0;
+            }
+            helper.assertTrue(struck == 1 && soul.getHealth() < soul.getMaxHealth(), "it struck who stood there " + struck + " times");
+            helper.succeed();
+        });
+    }
+
+    /** At home he stands before the throne, with room for all he will grow to. Not beside Lille's, who holds the same chunks. */
+    @GameTest(template = "empty", batch = "gerard_4", timeoutTicks = 700)
+    public static void gerardKeepsTheThroneHall(GameTestHelper helper) {
+        ServerLevel shadow = helper.getLevel().getServer().getLevel(BleachWorlds.SCHATTEN_BEREICH);
+        SternritterKeeper keeper = SternritterKeeper.all().stream().filter(each -> each.id().equals("gerard")).findFirst().orElseThrow();
+        Vec3 post = keeper.post();
+        for (int x = -1; x <= 0; x++) {
+            ShakonmakuTests.hold(helper, shadow, x, -1);
+            ShakonmakuTests.hold(helper, shadow, x, -2);
+        }
+        helper.succeedWhen(() -> {
+            GateTests.patiently(helper, shadow.getBlockState(BlockPos.containing(post.x - 0.5, post.y - 1.0, post.z - 0.5)).isSolid(), "there is no floor yet");
+            helper.assertTrue(shadow.noCollision(ModEntities.GERARD.get().getDimensions().scale(5.0F).makeBoundingBox(post.add(0.0, 0.1, 0.0))),
+                    "the hall is too small for him");
+            helper.assertTrue(keeper.home().holds(post) && !keeper.home().holds(post.add(0.0, 0.0, -18.0)), "his room is not the hall");
         });
     }
 

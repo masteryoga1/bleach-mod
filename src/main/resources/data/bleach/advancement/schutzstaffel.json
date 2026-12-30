@@ -1,0 +1,35 @@
+{
+  "parent": "bleach:gerard",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.bleach.schutzstaffel.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.schutzstaffel.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "lille_barro": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "lille_barro"
+      }
+    },
+    "pernida": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "pernida"
+      }
+    },
+    "gerard": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gerard"
+      }
+    }
+  }
+}

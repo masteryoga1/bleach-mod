@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.entity.Gerard;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import javax.annotation.Nullable;
@@ -10,6 +11,7 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
 /** A Sternritter's body: a player's, with the hair of its own on its head, holding itself as its art asks. */
@@ -19,11 +21,16 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
     /** Lille Barro's left eye, open; null on the others. */
     @Nullable
     private final ModelPart openEye;
+    /** Gerard's sword, as it is and as it shines; null on the others. */
+    @Nullable
+    private final ModelPart sword, shining;
 
     public SternritterModel(ModelPart root) {
         super(root, false);
         medallion = rightArm.getChild("medallion");
         openEye = head.hasChild("open_eye") ? head.getChild("open_eye") : null;
+        sword = rightArm.hasChild("sword") ? rightArm.getChild("sword") : null;
+        shining = rightArm.hasChild("shining") ? rightArm.getChild("shining") : null;
     }
 
     /** Bazz-B's mohawk, from the brow to the nape. */
@@ -95,6 +102,22 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         return body(CubeListBuilder.create().texOffs(0, 64).addBox(-5.0F, -9.5F, -5.0F, 10.0F, 10.0F, 10.0F));
     }
 
+    /** Gerard's long hair, the wings at his temples, the shield on his left arm and his sword Hoffnung, twice: once all light. */
+    public static LayerDefinition gerard() {
+        MeshDefinition mesh = mesh(CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -8.5F, 2.5F, 9.0F, 14.0F, 2.0F)
+                .texOffs(24, 64).addBox(-5.2F, -10.0F, -1.0F, 1.0F, 5.0F, 4.0F).addBox(4.2F, -10.0F, -1.0F, 1.0F, 5.0F, 4.0F));
+        PartDefinition right = mesh.getRoot().getChild("right_arm");
+        for (int i = 0; i < 2; i++) {
+            right.addOrReplaceChild(i == 0 ? "sword" : "shining", CubeListBuilder.create()
+                    .texOffs(i == 0 ? 24 : 32, 96).addBox(-1.0F, 1.0F, -0.5F, 2.0F, 17.0F, 1.0F, new CubeDeformation(i == 0 ? 0.0F : 0.25F))
+                    .texOffs(24, 88).addBox(-2.5F, 0.0F, -1.0F, 5.0F, 1.0F, 2.0F)
+                    .texOffs(24, 92).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(-1.0F, 9.0F, 0.0F, -1.25F, 0.0F, 0.0F));
+        }
+        mesh.getRoot().getChild("left_arm").addOrReplaceChild("shield", CubeListBuilder.create().texOffs(0, 96)
+                .addBox(3.3F, 0.0F, -5.0F, 1.0F, 12.0F, 10.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 128);
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         return LayerDefinition.create(mesh(hair), 64, 96);
@@ -115,6 +138,10 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         medallion.visible = art == Sternritter.MEDALLION || art == Sternritter.STOLEN;
         if (openEye != null) {
             openEye.visible = knight instanceof LilleBarro lille && lille.eyeOpen();
+        }
+        if (sword != null && shining != null) {
+            shining.visible = knight instanceof Gerard gerard && gerard.shining();
+            sword.visible = !shining.visible;
         }
         if (art == null) {
             return;
@@ -139,6 +166,11 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 hold(rightArm, share, Mth.lerp(done, -1.3F, -2.9F), 0.0F, 0.1F);
                 hold(leftArm, share, 0.0F, 0.0F, -0.15F);
             }
+        }
+        if (art == Gerard.RUSH) {
+            // Behind his shield.
+            hold(leftArm, share, -1.5F, 0.9F, 0.0F);
+            hold(rightArm, share, 0.5F, 0.0F, 0.2F);
         }
         rightSleeve.copyFrom(rightArm);
         leftSleeve.copyFrom(leftArm);

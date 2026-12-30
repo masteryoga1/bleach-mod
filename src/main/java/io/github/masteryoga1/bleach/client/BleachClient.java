@@ -297,6 +297,8 @@ public final class BleachClient {
                 BleachMod.id("textures/entity/gremmy.png"), SternritterRenderer.NO_WINGS));
         event.registerEntityRenderer(ModEntities.LILLE_BARRO.get(), LilleBarroRenderer::new);
         event.registerEntityRenderer(ModEntities.PERNIDA.get(), PernidaRenderer::new);
+        event.registerEntityRenderer(ModEntities.GERARD.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.GERARD,
+                BleachMod.id("textures/entity/gerard.png"), 0xFF8C5A));
         event.registerEntityRenderer(ModEntities.PERNIDA_FINGER.get(), PernidaThrallRenderer::new);
         event.registerEntityRenderer(ModEntities.NERVE_KNOT.get(), PernidaThrallRenderer::new);
         event.registerEntityRenderer(ModEntities.STONE_HAND.get(), PernidaThrallRenderer::new);
