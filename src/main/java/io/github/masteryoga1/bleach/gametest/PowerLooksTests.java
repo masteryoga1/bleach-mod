@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Whirl;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
@@ -102,18 +103,37 @@ public final class PowerLooksTests {
         Player gin = WhirlTests.wielder(helper, ZanpakutoSpirits.SHINSO, 1.5);
         SoulLogic.get(gin).setReiryoku(SoulLogic.get(gin).maxReiryoku());
         TestPlayers.watchEffects(soul);
-        PowerTint tint = PowerTint.blade(gin.getMainHandItem());
         List<Object> log = new ArrayList<>();
         for (int press = 0; press < 2; press++) {
             log.add(ShikaiEvents.gather(gin));
             ShikaiEvents.fire(gin);
-            log.add(TestPlayers.takeEffects(soul).stream().filter(packet -> packet instanceof ClientboundLevelParticlesPacket one
-                    && one.getParticle() instanceof PowerParticle burst && burst.kind() == ModParticles.BLAST.get()
-                    && burst.colour() == tint.colour()).count());
+            log.add(bursts(soul, gin));
         }
-        helper.assertTrue(log.equals(List.of(ShikaiEvents.GatherResult.GATHERING, 1L, ShikaiEvents.GatherResult.COOLDOWN, 0L)),
-                "two presses gave " + log);
-        helper.succeed();
+        // Water that is gathered first bursts as it goes out, and not when it is let go too soon.
+        Player early = WhirlTests.wielder(helper, ZanpakutoSpirits.NEJIBANA, 6.5), late = WhirlTests.wielder(helper, ZanpakutoSpirits.NEJIBANA, 6.5);
+        TestPlayers.takeEffects(soul);
+        for (Player kaien : List.of(early, late)) {
+            SoulLogic.get(kaien).setReiryoku(SoulLogic.get(kaien).maxReiryoku());
+            log.add(ShikaiEvents.gather(kaien));
+        }
+        ShikaiEvents.fire(early);
+        log.add(bursts(soul, early));
+        helper.startSequence().thenExecuteAfter(Whirl.WAVE_TICKS, () -> {
+            TestPlayers.takeEffects(soul);
+            ShikaiEvents.fire(late);
+            log.add(bursts(soul, late));
+            var yes = ShikaiEvents.GatherResult.GATHERING;
+            helper.assertTrue(log.equals(List.of(yes, 1L, ShikaiEvents.GatherResult.COOLDOWN, 0L, yes, yes, 0L, 1L)),
+                    "the presses gave " + log);
+        }).thenSucceed();
+    }
+
+    /** How many bursts in the colour of this one's blade the soul was shown since it was last asked. */
+    private static long bursts(ServerPlayer soul, Player wielder) {
+        int colour = PowerTint.blade(wielder.getMainHandItem()).colour();
+        return TestPlayers.takeEffects(soul).stream().filter(packet -> packet instanceof ClientboundLevelParticlesPacket one
+                && one.getParticle() instanceof PowerParticle burst && burst.kind() == ModParticles.BLAST.get()
+                && burst.colour() == colour).count();
     }
 
     /** The game tests' server has the client's files too, but never reads them: a picture that is not there would show pink. */

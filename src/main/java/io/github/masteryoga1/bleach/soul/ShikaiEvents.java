@@ -579,18 +579,19 @@ public final class ShikaiEvents {
         data.gatherStartedAt = now;
         if (art != null) {
             float had = data.reiryoku();
-            SpiritArt.Cast out = data.cast;
+            SpiritArt.Cast before = data.cast;
             art.press(player, data, now);
-            flourish(player, data, had, out);
+            // Paid for just now, or out since and paid for by the second.
+            flourish(player, data, data.reiryoku() < had || data.cast != null && data.cast != before && !data.cast.gathers());
         }
         float pitch = art != null ? 1.5F : 1.0F;
         SpiritSenses.play(player, ModSounds.GETSUGA_GATHER.get(), SoundSource.PLAYERS, 1.0F, pitch, false);
         return GatherResult.GATHERING;
     }
 
-    /** Power bursts from the blade as an art of its spirit goes out: one that was paid for just now, or that is out since. */
-    private static void flourish(Player player, SoulData data, float had, @Nullable SpiritArt.Cast out) {
-        if (data.reiryoku() < had || data.cast != out) {
+    /** Power bursts from the blade as an art of its spirit goes out, if it did. */
+    private static void flourish(Player player, SoulData data, boolean out) {
+        if (out) {
             PowerLooks.flourish(player, PowerTint.blade(player.getMainHandItem()), data.bankaiActive ? BANKAI_FLOURISH : FLOURISH);
         }
     }
@@ -619,7 +620,9 @@ public final class ShikaiEvents {
             return null;
         }
         if (data.cast != null) {
+            float had = data.reiryoku();
             data.cast.loose(player, data, now);
+            flourish(player, data, data.reiryoku() < had);
             return null;
         }
         float charge = Math.min(1.0F, (now - started) / (float) BleachConfig.get(BleachConfig.GETSUGA_FULL_CHARGE_TICKS));
@@ -633,7 +636,7 @@ public final class ShikaiEvents {
         if (art != null) {
             float had = data.reiryoku();
             art.loose(player, data, charge, now);
-            flourish(player, data, had, null);
+            flourish(player, data, data.reiryoku() < had);
             return null;
         }
         // Never below the reserve: an affordable charge only misses it by rounding.

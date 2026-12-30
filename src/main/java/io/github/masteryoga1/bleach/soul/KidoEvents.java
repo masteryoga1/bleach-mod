@@ -716,7 +716,7 @@ public final class KidoEvents {
      * damage and push (not of its reach, width or blast), stopping after the spell's pierce, breaking no blocks,
      * bursting about the last creature it strikes, and setting what it strikes alight for a spell that burns. Its
      * trace is drawn, the main hand thrusts, the spell's sound and a flash go off at the hand, and a burst and its particles
-     * wherever it struck or met a wall, unless it came undone there (see {@link CeroBeam#fire}). Returns the shot.
+     * at whom it struck and where it met a wall, unless it came undone there (see {@link CeroBeam#fire}). Returns the shot.
      */
     private static CeroBeam.Shot beam(ServerLevel level, Player player, SoulData data, KidoSpell spell, float share) {
         KidoSpell.Effect effect = spell.effect();
@@ -759,18 +759,18 @@ public final class KidoEvents {
         return shot;
     }
 
-    /** Where a shot met something: on its way beside each creature it struck, for the first few, and at the wall that stopped it. */
+    /**
+     * Where a shot met something: on its way beside each creature it struck, for the first few, and at the wall that stopped
+     * it, unless it came undone there. A shield or a Dankū has a look of its own.
+     */
     private static List<Vec3> met(CeroBeam.Shot shot) {
-        if (shot.negated()) {
-            return List.of();
-        }
         List<Vec3> met = new ArrayList<>();
         Vec3 way = shot.to().subtract(shot.from());
         for (LivingEntity struck : shot.struck().subList(0, Math.min(MOST_IMPACTS, shot.struck().size()))) {
             double along = struck.getBoundingBox().getCenter().subtract(shot.from()).dot(way) / Math.max(1.0E-4, way.lengthSqr());
             met.add(shot.from().add(way.scale(Mth.clamp(along, 0.0, 1.0))));
         }
-        if (shot.hitBlock()) {
+        if (shot.hitBlock() && !shot.negated()) {
             met.add(shot.to());
         }
         return met;

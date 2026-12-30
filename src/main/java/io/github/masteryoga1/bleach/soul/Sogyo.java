@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AaronieroArts;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import java.util.List;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -122,6 +123,7 @@ public final class Sogyo implements SpiritArt {
                 new CeroBeam.Spec(harm, taken > 0.0F ? REACH : SPARK_REACH, wide, 0.0F, 0.0F, 0, 0.4F, LIGHTNING, 1, 0, false),
                 KIND);
         jagged(level, wielder, shot, wide);
+        PowerLooks.flourish(wielder, PowerTint.of(LIGHTNING), 0.4F + 0.5F * much);
         SpiritSenses.play(wielder, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.4F + 0.8F * much,
                 1.8F - 0.6F * much, false);
     }
