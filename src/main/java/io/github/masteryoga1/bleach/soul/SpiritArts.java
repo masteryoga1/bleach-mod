@@ -58,6 +58,8 @@ public final class SpiritArts {
         } else if (ability == ZanpakutoSpirit.Ability.FLAMES && touches(wielder, target)
                 && !BankaiForms.remnantFlame(wielder, SoulLogic.get(wielder))) {
             Ryujin.lights(target);
+        } else if (ability == ZanpakutoSpirit.Ability.GALE) {
+            Tekken.lands(wielder, target);
         }
     }
 

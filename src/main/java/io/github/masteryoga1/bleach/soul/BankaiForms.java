@@ -32,8 +32,8 @@ import net.minecraft.world.item.ItemStack;
  * Tachi's is in its edge and its heat ({@link Zanka}), Fushi no Kōjō's in its rope ({@link Noose}), Karamatsu Shinjū is a play
  * ({@link Karamatsu}), Ryūmon Hōzukimaru's is in its crest ({@link Ryumon}),
  * Kokujō Tengen Myō'ō is a giant at one's back ({@link Tengen}), Enma Kōrogi a dome over a place ({@link Enma}),
- * Sakashima Yokoshima Happō Fusagari a flower one stands in ({@link Fusagari}), and Kinshara Butōdan a troupe that dances
- * ({@link Butodan}). Each
+ * Sakashima Yokoshima Happō Fusagari a flower one stands in ({@link Fusagari}), Kinshara Butōdan a troupe that dances
+ * ({@link Butodan}), and Tekken Tachikaze two fists whose blows explode ({@link Tekken}). Each
  * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
  * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -193,6 +193,11 @@ public final class BankaiForms {
     /** Whether the soul holds Kinshara's Bankai, whose dancers make music real. */
     static boolean conducts(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.TROUPE;
+    }
+
+    /** Whether the soul holds Tachikaze's Bankai, whose blows explode. */
+    static boolean fisted(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.FISTS;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

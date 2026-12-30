@@ -54,6 +54,7 @@ public final class BankaiArts {
             case DOME -> last ? EnmaArt.TONE : EnmaArt.CUTS;
             case FLOWER -> last ? FusagariArt.FALL : FusagariArt.MAUL;
             case TROUPE -> last ? ButodanArt.LIFE : ButodanArt.FIRE;
+            case FISTS -> last ? TekkenArt.RINGS : TekkenArt.BEAT;
             case NONE -> null;
         };
     }

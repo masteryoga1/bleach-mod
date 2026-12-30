@@ -11,7 +11,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * owner, its stage and its model number, which every client is sent with the held stack), never from a payload or the
  * spirit's file, which no client is sent. A look belongs to a Bankai's model number, as a sheath does to a sealed or
  * Shikai blade's: Tensa Zangetsu's coat, Hihiō Zabimaru's pelt, Senbonzakura Kageyoshi's empty hand, Daiguren
- * Hyōrinmaru's wings, and Hakka no Togame's robe.
+ * Hyōrinmaru's wings, Hakka no Togame's robe, and Tekken Tachikaze's bands.
  */
 public enum BankaiLook {
     /** Nothing: no blade of one's own in Bankai in hand, or a Bankai with no look of its own. */
@@ -25,7 +25,9 @@ public enum BankaiLook {
     /** Daiguren Hyōrinmaru's two wings and tail of ice, by the model Hyōrinmaru's file gives its Bankai. */
     DAIGUREN_HYORINMARU(21),
     /** Hakka no Togame's white robe, closed from collar to foot, by the model Sode no Shirayuki's file gives its Bankai. */
-    HAKKA_NO_TOGAME(22);
+    HAKKA_NO_TOGAME(22),
+    /** Tekken Tachikaze's bands about the arms and over the head, by the model Tachikaze's file gives its Bankai. */
+    TEKKEN_TACHIKAZE(60);
 
     private final int model;
 
@@ -42,7 +44,7 @@ public enum BankaiLook {
     public boolean coat() {
         return switch (this) {
             case TENSA_ZANGETSU, HIHIO_ZABIMARU, HAKKA_NO_TOGAME -> true;
-            case SENBONZAKURA_KAGEYOSHI, DAIGUREN_HYORINMARU, NONE -> false;
+            case SENBONZAKURA_KAGEYOSHI, DAIGUREN_HYORINMARU, TEKKEN_TACHIKAZE, NONE -> false;
         };
     }
 

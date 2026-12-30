@@ -145,6 +145,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation BANKAI_COAT = layer("bankai_coat");
     /** Hihiō Zabimaru's pelt, worn as the coat is (see {@link BankaiPeltModel}). */
     public static final ModelLayerLocation BANKAI_PELT = layer("bankai_pelt");
+    public static final ModelLayerLocation BANKAI_BANDS = layer("bankai_bands");
     /** Complete Fullbring's armour of bone, under a Bankai's coat (see {@link CompleteFullbringModel}). */
     public static final ModelLayerLocation COMPLETE_FULLBRING = layer("complete_fullbring");
     /** A lieutenant's badge, over the Shihakushō's left sleeve (see {@link GoteiLayer}). */
@@ -249,6 +250,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(VISORED_MASK, VisoredMaskModel::createLayer);
         event.registerLayerDefinition(BANKAI_COAT, BankaiCoatModel::createLayer);
         event.registerLayerDefinition(BANKAI_PELT, BankaiPeltModel::createLayer);
+        event.registerLayerDefinition(BANKAI_BANDS, BankaiBandModel::createLayer);
         event.registerLayerDefinition(COMPLETE_FULLBRING, CompleteFullbringModel::createLayer);
         event.registerLayerDefinition(LIEUTENANT_BADGE, GoteiLayer::createBadge);
         event.registerLayerDefinition(CAPTAIN_HAORI, HaoriModel::createLayer);

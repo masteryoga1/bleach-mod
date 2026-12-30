@@ -1601,6 +1601,44 @@ def tachikaze(released=False):
     return c
 
 
+def tekken_tachikaze():
+    """A knuckle blade of Tekken Tachikaze: a grip across the fist and a lilac guard over it, and before that a broad curved edge
+    of silver that runs out to a point at either end."""
+    c = Canvas(32, 32)
+    for i in range(-13, 14):                                    # the edge, across the way the fist goes
+        off = abs(i)
+        deep = 5 - off // 3
+        for k in range(max(1, deep)):
+            x, y = 15 + i / 1.45 - off * off / 34 + k, 16 + i / 1.45 + off * off / 34 - k
+            c.put(int(x), int(y), EDGE if k == max(1, deep) - 1 else STEEL if k else SHADE)
+            c.put(int(x) + 1, int(y), EDGE if k == max(1, deep) - 1 else STEEL if k else SHADE)
+    for i in range(-5, 6):                                      # the guard over the knuckles
+        for k, colour in ((0, TACHIKAZE_LILAC_DARK), (1, TACHIKAZE_LILAC), (2, TACHIKAZE_LILAC)):
+            c.put(11 + i + k, 19 + i - k, colour)
+            c.put(12 + i + k, 19 + i - k, colour)
+    for i in range(-4, 5):                                      # the grip, and what holds it
+        c.put(7 + i, 24 + i, TACHIKAZE_GREY)
+        c.put(8 + i, 24 + i, TACHIKAZE_GREY_DARK)
+    for i in range(4):
+        c.put(4 + i, 19 - i + 1, TACHIKAZE_LILAC_DARK)
+        c.put(12 + i, 27 - i, TACHIKAZE_LILAC_DARK)
+    return c
+
+
+def tekken_tachikaze_bands():
+    """What Tekken Tachikaze puts about the arms and over the head: bands of lilac, dark along their brims."""
+    c = Canvas(32, 16)
+    box(c, 0, 0, 4, 1, 4, TACHIKAZE_LILAC)
+    for x in range(0, 16, 4):
+        c.put(x, 4, TACHIKAZE_LILAC_DARK)
+    box(c, 0, 8, 5, 3, 2, TACHIKAZE_LILAC)
+    c.rect(0, 10, 14, 11, rgb(214, 198, 240))
+    c.rect(0, 12, 14, 13, TACHIKAZE_LILAC_DARK)
+    for x in (2, 6, 9, 13):                                     # where one length ends and the next begins
+        c.rect(x, 10, x + 1, 13, TACHIKAZE_LILAC_DARK)
+    return c
+
+
 def benihiko():
     """One of the blades that Suzumushi rains, point down, on the left half; on the right the red streak above it."""
     c = Canvas(16, 32)
@@ -7758,6 +7796,35 @@ def kinshara_spirit():
     return c
 
 
+def tachikaze_spirit():
+    """Tachikaze drawn out, in the player skin layout with wide arms: a broad man with grey hair cropped short, a lilac vest,
+    grey trousers with a bronze ring at the belt, and white bandages about his fists and shins."""
+    c = Canvas(64, 64)
+    skin = rgb(222, 178, 142)
+    box(c, 0, 0, 8, 8, 8, skin)
+    box(c, 0, 0, 8, 2, 8, TACHIKAZE_GREY)
+    c.rect(24, 8, 32, 13, TACHIKAZE_GREY)
+    for x in (9, 13):                                           # brows drawn together, and eyes under them
+        c.rect(x, 11, x + 2, 12, TACHIKAZE_GREY_DARK)
+        c.put(x + (1 if x == 9 else 0), 12, TACHIKAZE_BRONZE_DARK)
+    c.rect(10, 14, 14, 15, rgb(150, 100, 80))
+    c.rect(13, 12, 14, 15, rgb(196, 140, 112))                  # a scar down his cheek
+    box(c, 16, 16, 8, 12, 4, TACHIKAZE_LILAC)
+    c.rect(16, 24, 40, 26, TACHIKAZE_LILAC_DARK)
+    c.rect(16, 30, 40, 32, TACHIKAZE_GREY_DARK)
+    c.rect(23, 30, 25, 32, TACHIKAZE_BRONZE)
+    c.rect(22, 20, 26, 22, skin)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, skin)
+        c.rect(u, v + 10, u + 16, v + 16, WHITE)
+        c.rect(u, v + 12, u + 16, v + 13, TACHIKAZE_GREY)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, TACHIKAZE_GREY)
+        c.rect(u, v + 11, u + 16, v + 14, WHITE)
+        c.rect(u, v + 14, u + 16, v + 16, TACHIKAZE_GREY_DARK)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -9172,6 +9239,7 @@ TEXTURES = {
     "item/kinshara_shikai.png": lambda: kinshara(True),
     "item/tachikaze.png": tachikaze,
     "item/tachikaze_shikai.png": lambda: tachikaze(True),
+    "item/tekken_tachikaze.png": tekken_tachikaze,
     "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
@@ -9626,6 +9694,8 @@ TEXTURES = {
     "entity/suzumushi_spirit.png": suzumushi_spirit,
     "entity/sakanade_spirit.png": sakanade_spirit,
     "entity/kinshara_spirit.png": kinshara_spirit,
+    "entity/tachikaze_spirit.png": tachikaze_spirit,
+    "entity/tekken_tachikaze_bands.png": tekken_tachikaze_bands,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

@@ -316,7 +316,7 @@ public final class BleachConfig {
             BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
             BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR,
             BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE, BANKAI_TOMOGUI_SHARE, BANKAI_RAKKA_SHARE,
-            BANKAI_PROMETHEUS_SHARE, BANKAI_EIN_HELDENLEBEN_SHARE;
+            BANKAI_PROMETHEUS_SHARE, BANKAI_EIN_HELDENLEBEN_SHARE, BANKAI_SANDBAG_BEAT_SHARE, BANKAI_DANCHI_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_DANGAI_JOE_SECONDS;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
@@ -356,7 +356,8 @@ public final class BleachConfig {
             SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE, SAKANADE_MIST_RADIUS, SAKANADE_MIST_BLOW_SHARE, SAKANADE_FLOWER_SHELTER,
             KINSHARA_FLOWER_SHARE, KINSHARA_ROSE_SHARE, KINSHARA_ROSE_FULL_SHARE, KINSHARA_WIRE_SHARE, KINSHARA_WIRE_LAST_SHARE,
             KINSHARA_WIRE_SECONDS, KINSHARA_HEARD, KINSHARA_SEA_SHARE, KINSHARA_LIFE_SECONDS,
-            TACHIKAZE_CUT_SHARE, TACHIKAZE_BLAST_SHARE, TACHIKAZE_THRUST_SHARE, TACHIKAZE_THRUST_FULL_SHARE, TACHIKAZE_ARMS_LENGTH;
+            TACHIKAZE_CUT_SHARE, TACHIKAZE_BLAST_SHARE, TACHIKAZE_THRUST_SHARE, TACHIKAZE_THRUST_FULL_SHARE, TACHIKAZE_ARMS_LENGTH,
+            TACHIKAZE_FIST_SHARE, TACHIKAZE_CONTACT_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -372,7 +373,7 @@ public final class BleachConfig {
             SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS,
             SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS, SAKANADE_FLOWER_WAIT_SECONDS,
             KINSHARA_WAIT_TICKS, KINSHARA_WIRE_WAIT_SECONDS, KINSHARA_SEA_WAIT_SECONDS,
-            TACHIKAZE_WAIT_TICKS, TACHIKAZE_THRUST_WAIT_SECONDS;
+            TACHIKAZE_WAIT_TICKS, TACHIKAZE_THRUST_WAIT_SECONDS, TACHIKAZE_CONTACT_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2220,6 +2221,9 @@ public final class BleachConfig {
         BANKAI_RAKKA_SHARE = artShare(builder, "rakka", "Rakka, its last art,", 2.5);
         BANKAI_PROMETHEUS_SHARE = artShare(builder, "prometheus", "Prometheus, Kinshara Butōdan's first art,", 1.6);
         BANKAI_EIN_HELDENLEBEN_SHARE = artShare(builder, "ein_heldenleben", "Ein Heldenleben, its last art,", 2.5);
+        BANKAI_SANDBAG_BEAT_SHARE = artShare(builder, "sandbag_beat",
+                "each of the twelve blows of Sandbag Beat, Tekken Tachikaze's first art,", 0.14);
+        BANKAI_DANCHI_SHARE = artShare(builder, "danchi", "Danchi, its last art,", 2.5);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2628,6 +2632,13 @@ public final class BleachConfig {
                 .defineInRange("arms_length", 1.4, 1.0, 10.0);
         TACHIKAZE_THRUST_WAIT_SECONDS = builder.comment("Seconds from one Bakudantsuki to the next.")
                 .defineInRange("thrust_wait_seconds", 10, 0, 600);
+        TACHIKAZE_FIST_SHARE = builder
+                .comment("Share that each full blow of Tekken Tachikaze, its Bankai, does beside its own harm as it explodes,")
+                .defineInRange("fist_share", 0.2, 0.0, 10.0);
+        TACHIKAZE_CONTACT_SHARE = builder.comment("and each of the explosions of a fist that stays; who stands by takes half of either.")
+                .defineInRange("contact_share", 0.15, 0.0, 10.0);
+        TACHIKAZE_CONTACT_WAIT_TICKS = builder.comment("Ticks from the end of that to the next.")
+                .defineInRange("contact_wait_ticks", 80, 0, 12000);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

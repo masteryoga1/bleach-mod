@@ -20,7 +20,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The coat a soul wears in its Bankai, over its garb and any armour: Tensa Zangetsu's long black coat, Hihiō
- * Zabimaru's baboon pelt ({@link BankaiPeltModel}), or Hakka no Togame's white robe, while its owner holds it. It is
+ * Zabimaru's baboon pelt ({@link BankaiPeltModel}), Hakka no Togame's white robe, or the bands of Tekken Tachikaze
+ * ({@link BankaiBandModel}), while its owner holds it. It is
  * drawn by what the player's own client and every other one already know, the blade in its main hand
  * ({@link BankaiLook#worn}), so no payload carries it, nobody else holding the blade wears it, and it comes off with the
  * frame the blade leaves the hand. Only souls who can see spirits see it, and, as with every layer, never the wearer
@@ -30,18 +31,21 @@ public final class BankaiCoatLayer extends RenderLayer<AbstractClientPlayer, Pla
     public static final ResourceLocation TENSA_ZANGETSU_COAT = BleachMod.id("textures/entity/tensa_zangetsu_coat.png");
     public static final ResourceLocation HIHIO_ZABIMARU_PELT = BleachMod.id("textures/entity/hihio_zabimaru_pelt.png");
     public static final ResourceLocation HAKKA_NO_TOGAME_ROBE = BleachMod.id("textures/entity/hakka_no_togame_robe.png");
+    public static final ResourceLocation TEKKEN_TACHIKAZE_BANDS = BleachMod.id("textures/entity/tekken_tachikaze_bands.png");
 
     /** Coats and pelts drawn since the game started, one for each wearer in each frame, for the smoke test. */
     private static int drawn;
 
     private final BankaiCoatModel<AbstractClientPlayer> coat;
     private final BankaiPeltModel<AbstractClientPlayer> pelt;
+    private final BankaiBandModel<AbstractClientPlayer> bands;
 
     public BankaiCoatLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent,
                            EntityModelSet models) {
         super(parent);
         coat = new BankaiCoatModel<>(models.bakeLayer(BleachModelLayers.BANKAI_COAT));
         pelt = new BankaiPeltModel<>(models.bakeLayer(BleachModelLayers.BANKAI_PELT));
+        bands = new BankaiBandModel<>(models.bakeLayer(BleachModelLayers.BANKAI_BANDS));
     }
 
     @Override
@@ -58,7 +62,8 @@ public final class BankaiCoatLayer extends RenderLayer<AbstractClientPlayer, Pla
             return;
         }
         drawn++;
-        HumanoidModel<AbstractClientPlayer> model = look == BankaiLook.HIHIO_ZABIMARU ? pelt : coat;
+        HumanoidModel<AbstractClientPlayer> model = look == BankaiLook.HIHIO_ZABIMARU ? pelt
+                : look == BankaiLook.TEKKEN_TACHIKAZE ? bands : coat;
         getParentModel().copyPropertiesTo(model);
         if (model == coat) {
             coat.swingTails();
@@ -74,6 +79,7 @@ public final class BankaiCoatLayer extends RenderLayer<AbstractClientPlayer, Pla
             case TENSA_ZANGETSU -> TENSA_ZANGETSU_COAT;
             case HIHIO_ZABIMARU -> HIHIO_ZABIMARU_PELT;
             case HAKKA_NO_TOGAME -> HAKKA_NO_TOGAME_ROBE;
+            case TEKKEN_TACHIKAZE -> TEKKEN_TACHIKAZE_BANDS;
             case SENBONZAKURA_KAGEYOSHI, DAIGUREN_HYORINMARU, NONE -> null;
         };
     }
