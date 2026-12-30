@@ -56,8 +56,13 @@ public class LongBlade extends ZabimaruLash {
             if (heard != null) {
                 setPos(heard);
             }
-            return;
+        } else {
+            mind();
         }
+    }
+
+    /** Each tick on the server: it is there for as long as its wielder has it out. */
+    protected void mind() {
         Entity owner = owner();
         if (!(owner instanceof Player wielder) || owner.level() != level() || !owner.isAlive()) {
             discard();

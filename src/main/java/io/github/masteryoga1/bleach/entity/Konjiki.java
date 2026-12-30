@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * climbs two blocks, and whatever keeps it further from him than that comes to nothing, as it goes into the ground and comes
  * up again beside him. Where there is no ground about him, as he flies, it stays below or away.
  */
-public final class Konjiki extends Summoned {
+public class Konjiki extends Summoned {
     /** Blocks it crawls in a tick, how high it climbs, and degrees it turns in one. */
     private static final double PACE = 0.34;
     private static final float CLIMBS = 2.1F, TURNS = 12.0F;
@@ -147,6 +147,11 @@ public final class Konjiki extends Summoned {
             follow();
             return;
         }
+        mind(level);
+    }
+
+    /** Each tick on the server: what it does by its wielder. */
+    protected void mind(ServerLevel level) {
         if (!isFollowed() || !Ashisogi.has(wielder, this)) {
             dust(level, DUST, WIDE);
             discard();
@@ -181,17 +186,22 @@ public final class Konjiki extends Summoned {
         if (prey != null && rests == 0 && prey.getBoundingBox().distanceToSqr(chest()) <= REACH * size() * REACH * size()
                 && CeroBeam.inTheOpen(level, chest(), prey.getBoundingBox())) {
             rests = STABS;
-            level.broadcastEntityEvent(this, STAB);
+            bare(level);
             Ashisogi.stab(level, wielder, prey, chest(), BleachConfig.get(great > 0
                     ? BleachConfig.BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE : BleachConfig.ASHISOGI_JIZO_KONJIKI_SHARE));
         }
+    }
+
+    /** Its blades spring from its chest. */
+    protected final void bare(ServerLevel level) {
+        level.broadcastEntityEvent(this, STAB);
     }
 
     /** One tick of its charge: whoever its blades come to is thrown the way it goes, once. */
     private void run(ServerLevel level, Player wielder) {
         setYRot(yawOf(charge));
         if (charging % BLADES_SHOW == 0 || charging == CHARGING) {
-            level.broadcastEntityEvent(this, STAB);
+            bare(level);
         }
         crawl(charge.scale(CHARGES));
         Ashisogi.gore(level, wielder, chest(), GORES * size(), BleachConfig.get(BleachConfig.BANKAI_TOTSUGEKI_SHARE), met)

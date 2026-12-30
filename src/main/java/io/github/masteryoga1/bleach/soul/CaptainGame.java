@@ -33,7 +33,7 @@ public final class CaptainGame {
     /** How many there are besides the Captain-Commander, and how many make half of them. */
     public static final int TWELVE = Person.values().length - 1, SIX = TWELVE / 2;
     /** What their arts leave on a soul, which ends with the fight. */
-    private static final List<Holder<MobEffect>> LEFT = List.of(ModEffects.WEIGHT, ModEffects.RIME, ModEffects.NUMB_LEGS, MobEffects.MOVEMENT_SLOWDOWN,
+    private static final List<Holder<MobEffect>> LEFT = List.of(ModEffects.WEIGHT, ModEffects.RIME, ModEffects.NUMB_LEGS, ModEffects.NUMB_ARMS, MobEffects.MOVEMENT_SLOWDOWN,
             MobEffects.POISON);
 
     private CaptainGame() {

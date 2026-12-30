@@ -6,6 +6,8 @@ import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.Captain.Person;
 import io.github.masteryoga1.bleach.entity.CaptainArt;
 import io.github.masteryoga1.bleach.entity.CaptainStyle;
+import io.github.masteryoga1.bleach.entity.Konjiki;
+import io.github.masteryoga1.bleach.entity.Myoo;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
@@ -17,8 +19,13 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -30,6 +37,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Marker;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -209,9 +217,13 @@ public final class CaptainGameTests {
 
     /** What a blow of four takes of this one. */
     private static float strike(Captain on, DamageSource with) {
+        return strike(on, with, 4.0F);
+    }
+
+    private static float strike(Captain on, DamageSource with, float harm) {
         float before = on.getHealth();
         on.invulnerableTime = 0;
-        on.hurt(with, 4.0F);
+        on.hurt(with, harm);
         return before - on.getHealth();
     }
 
@@ -224,5 +236,123 @@ public final class CaptainGameTests {
         helper.assertTrue(CaptainArt.SWING.harm(zaraki) > whole * 1.25, "hurt, he strikes no harder");
         zaraki.discard();
         helper.succeed();
+    }
+
+    /** One of them that a blow has brought to half its health, and that is then in its Bankai. */
+    private static Captain released(GameTestHelper helper, Person person, Player soul) {
+        Captain captain = against(helper, person, soul);
+        captain.hurt(captain.level().damageSources().playerAttack(soul), 100_000.0F);
+        return captain;
+    }
+
+    /**
+     * No blow takes one past half its health before it has called on all it has, and none does anything while it does. Then it is
+     * stronger, with another sword if that is a Bankai, begins with what is its Bankai's, and is itself again after the fight.
+     */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void atHalfItsHealthEachCallsOnAllItHas(GameTestHelper helper) {
+        List<Captain> all = new ArrayList<>();
+        Map<Captain, Double> blows = new HashMap<>();
+        Map<Captain, Integer> swords = new HashMap<>();
+        Set<Captain> told = new HashSet<>();
+        for (Person person : Person.values()) {
+            Player soul = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 1.5 + person.ordinal()));
+            Captain captain = against(helper, person, soul);
+            captain.setPos(helper.absoluteVec(new Vec3(8.5, 2.0, 1.5 + person.ordinal())));
+            blows.put(captain, captain.getAttributeValue(Attributes.ATTACK_DAMAGE));
+            swords.put(captain, look(captain));
+            strike(captain, captain.level().damageSources().playerAttack(soul), 100_000.0F);
+            helper.assertTrue(Math.abs(captain.getHealth() / captain.getMaxHealth() - CaptainStyle.RELEASES_AT) < 0.01F && !captain.beaten() && captain.style().rousing(),
+                    person + " is left with " + captain.getHealth() + " of " + captain.getMaxHealth());
+            helper.assertTrue(strike(captain, captain.level().damageSources().playerAttack(soul), 4.0F) == 0.0F, person + " can be struck as it calls");
+            all.add(captain);
+        }
+        helper.onEachTick(() -> all.stream().filter(captain -> !captain.isRemoved() && captain.telling() && captain.released()).forEach(told::add));
+        helper.startSequence().thenExecuteAfter(CaptainStyle.ROUSES - 3, () -> helper.assertTrue(all.stream().noneMatch(Captain::released), "one is there too soon"))
+                .thenExecuteAfter(6, () -> all.forEach(captain -> {
+                    Person person = captain.person();
+                    helper.assertTrue(captain.released() && captain.getAttributeValue(Attributes.ATTACK_DAMAGE) > blows.get(captain) * 1.05, person + " is no stronger");
+                    helper.assertTrue((look(captain) != swords.get(captain)) == person.hasBankai(), person + " has in its hand " + look(captain));
+                    helper.assertTrue(CaptainArt.of(person).stream().anyMatch(CaptainArt::released) == (person.hasBankai() || person == Person.ZARAKI), person + " has " + CaptainArt.of(person));
+                    helper.assertTrue(strike(captain, captain.level().damageSources().playerAttack(captain.foe()), 4.0F) > 3.0F && !captain.beaten(), person + " can't be struck any more");
+                })).thenWaitUntil(() -> helper.assertTrue(all.stream().filter(captain -> CaptainArt.of(captain.person()).stream().anyMatch(CaptainArt::released)).allMatch(told::contains),
+                        "not all have begun what is their Bankai's, but " + told)).thenExecute(() -> all.forEach(captain -> {
+                    captain.standDown();
+                    helper.assertTrue(!captain.released() && captain.getMainHandItem().isEmpty() && captain.getAttribute(Attributes.ATTACK_DAMAGE).getModifiers().isEmpty(),
+                            captain.person() + " keeps something of its Bankai");
+                    captain.discard();
+                })).thenSucceed();
+    }
+
+    private static int look(Captain captain) {
+        return captain.getMainHandItem().get(DataComponents.CUSTOM_MODEL_DATA).value();
+    }
+
+    /** What touches Yamamoto burns, but not what shoots at him; and Kyōraku's wounds are his foe's too. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void someBankaiStrikeBack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player near = RoyalBoutTests.soul(helper, new Vec3(14.5, 2.0, 2.5)), far = RoyalBoutTests.soul(helper, new Vec3(14.5, 2.0, 7.5)), third = RoyalBoutTests.soul(helper, new Vec3(14.5, 2.0, 12.5));
+        Captain yamamoto = released(helper, Person.YAMAMOTO, near), other = released(helper, Person.YAMAMOTO, far), kyoraku = released(helper, Person.KYORAKU, third);
+        List<Captain> all = List.of(yamamoto, other, kyoraku);
+        float[] burnt = {0.0F};
+        all.forEach(captain -> captain.setNoAi(true));
+        Marker from = new Marker(EntityType.MARKER, level);
+        from.setPos(far.getEyePosition());
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(all.stream().allMatch(Captain::released), "they are not in their Bankai")).thenExecute(() -> {
+            strike(yamamoto, level.damageSources().playerAttack(near), 4.0F);
+            strike(other, level.damageSources().source(DamageTypes.INDIRECT_MAGIC, from, far), 4.0F);
+            helper.assertTrue(near.isOnFire() && !far.isOnFire(), "who touched him burns: " + near.isOnFire() + ", who shot at him: " + far.isOnFire());
+            helper.assertTrue(third.getHealth() == third.getMaxHealth(), "hurt already");
+            strike(kyoraku, level.damageSources().playerAttack(third), 20.0F);
+            burnt[0] = near.getHealth();
+        }).thenWaitUntil(() -> helper.assertTrue(near.getHealth() < burnt[0], "it burns, and it does nothing")).thenWaitUntil(() -> helper.assertTrue(third.getHealth() < third.getMaxHealth(), "nothing of his wound is his foe's"))
+                .thenExecute(() -> QuincyArtsTests.discardAll(all)).thenSucceed();
+    }
+
+    /** Komamura's giant stands behind him, and what strikes it strikes him; Mayuri's caterpillar comes; and neither outlasts the fight. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theGiantAndTheCaterpillarStandByThem(GameTestHelper helper) {
+        Player first = RoyalBoutTests.soul(helper, new Vec3(14.5, 2.0, 5.5)), second = RoyalBoutTests.soul(helper, new Vec3(14.5, 2.0, 11.5));
+        Captain komamura = released(helper, Person.KOMAMURA, first), mayuri = released(helper, Person.MAYURI, second);
+        komamura.setNoAi(true);
+        mayuri.setNoAi(true);
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(giants(helper).size() == 1 && caterpillars(helper).size() == 1, "there are " + giants(helper) + " and " + caterpillars(helper));
+        }).thenExecute(() -> {
+            Myoo giant = giants(helper).getFirst();
+            helper.assertTrue(giant.form() == Myoo.Form.WHOLE, "it is " + giant.form());
+            float before = komamura.getHealth();
+            komamura.invulnerableTime = 0;
+            giant.hurt(helper.getLevel().damageSources().playerAttack(first), 4.0F);
+            helper.assertTrue(komamura.getHealth() < before - 3.0F, "he feels nothing of it");
+            komamura.standDown();
+            mayuri.standDown();
+        }).thenWaitUntil(() -> helper.assertTrue(giants(helper).isEmpty() && caterpillars(helper).isEmpty(), "they stay after the fight"))
+                .thenExecute(() -> QuincyArtsTests.discardAll(List.of(komamura, mayuri))).thenSucceed();
+    }
+
+    private static List<Myoo> giants(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Myoo.class, helper.getBounds().inflate(6.0));
+    }
+
+    private static List<Konjiki> caterpillars(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Konjiki.class, helper.getBounds().inflate(6.0));
+    }
+
+    /** The great missile leaves Soi Fon off balance, and then a blow does more; and Byakuya keeps the white blade for the end. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theMissileLeavesHerOpen(GameTestHelper helper) {
+        Player soul = RoyalBoutTests.soul(helper, new Vec3(14.5, 2.0, 7.5));
+        Captain soiFon = released(helper, Person.SOI_FON, soul), byakuya = against(helper, Person.BYAKUYA, soul);
+        byakuya.setNoAi(true);
+        helper.assertTrue(!CaptainArt.HAKUTEIKEN.suits(byakuya, 5.0, 0.5F) && CaptainArt.HAKUTEIKEN.suits(byakuya, 5.0, 0.2F), "when he makes the white blade");
+        helper.assertTrue(!CaptainArt.now(byakuya).contains(CaptainArt.GOKEI), "he has it already");
+        helper.onEachTick(() -> soul.setHealth(soul.getMaxHealth()));
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(soiFon.style().open(), "she is not off balance")).thenExecute(() -> {
+            float harm = strike(soiFon, soiFon.level().damageSources().playerAttack(soul), 4.0F);
+            helper.assertTrue(Math.abs(harm - 4.0F * CaptainStyle.OPEN) < 0.2F, "a blow of 4 does " + harm);
+            QuincyArtsTests.discardAll(List.of(soiFon, byakuya));
+        }).thenSucceed();
     }
 }

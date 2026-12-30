@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -89,14 +90,14 @@ public class Myoo extends LongBlade {
     }
 
     /** It is where he is, and turned as he is. */
-    public void follow(Player wielder) {
+    public void follow(LivingEntity wielder) {
         setPos(wielder.position());
         setYRot(wielder.getYRot());
         setXRot(Mth.clamp(wielder.getXRot(), -NODS, NODS));
     }
 
     /** It is behind him, turning as he turns, but not so fast; on the ground he last stood on, unless he is far off it. */
-    public void stand(Player wielder) {
+    public void stand(LivingEntity wielder) {
         setYRot(Mth.approachDegrees(getYRot(), wielder.getYRot(), TURNS));
         setXRot(Mth.clamp(wielder.getXRot(), -NODS, NODS));
         Vec3 at = wielder.position().subtract(Vec3.directionFromRotation(0.0F, getYRot()).scale(BEHIND));
