@@ -693,6 +693,12 @@ public class Yhwach extends Schutzstaffel {
     @Override
     public void tick() {
         super.tick();
+        if (asleep()) {
+            // On his throne he looks straight down the hall, however he stood as he came back to it.
+            setYRot(0.0F);
+            setYBodyRot(0.0F);
+            setYHeadRot(0.0F);
+        }
         if (level() instanceof ServerLevel server && isAlive()) {
             if (tickCount % 10 == 0) {
                 sleepOrWake(server);
