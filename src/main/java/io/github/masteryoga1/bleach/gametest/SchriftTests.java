@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.Maw;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.AdvancedArt;
@@ -24,6 +25,7 @@ import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.TheLove;
 import io.github.masteryoga1.bleach.soul.TheZombie;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
@@ -51,6 +53,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -597,6 +600,86 @@ public final class SchriftTests {
             soul.setHealth(0.0F);
         }).thenExecuteAfter(3, () -> helper.assertTrue(level.getEntitiesOfClass(RisenDead.class, new AABB(helper.absolutePos(new BlockPos(8, 2, 8))).inflate(9.0)).isEmpty(),
                 "they are left without him")).thenSucceed();
+    }
+
+    /** One gets up as large as it was; what never was alive does not, nor stays any up without the letter. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theRisenAreAsLargeAsTheyWere(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.ZOMBIE);
+        ServerLevel level = helper.getLevel();
+        SoulData data = SoulLogic.get(soul);
+        Slime slime = helper.spawnWithNoFreeWill(EntityType.SLIME, new Vec3(8.5, 2.0, 6.5));
+        slime.setSize(3, true);
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            helper.assertTrue(EntityType.WITHER.is(BleachTags.STAYS_DEAD) && ModEntities.LEFT_BODY.get().is(BleachTags.STAYS_DEAD), "those get up too");
+            QuincyArtsTests.face(soul, slime.getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            if (slime.isAlive()) {
+                slime.kill();
+            }
+            List<RisenDead> his = TheZombie.his(level, soul);
+            helper.assertTrue(his.size() == 1 && Math.abs(his.getFirst().getBbWidth() - slime.getBbWidth()) < EPSILON,
+                    "there rose " + his + " as wide as " + (his.isEmpty() ? 0.0F : his.getFirst().getBbWidth()));
+            SchriftLogic.set(data, SchriftLogic.record(data).withLetter(Optional.of(Schrift.WIND)));
+        }).thenExecuteAfter(3, () -> helper.assertTrue(TheZombie.his(level, soul).isEmpty(), "it stays up without the letter")).thenSucceed();
+    }
+
+    // ---- "L", The Love ----
+
+    /** The first the heart meets falls in love with him: it goes for his foes, does him no harm, and a blow of his ends it. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theLoveTurnsAFoe(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.LOVE);
+        SoulData data = SoulLogic.get(soul);
+        Mob loving = foe(helper, new Vec3(8.5, 2.0, 7.5)), foe = foe(helper, new Vec3(8.5, 2.0, 9.0));
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            QuincyArtsTests.face(soul, soul.getEyePosition().add(0.0, 4.0, 0.5));
+            helper.assertTrue(!call(soul), "it met somebody in the sky");
+            assertSaid(helper, soul, "message.bleach.love.nobody");
+            loving.setTarget(soul);
+            QuincyArtsTests.face(soul, loving.getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            helper.assertTrue(loving.getHealth() < 400.0F && foe.getHealth() == 400.0F, "it struck the wrong ones");
+            helper.assertTrue(TheLove.his(soul).equals(List.of(loving)) && loving.getTarget() == null, "in love are " + TheLove.his(soul));
+            loving.setTarget(soul);
+            helper.assertTrue(loving.getTarget() == null, "it hunts him");
+            wound(loving, soul, 6.0F);
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "it harmed him");
+        }).thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 400.0F, "it does not fight for him")).thenExecute(() -> {
+            helper.assertTrue(loving.getHealth() > 300.0F && TheLove.his(soul).contains(loving), "it is over already");
+            loving.invulnerableTime = 0;
+            loving.hurt(soul.damageSources().playerAttack(soul), 5.0F);
+            helper.assertTrue(TheLove.his(soul).isEmpty(), "he struck it, and it still loves him");
+            loving.setTarget(soul);
+            helper.assertTrue(loving.getTarget() == soul, "it may not hunt him any more");
+            wound(loving, soul, 6.0F);
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth(), "it still cannot harm him");
+            // It got over him just now, and does not fall for him again.
+            SchriftLogic.set(data, SchriftLogic.record(data).withReadyAt(0L));
+            QuincyLogic.setReishi(data, QuincyLogic.maxReishi(data));
+            helper.assertTrue(call(soul) && TheLove.his(soul).isEmpty(), "it fell for him again at once: " + said(soul));
+        }).thenSucceed();
+    }
+
+    /** In Vollständig all it meets fall for him, but no more than so many; and none loves who has another letter now. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theLoveHasItsBounds(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.LOVE);
+        SoulData data = SoulLogic.get(soul);
+        int most = BleachConfig.get(BleachConfig.LOVE_MOST) * 2;
+        List<Mob> foes = new ArrayList<>();
+        for (int i = 0; i < most + 1; i++) {
+            foes.add(foe(helper, new Vec3(8.5, 2.0, 5.0 + i * 1.5)));
+        }
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            QuincyArtsTests.voll(data);
+            QuincyArtsTests.face(soul, foes.getLast().getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            helper.assertTrue(foes.stream().allMatch(each -> each.getHealth() < 400.0F), "it did not meet them all");
+            helper.assertTrue(TheLove.his(soul).size() == most, "in love are " + TheLove.his(soul).size());
+            helper.assertTrue(QuincyArtsLogic.letterOf(QuincyArtsLogic.quincyLook(data)) == Schrift.LOVE, "his wings do not show it");
+            SchriftLogic.set(data, SchriftLogic.record(data).withLetter(Optional.of(Schrift.WIND)));
+        }).thenExecuteAfter(2, () -> helper.assertTrue(TheLove.his(soul).isEmpty(), "they still love him")).thenSucceed();
     }
 
     // ---- The city ----

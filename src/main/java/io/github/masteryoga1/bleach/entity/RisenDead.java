@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.soul.TheZombie;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -63,6 +65,10 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
     private EntityType<?> was = EntityType.ZOMBIE;
     private List<SynchedEntityData.DataValue<?>> looks = List.of();
     private final Map<EquipmentSlot, ItemStack> bore = new EnumMap<>(EquipmentSlot.class);
+    /** How much larger than its kind it was, and what room it took. */
+    private float scale = 1.0F;
+    @Nullable
+    private EntityDimensions room;
     /** Server side: the tick it is done, its blow, and whom it is after. */
     private int lasts;
     private Blow blow = (level, foe) -> false;
@@ -91,6 +97,8 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
                 risen.bore.put(slot, dead.getItemBySlot(slot).copy());
             }
         }
+        risen.scale = dead.getScale();
+        risen.room = dead.getDimensions(Pose.STANDING);
         risen.refreshDimensions();
         risen.moveTo(dead.getX(), dead.getY(), dead.getZ(), dead.getYRot(), 0.0F);
         level.addFreshEntity(risen);
@@ -123,6 +131,10 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
             buffer.writeEnum(slot);
             ItemStack.STREAM_CODEC.encode(buffer, item);
         });
+        EntityDimensions box = getDimensions(Pose.STANDING);
+        buffer.writeFloat(box.width());
+        buffer.writeFloat(box.height());
+        buffer.writeFloat(scale);
     }
 
     @Override
@@ -136,6 +148,8 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
         for (int left = buffer.readVarInt(); left > 0; left--) {
             bore.put(buffer.readEnum(EquipmentSlot.class), ItemStack.STREAM_CODEC.decode(buffer));
         }
+        room = EntityDimensions.scalable(buffer.readFloat(), buffer.readFloat());
+        scale = buffer.readFloat();
         refreshDimensions();
     }
 
@@ -147,6 +161,9 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
                 if (was.create(level()) instanceof LivingEntity body) {
                     body.getEntityData().assignValues(looks);
                     bore.forEach(body::setItemSlot);
+                    if (body.getAttributes().hasAttribute(Attributes.SCALE)) {
+                        body.getAttribute(Attributes.SCALE).setBaseValue(scale);
+                    }
                     body.setHealth(body.getMaxHealth());
                     body.setPose(Pose.STANDING);
                     body.setCustomNameVisible(false);
@@ -177,7 +194,14 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return was == null ? super.getDimensions(pose) : was.getDimensions();
+        return room == null ? super.getDimensions(pose) : room;
+    }
+
+    /** It cannot be drawn after all. Client side. */
+    public void unseen(RuntimeException why) {
+        BleachMod.LOGGER.warn("A risen {} cannot be drawn", BuiltInRegistries.ENTITY_TYPE.getKey(was), why);
+        picture = null;
+        unseen = true;
     }
 
     // ---- What it does ----
@@ -191,7 +215,7 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
             live(gone(1.0F) - before);
             return;
         }
-        if (!isFollowed() || tickCount >= lasts) {
+        if (!isFollowed() || tickCount >= lasts || !TheZombie.has(wielder)) {
             fall(level);
             return;
         }

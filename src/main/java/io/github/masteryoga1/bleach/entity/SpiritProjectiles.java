@@ -107,7 +107,7 @@ public final class SpiritProjectiles {
      * The creatures that pass the filter whom something this wide to each side meets on this line, in the open, the nearest
      * to its start first. A giant is met by its parts too.
      */
-    static List<LivingEntity> metBetween(Level level, Vec3 from, Vec3 to, double halfWidth, Predicate<? super LivingEntity> filter) {
+    public static List<LivingEntity> metBetween(Level level, Vec3 from, Vec3 to, double halfWidth, Predicate<? super LivingEntity> filter) {
         record Met(LivingEntity body, double far) {
         }
         List<Met> met = new ArrayList<>();

@@ -24,10 +24,16 @@ public final class RisenDeadRenderer extends EntityRenderer<RisenDead> {
     public void render(RisenDead dead, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         LivingEntity body = dead.picture();
         if (body != null) {
-            poseStack.pushPose();
-            poseStack.translate(0.0F, body.getBbHeight() * 1.05F * (dead.risen(partialTick) - 1.0F), 0.0F);
-            draw(body, partialTick, poseStack, type -> new Pale(buffer.getBuffer(type)), packedLight);
-            poseStack.popPose();
+            // Apart from the game's own, which whatever goes wrong in another's renderer must not leave askew.
+            PoseStack own = new PoseStack();
+            own.last().pose().set(poseStack.last().pose());
+            own.last().normal().set(poseStack.last().normal());
+            own.translate(0.0F, body.getBbHeight() * 1.05F * (dead.risen(partialTick) - 1.0F), 0.0F);
+            try {
+                draw(body, partialTick, own, type -> new Pale(buffer.getBuffer(type)), packedLight);
+            } catch (RuntimeException e) {
+                dead.unseen(e);
+            }
         }
         super.render(dead, entityYaw, partialTick, poseStack, buffer, packedLight);
     }

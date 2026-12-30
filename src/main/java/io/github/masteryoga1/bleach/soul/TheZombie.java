@@ -5,6 +5,9 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.quincy.Schrift;
+import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -19,7 +22,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import org.joml.Vector3f;
@@ -39,7 +41,6 @@ public final class TheZombie implements SchriftArt {
     private static final float BLOOD = 0.08F;
     /** The largest that gets up again. */
     private static final float WIDEST = 2.6F, TALLEST = 4.5F;
-    private static final double ABOUT = 64.0;
 
     private TheZombie() {
     }
@@ -75,25 +76,31 @@ public final class TheZombie implements SchriftArt {
         SpiritSenses.particles(level, new DustParticleOptions(new Vector3f(0.62F, 0.02F, 0.08F), 1.2F), at.x, at.y, at.z, many, spread, spread, spread, 0.0);
     }
 
-    /** One dies: if his blood was on it, it is his. The first of two who wetted it has it. */
+    /** One dies: if his blood was on it, it is his. Of two who wetted it, his whose blood is the older has it. */
     static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
-        if (event.isCanceled() || !(dead.level() instanceof ServerLevel level) || dead instanceof Player || dead.getBbWidth() > WIDEST
-                || dead.getBbHeight() > TALLEST) {
+        if (event.isCanceled() || !(dead.level() instanceof ServerLevel level) || dead instanceof Player || dead.getType().is(BleachTags.STAYS_DEAD)
+                || dead.getBbWidth() > WIDEST || dead.getBbHeight() > TALLEST) {
             return;
         }
-        long now = level.getGameTime();
+        long now = level.getGameTime(), first = Long.MAX_VALUE;
+        ServerPlayer his = null;
         for (ServerPlayer bearer : level.players()) {
-            if (!SoulLogic.hasSoul(bearer)) {
-                continue;
-            }
-            SoulData data = SoulLogic.get(bearer);
-            Long until = data.bloodied.remove(dead.getUUID());
-            if (until != null && now <= until && bearer.isAlive() && SchriftLogic.bears(data, Schrift.ZOMBIE) && QuincyLogic.canUsePowers(data)) {
-                raise(level, bearer, data, dead);
-                return;
+            Long until = SoulLogic.hasSoul(bearer) ? SoulLogic.get(bearer).bloodied.remove(dead.getUUID()) : null;
+            if (until != null && now <= until && until < first && bearer.isAlive() && has(bearer)) {
+                first = until;
+                his = bearer;
             }
         }
+        if (his != null) {
+            raise(level, his, SoulLogic.get(his), dead);
+        }
+    }
+
+    /** Whether this soul bears the letter and has its power: without it the risen fall. */
+    public static boolean has(Player bearer) {
+        SoulData data = SoulLogic.get(bearer);
+        return SchriftLogic.bears(data, Schrift.ZOMBIE) && QuincyLogic.canUsePowers(data);
     }
 
     private static void raise(ServerLevel level, Player bearer, SoulData data, LivingEntity dead) {
@@ -112,8 +119,8 @@ public final class TheZombie implements SchriftArt {
         SpiritSenses.play(level, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.ZOMBIE_VILLAGER_CURE, SoundSource.PLAYERS, 0.6F, 0.6F, false);
     }
 
-    /** Those of the risen that are this one's, about him. */
+    /** Those of the risen that are this one's. */
     public static List<RisenDead> his(ServerLevel level, Player bearer) {
-        return level.getEntitiesOfClass(RisenDead.class, new AABB(bearer.blockPosition()).inflate(ABOUT), each -> each.master() == bearer);
+        return new ArrayList<>(level.getEntities(ModEntities.RISEN_DEAD.get(), each -> each.master() == bearer));
     }
 }

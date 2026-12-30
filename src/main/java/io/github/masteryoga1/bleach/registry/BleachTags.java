@@ -50,6 +50,9 @@ public final class BleachTags {
     public static final TagKey<EntityType<?>> SOLID_SHOTS =
             TagKey.create(Registries.ENTITY_TYPE, BleachMod.id("solid_shots"));
 
+    /** Whom the blood of The Zombie does not raise. */
+    public static final TagKey<EntityType<?>> STAYS_DEAD = TagKey.create(Registries.ENTITY_TYPE, BleachMod.id("stays_dead"));
+
     /** Every kind of Hollow mob, Fishbone D included. */
     public static final TagKey<EntityType<?>> HOLLOWS = TagKey.create(Registries.ENTITY_TYPE, BleachMod.id("hollows"));
 

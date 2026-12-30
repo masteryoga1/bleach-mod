@@ -257,6 +257,8 @@ public final class SoulData {
     long windUntil = NEVER;
     /** Whom this soul's blood is on, and until which game time ({@link TheZombie}). Not saved. */
     final Map<UUID, Long> bloodied = new HashMap<>();
+    /** Who loves this soul ({@link TheLove}). Not saved. */
+    final Map<LivingEntity, TheLove.Smitten> smitten = new HashMap<>();
     /** The harm Sōgyo no Kotowari's charms hold for his next full blow, and until when, in game time ({@link Sogyo}). */
     float charms;
     long charmsUntil = NEVER;
