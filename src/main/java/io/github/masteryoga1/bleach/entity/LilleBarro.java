@@ -64,7 +64,7 @@ public class LilleBarro extends Schutzstaffel {
     /** The shares of his health at which his left eye opens for a moment, and for how long. */
     private static final float[] OPENS_AT = {5.0F / 6.0F, 4.0F / 6.0F};
     private static final int OPEN_TICKS = 90;
-    private static final int FLAG_EYE = 4;
+    private static final int FLAG_EYE = 4, FLAG_BOUND = 8;
     /** The ticks before his light comes in which a shield must be raised or a blade swung, and the rest a blade needs before. */
     public static final int MIRROR_TICKS = 10;
     private static final int BLADE_RESTS = 16;
@@ -275,11 +275,11 @@ public class LilleBarro extends Schutzstaffel {
     // ---- His left eye ----
 
     /**
-     * Whether everything passes through him now: his left eye is open, and he neither shoots nor is bound. Both sides, but that a
-     * client knows of no bind.
+     * Whether everything passes through him now: his left eye is open, and he neither shoots nor is bound. Both sides: a client
+     * hears of a bind by his flag.
      */
     public boolean passes() {
-        if (!isAlive() || !eyeOpen() || BakudoEffect.bound(this)) {
+        if (!isAlive() || !eyeOpen() || flag(FLAG_BOUND) || BakudoEffect.bound(this)) {
             return false;
         }
         Art art = art();
@@ -356,6 +356,7 @@ public class LilleBarro extends Schutzstaffel {
             return;
         }
         long now = server.getGameTime();
+        setFlag(FLAG_BOUND, BakudoEffect.bound(this));
         if (flag(FLAG_EYE) && (released() || now >= eyeUntil)) {
             setFlag(FLAG_EYE, false);
         }
