@@ -48,6 +48,7 @@ public final class GuideTests {
     private static final String STEP = "guide.bleach.";
     /** Steps of growing strong, or of the way out of a path, that no advancement marks as done. */
     private static final String WORLD_STRONG = STEP + "world.strong";
+    private static final String BOTH = "a Fullbringer with Quincy blood asleep";
 
     private GuideTests() {
     }
@@ -64,6 +65,10 @@ public final class GuideTests {
         SoulData fullbringer = ShinigamiTests.soul(SoulState.HUMAN, 40.0F);
         fullbringer.setFullbring(new FullbringProgress(true));
         souls.put("a Fullbringer", fullbringer);
+        SoulData both = QuincyTests.quincy(Bloodline.ECHT, 0, 40.0F);
+        both.setFullbring(new FullbringProgress(true));
+        both.setTier(PowerPath.FULLBRING, 1);
+        souls.put(BOTH, both);
         souls.put("a Plus", ShinigamiTests.soul(SoulState.PLUS, 40.0F));
         souls.put("a Rukongai soul", ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F));
         souls.put("a student", ShinigamiTests.student(40.0F));
@@ -207,6 +212,8 @@ public final class GuideTests {
                     steps.contains(STEP + "world.runuganga"));
             helper.assertTrue(told.equals(expected), "one who is " + state + " is sent after " + told);
         });
+        player.setData(SoulAttachments.SOUL, souls().get(BOTH));
+        helper.assertTrue(key(GuideBook.page(player).getFirst().title()).equals(STEP + "fullbring"), "a power that is awake does not come first");
         for (boolean gives : new boolean[] {true, false}) {
             player.setData(SoulAttachments.SOUL, SoulLogic.get(ZanpakutoTests.named(helper,
                     gives ? ZanpakutoSpirits.ZANGETSU : ZanpakutoSpirits.TOBIUME)));

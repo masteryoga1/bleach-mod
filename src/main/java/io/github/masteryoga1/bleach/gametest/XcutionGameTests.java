@@ -165,6 +165,7 @@ public final class XcutionGameTests {
             }).thenExecuteAfter(20, () -> helper.assertTrue(soul.level() == level, "it is gone before it can read how it went"))
                     .thenWaitUntil(() -> helper.assertTrue(soul.level() == helper.getLevel() && soul.position().closerThan(stood[0], 1.5),
                             "it is not home, but at " + soul.position() + " in " + soul.level().dimension().location()))
+                    .thenExecute(() -> helper.assertTrue(Math.abs(soul.getHealth() - 3.0F) < 1.1F, "it came with 3 health and goes home with " + soul.getHealth()))
                     .thenExecuteAfter(3, () -> helper.assertTrue(soul.getInventory().contains(new ItemStack(Items.DIAMOND)), "what it dropped is left there"))
                     .thenExecute(() -> soul.getInventory().clearContent())
                     .thenExecute(() -> helper.assertTrue(level.getEntitiesOfClass(XcutionMember.class, GameStage.JACKIE.room(), foe -> foe.foe() != null).isEmpty(),
