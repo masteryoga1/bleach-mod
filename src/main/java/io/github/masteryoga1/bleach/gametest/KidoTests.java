@@ -387,6 +387,17 @@ public final class KidoTests {
         }
     }
 
+    /** Runs the body with a choice of the config set to this. */
+    static <T extends Enum<T>> void withConfig(ModConfigSpec.EnumValue<T> value, T set, Runnable body) {
+        T old = BleachConfig.get(value);
+        try {
+            value.set(set);
+            body.run();
+        } finally {
+            value.set(old);
+        }
+    }
+
     /** The same for a number: a chance set to 1 or 0, so no roll decides a test. */
     static void withConfig(ModConfigSpec.DoubleValue value, double set, Runnable body) {
         double before = BleachConfig.get(value);

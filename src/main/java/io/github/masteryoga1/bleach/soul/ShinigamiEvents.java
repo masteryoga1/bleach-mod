@@ -653,6 +653,7 @@ public final class ShinigamiEvents {
         giver.sendSystemMessage(Component.translatable("message.bleach.power.given", human.getDisplayName())
                 .withStyle(ChatFormatting.DARK_RED));
         human.sendSystemMessage(Component.translatable("message.bleach.power.received").withStyle(ChatFormatting.AQUA));
+        TravelEvents.butterflyAtGraduation(human);
     }
 
     /** The wounded Shinigami pours her power into a Human, whose own power awakens. */
@@ -670,6 +671,7 @@ public final class ShinigamiEvents {
         giver.markGavePower();
         powerEffects(human);
         human.sendSystemMessage(Component.translatable("message.bleach.power.received").withStyle(ChatFormatting.AQUA));
+        TravelEvents.butterflyAtGraduation(human);
         return true;
     }
 

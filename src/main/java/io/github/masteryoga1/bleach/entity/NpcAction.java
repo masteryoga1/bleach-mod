@@ -30,8 +30,8 @@ public enum NpcAction {
     RESTORE(DialogueView.ELDER_RESTORE),
     /** The Quincy Hunter's contest: whoever destroys more Hollows. */
     CONTEST(DialogueView.HUNTER_CHALLENGE, DialogueView.HUNTER_RIVALRY),
-    /** The instructor's blade through a Hollow player's mask. */
-    PURIFY(DialogueView.HOLLOW_PURIFY),
+    /** The instructor's blade, or Kisuke Urahara's cane, through a Hollow player's mask. */
+    PURIFY(DialogueView.HOLLOW_PURIFY, DialogueView.SHOP_HOLLOW),
     /** The instructor's Jigokuchō, for a Shinigami or a Substitute that has lost its own. */
     BUTTERFLY(DialogueView.SUBSTITUTE, DialogueView.SHINIGAMI),
     /** The instructor's field trial: his Senkaimon from Soul Society, or in the Human World a hunt where one stands. */

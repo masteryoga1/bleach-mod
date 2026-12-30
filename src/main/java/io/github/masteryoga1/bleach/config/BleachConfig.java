@@ -74,6 +74,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ASAUCHI_REISSUE_MINUTES;
     public static final ModConfigSpec.IntValue KIDO_LESSON_XP;
     public static final ModConfigSpec.IntValue DUMMY_XP_PER_DAY;
+    public static final ModConfigSpec.BooleanValue DUMMY_STUDENT_LESSONS;
     public static final ModConfigSpec.BooleanValue FIELD_TRIAL;
     public static final ModConfigSpec.DoubleValue FIELD_TRIAL_BREAK_IN_CHANCE;
     public static final ModConfigSpec.BooleanValue GOTEI_ENABLED;
@@ -425,6 +426,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
+    public static final ModConfigSpec.BooleanValue FULLBRING_DEATH_INTO_PLUS;
     public static final ModConfigSpec.DoubleValue QUINCY_SENSE_RANGE;
     public static final ModConfigSpec.IntValue QUINCY_TIER_1_TRAINING;
     public static final ModConfigSpec.IntValue QUINCY_TIER_2_TRAINING;
@@ -1388,6 +1390,11 @@ public final class BleachConfig {
                         + " can give it in a day (a new day comes each morning, or every 20 minutes of play). Each blow"
                         + " gives a quarter of [hollows] hit_stat_xp. 0 turns their training off.")
                 .defineInRange("dummy_xp_per_day", 80, 0, 1_000);
+        DUMMY_STUDENT_LESSONS = builder
+                .comment("Whether a student's blows on a training dummy teach as much as blows on a Hollow, outside the"
+                        + " day's cap, until the art stands at its exam's mark. False gives a student only what the cap"
+                        + " lets anyone have. Nothing while dummy_xp_per_day is 0.")
+                .define("dummy_student_lessons", true);
         FIELD_TRIAL = builder
                 .comment("Whether a student must pass the field trial to graduate: a hunt of practice Hollows in the Human"
                         + " World, which the Academy instructor offers once it stands at every exam's mark. False offers"
@@ -1877,7 +1884,7 @@ public final class BleachConfig {
                 .comment("Whether a Hollow player killed by a purifying blow comes back as a soul.")
                 .define("purification_frees", true);
         INSTRUCTOR_PURIFIES = builder
-                .comment("Whether the Academy's instructor offers to purify a Hollow player.")
+                .comment("Whether the Academy's instructor, and Kisuke Urahara at his shop, offer to purify a Hollow player.")
                 .define("instructor_purifies", true);
         HOLLOW_PLAYER_MASK_DAMAGE_MULTIPLIER = builder
                 .comment("Damage multiplier for a blow that strikes a Hollow player's mask.")
@@ -2759,7 +2766,8 @@ public final class BleachConfig {
                 .comment("Whether an awakened Quincy may still take a Shinigami's power or enroll at the Academy, and a Substitute Shinigami may still awaken as a Quincy.")
                 .define("allow_hybrids", false);
         QUINCY_DEATH_INTO_PLUS = builder
-                .comment("Whether an awakened Quincy who dies lingers as a Plus like any aware Human, instead of waking alive.")
+                .comment("Whether a soul with Quincy blood, awakened or not, that dies lingers as a Plus like any aware"
+                        + " Human, instead of waking alive. True can end the path at the first death: only the living awaken.")
                 .define("death_into_plus", false);
         QUINCY_SENSE_RANGE = builder
                 .comment("How far, in blocks, a Quincy senses a Garganta open and which way it lies.")
@@ -3278,6 +3286,10 @@ public final class BleachConfig {
                 .comment("Chance of the Fullbring birth trait, a mother who survived a Hollow before the soul was born,"
                         + " for a soul that lets fate decide or that RANDOM rolls for, whatever blood it got.")
                 .defineInRange("birth_chance", 0.05, 0.0, 1.0);
+        FULLBRING_DEATH_INTO_PLUS = builder
+                .comment("Whether a soul born with the trait that dies lingers as a Plus like any aware Human, instead of"
+                        + " waking alive. True can end the path at the first death: only the living have a Fullbring.")
+                .define("death_into_plus", false);
         FULLBRING_BOND_MINUTES = builder
                 .comment("Minutes a Fullbringer must hold or wear an object it cherishes before the bond is whole,"
                         + " which awakens its Fullbring.")

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
+import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import javax.annotation.Nullable;
@@ -314,8 +315,9 @@ public final class SoulLogic {
     /**
      * What a soul becomes after its body dies. A soul torn apart (see {@link QuincyEvents#destroySoul})
      * knits itself together again as a living Human, weaker. Otherwise a Substitute's Shinigami power
-     * holds their soul together and they become a Shinigami; an awakened Quincy's blood holds theirs
-     * to the body and they wake alive; any other spiritually aware Human lingers as a Plus with a
+     * holds their soul together and they become a Shinigami; Quincy blood, awakened or not, and the
+     * Fullbring trait hold theirs to the body and they wake alive ({@link #heldToBody}), or one first
+     * death would end either path; any other spiritually aware Human lingers as a Plus with a
      * fresh Chain of Fate; a Plus that dies loses part of its chain (an awakened Quincy Plus whose
      * chain that breaks is torn apart at once, as above); a Hollow stays a Hollow, still hungry and a
      * quarter of its souls lighter, unless a purifying blade freed it, when it wakes as a soul (see
@@ -345,9 +347,10 @@ public final class SoulLogic {
             next.becameShinigami = passed == SoulState.SHINIGAMI;
             next.becamePlus = passed == SoulState.PLUS;
         } else if (old.state() == SoulState.HUMAN && BleachConfig.get(BleachConfig.DEATH_INTO_PLUS)
-                && QuincyLogic.isAwakened(old)) {
+                && (QuincyLogic.isAwakened(old) || heldToBody(old))) {
             next.clearChain();
-            next.quincyReborn = true;
+            // A soul that knows nothing of spirits yet is told nothing of what held it.
+            next.bloodReborn = QuincyLogic.isAwakened(old) || isAware(old);
         } else if (old.state() == SoulState.PLUS && next.chainMaxTicks() > 0) {
             int cost = BleachConfig.get(BleachConfig.PLUS_DEATH_CHAIN_COST_SECONDS) * 20;
             if (next.chainTicks() - cost <= 0 && QuincyLogic.isAwakened(old) && BleachConfig.get(BleachConfig.HOLLOWFICATION)) {
@@ -361,8 +364,8 @@ public final class SoulLogic {
     }
 
     /**
-     * What a living soul is once its body has died, or null when it stays a living Human ({@code death_into_plus} off, an
-     * awakened Quincy's blood, or a soul that knows nothing of spirits) or is not one now: see {@link #afterDeath}.
+     * What a living soul is once its body has died, or null when it stays a living Human ({@code death_into_plus} off, one
+     * {@link #heldToBody}, or a soul that knows nothing of spirits) or is not one now: see {@link #afterDeath}.
      */
     @Nullable
     public static SoulState diesInto(SoulData data) {
@@ -372,10 +375,19 @@ public final class SoulLogic {
         if (data.tier(PowerPath.SHINIGAMI) > 0) {
             return SoulState.SHINIGAMI;
         }
-        if (QuincyLogic.isAwakened(data) && !BleachConfig.get(BleachConfig.QUINCY_DEATH_INTO_PLUS)) {
+        if (heldToBody(data)) {
             return null;
         }
         return BleachConfig.get(BleachConfig.ALWAYS_BECOME_PLUS) || isAware(data) ? SoulState.PLUS : null;
+    }
+
+    /**
+     * Whether what this soul was born with keeps it in its body through death, as the server is set up: Quincy blood,
+     * awakened or still asleep, or the Fullbring trait. Both paths are walked only by the living.
+     */
+    public static boolean heldToBody(SoulData data) {
+        return QuincyLogic.bloodline(data) != Bloodline.NONE && !BleachConfig.get(BleachConfig.QUINCY_DEATH_INTO_PLUS)
+                || FullbringLogic.isBorn(data) && !BleachConfig.get(BleachConfig.FULLBRING_DEATH_INTO_PLUS);
     }
 
     /** Makes a living soul what {@link #diesInto} says its body's death makes of it: a Plus gets a fresh chain. */

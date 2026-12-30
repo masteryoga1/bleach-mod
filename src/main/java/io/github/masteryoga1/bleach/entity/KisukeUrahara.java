@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.HollowPlayerEvents;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -149,9 +151,12 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
 
     /**
      * His trade button greyed for a soul whose view trades but that he sells nothing now: one he would sell only bait,
-     * while the server keeps bait turned off.
+     * while the server keeps bait turned off. His cane's greyed for a Hollow where the server lets nobody purify one.
      */
     public static List<NpcAction> unreadyFor(SoulData soul, long now, Level level) {
+        if (NpcAction.PURIFY.allowedIn(viewFor(soul))) {
+            return BleachConfig.get(BleachConfig.INSTRUCTOR_PURIFIES) ? List.of() : List.of(NpcAction.PURIFY);
+        }
         return NpcAction.TRADE.allowedIn(viewFor(soul)) && UraharaCounter.waresFor(soul, now, level).isEmpty()
                 ? List.of(NpcAction.TRADE) : List.of();
     }
@@ -162,7 +167,8 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
     }
 
     /**
-     * Opens his wares, or takes an ask for one of his gates ({@link UraharaGates}), for a soul that pressed that button:
+     * Opens his wares, takes an ask for one of his gates ({@link UraharaGates}), or breaks a Hollow's mask, for a soul that
+     * pressed that button:
      * he checks again that he serves it and that its view offers it, so a client cannot ask for what it was never offered.
      */
     @Override
@@ -174,6 +180,8 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
             UraharaCounter.open(this, soul);
         } else if (action == NpcAction.SENKAIMON || action == NpcAction.GARGANTA) {
             UraharaGates.ask(this, soul.serverLevel(), soul, action);
+        } else if (action == NpcAction.PURIFY) {
+            HollowPlayerEvents.purifyByUrahara(this, soul);
         }
     }
 

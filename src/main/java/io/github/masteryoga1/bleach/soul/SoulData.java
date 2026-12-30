@@ -305,7 +305,7 @@ public final class SoulData {
     /** The Hollow poison stage the soul was last told about (see {@link QuincyLogic#poisonStage}). */
     int poisonStage;
     /** Set on the respawned copy when this death left an awakened Quincy alive. */
-    boolean quincyReborn;
+    boolean bloodReborn;
     /** Set on the respawned copy when this death came from the soul being torn apart. */
     boolean soulReformed;
     /** Game time the Quincy Form key was last pressed, so a held or repeated key is ignored. */
@@ -782,8 +782,8 @@ public final class SoulData {
     }
 
     /** Whether this respawned soul is an awakened Quincy who came back alive. Server side only. */
-    public boolean wasQuincyReborn() {
-        return quincyReborn;
+    public boolean wasBloodReborn() {
+        return bloodReborn;
     }
 
     /** Whether this respawned soul was torn apart and knit itself together again. Server side only. */

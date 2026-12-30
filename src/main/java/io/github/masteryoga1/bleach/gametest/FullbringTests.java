@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.QuincyEvents;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -75,6 +76,27 @@ public final class FullbringTests {
         SoulData read = SoulData.CODEC.parse(NbtOps.INSTANCE, bad).getOrThrow();
         helper.assertTrue(!read.fullbring().born(), "a bad Fullbring loaded as born");
         helper.assertTrue(read.hollow().souls() == 7, "a bad Fullbring wiped the souls");
+        helper.succeed();
+    }
+
+    /**
+     * A soul born with the trait wakes alive after death, before its Fullbring awakens and after, or its first death would
+     * end the path; with {@code [fullbring] death_into_plus} it lingers as a Plus like anyone; a Substitute is a Shinigami.
+     */
+    @GameTest(template = "empty")
+    public static void theTraitHoldsASoulToItsBody(GameTestHelper helper) {
+        for (int tier = 0; tier <= 1; tier++) {
+            SoulData born = ShinigamiTests.soul(SoulState.HUMAN, 40.0F);
+            born.setFullbring(born.fullbring().withBorn(true));
+            born.setTier(PowerPath.FULLBRING, tier);
+            SoulData woken = SoulLogic.afterDeath(born);
+            helper.assertTrue(woken.state() == SoulState.HUMAN && woken.wasBloodReborn() && FullbringLogic.canBond(woken),
+                    "a Fullbringer of tier " + tier + " came back as a " + woken.state());
+            KidoTests.withConfig(BleachConfig.FULLBRING_DEATH_INTO_PLUS, true, () -> helper.assertTrue(
+                    SoulLogic.afterDeath(born).state() == SoulState.PLUS, "with death_into_plus it did not linger"));
+            born.setTier(PowerPath.SHINIGAMI, 1);
+            helper.assertTrue(SoulLogic.afterDeath(born).state() == SoulState.SHINIGAMI, "a Substitute did not pass on");
+        }
         helper.succeed();
     }
 

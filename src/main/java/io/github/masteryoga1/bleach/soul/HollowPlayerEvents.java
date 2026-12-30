@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Equipable;
@@ -214,12 +216,31 @@ public final class HollowPlayerEvents {
 
     /**
      * The instructor's blade (NpcAction.PURIFY): the mask is broken and the Hollow is a soul again, where
-     * it stands, at the Academy. Any devouring hold ends by itself on the next tick, the soul being no
-     * longer a Hollow.
-     *
-     * @return false, changing nothing, unless the visitor is a Hollow and the server lets the instructor do it
+     * it stands, at the Academy.
      */
     public static boolean purifyByInstructor(ShinigamiNpc npc, Player visitor) {
+        return purifyBy(npc, visitor, "message.bleach.hollow_player.purified_by_instructor");
+    }
+
+    /**
+     * Kisuke Urahara's cane, for a Hollow that cannot reach the Academy: the soul it is again is sent on as Konsō sends
+     * one, wherever the server sends souls.
+     */
+    public static boolean purifyByUrahara(KisukeUrahara npc, ServerPlayer visitor) {
+        if (!purifyBy(npc, visitor, "message.bleach.hollow_player.purified_by_urahara")) {
+            return false;
+        }
+        RukongaiEvents.passedOn(visitor, true);
+        return true;
+    }
+
+    /**
+     * Breaks a Hollow's mask by this one's hand. Any devouring hold ends by itself on the next tick, the soul being no
+     * longer a Hollow.
+     *
+     * @return false, changing nothing, unless the visitor is a Hollow and the server lets such a one do it
+     */
+    private static boolean purifyBy(LivingEntity npc, Player visitor, String line) {
         if (!SoulLogic.hasSoul(visitor) || !BleachConfig.get(BleachConfig.INSTRUCTOR_PURIFIES)) {
             return false;
         }
@@ -231,7 +252,7 @@ public final class HollowPlayerEvents {
         HollowBody.purify(data);
         npc.swing(InteractionHand.MAIN_HAND);
         ShinigamiEvents.konsoEffects(visitor);
-        visitor.sendSystemMessage(Component.translatable("message.bleach.hollow_player.purified_by_instructor")
+        visitor.sendSystemMessage(Component.translatable(line)
                 .withStyle(ChatFormatting.AQUA));
         if (visitor instanceof ServerPlayer player) {
             Milestones.grant(player, Milestones.CLEANSED);
