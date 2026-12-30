@@ -63,8 +63,9 @@ public final class BleachNetwork {
      * 49: their ROYAL_TABLE, ROYAL_FORGE and ROYAL_LOOM views, and {@code NpcAction.FEAST}, REFORGE, WEAVE and ROYAL_BOUT.
      * 50: {@code HollowKey.PART}, and the grown parts in a Hollow's look.
      * 52: Xcution's XCUTION view.
+     * 53: their XCUTION_GAME view, and {@code NpcAction.GAME}.
      */
-    private static final String VERSION = "52";
+    private static final String VERSION = "53";
 
     private BleachNetwork() {
     }

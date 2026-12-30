@@ -60,7 +60,9 @@ public enum NpcAction {
     REFORGE(DialogueView.ROYAL_FORGE),
     WEAVE(DialogueView.ROYAL_LOOM),
     /** A bout with any of the five. */
-    ROYAL_BOUT(DialogueView.ROYAL, DialogueView.ROYAL_TABLE, DialogueView.ROYAL_FORGE, DialogueView.ROYAL_LOOM);
+    ROYAL_BOUT(DialogueView.ROYAL, DialogueView.ROYAL_TABLE, DialogueView.ROYAL_FORGE, DialogueView.ROYAL_LOOM),
+    /** A game of Yukio's against the one of Xcution that is asked. */
+    GAME(DialogueView.XCUTION_GAME);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

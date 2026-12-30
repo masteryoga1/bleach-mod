@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -19,32 +20,44 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One of the Royal Guard at its arts ({@link RoyalArt}) in a bout: it stands still, the art's ground is drawn, and shortly
- * before it lands it aims no more. Between two it fights with plain blows, and oftener than not it does not do the same one
- * twice. A Bakudō on it breaks one off.
+ * One of the Royal Guard, or of Xcution, at its arts ({@link BoutArt}) in a bout: it stands still, the art's ground is drawn,
+ * and shortly before it lands it aims no more. Between two it fights with plain blows, and oftener than not it does not do
+ * the same one twice. A Bakudō on it breaks one off.
  */
-final class RoyalArts extends Goal {
+final class BoutArts<F extends SparringShinigami> extends Goal {
     private static final ResourceKey<DamageType> ART = type("royal_art"), CUT = type("sayafushi");
     /** The ticks before an art lands in which it aims no more, those between two drawings, and those it stands there after. */
     private static final int LOCK_TICKS = 7, DRAWN_EVERY = 4, AFTER = 8;
     /** The ticks from one art to the next, and with half its health gone. */
     private static final int REST = 50, HURRIED = 32;
 
-    private final RoyalGuard guard;
+    private final F guard;
+    /** The arts it has now. */
+    private final Supplier<? extends List<? extends BoutArt<F>>> known;
     @Nullable
-    private RoyalArt art, last, asked;
+    private BoutArt<F> art, last, asked;
     private int age;
     private long next;
     /** The way it aims, level and of length 1, and the spot it has marked. */
     private Vec3 way = new Vec3(0.0, 0.0, 1.0), mark = Vec3.ZERO;
 
-    RoyalArts(RoyalGuard guard) {
+    BoutArts(F guard, Supplier<? extends List<? extends BoutArt<F>>> known) {
         this.guard = guard;
+        this.known = known;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     private static ResourceKey<DamageType> type(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id(name));
+    }
+
+    /** The harm of an art of this one's. */
+    static DamageSource source(SparringShinigami fighter) {
+        return source(fighter, ART);
+    }
+
+    private static DamageSource source(SparringShinigami fighter, ResourceKey<DamageType> type) {
+        return new DamageSource(fighter.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), fighter);
     }
 
     @Override
@@ -62,17 +75,18 @@ final class RoyalArts extends Goal {
             return true;
         }
         float health = guard.getHealth() / guard.getMaxHealth();
-        List<RoyalArt> arts = RoyalArt.of(guard.person()).stream().filter(each -> each.suits(guard.distanceTo(foe), health)).toList();
+        List<BoutArt<F>> arts = known.get().stream().<BoutArt<F>>map(each -> each)
+                .filter(each -> each.suits(guard, guard.distanceTo(foe), health)).toList();
         if (arts.isEmpty()) {
             return false;
         }
-        RoyalArt drawn = arts.get(guard.getRandom().nextInt(arts.size()));
+        BoutArt<F> drawn = arts.get(guard.getRandom().nextInt(arts.size()));
         art = drawn == last ? arts.get(guard.getRandom().nextInt(arts.size())) : drawn;
         return true;
     }
 
     /** Whatever it is at ends, and it does this one next. */
-    void begin(RoyalArt asked) {
+    void begin(BoutArt<F> asked) {
         art = null;
         this.asked = asked;
     }
@@ -91,7 +105,7 @@ final class RoyalArts extends Goal {
     @Override
     public boolean canContinueToUse() {
         return art != null && guard.fights(guard.foe()) && !guard.beaten() && !BakudoEffect.bound(guard)
-                && guard.foe().level() == guard.level() && age <= art.tell + (art.times - 1) * RoyalArt.EVERY + AFTER;
+                && guard.foe().level() == guard.level() && age <= art.tell() + (art.ground().times() - 1) * BoutArt.EVERY + AFTER;
     }
 
     @Override
@@ -113,20 +127,21 @@ final class RoyalArts extends Goal {
             return;
         }
         age++;
-        int until = age <= art.tell ? art.tell - age : (art.times - 1) * RoyalArt.EVERY + art.tell - age;
+        int tell = art.tell(), until = age <= tell ? tell - age : (art.ground().times() - 1) * BoutArt.EVERY + tell - age;
         if (until >= 0) {
             // More than one blow marks each spot anew, once the last has landed there.
-            int left = until % RoyalArt.EVERY;
-            if (age < art.tell - LOCK_TICKS) {
+            int left = until % BoutArt.EVERY;
+            if (age < tell - LOCK_TICKS) {
                 aim();
                 mark();
-            } else if (age > art.tell && left == RoyalArt.EVERY - 1) {
+            } else if (age > tell && left == BoutArt.EVERY - 1) {
                 mark();
             }
+            art.told(level, guard, mark, until);
             if (age % DRAWN_EVERY == 0) {
-                art.draw(level, guard.position(), way, mark);
+                art.ground().draw(level, guard.position(), way, mark);
             }
-            if (age == art.tell || age > art.tell && left == 0) {
+            if (age == tell || age > tell && left == 0) {
                 land(level);
                 if (!guard.fights(guard.foe())) {
                     // That was the last blow of the bout, and it stands where it stood before.
@@ -152,14 +167,14 @@ final class RoyalArts extends Goal {
         Player foe = guard.foe();
         Vec3 from = guard.position();
         guard.swing(InteractionHand.MAIN_HAND);
-        art.burst(level, from, way, mark);
-        Vec3 heard = art.shape() == RoyalArt.Shape.SPOT ? mark : from;
-        level.playSound(null, heard.x, heard.y, heard.z, art.sound, SoundSource.PLAYERS, 1.2F, 0.9F);
-        boolean struck = art.strikes(from, way, mark, foe) && (art.shape() == RoyalArt.Shape.SPOT || guard.hasLineOfSight(foe))
-                && foe.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
-                        .getHolderOrThrow(art == RoyalArt.SAYAFUSHI ? CUT : ART), guard), (float) (guard.getAttributeValue(Attributes.ATTACK_DAMAGE) * art.harm));
+        art.ground().burst(level, from, way, mark);
+        Vec3 heard = art.shape() == BoutArt.Shape.SPOT ? mark : from;
+        level.playSound(null, heard.x, heard.y, heard.z, art.ground().sound(), SoundSource.PLAYERS, 1.2F, 0.9F);
+        boolean struck = art.strikes(from, way, mark, foe) && (art.shape() == BoutArt.Shape.SPOT || guard.hasLineOfSight(foe))
+                && foe.hurt(source(guard, art == RoyalArt.SAYAFUSHI ? CUT : ART), (float) (guard.getAttributeValue(Attributes.ATTACK_DAMAGE) * art.ground().harm()));
         if (guard.fights(foe)) {
             art.landed(level, guard, way, struck ? foe : null);
+            guard.artLanded();
         }
     }
 }

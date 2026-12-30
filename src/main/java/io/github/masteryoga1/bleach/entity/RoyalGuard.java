@@ -30,14 +30,12 @@ import net.minecraft.world.level.Level;
  * One of the five of the Royal Guard, Squad Zero, whom the Soul King took up for what each of them made: {@code /summon
  * bleach:royal_guard ~ ~ ~ {Person:2}} brings the third, from 0. Each keeps a palace of its own over Soul Society
  * ({@code RoyalKeeper}), greets a soul by what it is, and tells it what its palace does for whoever comes. It crosses blades
- * with any that asks ({@link Bout}), by arts of its own ({@link RoyalArts}).
+ * with any that asks ({@link Bout}), by arts of its own ({@link RoyalArt}).
  */
 public final class RoyalGuard extends SparringShinigami {
     private static final String PERSON_TAG = "Person";
     /** Which of the five, by its place in {@link Person}. */
     private static final EntityDataAccessor<Byte> PERSON = SynchedEntityData.defineId(RoyalGuard.class, EntityDataSerializers.BYTE);
-    /** Whether an art of its is on its way, for its arm to be up. */
-    private static final EntityDataAccessor<Boolean> TELLING = SynchedEntityData.defineId(RoyalGuard.class, EntityDataSerializers.BOOLEAN);
     private static final double HEALTH = 100.0;
 
     /** The five, with the island each keeps, how big each is next to a player, and its reiryoku. Sent by its place, so append only. */
@@ -79,7 +77,7 @@ public final class RoyalGuard extends SparringShinigami {
     }
 
     /** Set as its goals are, before its own fields would be. */
-    private RoyalArts arts;
+    private BoutArts<RoyalGuard> arts;
 
     public RoyalGuard(EntityType<? extends RoyalGuard> type, Level level) {
         super(type, level, "entity.bleach.royal_guard");
@@ -97,7 +95,6 @@ public final class RoyalGuard extends SparringShinigami {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(PERSON, (byte) 0);
-        builder.define(TELLING, false);
     }
 
     public Person person() {
@@ -166,7 +163,7 @@ public final class RoyalGuard extends SparringShinigami {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        arts = new RoyalArts(this);
+        arts = new BoutArts<>(this, () -> RoyalArt.of(person()));
         goalSelector.addGoal(1, arts);
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 12.0F, 1.0F));
@@ -187,21 +184,6 @@ public final class RoyalGuard extends SparringShinigami {
     /** Begins this art at the soul it fights, as soon as it may; for the tests. */
     public void begin(RoyalArt art) {
         arts.begin(art);
-    }
-
-    /** Whether an art of its is on its way. Both sides. */
-    public boolean telling() {
-        return entityData.get(TELLING);
-    }
-
-    void setTelling(boolean telling) {
-        entityData.set(TELLING, telling);
-    }
-
-    /** It breaks no art off to step to a soul. */
-    @Override
-    protected boolean busy() {
-        return telling();
     }
 
     @Override

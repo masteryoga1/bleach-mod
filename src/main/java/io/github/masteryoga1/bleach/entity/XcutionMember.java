@@ -2,28 +2,40 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.BleachTriggers;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullbringProgress;
 import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.world.GameStage;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -42,29 +54,51 @@ public final class XcutionMember extends SparringShinigami {
             SynchedEntityData.defineId(XcutionMember.class, EntityDataSerializers.BYTE);
     private static final double HEALTH = 60.0;
 
-    /** The seven, with how big each is next to a player, and its reiryoku. Sent and saved by its place, so append only. */
+    /** Set as its goals are, before its own fields would be. */
+    private BoutArts<XcutionMember> arts;
+    private TimePact pact;
+    /** The stage it was made to fight on, or null for one of the house, and what its Fullbring does there. */
+    @Nullable
+    private GameStage stage;
+    @Nullable
+    private XcutionStyle style;
+
+    /**
+     * The seven, with how big each is next to a player, its reiryoku, and how much stronger than the rest it is in a game, in
+     * health and in blow. Sent and saved by its place, so append only.
+     */
     public enum Person {
         /** Kūgo Ginjō, who leads them, and was the first Substitute Shinigami. */
-        GINJO(1.04, 4500.0F),
+        GINJO(1.04, 4500.0F, 1.6, 1.3),
         /** Shūkurō Tsukishima, whose bookmark puts him into the past of all it cuts. */
-        TSUKISHIMA(1.1, 4000.0F),
+        TSUKISHIMA(1.1, 4000.0F, 1.3, 1.2),
         /** Giriko Kutsuzawa, whose watch sets a time to anything. */
-        GIRIKO(1.03, 1600.0F),
+        GIRIKO(1.03, 1600.0F, 1.0, 1.0),
         /** Riruka Dokugamine, who may put all that is cute into her dollhouse. */
-        RIRUKA(0.88, 1500.0F),
+        RIRUKA(0.88, 1500.0F, 0.9, 0.9),
         /** Jackie Tristan, whose boots are stronger the dirtier they are. */
-        JACKIE(1.0, 1400.0F),
+        JACKIE(1.0, 1400.0F, 0.85, 1.0),
         /** Yukio Hans Vorarlberna, whose games are real. */
-        YUKIO(0.84, 1700.0F),
+        YUKIO(0.84, 1700.0F, 1.0, 0.9),
         /** Moe Shishigawara, who is lucky, and looks up to Tsukishima. */
-        MOE(0.95, 1300.0F);
+        MOE(0.95, 1300.0F, 0.9, 0.9);
 
-        private final double size;
+        private final double size, health, blow;
         private final float reiryoku;
 
-        Person(double size, float reiryoku) {
+        Person(double size, float reiryoku, double health, double blow) {
             this.size = size;
             this.reiryoku = reiryoku;
+            this.health = health;
+            this.blow = blow;
+        }
+
+        public double health() {
+            return health;
+        }
+
+        public double blow() {
+            return blow;
         }
 
         /** Its name in keys and files. */
@@ -112,7 +146,12 @@ public final class XcutionMember extends SparringShinigami {
 
     @Override
     protected void registerGoals() {
+        arts = new BoutArts<>(this, () -> XcutionArt.of(person()));
+        pact = new TimePact(this);
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, pact);
+        goalSelector.addGoal(1, arts);
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F, 1.0F));
     }
 
@@ -136,10 +175,96 @@ public final class XcutionMember extends SparringShinigami {
         return HEALTH;
     }
 
-    /** Its house's chunk keeps it. */
+    /** Its house's chunk keeps it, but none that was made for a game. */
     @Override
     protected boolean saved() {
-        return true;
+        return stage == null;
+    }
+
+    // ---- In Yukio's game ----
+
+    /** It is one made to fight on this stage, and no other's. */
+    public void playOn(GameStage stage) {
+        this.stage = stage;
+    }
+
+    @Nullable
+    GameStage stage() {
+        return stage;
+    }
+
+    @Override
+    public void takeUp(Player soul, double health, double blow) {
+        super.takeUp(soul, health, blow);
+        style = XcutionStyle.of(this);
+    }
+
+    @Override
+    public void standDown() {
+        super.standDown();
+        style = null;
+    }
+
+    /** What its Fullbring does in the game it is in, or null in none. */
+    @Nullable
+    public XcutionStyle style() {
+        return style;
+    }
+
+    /** Begins this art at the soul it fights, as soon as it may; for the tests. */
+    public void begin(XcutionArt art) {
+        arts.begin(art);
+    }
+
+    /** The same of a pact, being Giriko. */
+    public void begin(TimePact.Rule rule) {
+        pact.begin(rule);
+    }
+
+    @Override
+    void artLanded() {
+        if (style != null) {
+            style.landed();
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (style != null && level() instanceof ServerLevel level && foe() instanceof Player foe && fights(foe) && !beaten()) {
+            style.tick(level, foe);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        XcutionStyle his = fights(source.getEntity()) ? style : null;
+        boolean struck = super.hurt(source, his == null ? amount : his.taken(amount));
+        if (struck && his != null) {
+            his.struck();
+        }
+        return struck;
+    }
+
+    @Override
+    public Component barName() {
+        return style == null ? super.barName() : style.named(super.barName());
+    }
+
+    /** One that fights, or fought, on a stage has no time for talk. */
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        return stage != null ? InteractionResult.PASS : super.mobInteract(player, hand);
+    }
+
+    /** Has Yukio load the stage of this one's for this visitor, or says in its dialogue why not. */
+    void play(ServerPlayer visitor, SoulData data) {
+        long now = level().getGameTime();
+        Bout.Start start = XcutionGame.play(visitor, person(), now);
+        if (start != Bout.Start.STARTED) {
+            BleachNetwork.openDialogue(visitor, this, viewFor(visitor, data, now), List.of(), unreadyFor(visitor, data, now),
+                    List.of(Component.translatable("screen.bleach.dialogue.xcution." + start.said()).withStyle(ChatFormatting.YELLOW)));
+        }
     }
 
     // ---- What it says ----
@@ -160,7 +285,13 @@ public final class XcutionMember extends SparringShinigami {
         return DialogueView.XCUTION;
     }
 
-    /** Nothing here is lacking yet, as they have nothing to give or to fight for. */
+    /** One that has a stage in Yukio's game has a button for it. */
+    @Override
+    public DialogueView viewFor(Player visitor, SoulData data, long now) {
+        return GameStage.of(person()) == null ? DialogueView.XCUTION : DialogueView.XCUTION_GAME;
+    }
+
+    /** What is lacking for a game it says itself. */
     @Override
     public List<NpcAction> unreadyFor(Player visitor, SoulData data, long now) {
         return List.of();
@@ -188,7 +319,14 @@ public final class XcutionMember extends SparringShinigami {
     @Override
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
         Component gift = Component.translatable("screen.bleach.dialogue." + dialogueKey() + ".gift");
-        return greeting(data).equals("fullbring") ? List.of(gift, standing(data)) : List.of(gift);
+        List<Component> notes = new ArrayList<>(List.of(gift));
+        if (visitor.getData(SoulAttachments.XCUTION).hasBeaten(person())) {
+            notes.add(Component.translatable("screen.bleach.dialogue.xcution.beaten").withStyle(ChatFormatting.GREEN));
+        }
+        if (greeting(data).equals("fullbring")) {
+            notes.add(standing(data));
+        }
+        return notes;
     }
 
     /** Where this Fullbringer stands: its Fullbring asleep, part of the way to Complete Fullbring, or there. */

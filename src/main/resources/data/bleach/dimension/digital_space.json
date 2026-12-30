@@ -1,0 +1,5 @@
+{
+  "type": "bleach:digital_space",
+  "generator": {"type": "minecraft:flat",
+    "settings": {"biome": "bleach:digital_space", "layers": [], "lakes": false, "features": false, "structure_overrides": []}}
+}

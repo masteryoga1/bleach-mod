@@ -1,0 +1,156 @@
+package io.github.masteryoga1.bleach.world;
+
+import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import java.util.Arrays;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The stages of Yukio's game, one for each of Xcution, far apart in his world ({@link BleachWorlds#DIGITAL_SPACE}). Canon
+ * has him give each of them a stage of its own to fight in; what each looks like is the mod's own. Every game loads its stage
+ * anew ({@link #load}), so whatever the last one broke is whole again. Walls nobody sees, about it, over it and under it, keep a soul on it.
+ */
+public enum GameStage {
+    /** A road deep in mud between broken walls, and in the middle of it the one clean pool. */
+    JACKIE(Person.JACKIE) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int wide = Math.max(Math.abs(x), Math.abs(z)), grain = grain(x, z);
+            if (y <= 0) {
+                return wide <= POOL ? y == 0 ? Blocks.WATER.defaultBlockState() : Blocks.CLAY.defaultBlockState()
+                        : y < 0 ? wide <= POOL + 1 ? Blocks.STONE_BRICKS.defaultBlockState() : AIR
+                        : wide == POOL + 1 ? (grain % 3 == 0 ? Blocks.MOSSY_STONE_BRICKS : Blocks.STONE_BRICKS).defaultBlockState()
+                        : Math.abs(x) <= 7 || grain % 5 == 0 ? (grain % 4 == 0 ? Blocks.PACKED_MUD : Blocks.MUD).defaultBlockState()
+                        : (grain % 4 == 1 ? Blocks.ROOTED_DIRT : Blocks.COARSE_DIRT).defaultBlockState();
+            }
+            int ax = Math.abs(x), az = Math.abs(z);
+            // Four broken corners of houses, and a lamp by each.
+            boolean wall = ax == 12 && az >= 10 && az <= 17 || az == 17 && ax >= 12 && ax <= 19;
+            if (wall && y <= 1 + grain % 4) {
+                return (grain % 7 == 0 ? Blocks.PACKED_MUD : Blocks.MUD_BRICKS).defaultBlockState();
+            }
+            if (ax == 9 && az == 9 && y <= 4) {
+                return (y == 4 ? Blocks.LANTERN : Blocks.DARK_OAK_FENCE).defaultBlockState();
+            }
+            return y == 1 && !wall && ax > 8 && grain == 11 ? Blocks.DEAD_BUSH.defaultBlockState() : AIR;
+        }
+    },
+    /** The face of a clock as wide as a square, its hands stopped, and gears about it. */
+    GIRIKO(Person.GIRIKO) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            double out = Math.sqrt(x * x + z * z);
+            if (y == 0) {
+                if (out > 21.5) {
+                    return ((x + z & 1) == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.SPRUCE_PLANKS).defaultBlockState();
+                }
+                // Twelve lies to the north. Every twelfth of the round has its mark, and every fourth of those a longer one.
+                double turn = Math.toDegrees(Math.atan2(x, -z)) + 360.0, off = Math.abs((turn + 15.0) % 30.0 - 15.0);
+                int hour = (int) Math.round(turn / 30.0) % 12;
+                boolean mark = out > (hour % 3 == 0 ? 14.0 : 16.5) && out < 19.5 && Math.sin(Math.toRadians(off)) * out < (hour % 3 == 0 ? 1.4 : 0.8);
+                // Ten past ten, as every clock in a shop window shows.
+                boolean hand = hand(x, z, 305.0, 9.5, 1.3) || hand(x, z, 60.0, 14.0, 0.8);
+                return (out < 2.0 || mark ? Blocks.GOLD_BLOCK : out > 20.0 ? Blocks.POLISHED_BLACKSTONE : hand ? Blocks.BLACK_CONCRETE
+                        : Blocks.SMOOTH_QUARTZ).defaultBlockState();
+            }
+            if (y < 0) {
+                return AIR;
+            }
+            // A gear on its edge against each wall, half of it to be seen.
+            int ax = Math.abs(x), az = Math.abs(z), side = Math.min(ax, az);
+            if (Math.max(ax, az) == HALF) {
+                double high = Math.sqrt(side * side + y * y), turn = Math.toDegrees(Math.atan2(y, side));
+                return high < 2.5 ? Blocks.GOLD_BLOCK.defaultBlockState()
+                        : high < 9.5 && high > 6.0 || high <= 6.0 && turn % 45.0 < 12.0 ? Blocks.WAXED_CUT_COPPER.defaultBlockState()
+                        : high < 11.5 && high >= 9.5 && turn % 30.0 < 15.0 ? Blocks.WAXED_COPPER_BLOCK.defaultBlockState() : AIR;
+            }
+            return ax == 20 && az == 20 && y <= 5 ? (y == 5 ? Blocks.LANTERN : Blocks.POLISHED_BLACKSTONE_WALL).defaultBlockState() : AIR;
+        }
+    };
+
+    /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
+    public static final int HALF = 24, TOP = 14, POOL = 3;
+    /** The lowest that anything of one lies, from its floor. */
+    private static final int DEEP = -1;
+    /** How high every floor lies, and how far one stage lies from the next. */
+    static final int FLOOR = 64, APART = 512;
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState(), WALL = Blocks.BARRIER.defaultBlockState();
+    /** How far from its middle the two that fight on it are set, to the north and to the south. */
+    private static final double MARK = 11.0;
+
+    private final Person person;
+
+    GameStage(Person person) {
+        this.person = person;
+    }
+
+    /** The one this person fights on, or null for one who has none yet. */
+    @Nullable
+    public static GameStage of(Person person) {
+        return Arrays.stream(values()).filter(stage -> stage.person == person).findFirst().orElse(null);
+    }
+
+    public Person person() {
+        return person;
+    }
+
+    /** What stands here, from the middle of its floor. */
+    public abstract BlockState at(int x, int y, int z);
+
+    /** The block in the middle of its floor. */
+    public BlockPos middle() {
+        return new BlockPos(person.ordinal() * APART, FLOOR, 0);
+    }
+
+    /** Where the one it belongs to stands as a game begins, and the soul that plays, facing it. */
+    public Vec3 mark(boolean player) {
+        return Vec3.atBottomCenterOf(middle().above()).add(0.0, 0.0, player ? MARK : -MARK);
+    }
+
+    /** All that is on it, up to its roof. */
+    public AABB room() {
+        return new AABB(middle()).inflate(HALF, 0.0, HALF).expandTowards(0.0, TOP, 0.0);
+    }
+
+    /** The block of this stage here, with what closes it in. */
+    BlockState block(int x, int y, int z) {
+        return Math.max(Math.abs(x), Math.abs(z)) > HALF || y > TOP || y < DEEP ? WALL : at(x, y, z);
+    }
+
+    /** Loads the stage: every block of it is what it was, and none who fought here before, and nothing they left, is on it. */
+    public void load(ServerLevel level) {
+        BlockPos middle = middle();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = -HALF - 1; x <= HALF + 1; x++) {
+            for (int z = -HALF - 1; z <= HALF + 1; z++) {
+                for (int y = DEEP - 1; y <= TOP + 1; y++) {
+                    BlockState state = block(x, y, z);
+                    if (level.getBlockState(at.setWithOffset(middle, x, y, z)) != state) {
+                        level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        }
+        level.getEntities((Entity) null, room(), entity -> !(entity instanceof Player)).forEach(Entity::discard);
+    }
+
+    /** From 0 to 15, always the same for the same column. */
+    private static int grain(int x, int z) {
+        int mixed = x * 73428767 ^ z * 91278341;
+        return (mixed ^ mixed >>> 13) >>> 5 & 15;
+    }
+
+    /** Whether a clock's hand turned so far from the north, so long and with half such a width, lies here. */
+    private static boolean hand(int x, int z, double turned, double length, double half) {
+        double sin = Math.sin(Math.toRadians(turned)), cos = -Math.cos(Math.toRadians(turned)), along = x * sin + z * cos;
+        return along > 0.0 && along < length && Math.abs(x * cos - z * sin) < half;
+    }
+}

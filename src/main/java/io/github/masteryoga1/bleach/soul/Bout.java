@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.RoyalArt;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.SparringShinigami;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -72,12 +73,15 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  *
  * <p>The five of the Royal Guard cross blades with whoever asks, of any kind ({@link #beginRoyal}), as often as it likes and
  * by arts of their own ({@link RoyalArt}). What a soul has of beating one is {@link RoyalGifts}' to say.
+ *
+ * <p>A game of Yukio's ({@link XcutionGame}) is one too, with one of Xcution, on a stage of his world ({@link #beginGame}).
  */
 public final class Bout {
-    private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
+    private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.", GAME = "message.bleach.game.";
     private static final int SECOND_TICKS = 20, COUNT_TICKS = 5 * SECOND_TICKS;
     /** How near an officer must be to be chosen, and how far from the middle of the bout the asker may go, in blocks. */
-    private static final double NEAR = 16.0, FAR = 20.0, FAR_ON_THE_HILL = 40.0, FAR_IN_THE_PALACE = 32.0;
+    private static final double NEAR = 16.0, FAR = 20.0, FAR_ON_THE_HILL = 40.0, FAR_IN_THE_PALACE = 32.0,
+            FAR_ON_A_STAGE = 60.0;
     /** How long the asker may be farther off than that before it has forfeited. */
     private static final int STRAY_TICKS = 3 * SECOND_TICKS;
     /** The asker's health at which a blow of his would lose it the bout. */
@@ -140,8 +144,8 @@ public final class Bout {
     /** The player object that asked: a respawn or a way out of the End makes another, which breaks the bout off. */
     private final Player asker;
     private final SparringShinigami officer;
-    /** Whether he is one of the Royal Guard, who asks nobody for the Gotei 13's leave. */
-    private final boolean royal;
+    /** Whether he is one of the Royal Guard or of Xcution, who ask nobody for the Gotei 13's leave, and whether it is a game with one of these. */
+    private final boolean free, game;
     private final Vec3 middle;
     private long startsAt, endsAt;
     /** The seat it is for, or 0 for none, and the day it was asked for on. */
@@ -167,7 +171,8 @@ public final class Bout {
                  long now) {
         this.asker = asker;
         this.officer = officer;
-        this.royal = officer instanceof RoyalGuard;
+        this.free = isFree(officer);
+        this.game = officer instanceof XcutionMember;
         this.middle = middle;
         this.hill = !witnesses.isEmpty();
         this.witnesses = witnesses;
@@ -216,10 +221,10 @@ public final class Bout {
         return end;
     }
 
-    /** Whether this soul's arts leave every block alone, for the hill to be left as it was: while it is tested up there. */
+    /** Whether this soul's arts leave every block alone, for the hill to be left as it was: while it is tested up there. A stage too. */
     public static boolean sparesTheGround(Player soul) {
         Bout bout = BOUTS.get(soul.getUUID());
-        return bout != null && bout.hill;
+        return bout != null && (bout.hill || bout.game);
     }
 
     /** What the asker has yet to land; for the tests. */
@@ -256,16 +261,21 @@ public final class Bout {
     @Nullable
     public static Start refusal(Player asker, @Nullable SparringShinigami officer, long now) {
         SoulData data = SoulLogic.get(asker);
-        boolean royal = officer instanceof RoyalGuard;
-        return !royal && !Gotei.enabled() ? Start.OFF
+        boolean free = isFree(officer);
+        return !free && !Gotei.enabled() ? Start.OFF
                 : asker.level().getDifficulty() == Difficulty.PEACEFUL ? Start.PEACEFUL
                 : !asker.isAlive() || asker.isSpectator() || asker.isCreative() ? Start.WATCHING
                 : BOUTS.containsKey(asker.getUUID()) ? Start.ALREADY
                 : busy(asker, data) != null ? busy(asker, data)
-                : royal ? !SoulLogic.isAware(data) || VisoredLogic.takenOver(data) ? Start.UNFIT : officer.foe() != null ? Start.TAKEN : null
+                : free ? !SoulLogic.isAware(data) || VisoredLogic.takenOver(data) ? Start.UNFIT : officer.foe() != null ? Start.TAKEN : null
                 : !Gotei.mayServe(data, now) ? Start.UNFIT
                 : officer == null || !officer.isAlive() || officer.level() != asker.level() ? Start.NO_OFFICER
                 : officer.foe() != null ? Start.TAKEN : null;
+    }
+
+    /** Whether this one is none of the Gotei 13's: one of the Royal Guard or of Xcution. */
+    private static boolean isFree(@Nullable SparringShinigami body) {
+        return body instanceof RoyalGuard || body instanceof XcutionMember;
     }
 
     /** What else has this soul, which leaves it no bout, or null. */
@@ -338,6 +348,11 @@ public final class Bout {
         return refusal != null ? refusal : begin(asker, guard, 0, ShinigamiProgress.NEVER, now);
     }
 
+    /** Begins this soul's game with this one of Xcution, both of them on their marks already: {@link XcutionGame} has seen to it. */
+    static Start beginGame(Player asker, XcutionMember foe, long now) {
+        return begin(asker, foe, 0, ShinigamiProgress.NEVER, now);
+    }
+
     /**
      * Sets each on its mark, in his yard or, for the test, on the hill, facing the other. With none open in the yard, or with
      * an officer who was summoned, both stay where they are; with none on the hill there is no test.
@@ -354,8 +369,11 @@ public final class Bout {
         // Before he is moved: he goes back to where he stands now.
         double strength = seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0;
         boolean royal = body instanceof RoyalGuard;
-        body.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : royal ? BleachConfig.get(BleachConfig.ROYAL_HEALTH) : strength,
-                test ? BleachConfig.get(BleachConfig.COMMANDER_BLOW) : royal ? BleachConfig.get(BleachConfig.ROYAL_BLOW) : strength);
+        XcutionMember.Person player = body instanceof XcutionMember member ? member.person() : null;
+        body.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : royal ? BleachConfig.get(BleachConfig.ROYAL_HEALTH)
+                        : player != null ? BleachConfig.get(BleachConfig.XCUTION_HEALTH) * player.health() : strength,
+                test ? BleachConfig.get(BleachConfig.COMMANDER_BLOW) : royal ? BleachConfig.get(BleachConfig.ROYAL_BLOW)
+                        : player != null ? BleachConfig.get(BleachConfig.XCUTION_BLOW) * player.blow() : strength);
         if (!marks.isEmpty() && asker.level() instanceof ServerLevel level) {
             body.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
@@ -405,7 +423,7 @@ public final class Bout {
         if (bout == null) {
             return;
         }
-        double far = bout.hill ? FAR_ON_THE_HILL : bout.royal ? FAR_IN_THE_PALACE : FAR;
+        double far = bout.hill ? FAR_ON_THE_HILL : bout.game ? FAR_ON_A_STAGE : bout.free ? FAR_IN_THE_PALACE : FAR;
         boolean away = player.position().distanceToSqr(bout.middle) > far * far;
         bout.nearAt = away ? bout.nearAt : now;
         End due = bout.due(player, data, away, now);
@@ -428,11 +446,11 @@ public final class Bout {
     }
 
     /**
-     * Whether the hill does not tick yet about him, as when nobody was near it: until it does nobody there can be seen or
+     * Whether the hill, or the stage, does not tick yet about him, as when nobody was near it: until it does nobody there can be seen or
      * move, so the five seconds are counted from then.
      */
     private boolean waitsForTheGround() {
-        return hill && officer.level() instanceof ServerLevel level
+        return (hill || game) && officer.level() instanceof ServerLevel level
                 && !level.isPositionEntityTicking(officer.blockPosition());
     }
 
@@ -443,11 +461,11 @@ public final class Bout {
      */
     @Nullable
     private End due(Player player, SoulData data, boolean away, long now) {
-        return !royal && !Gotei.enabled() || player.level().getDifficulty() == Difficulty.PEACEFUL ? End.CALLED_OFF
+        return !free && !Gotei.enabled() || player.level().getDifficulty() == Difficulty.PEACEFUL ? End.CALLED_OFF
                 : player != asker || player.level() != officer.level() || player.isSpectator() || player.isCreative()
                 ? End.LEFT
                 : VisoredLogic.takenOver(data) ? End.TAKEN_OVER
-                : !royal && !Gotei.mayServe(data, now) && !(spent(data, now) && officer.isAlive() && officer.beaten()) ? End.UNFIT
+                : !free && !Gotei.mayServe(data, now) && !(spent(data, now) && officer.isAlive() && officer.beaten()) ? End.UNFIT
                 : seat != 0 && (Gotei.division(data) != division || Gotei.record(data).seat() != from) ? End.CALLED_OFF
                 : busy(player, data) != null ? End.ELSEWHERE
                 : away && (now - nearAt >= STRAY_TICKS || !officer.isAlive()) ? End.STRAYED
@@ -480,7 +498,7 @@ public final class Bout {
     private void showTime(long now) {
         officer.bar().rename(Component.translatable("bossbar.bleach." + (isTest() ? "captains_test" : "gotei_bout")
                         + (owed.isEmpty() ? "" : ".owed"),
-                owed.isEmpty() ? officer.getDisplayName() : owedNames(), VisoredLogic.secondsUntil(endsAt, now)));
+                owed.isEmpty() ? officer.barName() : owedNames(), VisoredLogic.secondsUntil(endsAt, now)));
     }
 
     private Component owedNames() {
@@ -488,9 +506,9 @@ public final class Bout {
                 art -> Component.translatable(WORDS + "art." + art.name().toLowerCase(Locale.ROOT)));
     }
 
-    /** A line on the asker's action bar, with the seconds left until this time. */
+    /** A line on the asker's action bar, with the seconds left until this time; a game has words of its own. */
     private void tell(String last, long until, long now) {
-        asker.displayClientMessage(Component.translatable(WORDS + last, VisoredLogic.secondsUntil(until, now))
+        asker.displayClientMessage(Component.translatable((game ? GAME : WORDS) + last, VisoredLogic.secondsUntil(until, now))
                 .withStyle(ChatFormatting.YELLOW), true);
     }
 
@@ -586,7 +604,7 @@ public final class Bout {
         if (BOUTS.remove(asker.getUUID(), this)) {
             end = how;
             officer.standDown();
-            if (royal && !asker.onGround()) {
+            if (free && !asker.onGround()) {
                 // Thrown up a moment ago, it comes down with nothing to spare it any more.
                 asker.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60));
             }
@@ -603,6 +621,8 @@ public final class Bout {
                 settle(data, how);
             } else if (officer instanceof RoyalGuard guard && !how.brokenOff()) {
                 RoyalGifts.fought(guard, asker, data, how);
+            } else if (officer instanceof XcutionMember foe) {
+                XcutionGame.over(foe, asker, data, how);
             }
         }
     }
@@ -660,7 +680,7 @@ public final class Bout {
             return;
         }
         Bout struck = of(body), striking = of(from);
-        if (from == null ? struck != null && (event.getSource().is(DamageTypeTags.IS_FIRE) || struck.royal && event.getSource().is(DamageTypeTags.IS_FALL))
+        if (from == null ? struck != null && (event.getSource().is(DamageTypeTags.IS_FIRE) || struck.free && event.getSource().is(DamageTypeTags.IS_FALL))
                 : struck != striking || struck != null && (!struck.running || struck.officer.beaten())) {
             event.setCanceled(true);
         } else if (from != null && struck != null && body == struck.officer && struck.swordAlone()

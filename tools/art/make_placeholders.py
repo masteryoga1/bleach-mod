@@ -9438,6 +9438,24 @@ def wahrwelt_sun():
     return c
 
 
+INVADER_GREEN = rgb(92, 242, 154)
+INVADER_LINE = rgb(55, 184, 119)
+INVADER_ROWS = ("..#.....#..", "...#...#...", "..#######..", ".##.###.##.", "###########", "#.#######.#", "#.#.....#.#", "...##.##...")
+
+
+def digital_invader():
+    """The great invader in the sky of Yukio's game, in eight rows of light, each with the lines of a screen across it."""
+    c = Canvas(128, 128)
+    for row, cells in enumerate(INVADER_ROWS):
+        for column, cell in enumerate(cells):
+            if cell != "#":
+                continue
+            for y in range(10):
+                for x in range(10):
+                    c.put(9 + column * 10 + x, 24 + row * 10 + y, INVADER_LINE if y % 3 == 2 else INVADER_GREEN)
+    return c
+
+
 def shadow_pool():
     """A pool of shadow from above: black, a blue swirl in it, its edge frayed and thin, the Quincy's blue on its rim."""
     c = Canvas(64, 64)
@@ -10631,6 +10649,7 @@ TEXTURES = {
     "block/sun_gate.png": sun_gate,
     "environment/shadow_sun.png": shadow_sun,
     "environment/wahrwelt_sun.png": wahrwelt_sun,
+    "environment/digital_invader.png": digital_invader,
     "block/reiokyu_stone.png": reiokyu_stone,
     "block/reiokyu_tiles.png": reiokyu_tiles,
     "block/reiokyu_pillar.png": reiokyu_pillar,

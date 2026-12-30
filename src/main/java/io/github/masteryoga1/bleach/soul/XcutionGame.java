@@ -1,0 +1,287 @@
+package io.github.masteryoga1.bleach.soul;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.BleachTriggers;
+import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
+import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.GameStage;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * Yukio's game, Invaders Must Die: he takes a soul that asks for it into his world, onto the stage of one of Xcution
+ * ({@link GameStage}), to fight that one there in a {@link Bout}. It is a game, so to lose is to read GAME OVER and be sent
+ * home, and nobody dies of it. The first win over each brings growth, and a Fullbringer nearer to its Complete Fullbring.
+ */
+@EventBusSubscriber(modid = BleachMod.MODID)
+public final class XcutionGame {
+    private static final String WORDS = "message.bleach.game.";
+    /** How long a soul stays on the stage once its game is over, for it to read how it went. */
+    private static final int SENT_HOME_TICKS = 70;
+    /** When each soul that plays no more is let go, by its UUID. Server thread only; one not in it has just come or logged in. */
+    private static final Map<UUID, Long> LEAVING = new HashMap<>();
+    /** Who was last on each stage. Server thread only. */
+    private static final Map<Person, Playing> STAGES = new EnumMap<>(Person.class);
+
+    /** A soul on a stage, and the one it was set against. */
+    private record Playing(UUID soul, XcutionMember foe) {
+    }
+
+    private XcutionGame() {
+    }
+
+    // ---- In ----
+
+    /**
+     * Takes this soul into a game against this one of Xcution, or says why not: the reasons are a {@link Bout}'s, and
+     * NO_GROUND for one that has no stage, or whose stage has no room for this body.
+     */
+    public static Bout.Start play(ServerPlayer soul, Person person, long now) {
+        GameStage stage = GameStage.of(person);
+        ServerLevel level = BleachWorlds.level(soul.server, BleachWorlds.DIGITAL_SPACE);
+        if (stage == null || level == null || soul.level() == level) {
+            return Bout.Start.NO_GROUND;
+        }
+        XcutionMember foe = new XcutionMember(ModEntities.XCUTION.get(), level);
+        foe.setPerson(person);
+        foe.playOn(stage);
+        Bout.Start refusal = Negacion.held(soul) ? Bout.Start.UNFIT : Bout.refusal(soul, foe, now);
+        if (refusal != null) {
+            return refusal;
+        }
+        BlockPos middle = stage.middle();
+        // As a portal does, for as long as it takes the soul to come.
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(middle), 4, middle);
+        if (taken(soul.server, person)) {
+            return Bout.Start.TAKEN;
+        }
+        clear(person);
+        stage.load(level);
+        Vec3 mark = SafeLanding.landingSpot(soul, level, stage.mark(true));
+        GlobalPos from = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
+        if (mark == null || !TravelEvents.carry(soul, level, mark, 180.0F)) {
+            return Bout.Start.NO_GROUND;
+        }
+        soul.setData(SoulAttachments.TRAVEL, soul.getData(SoulAttachments.TRAVEL).withGame(from));
+        Vec3 at = stage.mark(false);
+        foe.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        level.addFreshEntity(foe);
+        STAGES.put(person, new Playing(soul.getUUID(), foe));
+        return Bout.beginGame(soul, foe, now);
+    }
+
+    /** Whether a soul plays on this one's stage now, or has yet to be let go from it. */
+    public static boolean taken(MinecraftServer server, Person person) {
+        Playing last = STAGES.get(person);
+        ServerPlayer soul = last == null ? null : server.getPlayerList().getPlayer(last.soul);
+        return soul != null && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul) && GameStage.of(person).room().contains(soul.position());
+    }
+
+    /** Takes whoever stood against a soul here off the stage. */
+    private static void clear(Person person) {
+        Playing last = STAGES.remove(person);
+        if (last != null) {
+            last.foe.discard();
+        }
+    }
+
+    // ---- Its end ----
+
+    /** A game has ended so: what is read over the stage, and what the soul has of a first win. */
+    static void over(XcutionMember foe, Player soul, SoulData data, Bout.End how) {
+        if (soul instanceof ServerPlayer player) {
+            LEAVING.put(player.getUUID(), player.level().getGameTime() + SENT_HOME_TICKS);
+            if (!how.brokenOff()) {
+                boolean won = how == Bout.End.WON;
+                title(player, Component.translatable(WORDS + (won ? "clear" : "over")).withStyle(won ? ChatFormatting.GREEN : ChatFormatting.RED),
+                        Component.translatable(WORDS + (won ? "clear.under" : "over.under"), foe.getDisplayName()));
+                player.sendSystemMessage(Component.translatable("chat.type.text", foe.getDisplayName(),
+                        Component.translatable("message.bleach.xcution." + foe.person().key() + (won ? ".won" : ".held"))));
+            }
+        }
+        if (how == Bout.End.WON) {
+            won(foe.person(), soul, data);
+        }
+    }
+
+    private static void won(Person person, Player soul, SoulData data) {
+        XcutionRecord record = soul.getData(SoulAttachments.XCUTION);
+        if (record.hasBeaten(person)) {
+            return;
+        }
+        soul.setData(SoulAttachments.XCUTION, record.withBeaten(person, true));
+        float before = data.maxReiryoku();
+        SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.XCUTION_VICTORY_SHARE));
+        soul.sendSystemMessage(Component.translatable(WORDS + "grown", Math.max(1, Math.round(data.maxReiryoku() - before))).withStyle(ChatFormatting.GOLD));
+        if (soul instanceof ServerPlayer player) {
+            if (FullbringLogic.isAwakened(data) && !FullbringLogic.isComplete(data)) {
+                int points = BleachConfig.get(BleachConfig.XCUTION_VICTORY_MASTERY);
+                player.sendSystemMessage(Component.translatable(WORDS + "closer").withStyle(ChatFormatting.AQUA));
+                FullbringEvents.train(player, data, points);
+            }
+            BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_GAME);
+        }
+    }
+
+    /** Shows this across a soul's screen for a moment. */
+    static void title(ServerPlayer soul, Component title, Component under) {
+        soul.connection.send(new ClientboundSetTitlesAnimationPacket(4, SENT_HOME_TICKS - 20, 10));
+        soul.connection.send(new ClientboundSetSubtitleTextPacket(under));
+        soul.connection.send(new ClientboundSetTitleTextPacket(title));
+    }
+
+    // ---- Out ----
+
+    /** Whether this soul is one the world keeps only while it plays: not an operator who looks round. */
+    private static boolean plays(Player soul) {
+        return soul.isAlive() && !soul.isSpectator() && !soul.isCreative();
+    }
+
+    /** Each tick of a soul in the world: one that plays no more is let go in a moment, wherever it comes from. */
+    static void tick(ServerPlayer soul) {
+        if (!plays(soul) || Bout.of(soul) != null) {
+            LEAVING.remove(soul.getUUID());
+            return;
+        }
+        long now = soul.level().getGameTime(), at = LEAVING.computeIfAbsent(soul.getUUID(), id -> now + SENT_HOME_TICKS);
+        // A time from another world of this session, or from before the clock was set back, is none.
+        if (now >= at || at > now + SENT_HOME_TICKS) {
+            LEAVING.remove(soul.getUUID());
+            leave(soul);
+        }
+    }
+
+    /** Lets this soul out of the world, back to where it was taken from; whether it was in it. */
+    public static boolean leave(ServerPlayer soul) {
+        if (soul.level().dimension() != BleachWorlds.DIGITAL_SPACE) {
+            return false;
+        }
+        Bout.end(soul, Bout.End.LEFT);
+        LEAVING.remove(soul.getUUID());
+        List<ItemStack> left = new ArrayList<>();
+        for (Map.Entry<Person, Playing> on : List.copyOf(STAGES.entrySet())) {
+            if (on.getValue().soul.equals(soul.getUUID())) {
+                clear(on.getKey());
+                left.addAll(gather(soul, GameStage.of(on.getKey())));
+            }
+        }
+        Optional<GlobalPos> from = soul.getData(SoulAttachments.TRAVEL).game();
+        boolean home = TravelEvents.letBack(soul, from);
+        left.forEach(soul.getInventory()::placeItemBackInInventory);
+        return home;
+    }
+
+    /** All that lies about on the stage a soul has played on, with what it has thrown itself and could pick up: it takes that home. */
+    private static List<ItemStack> gather(ServerPlayer soul, GameStage stage) {
+        List<ItemStack> left = new ArrayList<>();
+        for (Entity entity : soul.serverLevel().getEntities(soul, stage.room())) {
+            ItemStack stack = entity instanceof ItemEntity item ? item.getItem() : entity instanceof AbstractArrow thrown && thrown.getOwner() == soul
+                    && thrown.pickup == AbstractArrow.Pickup.ALLOWED ? thrown.getPickupItemStackOrigin() : ItemStack.EMPTY;
+            if (!stack.isEmpty()) {
+                left.add(stack.copy());
+                entity.discard();
+            }
+        }
+        return left;
+    }
+
+    /** Nobody dies in his world, whatever of: hunger, a poison it came with. It loses the game by that, and goes home. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onDamage(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul)
+                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && soul.getHealth() - Math.max(0.0F, event.getNewDamage() - soul.getAbsorptionAmount()) < 1.0F) {
+            event.setNewDamage(0.0F);
+            Bout.end(soul, Bout.End.LOST);
+        }
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        LEAVING.clear();
+        STAGES.clear();
+    }
+
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE) {
+            tick(soul);
+        }
+    }
+
+    // ---- The rules of the world ----
+
+    /** Whether this block is of his world, where only one who builds in creative mode changes any. */
+    private static boolean fixed(LevelAccessor level, @Nullable Player by) {
+        return level instanceof Level here && here.dimension() == BleachWorlds.DIGITAL_SPACE && (by == null || !by.isCreative());
+    }
+
+    @SubscribeEvent
+    static void onBreak(BlockEvent.BreakEvent event) {
+        if (fixed(event.getLevel(), event.getPlayer())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (fixed(event.getLevel(), event.getEntity() instanceof Player by ? by : null)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onUse(PlayerInteractEvent.RightClickItem event) {
+        if (event.getItemStack().getItem() instanceof BucketItem && fixed(event.getLevel(), event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onBlast(ExplosionEvent.Detonate event) {
+        if (fixed(event.getLevel(), null)) {
+            event.getAffectedBlocks().clear();
+        }
+    }
+}

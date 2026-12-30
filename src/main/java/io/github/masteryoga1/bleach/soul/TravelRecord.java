@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
  */
 public record TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyDay, Optional<Crossing> crossing,
                            Optional<BlockPos> rukongaiHome, Optional<Descent> descent, Optional<GlobalPos> shadow,
-                           Optional<GlobalPos> palace, Optional<GlobalPos> wahrwelt) {
+                           Optional<GlobalPos> palace, Optional<GlobalPos> wahrwelt, Optional<GlobalPos> game) {
     public static final TravelRecord NONE = new TravelRecord(Optional.empty(), -1L);
     public static final Codec<TravelRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             GlobalPos.CODEC.lenientOptionalFieldOf("human_world_return").forGetter(TravelRecord::humanWorldReturn),
@@ -27,59 +27,65 @@ public record TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyD
             Descent.CODEC.lenientOptionalFieldOf("descent").forGetter(TravelRecord::descent),
             GlobalPos.CODEC.lenientOptionalFieldOf("shadow").forGetter(TravelRecord::shadow),
             GlobalPos.CODEC.lenientOptionalFieldOf("palace").forGetter(TravelRecord::palace),
-            GlobalPos.CODEC.lenientOptionalFieldOf("wahrwelt").forGetter(TravelRecord::wahrwelt))
+            GlobalPos.CODEC.lenientOptionalFieldOf("wahrwelt").forGetter(TravelRecord::wahrwelt),
+            GlobalPos.CODEC.lenientOptionalFieldOf("game").forGetter(TravelRecord::game))
             .apply(instance, TravelRecord::new));
 
     /** A record on no crossing and with no home, as every one was before the Dangai. */
     public TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyDay) {
         this(humanWorldReturn, butterflyDay, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A record with no Rukongai home, as every one was before Konsō sent souls to the Rukongai. */
     public TravelRecord(Optional<GlobalPos> humanWorldReturn, long butterflyDay, Optional<Crossing> crossing) {
         this(humanWorldReturn, butterflyDay, crossing, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty());
+                Optional.empty(), Optional.empty());
     }
 
     /** This record, with the block a gate was just taken from in the Human World. */
     public TravelRecord withHumanWorldReturn(GlobalPos at) {
-        return new TravelRecord(Optional.of(at), butterflyDay, crossing, rukongaiHome, descent, shadow, palace, wahrwelt);
+        return new TravelRecord(Optional.of(at), butterflyDay, crossing, rukongaiHome, descent, shadow, palace, wahrwelt, game);
     }
 
     /** This record, with the day a Jigokuchō was last handed over. */
     public TravelRecord withButterflyDay(long day) {
-        return new TravelRecord(humanWorldReturn, day, crossing, rukongaiHome, descent, shadow, palace, wahrwelt);
+        return new TravelRecord(humanWorldReturn, day, crossing, rukongaiHome, descent, shadow, palace, wahrwelt, game);
     }
 
     /** This record, on this crossing of the Dangai, or on none. */
     public TravelRecord withCrossing(Optional<Crossing> crossing) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, palace, wahrwelt);
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, palace, wahrwelt, game);
     }
 
     /** This record, with the block of the Rukongai its soul now calls home. */
     public TravelRecord withRukongaiHome(BlockPos home) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, Optional.of(home.immutable()), descent, shadow, palace, wahrwelt);
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, Optional.of(home.immutable()), descent, shadow, palace, wahrwelt, game);
     }
 
     /** This record, with the last time its soul went down into Hell. */
     public TravelRecord withDescent(Descent descent) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, Optional.of(descent), shadow, palace, wahrwelt);
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, Optional.of(descent), shadow, palace, wahrwelt, game);
     }
 
     /** This record, with the block its soul last came into the Schatten Bereich from. */
     public TravelRecord withShadow(GlobalPos from) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, Optional.of(from), palace, wahrwelt);
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, Optional.of(from), palace, wahrwelt, game);
     }
 
     /** This record, with the block its soul last went up to the Soul King Palace from. */
     public TravelRecord withPalace(GlobalPos from) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, Optional.of(from), wahrwelt);
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, Optional.of(from), wahrwelt, game);
     }
 
     /** This record, with the block its soul last came into Wahrwelt from. */
     public TravelRecord withWahrwelt(GlobalPos from) {
-        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, palace, Optional.of(from));
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, palace, Optional.of(from), game);
+    }
+
+    /** This record, with the block its soul was last taken into Yukio's game from. */
+    public TravelRecord withGame(GlobalPos from) {
+        return new TravelRecord(humanWorldReturn, butterflyDay, crossing, rukongaiHome, descent, shadow, palace, wahrwelt, Optional.of(from));
     }
 
     /** A way down into Hell: the block it was taken from, in any world, and the toll of sinners owed before the way out. */

@@ -1231,6 +1231,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue STERNRITTER_HEALTH;
     public static final ModConfigSpec.DoubleValue STERNRITTER_DAMAGE;
     public static final ModConfigSpec.DoubleValue DOJO_TRAINING, FEAST_SHARE, REFORGED, ROYAL_HEALTH, ROYAL_BLOW, VICTORY_SHARE, KINGS_SHARE;
+    /** Xcution in Yukio's game. */
+    public static final ModConfigSpec.DoubleValue XCUTION_HEALTH, XCUTION_BLOW, XCUTION_VICTORY_SHARE;
+    public static final ModConfigSpec.IntValue XCUTION_VICTORY_MASTERY;
     public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -5659,6 +5662,22 @@ public final class BleachConfig {
         KINGS_SHARE = builder
                 .comment("The share it grows by, once, as it kneels to the Soul King having beaten all five.")
                 .defineInRange("kings_share", 0.2, 0.0, 10.0);
+        builder.pop();
+
+        builder.push("xcution");
+        XCUTION_HEALTH = builder
+                .comment("The health of one of Xcution in Yukio's game, times what [gotei] bout_health makes a division's officer's.",
+                        "Each of the seven is a little stronger or weaker than that.")
+                .defineInRange("game_health", 1.4, 0.1, 10.0);
+        XCUTION_BLOW = builder
+                .comment("Its blow there, times what [gotei] bout_blow makes an officer's.")
+                .defineInRange("game_blow", 1.0, 0.0, 10.0);
+        XCUTION_VICTORY_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
+                .defineInRange("victory_share", 0.04, 0.0, 10.0);
+        XCUTION_VICTORY_MASTERY = builder
+                .comment("The mastery of its Fullbring a Fullbringer gains with each of those, on its way to Complete Fullbring.")
+                .defineInRange("victory_mastery", 120, 0, 1000000);
         builder.pop();
 
         SPEC = builder.build();
