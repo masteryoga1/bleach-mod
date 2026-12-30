@@ -49,6 +49,7 @@ public final class BankaiArts {
             case REMNANT_FLAME -> last ? ZankaArt.TENCHI_KAIJIN : ZankaArt.DEAD;
             case NOOSE -> last ? NooseArt.KOSHUKEI : NooseArt.KUSARI_ARASHI;
             case PLAY -> last ? KaramatsuAct.THREAD : KaramatsuAct.ABYSS;
+            case CREST -> last ? RyumonArt.BLOOM : RyumonArt.DANCE;
             case NONE -> null;
         };
     }

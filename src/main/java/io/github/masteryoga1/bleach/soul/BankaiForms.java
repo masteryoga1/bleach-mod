@@ -29,7 +29,8 @@ import net.minecraft.world.item.ItemStack;
  * Togame's is the white-out its call begins ({@link Dances.WhiteOut}), and what the body bears here is its price.
  * Kamishini no Yari gives the body nothing: its blade runs out further and faster ({@link Shinso}). Nor does Konjiki
  * Ashisogi Jizō: it is a body of its own ({@link io.github.masteryoga1.bleach.entity.Konjiki}). Zanka no
- * Tachi's is in its edge and its heat ({@link Zanka}), Fushi no Kōjō's in its rope ({@link Noose}), and Karamatsu Shinjū is a play ({@link Karamatsu}). Each
+ * Tachi's is in its edge and its heat ({@link Zanka}), Fushi no Kōjō's in its rope ({@link Noose}), Karamatsu Shinjū is a play
+ * ({@link Karamatsu}), and Ryūmon Hōzukimaru's is in its crest ({@link Ryumon}). Each
  * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
  * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -164,6 +165,11 @@ public final class BankaiForms {
     /** Whether the soul holds Katen Kyōkotsu's Bankai, the play. */
     static boolean play(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.PLAY;
+    }
+
+    /** Whether the soul holds Hōzukimaru's Bankai, whose dragon wakes as he fights. */
+    static boolean crested(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.CREST;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

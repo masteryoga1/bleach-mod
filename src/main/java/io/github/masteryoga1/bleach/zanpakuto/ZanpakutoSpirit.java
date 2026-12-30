@@ -354,7 +354,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Fushi no Kōjō's: a black sun of chains, and one rope about two necks, its wielder's and his foe's. */
         NOOSE("noose"),
         /** Karamatsu Shinjū's: a play in four acts, and whoever is near is in it. */
-        PLAY("play");
+        PLAY("play"),
+        /** Ryūmon Hōzukimaru's: three great blades and a dragon crest that is redder, and they the harder, as the fight goes on. */
+        CREST("crest");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

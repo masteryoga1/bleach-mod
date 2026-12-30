@@ -89,6 +89,7 @@ import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
 import io.github.masteryoga1.bleach.entity.Runuganga;
+import io.github.masteryoga1.bleach.entity.RyumonAxe;
 import io.github.masteryoga1.bleach.entity.SandLizard;
 import io.github.masteryoga1.bleach.entity.ScorpionHollow;
 import io.github.masteryoga1.bleach.entity.SealEngine;
@@ -1163,6 +1164,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("split_staff").toString()));
+
+    /** The great axe of Ryūmon Hōzukimaru, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RyumonAxe>> RYUMON_AXE =
+            ENTITY_TYPES.register("ryumon_axe", () -> EntityType.Builder
+                    .<RyumonAxe>of(RyumonAxe::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("ryumon_axe").toString()));
 
     // ---- Quincy techniques ----
 

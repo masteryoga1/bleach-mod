@@ -313,7 +313,8 @@ public final class BleachConfig {
             BANKAI_HYOTEN_HYAKKASO_SHARE, BANKAI_BUTO_RENJIN_SHARE, BANKAI_KOROSE_SHARE,
             BANKAI_TOTSUGEKI_SHARE, BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE, BANKAI_DAISOJIN_SHARE, BANKAI_TENCHI_KAIJIN_SHARE, BANKAI_KUSARI_ARASHI_SHARE,
             BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE,
-            BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE;
+            BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
+            BANKAI_RYUMON_KAIKA_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
@@ -345,7 +346,8 @@ public final class BleachConfig {
             KAZESHINI_LIFE_COST, SOGYO_HOLD_SHARE, SOGYO_RETURN_SHARE, SOGYO_BOLT_SHARE,
             KATEN_TOP_SHARE, KATEN_LEAP_SHARE, KATEN_LEAP_PER_BLOCK, KATEN_LEAP_MOST, KATEN_SHADOW_SHARE, KATEN_HIGH_FACTOR,
             KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE,
-            HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE;
+            HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE, RYUMON_WHIRL_SHARE, RYUMON_CREST_BONUS,
+            RYUMON_CREST_FILL;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -2189,6 +2191,9 @@ public final class BleachConfig {
                 "Dangyo no Fuchi, Karamatsu Shinjū's first art, each of the four times it drowns,", 0.5);
         BANKAI_ITOKIRIBASAMI_SHARE = artShare(builder, "itokiribasami_chizome_no_nodobue",
                 "Itokiribasami Chizome no Nodobue, Karamatsu Shinjū's last art, before what each act adds,", 2.0);
+        BANKAI_TSUKI_TSUKI_NO_MAI_SHARE = artShare(builder, "tsuki_tsuki_no_mai",
+                "Tsuki Tsuki no Mai, Ryūmon Hōzukimaru's first art, each of its five times round,", 0.35);
+        BANKAI_RYUMON_KAIKA_SHARE = artShare(builder, "ryumon_kaika", "Ryūmon Kaika, Ryūmon Hōzukimaru's last art,", 7.0);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2489,6 +2494,15 @@ public final class BleachConfig {
                 .defineInRange("salve_share", 0.25, 0.0, 1.0);
         HOZUKIMARU_SALVE_WAIT_SECONDS = builder.comment("Seconds from one salve to the next: a quarter of it if a blow spilt it.")
                 .defineInRange("salve_wait_seconds", 60, 0, 1_200);
+        RYUMON_WHIRL_SHARE = builder
+                .comment("The same share of each round of the great axe of Ryūmon Hōzukimaru, his Bankai, before what its crest adds.")
+                .defineInRange("whirl_share", 0.7, 0.0, 10.0);
+        RYUMON_CREST_BONUS = builder.comment("How much harder that Bankai strikes with its crest all red (0.8 = 80% harder).")
+                .defineInRange("crest_bonus", 0.8, 0.0, 10.0);
+        RYUMON_CREST_FILL = builder
+                .comment("The harm given that fills the crest, as a share of a Getsuga Tenshō's damage before its charge. Harm taken"
+                        + " counts twice.")
+                .defineInRange("crest_fill", 10.0, 0.1, 100.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

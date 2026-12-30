@@ -92,7 +92,7 @@ public final class ShikaiEvents {
     public enum Result {
         RELEASED, SEALED, NO_BLADE, NAMELESS, NOT_YOURS, LENT, SILENT, SETTLING, CONSTANT, ALREADY,
         TOO_WEAK, NOT_RELEASED, CANNOT_SEAL, BANKAI, STEPPED_DOWN, UNDONE, ART, UNMASTERED,
-        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN, NO_NOOSE, NO_ACT;
+        BOUND, BUSY, RESTING, ART_TOO_WEAK, NO_TARGET, NO_SLIVER, NO_KONJIKI, STOLEN, NO_NOOSE, NO_ACT, NO_CREST;
 
         public String messageKey() {
             return "message.bleach.shikai." + name().toLowerCase(Locale.ROOT);
@@ -808,6 +808,7 @@ public final class ShikaiEvents {
         Ashisogi.mind(level, player, data);
         Noose.mind(level, player, data, now);
         Karamatsu.mind(level, player, data, now);
+        Ryumon.mind(level, player, data, now);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
