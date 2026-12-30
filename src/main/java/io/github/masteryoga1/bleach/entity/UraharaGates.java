@@ -49,8 +49,8 @@ import net.neoforged.neoforge.attachment.AttachmentType;
  * saved but those days.
  */
 public final class UraharaGates {
-    /** How long he waits, after a soul asks, for it to come down onto the room's floor: a minute. */
-    public static final int ASK_TICKS = 1200;
+    /** How long he waits, after a soul asks, for it to come down onto the room's floor: three minutes. */
+    public static final int ASK_TICKS = 3600;
     /** How long the far end in Hueco Mundo stays open: ten minutes. */
     public static final int WAY_BACK_TICKS = 12_000;
     /** Keeps the far end's chunk ticking for its ten minutes, then lets go of it by itself. */
@@ -149,7 +149,7 @@ public final class UraharaGates {
     }
 
     /**
-     * A soul asked him for this gate: he tells it why not, or the way down, and waits a minute for it to come down. Each
+     * A soul asked him for this gate: he tells it why not, or the way down, and waits three minutes for it to come down. Each
      * ask drops the soul's last, whether he takes this one or not.
      */
     static void ask(KisukeUrahara keeper, ServerLevel level, ServerPlayer soul, NpcAction gate) {
@@ -167,7 +167,7 @@ public final class UraharaGates {
     }
 
     /**
-     * On each of his ticks: an ask a minute old, or whose soul has left the game, is dropped; a soul come down alive onto
+     * On each of his ticks: an ask three minutes old, or whose soul has left the game, is dropped; a soul come down alive onto
      * the room's floor has its gate opened and its day for that gate spent, or is told why not.
      */
     static void arrivals(KisukeUrahara keeper, ServerLevel level) {

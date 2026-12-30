@@ -311,6 +311,14 @@ public final class UraharaShop {
             return state == BUILT;
         }
 
+        /** Takes back a choice to give it up, so it is asked again; what was built stays built. Public for tests. */
+        public void askAgain() {
+            if (state == GIVEN_UP) {
+                state = UNDECIDED;
+                setDirty();
+            }
+        }
+
         /** Marks it built, or given up; the first choice stands. */
         void decide(boolean build) {
             if (!decided()) {

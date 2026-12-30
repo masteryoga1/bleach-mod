@@ -196,9 +196,9 @@ public final class UraharaRoomTests {
     /**
      * Test 3. Where players have spent a minute near it, ground as the world makes it does not keep the room out, nor planks
      * a tick short of the minute, but planks at the minute do. The room is given up, asked twice, with one line in the log
-     * naming the spot and why, and nothing set: there (and built by a fresh mark once the planks are gone); where the shop
-     * was built but its floor over the hatch is not as built; under land more than 6 below where the shop's floor rests;
-     * each with the command that builds it; and, with none, within 5 blocks of the world's floor and in bedrock.
+     * naming the spot and why, and nothing set: there (and built when its mark asks again once the planks are gone); where
+     * the shop was built but its floor over the hatch is not as built; each with the command that builds it; and, with
+     * none, within 5 blocks of the world's floor and in bedrock. No land over it, as at a shore, does not keep it out.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRoomIsLeftForAnOperator(GameTestHelper helper) {
@@ -217,7 +217,8 @@ public final class UraharaRoomTests {
         // Ground as the world makes it, in the room's box.
         Map<BlockPos, Block> ground = Map.of(new BlockPos(-10, -22, -8), Blocks.STONE, new BlockPos(0, -21, 0),
                 Blocks.DEEPSLATE, new BlockPos(5, -15, 5), Blocks.COAL_ORE, new BlockPos(5, -15, 15), Blocks.WATER,
-                new BlockPos(16, -21, 9), Blocks.GLOW_LICHEN);
+                new BlockPos(16, -21, 9), Blocks.GLOW_LICHEN, new BlockPos(6, -15, 15), Blocks.SEAGRASS,
+                new BlockPos(7, -15, 15), Blocks.KELP_PLANT);
         String why = "players have spent " + UraharaShop.LIVED_IN_TICKS + " ticks near where it would go, and"
                 + " minecraft:oak_planks stands at " + planks.toShortString();
         helper.startSequence()
@@ -238,14 +239,17 @@ public final class UraharaRoomTests {
                             "lived in, the room is kept out by " + natural + "; a tick short, by " + early);
                     refused(helper, lived, livedIn, true, why);
                     level.setBlock(planks, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    Asked fresh = asked(lived, () -> false);
-                    helper.assertTrue(fresh.stamp().ensureBuilt(level) && fresh.mark().built() && fresh.warned().isEmpty(),
-                            "where players lived but built nothing, the room was not built");
+                    livedIn.mark().askAgain();
+                    helper.assertTrue(livedIn.stamp().ensureBuilt(level) && livedIn.mark().built()
+                            && livedIn.warned().size() == 1, "asked again where players lived but nothing of theirs stands,"
+                            + " the room was not built");
+                    livedIn.mark().askAgain();
+                    helper.assertTrue(livedIn.mark().built(), "a room built was forgotten");
                     refused(helper, thin, notAsBuilt, true, "the shop's floor where its hatch would open is not as the"
                             + " shop was built");
                     UraharaShopTests.placeEach(level, thin.shop());
-                    refused(helper, thin, bare, true, "the land over it lies more than 6 blocks below the level the"
-                            + " shop's floor rests on at " + bare.stamp().room().minX() + ", " + bare.stamp().room().minZ());
+                    helper.assertTrue(bare.stamp().ensureBuilt(level) && bare.mark().built() && bare.warned().isEmpty(),
+                            "with no land over it, the room was not built: " + bare.warned());
                     refused(helper, low, under, false, "it would come within 5 blocks of the world's floor");
                     level.setBlock(stone, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
                     refused(helper, bedrock, cut, false, "it would cut into bedrock at " + stone.toShortString());
