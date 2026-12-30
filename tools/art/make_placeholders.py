@@ -7165,6 +7165,17 @@ def space_sphere():
     return c
 
 
+def icicle():
+    """The skin of a spike of ice: pale at its foot, a deep blue at its point, a bright edge on every side."""
+    c = Canvas(16, 32)
+    for y in range(32):
+        for x in range(16):
+            edge = x in (0, 15) or abs(x - 7.5) < 1 and y % 7 < 4
+            deep = y > 22 or (x * 5 + y * 3) % 13 == 0
+            c.put(x, y, ICICLE_EDGE if edge else ICICLE_DEEP if deep else ICICLE_BLUE)
+    return c
+
+
 def meteor():
     """The skin of a meteor, to be tiled: dark rock, with fire in its cracks."""
     c = Canvas(32, 32)
@@ -7221,6 +7232,49 @@ def james():
         c.rect(u + 8, v, u + 12, v + 4, DUTY_SKIN)
     for u, v in ((0, 16), (16, 48)):
         box(c, u, v, 4, 12, 4, WANDENREICH_BLACK)
+    return c
+
+
+# Haschwalth's straight blond hair, its shade, his eyes, the grey of his cloak's folds, and the gold on his arms.
+BALANCE_HAIR, BALANCE_LOCK, BALANCE_EYE = rgb(238, 214, 136), rgb(208, 178, 98), rgb(92, 150, 128)
+BALANCE_FOLD, BALANCE_GOLD, BALANCE_STEEL, BALANCE_EDGE = rgb(206, 212, 222), rgb(222, 188, 96), rgb(188, 198, 212), rgb(240, 245, 252)
+ICICLE_BLUE, ICICLE_DEEP, ICICLE_EDGE = rgb(168, 206, 240), rgb(112, 160, 218), rgb(232, 245, 255)
+
+
+def haschwalth():
+    """Jugram Haschwalth: a still face under long straight blond hair, down his back (0, 64) and in a lock at either side
+    (24, 64); a white cloak with a blue star cross (40, 96), a broadsword (24, 96) with its guard and grip (24, 88 and 24, 92),
+    and the shield Freund Schild, white and gold, with the scales on its face (0, 96)."""
+    c = sternritter(BALANCE_HAIR, BALANCE_LOCK, BALANCE_EYE, 128)
+    c.rect(8, 8, 16, 10, BALANCE_HAIR)
+    c.rect(11, 9, 13, 10, DUTY_SKIN)
+    for x0 in (0, 16):
+        c.rect(x0, 8, x0 + 8, 15, BALANCE_HAIR)
+    paint_where(c, [(0, 8, 8, 15), (16, 8, 32, 15)], BALANCE_LOCK, lambda x, y: x % 3 == 1)
+    box(c, 0, 64, 9, 18, 2, BALANCE_HAIR)
+    paint_where(c, [(0, 66, 22, 84)], BALANCE_LOCK, lambda x, y: x % 3 == 0)
+    box(c, 24, 64, 1, 14, 6, BALANCE_HAIR)
+    paint_where(c, [(24, 70, 38, 84)], BALANCE_LOCK, lambda x, y: x % 3 == 2)
+    # The cloak, its folds, a gold hem, and on its back the star cross.
+    box(c, 40, 96, 11, 22, 1, WANDENREICH_WHITE)
+    paint_where(c, [(40, 97, 64, 117)], BALANCE_FOLD, lambda x, y: (x + y // 7) % 4 == 0)
+    c.rect(40, 118, 64, 119, BALANCE_GOLD)
+    c.rect(57, 99, 58, 110, MEDALLION_BLUE)
+    c.rect(54, 102, 61, 103, MEDALLION_BLUE)
+    box(c, 24, 96, 3, 19, 1, BALANCE_STEEL)
+    for x in (25, 29):
+        c.rect(x, 97, x + 1, 116, BALANCE_EDGE)
+        c.rect(x + 2, 97, x + 3, 116, BALANCE_EDGE)
+    box(c, 24, 88, 6, 1, 2, BALANCE_GOLD)
+    box(c, 24, 92, 1, 3, 1, WANDENREICH_BLACK)
+    # The shield: a gold rim, a white face, a beam and two pans on it.
+    box(c, 0, 96, 1, 13, 8, BALANCE_GOLD)
+    for x0 in (0, 9):
+        c.rect(x0 + 1, 105, x0 + 7, 116, WANDENREICH_WHITE)
+        c.rect(x0 + 1, 107, x0 + 7, 108, MEDALLION_BLUE)
+        c.rect(x0 + 3, 106, x0 + 5, 114, MEDALLION_BLUE)
+        for x in (1, 6):
+            c.rect(x0 + x, 108, x0 + x + 1, 111, BALANCE_GOLD)
     return c
 
 
@@ -9727,6 +9781,8 @@ TEXTURES = {
     "entity/gremmy.png": gremmy,
     "entity/lille_barro.png": lille_barro,
     "entity/gerard.png": gerard,
+    "entity/haschwalth.png": haschwalth,
+    "entity/icicle.png": icicle,
     "entity/pernida.png": pernida,
     "entity/pernida_hand.png": pernida_hand,
     "entity/pernida_stone_hand.png": pernida_stone_hand,

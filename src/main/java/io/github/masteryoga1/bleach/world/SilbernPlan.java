@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.world;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -28,8 +30,13 @@ public final class SilbernPlan {
     /** Where the dais begins, north of the middle, and how far each of its steps lies behind the last. */
     public static final int DAIS = 18, DAIS_STEP = 3, DAIS_STEPS = 3;
 
-    /** A room in Silbern that one of the emperor's knights is at home in. */
+    /** A room, in Silbern but for the two of Wahrwelt's castle, that one of the emperor's knights is at home in. */
     public interface Home {
+        /** The world it is in. */
+        default ResourceKey<Level> world() {
+            return BleachWorlds.SCHATTEN_BEREICH;
+        }
+
         /** The middle of its floor. */
         BlockPos middle();
 

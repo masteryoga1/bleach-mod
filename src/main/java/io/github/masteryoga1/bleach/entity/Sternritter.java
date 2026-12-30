@@ -358,9 +358,20 @@ public abstract class Sternritter extends WandenreichQuincy {
                 released ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
     }
 
+    /** How far from where this foe is it aims: at the foe itself, but for those who see where it will be. */
+    protected Vec3 foresees(LivingEntity foe) {
+        return Vec3.ZERO;
+    }
+
+    /** How far this one will have gone in so many ticks if it goes on as it goes, no farther than this. */
+    protected static Vec3 ahead(LivingEntity one, double ticks, double most) {
+        Vec3 goes = one.getKnownMovement().multiply(ticks, 0.0, ticks);
+        return goes.lengthSqr() > most * most ? goes.normalize().scale(most) : goes;
+    }
+
     protected final void aim(@Nullable LivingEntity foe) {
         if (foe != null) {
-            Vec3 to = foe.getBoundingBox().getCenter().subtract(chest());
+            Vec3 to = foe.getBoundingBox().getCenter().add(foresees(foe)).subtract(chest());
             if (to.lengthSqr() > 1.0E-4) {
                 way = to.normalize();
             }

@@ -201,6 +201,8 @@ public final class Milestones {
     public static final String PERNIDA = "pernida";
     /** Felled Gerard Valkyrie of the emperor's guard, for good. Granted when it happens (WarDeeds). */
     public static final String GERARD = "gerard";
+    /** Felled Jugram Haschwalth, the emperor's right hand. Granted when it happens (WarDeeds). */
+    public static final String HASCHWALTH = "haschwalth";
     /** Ate at Kirio Hikifune's table in the Soul King Palace. Granted when it happens (RoyalGifts), as are the two below. */
     public static final String FEAST = "feast";
     /** Had its zanpakutō reforged by Ōetsu Nimaiya. */
