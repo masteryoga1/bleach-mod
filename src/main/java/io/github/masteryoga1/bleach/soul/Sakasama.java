@@ -78,11 +78,24 @@ public final class Sakasama {
         if (other != null) {
             turning = true;
             try {
-                other.hurt(source, event.getAmount());
+                other.hurt(source, meant(event));
             } finally {
                 turning = false;
             }
         }
+    }
+
+    /** What this blow was before the difficulty weighed it for a player: {@link Player#hurt} weighs it for the next anew. */
+    private static float meant(LivingIncomingDamageEvent event) {
+        float amount = event.getAmount();
+        if (!(event.getEntity() instanceof Player) || !event.getSource().scalesWithDifficulty()) {
+            return amount;
+        }
+        return switch (event.getEntity().level().getDifficulty()) {
+            case EASY -> Math.max(amount, 2.0F * amount - 2.0F);
+            case HARD -> amount / 1.5F;
+            default -> amount;
+        };
     }
 
     /** Whom it may strike and who stands nearest it, on the side away from that one. */

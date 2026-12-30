@@ -151,6 +151,22 @@ public final class FusagariTests {
     }
 
     /**
+     * Called in the middle of a jump it stands on the ground under him, and he lands in it. Kills: a flower that opens in
+     * the air, which he leaves as he comes down.
+     */
+    @GameTest(template = "field")
+    public static void calledInAJumpItStandsOnTheGround(GameTestHelper helper) {
+        Player his = shinji(helper, 1);
+        BankaiSpiritTests.stand(helper, his, HERE.add(1.0, 1.25, 0.0));
+        List<Object> log = new ArrayList<>(List.of(KazeshiniTests.press(his, false).getFirst()));
+        BankaiSpiritTests.stand(helper, his, HERE.add(1.0, 0.0, 0.0));
+        run(helper, his, 1, 6, List.of());
+        log.add(flowers(helper, his).stream().map(flower -> flower.position().distanceTo(his.position()) < 0.01).toList());
+        helper.assertTrue(log.equals(List.of(GatherResult.GATHERING, List.of(true))), "it gave " + log);
+        helper.succeed();
+    }
+
+    /**
      * Tomogui wants two in the mist; then each of them strikes the other once, however far apart they were, and he is not
      * touched. Kills: a blow for who stands alone; one that wants them side by side.
      */
