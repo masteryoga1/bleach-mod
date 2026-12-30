@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.KorogiDome;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -51,7 +52,7 @@ public final class Enma {
         bus.addListener(Enma::onDamaged);
     }
 
-    /** What one soul's Bankai has raised: the dome, or null when that has fallen, who is in it, and who knows where he is, till when. */
+    /** What one soul's Bankai has raised: the dome, or null when it has fallen, who is in it, and who knows of him, till when. */
     static final class Dome {
         @Nullable
         private KorogiDome shell;
@@ -97,7 +98,8 @@ public final class Enma {
         dome.touched.values().removeIf(until -> now >= until);
         if (now % EACH == 0L) {
             dome.in = SpiritProjectiles.creaturesIn(level, dome.shell.reach(), each -> dome.shell.covers(each)
-                    && CeroBeam.mayStrike(wielder, each) && SpiritArts.lasts(wielder, each, SHRUGS) > 0);
+                    && !(each instanceof InnerHollow) && KidoLogic.mayBind(wielder, each) // Nobody in another's fight, either.
+                    && SpiritArts.lasts(wielder, each, SHRUGS) > 0);
             dome.in.forEach(each -> darkens(wielder, dome, each, now));
         }
     }

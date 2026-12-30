@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.KorogiDome;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Enma;
+import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.Result;
@@ -79,14 +80,16 @@ public final class EnmaTests {
 
     /**
      * Whoever is in the dome has no senses left, and loses whom it is after, him or another, unless it can touch him; one
-     * outside of it has all, and keeps him. It cannot go for that one again, but for the one who strikes it. Kills: a dome
-     * that ends at nobody; one that takes the feel of him, too; a creature that finds in the dark whom it has just lost.
+     * outside of it has all, and keeps him, and so has one in it whom nothing outside may touch. In the dark it cannot go
+     * for whom it has lost again, but for the one who strikes it. Kills: a dome that ends at nobody; one that takes the feel
+     * of him, too, or the senses of somebody held apart; a creature that finds in the dark whom it has just lost.
      */
     @GameTest(template = "field")
     public static void onlyTouchIsLeft(GameTestHelper helper) {
         List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 3, 2), BankaiArtsTests.stout(helper, 9, 9),
-                BankaiArtsTests.stout(helper, 9, 3), BankaiArtsTests.stout(helper, 14, 14));
+                BankaiArtsTests.stout(helper, 9, 3), BankaiArtsTests.stout(helper, 14, 14), BankaiArtsTests.stout(helper, 3, 9));
         Player his = kaname(helper, 1);
+        Negacion.lift(helper.getLevel(), foes.get(4));
         foes.forEach(foe -> foe.setTarget(foe == foes.get(2) ? foes.get(3) : his));
         run(helper, his, 0, 5, foes);
         List<Object> log = new ArrayList<>(List.of(domes(helper, his),
@@ -99,7 +102,8 @@ public final class EnmaTests {
         foes.get(2).hurt(foes.get(3).damageSources().mobAttack(foes.get(3)), 1.0F);
         foes.get(2).setTarget(foes.get(3));
         log.add(foes.get(2).getTarget() == foes.get(3));
-        helper.assertTrue(log.equals(List.of(1, List.of(true, true, true, false), List.of(true, false, false, true), false, true, true)),
+        helper.assertTrue(log.equals(List.of(1, List.of(true, true, true, false, false), List.of(true, false, false, true, true), false,
+                true, true)),
                 "the dark gave " + log);
         helper.succeed();
     }
@@ -156,6 +160,7 @@ public final class EnmaTests {
             run(helper, his, 0, 0, List.of());
         }).thenExecuteAfter(2, () -> {
             log.add(domes(helper, his));
+            his.setPos(his.position().add(0.0, 0.0, -20.0)); // Back to where the field keeps a dome ticking.
             ShikaiEvents.forgetWaits(data);
             KazeshiniTests.press(his, false);
             ShikaiEvents.forceSeal(his, data, null);
