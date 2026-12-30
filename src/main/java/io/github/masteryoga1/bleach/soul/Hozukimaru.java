@@ -23,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * Hōzukimaru, a spear that comes apart. At a word on the Technique key it splits into three staves on two chains, and is
  * swung once to one side; for as long as the key is held, once to the other, and at last all round, which throws them back.
  * The end stave comes round whatever they hold up before them, so no shield keeps it off. Sneaking, he takes the salve out
- * of the end of the hilt and stops his own wounds with it, if they leave him the time.
+ * of the end of the hilt and stops his own wounds with it, if they leave him the time. In Bankai the bare key swings the
+ * great axe instead ({@link Ryumon}).
  */
 public final class Hozukimaru implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("hozukimaru"));
@@ -70,6 +71,10 @@ public final class Hozukimaru implements SpiritArt {
             return;
         }
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - COST * data.maxReiryoku()));
+        if (BankaiForms.crested(wielder, data)) {
+            data.cast = new Ryumon.Whirl(now);
+            return;
+        }
         data.cast = new Split(now);
         ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.hozukimaru.split"));
     }
@@ -127,7 +132,7 @@ public final class Hozukimaru implements SpiritArt {
         /** One blow, on everybody before him, or, as the last, all round him. */
         private static void lands(ServerLevel level, Player wielder, SoulData data, boolean last) {
             float harm = ZanpakutoLogic.artDamage(data, BleachConfig.get(last ? BleachConfig.HOZUKIMARU_LAST_SHARE
-                    : BleachConfig.HOZUKIMARU_SPLIT_SHARE), BankaiForms.inBankai(wielder, data));
+                    : BleachConfig.HOZUKIMARU_SPLIT_SHARE), false);
             Vec3 ahead = Vec3.directionFromRotation(0.0F, wielder.getYRot());
             for (LivingEntity each : BankaiArts.within(level, wielder, hand(wielder), LONG)) {
                 Vec3 to = each.position().subtract(wielder.position()).multiply(1.0, 0.0, 1.0);

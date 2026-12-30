@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.hozukimaru.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.hozukimaru.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.hozukimaru.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.hozukimaru.bankai"},
+    "model": 44,
+    "ability": "crest",
+    "entity": "bleach:person_spirit"
   }
 }

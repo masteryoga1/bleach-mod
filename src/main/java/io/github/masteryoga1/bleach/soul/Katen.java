@@ -261,12 +261,7 @@ public final class Katen implements SpiritArt {
                     return;
                 }
             }
-            for (Projectile shot : level.getEntitiesOfClass(Projectile.class, new AABB(at, at).inflate(WIDE, 0.0, WIDE)
-                    .expandTowards(0.0, 3.0, 0.0), shot -> shot.getOwner() != wielder)) {
-                Vec3 out = shot.position().subtract(at).multiply(1.0, 0.0, 1.0).normalize();
-                shot.setDeltaMovement(out.scale(0.6).add(0.0, 0.3, 0.0));
-                shot.hurtMarked = true;
-            }
+            throwOff(level, wielder, at, WIDE);
             draw(level, now);
         }
 
@@ -296,6 +291,16 @@ public final class Katen implements SpiritArt {
             if (now % 4L == 0L) {
                 SpiritSenses.particles(level, ParticleTypes.SWEEP_ATTACK, at.x, at.y + 1.0, at.z, 1, 0.6, 0.5, 0.6, 0.0);
             }
+        }
+    }
+
+    /** Throws off all that is shot at what whirls here, on this floor and so wide, but not what its wielder shoots himself. */
+    static void throwOff(ServerLevel level, Player wielder, Vec3 at, double wide) {
+        for (Projectile shot : level.getEntitiesOfClass(Projectile.class, new AABB(at, at).inflate(wide, 0.0, wide)
+                .expandTowards(0.0, 3.0, 0.0), shot -> shot.getOwner() != wielder)) {
+            Vec3 out = shot.position().subtract(at).multiply(1.0, 0.0, 1.0).normalize();
+            shot.setDeltaMovement(out.scale(0.6).add(0.0, 0.3, 0.0));
+            shot.hurtMarked = true;
         }
     }
 

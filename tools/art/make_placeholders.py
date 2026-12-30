@@ -333,6 +333,12 @@ HOZUKI_RED = rgb(190, 44, 38)
 HOZUKI_RED_DARK = rgb(124, 24, 26)
 HOZUKI_WOOD = rgb(222, 176, 84)         # wax wood
 HOZUKI_WOOD_DARK = rgb(168, 122, 48)
+HOZUKI_SKIN = rgb(150, 98, 64)          # his spirit
+HOZUKI_SKIN_DARK = rgb(116, 72, 46)
+RYUMON_IRON = rgb(92, 98, 108)          # his Bankai: the great axe, its dragon while it sleeps, and awake
+RYUMON_GREY = rgb(58, 62, 72)
+RYUMON_RED = rgb(226, 30, 34)
+RYUMON_RED_LIGHT = rgb(255, 104, 72)
 SOGYO_WRAP = rgb(142, 42, 52)
 SOGYO_WRAP_DARK = rgb(94, 24, 34)
 SOGYO_BLUE = rgb(150, 208, 236)         # the edge of his released blades
@@ -1244,6 +1250,79 @@ def hozukimaru(released=False, split=False):
         line(c, 23, 8, 30, 1, SHADE)
     for x, y in ((1, 30), (0, 30), (1, 31), (0, 29), (2, 31), (3, 31), (0, 28), (4, 31)):
         c.put(x, y, HOZUKI_RED if (x + y) % 2 else HOZUKI_RED_DARK)
+    return c
+
+
+def ryumon_hozukimaru(left=False):
+    """Ryūmon Hōzukimaru's two smaller blades, no smaller than their bearer's arm: a broad sabre for the right hand, and for the
+    left one with a crescent at its end, its horns forward. Red cord on the hilts, and chain from the ends of them."""
+    c = Canvas(32, 32)
+    line(c, 4, 27, 12, 19, HOZUKI_RED)
+    line(c, 5, 27, 13, 19, HOZUKI_RED_DARK)
+    for i in range(0, 8, 3):
+        c.put(4 + i, 27 - i, HOZUKI_RED_DARK)
+    for i in range(4):
+        c.put(3 - i, 28 + i, KAZESHINI_LINK if i % 2 else KAZESHINI_IRON)
+        c.put(4 - i, 28 + i, KAZESHINI_LINK if i % 2 else KAZESHINI_IRON)
+    if left:
+        line(c, 13, 18, 19, 12, RYUMON_IRON)
+        line(c, 14, 18, 20, 12, STEEL)
+        for y in range(32):
+            for x in range(32):
+                outer = (x - 21) ** 2 + (y - 10) ** 2           # a disc with one bitten out of it, towards the point
+                inner = (x - 25) ** 2 + (y - 6) ** 2
+                if outer <= 100 and inner > 72:
+                    c.put(x, y, EDGE if inner <= 98 else SHADE if outer >= 82 else STEEL)
+        line(c, 10, 18, 14, 22, KAZESHINI_LINK)
+        return c
+    curved(c, [(12, 20), (24, 17), (30, 1)], 12, STEEL, EDGE)
+    line(c, 15, 21, 21, 18, SHADE)                              # the groove along it
+    line(c, 21, 18, 26, 11, SHADE)
+    line(c, 9, 17, 15, 23, KAZESHINI_LINK)
+    line(c, 9, 18, 14, 23, KAZESHINI_IRON)
+    return c
+
+
+# The dragon on Ryūmon Hōzukimaru's axe, from its tail at the bottom to its head, as the turns of its back.
+RYUMON_DRAGON = [(9, 25), (15, 27), (21, 25), (23, 21), (19, 18), (12, 18), (8, 15), (9, 11), (14, 9), (19, 10)]
+
+
+def dragon(c, body, light):
+    for (x0, y0), (x1, y1) in zip(RYUMON_DRAGON, RYUMON_DRAGON[1:]):
+        line(c, x0, y0, x1, y1, body)
+        line(c, x0, y0 + 1, x1, y1 + 1, body)
+        line(c, x0 + 1, y0, x1 + 1, y1, body)
+    for i, (x, y) in enumerate(RYUMON_DRAGON):                  # its scales
+        c.put(x, y, light)
+        if i % 2:
+            c.put(x + 1, y - 1, body)
+    c.rect(19, 9, 24, 13, body)                                 # its head, jaws open, horns back
+    c.rect(22, 11, 24, 12, CLEAR if body == RYUMON_RED else RYUMON_IRON)
+    for x, y in ((18, 8), (17, 7), (20, 8), (19, 7), (24, 9), (24, 12)):
+        c.put(x, y, body)
+    c.put(21, 10, light)
+
+
+def ryumon_axe():
+    """The great axe: a fan of dark iron as broad as a man's reach, steel along the round of it, a ring at its foot for the
+    chain, and the dragon on it in grey."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            far = (x - 15.5) ** 2 + (y - 24) ** 2
+            if y <= 29 and far <= 23.5 ** 2 and abs(x - 15.5) <= 4 + (30 - y) * 0.75 and (y <= 27 or abs(x - 15.5) < 6):
+                c.put(x, y, EDGE if far > 22 ** 2 else STEEL if far > 19.5 ** 2 else RYUMON_IRON)
+    mottle(c, 0, 0, 32, 32, SHADE, 19)
+    dragon(c, RYUMON_GREY, SHADE)
+    c.rect(13, 28, 19, 32, KAZESHINI_LINK)
+    c.rect(15, 29, 17, 31, CLEAR)
+    return c
+
+
+def ryumon_crest():
+    """What the dragon on it turns to."""
+    c = Canvas(32, 32)
+    dragon(c, RYUMON_RED, RYUMON_RED_LIGHT)
     return c
 
 
@@ -7233,6 +7312,43 @@ def katen_kyokotsu_spirit():
     return c
 
 
+def hozukimaru_spirit():
+    """Hōzukimaru drawn out, in the player skin layout with wide arms: a huge brown man, bare to the waist, all muscle, his head
+    shaved but for a topknot, a red tassel tied about his neck, and wide trousers the yellow of wax wood."""
+    c = Canvas(64, 64)
+    for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (32, 48, 4, 12, 4), (0, 16, 4, 12, 4),
+                          (16, 48, 4, 12, 4)):
+        box(c, u, v, w, h, d, HOZUKI_SKIN)
+    c.rect(11, 3, 13, 5, KATEN_BLACK)                           # the topknot
+    for x in (9, 10, 13, 14):
+        c.put(x, 11, KATEN_BLACK)
+        c.put(x, 12, KATEN_BONE if x in (9, 14) else HOZUKI_RED)
+    c.rect(10, 14, 14, 15, KATEN_BONE)                          # he grins
+    c.put(9, 13, HOZUKI_SKIN_DARK)
+    c.put(14, 13, HOZUKI_SKIN_DARK)
+    c.rect(20, 23, 28, 24, HOZUKI_SKIN_DARK)                    # chest and belly
+    c.rect(23, 20, 25, 30, HOZUKI_SKIN_DARK)
+    for y in (25, 27):
+        c.rect(21, y, 27, y + 1, HOZUKI_SKIN_DARK)
+    c.rect(33, 20, 35, 29, HOZUKI_SKIN_DARK)
+    c.rect(16, 20, 40, 21, HOZUKI_RED)                          # the tassel
+    c.rect(22, 21, 26, 25, HOZUKI_RED)
+    c.rect(22, 24, 23, 27, HOZUKI_RED_DARK)
+    c.rect(24, 24, 25, 28, HOZUKI_RED_DARK)
+    for u, v in ((40, 20), (32, 52)):                           # his arms
+        for x in range(u, u + 16):
+            c.put(x, v + 5, HOZUKI_SKIN_DARK)
+            c.put(x, v + 9, HOZUKI_RED)
+            c.put(x, v + 10, HOZUKI_RED_DARK if x % 2 else HOZUKI_RED)
+    c.rect(16, 29, 40, 32, HOZUKI_WOOD)
+    c.rect(16, 29, 40, 30, HOZUKI_RED_DARK)
+    for u, v in ((0, 20), (16, 52)):
+        for x in range(u, u + 16):
+            for y in range(v, v + 9):
+                c.put(x, y, HOZUKI_WOOD_DARK if x % 4 == 3 else HOZUKI_WOOD)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -8632,6 +8748,8 @@ TEXTURES = {
     "item/hozukimaru.png": hozukimaru,
     "item/hozukimaru_shikai.png": lambda: hozukimaru(True),
     "item/hozukimaru_split.png": lambda: hozukimaru(True, True),
+    "item/ryumon_hozukimaru.png": ryumon_hozukimaru,
+    "item/ryumon_hozukimaru_left.png": lambda: ryumon_hozukimaru(True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
     "item/kazeshini.png": kazeshini,
@@ -8730,6 +8848,8 @@ TEXTURES = {
                                           BLACK_IRON, rgb(255, 120, 30), True),
     "entity/long_blade.png": long_blade,
     "entity/split_staff.png": split_staff,
+    "entity/ryumon_axe.png": ryumon_axe,
+    "entity/ryumon_crest.png": ryumon_crest,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
     "item/denreishinki.png": denreishinki,
@@ -9070,6 +9190,7 @@ TEXTURES = {
     "entity/ryujin_jakka_spirit.png": ryujin_jakka_spirit,
     "entity/kazeshini_spirit.png": kazeshini_spirit,
     "entity/katen_kyokotsu_spirit.png": katen_kyokotsu_spirit,
+    "entity/hozukimaru_spirit.png": hozukimaru_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

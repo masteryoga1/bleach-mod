@@ -130,14 +130,18 @@ public final class ZanpakutoKeys {
     /**
      * How full the gather is, from 0 to 1, while the Technique key is held; 0 when nothing is
      * gathering, or once a gather held this long would have faded. Senbonzakura's and Haineko's, by their models, empty from
-     * full, and Hyōrinmaru's shows none for his chain, nor do the spirits' that gather nothing.
+     * full, and Hyōrinmaru's shows none for his chain, nor do the spirits' that gather nothing. Ryūmon Hōzukimaru's shows how
+     * red its dragon is, key or no key.
      */
     static float gatherProgress(ItemStack blade, float partialTick) {
+        CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
+        if (model != null && model.value() == 44) {
+            return RyumonAxeRenderer.crestOf(Minecraft.getInstance().player); // How red its dragon is, whatever the key does.
+        }
         long held = ticks - gatherStartedAt;
         if (!gathering || held >= FADE_TICKS) {
             return 0.0F;
         }
-        CustomModelData model = blade.get(DataComponents.CUSTOM_MODEL_DATA);
         if (model != null && (model.value() == 6 || model.value() == 7 || model.value() == 16 || model.value() == 17
                 || model.value() == 20)) {
             return 1.0F - (held + partialTick) / FADE_TICKS;

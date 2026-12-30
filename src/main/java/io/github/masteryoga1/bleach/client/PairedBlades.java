@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import java.util.Set;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,10 +15,11 @@ import net.minecraft.world.item.component.CustomModelData;
  * drawn, in its other hand, if that is empty. A client knows no spirits, so they are told by their model numbers.
  */
 public final class PairedBlades {
-    /** Kazeshini, Fushi no Kōjō, Sōgyo no Kotowari, Katen Kyōkotsu and Karamatsu Shinjū. */
-    private static final Set<Integer> PAIRS = Set.of(35, 36, 38, 40, 41);
-    /** Hōzukimaru released, a spear. */
-    private static final int HOZUKIMARU = 43;
+    /** Kazeshini, Fushi no Kōjō, Sōgyo no Kotowari, Katen Kyōkotsu, Karamatsu Shinjū and Ryūmon Hōzukimaru. */
+    private static final Set<Integer> PAIRS = Set.of(35, 36, 38, 40, 41, 44);
+    /** Hōzukimaru released, a spear, and in Bankai, whose other blade is not the same: it is the next model, and nobody's item. */
+    private static final int HOZUKIMARU = 43, RYUMON = 44;
+    private static ItemStack left = ItemStack.EMPTY;
 
     private PairedBlades() {
     }
@@ -27,6 +29,13 @@ public final class PairedBlades {
         ItemStack held = holder.getMainHandItem();
         if (!inHand.isEmpty() || !(held.getItem() instanceof ZanpakutoItem) || !paired(held)) {
             return inHand;
+        }
+        if (held.get(DataComponents.CUSTOM_MODEL_DATA).value() == RYUMON) {
+            if (left.isEmpty()) {
+                left = new ItemStack(ModItems.ASAUCHI.get());
+                left.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(RYUMON + 1));
+            }
+            return left;
         }
         // The one he has thrown is not in his hand.
         return holder.level().getEntitiesOfClass(ChainedSickle.class, holder.getBoundingBox().inflate(32.0),

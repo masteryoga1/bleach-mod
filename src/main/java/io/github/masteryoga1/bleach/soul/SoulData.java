@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.Konjiki;
+import io.github.masteryoga1.bleach.entity.RyumonAxe;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -136,6 +137,10 @@ public final class SoulData {
     /** What Karamatsu Shinjū has played so far, while this soul holds it, or null ({@link Karamatsu}). */
     @Nullable
     Karamatsu.Play play;
+    /** How much of Ryūmon Hōzukimaru's dragon is red, from 0 to 1, and the axe it is on ({@link Ryumon}). */
+    float ryumon;
+    @Nullable
+    RyumonAxe axe;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */
