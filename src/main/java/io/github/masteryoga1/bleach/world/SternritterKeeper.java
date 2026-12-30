@@ -38,7 +38,8 @@ public final class SternritterKeeper implements Boss {
             new SternritterKeeper("candice", ModEntities.CANDICE, 4),
             new SternritterKeeper("askin", ModEntities.ASKIN, 5),
             new SternritterKeeper("gremmy", ModEntities.GREMMY, 6),
-            new SternritterKeeper("lille_barro", ModEntities.LILLE_BARRO, SilbernPlan.TOP_FLOOR));
+            new SternritterKeeper("lille_barro", ModEntities.LILLE_BARRO, SilbernPlan.TOP_FLOOR),
+            new SternritterKeeper("pernida", ModEntities.PERNIDA, 7));
 
     private final String id;
     private final Supplier<? extends EntityType<? extends Sternritter>> type;

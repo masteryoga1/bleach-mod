@@ -72,6 +72,11 @@ import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
+import io.github.masteryoga1.bleach.entity.NerveKnot;
+import io.github.masteryoga1.bleach.entity.Pernida;
+import io.github.masteryoga1.bleach.entity.PernidaFinger;
+import io.github.masteryoga1.bleach.entity.PernidaThrall;
+import io.github.masteryoga1.bleach.entity.StoneHand;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.Loly;
 import io.github.masteryoga1.bleach.entity.LongBlade;
@@ -288,6 +293,13 @@ public final class ModEntities {
 
     /** Lille Barro, Sternritter "X", The X-Axis, of the emperor's own guard. */
     public static final DeferredHolder<EntityType<?>, EntityType<LilleBarro>> LILLE_BARRO = sternritter("lille_barro", LilleBarro::new);
+    /** Pernida Parnkgjas, Sternritter "C", The Compulsory, of the emperor's own guard. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Pernida>> PERNIDA = sternritter("pernida", Pernida::new);
+
+    /** Where a nerve of Pernida's holds someone. It is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<NerveKnot>> NERVE_KNOT = thrall("nerve_knot", NerveKnot::new, 0.7F, 0.7F);
+    /** A finger struck off Pernida. It is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PernidaFinger>> PERNIDA_FINGER = thrall("pernida_finger", PernidaFinger::new, 0.6F, 1.0F);
 
     /** The second Gremmy that Gremmy imagines. He comes with him and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<GremmyDouble>> GREMMY_DOUBLE =
@@ -318,7 +330,19 @@ public final class ModEntities {
 
     /** The emperor's own guard, the Schutzstaffel: at home in Silbern alone, and with no invasion. */
     public static List<EntityType<? extends Sternritter>> schutzstaffel() {
-        return List.of(LILLE_BARRO.get());
+        return List.of(LILLE_BARRO.get(), PERNIDA.get());
+    }
+
+    private static <T extends PernidaThrall> DeferredHolder<EntityType<?>, EntityType<T>> thrall(String name, EntityType.EntityFactory<T> factory,
+                                                                                               float width, float height) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(factory, MobCategory.MONSTER)
+                .sized(width, height)
+                .eyeHeight(height * 0.8F)
+                .noSave()
+                .noSummon()
+                .fireImmune()
+                .clientTrackingRange(10)
+                .build(BleachMod.id(name).toString()));
     }
 
     /** All of the emperor's knights, his guard after the others. */
@@ -538,6 +562,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("hell_gate").toString()));
+
+    /** A hand of stone that Pernida calls up out of the ground, for show. Never saved or summoned. */
+    public static final DeferredHolder<EntityType<?>, EntityType<StoneHand>> STONE_HAND =
+            ENTITY_TYPES.register("stone_hand", () -> EntityType.Builder
+                    .<StoneHand>of(StoneHand::new, MobCategory.MISC)
+                    .sized(1.6F, 3.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("stone_hand").toString()));
 
     /** A ball of poison, of outer space or of burning rock that one of the Sternritter makes, for show. Never saved or summoned. */
     public static final DeferredHolder<EntityType<?>, EntityType<Sphere>> SPHERE =
@@ -1616,6 +1652,9 @@ public final class ModEntities {
         event.put(ASKIN.get(), Sternritter.createAttributes().build());
         event.put(GREMMY.get(), Sternritter.createAttributes().build());
         event.put(LILLE_BARRO.get(), Sternritter.createAttributes().build());
+        event.put(PERNIDA.get(), Sternritter.createAttributes().build());
+        event.put(NERVE_KNOT.get(), NerveKnot.createAttributes().build());
+        event.put(PERNIDA_FINGER.get(), PernidaFinger.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

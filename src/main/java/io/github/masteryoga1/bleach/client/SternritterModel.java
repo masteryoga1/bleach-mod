@@ -90,6 +90,11 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         return LayerDefinition.create(mesh, 64, 96);
     }
 
+    /** The hood Pernida hides under. */
+    public static LayerDefinition pernida() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-5.0F, -9.5F, -5.0F, 10.0F, 10.0F, 10.0F));
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         return LayerDefinition.create(mesh(hair), 64, 96);

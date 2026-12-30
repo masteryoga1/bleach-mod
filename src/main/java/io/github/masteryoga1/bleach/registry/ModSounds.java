@@ -328,7 +328,12 @@ public final class ModSounds {
             /** Lille: his line fixed, a shot, his Trompete, his eye opening, what passes through him, and his light thrown back. */
             X_AXIS_LOCKS = variable("entity.lille_barro.locks"), X_AXIS_SHOT = variable("entity.lille_barro.shot"),
             X_AXIS_TROMPETE = variable("entity.lille_barro.trompete"), X_AXIS_EYE = variable("entity.lille_barro.eye"),
-            X_AXIS_PASSES = variable("entity.lille_barro.passes"), X_AXIS_THROWN_BACK = variable("entity.lille_barro.thrown_back");
+            X_AXIS_PASSES = variable("entity.lille_barro.passes"), X_AXIS_THROWN_BACK = variable("entity.lille_barro.thrown_back"),
+            /** Pernida: its nerves along the ground, one that seizes, jerks, crushes and is cut, a hand of stone, its arrows, its slam. */
+            COMPULSORY_RUNS = variable("entity.pernida.runs"), COMPULSORY_SEIZES = variable("entity.pernida.seizes"),
+            COMPULSORY_TWITCHES = variable("entity.pernida.twitches"), COMPULSORY_CRUSHES = variable("entity.pernida.crushes"),
+            COMPULSORY_SNAPS = variable("entity.pernida.snaps"), COMPULSORY_STONE = variable("entity.pernida.stone"),
+            COMPULSORY_LOOSES = variable("entity.pernida.looses"), COMPULSORY_SLAMS = variable("entity.pernida.slams");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

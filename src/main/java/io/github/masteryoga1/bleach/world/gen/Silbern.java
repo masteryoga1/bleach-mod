@@ -408,6 +408,12 @@ public final class Silbern {
                     brush.set(px, 1, pz, Blocks.DEAD_BRAIN_CORAL_BLOCK);
                     brush.set(px, 2, pz, Blocks.GLASS);
                 }
+                case 7 -> {
+                    // Fingers out of the floor.
+                    brush.fill(px, 0, pz, px, 3, pz, Blocks.CALCITE);
+                    brush.fill(px + side.getStepX(), 0, pz + side.getStepZ(), px + side.getStepX(), 2, pz + side.getStepZ(), Blocks.CALCITE);
+                    brush.fill(px - side.getStepX(), 0, pz - side.getStepZ(), px - side.getStepX(), 1, pz - side.getStepZ(), Blocks.CALCITE);
+                }
                 default -> {
                 }
             }
