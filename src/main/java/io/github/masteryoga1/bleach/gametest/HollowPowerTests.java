@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.HollowBody;
@@ -16,11 +17,13 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
@@ -126,6 +129,36 @@ public final class HollowPowerTests {
         double adjuchas = reach(helper, HollowTier.ADJUCHAS), vasto = Pounce.reach(player, data);
         helper.assertTrue(vasto > adjuchas && vasto <= BleachConfig.get(BleachConfig.POUNCE_MAX_DISTANCE),
                 "a Vasto Lorde leaps " + vasto + ", an Adjuchas " + adjuchas);
+        helper.succeed();
+    }
+
+    /** From a ledge it does not pay for a leap that goes nowhere; and with its arms bound it leaps, but strikes no one. */
+    @GameTest(template = "field")
+    public static void aLeapThatCannotStrike(GameTestHelper helper) {
+        ServerPlayer player = joined(helper, HollowTier.ADJUCHAS);
+        SoulData data = SoulLogic.get(player);
+        long now = HollowPlayerTests.now(helper);
+        for (int y = 2; y <= 5; y++) {
+            for (int x = 7; x <= 9; x++) {
+                helper.setBlock(x, y, 3, Blocks.STONE);
+                helper.setBlock(x, y, 2, Blocks.STONE);
+            }
+        }
+        Husk below = WhirlTests.husk(helper, 8.5, 7.5);
+        Vec3 ledge = helper.absoluteVec(new Vec3(8.5, 6.0, 3.0));
+        player.moveTo(ledge.x, ledge.y, ledge.z, 0.0F, 0.0F);
+        player.setOnGround(true);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, below.getEyePosition());
+        Pounce.perform(player, data, 0.0F, 0.0F, now);
+        helper.assertTrue(player.position().distanceTo(ledge) > 2.0, "it went nowhere from the ledge");
+        place(helper, player);
+        player.moveTo(player.getX() + 4.0, player.getY(), player.getZ(), 0.0F, 0.0F);
+        Husk ahead = WhirlTests.husk(helper, 12.5, 7.0);
+        player.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+        Vec3 stood = player.position();
+        int struck = Pounce.perform(player, data, 1.0F, 0.0F, now + 100L);
+        helper.assertTrue(struck == 0 && ahead.getHealth() == 100.0F && player.position().distanceTo(stood) > 1.0,
+                "with bound arms it struck " + struck);
         helper.succeed();
     }
 

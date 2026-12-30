@@ -103,14 +103,16 @@ public final class Pounce {
         boolean onFooting = ReishiFooting.isActive(player);
         boolean grounded = player.onGround() && !onFooting;
         Vec3 start = player.position();
-        LivingEntity foe = forward >= 0.0F && left == 0.0F ? BankaiArts.lookedAt(player, reach + player.getBbWidth()) : null;
+        // Bound arms still let it leap, but not strike.
+        boolean armed = !AspectEvents.armsShut(player);
+        LivingEntity foe = armed && forward >= 0.0F && left == 0.0F ? BankaiArts.lookedAt(player, reach + player.getBbWidth()) : null;
         if (foe != null && !SpiritProjectiles.mayStrike(player, foe)) {
             foe = null;
         }
-        FlashStep.DashPath path;
-        if (foe != null) {
-            path = towards(player, foe, reach, grounded, onFooting);
-        } else {
+        FlashStep.DashPath path = foe != null ? towards(player, foe, reach, grounded, onFooting) : null;
+        // A ledge or a stream may keep it from a foe it sees: then it leaps as it would with none.
+        if (path == null || !FlashStep.reachable(start, path.end()) && !beside(player.getBoundingBox(), foe)) {
+            foe = null;
             path = FlashStep.sweepFor(player, FlashStep.direction(player.getYRot(), player.getXRot(), forward, left, !grounded),
                     reach, grounded, onFooting);
             if (!FlashStep.reachable(start, path.end())) {
@@ -129,7 +131,7 @@ public final class Pounce {
         PowerLooks.one(level, PowerLooks.step(PowerTint.SONIDO), start, way);
         PowerLooks.one(level, PowerLooks.step(PowerTint.SONIDO), path.end(), way);
         SpiritSenses.play(player, ModSounds.HOLLOW_POUNCE.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
-        int struck = strike(level, player, data, from, from.move(way), foe);
+        int struck = armed ? strike(level, player, data, from, from.move(way), foe) : 0;
         if (struck > 0) {
             Milestones.grant(player, Milestones.POUNCE);
         }
@@ -154,12 +156,17 @@ public final class Pounce {
                 : FlashStep.sweepFor(player, way.normalize(), far, run, onFooting);
     }
 
+    /** Whether its claws reach this foe from here. */
+    private static boolean beside(AABB body, LivingEntity foe) {
+        return foe.getBoundingBox().intersects(body.inflate(SHORT + 0.35));
+    }
+
     /** Everyone it may strike between these two places of its body, and the foe it leapt at if it came near enough to that one. */
     private static int strike(ServerLevel level, Player player, SoulData data, AABB from, AABB to, @Nullable LivingEntity foe) {
         double side = player.getBbWidth() * 0.5 + CLAWS;
         List<LivingEntity> met = new ArrayList<>(SpiritProjectiles.metBetween(level, from.getCenter(), to.getCenter(), side,
                 each -> each != player && SpiritProjectiles.mayStrike(player, each)));
-        if (foe != null && !met.contains(foe) && foe.getBoundingBox().intersects(to.inflate(SHORT + 0.35))) {
+        if (foe != null && !met.contains(foe) && beside(to, foe)) {
             met.add(foe);
         }
         DamageSource blow = player.damageSources().source(DAMAGE, player);
