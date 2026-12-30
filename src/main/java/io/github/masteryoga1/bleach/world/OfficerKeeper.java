@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.world;
 
+import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
+import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -11,11 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -23,7 +27,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * An officer kept in each of the Gotei 13's barracks. Once a second, for each division whose post lies in a chunk of Soul
+ * An officer kept in each of the Gotei 13's barracks, and by him who leads the division ({@link Captain}), kept as he is. Once
+ * a second, for each division whose post lies in a chunk of Soul
  * Society loaded with its creatures and ticking, its officer is made there if he is missing, and put back if a command
  * has moved him; one sent into a chunk that is not loaded is made anew only when the server has dropped that body. The post
  * is one spot of the plan, in the main hall, so where no compound stands ({@link BarracksSite}) he is there on the lawn, a
@@ -41,6 +46,8 @@ public final class OfficerKeeper {
     private static final BlockPos DAIS = new BlockPos(16, 2, 18), FIRSTS_SPOT = new BlockPos(20, 1, 16);
     /** The Captain-Commander's id, always the same, as his officer's is ({@link #id}), and not that one. */
     private static final UUID COMMANDER = idOf("bleach:captain_commander");
+    /** Where who leads a division stands in its hall, in every template but the First's: a few steps from the officer. */
+    private static final BlockPos LEADERS_SPOT = new BlockPos(13, 1, 15);
     /** Where he and his foe stand as a fight begins, either side of the path from the gate: open yard in all thirteen. */
     private static final BlockPos HIS_MARK = new BlockPos(12, 1, 6), FOES_MARK = new BlockPos(20, 1, 6);
     /** Where the Captain-Commander, the soul he tests and the two who watch stand, from the middle between the first two. */
@@ -60,6 +67,7 @@ public final class OfficerKeeper {
         if (soul != null && event.getServer().getTickCount() % 20 == 0 && !(event.getServer() instanceof GameTestServer)) {
             for (Division division : Division.values()) {
                 keep(soul, division);
+                keepLeader(soul, division);
             }
             keepCommander(soul);
         }
@@ -81,10 +89,29 @@ public final class OfficerKeeper {
         return keep(soul, Division.FIRST, DivisionOfficer.Person.YAMAMOTO, COMMANDER, commanderPost());
     }
 
+    /**
+     * One look at the post of who leads this division ({@link Captain}), as at an officer's. The First's is the
+     * Captain-Commander's own, so there is none there.
+     */
+    @Nullable
+    public static Captain keepLeader(ServerLevel soul, Division division) {
+        return division == Division.FIRST ? null : keep(soul, ModEntities.CAPTAIN.get(), Captain.class, division,
+                leaderId(division), leaderPost(division), captain -> captain.setPerson(Captain.Person.of(division)));
+    }
+
     @Nullable
     private static DivisionOfficer keep(ServerLevel soul, Division division, DivisionOfficer.Person person, UUID id,
                                         Vec3 post) {
-        DivisionOfficer standing = soul.getEntity(id) instanceof DivisionOfficer his ? his : null;
+        return keep(soul, ModEntities.DIVISION_OFFICER.get(), DivisionOfficer.class, division, id, post, officer -> {
+            officer.setDivision(division);
+            officer.setPerson(person);
+        });
+    }
+
+    @Nullable
+    private static <T extends SparringShinigami> T keep(ServerLevel soul, EntityType<T> type, Class<T> kind, Division division,
+                                                        UUID id, Vec3 post, Consumer<T> made) {
+        T standing = kind.isInstance(soul.getEntity(id)) ? kind.cast(soul.getEntity(id)) : null;
         if (!Gotei.enabled()) {
             if (standing != null) {
                 standing.discard();
@@ -97,7 +124,10 @@ public final class OfficerKeeper {
         if (standing != null && (standing.foe() != null || settled(soul, standing, post))) {
             return standing;
         }
-        DivisionOfficer officer = standing != null ? standing : ModEntities.DIVISION_OFFICER.get().create(soul);
+        T officer = standing != null ? standing : type.create(soul);
+        if (standing == null && officer != null) {
+            made.accept(officer);
+        }
         Vec3 spot = officer == null ? null : TravelEvents.landing(officer, soul, post);
         if (spot == null) {
             if (standing != null) {
@@ -112,8 +142,6 @@ public final class OfficerKeeper {
         if (standing != null) {
             return standing;
         }
-        officer.setDivision(division);
-        officer.setPerson(person);
         officer.setUUID(id);
         // Unlike addFreshEntity, this logs nothing where the level has his body but cannot find it, as when a command has
         // sent him into a chunk that is not loaded.
@@ -131,7 +159,7 @@ public final class OfficerKeeper {
      * the post above him or, on something set in the post, still kept out of it by that. What a soul's landing would shun
      * besides does not trouble him, so water, lava or fire about his feet drives him nowhere.
      */
-    private static boolean settled(ServerLevel soul, DivisionOfficer officer, Vec3 post) {
+    private static boolean settled(ServerLevel soul, SparringShinigami officer, Vec3 post) {
         AABB body = officer.getBoundingBox();
         double under = post.y - officer.getY();
         return officer.getX() == post.x && officer.getZ() == post.z
@@ -143,6 +171,11 @@ public final class OfficerKeeper {
     /** Where this division's officer stands, on its hall's floor. */
     public static Vec3 post(Division division) {
         return spot(division, division == Division.FIRST ? FIRSTS_SPOT : SPOT);
+    }
+
+    /** Where who leads this division stands, on its hall's floor. */
+    public static Vec3 leaderPost(Division division) {
+        return spot(division, LEADERS_SPOT);
     }
 
     /** Where the Captain-Commander stands, or a little over it: half a block over the dais, two over the lawn. */
@@ -220,6 +253,11 @@ public final class OfficerKeeper {
     /** The id of the one officer kept for this division, always the same. */
     public static UUID id(Division division) {
         return idOf("bleach:division_officer/" + division.getSerializedName());
+    }
+
+    /** The id of the one kept there who leads this division, always the same. */
+    public static UUID leaderId(Division division) {
+        return idOf("bleach:captain/" + division.getSerializedName());
     }
 
     private static UUID idOf(String name) {

@@ -531,7 +531,7 @@ public final class DivisionOfficerTests {
 
     /**
      * Under his greeting each division's officer says what his division does, no two alike, and names its captain and its
-     * lieutenant: canon's, or nobody where canon leaves the post empty. Of the captains only the First's is in. A player who
+     * lieutenant: canon's, or nobody where canon leaves the post empty. Whoever of them leads it is in. A player who
      * holds a post is named in their place, unless canon's holders keep their posts or the ranks are off. A Hollow is told
      * none of it.
      */
@@ -548,8 +548,8 @@ public final class DivisionOfficerTests {
                 officer.setDivision(division);
                 String[] leaders = LEADERS.get(division.ordinal()).split("/", 2);
                 List<Component> notes = assertTells(helper, officer, visitor, "duty." + division.getSerializedName(),
-                        leaders[0].isEmpty() ? "captain.none" : division == Division.FIRST ? "captain.in" : "captain.war",
-                        leaders[1].isEmpty() ? "lieutenant.none" : "lieutenant.named");
+                        leaders[0].isEmpty() ? "captain.none" : "captain.in",
+                        leaders[1].isEmpty() ? "lieutenant.none" : leaders[0].isEmpty() ? "lieutenant.in" : "lieutenant.named");
                 helper.assertTrue(duties.add(notes.get(0).getString()), division + " says what another does");
                 for (int seat : new int[] {1, 2}) {
                     String told = notes.get(seat).getString();
@@ -560,12 +560,12 @@ public final class DivisionOfficerTests {
             officer.setDivision(Division.SIXTH);
             for (int seat : new int[] {1, 2}) {
                 posts.take(new DivisionPosts.Post(Division.SIXTH, seat), captain, "someone", 0L);
-                String told = assertTells(helper, officer, visitor, "duty.sixth", seat == 1 ? "captain.named" : "captain.war",
+                String told = assertTells(helper, officer, visitor, "duty.sixth", seat == 1 ? "captain.named" : "captain.in",
                         "lieutenant.named").get(seat).getString();
                 helper.assertTrue(told.contains("someone"), "of a player in post " + seat + " he says " + told);
                 for (ModConfigSpec.BooleanValue key : List.of(BleachConfig.CANON_POSTS, BleachConfig.GOTEI_ENABLED)) {
                     KidoTests.withConfig(key, key == BleachConfig.CANON_POSTS, () -> helper.assertFalse(assertTells(helper,
-                            officer, visitor, "duty.sixth", "captain.war", "lieutenant.named").get(seat).getString()
+                            officer, visitor, "duty.sixth", "captain.in", "lieutenant.named").get(seat).getString()
                             .contains("someone"), "a player is named in a post it has no right to"));
                 }
             }
@@ -620,7 +620,7 @@ public final class DivisionOfficerTests {
             KidoTests.withConfig(BleachConfig.CANON_POSTS, true, () -> assertStands(helper, officer, visitor, null));
             Gotei.place(visitor, soul, posts, Division.ELEVENTH, 3, now);
             officer.setDivision(Division.ELEVENTH);
-            assertTells(helper, officer, visitor, "duty.eleventh", "captain.war", "lieutenant.named", "badge.eleventh");
+            assertTells(helper, officer, visitor, "duty.eleventh", "captain.in", "lieutenant.named", "badge.eleventh");
         } finally {
             Gotei.leave(visitor, SoulLogic.get(visitor), posts);
             officer.discard();
@@ -631,7 +631,7 @@ public final class DivisionOfficerTests {
     /** Asserts that the Sixth's officer ends his notes for this visitor with the line of this key, or, for null, none. */
     private static void assertStands(GameTestHelper helper, DivisionOfficer officer, ServerPlayer visitor,
                                      @Nullable String key) {
-        String[] keys = {"duty.sixth", "captain.war", "lieutenant.named", key};
+        String[] keys = {"duty.sixth", "captain.in", "lieutenant.named", key};
         assertTells(helper, officer, visitor, key == null ? Arrays.copyOf(keys, 3) : keys);
     }
 

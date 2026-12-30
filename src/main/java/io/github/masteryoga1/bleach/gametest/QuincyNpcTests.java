@@ -726,6 +726,7 @@ public final class QuincyNpcTests {
         ordinals.put(DialogueView.OFFICER_OTHER, 45);
         ordinals.put(DialogueView.COMMANDER, 46);
         ordinals.put(DialogueView.COMMANDER_TEST, 47);
+        ordinals.put(DialogueView.CAPTAIN, 56);
         ordinals.put(NpcAction.TRADE, 12);
         ordinals.put(NpcAction.SENKAIMON, 13);
         ordinals.put(NpcAction.GARGANTA, 14);

@@ -216,15 +216,17 @@ public final class DivisionOfficer extends SparringShinigami {
         return notes;
     }
 
-    /** Names who holds this post: a player, else canon's holder, or nobody. Of canon's captains only the First's is in. */
+    /**
+     * Names who holds this post: a player, else canon's holder, or nobody. Canon's captains are in, and where there is none
+     * the lieutenant leads ({@link Captain}).
+     */
     private Component leader(String title, int seat) {
         DivisionPosts.Post post = new DivisionPosts.Post(division(), seat);
         DivisionPosts.Holder player = Gotei.enabled() && !Gotei.closed(post) ? posts().holder(post) : null;
         Component canon = division().holder(seat);
         return player != null ? Component.translatable(words(title + ".named"), player.name())
                 : canon == null ? Component.translatable(words(title + ".none"))
-                : Component.translatable(words(title + (seat != ShinigamiProgress.Gotei.CAPTAIN ? ".named"
-                : division() == Division.FIRST ? ".in" : ".war")), canon);
+                : Component.translatable(words(title + (seat == Captain.Person.of(division()).post().seat() ? ".in" : ".named")), canon);
     }
 
     /**

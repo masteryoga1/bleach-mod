@@ -66,8 +66,9 @@ public final class BleachNetwork {
      * 53: their XCUTION_GAME view, and {@code NpcAction.GAME}.
      * 55: the Visored's VISORED view.
      * 56: their VISORED_SPAR view, {@code NpcAction.SPAR}, and whom of them a Visored has beaten.
+     * 57: the CAPTAIN view of those who lead the divisions.
      */
-    private static final String VERSION = "56";
+    private static final String VERSION = "57";
 
     private BleachNetwork() {
     }

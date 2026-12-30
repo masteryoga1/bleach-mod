@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:graduated",
+  "display": {
+    "icon": {
+      "id": "bleach:division_banner"
+    },
+    "title": {
+      "translate": "advancements.bleach.captain_met.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.captain_met.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "captain_met": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "captain_met"
+      }
+    }
+  }
+}

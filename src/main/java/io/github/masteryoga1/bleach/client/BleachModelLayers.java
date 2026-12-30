@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
@@ -176,6 +177,9 @@ public final class BleachModelLayers {
     /** The eight Visored, by {@code VisoredMember.Person} (see {@link VisoredModel}). */
     public static final Map<VisoredMember.Person, ModelLayerLocation> VISORED = Stream.of(VisoredMember.Person.values())
             .collect(Collectors.toUnmodifiableMap(Function.identity(), person -> layer("visored_" + person.key())));
+    /** The thirteen who lead the divisions, by {@code Captain.Person} (see {@link CaptainModel}). */
+    public static final Map<Captain.Person, ModelLayerLocation> CAPTAINS = Stream.of(Captain.Person.values())
+            .collect(Collectors.toUnmodifiableMap(Function.identity(), person -> layer("captain_" + person.key())));
     /** The seven of Xcution, by {@code XcutionMember.Person} (see {@link XcutionModel}). */
     public static final Map<XcutionMember.Person, ModelLayerLocation> XCUTION = Stream.of(XcutionMember.Person.values())
             .collect(Collectors.toUnmodifiableMap(Function.identity(), person -> layer("xcution_" + person.key())));
@@ -279,6 +283,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(PERNIDA_HAND, PernidaHandModel::create);
         event.registerLayerDefinition(NERVE_KNOT, PernidaThrallRenderer::knot);
         ROYAL_GUARD.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> RoyalGuardModel.layer(person)));
+        CAPTAINS.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> CaptainModel.layer(person)));
         VISORED.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> VisoredModel.layer(person)));
         XCUTION.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> XcutionModel.layer(person)));
         event.registerLayerDefinition(VEIN_SHELL,
