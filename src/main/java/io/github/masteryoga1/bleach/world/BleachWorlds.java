@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
-/** The mod's seven worlds, and the one place travel code looks a world up, which a game test can point elsewhere. */
+/** The mod's eight worlds, and the one place travel code looks a world up, which a game test can point elsewhere. */
 public final class BleachWorlds {
     public static final ResourceKey<Level> SOUL_SOCIETY = world("soul_society");
     /** Hueco Mundo's key: white dunes under an endless midnight, over the Forest of Menos. */
@@ -27,6 +27,8 @@ public final class BleachWorlds {
     public static final ResourceKey<Level> REIOKYU = world("reiokyu");
     /** Wahrwelt's key: what Yhwach made of that palace, a star of rock in a dark sky with his castle on it. */
     public static final ResourceKey<Level> WAHRWELT = world("wahrwelt");
+    /** The key of Yukio's world: a dark with nothing in it but the stages of his game ({@link GameStage}). No spirit world. */
+    public static final ResourceKey<Level> DIGITAL_SPACE = world("digital_space");
     public static final ResourceKey<DimensionType> SOUL_SOCIETY_TYPE =
             ResourceKey.create(Registries.DIMENSION_TYPE, BleachMod.id("soul_society"));
     public static final ResourceKey<NoiseGeneratorSettings> SOUL_SOCIETY_NOISE =

@@ -124,6 +124,7 @@ public final class BleachClient {
         modEventBus.addListener(SchattenEffects::register);
         modEventBus.addListener(ReiokyuEffects::register);
         modEventBus.addListener(WahrweltEffects::register);
+        modEventBus.addListener(DigitalEffects::register);
         modEventBus.addListener(BleachClient::registerClientExtensions);
         modEventBus.addListener(BleachClient::onClientSetup);
         QuincyClient.register(modEventBus);

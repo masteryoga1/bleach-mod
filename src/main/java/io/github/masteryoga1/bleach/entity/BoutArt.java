@@ -1,0 +1,142 @@
+package io.github.masteryoga1.bleach.entity;
+
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What one who fights in a {@link io.github.masteryoga1.bleach.soul.Bout} does besides plain blows ({@link BoutArts}). Its
+ * {@link Ground} is drawn there while it is told, and who is off it as it lands is spared.
+ */
+public interface BoutArt<F extends SparringShinigami> {
+    /** The ground an art takes: a line ahead, a fan ahead, a round spot where its foe stood, or a round about the fighter. */
+    enum Shape { LINE, FAN, SPOT, ABOUT }
+
+    /** The ticks between one blow of an art that strikes more than once and the next. */
+    int EVERY = 14;
+
+    Ground ground();
+
+    default Shape shape() {
+        return ground().shape;
+    }
+
+    /** The ticks it is told for before it lands. */
+    default int tell() {
+        return ground().tell;
+    }
+
+    /** Whether this body is on its ground: from the fighter's feet, the way it aims, level and of length 1, and the spot it marked. */
+    default boolean strikes(Vec3 from, Vec3 way, Vec3 mark, LivingEntity body) {
+        return ground().holds(from, way, mark, body);
+    }
+
+    /** Whether it would begin it at a foe this far off, with this share of its health left. */
+    default boolean suits(F fighter, double far, float health) {
+        return far <= ground().reach * (shape() == Shape.FAN ? 0.85 : 1.0);
+    }
+
+    /** Each tick it is told, this many of them before it lands. */
+    default void told(ServerLevel level, F fighter, Vec3 mark, int left) {
+    }
+
+    /** What more it does as it lands, to the soul it struck or, if that got away, none. */
+    default void landed(ServerLevel level, F fighter, Vec3 way, @Nullable LivingEntity struck) {
+    }
+
+    /**
+     * What an art takes and does.
+     *
+     * @param width half a line's width, half a fan's angle in degrees, or a round's radius
+     * @param tell  the ticks it is told for
+     * @param times how often it strikes after that
+     * @param harm  what it does, of a plain blow
+     * @param drawn what draws its edge while it is told
+     * @param burst what is seen as it lands
+     */
+    record Ground(Shape shape, double reach, double width, int tell, int times, double harm, ParticleOptions drawn, ParticleOptions burst,
+                  SoundEvent sound) {
+        /** How far above or below its ground an art reaches a soul, so that a jump alone clears none. */
+        private static final double TALL = 3.0;
+
+        Ground(Shape shape, double reach, double width, int tell, int times, double harm, int colour, ParticleOptions burst, SoundEvent sound) {
+            this(shape, reach, width, tell, times, harm, new DustParticleOptions(Vec3.fromRGB24(colour).toVector3f(), 1.3F), burst, sound);
+        }
+
+        boolean holds(Vec3 from, Vec3 way, Vec3 mark, LivingEntity body) {
+            Vec3 off = body.position().subtract(shape == Shape.SPOT ? mark : from);
+            double flat = off.horizontalDistance(), ahead = off.x * way.x + off.z * way.z, half = body.getBbWidth() / 2.0;
+            return Math.abs(off.y) <= TALL && switch (shape) {
+                case LINE -> ahead >= -half && ahead <= reach + half && Math.abs(off.x * way.z - off.z * way.x) <= width + half;
+                case FAN -> flat <= half * 2.0 || flat <= reach + half && ahead >= flat * Math.cos(Math.toRadians(width));
+                case SPOT, ABOUT -> flat <= width + half;
+            };
+        }
+
+        /** Draws its edge. */
+        void draw(ServerLevel level, Vec3 from, Vec3 way, Vec3 mark) {
+            edge(from, way, mark, at -> level.sendParticles(drawn, at.x, at.y + 0.15, at.z, 1, 0.05, 0.0, 0.05, 0.0));
+        }
+
+        /** What is seen as the art lands. */
+        void burst(ServerLevel level, Vec3 from, Vec3 way, Vec3 mark) {
+            edge(from, way, mark, at -> level.sendParticles(burst, at.x, at.y + 0.5, at.z, 1, 0.1, 0.3, 0.1, 0.02));
+            Vec3 middle = shape == Shape.SPOT ? mark : shape == Shape.ABOUT ? from : from.add(way.scale(reach * 0.5));
+            double spread = shape == Shape.SPOT ? width * 0.4 : reach * 0.25;
+            level.sendParticles(burst, middle.x, middle.y + 0.8, middle.z, 24, spread, 0.6, spread, 0.05);
+        }
+
+        private void edge(Vec3 from, Vec3 way, Vec3 mark, Consumer<Vec3> point) {
+            Vec3 side = new Vec3(-way.z, 0.0, way.x);
+            switch (shape) {
+                case LINE -> {
+                    for (double far = 1.0; far <= reach; far++) {
+                        point.accept(from.add(way.scale(far)).add(side.scale(width)));
+                        point.accept(from.add(way.scale(far)).add(side.scale(-width)));
+                    }
+                }
+                case FAN -> {
+                    float open = (float) Math.toRadians(width);
+                    for (double far = 1.0; far < reach; far++) {
+                        point.accept(from.add(way.yRot(open).scale(far)));
+                        point.accept(from.add(way.yRot(-open).scale(far)));
+                    }
+                    arc(from, way, reach, -open, open, point);
+                }
+                case SPOT -> arc(mark, way, width, -Mth.PI, Mth.PI, point);
+                case ABOUT -> arc(from, way, width, -Mth.PI, Mth.PI, point);
+            }
+        }
+
+        private static void arc(Vec3 middle, Vec3 way, double radius, float first, float last, Consumer<Vec3> point) {
+            float step = (float) (0.8 / radius);
+            for (float turn = first; turn < last; turn += step) {
+                point.accept(middle.add(way.yRot(turn).scale(radius)));
+            }
+        }
+    }
+
+    /** Throws the soul it struck so. */
+    static void push(@Nullable LivingEntity struck, Vec3 with) {
+        if (struck != null) {
+            struck.setDeltaMovement(with);
+            struck.hurtMarked = true;
+        }
+    }
+
+    /** Lays this on the soul it struck. */
+    static void weigh(SparringShinigami fighter, @Nullable LivingEntity struck, Holder<MobEffect> effect, int ticks, int level) {
+        if (struck != null) {
+            struck.addEffect(new MobEffectInstance(effect, ticks, level), fighter);
+        }
+    }
+}

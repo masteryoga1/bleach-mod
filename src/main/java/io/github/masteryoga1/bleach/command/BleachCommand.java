@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.command;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -12,6 +13,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -105,12 +107,14 @@ import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
 import io.github.masteryoga1.bleach.soul.WahrweltTravel;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
+import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EndlessTag;
+import io.github.masteryoga1.bleach.world.GameStage;
 import io.github.masteryoga1.bleach.world.GateState;
 import io.github.masteryoga1.bleach.world.NelCompany;
 import io.github.masteryoga1.bleach.world.Rukongai;
@@ -189,6 +193,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach palace &lt;players&gt; &lt;enter|leave&gt;   (up to the Soul King Palace from any world, or down from it to where
  *                                    each came up)
  * /bleach wahrwelt &lt;players&gt; &lt;enter|leave&gt;   (into Wahrwelt from any world, or out of it to where each came in)
+ * /bleach xcution &lt;players&gt; play|beaten|unbeaten &lt;member&gt;   (a game of Yukio's against this one of Xcution, from
+ *                                    anywhere; or whether it has been beaten, and nothing else)
+ * /bleach xcution &lt;players&gt; leave   (out of his world, to where each was taken from)
  * /bleach wandenreich &lt;players&gt; &lt;invade|patrol|end&gt;   (an invasion or a patrol of the Wandenreich
  *     on each now, or the end of the invasion about it)
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
@@ -417,6 +424,7 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> wahrwelt(context, true)))
                                 .then(Commands.literal("leave").executes(context -> wahrwelt(context, false)))))
+                .then(xcution())
                 .then(Commands.literal("wandenreich")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",
@@ -1009,6 +1017,31 @@ public final class BleachCommand {
     private static int wahrwelt(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
         return moved(context, enter ? "wahrwelt.enter" : "wahrwelt.leave", "wahrwelt.failed",
                 enter ? WahrweltTravel::enter : WahrweltTravel::leave);
+    }
+
+    /** What there is to try of Xcution. */
+    private static LiteralArgumentBuilder<CommandSourceStack> xcution() {
+        var players = Commands.argument("players", EntityArgument.players())
+                .then(Commands.literal("leave").executes(context -> moved(context, "xcution.leave", "xcution.not_in", XcutionGame::leave)));
+        var play = Commands.literal("play");
+        var beaten = Commands.literal("beaten");
+        var unbeaten = Commands.literal("unbeaten");
+        for (XcutionMember.Person person : XcutionMember.Person.values()) {
+            if (GameStage.of(person) != null) {
+                play.then(Commands.literal(person.key()).executes(context -> moved(context, "xcution.play", "xcution.failed",
+                        player -> XcutionGame.play(player, person, player.level().getGameTime()) == Bout.Start.STARTED)));
+            }
+            beaten.then(Commands.literal(person.key()).executes(context -> beaten(context, person, true)));
+            unbeaten.then(Commands.literal(person.key()).executes(context -> beaten(context, person, false)));
+        }
+        return Commands.literal("xcution").then(players.then(play).then(beaten).then(unbeaten));
+    }
+
+    private static int beaten(CommandContext<CommandSourceStack> context, XcutionMember.Person person, boolean now) throws CommandSyntaxException {
+        return moved(context, now ? "xcution.beaten" : "xcution.unbeaten", "xcution.failed", player -> {
+            player.setData(SoulAttachments.XCUTION, player.getData(SoulAttachments.XCUTION).withBeaten(person, now));
+            return true;
+        });
     }
 
     /** From now on little Nel thinks this of these players. */

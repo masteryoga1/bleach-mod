@@ -325,14 +325,16 @@ public final class GuideBook {
     private static List<GuideStep> fullbring(GuideView soul) {
         int minutes = BleachConfig.get(BleachConfig.FULLBRING_BOND_MINUTES);
         int mastery = BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_MASTERY);
+        boolean housed = XcutionHouse.HOUSE.whereabouts(soul.player().server) != null;
         GuideStep house = GuideStep.of("house", view -> view.has(Milestones.XCUTION)).way(GuideView::xcution);
+        GuideStep game = GuideStep.of("game", view -> view.has(Milestones.XCUTION_GAME));
         return List.of(
                 GuideStep.of("bond", view -> FullbringLogic.isAwakened(view.data()), minutes)
                         .progress(GuideBook::bondMinutes, minutes),
                 GuideStep.of("use", view -> view.data().fullbring().mastery() > 0
                                 || FullbringLogic.isComplete(view.data()), key("zanpakuto_release"),
                         key("zanpakuto_seal"), key("flash_step")),
-                XcutionHouse.HOUSE.whereabouts(soul.player().server) == null ? house.asExtra() : house,
+                housed ? house : house.asExtra(), housed ? game : game.asExtra(),
                 GuideStep.of("complete", view -> FullbringLogic.isComplete(view.data()))
                         .progress(view -> view.data().fullbring().mastery(), mastery));
     }

@@ -117,7 +117,9 @@ public enum DialogueView {
     /** Senjumaru Shutara greets a soul in a garb she may weave anew. */
     ROYAL_LOOM,
     /** One of Xcution greets a soul, in words chosen by its kind ({@link XcutionMember#speechKey}). */
-    XCUTION;
+    XCUTION,
+    /** The same, with a button for a game of Yukio's against it. */
+    XCUTION_GAME;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

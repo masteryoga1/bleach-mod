@@ -1,0 +1,287 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DirtyBoots;
+import io.github.masteryoga1.bleach.entity.TimePact;
+import io.github.masteryoga1.bleach.entity.TimeTellsNoLies;
+import io.github.masteryoga1.bleach.entity.XcutionArt;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
+import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.soul.XcutionRecord;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.GameStage;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Yukio's game: his world and its stages, a game from the asking to the way home, and what each of Xcution does in it. */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class XcutionGameTests {
+    private XcutionGameTests() {
+    }
+
+    private static ServerLevel digital(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(BleachWorlds.DIGITAL_SPACE);
+        helper.assertTrue(level != null && level.getChunkSource().getGenerator() instanceof FlatLevelSource, "the test server has no world of Yukio's");
+        return level;
+    }
+
+    /** One of the seven on a field, set to fight this soul, and the fight begun. */
+    private static XcutionMember against(GameTestHelper helper, Person person, Vec3 at, Player soul) {
+        XcutionMember member = XcutionTests.member(helper, person, at);
+        member.takeUp(soul);
+        member.fight();
+        member.setTarget(soul);
+        return member;
+    }
+
+    /** Each stage has a floor under it, room for the two that fight there and a wall round it, and is whole each time it is loaded. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void eachStageHolds(GameTestHelper helper) {
+        ServerLevel level = digital(helper);
+        for (GameStage stage : GameStage.values()) {
+            BlockPos middle = stage.middle();
+            // All in one tick: a chunk asked for is let go again with the next.
+            for (int x = -2; x <= 1; x++) {
+                for (int z = -2; z <= 1; z++) {
+                    level.getChunk((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z);
+                }
+            }
+            if (XcutionGame.taken(level.getServer(), stage.person())) {
+                continue;
+            }
+            stage.load(level);
+            BlockPos broken = middle.offset(10, 0, 0);
+            BlockState was = level.getBlockState(broken);
+            level.setBlock(broken, Blocks.AIR.defaultBlockState(), 2);
+            stage.load(level);
+            helper.assertTrue(was.isSolid() && level.getBlockState(broken) == was && GameStage.of(stage.person()) == stage, stage + " is not made whole");
+            for (int x = -GameStage.HALF - 1; x <= GameStage.HALF + 1; x++) {
+                for (int z = -GameStage.HALF - 1; z <= GameStage.HALF + 1; z++) {
+                    BlockPos floor = middle.offset(x, 0, z);
+                    boolean wall = Math.max(Math.abs(x), Math.abs(z)) > GameStage.HALF;
+                    helper.assertTrue(level.getBlockState(floor.above(GameStage.TOP + 1)).is(Blocks.BARRIER) && level.getBlockState(floor.below(2)).is(Blocks.BARRIER)
+                            && !(level.getBlockState(floor.below()).getBlock() instanceof FallingBlock) && !(level.getBlockState(floor).getBlock() instanceof FallingBlock) && (wall ? level.getBlockState(floor.above(5)).is(Blocks.BARRIER)
+                            : level.getBlockState(floor).isSolid() || level.getBlockState(floor.below()).isSolid()), stage + " is open at " + x + ", " + z);
+                }
+            }
+            for (boolean player : new boolean[] {true, false}) {
+                Vec3 mark = stage.mark(player);
+                helper.assertTrue(level.noCollision(new AABB(mark, mark).inflate(1.0, 0.0, 1.0).expandTowards(0.0, 4.0, 0.0))
+                        && level.getBlockState(BlockPos.containing(mark).below()).isFaceSturdy(level, BlockPos.containing(mark).below(), Direction.UP),
+                        stage + " has no room at " + mark);
+            }
+        }
+        XcutionRecord record = XcutionRecord.NONE.withBeaten(Person.MOE, true).withBeaten(Person.GINJO, true).withBeaten(Person.GINJO, false);
+        helper.assertTrue(record.victories() == 1 && record.hasBeaten(Person.MOE) && XcutionRecord.CODEC.parse(NbtOps.INSTANCE,
+                XcutionRecord.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow()).getOrThrow().equals(record), "the record is not kept");
+        helper.succeed();
+    }
+
+    /** A Fullbringer asks, is taken onto the stage, wins, has something of it once, and stands where it stood before. A loss brings nothing. */
+    @GameTest(template = "field", timeoutTicks = 900)
+    public static void aGameFromAskingToTheWayHome(GameTestHelper helper) {
+        ServerLevel level = digital(helper);
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.5, 2.0, 4.5)), late = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(6.5, 2.0, 4.5));
+        for (ServerPlayer each : List.of(soul, late)) {
+            SoulData data = XcutionTests.fullbringer(1);
+            data.setMaxReiryoku(100.0F);
+            each.setData(SoulAttachments.SOUL, data);
+        }
+        Vec3[] stood = {null};
+        GameTestSequence steps = helper.startSequence().thenExecuteAfter(5, () -> stood[0] = soul.position());
+        for (Bout.End end : List.of(Bout.End.LOST, Bout.End.WON, Bout.End.WON)) {
+            steps = steps.thenExecute(() -> {
+                long now = level.getGameTime();
+                Bout.Start start = XcutionGame.play(soul, Person.JACKIE, now);
+                helper.assertTrue(start == Bout.Start.STARTED && soul.level() == level && soul.position().closerThan(GameStage.JACKIE.mark(true), 1.0),
+                        "asked, it is " + start + " at " + soul.position());
+                helper.assertTrue(XcutionGame.play(late, Person.JACKIE, now) == Bout.Start.TAKEN && late.level() != level, "two play on one stage");
+            }).thenWaitUntil(() -> {
+                List<XcutionMember> foes = level.getEntitiesOfClass(XcutionMember.class, GameStage.JACKIE.room());
+                helper.assertTrue(foes.size() == 1 && foes.getFirst().foe() == soul && foes.getFirst().person() == Person.JACKIE && Bout.sparesTheGround(soul)
+                        && Bout.of(soul).running(), "against it stand " + foes);
+            }).thenExecute(() -> {
+                SoulData data = data(soul);
+                float before = data.maxReiryoku();
+                int mastery = data.fullbring().mastery();
+                boolean first = end == Bout.End.WON && !soul.getData(SoulAttachments.XCUTION).hasBeaten(Person.JACKIE);
+                soul.drop(new ItemStack(Items.DIAMOND), false);
+                if (end == Bout.End.LOST) {
+                    // Of hunger, which is no blow of hers: nobody dies there.
+                    soul.hurt(level.damageSources().starve(), 1000.0F);
+                    helper.assertTrue(soul.isAlive() && Bout.of(soul) == null, "it starved, or plays on");
+                }
+                Bout.end(soul, end);
+                double grown = data.maxReiryoku() / before;
+                int learned = data.fullbring().mastery() - mastery;
+                helper.assertTrue(Math.abs(grown - (first ? 1.0 + BleachConfig.get(BleachConfig.XCUTION_VICTORY_SHARE) : 1.0)) < 1.0E-3
+                        && learned == (first ? BleachConfig.get(BleachConfig.XCUTION_VICTORY_MASTERY) : 0), end + " had it grow by " + grown + " and learn " + learned);
+                helper.assertTrue(DangaiTests.earned(soul, "xcution_game") == soul.getData(SoulAttachments.XCUTION).hasBeaten(Person.JACKIE)
+                        && (end != Bout.End.WON || soul.getData(SoulAttachments.XCUTION).victories() == 1), "the honour after " + end);
+            }).thenExecuteAfter(20, () -> helper.assertTrue(soul.level() == level, "it is gone before it can read how it went"))
+                    .thenWaitUntil(() -> helper.assertTrue(soul.level() == helper.getLevel() && soul.position().closerThan(stood[0], 1.5),
+                            "it is not home, but at " + soul.position() + " in " + soul.level().dimension().location()))
+                    .thenExecuteAfter(3, () -> helper.assertTrue(soul.getInventory().contains(new ItemStack(Items.DIAMOND)), "what it dropped is left there"))
+                    .thenExecute(() -> soul.getInventory().clearContent())
+                    .thenExecute(() -> helper.assertTrue(level.getEntitiesOfClass(XcutionMember.class, GameStage.JACKIE.room(), foe -> foe.foe() != null).isEmpty(),
+                            "Jackie fights on"));
+        }
+        steps.thenSucceed();
+    }
+
+    private static SoulData data(ServerPlayer soul) {
+        return soul.getData(SoulAttachments.SOUL);
+    }
+
+    /** Who may not play: one that sees no spirits, and one that nothing can hurt. And nobody breaks or places a block there. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void theWorldHasItsRules(GameTestHelper helper) {
+        ServerLevel level = digital(helper);
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.5, 2.0, 4.5));
+        soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 10.0F));
+        long now = level.getGameTime();
+        helper.assertTrue(XcutionGame.play(soul, Person.GIRIKO, now) == Bout.Start.UNFIT && XcutionGame.play(soul, Person.GINJO, now) == Bout.Start.NO_GROUND
+                && soul.level() == helper.getLevel(), "one who sees no spirits is let in, or onto a stage there is none of");
+        soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(1));
+        soul.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(XcutionGame.play(soul, Person.GIRIKO, now) == Bout.Start.WATCHING, "one plays whom nothing can hurt");
+        BlockPos at = GameStage.GIRIKO.middle();
+        for (boolean builds : new boolean[] {true, false}) {
+            soul.setGameMode(builds ? GameType.CREATIVE : GameType.SURVIVAL);
+            boolean there = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, at, Blocks.STONE.defaultBlockState(), soul)).isCanceled();
+            boolean here = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), soul.blockPosition().below(), Blocks.STONE.defaultBlockState(), soul)).isCanceled();
+            helper.assertTrue(there != builds && !here, "breaking a block, " + (builds ? "building" : "playing") + ": there " + there + ", here " + here);
+        }
+        helper.succeed();
+    }
+
+    /** Every art of theirs, told for its time and no shorter, strikes who stands on its ground, and nobody off it. */
+    @GameTest(template = "field", timeoutTicks = 1500)
+    public static void everyArtOfTheirsStrikesWhereItWasDrawn(GameTestHelper helper) {
+        for (GameStage stage : GameStage.values()) {
+            helper.assertTrue(XcutionArt.of(stage.person()).size() >= 2, stage + " has " + XcutionArt.of(stage.person()));
+        }
+        RoyalBoutTests.strikeWhereDrawn(helper, List.of(XcutionArt.values()), (art, at) -> XcutionTests.member(helper, art.person(), at), XcutionMember::begin);
+    }
+
+    /** Jackie strikes the harder the more mud is on her boots. Water washes it off, and for a while she is weak. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void waterCleansDirtyBoots(GameTestHelper helper) {
+        Player soul = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 7.5));
+        XcutionMember jackie = against(helper, Person.JACKIE, new Vec3(4.5, 2.0, 7.5), soul);
+        DirtyBoots boots = (DirtyBoots) jackie.style();
+        double[] blow = {jackie.getAttributeValue(Attributes.ATTACK_DAMAGE)};
+        BlockPos water = helper.absolutePos(new BlockPos(4, 2, 7));
+        helper.assertTrue(boots.dirt() == 1 && !boots.weak(), "she begins with " + boots.dirt());
+        jackie.begin(XcutionArt.STOMP);
+        helper.startSequence().thenExecuteAfter(XcutionArt.STOMP.tell() + 3, () -> {
+            helper.assertTrue(boots.dirt() == 2 && jackie.getAttributeValue(Attributes.ATTACK_DAMAGE) > blow[0] * 1.1, "a stomp leaves " + boots.dirt());
+            helper.assertTrue(jackie.barName().getString().contains("●●○○○"), "her bar says " + jackie.barName().getString());
+            helper.getLevel().setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+            jackie.setPos(Vec3.atBottomCenterOf(water));
+        }).thenWaitUntil(() -> helper.assertTrue(boots.weak(), "water does not wash them")).thenExecute(() -> {
+            helper.assertTrue(boots.dirt() == 0 && jackie.getAttributeValue(Attributes.ATTACK_DAMAGE) < blow[0], "washed they have " + boots.dirt());
+            helper.getLevel().setBlockAndUpdate(water, Blocks.AIR.defaultBlockState());
+            jackie.invulnerableTime = 0;
+            float before = jackie.getHealth();
+            jackie.hurt(helper.getLevel().damageSources().playerAttack(soul), 10.0F);
+            helper.assertTrue(Math.abs(before - jackie.getHealth() - 15.0F) < 0.1F, "weak, she loses " + (before - jackie.getHealth()) + " to a blow of 10");
+            jackie.discard();
+        }).thenSucceed();
+    }
+
+    /** Giriko's three pacts: who breaks one burns, and who keeps one has the flames turn on him. */
+    @GameTest(template = "field", timeoutTicks = 900)
+    public static void whoKeepsTimesPactIsSpared(GameTestHelper helper) {
+        GameTestSequence steps = helper.startSequence();
+        int ticks = TimePact.NOTICE + TimePact.HOLDS + 4;
+        for (TimePact.Rule rule : TimePact.Rule.values()) {
+            for (boolean keeps : new boolean[] {true, false}) {
+                XcutionMember[] giriko = {null};
+                Player[] soul = {null};
+                steps = steps.thenExecute(() -> {
+                    soul[0] = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 7.5));
+                    giriko[0] = against(helper, Person.GIRIKO, new Vec3(4.5, 2.0, 7.5), soul[0]);
+                    giriko[0].begin(rule);
+                }).thenExecuteAfter(TimePact.NOTICE - 6, () -> {
+                    // Before it holds, none of this counts.
+                    helper.assertTrue(giriko[0].telling(), "he makes no pact");
+                    soul[0].setPos(soul[0].position().add(0.0, 0.0, 1.5));
+                    strike(helper, giriko[0], soul[0]);
+                    giriko[0].setHealth(giriko[0].getMaxHealth());
+                });
+                boolean moves = (rule == TimePact.Rule.REST) == keeps;
+                for (int i = 0; i < 9; i++) {
+                    int step = i;
+                    steps = steps.thenExecuteAfter(8, () -> {
+                        if (moves) {
+                            soul[0].setPos(soul[0].position().add(0.0, 0.0, step % 2 == 0 ? 1.0 : -0.9));
+                        }
+                        if (rule == TimePact.Rule.STRIKE && !keeps && step == 3) {
+                            strike(helper, giriko[0], soul[0]);
+                            giriko[0].setHealth(giriko[0].getMaxHealth());
+                        }
+                    });
+                }
+                steps = steps.thenExecuteAfter(ticks - TimePact.NOTICE - 60, () -> {
+                    boolean burned = soul[0].getHealth() < soul[0].getMaxHealth(), his = giriko[0].getHealth() < giriko[0].getMaxHealth();
+                    helper.assertTrue(burned != keeps && his == keeps, rule + (keeps ? " kept" : " broken") + ": the soul burned " + burned + ", and he " + his);
+                    giriko[0].discard();
+                });
+            }
+        }
+        steps.thenSucceed();
+    }
+
+    private static void strike(GameTestHelper helper, XcutionMember giriko, Player soul) {
+        giriko.invulnerableTime = 0;
+        helper.assertTrue(giriko.hurt(helper.getLevel().damageSources().playerAttack(soul), 1.0F), "a blow does nothing to him");
+    }
+
+    /** At half his health he is in the body he bought with time: larger, and stronger. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void girikoPutsOnHisOtherBody(GameTestHelper helper) {
+        Player soul = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 7.5));
+        XcutionMember giriko = against(helper, Person.GIRIKO, new Vec3(4.5, 2.0, 7.5), soul);
+        double blow = giriko.getAttributeValue(Attributes.ATTACK_DAMAGE), size = giriko.getScale();
+        helper.startSequence().thenExecuteAfter(3, () -> {
+            helper.assertFalse(((TimeTellsNoLies) giriko.style()).grown(), "he has it on from the first");
+            giriko.setHealth(giriko.getMaxHealth() * 0.45F);
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(giriko.getAttributeValue(Attributes.ATTACK_DAMAGE) > blow * 1.1 && giriko.getScale() > size * 1.4, "he is no other: " + giriko.getScale());
+            giriko.standDown();
+            helper.assertTrue(giriko.style() == null && !FullbringLogic.isComplete(XcutionTests.fullbringer(1)), "he keeps his Fullbring drawn");
+            giriko.discard();
+        }).thenSucceed();
+    }
+}

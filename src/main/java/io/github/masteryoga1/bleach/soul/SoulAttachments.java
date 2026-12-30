@@ -48,6 +48,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> RoyalRecord.NONE)
                     .serialize(RoyalRecord.CODEC, record -> !record.equals(RoyalRecord.NONE)).copyOnDeath().build());
 
+    /** What this soul has done with Xcution (see {@link XcutionGame}). Saved once anything was; kept through death; never sent. */
+    public static final Supplier<AttachmentType<XcutionRecord>> XCUTION = ATTACHMENT_TYPES.register("xcution",
+            () -> AttachmentType.builder(() -> XcutionRecord.NONE)
+                    .serialize(XcutionRecord.CODEC, record -> !record.equals(XcutionRecord.NONE)).copyOnDeath().build());
+
     /**
      * The game time a Shinigami on duty last came down to this soul, so the next waits (see {@link DutyEvents}). Saved
      * once one has come; kept through death; never sent.

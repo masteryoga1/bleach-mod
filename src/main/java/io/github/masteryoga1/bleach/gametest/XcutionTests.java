@@ -20,6 +20,7 @@ import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.BuildMark;
+import io.github.masteryoga1.bleach.world.GameStage;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import io.github.masteryoga1.bleach.world.SiteStamp;
 import io.github.masteryoga1.bleach.world.UraharaShop;
@@ -180,7 +181,7 @@ public final class XcutionTests {
                 List<OpenDialoguePayload> shown = TestPlayers.dialogues(visitor);
                 OpenDialoguePayload last = shown.getLast();
                 String speech = member.speechKey(last.view(), soul);
-                helper.assertTrue(shown.size() == before + 1 && last.view() == DialogueView.XCUTION
+                helper.assertTrue(shown.size() == before + 1 && last.view() == (GameStage.of(person) == null ? DialogueView.XCUTION : DialogueView.XCUTION_GAME)
                         && speech.equals("screen.bleach.dialogue.xcution." + person.key() + "." + kind)
                         && Language.getInstance().has(speech), person + " says " + speech + " to a " + kind);
                 helper.assertTrue(last.notes().size() == (kind.equals("fullbring") ? 2 : 1) && last.notes().stream()

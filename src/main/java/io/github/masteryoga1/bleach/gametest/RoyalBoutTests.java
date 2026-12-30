@@ -2,9 +2,11 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.BoutArt;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.RoyalArt;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
@@ -18,6 +20,8 @@ import io.github.masteryoga1.bleach.world.ReiokyuPlan;
 import io.github.masteryoga1.bleach.world.RoyalKeeper;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -47,7 +51,7 @@ public final class RoyalBoutTests {
         return guard;
     }
 
-    private static Player soul(GameTestHelper helper, Vec3 at) {
+    static Player soul(GameTestHelper helper, Vec3 at) {
         Player soul = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 2500.0F));
         soul.setPos(helper.absoluteVec(at));
         return soul;
@@ -80,19 +84,25 @@ public final class RoyalBoutTests {
     /** Every art, told for its time and no shorter, strikes a soul that stands on its ground, and none that has stepped off it. */
     @GameTest(template = "field", timeoutTicks = 1500)
     public static void everyArtStrikesWhereItWasDrawn(GameTestHelper helper) {
+        strikeWhereDrawn(helper, List.of(RoyalArt.values()), (art, at) -> guard(helper, art.person(), at), RoyalGuard::begin);
+    }
+
+    /** The same of any fighter's arts: one after another, by two of them each, set down so and told so to begin. */
+    static <F extends SparringShinigami, A extends BoutArt<F>> void strikeWhereDrawn(GameTestHelper helper, List<A> arts, BiFunction<A, Vec3, F> fighter,
+            BiConsumer<F, A> begin) {
         Vec3 off = new Vec3(0.8, 2.0, 11.5);
         GameTestSequence steps = helper.startSequence();
-        for (RoyalArt art : RoyalArt.values()) {
-            List<RoyalGuard> guards = new ArrayList<>();
+        for (A art : arts) {
+            List<F> guards = new ArrayList<>();
             List<Player> souls = new ArrayList<>();
             steps = steps.thenExecute(() -> {
                 for (double z : new double[] {4.5, 11.5}) {
-                    RoyalGuard guard = guard(helper, art.person(), new Vec3(9.5, 2.0, z));
+                    F guard = fighter.apply(art, new Vec3(9.5, 2.0, z));
                     Player soul = soul(helper, new Vec3(13.5, 2.0, z));
                     guard.takeUp(soul);
                     guard.fight();
                     guard.setTarget(soul);
-                    guard.begin(art);
+                    begin.accept(guard, art);
                     guards.add(guard);
                     souls.add(soul);
                 }

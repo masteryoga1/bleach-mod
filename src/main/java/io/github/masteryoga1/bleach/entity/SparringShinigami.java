@@ -8,6 +8,10 @@ import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -33,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * than die.
  */
 public abstract class SparringShinigami extends KeptShinigami implements BossFloor.Floored {
+    /** Whether an art of his is on its way, for his arm to be up. */
+    private static final EntityDataAccessor<Boolean> TELLING = SynchedEntityData.defineId(SparringShinigami.class, EntityDataSerializers.BOOLEAN);
     private static final float BLOW = 2.0F;
     /** In a fight: the share of his health no blow takes him below, and that of a blow's push he withstands. */
     private static final float FLOOR = 0.1F, STEADINESS = 0.2F;
@@ -60,6 +66,25 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
         return KeptShinigami.createAttributes().add(Attributes.ATTACK_DAMAGE, BLOW).add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(TELLING, false);
+    }
+
+    /** Whether an art of his is on its way. Both sides. */
+    public boolean telling() {
+        return entityData.get(TELLING);
+    }
+
+    void setTelling(boolean telling) {
+        entityData.set(TELLING, telling);
+    }
+
+    /** An art of his has just landed, whether it struck or not. */
+    void artLanded() {
+    }
+
     /** His health while he fights nobody. */
     protected abstract double healthAtRest();
 
@@ -69,9 +94,9 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
         return foe != null || isAggressive() ? InteractionResult.PASS : super.mobInteract(player, hand);
     }
 
-    /** Whether he is at something now that he would not break off to step to a soul out of his reach. */
+    /** Whether he is at something now that he would not break off to step to a soul out of his reach: an art. */
     protected boolean busy() {
-        return false;
+        return telling();
     }
 
     /**
@@ -147,6 +172,11 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
 
     public BossBar bar() {
         return bar;
+    }
+
+    /** What his bar calls him. */
+    public Component barName() {
+        return getDisplayName();
     }
 
     @Override
