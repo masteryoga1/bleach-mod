@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.CaptainGame;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -199,8 +200,16 @@ public final class DivisionOfficer extends SparringShinigami {
     @Override
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
         if (person() != Person.NOBODY || commonView(data) == DialogueView.HOLLOW) {
-            return view == DialogueView.COMMANDER_TEST && Gotei.postAbove(data, ShinigamiProgress.Gotei.CAPTAIN)
-                    ? List.of(Component.translatable(words("test"))) : List.of();
+            List<Component> notes = new ArrayList<>();
+            if (view == DialogueView.COMMANDER_TEST && Gotei.vouchedFor(data)) {
+                notes.add(Component.translatable(words("test.vouched")));
+            } else if (view == DialogueView.COMMANDER_TEST && Gotei.postAbove(data, ShinigamiProgress.Gotei.CAPTAIN)) {
+                notes.add(Component.translatable(words("test")));
+            }
+            if (person() != Person.NOBODY && commonView(data) != DialogueView.HOLLOW && CaptainGame.lacks(data, Captain.Person.YAMAMOTO) == null) {
+                notes.add(Captain.teaches(data, Captain.Person.YAMAMOTO));
+            }
+            return notes;
         }
         List<Component> notes = new ArrayList<>(List.of(
                 Component.translatable(words("duty." + division().getSerializedName())),

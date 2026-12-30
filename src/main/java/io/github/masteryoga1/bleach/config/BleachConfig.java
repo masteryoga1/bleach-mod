@@ -1,8 +1,11 @@
 package io.github.masteryoga1.bleach.config;
 
 import io.github.masteryoga1.bleach.quincy.BloodlineMode;
+import io.github.masteryoga1.bleach.soul.CaptainLesson;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.KonsoTarget;
+import java.util.Arrays;
+import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -92,6 +95,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue COMMANDER_HEALTH;
     public static final ModConfigSpec.DoubleValue COMMANDER_BLOW;
     public static final ModConfigSpec.DoubleValue CAPTAIN_SPAR_HEALTH, CAPTAIN_SPAR_BLOW, CAPTAIN_SPAR_VICTORY_SHARE;
+    /** What each of the thirteen teaches does, in their order ({@link CaptainLesson}). */
+    public static final List<ModConfigSpec.DoubleValue> CAPTAIN_LESSONS;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1556,6 +1561,13 @@ public final class BleachConfig {
         CAPTAIN_SPAR_VICTORY_SHARE = builder
                 .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
                 .defineInRange("victory_share", 0.03, 0.0, 10.0);
+        builder.pop();
+
+        // What a soul has of each of them it has beaten (CaptainLesson).
+        builder.push("lessons");
+        CAPTAIN_LESSONS = Arrays.stream(CaptainLesson.values()).map(lesson -> builder
+                .comment("Of who leads the " + (lesson.ordinal() + 1) + ". division (" + lesson.person().key() + "): " + lesson.comment + ".")
+                .defineInRange(lesson.person().key(), lesson.usual, 0.0, lesson.most)).toList();
         builder.pop();
         builder.pop();
 

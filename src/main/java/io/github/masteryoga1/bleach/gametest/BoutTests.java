@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
@@ -14,6 +15,7 @@ import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.CaptainGame;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.FieldTrial;
@@ -40,6 +42,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -1014,6 +1017,19 @@ public final class BoutTests {
         ShinigamiProgress.Gotei ready = record(Division.NINTH, 2, 5);
         DivisionPosts.Post post = new DivisionPosts.Post(Division.NINTH, 1);
         UUID hana = UUID.randomUUID();
+        Consumer<Player> five = asker -> Arrays.stream(Captain.Person.values()).skip(1).limit(CaptainGame.SIX - 1)
+                .forEach(person -> CaptainGame.setBeaten(SoulLogic.get(asker), person, true));
+        // Six who speak for it stand for a high seat and for orders served, and for nothing else.
+        Consumer<Player> six = five.andThen(asker -> CaptainGame.setBeaten(SoulLogic.get(asker), Captain.Person.UKITAKE, true));
+        for (Ask ask : List.of(new Ask(record(Division.NINTH, 12, 0), bankai.andThen(five), Bout.Start.LOW_SEAT),
+                new Ask(record(Division.NINTH, 12, 0), bankai.andThen(six), null),
+                new Ask(record(Division.NINTH, 2, 0), bankai.andThen(six), null),
+                new Ask(record(Division.NINTH, 12, 0), six, Bout.Start.NO_BANKAI),
+                new Ask(record(Division.NINTH, 0, 0), bankai.andThen(six), Bout.Start.LOW_SEAT),
+                new Ask(record(Division.NINTH, 1, 0), bankai.andThen(six), Bout.Start.HIGH_SEAT),
+                new Ask(ready.resigned(), bankai.andThen(six), Bout.Start.STRANGER))) {
+            assertAnswered(helper, commander, ask, now);
+        }
         try {
             for (Ask ask : List.of(new Ask(ready, bankai, null), new Ask(record(Division.NINTH, 3, 5), bankai, null),
                     new Ask(ready, asker -> arm(helper, asker, ready, ZanpakutoSpirits.WABISUKE), null),

@@ -101,6 +101,7 @@ public final class SoulEvents {
         Materialisation.register(bus);
         BankaiTrial.register(bus);
         Bout.register(bus);
+        CaptainLesson.register(bus);
         Tenshintai.register(bus);
         LeftBody.register(bus);
         UtsusemiImage.register(bus);

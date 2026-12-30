@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.CaptainGame;
+import io.github.masteryoga1.bleach.soul.CaptainLesson;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -405,11 +406,13 @@ public final class Captain extends SparringShinigami implements StageFighter {
     /** Who it is, and whether this soul has beaten it. */
     @Override
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
-        List<Component> notes = new ArrayList<>(List.of(Component.translatable(WORDS + person().key() + ".about")));
-        if (CaptainGame.hasBeaten(data, person())) {
-            notes.add(Component.translatable(WORDS + "beaten").withStyle(ChatFormatting.GREEN));
-        }
-        return notes;
+        return List.of(Component.translatable(WORDS + person().key() + ".about"), teaches(data, person()));
+    }
+
+    /** What a soul learns by beating this one, or has learned. */
+    static Component teaches(SoulData data, Person person) {
+        boolean beaten = CaptainGame.hasBeaten(data, person);
+        return Component.translatable(WORDS + (beaten ? "beaten" : "teaches"), CaptainLesson.of(person).does()).withStyle(beaten ? ChatFormatting.GREEN : ChatFormatting.GOLD);
     }
 
     @Override
