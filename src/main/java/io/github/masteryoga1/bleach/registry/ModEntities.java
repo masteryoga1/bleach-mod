@@ -81,6 +81,7 @@ import io.github.masteryoga1.bleach.entity.LongBlade;
 import io.github.masteryoga1.bleach.entity.Luppi;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
+import io.github.masteryoga1.bleach.entity.Maw;
 import io.github.masteryoga1.bleach.entity.Menoly;
 import io.github.masteryoga1.bleach.entity.MilaRose;
 import io.github.masteryoga1.bleach.entity.Myoo;
@@ -1293,6 +1294,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("boulder").toString()));
+
+    /** The stretched mouth of a Quincy with The Glutton. Never saved or summoned. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Maw>> MAW =
+            ENTITY_TYPES.register("maw", () -> EntityType.Builder
+                    .<Maw>of(Maw::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("maw").toString()));
 
     /** The great axe of Ryūmon Hōzukimaru, for show as Shinsō's blade is. */
     public static final DeferredHolder<EntityType<?>, EntityType<RyumonAxe>> RYUMON_AXE =

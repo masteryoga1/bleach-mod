@@ -52,6 +52,11 @@ INK_ROBE, INK_FOLD = rgb(30, 30, 36), rgb(52, 52, 62)
 STRAW = rgb(196, 160, 100)
 STRAW_DARK = rgb(150, 118, 66)
 
+# The Glutton's mouth: skin, lips, gums, tongue and teeth.
+MAW_SKIN, MAW_SKIN_SHADE, MAW_LIP = rgb(240, 200, 176), rgb(224, 176, 152), rgb(214, 122, 122)
+MAW_GUM, MAW_TONGUE, MAW_TONGUE_LIT = rgb(120, 22, 34), rgb(180, 62, 74), rgb(206, 92, 98)
+MAW_TOOTH, MAW_TOOTH_SHADE = rgb(246, 242, 226), rgb(206, 198, 170)
+
 # The emperor's cup: the shade of its gold, the star on it, and the blood in it.
 CUP_SHADE, CUP_CREST, CUP_BLOOD, CUP_BLOOD_LIT = rgb(150, 108, 34), rgb(232, 240, 250), rgb(136, 10, 24), rgb(196, 32, 44)
 
@@ -8995,6 +9000,34 @@ def reiokyu_dais():
     return c
 
 
+def maw_skin():
+    """The drawn-out skin about The Glutton's mouth and along its neck."""
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, MAW_SKIN)
+    for x, y in ((1, 2), (5, 1), (6, 4), (2, 5), (4, 3)):
+        c.put(x, y, MAW_SKIN_SHADE)
+    c.rect(0, 0, 8, 1, MAW_LIP)
+    c.rect(0, 7, 8, 8, MAW_LIP)
+    return c
+
+
+def maw_gum():
+    """The inside of The Glutton's jaws: dark red, the tongue lighter down its middle."""
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, MAW_GUM)
+    c.rect(2, 1, 6, 8, MAW_TONGUE)
+    c.rect(3, 3, 5, 8, MAW_TONGUE_LIT)
+    return c
+
+
+def maw_tooth():
+    """One of its teeth."""
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, MAW_TOOTH)
+    c.rect(0, 6, 8, 8, MAW_TOOTH_SHADE)
+    return c
+
+
 def emperors_cup():
     """The emperor's cup: its golden bowl with the Wandenreich's star on it, the blood in it, its foot, its stem, its inside."""
     c = Canvas(16, 16)
@@ -9898,6 +9931,9 @@ TEXTURES = {
                                            BONE, rgb(255, 60, 40), True),
     "entity/togabito/brute.png": togabito(rgb(110, 62, 54), rgb(86, 46, 42), rgb(52, 40, 36), rgb(40, 30, 28),
                                           BLACK_IRON, rgb(255, 120, 30), True),
+    "entity/maw_skin.png": maw_skin,
+    "entity/maw_gum.png": maw_gum,
+    "entity/maw_tooth.png": maw_tooth,
     "entity/long_blade.png": long_blade,
     "entity/split_staff.png": split_staff,
     "entity/ryumon_axe.png": ryumon_axe,

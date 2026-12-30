@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /**
@@ -99,6 +101,32 @@ public final class SpiritProjectiles {
             }
         }
         return creatures;
+    }
+
+    /**
+     * The creatures that pass the filter whom something this wide to each side meets on this line, in the open, the nearest
+     * to its start first. A giant is met by its parts too.
+     */
+    static List<LivingEntity> metBetween(Level level, Vec3 from, Vec3 to, double halfWidth, Predicate<? super LivingEntity> filter) {
+        record Met(LivingEntity body, double far) {
+        }
+        List<Met> met = new ArrayList<>();
+        for (LivingEntity each : creaturesIn(level, new AABB(from, to).inflate(halfWidth), filter)) {
+            double nearest = Double.MAX_VALUE;
+            PartEntity<?>[] parts = each.isMultipartEntity() ? each.getParts() : null;
+            for (int i = -1; i < (parts == null ? 0 : parts.length); i++) {
+                AABB body = i < 0 ? each.getBoundingBox() : parts[i].getBoundingBox(), box = body.inflate(halfWidth);
+                Vec3 at = box.contains(from) ? from : box.clip(from, to).orElse(null);
+                if (at != null && at.distanceTo(from) < nearest && CeroBeam.inTheOpen(level, at, body)) {
+                    nearest = at.distanceTo(from);
+                }
+            }
+            if (nearest < Double.MAX_VALUE) {
+                met.add(new Met(each, nearest));
+            }
+        }
+        met.sort(Comparator.comparingDouble(Met::far));
+        return met.stream().map(Met::body).toList();
     }
 
     /**

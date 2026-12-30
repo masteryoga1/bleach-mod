@@ -13,6 +13,7 @@ interface SchriftArt {
             case ANTITHESIS -> Antithesis.ART;
             case WIND -> TheWind.ART;
             case POWER -> ThePower.ART;
+            case GLUTTON -> TheGlutton.ART;
         };
     }
 

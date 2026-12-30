@@ -134,20 +134,14 @@ public class Boulder extends Entity {
             // Short of it, or it would land on the far side.
             end = from;
         }
-        double nearest = Double.MAX_VALUE;
-        Vec3 met = null;
-        double half = size() * 0.45;
-        List<LivingEntity> near = SpiritProjectiles.creaturesIn(level, new AABB(from, end).inflate(half), each -> CeroBeam.mayStrike(by, each));
-        for (LivingEntity each : near) {
-            AABB box = each.getBoundingBox().inflate(half);
-            Vec3 at = box.contains(from) ? from : box.clip(from, end).orElse(null);
-            if (at != null && at.distanceToSqr(from) < nearest && CeroBeam.inTheOpen(level, at, each.getBoundingBox())) {
-                nearest = at.distanceToSqr(from);
-                met = at;
+        List<LivingEntity> met = SpiritProjectiles.metBetween(level, from, end, size() * 0.45, each -> CeroBeam.mayStrike(by, each));
+        if (!met.isEmpty() || stopped) {
+            Vec3 way = getDeltaMovement().normalize(), at = end.subtract(way.scale(Math.min(0.3, end.distanceTo(from))));
+            if (!met.isEmpty()) {
+                // As far on as it is when it touches them.
+                AABB box = met.getFirst().getBoundingBox().inflate(size() * 0.45);
+                at = box.contains(from) ? from : box.clip(from, end).orElse(at);
             }
-        }
-        if (met != null || stopped) {
-            Vec3 way = getDeltaMovement().normalize(), at = met != null ? met : end.subtract(way.scale(Math.min(0.3, end.distanceTo(from))));
             setPos(at);
             crumble(level, at, 90);
             landing.at(level, at);

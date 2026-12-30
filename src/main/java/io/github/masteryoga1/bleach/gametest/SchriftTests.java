@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Boulder;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
+import io.github.masteryoga1.bleach.entity.Maw;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -37,6 +38,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -482,6 +484,58 @@ public final class SchriftTests {
 
     private static List<Boulder> boulders(GameTestHelper helper, ServerPlayer soul) {
         return helper.getLevel().getEntitiesOfClass(Boulder.class, soul.getBoundingBox().inflate(12.0));
+    }
+
+    // ---- "G", The Glutton ----
+
+    /** The mouth bites the first it meets, which feeds and mends him, and comes home. In Vollständig it bites all in its way. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theGluttonBites(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.GLUTTON);
+        SoulData data = SoulLogic.get(soul);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 8.5)), behind = foe(helper, new Vec3(8.5, 2.0, 11.5));
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            soul.setHealth(4.0F);
+            soul.getFoodData().setFoodLevel(6);
+            QuincyArtsTests.face(soul, foe.getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+        }).thenExecuteAfter(30, () -> {
+            float bitten = 400.0F - foe.getHealth();
+            helper.assertTrue(bitten > 0.0F && behind.getHealth() == 400.0F, "it bit off " + bitten + ", and " + (400.0F - behind.getHealth()) + " behind");
+            helper.assertTrue(soul.getHealth() > 4.0F && soul.getFoodData().getFoodLevel() > 6 && !soul.hasEffect(MobEffects.DAMAGE_BOOST),
+                    "he has " + soul.getHealth() + " and " + soul.getFoodData().getFoodLevel());
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(Maw.class, soul.getBoundingBox().inflate(16.0)).isEmpty(), "it is still out");
+            SchriftLogic.set(data, SchriftLogic.record(data).withReadyAt(0L));
+            QuincyLogic.setReishi(data, QuincyLogic.maxReishi(data));
+            QuincyArtsTests.voll(data);
+            helper.assertTrue(call(soul), "it did not answer again: " + said(soul));
+        }).thenExecuteAfter(30, () -> helper.assertTrue(behind.getHealth() < 400.0F, "the great maw stopped at the first")).thenSucceed();
+    }
+
+    /** Whoever it eats whole gives him strength, and the letter is ready sooner. A wall stops it. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theGluttonEatsWhole(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.GLUTTON);
+        SoulData data = SoulLogic.get(soul);
+        Mob walled = foe(helper, new Vec3(8.5, 2.0, 9.5)), foe = foe(helper, new Vec3(12.5, 2.0, 2.5));
+        foe.setHealth(1.0F);
+        BlockPos.betweenClosed(new BlockPos(6, 2, 6), new BlockPos(10, 5, 6)).forEach(at -> helper.setBlock(at, Blocks.STONE));
+        long[] called = new long[1];
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            QuincyArtsTests.face(soul, walled.getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(walled.getHealth() == 400.0F, "it bit through the wall");
+            SchriftLogic.set(data, SchriftLogic.record(data).withReadyAt(0L));
+            QuincyLogic.setReishi(data, QuincyLogic.maxReishi(data));
+            QuincyArtsTests.face(soul, foe.getEyePosition());
+            called[0] = helper.getLevel().getGameTime();
+            helper.assertTrue(call(soul), "it did not answer again: " + said(soul));
+        }).thenExecuteAfter(10, () -> {
+            helper.assertTrue(foe.isDeadOrDying() && soul.hasEffect(MobEffects.DAMAGE_BOOST), "it was not eaten");
+            long rests = SchriftLogic.record(data).readyAt() - called[0];
+            helper.assertTrue(rests < SchriftLogic.rest(data, Schrift.GLUTTON) * 0.8, "it still rests " + rests);
+        }).thenSucceed();
     }
 
     // ---- The city ----

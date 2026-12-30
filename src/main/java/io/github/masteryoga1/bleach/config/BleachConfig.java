@@ -558,6 +558,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue POWER_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue POWER_SHARE;
     public static final ModConfigSpec.DoubleValue POWER_BLOWS;
+    public static final ModConfigSpec.DoubleValue GLUTTON_COST;
+    public static final ModConfigSpec.IntValue GLUTTON_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue GLUTTON_SHARE;
+    public static final ModConfigSpec.DoubleValue GLUTTON_MENDS;
+    public static final ModConfigSpec.DoubleValue GLUTTON_POWER_SECONDS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_RADIUS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_HOLLOW_DAMAGE;
@@ -3222,6 +3227,21 @@ public final class BleachConfig {
         POWER_BLOWS = builder
                 .comment("How much harder the own blows of The Power's bearer land at all times: 0.3 is 30%, and 45% once it is mastered.")
                 .defineInRange("power_blows", 0.3, 0.0, 100.0);
+        GLUTTON_COST = builder
+                .comment("The Glutton: the share of all the reishi a soul can hold that a bite takes.")
+                .defineInRange("glutton_cost", 0.15, 0.0, 1.0);
+        GLUTTON_REST_SECONDS = builder
+                .comment("Seconds The Glutton rests after a bite; half of that once it has eaten someone whole.")
+                .defineInRange("glutton_rest_seconds", 24, 0, 3_600);
+        GLUTTON_SHARE = builder
+                .comment("What its bite does, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("glutton_share", 2.5, 0.0, 1_000.0);
+        GLUTTON_MENDS = builder
+                .comment("The share of the health it bites off that mends its bearer.")
+                .defineInRange("glutton_mends", 0.2, 0.0, 1.0);
+        GLUTTON_POWER_SECONDS = builder
+                .comment("Seconds that whoever it eats whole gives its bearer strength, speed and a few more hearts.")
+                .defineInRange("glutton_power_seconds", 30.0, 0.0, 3_600.0);
         builder.pop();
 
         builder.push("sklaverei");
