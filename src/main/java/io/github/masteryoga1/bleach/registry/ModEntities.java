@@ -50,6 +50,8 @@ import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.GoldenWhip;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.Gremmy;
+import io.github.masteryoga1.bleach.entity.GremmyDouble;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.Harribel;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
@@ -279,6 +281,19 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Candice>> CANDICE = sternritter("candice", Candice::new);
     /** Askin Nakk Le Vaar, Sternritter "D", The Deathdealing. */
     public static final DeferredHolder<EntityType<?>, EntityType<Askin>> ASKIN = sternritter("askin", Askin::new);
+    /** Gremmy Thoumeaux, Sternritter "V", The Visionary. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Gremmy>> GREMMY = sternritter("gremmy", Gremmy::new);
+
+    /** The second Gremmy that Gremmy imagines. He comes with him and is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<GremmyDouble>> GREMMY_DOUBLE =
+            ENTITY_TYPES.register("gremmy_double", () -> EntityType.Builder
+                    .<GremmyDouble>of(GremmyDouble::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("gremmy_double").toString()));
 
     /** James, who cheers for Mask De Masculine. He comes with him and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<James>> JAMES =
@@ -293,7 +308,7 @@ public final class ModEntities {
 
     /** Every one of the Sternritter there is. */
     public static List<EntityType<? extends Sternritter>> sternritter() {
-        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get(), ASKIN.get());
+        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get(), ASKIN.get(), GREMMY.get());
     }
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
@@ -507,7 +522,7 @@ public final class ModEntities {
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("hell_gate").toString()));
 
-    /** A ball of poison about a place, or whatever else one of the Sternritter makes one of, for show. Never saved or summoned. */
+    /** A ball of poison, of outer space or of burning rock that one of the Sternritter makes, for show. Never saved or summoned. */
     public static final DeferredHolder<EntityType<?>, EntityType<Sphere>> SPHERE =
             ENTITY_TYPES.register("sphere", () -> EntityType.Builder
                     .<Sphere>of(Sphere::new, MobCategory.MISC)
@@ -1566,6 +1581,7 @@ public final class ModEntities {
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());
         event.put(JAMES.get(), James.createAttributes().build());
+        event.put(GREMMY_DOUBLE.get(), GremmyDouble.createAttributes().build());
         event.put(NEL.get(), NelFriend.createAttributes(NelFriend.Who.NEL).build());
         event.put(PESCHE.get(), NelFriend.createAttributes(NelFriend.Who.PESCHE).build());
         event.put(DONDOCHAKKA.get(), NelFriend.createAttributes(NelFriend.Who.DONDOCHAKKA).build());
@@ -1581,6 +1597,7 @@ public final class ModEntities {
         event.put(MASK_DE_MASCULINE.get(), Sternritter.createAttributes().build());
         event.put(CANDICE.get(), Sternritter.createAttributes().build());
         event.put(ASKIN.get(), Sternritter.createAttributes().build());
+        event.put(GREMMY.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

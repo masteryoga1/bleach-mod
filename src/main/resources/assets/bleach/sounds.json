@@ -1176,6 +1176,38 @@
     "subtitle": "subtitles.bleach.entity.askin.immune",
     "sounds": [{"name": "minecraft:entity.villager.no", "type": "event", "pitch": 0.7, "volume": 1.0}]
   },
+  "entity.gremmy.cookies": {
+    "subtitle": "subtitles.bleach.entity.gremmy.cookies",
+    "sounds": [{"name": "minecraft:entity.generic.eat", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.gremmy.gun": {
+    "subtitle": "subtitles.bleach.entity.gremmy.gun",
+    "sounds": [{"name": "minecraft:entity.firework_rocket.blast", "type": "event", "pitch": 1.6, "volume": 1.0}]
+  },
+  "entity.gremmy.space": {
+    "subtitle": "subtitles.bleach.entity.gremmy.space",
+    "sounds": [{"name": "minecraft:block.end_portal.spawn", "type": "event", "pitch": 1.4, "volume": 1.0}]
+  },
+  "entity.gremmy.stone": {
+    "subtitle": "subtitles.bleach.entity.gremmy.stone",
+    "sounds": [{"name": "minecraft:entity.iron_golem.damage", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.gremmy.meteor": {
+    "subtitle": "subtitles.bleach.entity.gremmy.meteor",
+    "sounds": [{"name": "minecraft:entity.wither.spawn", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.gremmy.impact": {
+    "subtitle": "subtitles.bleach.entity.gremmy.impact",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.gremmy.cut": {
+    "subtitle": "subtitles.bleach.entity.gremmy.cut",
+    "sounds": [{"name": "minecraft:item.trident.thunder", "type": "event", "pitch": 1.5, "volume": 1.0}]
+  },
+  "entity.gremmy.twice": {
+    "subtitle": "subtitles.bleach.entity.gremmy.twice",
+    "sounds": [{"name": "minecraft:entity.illusioner.mirror_move", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]

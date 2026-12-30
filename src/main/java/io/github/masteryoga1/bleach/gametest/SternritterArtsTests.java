@@ -3,10 +3,16 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Askin;
 import io.github.masteryoga1.bleach.entity.Candice;
+import io.github.masteryoga1.bleach.entity.Gremmy;
+import io.github.masteryoga1.bleach.entity.GremmyDouble;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.BrittleEffect;
 import io.github.masteryoga1.bleach.soul.DoseEffect;
+import io.github.masteryoga1.bleach.soul.SoulKind;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -19,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The letters of the Sternritter who came last: Candice's lightning and Askin's poison. What all of them share is {@link SternritterTests}'. */
+/** The letters of the Sternritter who came last: Candice's lightning, Askin's poison and what Gremmy imagines. What all of them share is {@link SternritterTests}'. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class SternritterArtsTests {
@@ -223,5 +229,144 @@ public final class SternritterArtsTests {
         knight.invulnerableTime = 0;
         knight.hurt(soul.damageSources().playerAttack(soul), 10.0F);
         return had - knight.getHealth();
+    }
+
+    /** Gremmy's cookies make every blow do more, his bullets come thick and a shield stops them, and space is cold for who stays in it. */
+    @GameTest(template = "field", timeoutTicks = 250)
+    public static void whatGremmyImaginesIsSo(GameTestHelper helper) {
+        Gremmy knight = SternritterTests.knight(helper, ModEntities.GREMMY.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(9.0, 2.0, 9.5));
+        var level = helper.getLevel();
+        float[] left = new float[1];
+        helper.runAtTickTime(THEN, () -> {
+            knight.setTarget(soul);
+            soul.hurt(level.damageSources().magic(), 8.0F);
+            float whole = soul.getMaxHealth() - soul.getHealth();
+            SternritterTests.heal(soul);
+            knight.begin(Gremmy.COOKIES);
+            helper.assertTrue(knight.crumble(level).contains(soul) && soul.hasEffect(ModEffects.BRITTLE) && !cow.hasEffect(ModEffects.BRITTLE),
+                    "his bones are no cookies");
+            SternritterTests.heal(soul);
+            soul.hurt(level.damageSources().magic(), 8.0F);
+            float brittle = soul.getMaxHealth() - soul.getHealth();
+            helper.assertTrue(Math.abs(brittle - whole * BrittleEffect.MORE) < 0.05F, "with cookies for bones 8 did " + brittle + ", before " + whole);
+            soul.removeAllEffects();
+            SternritterTests.heal(soul);
+            for (int shot = 0; shot < 4; shot++) {
+                knight.shoot(level, knight, shot, soul);
+            }
+        });
+        helper.runAtTickTime(THEN + 12, () -> {
+            left[0] = soul.getMaxHealth() - soul.getHealth();
+            helper.assertTrue(left[0] > 4.0F, "four bullets at once did " + left[0]);
+            SternritterTests.heal(soul);
+            soul.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            soul.setYRot(180.0F);
+            soul.setYHeadRot(180.0F);
+            soul.startUsingItem(InteractionHand.OFF_HAND);
+        });
+        helper.runAtTickTime(THEN + 24, () -> knight.shoot(level, knight, 1, soul));
+        helper.runAtTickTime(THEN + 36, () -> {
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "a shield did not stop a bullet: " + soul.getHealth());
+            helper.assertTrue(knight.stones(level).isEmpty(), "the ground stood up six blocks off");
+            knight.space(level, soul.position());
+            knight.setTarget(null);
+            knight.setNoAi(false);
+        });
+        helper.runAtTickTime(THEN + 60, () -> {
+            helper.assertTrue(knight.inSpace() && soul.getHealth() < soul.getMaxHealth() && soul.getTicksFrozen() > 0
+                    && cow.getHealth() == cow.getMaxHealth(), "outer space left " + soul.getHealth() + " health");
+            soul.setPos(helper.absoluteVec(new Vec3(2.5, 2.0, 4.5)));
+            SternritterTests.heal(soul);
+        });
+        helper.runAtTickTime(THEN + 75, () -> {
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "space reached one who had left it");
+            helper.succeed();
+        });
+    }
+
+    /** His meteor strikes who stays in its ring; a full swing at it, looked at, cuts it, a spent one or a look away does not. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void gremmysMeteorCanBeCut(GameTestHelper helper) {
+        Gremmy knight = SternritterTests.knight(helper, ModEntities.GREMMY.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 11.5));
+        int cut = THEN + Gremmy.METEOR.tell() - 7, again = THEN + 160;
+        helper.runAtTickTime(THEN, () -> {
+            soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            soul.setXRot(-80.0F);
+            knight.setNoAi(false);
+            knight.setTarget(soul);
+            knight.begin(Gremmy.METEOR);
+        });
+        helper.runAtTickTime(cut, () -> {
+            helper.assertTrue(knight.meteorComes(), "no meteor comes");
+            soul.swing(InteractionHand.MAIN_HAND);
+        });
+        helper.runAtTickTime(cut + 3, () -> {
+            helper.assertTrue(!knight.meteorComes() && knight.lost() && knight.art() == null && soul.getHealth() == soul.getMaxHealth(),
+                    "a full swing did not cut it");
+            // He takes more while he has lost the thread.
+            knight.invulnerableTime = 0;
+            float had = knight.getHealth();
+            knight.hurt(helper.getLevel().damageSources().magic(), 10.0F);
+            helper.assertTrue(knight.getHealth() < had - 12.0F, "lost, he took only " + (had - knight.getHealth()));
+            // Till then he does nothing else.
+            knight.setNoAi(true);
+        });
+        helper.runAtTickTime(again, () -> {
+            knight.setNoAi(false);
+            soul.setXRot(60.0F);
+            soul.setPos(helper.absoluteVec(new Vec3(7.5, 2.0, 11.5)));
+            soul.setDeltaMovement(Vec3.ZERO);
+            SternritterTests.heal(soul);
+            knight.setTarget(soul);
+            knight.begin(Gremmy.METEOR);
+        });
+        helper.runAtTickTime(again + Gremmy.METEOR.tell() - 7, () -> soul.swing(InteractionHand.MAIN_HAND));
+        helper.runAtTickTime(again + Gremmy.METEOR.tell() - 4, () -> helper.assertTrue(knight.meteorComes() && soul.getHealth() == soul.getMaxHealth(),
+                "a swing at the ground cut it, or it struck too soon: " + knight.meteorComes() + ", " + soul.getHealth()));
+        helper.runAtTickTime(again + Gremmy.METEOR.tell() + 4, () -> {
+            helper.assertTrue(!knight.meteorComes() && soul.getHealth() < soul.getMaxHealth() - 15.0F, "the meteor left him " + soul.getHealth());
+            helper.succeed();
+        });
+    }
+
+    /** At half his health he is there twice; the other felled, he loses the thread, and only later imagines him again. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void gremmyIsThereTwice(GameTestHelper helper) {
+        Gremmy knight = SternritterTests.knight(helper, ModEntities.GREMMY.get(), HERE);
+        helper.runAtTickTime(THEN, () -> {
+            helper.assertTrue(knight.other() == null, "he was there twice from the start");
+            knight.setReleased(true);
+            knight.setNoAi(false);
+        });
+        helper.runAtTickTime(THEN + 3, () -> {
+            GremmyDouble other = knight.other();
+            helper.assertTrue(other != null && other.isAlive() && SoulKind.of(other) == SoulKind.QUINCY, "he imagined no second self");
+            // By nobody: struck by a soul, every one of them near would go for it, and shoot across the other tests.
+            other.hurt(helper.getLevel().damageSources().magic(), 500.0F);
+        });
+        helper.runAtTickTime(THEN + 6, () -> {
+            helper.assertTrue(knight.other() == null && knight.lost(), "he did not lose the thread");
+            CompoundTag tag = new CompoundTag();
+            knight.addAdditionalSaveData(tag);
+            helper.assertTrue(tag.getInt("OtherIn") > Gremmy.DOUBLE_WAIT - 20, "his second self is due in " + tag.getInt("OtherIn"));
+            tag.putInt("OtherIn", 5);
+            knight.readAdditionalSaveData(tag);
+        });
+        helper.runAtTickTime(THEN + 16, () -> {
+            GremmyDouble other = knight.other();
+            helper.assertTrue(other != null, "his second self did not come back");
+            other.setPos(other.position().add(0.0, 40.0, 0.0));
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(other.distanceTo(knight) < 5.0, "his second self was left behind");
+                knight.discard();
+            });
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(other.isRemoved(), "his second self outstayed him");
+                helper.succeed();
+            });
+        });
     }
 }

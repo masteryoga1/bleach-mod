@@ -293,6 +293,9 @@ public final class BleachClient {
                 BleachMod.id("textures/entity/candice.png"), 0xFFF27A));
         event.registerEntityRenderer(ModEntities.ASKIN.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.ASKIN,
                 BleachMod.id("textures/entity/askin.png"), 0xE9A6F0));
+        event.registerEntityRenderer(ModEntities.GREMMY.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.GREMMY,
+                BleachMod.id("textures/entity/gremmy.png"), SternritterRenderer.NO_WINGS));
+        event.registerEntityRenderer(ModEntities.GREMMY_DOUBLE.get(), GremmyDoubleRenderer::new);
         event.registerEntityRenderer(ModEntities.BLUE_PILLAR.get(), BluePillarRenderer::new);
         event.registerEntityRenderer(ModEntities.SPHERE.get(), SphereRenderer::new);
         event.registerEntityRenderer(ModEntities.SHADOW_POOL.get(), ShadowPoolRenderer::new);

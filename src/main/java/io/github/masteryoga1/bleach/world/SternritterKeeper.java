@@ -36,7 +36,8 @@ public final class SternritterKeeper implements Boss {
             new SternritterKeeper("bambietta", ModEntities.BAMBIETTA, 1), new SternritterKeeper("as_nodt", ModEntities.AS_NODT, 2),
             new SternritterKeeper("mask_de_masculine", ModEntities.MASK_DE_MASCULINE, 3),
             new SternritterKeeper("candice", ModEntities.CANDICE, 4),
-            new SternritterKeeper("askin", ModEntities.ASKIN, 5));
+            new SternritterKeeper("askin", ModEntities.ASKIN, 5),
+            new SternritterKeeper("gremmy", ModEntities.GREMMY, 6));
     /** How far from a chamber's middle, away from its door, its knight stands. */
     private static final int BEFORE_SEAT = 11;
 

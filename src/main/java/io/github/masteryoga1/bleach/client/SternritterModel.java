@@ -63,6 +63,13 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 .texOffs(0, 78).addBox(0.5F, -7.0F, -5.0F, 1.0F, 5.0F, 1.0F));
     }
 
+    /** Gremmy's tousled hair, and the hood that lies on his shoulders. */
+    public static LayerDefinition gremmy() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -9.0F, -4.5F, 9.0F, 3.0F, 9.0F)
+                .texOffs(36, 64).addBox(-4.5F, -6.0F, 0.5F, 9.0F, 5.0F, 4.0F)
+                .texOffs(0, 76).addBox(-5.0F, -1.5F, 1.0F, 10.0F, 3.0F, 5.0F));
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);

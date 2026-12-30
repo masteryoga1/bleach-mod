@@ -21,8 +21,10 @@ import net.minecraft.resources.ResourceLocation;
 
 /** One of the Sternritter in its uniform, bare-headed, with its Vollständig's wings and halo once they are on. */
 public final class SternritterRenderer<T extends Sternritter> extends QuincyNpcRenderer<T> {
-    /** The types drawn with their wings since the game started, for the smoke test. */
+    /** The types drawn with their Vollständig on since the game started, for the smoke test. */
     static final Set<String> WINGED = new HashSet<>();
+    /** For {@code wings}: what this one puts on at half its health is no Vollständig, and is not seen on its body. */
+    static final int NO_WINGS = -1;
 
     public SternritterRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, ResourceLocation texture,
                                int wings) {
@@ -50,9 +52,12 @@ public final class SternritterRenderer<T extends Sternritter> extends QuincyNpcR
             if (!knight.released() || knight.isInvisible() || viewer == null || !SoulLogic.seesSpirits(viewer)) {
                 return;
             }
+            WINGED.add(knight.getType().toShortString());
+            if (colour == NO_WINGS) {
+                return;
+            }
             model.setup(getParentModel(), ageInTicks, false, false);
             model.renderToBuffer(poseStack, buffer.getBuffer(TYPE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
-            WINGED.add(knight.getType().toShortString());
         }
     }
 }

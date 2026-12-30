@@ -258,6 +258,11 @@ BOLT_HEART, BOLT_RIM = rgb(255, 255, 232), rgb(246, 230, 84)
 ASKIN_HAIR, ASKIN_SHINE = rgb(28, 26, 34), rgb(56, 52, 68)
 ASKIN_EYE, ASKIN_SKIN = rgb(150, 120, 196), rgb(232, 208, 190)
 GIFT_LIGHT, GIFT_DARK, GIFT_RIM = rgb(240, 170, 240), rgb(176, 64, 180), rgb(120, 36, 130)
+# Gremmy's hair and its shade, his eyes; a cookie and its chips; what he imagines: outer space and a meteor.
+GREMMY_HAIR, GREMMY_SHADE, GREMMY_EYE = rgb(240, 214, 130), rgb(206, 172, 92), rgb(196, 48, 52)
+COOKIE_BROWN, COOKIE_CHIP = rgb(214, 160, 92), rgb(92, 54, 34)
+SPACE_DARK, SPACE_BLUE = rgb(8, 8, 20), rgb(26, 22, 56)
+METEOR_ROCK, METEOR_DARK, METEOR_GLOW = rgb(98, 70, 62), rgb(56, 38, 38), rgb(255, 150, 50)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -6904,6 +6909,66 @@ def askin():
     return c
 
 
+def gremmy():
+    """Gremmy Thoumeaux: a child's face with large red eyes, tousled blond hair (its own boxes at 0, 64 and 36, 64) with a
+    ragged fringe, and a white hood on his shoulders (0, 76)."""
+    c = sternritter(GREMMY_HAIR, GREMMY_SHADE, GREMMY_EYE)
+    c.rect(0, 8, 8, 12, GREMMY_HAIR)
+    c.rect(16, 8, 24, 12, GREMMY_HAIR)
+    for x in range(8, 16):
+        c.rect(x, 8, x + 1, (11, 10, 11, 9, 10, 11, 10, 11)[x - 8], GREMMY_HAIR)
+    for x in (9, 13):
+        c.rect(x, 11, x + 2, 12, WANDENREICH_WHITE)
+        c.rect(x, 12, x + 2, 13, WANDENREICH_WHITE)
+        c.rect(x + 1 if x == 9 else x, 11, x + 2 if x == 9 else x + 1, 13, GREMMY_EYE)
+    box(c, 0, 64, 9, 3, 9, GREMMY_HAIR)
+    box(c, 36, 64, 9, 5, 4, GREMMY_HAIR)
+    paint_where(c, [(0, 64, 36, 76), (36, 64, 62, 73)], GREMMY_SHADE, lambda x, y: (x * 3 + y) % 5 == 0)
+    # Its ends stand out in points.
+    for x in range(36):
+        if x % 3 == 1:
+            c.put(x, 75, CLEAR)
+    for x in range(36, 62):
+        c.rect(x, 73 - (x * 5) % 3, x + 1, 73, CLEAR)
+    box(c, 0, 76, 10, 3, 5, WANDENREICH_WHITE)
+    paint_where(c, [(0, 76, 30, 84)], WANDENREICH_FOLD, lambda x, y: y == 83 or x % 7 == 3 and y > 80)
+    return c
+
+
+def brittle_icon():
+    """The icon of bones turned to cookies: a cookie, with a bite out of it."""
+    c = Canvas(18, 18)
+    for y in range(18):
+        for x in range(18):
+            if (x - 8.5) ** 2 + (y - 8.5) ** 2 <= 56 and (x - 15) ** 2 + (y - 4) ** 2 > 15:
+                c.put(x, y, COOKIE_BROWN)
+    for x, y in ((5, 5), (9, 7), (6, 10), (11, 11), (8, 14), (13, 9), (9, 3)):
+        c.rect(x, y, x + 2, y + 2, COOKIE_CHIP)
+    return c
+
+
+def space_sphere():
+    """The skin of a piece of outer space, to be tiled: dark, with a blue mist and stars in it."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            mist = math.sin((x + 4 * math.sin(y * math.pi / 16)) * math.pi / 8) + math.cos((y + x) * math.pi / 16)
+            c.put(x, y, SPACE_BLUE if mist > 0.9 else SPACE_DARK)
+    for i in range(26):
+        c.put((i * 13 + 5) % 32, (i * i * 7 + i * 3) % 32, WANDENREICH_WHITE if i % 3 else BOLT_HEART)
+    return c
+
+
+def meteor():
+    """The skin of a meteor, to be tiled: dark rock, with fire in its cracks."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            wave = math.sin((x + 3 * math.sin(y * math.pi / 8)) * math.pi / 8) + math.sin((y + 2 * math.cos(x * math.pi / 8)) * math.pi / 8)
+            c.put(x, y, METEOR_GLOW if abs(wave) < 0.26 else METEOR_DARK if wave < -0.7 or (x * 7 + y * 5) % 11 == 0 else METEOR_ROCK)
+    return c
+
+
 def dose_icon():
     """The icon of a lethal dose: a drop of the Gift with a skull's eyes in it."""
     c = Canvas(18, 18)
@@ -6955,7 +7020,7 @@ def james():
 
 def sternritter_darts():
     """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, Äs Nödt's thorn at 8, 0, and
-    Candice's crooked javelin at 10, 0, and Askin's Gift Ball at 0, 8."""
+    Candice's crooked javelin at 10, 0, Askin's Gift Ball at 0, 8 and the bullet of Gremmy's guns at 13, 0."""
     c = Canvas(16, 16)
     for y in range(8):
         for x in range(8):
@@ -6970,6 +7035,8 @@ def sternritter_darts():
         for x in range(8):
             d2, shine = (x - 3.5) ** 2 + (y - 3.5) ** 2, (x - 2.5) ** 2 + (y - 2.5) ** 2
             c.put(x, 8 + y, GIFT_LIGHT if shine <= 3 else GIFT_DARK if d2 <= 13 else GIFT_RIM)
+    c.rect(13, 0, 15, 4, METEOR_GLOW)
+    c.rect(13, 0, 15, 1, WANDENREICH_WHITE)
     return c
 
 
@@ -9426,6 +9493,9 @@ TEXTURES = {
     "entity/candice.png": candice,
     "entity/askin.png": askin,
     "entity/gift_sphere.png": gift_sphere,
+    "entity/gremmy.png": gremmy,
+    "entity/meteor.png": meteor,
+    "entity/space_sphere.png": space_sphere,
     "entity/james.png": james,
     "entity/sternritter_darts.png": sternritter_darts,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
@@ -9647,6 +9717,7 @@ TEXTURES = {
     "mob_effect/weight.png": weight_icon,
     "mob_effect/fear.png": fear_icon,
     "mob_effect/lethal_dose.png": dose_icon,
+    "mob_effect/brittle.png": brittle_icon,
     "mob_effect/saketsu.png": saketsu_icon,
     "mob_effect/numb_legs.png": numb_legs_icon,
     "mob_effect/numb_arms.png": numb_arms_icon,
