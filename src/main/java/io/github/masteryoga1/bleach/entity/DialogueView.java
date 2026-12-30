@@ -123,7 +123,9 @@ public enum DialogueView {
     /** One of the Visored greets a soul, in words chosen by its kind ({@link VisoredMember#speechKey}). */
     VISORED,
     /** The same to one of their own, with a button for a fight. */
-    VISORED_SPAR;
+    VISORED_SPAR,
+    /** One who leads a division greets a soul, in words chosen by its kind ({@link Captain#speechKey}). */
+    CAPTAIN;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

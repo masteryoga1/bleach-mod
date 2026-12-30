@@ -267,6 +267,9 @@ public final class GuideBook {
             steps.add(GuideStep.of("division", view -> view.has(Milestones.SEATED)));
             steps.add(GuideStep.of("captain", view -> view.has(Milestones.CAPTAIN)).asExtra());
         }
+        if (Gotei.enabled()) {
+            steps.add(GuideStep.of("captains", view -> view.has(Milestones.CAPTAIN_MET)));
+        }
         // Some spirits have no Bankai to give: their path ends here.
         if (soul.data().zanpakuto().named()
                 && ZanpakutoSpirits.givesNoBankai(soul.player().level(), soul.data().zanpakuto().spirit())) {

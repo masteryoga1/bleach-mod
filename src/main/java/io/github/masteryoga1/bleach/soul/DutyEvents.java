@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
@@ -146,7 +147,7 @@ public final class DutyEvents {
         if (player.isCreative() || player.isSpectator() || FieldTrialEvents.running(player)
                 || !homeward && !due(data, last, now)
                 || !player.serverLevel().getEntitiesOfClass(ShinigamiNpc.class, player.getBoundingBox()
-                        .inflate(EXCLUSION_RANGE), npc -> !(npc instanceof DivisionOfficer || npc instanceof XcutionMember
+                        .inflate(EXCLUSION_RANGE), npc -> !(npc instanceof DivisionOfficer || npc instanceof Captain || npc instanceof XcutionMember
                                 || npc instanceof VisoredMember)).isEmpty()) {
             return false;
         }

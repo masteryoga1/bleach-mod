@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Calavera;
 import io.github.masteryoga1.bleach.entity.Candice;
+import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.Charlotte;
@@ -236,6 +237,16 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("division_officer").toString()));
+
+    /** One of the thirteen who lead the divisions, in its own hall or brought by {@code /summon}. It cannot be hurt and is never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Captain>> CAPTAIN =
+            ENTITY_TYPES.register("captain", () -> EntityType.Builder
+                    .<Captain>of(Captain::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("captain").toString()));
 
     /** One of the five of the Royal Guard, set down in its palace or brought by {@code /summon}. It cannot be hurt and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<RoyalGuard>> ROYAL_GUARD =
@@ -1725,6 +1736,7 @@ public final class ModEntities {
         event.put(TRAINING_DUMMY.get(), TrainingDummy.createAttributes().build());
         event.put(DUTY_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
+        event.put(CAPTAIN.get(), Captain.createAttributes().build());
         event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
         event.put(XCUTION.get(), XcutionMember.createAttributes().build());
         event.put(VISORED.get(), VisoredMember.createAttributes().build());

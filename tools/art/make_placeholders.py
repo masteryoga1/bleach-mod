@@ -636,6 +636,23 @@ YAMAMOTO_BEARD, YAMAMOTO_STRAND = rgb(238, 236, 230), rgb(200, 198, 194)
 # Kyōraku's tanned skin and brown hair, and Ukitake's pale skin, white hair and darker brows.
 KYORAKU_SKIN, KYORAKU_HAIR = rgb(222, 176, 138), rgb(78, 52, 38)
 UKITAKE_SKIN, UKITAKE_HAIR, UKITAKE_BROW = rgb(244, 222, 204), rgb(242, 242, 240), rgb(124, 114, 110)
+UKITAKE_SHINE = rgb(214, 214, 218)
+# Those who lead the divisions, each its skin, hair, the light on it, and eyes.
+SOI_FON_LOOK = rgb(238, 206, 180), rgb(34, 38, 72), rgb(62, 70, 116), rgb(110, 114, 132)
+KIRA_LOOK = rgb(242, 218, 198), rgb(226, 200, 112), rgb(246, 228, 158), rgb(108, 146, 184)
+UNOHANA_LOOK = rgb(244, 220, 202), rgb(26, 24, 32), rgb(56, 54, 74), rgb(60, 74, 130)
+HINAMORI_LOOK = rgb(244, 214, 190), rgb(48, 34, 34), rgb(84, 62, 60), rgb(108, 68, 40)
+BYAKUYA_LOOK = rgb(242, 220, 206), rgb(24, 22, 30), rgb(58, 56, 76), rgb(96, 98, 118)
+KYORAKU_LOOK = KYORAKU_SKIN, KYORAKU_HAIR, rgb(112, 78, 58), rgb(74, 60, 52)
+HISAGI_LOOK = rgb(230, 194, 166), rgb(28, 28, 34), rgb(66, 68, 80), rgb(70, 70, 80)
+HITSUGAYA_LOOK = rgb(236, 200, 172), rgb(240, 242, 246), rgb(202, 212, 224), rgb(46, 168, 168)
+ZARAKI_LOOK = rgb(212, 170, 138), rgb(30, 28, 32), rgb(64, 62, 72), rgb(120, 140, 70)
+MAYURI_LOOK = rgb(236, 236, 236), rgb(40, 42, 58), rgb(76, 80, 108), rgb(214, 176, 60)
+UKITAKE_LOOK = UKITAKE_SKIN, UKITAKE_HAIR, UKITAKE_SHINE, rgb(98, 70, 50)
+WOLF_FUR, WOLF_LIGHT, WOLF_DARK, WOLF_EYE = rgb(156, 98, 58), rgb(206, 158, 110), rgb(108, 64, 40), rgb(226, 180, 60)
+CAPTAIN_WHITE, CAPTAIN_WHITE_SHADE, CAPTAIN_GOLD, CAPTAIN_IRON = rgb(238, 236, 228), rgb(200, 198, 194), rgb(214, 176, 74), rgb(94, 100, 116)
+KIMONO_PINK, KIMONO_FLOWER, KIMONO_LINING = rgb(226, 138, 164), rgb(250, 222, 230), rgb(150, 62, 92)
+SCAR, FACE_BAND, FACE_INK = rgb(186, 112, 98), rgb(92, 130, 178), rgb(36, 34, 40)
 # Kisuke Urahara: fair skin, pale hair, a dark green coat over a darker robe, wooden sandals, and the green and white
 # striped bucket hat the reference notes give him.
 URAHARA_SKIN = rgb(232, 200, 170)
@@ -7716,6 +7733,245 @@ def ukitake():
     return c
 
 
+def captain_body(look, deep=4):
+    """What those who lead the divisions share: royal_body's, in their own skin, hair and eyes, with hair over the crown this
+    deep (at 64, 0)."""
+    skin, hair, shine, eye = look
+    c = royal_body(skin, hair)
+    c.put(10, 12, eye)
+    c.put(13, 12, eye)
+    c.rect(8, 8, 16, 10, hair)
+    hair_net(c, (64, 0, 9, deep, 9), hair, shine, 3)
+    return c
+
+
+def captain_yamamoto():
+    """Yamamoto as he fights: yamamoto's face, and yamamoto_beard's three locks (at 64, 0)."""
+    c = royal_body(YAMAMOTO_SKIN, None)
+    line(c, 10, 2, 13, 9, YAMAMOTO_SCAR)
+    line(c, 14, 3, 10, 7, YAMAMOTO_SCAR)
+    for rect in ((9, 11, 11, 12), (13, 11, 15, 12), (8, 12, 9, 14), (15, 12, 16, 14), (10, 13, 14, 14), (8, 14, 16, 16),
+                 (16, 4, 24, 8), (5, 14, 8, 16), (16, 14, 19, 16)):
+        c.rect(*rect, YAMAMOTO_BEARD)
+    for v, w, h in ((0, 6, 4), (5, 4, 4), (10, 2, 3)):
+        box(c, 64, v, w, h, 1, YAMAMOTO_BEARD)
+        for x in range(1, 2 * (w + 1), 3):
+            c.rect(64 + x, v + 1, 64 + x + 1, v + 1 + h, YAMAMOTO_STRAND)
+    return c
+
+
+def soi_fon():
+    """Soi Fon: short dark blue hair, and two plaits wrapped in white (at 64, 16) with a gold ring on each (at 70, 16)."""
+    c = captain_body(SOI_FON_LOOK)
+    box(c, 64, 16, 1, 14, 1, CAPTAIN_WHITE)
+    paint_where(c, faces(64, 16, 1, 14, 1)[2:], CAPTAIN_WHITE_SHADE, lambda x, y: (x + y) % 3 == 0)
+    box(c, 70, 16, 3, 3, 1, CAPTAIN_GOLD)
+    c.rect(72, 18, 73, 19, CLEAR)
+    c.rect(76, 18, 77, 19, CLEAR)
+    c.rect(9, 11, 11, 12, SOI_FON_LOOK[1])
+    c.rect(13, 11, 15, 12, SOI_FON_LOOK[1])
+    return c
+
+
+def kira():
+    """Izuru Kira: fair hair with one long lock over his left eye (at 64, 16), and a sad mouth."""
+    c = captain_body(KIRA_LOOK)
+    hair_net(c, (64, 16, 4, 7, 1), KIRA_LOOK[1], KIRA_LOOK[2], 2)
+    c.rect(66, 23, 69, 24, CLEAR)
+    c.rect(11, 14, 13, 15, SCAR)
+    return c
+
+
+def unohana():
+    """Retsu Unohana: black hair drawn forward past her cheeks (at 64, 16) into one plait (at 64, 30), and a small smile."""
+    c = captain_body(UNOHANA_LOOK)
+    sides = (64, 16, 10, 5, 7)
+    hair_net(c, sides, UNOHANA_LOOK[1], UNOHANA_LOOK[2], 3)
+    x0, y0, x1, y1 = faces(*sides)[3]
+    c.rect(x0 + 2, y0, x1 - 2, y1, CLEAR)
+    for i in (0, 1):
+        c.rect(*faces(*sides)[i], CLEAR)
+    plait = (64, 30, 3, 11, 2)
+    box(c, *plait, UNOHANA_LOOK[1])
+    paint_where(c, faces(*plait)[2:], UNOHANA_LOOK[2], lambda x, y: (x + 2 * y) % 5 == 0)
+    c.rect(11, 14, 13, 15, SCAR)
+    return c
+
+
+def hinamori():
+    """Momo Hinamori: brown hair in a bun (at 64, 16) wrapped in a white cloth."""
+    c = captain_body(HINAMORI_LOOK)
+    bun = (64, 16, 4, 4, 3)
+    box(c, *bun, CAPTAIN_WHITE)
+    paint_where(c, faces(*bun)[2:], rgb(168, 190, 220), lambda x, y: y == 22)
+    paint_where(c, faces(*bun), CAPTAIN_WHITE_SHADE, lambda x, y: (x + y) % 4 == 0 and y < 21)
+    c.rect(8, 10, 9, 13, HINAMORI_LOOK[1])
+    c.rect(15, 10, 16, 13, HINAMORI_LOOK[1])
+    c.rect(11, 14, 13, 15, rgb(206, 128, 116))
+    return c
+
+
+def byakuya():
+    """Byakuya Kuchiki: long black hair (at 64, 16) with strands between his eyes, the white Kenseikan (at 64, 30 and 80, 30),
+    and a scarf of pale silk (at 64, 42) with its tail down his back (at 100, 42)."""
+    c = captain_body(BYAKUYA_LOOK)
+    hair_net(c, (64, 16, 9, 9, 2), BYAKUYA_LOOK[1], BYAKUYA_LOOK[2], 3)
+    c.rect(11, 10, 12, 13, BYAKUYA_LOOK[1])
+    c.rect(8, 10, 9, 15, BYAKUYA_LOOK[1])
+    c.rect(15, 10, 16, 15, BYAKUYA_LOOK[1])
+    for part in ((64, 30, 1, 2, 7), (80, 30, 1, 5, 2)):
+        box(c, *part, CAPTAIN_WHITE)
+        paint_where(c, faces(*part)[2:], CAPTAIN_WHITE_SHADE, lambda x, y: (x + y) % 4 == 0)
+    for part in ((64, 42, 11, 3, 7), (100, 42, 4, 12, 1)):
+        box(c, *part, rgb(226, 236, 232))
+        paint_where(c, faces(*part)[2:], rgb(186, 206, 204), lambda x, y: (x + 2 * y) % 5 == 0)
+    c.rect(11, 14, 13, 15, SCAR)
+    return c
+
+
+def komamura():
+    """Sajin Komamura: a wolf's brown fur and yellow eyes, its muzzle (at 64, 0 and 82, 0), ears (at 64, 8), ruff (at 64, 16)
+    and tail (at 64, 32), and iron plates for his shoulders (at 64, 46)."""
+    c = royal_body(WOLF_FUR, None)
+    mottle(c, 0, 0, 32, 16, WOLF_DARK, 5)
+    c.rect(8, 11, 16, 12, WOLF_DARK)
+    for white, iris in ((9, 10), (14, 13)):
+        c.put(white, 12, WOLF_EYE)
+        c.put(iris, 12, VOID)
+    c.rect(9, 13, 15, 16, WOLF_LIGHT)
+    muzzle = (64, 0, 4, 3, 4)
+    box(c, *muzzle, WOLF_LIGHT)
+    c.rect(*faces(*muzzle)[0], WOLF_FUR)
+    x0, y0, x1, y1 = faces(*muzzle)[3]
+    c.rect(x0 + 1, y0, x1 - 1, y0 + 1, VOID)
+    c.rect(x0, y1 - 1, x1, y1, WOLF_DARK)
+    box(c, 82, 0, 3, 1, 3, WOLF_LIGHT)
+    box(c, 64, 8, 3, 3, 1, WOLF_FUR)
+    c.rect(66, 10, 67, 12, WOLF_LIGHT)
+    ruff, tail, plate = (64, 16, 10, 9, 6), (64, 32, 3, 3, 10), (64, 46, 7, 4, 7)
+    for part in (ruff, tail):
+        box(c, *part, WOLF_FUR)
+        mottle(c, part[0], part[1], part[0] + 2 * (part[2] + part[4]), part[1] + part[3] + part[4], WOLF_DARK, 4)
+    c.rect(*faces(*ruff)[1], CLEAR)
+    c.rect(*faces(*tail)[5], WOLF_LIGHT)
+    box(c, *plate, CAPTAIN_IRON)
+    paint_where(c, faces(*plate)[2:], rgb(138, 146, 164), lambda x, y: y == 53)
+    paint_where(c, faces(*plate)[2:], rgb(60, 64, 78), lambda x, y: y == 56)
+    c.rect(*faces(*plate)[1], CLEAR)
+    return c
+
+
+def captain_kyoraku():
+    """Shunsui Kyōraku in his own colours: stubble, a wide straw hat (at 64, 0 and 64, 16), a tail of brown hair (at 64, 28), and
+    a pink kimono with flowers, open down his front (at 0, 64)."""
+    c = royal_body(KYORAKU_SKIN, KYORAKU_HAIR)
+    for rect in ((8, 8, 16, 10), (8, 10, 9, 15), (15, 10, 16, 15), (10, 13, 14, 14), (9, 15, 15, 16)):
+        c.rect(*rect, KYORAKU_HAIR)
+    c.put(10, 12, KYORAKU_LOOK[3])
+    c.put(13, 12, KYORAKU_LOOK[3])
+    brim, crown = (64, 0, 14, 1, 14), (64, 16, 7, 3, 7)
+    for part in (brim, crown):
+        box(c, *part, STRAW)
+        paint_where(c, faces(*part), STRAW_DARK, lambda x, y: (x + y) % 3 == 0)
+    c.rect(*faces(*brim)[1], STRAW_DARK)
+    hair_net(c, (64, 28, 2, 8, 2), KYORAKU_HAIR, KYORAKU_LOOK[2], 2)
+    kimono = (0, 64, 11, 18, 7)
+    box(c, *kimono, KIMONO_PINK)
+    for x0, y0, x1, y1 in faces(*kimono)[2:]:
+        for i, y in enumerate(range(y0 + 2, y1 - 2, 4)):
+            for x in range(x0 + 1 + 3 * (i % 2), x1 - 1, 6):
+                c.put(x, y, KIMONO_FLOWER)
+                c.put(x + 1, y, KIMONO_FLOWER)
+                c.put(x, y + 1, KIMONO_FLOWER)
+        c.rect(x0, y1 - 1, x1, y1, KIMONO_LINING)
+    x0, y0, x1, y1 = faces(*kimono)[3]
+    c.rect(x0 + 2, y0, x1 - 2, y1, CLEAR)
+    c.rect(x0 + 2, y0, x0 + 3, y1, KIMONO_LINING)
+    c.rect(x1 - 3, y0, x1 - 2, y1, KIMONO_LINING)
+    c.rect(*faces(*kimono)[1], CLEAR)
+    return c
+
+
+def hisagi():
+    """Shūhei Hisagi: black hair on end (its points at 64, 14), three scars down his right eye, a blue band across his nose and
+    left cheek, and a 69 on that cheek."""
+    c = captain_body(HISAGI_LOOK)
+    hair_net(c, (64, 14, 2, 4, 2), HISAGI_LOOK[1], HISAGI_LOOK[2], 3)
+    for y in range(10, 16):
+        if y != 12:
+            c.put(9, y, SCAR)
+            c.put(11, y, SCAR)
+    c.rect(12, 13, 16, 14, FACE_BAND)
+    c.rect(16, 13, 19, 14, FACE_BAND)
+    c.rect(13, 14, 15, 16, FACE_INK)
+    c.put(14, 14, HISAGI_LOOK[0])
+    c.put(13, 15, HISAGI_LOOK[0])
+    return c
+
+
+def hitsugaya():
+    """Tōshirō Hitsugaya: white hair on end (its points at 64, 14), dark brows drawn together, and sea-green eyes."""
+    c = captain_body(HITSUGAYA_LOOK)
+    hair_net(c, (64, 14, 3, 5, 3), HITSUGAYA_LOOK[1], HITSUGAYA_LOOK[2], 2)
+    c.rect(9, 11, 11, 12, HITSUGAYA_LOOK[2])
+    c.rect(13, 11, 15, 12, HITSUGAYA_LOOK[2])
+    c.rect(9, 9, 11, 10, HITSUGAYA_LOOK[0])
+    c.rect(13, 9, 15, 10, HITSUGAYA_LOOK[0])
+    c.rect(11, 14, 13, 15, SCAR)
+    return c
+
+
+def zaraki():
+    """Kenpachi Zaraki: black spikes of hair (at 64, 14) with a bell on each (at 74, 14), a patch over his right eye, a long scar
+    down the left of his face, and a grin."""
+    c = captain_body(ZARAKI_LOOK, 3)
+    hair_net(c, (64, 14, 2, 7, 2), ZARAKI_LOOK[1], ZARAKI_LOOK[2], 2)
+    box(c, 74, 14, 2, 2, 2, CAPTAIN_GOLD)
+    c.rect(8, 8, 16, 9, ZARAKI_LOOK[1])
+    c.rect(8, 9, 16, 10, ZARAKI_LOOK[0])
+    c.rect(8, 11, 11, 14, VOID)
+    c.rect(11, 10, 16, 11, VOID)
+    for y in range(9, 16):
+        c.put(14 if y < 13 else 15, y, SCAR) if y != 12 else None
+    c.rect(10, 14, 14, 15, WHITE)
+    c.put(9, 14, SCAR)
+    c.put(14, 13, SCAR)
+    return c
+
+
+def mayuri():
+    """Mayuri Kurotsuchi: a face painted white, black about the eyes, golden eyes and golden teeth, a dark headdress trimmed with
+    gold (at 64, 0) with a flap over each ear (at 64, 14), and a gold stick of a beard (at 64, 28)."""
+    c = royal_body(MAYURI_LOOK[0], MAYURI_LOOK[1])
+    c.rect(8, 11, 11, 14, VOID)
+    c.rect(13, 11, 16, 14, VOID)
+    c.rect(11, 8, 13, 13, VOID)
+    for x in (9, 10, 13, 14):
+        c.put(x, 12, MAYURI_LOOK[3])
+    c.rect(10, 14, 14, 15, CAPTAIN_GOLD)
+    dress = (64, 0, 10, 4, 10)
+    box(c, *dress, MAYURI_LOOK[1])
+    paint_where(c, faces(*dress)[2:], CAPTAIN_GOLD, lambda x, y: y == 13)
+    paint_where(c, faces(*dress)[2:], MAYURI_LOOK[2], lambda x, y: x % 3 == 0 and y < 13)
+    flap = (64, 14, 2, 8, 5)
+    box(c, *flap, MAYURI_LOOK[1])
+    paint_where(c, faces(*flap)[2:], CAPTAIN_GOLD, lambda x, y: y in (19, 26))
+    box(c, 64, 28, 2, 4, 1, CAPTAIN_GOLD)
+    return c
+
+
+def captain_ukitake():
+    """Jūshirō Ukitake: long white hair (at 64, 16), darker brows, and a kind mouth."""
+    c = captain_body(UKITAKE_LOOK)
+    hair_net(c, (64, 16, 9, 14, 2), UKITAKE_HAIR, UKITAKE_SHINE, 3)
+    c.rect(9, 11, 11, 12, UKITAKE_BROW)
+    c.rect(13, 11, 15, 12, UKITAKE_BROW)
+    for rect in ((8, 10, 9, 16), (15, 10, 16, 16), (11, 10, 12, 12)):
+        c.rect(*rect, UKITAKE_HAIR)
+    c.rect(11, 14, 13, 15, SCAR)
+    return c
+
+
 def royal_body(skin, hair):
     """What the five of the Royal Guard share, in the player skin layout with wide arms at the left of a sheet of 128 by 96: a
     face with two dark eyes and hair over the scalp, a black Shihakushō with a white collar, bare hands, and white tabi in
@@ -11127,6 +11383,19 @@ TEXTURES = {
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,
     "entity/ukitake.png": ukitake,
+    "entity/captain/yamamoto.png": captain_yamamoto,
+    "entity/captain/soi_fon.png": soi_fon,
+    "entity/captain/kira.png": kira,
+    "entity/captain/unohana.png": unohana,
+    "entity/captain/hinamori.png": hinamori,
+    "entity/captain/byakuya.png": byakuya,
+    "entity/captain/komamura.png": komamura,
+    "entity/captain/kyoraku.png": captain_kyoraku,
+    "entity/captain/hisagi.png": hisagi,
+    "entity/captain/hitsugaya.png": hitsugaya,
+    "entity/captain/zaraki.png": zaraki,
+    "entity/captain/mayuri.png": mayuri,
+    "entity/captain/ukitake.png": captain_ukitake,
     "entity/kisuke_urahara.png": kisuke_urahara,
     "entity/training_dummy.png": training_dummy,
     "entity/tenshintai.png": tenshintai,

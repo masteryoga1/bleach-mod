@@ -262,6 +262,7 @@ public final class BleachClient {
             renderer.addLayer(new BeardLayer(renderer, context.getModelSet()));
             return renderer;
         });
+        event.registerEntityRenderer(ModEntities.CAPTAIN.get(), CaptainRenderer::new);
         event.registerEntityRenderer(ModEntities.ROYAL_GUARD.get(), RoyalGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.XCUTION.get(), XcutionRenderer::new);
         event.registerEntityRenderer(ModEntities.VISORED.get(), VisoredRenderer::new);
