@@ -406,6 +406,8 @@ public final class SoulData {
     boolean fullHollowWild;
     /** Game time it came out, or {@link #NEVER}. */
     long fullHollowAt = NEVER;
+    /** Ticks the mask it came over had been worn by then, which the wait after it still counts. */
+    long fullHollowOver;
     /** Set by a fight lost once too often, with the fall turned on: the soul becomes a Hollow at its next tick. */
     boolean fallPending;
     /**

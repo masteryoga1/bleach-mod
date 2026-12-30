@@ -59,10 +59,12 @@ final class FullHollowModel extends Model {
                 .texOffs(0, 28).addBox(-5.0F, -1.2F, -3.0F, 10.0F, 3.0F, 6.0F, new CubeDeformation(0.9F)), PartPose.ZERO);
         for (int i = 0; i < LIMBS.length; i++) {
             boolean arm = i < 2;
+            // A wide arm is not centred on its shoulder; setup moves these for a slim one.
+            float x = !arm ? -2.0F : i == 0 ? -3.0F : -1.0F;
             CubeListBuilder limb = CubeListBuilder.create().mirror(i % 2 == 1).texOffs(32, 28)
-                    .addBox(-2.0F, arm ? 6.0F : 9.0F, -2.0F, 4.0F, 2.0F, 4.0F, arm ? CUFF : ANKLE);
+                    .addBox(x, arm ? 6.0F : 9.0F, -2.0F, 4.0F, 2.0F, 4.0F, arm ? CUFF : ANKLE);
             if (arm) {
-                limb.texOffs(24, 16).addBox(-2.0F, 7.0F, -2.0F, 4.0F, 3.0F, 4.0F, HAND);
+                limb.texOffs(24, 16).addBox(x, 7.0F, -2.0F, 4.0F, 3.0F, 4.0F, HAND);
             }
             root.addOrReplaceChild(LIMBS[i], limb, PartPose.ZERO);
         }
@@ -89,13 +91,17 @@ final class FullHollowModel extends Model {
     }
 
     /** Poses all but the hair on the body's model as that stands now; no head nor horns under a helmet. */
-    void setup(PlayerModel<?> parent, boolean bareHead) {
+    void setup(PlayerModel<?> parent, boolean bareHead, boolean slim) {
         root.getChild("head").copyFrom(parent.head);
         root.getChild("head").visible = bareHead;
         root.getChild("body").copyFrom(parent.body);
         ModelPart[] limbs = {parent.rightArm, parent.leftArm, parent.rightLeg, parent.leftLeg};
         for (int i = 0; i < limbs.length; i++) {
             root.getChild(LIMBS[i]).copyFrom(limbs[i]);
+        }
+        if (slim) {
+            root.getChild(LIMBS[0]).x += 0.5F;
+            root.getChild(LIMBS[1]).x -= 0.5F;
         }
     }
 

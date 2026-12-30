@@ -391,7 +391,7 @@ public final class BleachClient {
                 context -> new HumanoidMobRenderer<InnerHollow, PlayerModel<InnerHollow>>(context,
                         new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F) {
                     {
-                        addLayer(new FullHollowLayer<>(this, context.getModelSet(), FullHollowLayer.Look::of));
+                        addLayer(new FullHollowLayer<>(this, context.getModelSet(), false, FullHollowLayer.Look::of));
                     }
 
                     // A mob's model is never told how its arms are posed: the blade is held out in the main hand.
@@ -571,7 +571,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new VollstandigLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SegundaLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new FullHollowLayer<>(playerRenderer, event.getEntityModels(),
-                        FullHollowLayer.Look::of));
+                        skin == PlayerSkin.Model.SLIM, FullHollowLayer.Look::of));
             }
         }
     }

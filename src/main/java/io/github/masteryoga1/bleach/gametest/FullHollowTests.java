@@ -24,6 +24,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -168,6 +170,54 @@ public final class FullHollowTests {
         assertGone(helper, removed, "the mask gone");
         VisoredEvents.endAll(left, SoulLogic.get(left), now + 40L);
         assertGone(helper, left, "logging out");
+        helper.succeed();
+    }
+
+    /** Where nothing may seize the body, the blow falls as it is, and the mask and its wait are left alone. */
+    @GameTest(template = "empty")
+    public static void whereItMayNotComeTheMaskIsLeftAlone(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        Player player = ripe(helper);
+        SoulData data = SoulLogic.get(player);
+        // The Hollow holds the body already, and the mask it came behind has crumbled.
+        VisoredEvents.putOnMask(player, data, now, true);
+        helper.assertTrue(VisoredEvents.startTakeover(player, data, true, now), "the Hollow did not seize the body");
+        VisoredEvents.endMask(player, data, VisoredEvents.MaskEnd.CRUMBLED, now);
+        ShinigamiProgress.Visored before = VisoredLogic.record(data);
+        helper.assertFalse(FullHollow.wake(player, data, now + 1L), "it seized a body already held");
+        helper.assertTrue(VisoredLogic.record(data).equals(before), "the refusal left " + VisoredLogic.record(data));
+        VisoredEvents.endTakeover(player, data, VisoredEvents.TakeoverEnd.REMOVED, now);
+        // By itself it sweeps at nobody; under its host's hand a blade sweeps as ever.
+        helper.assertTrue(sweeps(player), "no sweep before it came");
+        helper.assertTrue(FullHollow.wake(player, data, now), "it did not come out");
+        helper.assertFalse(sweeps(player), "by itself it swept");
+        end(helper, player);
+        helper.succeed();
+    }
+
+    private static boolean sweeps(Player player) {
+        return NeoForge.EVENT_BUS.post(new SweepAttackEvent(player, player, true)).isSweeping();
+    }
+
+    /** One cut off with no end of its own still has its wait, and the mask it came over is waited for in full. */
+    @GameTest(template = "empty")
+    public static void noWaitIsDodged(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        Player player = winner(helper);
+        SoulData data = SoulLogic.get(player);
+        VisoredEvents.putOnMask(player, data, now, true);
+        // The mask has been on for 60 seconds as it comes out over it.
+        long called = now + 1_200L;
+        VisoredLogic.setRecord(data, VisoredLogic.record(data).withMaskEndsAt(now + 3_600L));
+        helper.assertTrue(FullHollow.press(player, data, called) == FullHollow.Result.CALLED, "it did not answer");
+        helper.assertTrue(FullHollow.record(data).readyAt() == called + 400L + 6_000L,
+                "called, its wait runs to " + (FullHollow.record(data).readyAt() - called));
+        VisoredEvents.onMaskKey(player, data, called + 20L);
+        helper.assertTrue(FullHollow.record(data).readyAt() == called + 20L + 6_000L, "ended, its wait runs to "
+                + (FullHollow.record(data).readyAt() - called));
+        long wait = VisoredLogic.record(data).maskReadyAt() - called - 20L;
+        helper.assertTrue(wait == 1_220L, "the mask's wait after 61 s worn is " + wait);
+        end(helper, player);
         helper.succeed();
     }
 

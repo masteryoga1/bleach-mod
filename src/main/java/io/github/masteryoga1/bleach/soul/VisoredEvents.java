@@ -1073,6 +1073,14 @@ public final class VisoredEvents {
         PINNED
     }
 
+    /** Whether the Hollow may seize this body at all now, mask or no mask (see {@link #startTakeover}). */
+    static boolean mayBeSeized(Player player, SoulData data, long now) {
+        return player.level() instanceof ServerLevel && VisoredLogic.enabled() && VisoredLogic.isRooted(data)
+                && ShinigamiLogic.hasShinigamiPower(data) && !ShinigamiLogic.isPowerLent(data, now)
+                && !SoulForm.artsShut(data) && !VisoredLogic.takenOver(data) && !isDuelling(player) && player.isAlive()
+                && !player.isCreative() && !player.isSpectator() && !Negacion.held(player);
+    }
+
     /**
      * The Hollow seizes the body, half a mask forming over its host's face, or behind the mask a Visored wears when
      * {@code masked}. False, changing nothing, off a server level, with the path off, unrooted, without Shinigami power or
@@ -1087,10 +1095,7 @@ public final class VisoredEvents {
      * Hollow's stir, for those who see spirits; the host is told in chat how to tear it off, and the Hollow speaks.
      */
     public static boolean startTakeover(Player player, SoulData data, boolean masked, long now) {
-        if (!(player.level() instanceof ServerLevel level) || !VisoredLogic.enabled() || !VisoredLogic.isRooted(data)
-                || !ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isPowerLent(data, now)
-                || SoulForm.artsShut(data) || VisoredLogic.takenOver(data) || isDuelling(player) || !player.isAlive() || player.isCreative()
-                || player.isSpectator() || Negacion.held(player)) {
+        if (!(player.level() instanceof ServerLevel level) || !mayBeSeized(player, data, now)) {
             return false;
         }
         if (masked ? !VisoredLogic.isMasked(data) : VisoredLogic.record(data).subdued()) {

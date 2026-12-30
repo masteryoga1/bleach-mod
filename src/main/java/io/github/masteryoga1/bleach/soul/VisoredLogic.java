@@ -464,7 +464,7 @@ public final class VisoredLogic {
     }
 
     /** The longest a mask lasts, in ticks. */
-    private static long maskMaxTicks() {
+    static long maskMaxTicks() {
         return BleachConfig.get(BleachConfig.VISORED_MASK_MAX_SECONDS) * 20L;
     }
 

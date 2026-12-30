@@ -221,12 +221,15 @@ public class InnerHollow extends Monster {
         ceroRest--;
         if (ceroRest > CERO_REST - CERO_CHARGE - CERO_LOCK && ceroRest < CERO_REST) {
             getNavigation().stop();
+            // It fires where its body faces, which only a step turns.
+            lookAt(foe, 30.0F, 30.0F);
             getLookControl().setLookAt(foe, 30.0F, 30.0F);
             return;
         }
         double far = distanceTo(foe);
         if (ceroRest <= 0 && far >= CERO_FROM && far <= CERO_RANGE && hasLineOfSight(foe)) {
             ceroRest = CERO_REST;
+            lookAt(foe, 180.0F, 90.0F);
             getLookControl().setLookAt(foe, 180.0F, 90.0F);
             float harm = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * CERO_BLOWS;
             CeroBeam.charge(level, this, new CeroBeam.Spec(harm, (float) CERO_RANGE, 0.6F, 0.0F, 0.0F, 0, 0.8F, CRIMSON,

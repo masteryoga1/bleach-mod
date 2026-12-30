@@ -70,9 +70,12 @@ final class FullHollowLayer<T extends LivingEntity> extends RenderLayer<T, Playe
     private final Function<T, Look> looks;
     private final FullHollowModel model, mane;
     private final VisoredMaskModel mask;
+    /** Whether the arms it is drawn on are slim, which the model cannot say. */
+    private final boolean slim;
 
-    FullHollowLayer(RenderLayerParent<T, PlayerModel<T>> parent, EntityModelSet models, Function<T, Look> looks) {
+    FullHollowLayer(RenderLayerParent<T, PlayerModel<T>> parent, EntityModelSet models, boolean slim, Function<T, Look> looks) {
         super(parent);
+        this.slim = slim;
         this.looks = looks;
         model = new FullHollowModel(models.bakeLayer(BleachModelLayers.FULL_HOLLOW));
         mane = new FullHollowModel(models.bakeLayer(BleachModelLayers.FULL_HOLLOW_MANE));
@@ -89,7 +92,7 @@ final class FullHollowLayer<T extends LivingEntity> extends RenderLayer<T, Playe
         drawn++;
         boolean bareHead = body.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         int overlay = LivingEntityRenderer.getOverlayCoords(body, 0.0F);
-        model.setup(getParentModel(), bareHead);
+        model.setup(getParentModel(), bareHead, slim);
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, overlay, -1);
         if (!bareHead) {
             return;

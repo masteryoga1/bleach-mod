@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.Comparator;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
 import org.joml.Vector3f;
 
 /**
@@ -77,6 +79,7 @@ public final class FullHollow {
     static void register(IEventBus bus) {
         // Late, so the blow is weighed as it would land.
         bus.addListener(EventPriority.LOWEST, FullHollow::onDamage);
+        bus.addListener(FullHollow::onSweep);
     }
 
     // ---- The rules ----
@@ -139,6 +142,11 @@ public final class FullHollow {
         return Math.max(1L, (long) Math.min(BleachConfig.get(BleachConfig.FULL_HOLLOW_MAX_SECONDS) * 20.0, grown));
     }
 
+    /** The wait from the end of one called to the next, in ticks. */
+    private static long waitTicks() {
+        return BleachConfig.get(BleachConfig.FULL_HOLLOW_COOLDOWN_SECONDS) * 20L;
+    }
+
     /** The mask's numbers, or the whole form's while it is out. */
     static double speedBonus(SoulData data) {
         return BleachConfig.get(in(data) ? BleachConfig.FULL_HOLLOW_SPEED_BONUS : BleachConfig.VISORED_MASK_SPEED_BONUS);
@@ -158,12 +166,12 @@ public final class FullHollow {
 
     /**
      * A blow from another that would leave a ripe Visored next to nothing, or nothing, brings its Hollow out whole
-     * instead: the blow does no harm. What kills even the undying does. Never in a fight with it, and never while it
-     * holds the body already.
+     * instead: the blow does no harm. What kills even the undying does. Never in a fight with it, never while it holds the
+     * body already, and never for the blow of a zanpakutō's spirit, which kills no wielder.
      */
     private static void onDamage(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide() || !SoulLogic.hasSoul(player)
-                || !(event.getSource().getEntity() instanceof LivingEntity from) || from == player
+                || !(event.getSource().getEntity() instanceof LivingEntity from) || from == player || from instanceof MaterialisedSpirit
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
@@ -184,7 +192,8 @@ public final class FullHollow {
      * later. False, changing nothing, where no takeover may be.
      */
     public static boolean wake(Player player, SoulData data, long now) {
-        if (!enabled() || in(data) || !VisoredLogic.isVisored(data) || VisoredEvents.isDuelling(player)) {
+        // Asked before the mask is put on, as taking it off again would start its wait.
+        if (!enabled() || in(data) || !VisoredLogic.isVisored(data) || !VisoredEvents.mayBeSeized(player, data, now)) {
             return false;
         }
         boolean masked = VisoredLogic.isMasked(data);
@@ -288,6 +297,11 @@ public final class FullHollow {
         data.fullHollow = true;
         data.fullHollowWild = wild;
         data.fullHollowAt = now;
+        data.fullHollowOver = worn;
+        if (!wild && !player.isCreative()) {
+            // Now and not at its end alone, or one cut off by a crash or by leaving the End would have no wait after it.
+            write(data, record(data).withReadyAt(now + ticks + waitTicks()));
+        }
         float before = player.getMaxHealth();
         VisoredEvents.applyMaskBody(player, data);
         applyBody(player);
@@ -348,6 +362,14 @@ public final class FullHollow {
                 .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
     }
 
+    /** By itself it cuts at its foe alone: a sweep would take in whoever stands beside that one. */
+    private static void onSweep(SweepAttackEvent event) {
+        if (!event.getEntity().level().isClientSide() && SoulLogic.hasSoul(event.getEntity())
+                && wild(SoulLogic.get(event.getEntity()))) {
+            event.setSweeping(false);
+        }
+    }
+
     /**
      * It goes, with the mask it was worn over (see {@link VisoredEvents#endMask}, its only way out): the body is put
      * right, and the wait for the next begins. One that came by itself lets go of the body, and its host is told how to
@@ -362,6 +384,14 @@ public final class FullHollow {
         data.fullHollow = false;
         data.fullHollowWild = false;
         data.fullHollowAt = SoulData.NEVER;
+        if (!player.isCreative()) {
+            // The mask it came over was worn too, and its wait is not forgiven.
+            long all = Math.min(VisoredLogic.maskMaxTicks(), worn + data.fullHollowOver);
+            ShinigamiProgress.Visored mask = VisoredLogic.record(data);
+            VisoredLogic.setRecord(data, mask.withMaskReadyAt(Math.max(mask.maskReadyAt(),
+                    now + VisoredLogic.maskWaitTicks(end.crumbles(), all))));
+        }
+        data.fullHollowOver = 0L;
         HollowBody.setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, 0.0, AttributeModifier.Operation.ADD_VALUE);
         HollowBody.setModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, 0.0, AttributeModifier.Operation.ADD_VALUE);
         HollowBody.setModifier(player, Attributes.STEP_HEIGHT, STEP_ID, 0.0, AttributeModifier.Operation.ADD_VALUE);
@@ -374,7 +404,7 @@ public final class FullHollow {
             }
         } else if (!player.isCreative()) {
             write(data, record(data).withWornTicks(record(data).wornTicks() + worn)
-                    .withReadyAt(now + BleachConfig.get(BleachConfig.FULL_HOLLOW_COOLDOWN_SECONDS) * 20L));
+                    .withReadyAt(now + waitTicks()));
         }
         if (end == VisoredEvents.MaskEnd.SHATTERED) {
             player.displayClientMessage(Component.translatable(MESSAGE + "horn").withStyle(ChatFormatting.GRAY), true);
