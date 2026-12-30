@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:adjuchas",
+  "display": {
+    "icon": {
+      "id": "minecraft:cobweb"
+    },
+    "title": {
+      "translate": "advancements.bleach.gift.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.gift.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "gift": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gift"
+      }
+    }
+  }
+}

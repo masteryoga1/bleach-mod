@@ -2185,6 +2185,34 @@
       "bleach:hollow/regrow2"
     ]
   },
+  "player.gift.web": {
+    "subtitle": "subtitles.bleach.player.gift.web",
+    "sounds": [
+      "bleach:gift/web1",
+      "bleach:gift/web2"
+    ]
+  },
+  "player.gift.screech": {
+    "subtitle": "subtitles.bleach.player.gift.screech",
+    "sounds": [
+      "bleach:gift/screech1",
+      "bleach:gift/screech2"
+    ]
+  },
+  "player.gift.sting": {
+    "subtitle": "subtitles.bleach.player.gift.sting",
+    "sounds": [
+      "bleach:gift/sting1",
+      "bleach:gift/sting2"
+    ]
+  },
+  "player.gift.quake": {
+    "subtitle": "subtitles.bleach.player.gift.quake",
+    "sounds": [
+      "bleach:gift/quake1",
+      "bleach:gift/quake2"
+    ]
+  },
   "player.hollow.pang": {
     "subtitle": "subtitles.bleach.player.hollow.pang",
     "sounds": [

@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.soul.HollowGift;
+import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowPowers;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
@@ -204,6 +206,11 @@ public final class ReiryokuHud {
                 long left = powers.regrowReadyAt() - player.level().getGameTime();
                 drawThinBar(graphics, sx + WIDTH + ART_GAP, y, left <= 0L ? 1.0F : 1.0F - share(left, powers.regrowRest()),
                         left <= 0L ? REGROWTH_READY : REGROWTH_RESTS);
+                HollowGift gift = HollowGifts.borne(data);
+                if (gift != null) {
+                    drawLetter(graphics, gift.mark(), gift.colour(), powers.giftReadyAt() - player.level().getGameTime(), powers.giftRest(),
+                            sx + WIDTH + ART_GAP + ART_WIDTH + 3, y + HEIGHT - LETTER_HEIGHT);
+                }
             }
         } else if (maskShown) {
             renderVisoredMask(graphics, data, sx, y, player.level().getGameTime());
@@ -388,7 +395,7 @@ public final class ReiryokuHud {
     }
 
     /**
-     * A Quincy's letter, the number of the seat whose power an Arrancar has taken up, or whose share a Fullbringer has, at a gauge's foot: grey while it rests,
+     * A Quincy's letter, that of a power a Hollow has eaten, the number of the seat whose power an Arrancar has taken up, or whose share a Fullbringer has, at a gauge's foot: grey while it rests,
      * its own colour rising in it, and whole once it answers again.
      */
     private static void drawLetter(GuiGraphics graphics, String shown, int colour, long left, int rest, int x, int y) {

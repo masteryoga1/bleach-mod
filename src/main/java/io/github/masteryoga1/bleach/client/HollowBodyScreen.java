@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.HollowKey;
+import io.github.masteryoga1.bleach.soul.HollowGift;
+import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -136,18 +138,28 @@ public final class HollowBodyScreen extends Screen {
             }
             y += ROW;
         }
-        details(graphics, own, needed, left + DETAILS_OFFSET, Math.min(width - 16, MAX_PANEL) - DETAILS_OFFSET);
+        details(graphics, data, needed, left + DETAILS_OFFSET, Math.min(width - 16, MAX_PANEL) - DETAILS_OFFSET);
     }
 
-    /** The shown part down the right: its name, whom it comes from, what it does and how it stands. */
-    private void details(GuiGraphics graphics, HollowProgress.Mutations own, int needed, int x, int width) {
+    /** The shown part down the right: its name, whom it comes from, what it does and how it stands, and the kind's power. */
+    private void details(GuiGraphics graphics, SoulData data, int needed, int x, int width) {
+        HollowProgress.Mutations own = data.hollow().mutations();
         int y = draw(graphics, shown.title(), x, LIST_TOP + 1, width, WHITE);
         y = draw(graphics, Component.translatable("screen.bleach.body.from", shown.sourceTitle()), x, y, width, GREY);
         y = draw(graphics, shown.description(), x, y + 4, width, WHITE);
         Component stands = own.wears(shown) ? Component.translatable("screen.bleach.body.worn")
                 : own.has(shown) ? Component.translatable("screen.bleach.body.grown")
                 : Component.translatable("screen.bleach.body.needs", Math.max(1, needed - own.fed(shown.source)), shown.sourceTitle());
-        draw(graphics, stands, x, y + 4, width, own.wears(shown) ? WORN_TEXT : GREY);
+        y = draw(graphics, stands, x, y + 4, width, own.wears(shown) ? WORN_TEXT : GREY);
+        HollowGift gift = HollowGift.from(shown.source);
+        if (gift != null && HollowPlayerLogic.isHollow(data)) {
+            int left = HollowGifts.needed() - own.fed(shown.source);
+            y = draw(graphics, Component.translatable("screen.bleach.body.gift", gift.displayName(), gift.does()), x, y + 6, width,
+                    left > 0 ? GREY : WHITE);
+            draw(graphics, left > 0 ? Component.translatable("screen.bleach.body.needs", left, shown.sourceTitle())
+                    : Component.translatable("screen.bleach.body.gift.has", BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage(),
+                            own.fed(shown.source)), x, y + 2, width, left > 0 ? GREY : WORN_TEXT);
+        }
     }
 
     /** Draws the text wrapped to the width; returns the y below it. */

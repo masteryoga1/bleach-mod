@@ -11,6 +11,8 @@ import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.HollowGift;
+import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -41,6 +43,7 @@ import io.github.masteryoga1.bleach.world.VisoredWarehouse;
 import io.github.masteryoga1.bleach.world.XcutionHouse;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -432,6 +435,10 @@ public final class GuideBook {
                 .progress(view -> tier == HollowTier.GILLIAN ? evolution.tierHollows() : 0, climb));
         steps.add(GuideStep.of("pounce", view -> view.has(Milestones.POUNCE), key("flash_step")));
         steps.add(GuideStep.of("regrow", view -> view.has(Milestones.REGROWTH), key("zanpakuto_seal")));
+        int kind = HollowGifts.needed();
+        steps.add(GuideStep.of("gift", view -> view.has(Milestones.GIFT), kind, key("advanced_art"))
+                .progress(view -> Arrays.stream(HollowGift.values()).mapToInt(gift -> view.data().hollow().mutations().fed(gift.part.source))
+                        .max().orElse(0), kind));
         // One that will never be, or has no room to be, a Vasto Lorde tears off its mask as it is.
         if (evolution.stall() == HollowProgress.Evolution.STALL_NONE || tier == HollowTier.VASTO_LORDE) {
             steps.add(GuideStep.of("vasto_lorde", view -> tier == HollowTier.VASTO_LORDE,

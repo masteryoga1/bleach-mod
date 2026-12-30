@@ -238,6 +238,12 @@ public final class BleachConfig {
             POUNCE_COST, POUNCE_SHARE, POUNCE_VASTO_SHARE, REGROWTH_SHARE, REGROWTH_VASTO_SHARE, REGROWTH_COST, REGROWTH_SATIETY,
             REGROWTH_DEADLY_REST;
     public static final ModConfigSpec.IntValue POUNCE_REST, POUNCE_VASTO_REST, REGROWTH_REST_SECONDS;
+    /** The numbers of the power of one kind of Hollow a player has eaten: each in its own section of {@code [hollow_player.gifts]}. */
+    public record GiftNumbers(ModConfigSpec.DoubleValue cost, ModConfigSpec.IntValue restSeconds, ModConfigSpec.DoubleValue share) {
+    }
+
+    public static final ModConfigSpec.IntValue GIFT_MEALS;
+    public static final GiftNumbers GIFT_WEB, GIFT_SCREECH, GIFT_STING, GIFT_QUAKE;
     public static final ModConfigSpec.BooleanValue MUTATIONS;
     public static final ModConfigSpec.IntValue MUTATION_MEALS;
     public static final ModConfigSpec.DoubleValue WINGS_SINK;
@@ -2032,6 +2038,16 @@ public final class BleachConfig {
         TAIL_REGROW_SECONDS = builder
                 .comment("Seconds until it has grown back.")
                 .defineInRange("cast_tail_seconds", 180, 1, 86_400);
+        builder.pop();
+        builder.comment("The powers a Hollow player has eaten, on the advanced art key. None without the body parts, which are counted first.")
+                .push("gifts");
+        GIFT_MEALS = builder
+                .comment("Hollows of one kind to devour before its power is the eater's. Three times as many make it half as strong again.")
+                .defineInRange("meals", 10, 1, 1_000);
+        GIFT_WEB = gift(builder, "web", "The Spider's web", 0.1, 16, 0.3, "the web does to each it holds");
+        GIFT_SCREECH = gift(builder, "screech", "The Bat's screech", 0.1, 14, 0.7, "the screech does");
+        GIFT_STING = gift(builder, "sting", "The Scorpion's sting", 0.12, 14, 1.6, "the sting does, before its poison");
+        GIFT_QUAKE = gift(builder, "quake", "The Brute's quake", 0.12, 16, 1.1, "the breaking ground does");
         builder.pop();
         builder.comment("The leap of an Adjuchas or a Vasto Lorde player, on the flash step key.").push("pounce");
         POUNCE_DISTANCE = builder
@@ -6024,6 +6040,17 @@ public final class BleachConfig {
                         .defineInRange("rest_seconds", rest, 0, 3_600),
                 builder.comment("What " + what + ", as a multiple of what a share does.").defineInRange("share", share, 0.0, 1_000.0),
                 builder.comment("The same in Complete Fullbring.").defineInRange("full_share", fullShare, 0.0, 1_000.0));
+        builder.pop();
+        return numbers;
+    }
+
+    /** One eaten power's section, with its defaults; {@code what} says what does the harm. */
+    private static GiftNumbers gift(ModConfigSpec.Builder builder, String name, String whose, double cost, int rest, double share, String what) {
+        builder.push(name);
+        GiftNumbers numbers = new GiftNumbers(
+                builder.comment(whose + ": the share of maximum reiryoku a call costs.").defineInRange("cost", cost, 0.0, 1.0),
+                builder.comment("Seconds until its bearer may call on one again.").defineInRange("rest_seconds", rest, 0, 3_600),
+                builder.comment("What " + what + ", as a multiple of its bearer's full Cero.").defineInRange("share", share, 0.0, 1_000.0));
         builder.pop();
         return numbers;
     }
