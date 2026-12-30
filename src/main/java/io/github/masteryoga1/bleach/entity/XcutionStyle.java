@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -97,10 +98,15 @@ public class XcutionStyle {
 
     /** Shows this across its foe's screen for so many ticks. */
     protected void show(Component title, Component under, int ticks) {
-        if (member.foe() instanceof ServerPlayer foe) {
-            foe.connection.send(new ClientboundSetTitlesAnimationPacket(0, ticks, 6));
-            foe.connection.send(new ClientboundSetSubtitleTextPacket(under));
-            foe.connection.send(new ClientboundSetTitleTextPacket(title));
+        show(member.foe(), title, under, ticks);
+    }
+
+    /** Shows this across a player's screen for so many ticks. */
+    public static void show(@Nullable Player to, Component title, Component under, int ticks) {
+        if (to instanceof ServerPlayer soul) {
+            soul.connection.send(new ClientboundSetTitlesAnimationPacket(0, ticks, 6));
+            soul.connection.send(new ClientboundSetSubtitleTextPacket(under));
+            soul.connection.send(new ClientboundSetTitleTextPacket(title));
         }
     }
 

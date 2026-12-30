@@ -1234,6 +1234,9 @@ public final class BleachConfig {
     /** Xcution in Yukio's game. */
     public static final ModConfigSpec.DoubleValue XCUTION_HEALTH, XCUTION_BLOW, XCUTION_VICTORY_SHARE;
     public static final ModConfigSpec.IntValue XCUTION_VICTORY_MASTERY;
+    /** The shares of Xcution's Fullbrings: what all of them go by, then each one's own numbers. */
+    public static final ModConfigSpec.DoubleValue SHARE_POWER, SHARE_POWER_PER_ROOT, SHARE_MATCH, SHARE_DOLL_SECONDS, SHARE_INVADERS_SECONDS;
+    public static final AspectNumbers SHARE_TIME, SHARE_DOLLHOUSE, SHARE_BOOTS, SHARE_INVADERS, SHARE_JACKPOT;
     public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -5678,6 +5681,30 @@ public final class BleachConfig {
         XCUTION_VICTORY_MASTERY = builder
                 .comment("The mastery of its Fullbring a Fullbringer gains with each of those, on its way to Complete Fullbring.")
                 .defineInRange("victory_mastery", 120, 0, 1000000);
+        builder.push("shares");
+        SHARE_POWER = builder
+                .comment("Whoever beats one of Xcution has a share of its Fullbring to call on. What a share of 1.0 does, in half hearts,",
+                        "before reiryoku adds to it.")
+                .defineInRange("power", 6.0, 0.0, 1_000.0);
+        SHARE_POWER_PER_ROOT = builder
+                .comment("What each square root of maximum reiryoku adds to that.")
+                .defineInRange("power_per_root_reiryoku", 0.55, 0.0, 100.0);
+        SHARE_MATCH = builder
+                .comment("How many times as strong one is with a cherished object of its owner's kind: Jackie's with boots, Moe's with a weapon,",
+                        "the others' with a keepsake.")
+                .defineInRange("matching_object", 1.25, 1.0, 10.0);
+        SHARE_DOLL_SECONDS = builder
+                .comment("Dollhouse: the seconds a foe as strong as its bearer stays a doll; half as long again in Complete Fullbring.")
+                .defineInRange("doll_seconds", 8.0, 0.0, 600.0);
+        SHARE_INVADERS_SECONDS = builder
+                .comment("Invaders Must Die: the seconds invaders go round their player at most.")
+                .defineInRange("invaders_seconds", 20.0, 0.0, 600.0);
+        SHARE_TIME = share(builder, "time_tells_no_lies", "Giriko's", 0.14, 14, 1.3, 1.9, "time takes as its contract ends");
+        SHARE_DOLLHOUSE = share(builder, "dollhouse", "Riruka's", 0.14, 18, 0.4, 0.6, "the heart does");
+        SHARE_BOOTS = share(builder, "dirty_boots", "Jackie's", 0.1, 9, 0.9, 1.4, "the stomp does to each about it");
+        SHARE_INVADERS = share(builder, "invaders_must_die", "Yukio's", 0.16, 30, 0.7, 1.0, "an invader does as it bursts; it takes half as much again of a blow");
+        SHARE_JACKPOT = share(builder, "jackpot_knuckle", "Moe's", 0.1, 8, 1.0, 1.5, "the punch does with two reels alike, or nearly");
+        builder.pop();
         builder.pop();
 
         SPEC = builder.build();
@@ -5725,6 +5752,20 @@ public final class BleachConfig {
                         .defineInRange("cero_radius", ceroRadius, 0.2, 4.0));
         builder.pop();
         return form;
+    }
+
+    /** One share's section, with its defaults; {@code what} says what does the harm. */
+    private static AspectNumbers share(ModConfigSpec.Builder builder, String name, String whose, double cost, int rest, double share, double fullShare,
+                                       String what) {
+        builder.push(name);
+        AspectNumbers numbers = new AspectNumbers(
+                builder.comment(whose + ": the share of maximum reiryoku a call costs.").defineInRange("cost", cost, 0.0, 1.0),
+                builder.comment("Seconds until its bearer may call on a share again; a quarter less once it is mastered.")
+                        .defineInRange("rest_seconds", rest, 0, 3_600),
+                builder.comment("What " + what + ", as a multiple of what a share does.").defineInRange("share", share, 0.0, 1_000.0),
+                builder.comment("The same in Complete Fullbring.").defineInRange("full_share", fullShare, 0.0, 1_000.0));
+        builder.pop();
+        return numbers;
     }
 
     /** The section of one aspect, left open for what else it has. */

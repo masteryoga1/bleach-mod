@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:share",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_cluster"
+    },
+    "title": {
+      "translate": "advancements.bleach.share_mastered.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.share_mastered.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "share_mastered": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "share_mastered"
+      }
+    }
+  }
+}

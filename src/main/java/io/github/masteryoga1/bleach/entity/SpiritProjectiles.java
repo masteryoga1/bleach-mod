@@ -35,12 +35,12 @@ public final class SpiritProjectiles {
      * they are not at war with ({@link WandenreichQuincy#hunts}). A practice Hollow is
      * struck by its own student's alone. A projectile whose owner is gone keeps only the rules that do
      * not need one. Nor is an Espada who is out of his body struck ({@link NamedEspada#bodiless}), nor Lille Barro
-     * while everything passes through him ({@link LilleBarro#passes}). A
+     * while everything passes through him ({@link LilleBarro#passes}), nor an {@link Invader} that guards a player. A
      * spirit drawn out strikes its wielder alone.
      */
     public static boolean mayStrike(@Nullable Entity owner, LivingEntity target) {
         if (!target.isAlive() || target instanceof NamedEspada espada && espada.bodiless()
-                || target instanceof LilleBarro lille && lille.passes()) {
+                || target instanceof LilleBarro lille && lille.passes() || target instanceof Invader invader && invader.guards()) {
             return false;
         }
         if (owner != null) {

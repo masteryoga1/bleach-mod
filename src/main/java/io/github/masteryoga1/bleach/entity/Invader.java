@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.ShareEvents;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -22,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * One of the invaders of Yukio's game ({@link InvadersMustDie}): it goes from side to side with its row, and at each end a
  * step nearer. Any blow of a player's has it gone; one that comes to touch the soul it is sent at bursts on it. It is never
- * saved, and gone as soon as its game is.
+ * saved, and gone as soon as its game is. Those a player calls with a share of Yukio's power go round that player instead
+ * ({@link #guard}), and nothing strikes them.
  */
 public final class Invader extends Mob {
     /** Which row it is of, for its colour. */
@@ -34,8 +36,17 @@ public final class Invader extends Mob {
     /** What it does as it bursts, of a blow of Yukio's. */
     private static final double HARM = 0.6;
 
+    /** The row of the first of those that guard a player. */
+    private static final int GUARDS = 9;
+    /** How far from the player those go, and how far round in a tick, in radians. */
+    private static final double ROUND = 1.7, TURNS = 0.09;
+
     @Nullable
     private XcutionMember yukio;
+    @Nullable
+    private Player keeper;
+    /** Its place among those that guard, as a part of the round. */
+    private double place;
     private Vec3 way = Vec3.ZERO, side = Vec3.ZERO;
     private int steps;
 
@@ -61,6 +72,33 @@ public final class Invader extends Mob {
         return level.addFreshEntity(invader) ? invader : null;
     }
 
+    /** One of so many that go round this player, for as long as it has them ({@link ShareEvents#guards}). */
+    @Nullable
+    public static Invader guard(ServerLevel level, Player keeper, int number, int of) {
+        Invader invader = new Invader(ModEntities.INVADER.get(), level);
+        invader.keeper = keeper;
+        invader.place = 2.0 * Math.PI * number / of;
+        invader.entityData.set(ROW, (byte) (GUARDS + number));
+        invader.goRound(keeper);
+        return level.addFreshEntity(invader) ? invader : null;
+    }
+
+    private void goRound(Player keeper) {
+        double turn = place + TURNS * tickCount;
+        moveTo(keeper.getX() + Math.cos(turn) * ROUND, keeper.getY() + 0.5, keeper.getZ() + Math.sin(turn) * ROUND,
+                (float) Math.toDegrees(turn) - 90.0F, 0.0F);
+    }
+
+    /** Whether it goes round a player, on both sides. */
+    boolean guards() {
+        return row() >= GUARDS;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !guards() && super.isPickable();
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -76,6 +114,14 @@ public final class Invader extends Mob {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (keeper != null) {
+            if (keeper.isRemoved() || !keeper.isAlive() || keeper.level() != level || !ShareEvents.guards(keeper, this)) {
+                discard();
+            } else {
+                goRound(keeper);
+            }
             return;
         }
         Player foe = yukio == null || yukio.isRemoved() ? null : yukio.foe();
@@ -104,15 +150,16 @@ public final class Invader extends Mob {
         }
     }
 
-    private void burst(ServerLevel level) {
+    /** It is gone, in sparks. */
+    public void burst(ServerLevel level) {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5, getZ(), 30, 0.3, 0.3, 0.3, 0.4);
-        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 1.5F, 0.6F + 0.2F * row());
+        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 1.5F, 0.6F + 0.2F * (row() % 3));
         discard();
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level() instanceof ServerLevel level && !isRemoved() && source.getEntity() instanceof Player) {
+        if (level() instanceof ServerLevel level && !isRemoved() && !guards() && source.getEntity() instanceof Player) {
             burst(level);
             return true;
         }

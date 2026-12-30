@@ -51,7 +51,7 @@ public final class AspectEvents {
     }
 
     /** Sneaking, but not on its way down through the air. */
-    private static boolean switches(Player player) {
+    static boolean switches(Player player) {
         return player.isShiftKeyDown() && !player.getAbilities().flying;
     }
 
@@ -198,16 +198,20 @@ public final class AspectEvents {
         return under.getType() == HitResult.Type.MISS || under.isInside() ? null : under.getLocation();
     }
 
-    private static boolean armsShut(Player player) {
+    static boolean armsShut(Player player) {
         return BakudoEffect.bound(player) || player.hasEffect(ModEffects.AMOR_ARM);
     }
 
     static DustParticleOptions dust(DeathAspect aspect, float size) {
-        return new DustParticleOptions(Vec3.fromRGB24(aspect.colour()).toVector3f(), size);
+        return dust(aspect.colour(), size);
+    }
+
+    static DustParticleOptions dust(int colour, float size) {
+        return new DustParticleOptions(Vec3.fromRGB24(colour).toVector3f(), size);
     }
 
     /** A line over the hand. */
-    private static void tell(Player player, Component line, ChatFormatting colour) {
+    static void tell(Player player, Component line, ChatFormatting colour) {
         player.displayClientMessage(((MutableComponent) line).withStyle(colour), true);
     }
 

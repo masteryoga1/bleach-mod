@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.soul.QuincyTeaching;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
+import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
@@ -389,6 +390,12 @@ public final class SoulStatsScreen extends Screen {
                 }
                 text(graphics, row, left + 6, y, WHITE);
                 y += line;
+                Component share = path == PowerPath.FULLBRING
+                        ? ShareLogic.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage()) : null;
+                if (share != null) {
+                    text(graphics, share, left + 12, y, GREY);
+                    y += line;
+                }
                 if (arrancar) {
                     text(graphics, Component.translatable("screen.bleach.soul.rank", ArrancarRank.of(data).label()),
                             left + 12, y, WHITE);
