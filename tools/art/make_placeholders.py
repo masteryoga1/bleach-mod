@@ -339,6 +339,11 @@ RYUMON_IRON = rgb(92, 98, 108)          # his Bankai: the great axe, its dragon 
 RYUMON_GREY = rgb(58, 62, 72)
 RYUMON_RED = rgb(226, 30, 34)
 RYUMON_RED_LIGHT = rgb(255, 104, 72)
+SUZUMUSHI_WRAP = rgb(154, 148, 200)     # Suzumushi, and the blades it rains
+SUZUMUSHI_WRAP_DARK = rgb(98, 90, 150)
+SUZUMUSHI_RING = rgb(180, 188, 196)
+SUZUMUSHI_GLOW = rgb(190, 196, 255)
+BENIHIKO_RED = rgb(214, 40, 48)
 TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
 TENKEN_WRAP_DARK = rgb(70, 72, 82)
 TENKEN_GLOW = rgb(255, 176, 104)
@@ -1408,6 +1413,42 @@ def myoo_bare():
     return recoloured(myoo, {MYOO_PLATE: MYOO_MASK, MYOO_PLATE_LIGHT: MYOO_LACE, MYOO_LACE: TENKEN_GLOW,
                              MYOO_LACE_DARK: RYUMON_RED, KATEN_BLACK: MYOO_LACE_DARK, MYOO_MASK: KATEN_BONE,
                              BRONZE: TENKEN_GLOW}, "myoo_bare")()
+
+
+def suzumushi(released=False):
+    """Suzumushi: a sword with a pale violet hilt and a long silver guard; released, its edge shines, and a ring that rings
+    as it is swung hangs from its back, near the guard."""
+    base = {WRAP: SUZUMUSHI_WRAP, DIAMOND: SUZUMUSHI_WRAP_DARK, GUARD: SUZUMUSHI_RING}
+    if released:
+        base[EDGE] = SUZUMUSHI_GLOW
+    c = recoloured(asauchi, base)()
+    c.put(2, 9, SUZUMUSHI_RING)
+    c.put(6, 13, SUZUMUSHI_RING)
+    if released:
+        for x, y in ((7, 6), (6, 5), (7, 4), (8, 5)):
+            c.put(x, y, SUZUMUSHI_RING)
+    return c
+
+
+def benihiko():
+    """One of the blades that Suzumushi rains, point down, on the left half; on the right the red streak above it."""
+    c = Canvas(16, 32)
+    c.rect(3, 6, 5, 28, STEEL)
+    c.rect(3, 6, 4, 27, SHADE)
+    c.rect(4, 6, 5, 29, EDGE)
+    c.put(4, 29, EDGE)
+    c.put(4, 30, STEEL)
+    c.rect(1, 5, 7, 6, BENIHIKO_RED)
+    c.rect(3, 0, 5, 5, SUZUMUSHI_WRAP_DARK)
+    for y in (1, 3):
+        c.put(3 + y % 2, y, SUZUMUSHI_WRAP)
+    for y in range(32):
+        strength = 40 + 190 * y // 31
+        c.rect(11, y, 13, y + 1, (*BENIHIKO_RED[:3], strength))
+        if y > 12:
+            c.put(10, y, (*BENIHIKO_RED[:3], strength // 3))
+            c.put(13, y, (*BENIHIKO_RED[:3], strength // 3))
+    return c
 
 
 def split_staff():
@@ -8861,6 +8902,8 @@ TEXTURES = {
     "item/ryumon_hozukimaru_left.png": lambda: ryumon_hozukimaru(True),
     "item/tenken.png": tenken,
     "item/tenken_shikai.png": lambda: tenken(True),
+    "item/suzumushi.png": suzumushi,
+    "item/suzumushi_shikai.png": lambda: suzumushi(True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
@@ -8963,6 +9006,7 @@ TEXTURES = {
     "entity/ryumon_axe.png": ryumon_axe,
     "entity/ryumon_crest.png": ryumon_crest,
     "entity/myoo.png": myoo,
+    "entity/benihiko.png": benihiko,
     "entity/myoo_bare.png": myoo_bare,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,

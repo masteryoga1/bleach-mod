@@ -71,6 +71,8 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> HOZUKIMARU = ResourceKey.create(REGISTRY, BleachMod.id("hozukimaru"));
     /** Sajin Komamura's: a power type, and a giant that strikes as its wielder does. */
     public static final ResourceKey<ZanpakutoSpirit> TENKEN = ResourceKey.create(REGISTRY, BleachMod.id("tenken"));
+    /** Kaname Tōsen's: a kidō type, the cricket whose song fells who hears it. */
+    public static final ResourceKey<ZanpakutoSpirit> SUZUMUSHI = ResourceKey.create(REGISTRY, BleachMod.id("suzumushi"));
 
     private ZanpakutoSpirits() {
     }

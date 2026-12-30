@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.entity.Baraggan;
 import io.github.masteryoga1.bleach.entity.BatHollow;
 import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.BazzB;
+import io.github.masteryoga1.bleach.entity.Benihiko;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.BruteHollow;
@@ -1189,6 +1190,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("myoo").toString()));
+
+    /** The blades that Suzumushi rains on a place, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Benihiko>> BENIHIKO =
+            ENTITY_TYPES.register("benihiko", () -> EntityType.Builder
+                    .<Benihiko>of(Benihiko::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .build(BleachMod.id("benihiko").toString()));
 
     // ---- Quincy techniques ----
 

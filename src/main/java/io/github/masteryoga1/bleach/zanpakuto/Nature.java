@@ -42,7 +42,9 @@ public enum Nature implements StringRepresentable {
     /** It purifies while it is itself on fire. */
     PYRE("pyre", ZanpakutoType.KIDO),
     /** It takes its foe's blow on a shield, and stands. */
-    MIRROR("mirror", ZanpakutoType.KIDO);
+    MIRROR("mirror", ZanpakutoType.KIDO),
+    /** It purifies where it can hardly see its foe. */
+    GLOOM("gloom", ZanpakutoType.KIDO);
 
     public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
 

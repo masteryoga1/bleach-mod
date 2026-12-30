@@ -349,7 +349,8 @@ public final class BleachConfig {
             KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE,
             HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE, RYUMON_WHIRL_SHARE, RYUMON_CREST_BONUS,
             RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE, TENKEN_GIANT_SHARE,
-            TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND;
+            TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND, SUZUMUSHI_FAINT_SECONDS,
+            SUZUMUSHI_RAIN_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -361,7 +362,8 @@ public final class BleachConfig {
             RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS,
             KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
             KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
-            HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS;
+            HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
+            SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2528,6 +2530,17 @@ public final class BleachConfig {
         TENKEN_GIANT_FIST_SHARE = builder.comment("and of its fist's.").defineInRange("giant_fist_share", 1.2, 0.0, 10.0);
         TENKEN_SHARED_WOUND = builder.comment("Share of a blow on that giant that its wielder bears.")
                 .defineInRange("shared_wound", 0.5, 0.0, 1.0);
+        builder.pop();
+        builder.comment("Suzumushi, the cricket.").push("suzumushi");
+        SUZUMUSHI_FAINT_SECONDS = builder.comment("Seconds for which whoever hears its song lies senseless.")
+                .defineInRange("faint_seconds", 3.0, 0.0, 30.0);
+        SUZUMUSHI_SONG_WAIT_SECONDS = builder.comment("Seconds from one song to the next.")
+                .defineInRange("song_wait_seconds", 12, 0, 600);
+        SUZUMUSHI_RAIN_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that each of the five falls of Benihikō's blades does.")
+                .defineInRange("rain_share", 0.3, 0.0, 10.0);
+        SUZUMUSHI_RAIN_WAIT_SECONDS = builder.comment("Seconds from one Benihikō to the next.")
+                .defineInRange("rain_wait_seconds", 10, 0, 600);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

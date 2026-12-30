@@ -52,6 +52,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook HOZUKIMARU = new SheathLook(false, 0xC99A4A, 0x3A3436, 0xA8322C, 0.72F, 0.09F);
     /** Tenken, sealed or its giant sent away: a long saya of dark red, bronze fittings and a grey hilt. */
     public static final SheathLook TENKEN = new SheathLook(false, 0x6A2420, 0xAA783C, 0x6E7078, 0.84F, 0.10F);
+    /** Suzumushi, sealed or released: a saya of dark violet, silver fittings and a hilt of pale violet. */
+    public static final SheathLook SUZUMUSHI = new SheathLook(false, 0x2B2440, 0xB4BCC4, 0x9A94C8, 0.70F, 0.09F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -82,6 +84,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 39, 40 -> KATEN_KYOKOTSU;
             case 42, 43 -> HOZUKIMARU;
             case 46, 47 -> TENKEN;
+            case 49, 50 -> SUZUMUSHI;
             default -> ASAUCHI;
         };
     }

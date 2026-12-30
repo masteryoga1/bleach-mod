@@ -50,7 +50,10 @@ public final class ZanpakutoEvents {
     /** How far a Hollow's box is from the eyes, in blocks, for a blow to have met it at the end of an arm's three. */
     private static final double AT_REACH = 2.25;
     private static final int PURIFICATION_LEAN = 2;
-    private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2, BURNING_PYRE = 2, SECOND_REAP = 2;
+    /** The most light in which a purification counts as one in the dark: a night under the open sky has one more. */
+    private static final int DARK = 3;
+    private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2, BURNING_PYRE = 2, SECOND_REAP = 2,
+            DARK_GLOOM = 2;
     /** Ticks after one Hollow in which the next stirs {@link Nature#REAP}. */
     private static final int REAPS_WITHIN = 200;
     /** Blocks a blow is struck down from, for {@link Nature#HEIGHT}. */
@@ -294,7 +297,7 @@ public final class ZanpakutoEvents {
     /**
      * A Hollow purified with a nameless Asauchi: a lean to power, or in rain, water, snow or heat twice as much to kidō
      * instead, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, burden at half its
-     * health or less, venom if something ails the Hollow, the nature of the place, then bond for the Hollow's reiatsu.
+     * health or less, venom if something ails the Hollow, gloom in the dark, the nature of the place, then bond for the Hollow's reiatsu.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
         if (!ZanpakutoLogic.isUnboundAsauchi(weapon)) {
@@ -322,6 +325,9 @@ public final class ZanpakutoEvents {
         }
         if (killer.isOnFire()) {
             stir(data, Nature.PYRE, BURNING_PYRE, now);
+        }
+        if (killer.level().getMaxLocalRawBrightness(killer.blockPosition()) <= DARK) {
+            stir(data, Nature.GLOOM, DARK_GLOOM, now);
         }
         if (data.lastReapedAt != SoulData.NEVER && now - data.lastReapedAt <= REAPS_WITHIN) {
             stir(data, Nature.REAP, SECOND_REAP, now);
