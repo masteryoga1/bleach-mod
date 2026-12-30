@@ -210,6 +210,10 @@ public final class BleachClient {
         ClampedItemPropertyFunction division = (stack, level, entity, seed) ->
                 DivisionBannerBlock.divisionOf(stack).ordinal() / 16.0F;
         event.enqueueWork(() -> ItemProperties.register(ModItems.DIVISION_BANNER.get(), BleachMod.id("division"), division));
+        // Hōzukimaru come apart: the hand that swings the staves holds the first of them.
+        ClampedItemPropertyFunction split = (stack, level, holder, seed) ->
+                holder != null && PairedBlades.isSplit(holder, stack) ? 1.0F : 0.0F;
+        event.enqueueWork(() -> ItemProperties.register(ModItems.ASAUCHI.get(), BleachMod.id("split"), split));
     }
 
     /**
@@ -465,6 +469,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.ZABIMARU_LASH.get(), ZabimaruLashRenderer::new);
         event.registerEntityRenderer(ModEntities.LONG_BLADE.get(), LongBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.CHAINED_SICKLE.get(), ChainedSickleRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPLIT_STAFF.get(), SplitStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);
         event.registerEntityRenderer(ModEntities.BURNT_DEAD.get(), BurntDeadRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_SUN.get(), BlackSunRenderer::new);

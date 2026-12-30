@@ -33,7 +33,7 @@ public final class KazeshiniTests {
     }
 
     /** The key's answer to this soul, whole, sneaking as said, and what it cost him, in tenths. */
-    private static List<Object> press(Player hisagi, boolean sneaks) {
+    static List<Object> press(Player hisagi, boolean sneaks) {
         SoulData data = SoulLogic.get(hisagi);
         data.setReiryoku(data.maxReiryoku());
         hisagi.setShiftKeyDown(sneaks);
@@ -43,7 +43,7 @@ public final class KazeshiniTests {
     }
 
     /** Each tick, counted from the press, in which one of these lost something, with what each did, in tenths. */
-    private static List<String> run(GameTestHelper helper, Player hisagi, int first, int last, List<Husk> foes) {
+    static List<String> run(GameTestHelper helper, Player hisagi, int first, int last, List<Husk> foes) {
         long now = helper.getLevel().getGameTime();
         List<String> log = new ArrayList<>();
         for (int tick = first; tick <= last; tick++) {

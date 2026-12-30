@@ -105,6 +105,7 @@ import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.SungSun;
@@ -1150,6 +1151,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("chained_sickle").toString()));
+
+    /** Hōzukimaru come apart into three staves, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SplitStaff>> SPLIT_STAFF =
+            ENTITY_TYPES.register("split_staff", () -> EntityType.Builder
+                    .<SplitStaff>of(SplitStaff::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("split_staff").toString()));
 
     // ---- Quincy techniques ----
 

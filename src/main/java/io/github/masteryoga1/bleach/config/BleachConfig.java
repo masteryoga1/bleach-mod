@@ -344,7 +344,8 @@ public final class BleachConfig {
             KAZESHINI_THROW_SHARE, KAZESHINI_CHAIN_SHARE, KAZESHINI_SLAM_SHARE, KAZESHINI_NOOSE_SHARE, KAZESHINI_DRAG_SHARE,
             KAZESHINI_LIFE_COST, SOGYO_HOLD_SHARE, SOGYO_RETURN_SHARE, SOGYO_BOLT_SHARE,
             KATEN_TOP_SHARE, KATEN_LEAP_SHARE, KATEN_LEAP_PER_BLOCK, KATEN_LEAP_MOST, KATEN_SHADOW_SHARE, KATEN_HIGH_FACTOR,
-            KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE;
+            KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE,
+            HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -355,7 +356,8 @@ public final class BleachConfig {
             ASHISOGI_JIZO_LIQUID_TICKS, ASHISOGI_JIZO_LIQUID_WAIT_SECONDS, RYUJIN_JAKKA_BURN_SECONDS, RYUJIN_JAKKA_WAIT_TICKS,
             RYUJIN_JAKKA_RING_SECONDS, RYUJIN_JAKKA_RING_WAIT_SECONDS, KAZESHINI_WAIT_TICKS, KAZESHINI_CHAIN_WAIT_TICKS,
             KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
-            KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS;
+            KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
+            HOZUKIMARU_SALVE_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2475,6 +2477,18 @@ public final class BleachConfig {
                 .defineInRange("spots_wait_ticks", 200, 0, 1_200);
         KARAMATSU_ACT_SHARE = builder.comment("What each act a foe has been in adds to that share of the last act.")
                 .defineInRange("share_per_act", 2.0, 0.0, 50.0);
+        builder.pop();
+        builder.comment("Hōzukimaru, the spear that comes apart.").push("hozukimaru");
+        HOZUKIMARU_SPLIT_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that each of the first two blows of its three staves does,")
+                .defineInRange("split_share", 0.5, 0.0, 10.0);
+        HOZUKIMARU_LAST_SHARE = builder.comment("and the third, all round.").defineInRange("last_share", 0.8, 0.0, 10.0);
+        HOZUKIMARU_WAIT_TICKS = builder.comment("Ticks from its coming together to the next splitting.")
+                .defineInRange("wait_ticks", 50, 0, 1_200);
+        HOZUKIMARU_SALVE_SHARE = builder.comment("Share of maximum health the salve in its hilt gives back.")
+                .defineInRange("salve_share", 0.25, 0.0, 1.0);
+        HOZUKIMARU_SALVE_WAIT_SECONDS = builder.comment("Seconds from one salve to the next: a quarter of it if a blow spilt it.")
+                .defineInRange("salve_wait_seconds", 60, 0, 1_200);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

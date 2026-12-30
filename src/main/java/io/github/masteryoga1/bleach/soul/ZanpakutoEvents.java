@@ -55,6 +55,8 @@ public final class ZanpakutoEvents {
     private static final int REAPS_WITHIN = 200;
     /** Blocks a blow is struck down from, for {@link Nature#HEIGHT}. */
     private static final double HIGH_GROUND = 1.0;
+    /** Ticks after a Hollow's blow in which one given back stirs {@link Nature#BRAWL}. */
+    private static final int BACK_WITHIN = 20;
     /** What a purification or a Jinzen stirs of the nature of its place. */
     private static final int PLACE_NATURE = 2;
     private static final long TICKS_PER_MINUTE = 1200L;
@@ -361,8 +363,8 @@ public final class ZanpakutoEvents {
 
     /**
      * A nameless Asauchi's blow that lands on a Hollow from behind stirs what likes it there, one that meets it at the
-     * end of its reach what likes it there, and one from ground a block or more higher what likes that, each at most
-     * every 2 seconds.
+     * end of its reach what likes it there, one from ground a block or more higher what likes that, and one given back
+     * within a second of that Hollow's own what likes to trade them, each at most every 2 seconds.
      */
     public static void onHollowCut(Player player, Hollow hollow, DamageSource source, long now) {
         SoulData data = SoulLogic.get(player);
@@ -384,6 +386,11 @@ public final class ZanpakutoEvents {
                 && player.getY() - hollow.getY() >= HIGH_GROUND) {
             data.lastHighBlowAt = now;
             stir(data, Nature.HEIGHT, 1, now);
+        }
+        if (now - data.lastBlowBackAt >= FLANK_COOLDOWN_TICKS && player.getLastHurtByMob() == hollow
+                && player.tickCount - player.getLastHurtByMobTimestamp() <= BACK_WITHIN) {
+            data.lastBlowBackAt = now;
+            stir(data, Nature.BRAWL, 1, now);
         }
     }
 

@@ -67,6 +67,8 @@ public final class ZanpakutoSpirits {
     /** Shunsui Kyōraku's: a power type, two blades, and two women who make their foes play. */
     public static final ResourceKey<ZanpakutoSpirit> KATEN_KYOKOTSU =
             ResourceKey.create(REGISTRY, BleachMod.id("katen_kyokotsu"));
+    /** Ikkaku Madarame's: a power type, a spear that comes apart into three staves on chains. */
+    public static final ResourceKey<ZanpakutoSpirit> HOZUKIMARU = ResourceKey.create(REGISTRY, BleachMod.id("hozukimaru"));
 
     private ZanpakutoSpirits() {
     }

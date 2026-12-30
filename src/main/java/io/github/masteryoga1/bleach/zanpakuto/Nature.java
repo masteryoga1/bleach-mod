@@ -23,6 +23,8 @@ public enum Nature implements StringRepresentable {
     REAP("reap", ZanpakutoType.POWER),
     /** It strikes down at its foe, from where it stands higher. */
     HEIGHT("height", ZanpakutoType.POWER),
+    /** It gives blow for blow: struck, it strikes back at once. */
+    BRAWL("brawl", ZanpakutoType.POWER),
     /** It hunts, and sits in Jinzen, in the cold. */
     FROST("frost", ZanpakutoType.KIDO),
     /** It sits in Jinzen by night, where the sky's light falls unbroken. */
