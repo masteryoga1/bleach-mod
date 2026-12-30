@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiMastery;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.Hierro;
@@ -449,7 +450,13 @@ public final class SoulStatsScreen extends Screen {
                 : Component.translatable("screen.bleach.soul.visored.cero_training",
                         duration(record.maskTrainedTicks()), duration(VisoredLogic.ceroUnlockTicks()));
         text(graphics, cero, left, y, GREY);
-        return y + line;
+        y += line;
+        Component whole = FullHollow.screenLine(data, now);
+        if (whole != null) {
+            text(graphics, whole, left, y, GREY);
+            y += line;
+        }
+        return y;
     }
 
     /**

@@ -2,6 +2,9 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.FlashStep;
+import io.github.masteryoga1.bleach.soul.FullHollow;
+import io.github.masteryoga1.bleach.soul.Sonido;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -9,14 +12,19 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.soul.VisoredMask;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -36,6 +44,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A Shinigami's inner Hollow, stepped out of its host to fight it for the body: the host's white double, holding a
@@ -51,6 +61,19 @@ public class InnerHollow extends Monster {
     private static final float LEAP_HEIGHT = 0.35F;
     private static final float LOOK_RANGE = 8.0F;
     private static final int AMBIENT_INTERVAL_TICKS = 200;
+    /** Whole, one more than the place of its host's mask among {@link VisoredMask}, which it wears; 0 otherwise. */
+    private static final EntityDataAccessor<Integer> DATA_WHOLE =
+            SynchedEntityData.defineId(InnerHollow.class, EntityDataSerializers.INT);
+    /** Whole, the ticks from one of its Sonído to the next, and from one Cero to the next; the first Cero comes later. */
+    private static final int SONIDO_REST = 90, CERO_REST = 200, FIRST_CERO = 100;
+    /** Its Cero is for a host at least this far off; it gathers this long, and aims no more this long before it fires. */
+    private static final double CERO_FROM = 3.5, CERO_RANGE = 24.0;
+    private static final int CERO_CHARGE = 30, CERO_LOCK = 8;
+    /** Its Cero's harm, in blows. */
+    private static final float CERO_BLOWS = 1.6F;
+    private static final int CRIMSON = 0xC01020;
+    /** How far behind its host's back it comes out, in blocks from the middle of one to the other. */
+    private static final double BEHIND = 1.4;
 
     // Kept in the tag only for /data and the like: the type is never saved.
     @Nullable
@@ -58,6 +81,7 @@ public class InnerHollow extends Monster {
     /** The host it came out of, set by {@link #setUp}; a loaded or summoned one has none and goes on its first tick. */
     @Nullable
     private Player host;
+    private int sonidoRest = SONIDO_REST, ceroRest = FIRST_CERO;
 
     public InnerHollow(EntityType<? extends InnerHollow> type, Level level) {
         super(type, level);
@@ -83,7 +107,17 @@ public class InnerHollow extends Monster {
      * adds nothing to the blow, which never drops. An empty hand stays empty.
      */
     public void setUp(Player host) {
+        setUp(host, false);
+    }
+
+    /**
+     * The same, whole when so asked, as it comes to a Visored that beat it once ({@link FullHollow}): horned and
+     * long-haired, with more health and a harder blow, a Sonído to its host's back and a Cero from the horns.
+     */
+    public void setUp(Player host, boolean whole) {
         this.host = host;
+        entityData.set(DATA_WHOLE, !whole ? 0 : 1 + VisoredLogic.record(SoulLogic.get(host)).maskShape()
+                .orElse(VisoredMask.STRIPED).ordinal());
         this.hostId = host.getUUID();
         float reiryoku = SoulLogic.hasSoul(host) ? SoulLogic.get(host).maxReiryoku() : 0.0F;
         SoulData soul = getData(SoulAttachments.SOUL);
@@ -91,8 +125,8 @@ public class InnerHollow extends Monster {
         SoulLogic.changeState(soul, SoulState.HOLLOW);
         soul.setMaxReiryoku(reiryoku);
         soul.setReiryoku(reiryoku);
-        setBase(Attributes.MAX_HEALTH, VisoredLogic.hollowHealth(reiryoku));
-        setBase(Attributes.ATTACK_DAMAGE, VisoredLogic.hollowBlow(reiryoku));
+        setBase(Attributes.MAX_HEALTH, whole ? FullHollow.hollowHealth(reiryoku) : VisoredLogic.hollowHealth(reiryoku));
+        setBase(Attributes.ATTACK_DAMAGE, whole ? FullHollow.hollowBlow(reiryoku) : VisoredLogic.hollowBlow(reiryoku));
         setHealth(getMaxHealth());
         ItemStack held = host.getMainHandItem();
         ItemStack blade = held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1);
@@ -104,6 +138,22 @@ public class InnerHollow extends Monster {
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setDropChance(slot, 0.0F);
         }
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_WHOLE, 0);
+    }
+
+    /** Whether it has come out whole, horns and all. */
+    public boolean isWhole() {
+        return entityData.get(DATA_WHOLE) > 0;
+    }
+
+    /** The mask it wears, whole: its host's. */
+    public VisoredMask mask() {
+        return VisoredMask.values()[Mth.clamp(entityData.get(DATA_WHOLE) - 1, 0, VisoredMask.values().length - 1)];
     }
 
     private void setBase(Holder<Attribute> attribute, double value) {
@@ -154,9 +204,52 @@ public class InnerHollow extends Monster {
             if (getTarget() != found) {
                 setTarget(found);
             }
+            if (isWhole()) {
+                fightWhole((ServerLevel) level(), found);
+            }
         } else if (getTarget() != null) {
             setTarget(null);
         }
+    }
+
+    /**
+     * Whole, it is behind its host from one tick to the next now and then, and fires a Cero from between its horns at one
+     * that keeps away, standing still for it.
+     */
+    private void fightWhole(ServerLevel level, Player foe) {
+        sonidoRest--;
+        ceroRest--;
+        if (ceroRest > CERO_REST - CERO_CHARGE - CERO_LOCK && ceroRest < CERO_REST) {
+            getNavigation().stop();
+            getLookControl().setLookAt(foe, 30.0F, 30.0F);
+            return;
+        }
+        double far = distanceTo(foe);
+        if (ceroRest <= 0 && far >= CERO_FROM && far <= CERO_RANGE && hasLineOfSight(foe)) {
+            ceroRest = CERO_REST;
+            getLookControl().setLookAt(foe, 180.0F, 90.0F);
+            float harm = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * CERO_BLOWS;
+            CeroBeam.charge(level, this, new CeroBeam.Spec(harm, (float) CERO_RANGE, 0.6F, 0.0F, 0.0F, 0, 0.8F, CRIMSON,
+                    CERO_CHARGE, CERO_LOCK, false));
+        } else if (sonidoRest <= 0 && behind(level, foe)) {
+            sonidoRest = SONIDO_REST;
+        }
+    }
+
+    /** Whether it stands behind its host's back now, in one step, if there is room and ground for it there. */
+    private boolean behind(ServerLevel level, Player foe) {
+        AABB start = getDimensions(getPose()).makeBoundingBox(foe.position());
+        FlashStep.DashPath path = FlashStep.sweep(level, this, start, Vec3.directionFromRotation(0.0F, foe.getYRot() + 180.0F),
+                BEHIND, true);
+        if (!path.supported() || path.end().distanceTo(foe.position()) < BEHIND / 2.0) {
+            return false;
+        }
+        Sonido.effects(level, position());
+        teleportTo(path.end().x, path.end().y, path.end().z);
+        Sonido.effects(level, position());
+        getNavigation().stop();
+        getLookControl().setLookAt(foe, 180.0F, 90.0F);
+        return true;
     }
 
     /** Only its host. */
@@ -201,7 +294,8 @@ public class InnerHollow extends Monster {
         if (level() instanceof ServerLevel server && !isRemoved()) {
             if (VisoredEvents.duelOf(hostId) != this) {
                 discard();
-            } else if (tickCount > VisoredLogic.timeLimitTicks() + VisoredLogic.LIFE_MARGIN_TICKS) {
+            } else if (tickCount > (isWhole() ? FullHollow.duelTicks() : VisoredLogic.timeLimitTicks())
+                    + VisoredLogic.LIFE_MARGIN_TICKS) {
                 VisoredEvents.forget(this, server.getGameTime());
             }
         }

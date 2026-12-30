@@ -526,7 +526,7 @@ public final class ClientSmokeTest {
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
             SENKA_AT = ADVANCED_AT + 35, SHUNKO_AT = SENKA_AT + 45, MASKS_AT = SHUNKO_AT + 45,
-            HALF_MASK_AT = MASKS_AT + 60, HELL_AT = HALF_MASK_AT + 20, WAR_AT = HELL_AT + 240,
+            HALF_MASK_AT = MASKS_AT + 60, WHOLE_AT = HALF_MASK_AT + 20, HELL_AT = WHOLE_AT + 34, WAR_AT = HELL_AT + 240,
             KNIGHTS_AT = WAR_AT + 40, SHADOW_AT = KNIGHTS_AT + 40, PALACE_AT = SHADOW_AT + 170,
             WAHRWELT_AT = PALACE_AT + 340, RUN_ENDS_AT = WAHRWELT_AT + 90;
     /** Sealed Senbonzakura's model, its bare hilt's the next; sealed Hyōrinmaru's, Shirayuki's, Shinsō's, Ashisogi Jizō's, Ryūjin Jakka's; Konjiki's; Kazeshini's; Katen Kyōkotsu's; the last. */
@@ -2929,7 +2929,13 @@ public final class ClientSmokeTest {
                 command(minecraft, "bleach visored @s shape " + VisoredMask.PHARAOH.getSerializedName());
                 command(minecraft, "bleach visored @s takeover");
             }
-            case HALF_MASK_AT + 18 -> {
+            // Beaten, its Hollow comes out whole.
+            case HALF_MASK_AT + 18 -> command(minecraft, "bleach visored @s reset");
+            case WHOLE_AT -> {
+                command(minecraft, "bleach visored @s subdue");
+                command(minecraft, "bleach visored @s full enter");
+            }
+            case WHOLE_AT + 32 -> {
                 command(minecraft, "bleach visored @s reset");
                 minecraft.options.fov().set(70);
                 minecraft.options.hideGui = false;
@@ -4499,6 +4505,11 @@ public final class ClientSmokeTest {
                 () -> SoulLayer.drewVisoredMask(VisoredMask.PHARAOH, true),
                 "the half mask a Hollow formed was not drawn as half of its host's own")) {
             shot(minecraft, "visored_half_mask_pharaoh");
+        }
+        // Once the smoke it came in has thinned.
+        if (expectWithin(minecraft, WHOLE_AT + 24, WHOLE_AT + 31, () -> FullHollowLayer.drawnFrames() > 0,
+                "a Visored's Hollow come out whole was not drawn")) {
+            shot(minecraft, "full_hollow");
         }
     }
 

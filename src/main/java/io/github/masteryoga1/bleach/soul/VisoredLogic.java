@@ -156,11 +156,12 @@ public final class VisoredLogic {
     /**
      * Whether the Hollow is ready to be faced in Jinzen: rooted, not beaten, in a soul with Shinigami power, and
      * past its stirring or the rest after the last fight. A fight under way sets the wait to its own end, so a
-     * host sitting in Jinzen mid-fight never reads as ready.
+     * host sitting in Jinzen mid-fight never reads as ready. Beaten once, it waits there again after it has come out
+     * whole ({@link FullHollow#duelReady}).
      */
     public static boolean duelReady(SoulData data, long now) {
         ShinigamiProgress.Visored record = record(data);
-        return enabled() && record.rooted() && !record.subdued() && ShinigamiLogic.hasShinigamiPower(data)
+        return FullHollow.duelReady(data, now) || enabled() && record.rooted() && !record.subdued() && ShinigamiLogic.hasShinigamiPower(data)
                 && now >= record.duelReadyAt();
     }
 
@@ -253,7 +254,8 @@ public final class VisoredLogic {
      * The soul screen's next step while a Hollow is rooted and not yet beaten, as the last part of a
      * {@code screen.bleach.soul.next.*} key: {@code hollowfied} while it stirs, {@code hollowfied.waiting} while
      * it rests after beating its host, and {@code hollowfied.ready} once it can be faced; once it is beaten,
-     * {@code visored} (the Hollow Mask key) until the first mask is worn. Null, so the soul hears its usual line,
+     * {@code visored} (the Hollow Mask key) until the first mask is worn, and {@code full_hollow} once it can be faced whole
+     * ({@link FullHollow#duelReady}). Null, so the soul hears its usual line,
      * with the path off, with no Hollow, once the mask has been worn, and for a soul without Shinigami power: a
      * Hollow or an Arrancar with a rooted record hears its own line, not one about Jinzen.
      */
@@ -267,7 +269,8 @@ public final class VisoredLogic {
             return null;
         }
         if (record.subdued()) {
-            return record.maskChangedAt() == ShinigamiProgress.NEVER ? "visored" : null;
+            return record.maskChangedAt() == ShinigamiProgress.NEVER ? "visored"
+                    : FullHollow.duelReady(data, now) ? "full_hollow" : null;
         }
         if (now >= record.duelReadyAt()) {
             return "hollowfied.ready";
@@ -314,6 +317,19 @@ public final class VisoredLogic {
         if (out.masked() && out.maskChangedAt() == ShinigamiProgress.NEVER) {
             out = out.withMaskChangedAt(now);
         }
+        FullHollowRecord full = out.full();
+        long latestFight = now + Math.max(BleachConfig.get(BleachConfig.FULL_HOLLOW_STIR_MINUTES) * TICKS_PER_MINUTE,
+                Math.max(retryTicks(), FullHollow.duelTicks()));
+        if (full.duelReadyAt() > latestFight) {
+            full = full.withDuelReadyAt(latestFight);
+        }
+        long latestCall = now + BleachConfig.get(BleachConfig.FULL_HOLLOW_COOLDOWN_SECONDS) * 20L;
+        if (full.readyAt() > latestCall) {
+            full = full.withReadyAt(latestCall);
+        }
+        if (!full.equals(out.full())) {
+            out = out.withFull(full);
+        }
         return out;
     }
 
@@ -334,7 +350,7 @@ public final class VisoredLogic {
      */
     public static boolean maskCracked(SoulData data) {
         return isMasked(data)
-                && data.maskDamageShare >= BleachConfig.get(BleachConfig.VISORED_MASK_SHATTER_HEALTH_SHARE) / 2.0;
+                && data.maskDamageShare >= FullHollow.shatterShare(data) / 2.0;
     }
 
     /**
@@ -357,20 +373,27 @@ public final class VisoredLogic {
 
     /**
      * Reiryoku the mask drains each tick it is on: {@code drain_share_per_second} of the maximum a second, shrunk
-     * by Reiatsu Control as Shikai's drain is ({@link ZanpakutoLogic#drainFraction}).
+     * by Reiatsu Control as Shikai's drain is ({@link ZanpakutoLogic#drainFraction}). The whole form drains more, and
+     * nothing while it does as it likes ({@link FullHollow}).
      */
     public static float maskDrainPerTick(SoulData data) {
+        if (FullHollow.wild(data)) {
+            return 0.0F;
+        }
         return (float) (Math.max(0.0F, data.maxReiryoku())
                 * BleachConfig.get(BleachConfig.VISORED_MASK_DRAIN_SHARE_PER_SECOND)
-                * ZanpakutoLogic.drainFraction(data) / 20.0);
+                * ZanpakutoLogic.drainFraction(data) / 20.0
+                * (FullHollow.in(data) ? BleachConfig.get(BleachConfig.FULL_HOLLOW_DRAIN_MULTIPLIER) : 1.0));
     }
 
     /**
      * What the mask weighs the soul's reiatsu by, in {@link SoulLogic#reiatsu}: {@code reiatsu_multiplier} while it
-     * is on, so a masked Visored reads as an Espada does, and 1 otherwise. Reads the config only while masked.
+     * is on, so a masked Visored reads as an Espada does, the whole form's own while that is out, and 1 otherwise. Reads
+     * the config only while masked.
      */
     public static float reiatsuFactor(SoulData data) {
-        return isMasked(data) ? (float) BleachConfig.get(BleachConfig.VISORED_MASK_REIATSU_MULTIPLIER) : 1.0F;
+        return !isMasked(data) ? 1.0F : (float) BleachConfig.get(FullHollow.in(data)
+                ? BleachConfig.FULL_HOLLOW_REIATSU_MULTIPLIER : BleachConfig.VISORED_MASK_REIATSU_MULTIPLIER);
     }
 
     /**
@@ -539,10 +562,10 @@ public final class VisoredLogic {
     /**
      * Whether a Getsuga Tenshō loosed now, at this health, makes the Visored lose control: the black one (its mask on,
      * the path on), its power not lent, not already seized, the spacing past, and alive at {@code masked_health_share}
-     * of its maximum health or less.
+     * of its maximum health or less. Never in the whole form: beaten so, its Hollow does as its host says.
      */
     public static boolean losesControl(SoulData data, float health, float maxHealth, long now) {
-        return blackGetsuga(data) && !ShinigamiLogic.isPowerLent(data, now) && !takenOver(data)
+        return !FullHollow.in(data) && blackGetsuga(data) && !ShinigamiLogic.isPowerLent(data, now) && !takenOver(data)
                 && takeoverSpaced(data, now) && health > 0.0F
                 && health <= maxHealth * BleachConfig.get(BleachConfig.VISORED_TAKEOVER_MASKED_HEALTH_SHARE);
     }

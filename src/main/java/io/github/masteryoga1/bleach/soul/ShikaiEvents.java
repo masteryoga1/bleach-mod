@@ -137,7 +137,8 @@ public final class ShikaiEvents {
      * A zanpakutō key pressed on the client. Refusals are shown above the hotbar. A Hollow's and an
      * Arrancar's keys go to {@link ArrancarEvents#onKey} instead, which has no Shikai for them: there,
      * release and seal tear at a Menos's mask, or call out and end an Arrancar's Resurrección. M, the
-     * Hollow mask, goes to {@link VisoredEvents#onMaskKey}, no blade needed, unless {@link SealEngine#undoes}. An Arrancar
+     * Hollow mask, goes to {@link VisoredEvents#onMaskKey}, no blade needed, unless {@link SealEngine#undoes}, and sneaking
+     * to {@link FullHollow#press} once that is won. An Arrancar
      * whose arms a Bakudō binds fires no Bala; a Hollow so bound still calls down Negación, which is
      * no art of the hands. A soul in a gigai has none of these: release gets it out. A Substitute kept to soul form has
      * only its Fullbring in its body, and may still seal what is out and take a mask off.
@@ -200,6 +201,12 @@ public final class ShikaiEvents {
             case TECHNIQUE_CANCEL -> cancelGather(player, data);
             case MASK -> {
                 long now = player.level().getGameTime();
+                // Sneaking, a Visored that has won it calls its Hollow out whole; out, any press ends it.
+                if (player.isShiftKeyDown() && FullHollow.won(data) && !FullHollow.in(data)
+                        && !VisoredLogic.takenOver(data)) {
+                    FullHollow.press(player, data, now);
+                    return;
+                }
                 // Only a press that would call the mask, its wait and its cost aside: any other is VisoredEvents' to answer.
                 if (VisoredLogic.enabled() && VisoredLogic.isVisored(data) && !VisoredLogic.takenOver(data)
                         && !VisoredLogic.isMasked(data) && !ShinigamiLogic.isPowerLent(data, now) && !Negacion.held(player)

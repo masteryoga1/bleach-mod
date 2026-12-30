@@ -400,6 +400,12 @@ public final class SoulData {
     long takeoverEndsAt = NEVER;
     /** Game time the last takeover began, for the spacing between them. Starts over on logging in. */
     long lastTakeoverAt = NEVER;
+    /** Whether this Visored's Hollow is out whole, over its mask (see {@link FullHollow}); never saved. */
+    boolean fullHollow;
+    /** Whether it came by itself, and does as it likes with the body until it goes. */
+    boolean fullHollowWild;
+    /** Game time it came out, or {@link #NEVER}. */
+    long fullHollowAt = NEVER;
     /** Set by a fight lost once too often, with the fall turned on: the soul becomes a Hollow at its next tick. */
     boolean fallPending;
     /**

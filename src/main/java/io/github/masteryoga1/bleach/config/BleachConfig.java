@@ -1179,6 +1179,16 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue VISORED_FALL_INTO_HOLLOW;
     public static final ModConfigSpec.IntValue VISORED_LOSSES_TO_FALL;
 
+    public static final ModConfigSpec.BooleanValue FULL_HOLLOW_ENABLED;
+    public static final ModConfigSpec.IntValue FULL_HOLLOW_MASKS_WORN_MINUTES, FULL_HOLLOW_WILD_SECONDS,
+            FULL_HOLLOW_STIR_MINUTES, FULL_HOLLOW_DUEL_SECONDS, FULL_HOLLOW_BASE_SECONDS, FULL_HOLLOW_MAX_SECONDS,
+            FULL_HOLLOW_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.DoubleValue FULL_HOLLOW_BRINK, FULL_HOLLOW_GROWTH, FULL_HOLLOW_DUEL_HEALTH,
+            FULL_HOLLOW_DUEL_BLOW, FULL_HOLLOW_MIN_FRACTION, FULL_HOLLOW_COST_FRACTION,
+            FULL_HOLLOW_SECONDS_PER_MINUTE_WORN, FULL_HOLLOW_DRAIN_MULTIPLIER, FULL_HOLLOW_HEALTH_BONUS,
+            FULL_HOLLOW_SPEED_BONUS, FULL_HOLLOW_DAMAGE_MULTIPLIER, FULL_HOLLOW_REIATSU_MULTIPLIER,
+            FULL_HOLLOW_REGENERATION, FULL_HOLLOW_SHATTER_HEALTH_SHARE, FULL_HOLLOW_KNOCKBACK_RESISTANCE;
+
     public static final ModConfigSpec.DoubleValue SENKAIMON_UNLOCK_SECONDS;
     public static final ModConfigSpec.IntValue SENKAIMON_OPEN_SECONDS;
     public static final ModConfigSpec.DoubleValue SENKAIMON_COST_SHARE;
@@ -5410,6 +5420,80 @@ public final class BleachConfig {
                 .comment("With fall_into_hollow on: a fight lost that brings the soul's count of losses to this or past it"
                         + " makes it a Hollow.")
                 .defineInRange("losses_to_fall", 3, 1, 100);
+        builder.pop();
+
+        builder.comment("A Visored's Hollow whole: horned, long-haired and healing fast, as Ichigo's came out against Ulquiorra.")
+                .push("full");
+        FULL_HOLLOW_ENABLED = builder
+                .comment("Whether a Visored's Hollow can come out whole.")
+                .define("enabled", true);
+        FULL_HOLLOW_MASKS_WORN_MINUTES = builder
+                .comment("Minutes masks have to be worn, in all, before the Hollow can come out whole.")
+                .defineInRange("masks_worn_minutes", 20, 0, 1440);
+        FULL_HOLLOW_BRINK = builder
+                .comment("It first comes by itself, as a blow would leave no more than this share of maximum health. That blow does"
+                        + " nothing, and health fills.")
+                .defineInRange("brink_health_share", 0.2, 0.0, 1.0);
+        FULL_HOLLOW_WILD_SECONDS = builder
+                .comment("Seconds it holds the body when it comes by itself, striking whatever fights its host.")
+                .defineInRange("wild_seconds", 15, 1, 120);
+        FULL_HOLLOW_STIR_MINUTES = builder
+                .comment("Minutes after that before it can be fought for in Jinzen.")
+                .defineInRange("stir_minutes", 5, 0, 1440);
+        FULL_HOLLOW_GROWTH = builder
+                .comment("Share of maximum reiryoku that beating it whole adds, once.")
+                .defineInRange("reiryoku_growth", 0.1, 0.0, 5.0);
+        FULL_HOLLOW_DUEL_HEALTH = builder
+                .comment("What the inner Hollow's health is multiplied by when it is fought whole.")
+                .defineInRange("duel_health_multiplier", 1.75, 0.1, 20.0);
+        FULL_HOLLOW_DUEL_BLOW = builder
+                .comment("What its blow is multiplied by then.")
+                .defineInRange("duel_blow_multiplier", 1.25, 0.1, 20.0);
+        FULL_HOLLOW_DUEL_SECONDS = builder
+                .comment("Seconds that fight may take before it is lost.")
+                .defineInRange("duel_seconds", 240, 10, 3600);
+        FULL_HOLLOW_MIN_FRACTION = builder
+                .comment("Share of maximum reiryoku needed to call the whole form once it is won.")
+                .defineInRange("min_fraction", 0.4, 0.0, 1.0);
+        FULL_HOLLOW_COST_FRACTION = builder
+                .comment("Share of maximum reiryoku it costs to call; the mask comes with it for nothing.")
+                .defineInRange("cost_fraction", 0.2, 0.0, 1.0);
+        FULL_HOLLOW_BASE_SECONDS = builder
+                .comment("Seconds the first one called lasts.")
+                .defineInRange("base_seconds", 20, 1, 3600);
+        FULL_HOLLOW_SECONDS_PER_MINUTE_WORN = builder
+                .comment("Seconds more for every minute it has been worn.")
+                .defineInRange("seconds_per_minute_worn", 5.0, 0.0, 600.0);
+        FULL_HOLLOW_MAX_SECONDS = builder
+                .comment("The longest it lasts, in seconds.")
+                .defineInRange("max_seconds", 90, 1, 3600);
+        FULL_HOLLOW_COOLDOWN_SECONDS = builder
+                .comment("Seconds after one ends before the next.")
+                .defineInRange("cooldown_seconds", 300, 0, 7200);
+        FULL_HOLLOW_DRAIN_MULTIPLIER = builder
+                .comment("What the mask's drain is multiplied by in the whole form.")
+                .defineInRange("drain_multiplier", 3.0, 0.0, 20.0);
+        FULL_HOLLOW_HEALTH_BONUS = builder
+                .comment("Maximum health the whole form adds.")
+                .defineInRange("health_bonus", 20.0, 0.0, 1000.0);
+        FULL_HOLLOW_SPEED_BONUS = builder
+                .comment("Share of walking speed it adds, in the mask's place.")
+                .defineInRange("speed_bonus", 0.4, 0.0, 5.0);
+        FULL_HOLLOW_DAMAGE_MULTIPLIER = builder
+                .comment("What it multiplies melee damage by, in the mask's place.")
+                .defineInRange("damage_multiplier", 2.0, 1.0, 20.0);
+        FULL_HOLLOW_REIATSU_MULTIPLIER = builder
+                .comment("What it weighs the soul's reiatsu by, in the mask's place.")
+                .defineInRange("reiatsu_multiplier", 2.5, 1.0, 20.0);
+        FULL_HOLLOW_REGENERATION = builder
+                .comment("Share of maximum health it heals each second, by High-Speed Regeneration.")
+                .defineInRange("regeneration_per_second", 0.03, 0.0, 1.0);
+        FULL_HOLLOW_SHATTER_HEALTH_SHARE = builder
+                .comment("Share of maximum health blows have to take in one wearing to break a horn, which ends it, in the mask's place.")
+                .defineInRange("shatter_health_share", 1.0, 0.01, 100.0);
+        FULL_HOLLOW_KNOCKBACK_RESISTANCE = builder
+                .comment("Knockback resistance it gives.")
+                .defineInRange("knockback_resistance", 0.5, 0.0, 1.0);
         builder.pop();
         builder.pop();
 

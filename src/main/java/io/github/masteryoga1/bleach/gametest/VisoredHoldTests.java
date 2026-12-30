@@ -102,7 +102,7 @@ public final class VisoredHoldTests {
      * A Visored at {@link #SPOT}, its mask off: a mock Shinigami as {@link #rooted} makes one, whose Hollow was beaten a
      * tick ago, and whose masks have been worn this many ticks in all.
      */
-    private static Player visored(GameTestHelper helper, float maxReiryoku, long trainedTicks) {
+    static Player visored(GameTestHelper helper, float maxReiryoku, long trainedTicks) {
         long now = HollowPlayerTests.now(helper);
         Player player = rooted(helper, maxReiryoku);
         SoulData data = SoulLogic.get(player);

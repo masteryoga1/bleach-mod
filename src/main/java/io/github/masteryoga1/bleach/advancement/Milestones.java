@@ -343,6 +343,10 @@ public final class Milestones {
     public static final String MASKED = "masked";
     /** Its inner Hollow seized its body in a fight, before or after the win. Granted when it happens (VisoredEvents). */
     public static final String TAKEN_OVER = "taken_over";
+    /** Its Hollow came out whole at the edge of death. Granted when it happens (FullHollow), as is the one below. */
+    public static final String FULL_HOLLOW = "full_hollow";
+    /** Beat its Hollow whole, so that the whole form answers it. */
+    public static final String FULL_HOLLOW_WON = "full_hollow_won";
     /** Reached the end of a Dangai lane before the Kōtotsu caught it. Granted when it happens (DangaiEvents). */
     public static final String DANGAI = "dangai";
     // Each soul state is also a milestone under its own name: "plus", "hollow", "rukongai" and so on.
@@ -456,6 +460,12 @@ public final class Milestones {
         // Stamped by the first mask put on and by every ending, so a mask worn before this check, or by command, counts.
         if (visored.subdued() && visored.maskChangedAt() != ShinigamiProgress.NEVER) {
             trigger.trigger(player, MASKED);
+        }
+        if (visored.full().stirred()) {
+            trigger.trigger(player, FULL_HOLLOW);
+        }
+        if (visored.full().won()) {
+            trigger.trigger(player, FULL_HOLLOW_WON);
         }
         // Read from the record, so a soul taught or met by command counts too.
         QuincyTeaching teaching = data.quincy().teaching();

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -270,14 +271,25 @@ public final class GuideBook {
 
     private static List<GuideStep> visored(SoulData data) {
         int wounds = VisoredLogic.woundsToRoot(data);
-        return List.of(strong("strong", config(BleachConfig.VISORED_MIN_MAX_REIRYOKU),
+        List<GuideStep> steps = new ArrayList<>(List.of(strong("strong", config(BleachConfig.VISORED_MIN_MAX_REIRYOKU),
                         view -> VisoredLogic.isRooted(view.data()) || VisoredLogic.isVisored(view.data())),
                 GuideStep.of("wounds", view -> VisoredLogic.isRooted(view.data()) || VisoredLogic.isVisored(view.data()),
                                 hearts(BleachConfig.get(BleachConfig.VISORED_WOUND_HEALTH_SHARE)),
                                 config(BleachConfig.VISORED_WOUND_SPACING_SECONDS) / 60)
                         .progress(view -> view.data().shinigami().visored().wounds(), wounds),
                 GuideStep.of("beat", view -> VisoredLogic.isVisored(view.data()), config(BleachConfig.VISORED_STIR_MINUTES)),
-                GuideStep.of("mask", view -> view.has(Milestones.MASKED), key("visored_mask")));
+                GuideStep.of("mask", view -> view.has(Milestones.MASKED), key("visored_mask"))));
+        if (FullHollow.enabled()) {
+            int minutes = config(BleachConfig.FULL_HOLLOW_MASKS_WORN_MINUTES);
+            steps.add(GuideStep.of("wear", view -> view.data().shinigami().visored().maskTrainedTicks() >= FullHollow.ticksNeeded()
+                            || FullHollow.record(view.data()).stirred(), key("visored_mask"))
+                    .progress(view -> FullHollow.minutesWorn(view.data()), minutes));
+            steps.add(GuideStep.of("whole", view -> FullHollow.record(view.data()).stirred(), key("visored_mask")));
+            steps.add(GuideStep.of("beat_whole", view -> FullHollow.record(view.data()).won(),
+                    config(BleachConfig.FULL_HOLLOW_STIR_MINUTES), Component.keybind("key.sneak").withStyle(ChatFormatting.YELLOW),
+                    key("visored_mask")));
+        }
+        return steps;
     }
 
     private static List<GuideStep> quincy(GuideView soul) {
