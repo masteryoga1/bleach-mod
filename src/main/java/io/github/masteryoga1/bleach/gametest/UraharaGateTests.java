@@ -22,9 +22,9 @@ import io.github.masteryoga1.bleach.soul.TravelRecord;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.BuildMark;
 import io.github.masteryoga1.bleach.world.DangaiPlan;
 import io.github.masteryoga1.bleach.world.UraharaRoom;
-import io.github.masteryoga1.bleach.world.UraharaShop;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -474,7 +474,7 @@ public final class UraharaGateTests {
         ServerLevel level = room.level();
         UraharaShopTests.placeEach(level, room.shop());
         List<String> warned = new ArrayList<>();
-        helper.assertTrue(new UraharaRoom.Stamp(room.start(), new UraharaShop.Mark(), () -> true, warned::add)
+        helper.assertTrue(new UraharaRoom.Stamp(room.start(), new BuildMark(), () -> true, warned::add)
                 .ensureBuilt(level), "the room was not built under the shop: " + warned);
         List<KisukeUrahara> keepers = level.getEntitiesOfClass(KisukeUrahara.class,
                 AABB.of(UraharaShopTests.box(room.shop())));

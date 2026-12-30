@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.netty.buffer.ByteBuf;
 import java.util.Locale;
@@ -77,6 +78,9 @@ public enum SoulKind {
         if (target.getType().is(BleachTags.HOLLOWS) || target instanceof InnerHollow || target instanceof GrandFisherLure
                 || target instanceof Bawabawa) {
             return HOLLOW;
+        }
+        if (target instanceof XcutionMember) {
+            return FULLBRINGER;
         }
         if (target instanceof ShinigamiNpc || target instanceof GateKeeper || target instanceof MaterialisedSpirit) {
             return SHINIGAMI;

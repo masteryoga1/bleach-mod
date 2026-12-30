@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -169,6 +170,9 @@ public final class BleachModelLayers {
     /** The five of the Royal Guard, by {@code RoyalGuard.Person} (see {@link RoyalGuardModel}). */
     public static final Map<RoyalGuard.Person, ModelLayerLocation> ROYAL_GUARD = Stream.of(RoyalGuard.Person.values())
             .collect(Collectors.toUnmodifiableMap(Function.identity(), person -> layer("royal_guard_" + person.key())));
+    /** The seven of Xcution, by {@code XcutionMember.Person} (see {@link XcutionModel}). */
+    public static final Map<XcutionMember.Person, ModelLayerLocation> XCUTION = Stream.of(XcutionMember.Person.values())
+            .collect(Collectors.toUnmodifiableMap(Function.identity(), person -> layer("xcution_" + person.key())));
     /** Zabimaru drawn out, the baboon and its snake tail (see {@link ZabimaruSpiritModel}). */
     public static final ModelLayerLocation ZABIMARU_SPIRIT = layer("zabimaru_spirit");
 
@@ -267,6 +271,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(PERNIDA_HAND, PernidaHandModel::create);
         event.registerLayerDefinition(NERVE_KNOT, PernidaThrallRenderer::knot);
         ROYAL_GUARD.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> RoyalGuardModel.layer(person)));
+        XCUTION.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> XcutionModel.layer(person)));
         event.registerLayerDefinition(VEIN_SHELL,
                 () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(VEIN_SHELL_SIZE), 64, 64));
         event.registerLayerDefinition(HOLLOW_PLAYER_MASK, HollowMaskModel::createLayer);

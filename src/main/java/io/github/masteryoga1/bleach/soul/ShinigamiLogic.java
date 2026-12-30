@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
@@ -171,7 +172,7 @@ public final class ShinigamiLogic {
     /** Whether this creature's presence slows a nearby Plus's chain: a living Shinigami NPC, or a player with Shinigami power. */
     public static boolean slowsErosion(Entity entity) {
         if (entity instanceof ShinigamiNpc npc) {
-            return npc.isAlive();
+            return npc.isAlive() && !(npc instanceof XcutionMember);
         }
         return entity instanceof Player player && SoulLogic.hasSoul(player) && hasShinigamiPower(SoulLogic.get(player));
     }

@@ -7,7 +7,6 @@ import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
-import io.github.masteryoga1.bleach.soul.SoulState;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -128,11 +127,7 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
     }
 
     private void measure(float reiryoku, double health, double blow, double steadiness) {
-        SoulData soul = SoulLogic.get(this);
-        SoulLogic.initialize(soul);
-        SoulLogic.changeState(soul, SoulState.SHINIGAMI);
-        soul.setMaxReiryoku(reiryoku);
-        soul.setReiryoku(reiryoku);
+        ensoul(reiryoku);
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(blow);
         getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(steadiness);

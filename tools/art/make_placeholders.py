@@ -44,6 +44,24 @@ APRON, APRON_FOLD = rgb(250, 246, 238), rgb(222, 210, 200)
 NIMAIYA_SKIN, NIMAIYA_HAIR, NIMAIYA_LENS = rgb(196, 146, 106), rgb(30, 26, 28), rgb(58, 40, 86)
 PUFFER, PUFFER_LIT, PUFFER_SEAM = rgb(92, 58, 150), rgb(128, 92, 190), rgb(58, 34, 102)
 FUR, FUR_SHADE = rgb(236, 228, 214), rgb(202, 190, 172)
+# Xcution: skin, hair and its light, then what each wears.
+GINJO_SKIN, GINJO_HAIR, GINJO_SHINE = rgb(222, 180, 148), rgb(24, 24, 30), rgb(62, 64, 80)
+GINJO_COAT, GINJO_COAT_LIT, GINJO_SHIRT, GINJO_STUBBLE = rgb(44, 42, 50), rgb(66, 64, 74), rgb(104, 34, 40), rgb(170, 138, 116)
+TSUKISHIMA_SKIN, TSUKISHIMA_HAIR, TSUKISHIMA_SHINE = rgb(236, 206, 184), rgb(36, 30, 34), rgb(74, 64, 74)
+TSUKISHIMA_SHIRT, TSUKISHIMA_WEAVE, BOOK_COVER = rgb(112, 74, 52), rgb(140, 98, 70), rgb(40, 74, 62)
+PAGE, PAGE_FOLD, PAGE_PRINT = rgb(240, 232, 212), rgb(170, 160, 146), rgb(120, 112, 104)
+GIRIKO_SKIN, GIRIKO_HAIR, GIRIKO_SHINE = rgb(226, 190, 162), rgb(64, 54, 50), rgb(110, 96, 88)
+BAR_VEST, BAR_VEST_LIT = rgb(34, 34, 42), rgb(58, 58, 70)
+RIRUKA_SKIN, RIRUKA_HAIR, RIRUKA_SHINE = rgb(244, 214, 196), rgb(150, 34, 74), rgb(202, 72, 116)
+RIRUKA_PINK, RIRUKA_BLACK, RIRUKA_EYE = rgb(238, 150, 184), rgb(38, 32, 40), rgb(170, 40, 90)
+JACKIE_SKIN, JACKIE_HAIR, JACKIE_CAP, JACKIE_CAP_RIB = rgb(118, 78, 56), rgb(22, 18, 20), rgb(96, 100, 110), rgb(70, 74, 84)
+JACKIE_JACKET, JACKIE_JACKET_LIT, JACKIE_BOOT, JACKIE_MUD = rgb(58, 62, 48), rgb(82, 88, 68), rgb(66, 46, 34), rgb(104, 78, 52)
+YUKIO_SKIN, YUKIO_HAIR, YUKIO_SHINE, YUKIO_EYE = rgb(246, 222, 204), rgb(226, 196, 112), rgb(250, 230, 164), rgb(70, 140, 96)
+YUKIO_COAT, YUKIO_COAT_LIT, YUKIO_BUTTON = rgb(40, 46, 70), rgb(62, 70, 100), rgb(206, 176, 84)
+CONSOLE, CONSOLE_SCREEN = rgb(52, 54, 60), rgb(110, 236, 196)
+MOE_SKIN, MOE_HAIR, MOE_SHINE = rgb(228, 188, 156), rgb(34, 26, 28), rgb(84, 66, 66)
+MOE_JACKET, MOE_JACKET_LIT, MOE_SHIRT, BRASS, BRASS_LIT = rgb(36, 38, 48), rgb(60, 64, 78), rgb(206, 62, 44), rgb(196, 152, 58), rgb(244, 212, 116)
+DENIM, DENIM_FOLD, SHOE = rgb(58, 70, 98), rgb(44, 54, 78), rgb(34, 30, 32)
 SENJUMARU_SKIN, SENJUMARU_LIP = rgb(244, 222, 208), rgb(196, 62, 74)
 ICHIBE_SKIN, ICHIBE_SCALP = rgb(206, 158, 120), rgb(222, 178, 142)
 KING_SKIN, KING_SHADE, KING_IRIS = rgb(226, 214, 208), rgb(160, 140, 140), rgb(120, 96, 150)
@@ -7724,6 +7742,250 @@ def ichibe():
     return c
 
 
+def street_body(skin, hair, eye, shirt, trousers, fold, shoe):
+    """What the seven of Xcution share, in the player skin layout with wide arms at the left of a sheet of 128 by 96: a face with
+    two eyes and hair over the scalp, a shirt with sleeves to the wrist, bare hands, trousers with folds, and shoes."""
+    c = Canvas(128, 96)
+    box(c, 0, 0, 8, 8, 8, skin)
+    c.rect(8, 0, 16, 8, hair)
+    c.rect(0, 8, 8, 13, hair)
+    c.rect(16, 8, 24, 13, hair)
+    c.rect(24, 8, 32, 15, hair)
+    for white, iris in ((9, 10), (14, 13)):
+        c.put(white, 12, WHITE)
+        c.put(iris, 12, eye)
+    box(c, 16, 16, 8, 12, 4, shirt)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, shirt)
+        c.rect(u, v + 14, u + 16, v + 16, skin)
+        c.rect(u + 8, v, u + 12, v + 4, skin)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, trousers)
+        for x in range(u + 1, u + 16, 4):
+            c.rect(x, v + 5, x + 1, v + 13, fold)
+        c.rect(u, v + 14, u + 16, v + 16, shoe)
+        c.rect(u + 8, v, u + 12, v + 4, shoe)
+    c.rect(16, 30, 40, 32, trousers)
+    return c
+
+
+def ginjo():
+    """Kūgo Ginjō: black hair combed back (at 64, 0 and 64, 14), heavy brows, stubble, a long dark coat (at 64, 22), open over a
+    red shirt cut low, and a cross of silver (at 100, 0)."""
+    c = street_body(GINJO_SKIN, GINJO_HAIR, VOID, GINJO_SHIRT, INK_ROBE, INK_FOLD, SHOE)
+    for part in ((64, 0, 9, 4, 9), (64, 14, 8, 5, 2)):
+        hair_net(c, part, GINJO_HAIR, GINJO_SHINE, 3)
+    c.rect(9, 11, 11, 12, GINJO_HAIR)
+    c.rect(13, 11, 15, 12, GINJO_HAIR)
+    paint_where(c, [(8, 14, 16, 16)], GINJO_STUBBLE, lambda x, y: (x + y) % 2 == 0 or y == 15)
+    c.rect(11, 14, 13, 15, rgb(176, 122, 100))
+    for y in range(20, 25):
+        c.rect(22 + (y - 20) // 2, y, 26 - (y - 20) // 2, y + 1, GINJO_SKIN)
+    coat = (64, 22, 10, 19, 6)
+    box(c, *coat, GINJO_COAT)
+    paint_where(c, faces(*coat)[2:], GINJO_COAT_LIT, lambda x, y: x % 5 == 2 and y > 34)
+    x0, y0, x1, y1 = faces(*coat)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, CLEAR)
+    c.rect(x0 + 2, y0, x0 + 3, y1, GINJO_COAT_LIT)
+    c.rect(x1 - 3, y0, x1 - 2, y1, GINJO_COAT_LIT)
+    c.rect(*faces(*coat)[1], CLEAR)
+    cross = (100, 0, 3, 4, 1)
+    x0, y0, x1, y1 = faces(*cross)[3]
+    c.rect(x0 + 1, y0, x0 + 2, y1, HAORI_WHITE)
+    c.rect(x0, y0 + 1, x1, y0 + 2, HAORI_WHITE)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, GINJO_COAT)
+        c.rect(u, v + 4, u + 16, v + 14, GINJO_COAT)
+        c.rect(u, v + 13, u + 16, v + 14, GINJO_COAT_LIT)
+    return c
+
+
+def tsukishima():
+    """Shūkurō Tsukishima: smooth dark hair (at 64, 0), narrow eyes, a brown shirt of fine weave under white braces, dark
+    trousers, and an open book (at 64, 16)."""
+    c = street_body(TSUKISHIMA_SKIN, TSUKISHIMA_HAIR, VOID, TSUKISHIMA_SHIRT, INK_ROBE, INK_FOLD, SHOE)
+    part = (64, 0, 9, 6, 9)
+    hair_net(c, part, TSUKISHIMA_HAIR, TSUKISHIMA_SHINE)
+    c.rect(*faces(*part)[1], CLEAR)
+    x0, y0, x1, y1 = faces(*part)[3]
+    for x in range(x0 + 1, x1 - 1):
+        c.rect(x, y0 + (3 if x < x0 + 4 else 4 if x == x0 + 4 else 2), x + 1, y1, CLEAR)
+    c.rect(9, 11, 11, 12, TSUKISHIMA_HAIR)
+    c.rect(13, 11, 15, 12, TSUKISHIMA_HAIR)
+    c.rect(11, 14, 13, 15, rgb(196, 144, 130))
+    paint_where(c, [(16, 20, 40, 30), (40, 20, 56, 30), (32, 52, 48, 62)], TSUKISHIMA_WEAVE, lambda x, y: (x + 2 * y) % 5 == 0)
+    for x in (21, 26, 34, 37):
+        c.rect(x, 20, x + 1, 30, HAORI_WHITE)
+    c.rect(22, 20, 26, 21, HAORI_WHITE)
+    c.rect(16, 29, 40, 30, SHOE)
+    book = (64, 16, 7, 6, 1)
+    box(c, *book, BOOK_COVER)
+    x0, y0, x1, y1 = faces(*book)[3]
+    c.rect(x0, y0, x1, y1, PAGE)
+    c.rect(x0 + 3, y0, x0 + 4, y1, PAGE_FOLD)
+    for y in range(y0 + 1, y1, 2):
+        c.rect(x0 + 1, y, x0 + 3, y + 1, PAGE_PRINT)
+        c.rect(x0 + 4, y, x1, y + 1, PAGE_PRINT)
+    return c
+
+
+def giriko():
+    """Giriko Kutsuzawa: greying hair combed back (at 64, 0), a patch over his left eye, a moustache (at 64, 15), and a barman's
+    white shirt, black waistcoat (its skirt at 64, 20) and bow tie (at 76, 15), with the chain of a watch across it."""
+    c = street_body(GIRIKO_SKIN, GIRIKO_HAIR, VOID, HAORI_WHITE, INK_ROBE, INK_FOLD, VOID)
+    hair_net(c, (64, 0, 9, 5, 9), GIRIKO_HAIR, GIRIKO_SHINE, 3)
+    box(c, 64, 15, 5, 1, 1, GIRIKO_HAIR)
+    c.rect(9, 11, 11, 12, GIRIKO_HAIR)
+    c.rect(13, 11, 15, 14, VOID)
+    c.rect(8, 10, 13, 11, VOID)
+    c.rect(15, 11, 24, 12, VOID)
+    c.rect(16, 20, 40, 30, BAR_VEST)
+    c.rect(20, 16, 28, 20, HAORI_WHITE)
+    for y in range(20, 25):
+        c.rect(22 + (y - 20) // 2, y, 26 - (y - 20) // 2, y + 1, HAORI_WHITE)
+    c.rect(24, 25, 25, 30, BAR_VEST_LIT)
+    for x, y in ((20, 27), (21, 28), (22, 28), (23, 27)):
+        c.put(x, y, BRASS_LIT)
+    box(c, 76, 15, 3, 2, 1, VOID)
+    c.put(78, 16, BAR_VEST_LIT)
+    skirt = (64, 20, 9, 5, 5)
+    box(c, *skirt, BAR_VEST)
+    paint_where(c, faces(*skirt)[2:], BAR_VEST_LIT, lambda x, y: x % 6 == 0)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 13, u + 16, v + 14, HAORI_FOLD)
+    return c
+
+
+def riruka():
+    """Riruka Dokugamine: wine-red hair in two tails (at 64, 14) under a white hat of fur (at 64, 0) with a pink heart on it (at
+    100, 0), a black and white dress with pink bows, its skirt (at 0, 64 and 0, 76) edged in lace, and long black boots."""
+    c = street_body(RIRUKA_SKIN, RIRUKA_HAIR, RIRUKA_EYE, HAORI_WHITE, RIRUKA_SKIN, RIRUKA_SKIN, RIRUKA_BLACK)
+    c.rect(8, 8, 16, 10, RIRUKA_HAIR)
+    for x in (8, 10, 13, 15):
+        c.put(x, 10, RIRUKA_HAIR)
+    for x in (9, 14):
+        c.put(x, 11, RIRUKA_HAIR)
+        c.put(x, 13, RIRUKA_PINK)
+    c.rect(11, 14, 13, 15, RIRUKA_PINK)
+    hat = (64, 0, 9, 3, 9)
+    box(c, *hat, FUR)
+    mottle(c, 64, 0, 100, 12, FUR_SHADE, 4)
+    box(c, 100, 0, 2, 2, 1, RIRUKA_PINK)
+    hair_net(c, (64, 14, 3, 13, 3), RIRUKA_HAIR, RIRUKA_SHINE, 3)
+    c.rect(64, 17, 76, 19, RIRUKA_BLACK)
+    # The bodice: black over the white blouse, laced before.
+    c.rect(16, 22, 40, 30, RIRUKA_BLACK)
+    for y in (23, 25, 27):
+        c.rect(23, y, 25, y + 1, HAORI_WHITE)
+    c.rect(22, 20, 26, 22, RIRUKA_PINK)
+    c.rect(16, 29, 40, 30, RIRUKA_PINK)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 12, u + 16, v + 13, RIRUKA_BLACK)
+        c.rect(u, v + 13, u + 16, v + 14, RIRUKA_PINK)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 7, u + 16, v + 16, RIRUKA_BLACK)
+        c.rect(u, v + 7, u + 16, v + 8, RIRUKA_PINK)
+        c.rect(u + 8, v, u + 12, v + 4, RIRUKA_BLACK)
+    for part in ((0, 64, 10, 3, 8), (0, 76, 12, 4, 10)):
+        box(c, *part, RIRUKA_BLACK)
+        for x0, y0, x1, y1 in faces(*part)[2:]:
+            c.rect(x0, y1 - 1, x1, y1, HAORI_WHITE)
+            for x in range(x0 + 1, x1, 4):
+                c.rect(x, y0, x + 1, y1 - 1, RIRUKA_PINK)
+    return c
+
+
+def jackie():
+    """Jackie Tristan: dark skin, short black hair under a grey knitted cap (at 64, 0), a jacket of dull green with a collar of
+    fur (at 64, 14), jeans, and great boots, muddied to the shin (at 64, 26 and 84, 26)."""
+    c = street_body(JACKIE_SKIN, JACKIE_HAIR, VOID, JACKIE_JACKET, DENIM, DENIM_FOLD, JACKIE_BOOT)
+    cap = (64, 0, 9, 4, 9)
+    box(c, *cap, JACKIE_CAP)
+    paint_where(c, faces(*cap)[2:], JACKIE_CAP_RIB, lambda x, y: x % 2 == 0 or y == 12)
+    c.rect(8, 8, 16, 10, JACKIE_HAIR)
+    c.rect(9, 11, 11, 12, JACKIE_HAIR)
+    c.rect(13, 11, 15, 12, JACKIE_HAIR)
+    c.rect(11, 14, 13, 15, rgb(150, 82, 78))
+    c.rect(23, 20, 25, 30, HAORI_FOLD)
+    for x in (22, 25):
+        c.rect(x, 20, x + 1, 30, JACKIE_JACKET_LIT)
+    c.rect(16, 29, 40, 30, JACKIE_JACKET_LIT)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 12, u + 16, v + 14, JACKIE_JACKET_LIT)
+    box(c, 64, 14, 10, 3, 7, FUR)
+    mottle(c, 64, 14, 98, 24, FUR_SHADE, 3)
+    for part in ((64, 26, 5, 7, 5), (84, 26, 5, 3, 2)):
+        box(c, *part, JACKIE_BOOT)
+        for x0, y0, x1, y1 in faces(*part)[2:]:
+            paint_where(c, [(x0, y0, x1, y1)], JACKIE_MUD, lambda x, y: y > y1 - 4 and (x * 5 + y * 3) % 4 < 2)
+            c.rect(x0, y1 - 1, x1, y1, VOID)
+    c.rect(69, 32, 74, 33, BRASS)
+    return c
+
+
+def yukio():
+    """Yukio Hans Vorarlberna: fair hair (at 64, 14 and 78, 14) over his left eye under a dark cap (at 64, 0), the other eye green,
+    a dark coat to the knee with two rows of buttons (its skirt at 0, 64), and his console (at 64, 28), its screen alight."""
+    c = street_body(YUKIO_SKIN, YUKIO_HAIR, YUKIO_EYE, YUKIO_COAT, INK_ROBE, INK_FOLD, SHOE)
+    cap = (64, 0, 9, 4, 9)
+    box(c, *cap, YUKIO_COAT)
+    for x0, y0, x1, y1 in faces(*cap)[2:]:
+        c.rect(x0, y1 - 1, x1, y1, YUKIO_COAT_LIT)
+    c.rect(8, 8, 16, 11, YUKIO_HAIR)
+    c.rect(9, 11, 11, 12, YUKIO_SHINE)
+    c.rect(11, 14, 13, 15, rgb(214, 160, 146))
+    for part in ((64, 14, 5, 5, 1), (78, 14, 9, 5, 6)):
+        hair_net(c, part, YUKIO_HAIR, YUKIO_SHINE, 3)
+    c.rect(*faces(78, 14, 9, 5, 6)[1], CLEAR)
+    x0, y0, x1, y1 = faces(64, 14, 5, 5, 1)[3]
+    c.rect(x0, y1 - 2, x0 + 1, y1, CLEAR)
+    c.rect(x0, y1 - 1, x0 + 3, y1, CLEAR)
+    c.rect(22, 20, 26, 21, HAORI_WHITE)
+    c.rect(23, 21, 25, 22, HAORI_WHITE)
+    for x in (22, 25):
+        for y in (23, 25, 27):
+            c.put(x, y, YUKIO_BUTTON)
+    c.rect(16, 29, 40, 30, YUKIO_COAT_LIT)
+    skirt = (0, 64, 9, 7, 6)
+    box(c, *skirt, YUKIO_COAT)
+    c.rect(*faces(*skirt)[1], CLEAR)
+    for x0, y0, x1, y1 in faces(*skirt)[2:]:
+        c.rect(x0, y1 - 1, x1, y1, YUKIO_COAT_LIT)
+    x0, y0, x1, y1 = faces(*skirt)[3]
+    c.rect(x0 + 4, y0 + 2, x0 + 5, y1, CLEAR)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 13, u + 16, v + 14, YUKIO_COAT_LIT)
+    console = (64, 28, 7, 1, 4)
+    box(c, *console, CONSOLE)
+    x0, y0, x1, y1 = faces(*console)[0]
+    c.rect(x0 + 2, y0, x1 - 2, y1, CONSOLE_SCREEN)
+    c.put(x0, y0 + 1, WHITE)
+    c.put(x1 - 1, y0 + 1, rgb(230, 80, 90))
+    return c
+
+
+def moe():
+    """Moe Shishigawara: black hair on end over his brow (at 64, 14), tied behind (at 64, 26), a school jacket, open over a red
+    shirt, its sleeves pushed up, and knuckles of brass (at 74, 26)."""
+    c = street_body(MOE_SKIN, MOE_HAIR, VOID, MOE_JACKET, MOE_JACKET, MOE_JACKET_LIT, HAORI_WHITE)
+    for part in ((64, 0, 9, 3, 9), (64, 14, 7, 4, 7), (64, 26, 2, 6, 2)):
+        hair_net(c, part, MOE_HAIR, MOE_SHINE, 3)
+    c.rect(9, 11, 11, 12, MOE_HAIR)
+    c.rect(13, 11, 15, 12, MOE_HAIR)
+    c.rect(11, 14, 14, 15, HAORI_WHITE)
+    c.rect(22, 20, 26, 30, MOE_SHIRT)
+    for y in range(21, 30, 3):
+        c.put(21, y, BRASS_LIT)
+    c.rect(26, 20, 27, 30, MOE_JACKET_LIT)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 9, u + 16, v + 16, MOE_SKIN)
+        c.rect(u, v + 8, u + 16, v + 9, MOE_JACKET_LIT)
+    knuckle = (74, 26, 5, 2, 5)
+    box(c, *knuckle, BRASS)
+    paint_where(c, faces(*knuckle)[2:], BRASS_LIT, lambda x, y: x % 2 == 0)
+    return c
+
+
 def soul_king(awake=False):
     """The Soul King: a pale face under black hair (its own box at 32, 0), eyes shut or open with four pupils each, a trunk in a
     white wrap (at 0, 18), and the bound ends of his arms (at 24, 18) and legs (at 36, 18)."""
@@ -10307,6 +10569,13 @@ TEXTURES = {
     "entity/nimaiya.png": nimaiya,
     "entity/senjumaru.png": senjumaru,
     "entity/ichibe.png": ichibe,
+    "entity/ginjo.png": ginjo,
+    "entity/tsukishima.png": tsukishima,
+    "entity/giriko.png": giriko,
+    "entity/riruka.png": riruka,
+    "entity/jackie.png": jackie,
+    "entity/yukio.png": yukio,
+    "entity/moe.png": moe,
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,

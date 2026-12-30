@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.world.BuildMark;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import io.github.masteryoga1.bleach.world.UraharaRoom;
 import io.github.masteryoga1.bleach.world.UraharaShop;
@@ -184,7 +185,7 @@ public final class UraharaRoomTests {
                     }
                     UraharaShopTests.holdsItsKeeper(helper, level, room.site(), UraharaShopTests.box(room.shop()));
                     Map<BlockPos, BlockState> built = UraharaShopTests.blocks(level, room.box());
-                    UraharaShop.Mark standing = new UraharaShop.Mark();
+                    BuildMark standing = new BuildMark();
                     helper.assertTrue(!stamp.ensureBuilt(level) && !new UraharaRoom.Stamp(room.start(), standing, () -> true,
                             asked.warned()::add).ensureBuilt(level) && standing.built() && asked.warned().isEmpty()
                             && UraharaShopTests.blocks(level, room.box()).equals(built),
@@ -389,7 +390,7 @@ public final class UraharaRoomTests {
 
     /** A stamp for this room, keeping a mark never saved and a log of its own, asking this whether the shop was built. */
     private static Asked asked(Room room, BooleanSupplier shopBuilt) {
-        UraharaShop.Mark mark = new UraharaShop.Mark();
+        BuildMark mark = new BuildMark();
         List<String> warned = new ArrayList<>();
         return new Asked(new UraharaRoom.Stamp(room.start(), mark, shopBuilt, warned::add), mark, warned);
     }
@@ -424,6 +425,6 @@ public final class UraharaRoomTests {
     }
 
     /** A stamp of a test's room, with the mark and the log it keeps. */
-    private record Asked(UraharaRoom.Stamp stamp, UraharaShop.Mark mark, List<String> warned) {
+    private record Asked(UraharaRoom.Stamp stamp, BuildMark mark, List<String> warned) {
     }
 }

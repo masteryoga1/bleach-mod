@@ -157,7 +157,7 @@ public final class UraharaRoom {
         private final BlockPos corner;
         private final BoundingBox room, shaft;
         private final List<ChunkPos> covered, around;
-        private final UraharaShop.Mark mark;
+        private final BuildMark mark;
         private final BooleanSupplier shopBuilt;
         private final Consumer<String> warn;
         /** How many further checks, one a tick, are still to run; server thread only. */
@@ -167,7 +167,7 @@ public final class UraharaRoom {
          * The stamp for the room this start lays out, keeping its choice in this mark, asking whether the shop over it was
          * built there, and telling a refusal to this line.
          */
-        public Stamp(StructureStart start, UraharaShop.Mark mark, BooleanSupplier shopBuilt, Consumer<String> warn) {
+        public Stamp(StructureStart start, BuildMark mark, BooleanSupplier shopBuilt, Consumer<String> warn) {
             this.start = start;
             this.piece = (PoolElementStructurePiece) start.getPieces().get(0);
             this.corner = piece.getPosition().subtract(ROOM_MIN.rotate(piece.getRotation()));
@@ -362,10 +362,10 @@ public final class UraharaRoom {
     }
 
     /** This server's room in its Overworld: no stamp with structures off, no ring, the shop given up, or once it chose. */
-    private record Plan(ServerLevel level, @Nullable Stamp stamp, UraharaShop.Mark mark) {
+    private record Plan(ServerLevel level, @Nullable Stamp stamp, BuildMark mark) {
         /** The plan for this Overworld, from its saved marks and the room laid out under the ring's spot for the shop. */
         static Plan of(ServerLevel overworld) {
-            UraharaShop.Mark mark = UraharaShop.Mark.get(overworld, MARK), shop = UraharaShop.Mark.get(overworld);
+            BuildMark mark = BuildMark.get(overworld, MARK), shop = UraharaShop.HOUSE.mark(overworld);
             // What kept it out may be gone, or the rule that did: a room given up is looked at once more as the world opens.
             mark.askAgain();
             // A shop given up has no room to build under it, until an operator builds both.

@@ -115,7 +115,9 @@ public enum DialogueView {
     /** Ōetsu Nimaiya greets a soul whose zanpakutō he may reforge. */
     ROYAL_FORGE,
     /** Senjumaru Shutara greets a soul in a garb she may weave anew. */
-    ROYAL_LOOM;
+    ROYAL_LOOM,
+    /** One of Xcution greets a soul, in words chosen by its kind ({@link XcutionMember#speechKey}). */
+    XCUTION;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

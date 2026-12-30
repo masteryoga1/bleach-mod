@@ -175,7 +175,8 @@ public final class AcademyTests {
                 case ROYAL_LOOM -> List.of(NpcAction.WEAVE, NpcAction.ROYAL_BOUT);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
-                        KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER, COMMANDER -> List.of();
+                        KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER, COMMANDER,
+                        XCUTION -> List.of();
             };
             helper.assertTrue(offered.equals(expected), view + " offers " + offered);
         }

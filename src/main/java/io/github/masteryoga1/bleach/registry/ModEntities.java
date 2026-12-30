@@ -148,6 +148,7 @@ import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
+import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.Yhwach;
 import io.github.masteryoga1.bleach.entity.Yylfordt;
@@ -243,6 +244,16 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("royal_guard").toString()));
+
+    /** One of the seven of Xcution, a living Human: set down in their house by its template, or brought by {@code /summon}. */
+    public static final DeferredHolder<EntityType<?>, EntityType<XcutionMember>> XCUTION =
+            ENTITY_TYPES.register("xcution", () -> EntityType.Builder
+                    .<XcutionMember>of(XcutionMember::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("xcution").toString()));
 
     // ---- Living Quincy (see QuincyNpc): seen by everyone, and seeing spirits themselves ----
 
@@ -1691,6 +1702,7 @@ public final class ModEntities {
         event.put(DUTY_SHINIGAMI.get(), ShinigamiNpc.createAttributes().build());
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
         event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
+        event.put(XCUTION.get(), XcutionMember.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());

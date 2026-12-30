@@ -20,6 +20,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.world.BuildMark;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import io.github.masteryoga1.bleach.world.SiteStamp;
 import io.github.masteryoga1.bleach.world.UraharaShop;
@@ -247,7 +248,7 @@ public final class UraharaShopTests {
                             front.getZ()));
                     helper.assertTrue(pig.blockPosition().equals(door), "the pig the shop was built over stands at "
                             + pig.blockPosition() + ", not before its door at " + door);
-                    UraharaShop.Mark whole = new UraharaShop.Mark();
+                    BuildMark whole = new BuildMark();
                     helper.assertTrue(!UraharaShop.stamp(site, whole, shop.warned()::add).ensureBuilt(level, 0)
                             && whole.built(), "a stamp finding the shop whole built it again, or did not mark it built");
                 })
@@ -272,7 +273,7 @@ public final class UraharaShopTests {
                 .thenExecute(() -> {
                     refused(helper, shop, "players have spent " + UraharaShop.LIVED_IN_TICKS + " ticks");
                     lived.setInhabitedTime(UraharaShop.LIVED_IN_TICKS - 1);
-                    UraharaShop.Mark fresh = new UraharaShop.Mark();
+                    BuildMark fresh = new BuildMark();
                     helper.assertTrue(UraharaShop.stamp(shop.site(), fresh, shop.warned()::add).ensureBuilt(shop.level(), 0)
                             && fresh.built() && shop.warned().size() == 1,
                             "a tick short of a minute, the shop was not built");
@@ -446,8 +447,13 @@ public final class UraharaShopTests {
 
     /** The shop's start in this chunk, laid out as worldgen lays it there. */
     static StructureStart startAt(ServerLevel level, ChunkPos chunk) {
+        return startAt(level, chunk, laid(level));
+    }
+
+    /** This structure's start in this chunk, laid out as worldgen lays it there. */
+    static StructureStart startAt(ServerLevel level, ChunkPos chunk, Structure laid) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        return laid(level).generate(
+        return laid.generate(
                 level.registryAccess(), generator, generator.getBiomeSource(), level.getChunkSource().randomState(),
                 level.getStructureManager(), level.getSeed(), chunk, 0, level, biome -> true);
     }
@@ -539,21 +545,20 @@ public final class UraharaShopTests {
         ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
         SeireiteiPlan.Site site = UraharaShop.site(level, chunk);
         helper.assertTrue(site != null, "the shop lays out nothing in chunk " + chunk);
-        UraharaShop.Mark mark = new UraharaShop.Mark();
+        BuildMark mark = new BuildMark();
         List<String> warned = new ArrayList<>();
         SiteStamp stamp = UraharaShop.stamp(site, mark, warned::add);
         BoundingBox box = box(startAt(level, chunk));
         putBackAtEnd(held, level, box);
-        held.atEnd(() -> forget(level, stamp));
+        held.atEnd(() -> forget(level, stamp, laid(level)));
         return new Shop(level, held, site, stamp, mark, warned, box);
     }
 
     /**
-     * Takes the shop's start and its chunks' references to it away. The stamp's word to /locate's cache stays, which is
-     * harmless: the test world has no ring for the shop, so nothing there asks it.
+     * Takes this structure's start and its chunks' references to it away. The stamp's word to /locate's cache stays, which is
+     * harmless: the test world has no ring for it, so nothing there asks it.
      */
-    private static void forget(ServerLevel level, SiteStamp stamp) {
-        Structure laid = laid(level);
+    static void forget(ServerLevel level, SiteStamp stamp, Structure laid) {
         for (ChunkPos pos : stamp.covered(0)) {
             LevelChunk chunk = level.getChunk(pos.x, pos.z);
             Map<Structure, LongSet> others = new HashMap<>(chunk.getAllReferences());
@@ -618,7 +623,7 @@ public final class UraharaShopTests {
 
     /** A test's shop: its world and hold, its site, its stamp with the mark and log it keeps, and its piece's box. */
     private record Shop(ServerLevel level, ShakonmakuTests.Cleanup held, SeireiteiPlan.Site site, SiteStamp stamp,
-                        UraharaShop.Mark mark, List<String> warned, BoundingBox box) {
+                        BuildMark mark, List<String> warned, BoundingBox box) {
         /** Where this place of the template stands in the world. */
         BlockPos at(BlockPos place) {
             return new BlockPos(site.x(), site.y(), site.z()).offset(place.rotate(site.rotation()));
