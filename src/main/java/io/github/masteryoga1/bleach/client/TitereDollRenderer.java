@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -21,6 +22,8 @@ public final class TitereDollRenderer extends EntityRenderer<TitereDoll> {
             {0.5F, 0.08F, 0.08F, 0.46F}, {0.28F, 0.28F, 0.28F, 0.6F}};
     /** The colours of its gems, the first to break first, from its breast down. */
     private static final int[] COLOURS = {0xE0384A, 0x3C78E8, 0xF0B428};
+    /** As bright as a beam, but it writes its depth too: the doll, drawn after it, would cover a gem that did not. */
+    private static final RenderType GEM = RenderType.beaconBeam(CeroBeamRenderer.BEAM_TEXTURE, false);
     /** The id of the last doll drawn, or -1: the smoke test reads it. */
     static int lastDrawn = -1;
     private final BlockRenderDispatcher blocks;
@@ -45,7 +48,7 @@ public final class TitereDollRenderer extends EntityRenderer<TitereDoll> {
             poseStack.popPose();
         }
         for (int gem = COLOURS.length - doll.gemsLeft(); gem < COLOURS.length; gem++) {
-            CeroBeamRenderer.cube(buffer.getBuffer(CeroBeamRenderer.TYPE), poseStack.last(),
+            CeroBeamRenderer.cube(buffer.getBuffer(GEM), poseStack.last(),
                     new Vec3(0.0, 0.5 - gem * 0.17, gem < 2 ? 0.08 : 0.18), 0.05F, age * 0.02F, COLOURS[gem], 1.0F);
         }
         poseStack.popPose();

@@ -196,7 +196,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
  * /bleach hollow &lt;players&gt; part &lt;part&gt; &lt;grow|wear|off|lose&gt;   (the body parts of devoured Hollows)
  * /bleach hollow &lt;players&gt; seat &lt;1..10&gt;   (that Espada's seat counts as once held, for an Arrancar; no rank changes)
- * /bleach hollow &lt;players&gt; aspect &lt;emptiness|despair|destruction|greed|rage&gt; [0..100]   (the power of an Espada's
+ * /bleach hollow &lt;players&gt; aspect &lt;aspect&gt; [0..100]   (the power of an Espada's
  *     seat is won and taken up by an Arrancar, and how well it is mastered; it need not wait for the last call)
  * /bleach hollow &lt;players&gt; segunda &lt;wake|forget&gt;   (an Arrancar's second release wakes and is entered at once, or is
  *                                    as if it never had)

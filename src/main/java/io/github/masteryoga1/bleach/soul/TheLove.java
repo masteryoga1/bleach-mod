@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -59,12 +60,71 @@ public final class TheLove implements SchriftArt {
     private TheLove() {
     }
 
-    /** How one in love is: until when, and when it may strike again. */
+    /** What turned one's heart: the letter, or an eye of an Arrancar with the aspect of intoxication ({@link Intoxication}). */
+    enum Spell {
+        LOVE(KEY, KIND, ParticleTypes.HEART) {
+            @Override
+            boolean lasts(SoulData data) {
+                return SchriftLogic.bears(data, Schrift.LOVE) && QuincyLogic.canUsePowers(data);
+            }
+
+            @Override
+            double seconds(SoulData data) {
+                return BleachConfig.get(BleachConfig.LOVE_SECONDS) * SchriftLogic.strength(data);
+            }
+
+            @Override
+            float blow(SoulData data, double own) {
+                return SchriftLogic.harm(data, BleachConfig.get(BleachConfig.LOVE_BLOW_SHARE))
+                        + Math.min((float) own, SchriftLogic.harm(data, OWN));
+            }
+        },
+        AMOR("amor", new CeroBeam.Kind(Intoxication.DAMAGE, true, 1), AspectEvents.dust(DeathAspect.INTOXICATION, 1.0F)) {
+            @Override
+            boolean lasts(SoulData data) {
+                return ArrancarLogic.released(data) && AspectLogic.borne(data).orElse(null) == DeathAspect.INTOXICATION;
+            }
+
+            @Override
+            double seconds(SoulData data) {
+                return BleachConfig.get(BleachConfig.INTOXICATION_SECONDS) * AspectLogic.strength(data, DeathAspect.INTOXICATION);
+            }
+
+            @Override
+            float blow(SoulData data, double own) {
+                float his = AspectLogic.harm(data, DeathAspect.INTOXICATION, BleachConfig.get(BleachConfig.INTOXICATION_BLOW));
+                return his + Math.min((float) own, his);
+            }
+        };
+
+        private final String key;
+        private final CeroBeam.Kind kind;
+        private final ParticleOptions sign;
+
+        Spell(String key, CeroBeam.Kind kind, ParticleOptions sign) {
+            this.key = key;
+            this.kind = kind;
+            this.sign = sign;
+        }
+
+        /** Whether its bearer still holds them by it. */
+        abstract boolean lasts(SoulData data);
+
+        /** How long it holds one, before that one's reiatsu is weighed. */
+        abstract double seconds(SoulData data);
+
+        /** What a blow of one under it does, with the creature's own strength. */
+        abstract float blow(SoulData data, double own);
+    }
+
+    /** How one in love is: by what, until when, and when it may strike again. */
     static final class Smitten {
+        private final Spell spell;
         private final long until;
         private long strikesAt;
 
-        private Smitten(long until) {
+        private Smitten(Spell spell, long until) {
+            this.spell = spell;
             this.until = until;
         }
     }
@@ -86,7 +146,7 @@ public final class TheLove implements SchriftArt {
         SpiritSenses.play(bearer, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 1.6F, false);
         for (LivingEntity each : struck) {
             BankaiArts.strikeBeside(level, bearer, each, KIND, from, SchriftLogic.harm(data, BleachConfig.get(BleachConfig.LOVE_SHARE)));
-            falls(level, bearer, data, each, BleachConfig.get(BleachConfig.LOVE_MOST) * (full ? 2 : 1), now);
+            falls(level, bearer, data, each, Spell.LOVE, BleachConfig.get(BleachConfig.LOVE_MOST) * (full ? 2 : 1), now);
         }
         return null;
     }
@@ -113,19 +173,19 @@ public final class TheLove implements SchriftArt {
     // ---- In love ----
 
     /** Whom it met falls in love with him, if a Bakudō of his would hold it and it did not lately get over him. */
-    private static void falls(ServerLevel level, Player bearer, SoulData data, LivingEntity each, int most, long now) {
-        int lasts = (int) (SpiritArts.lasts(bearer, each, BleachConfig.get(BleachConfig.LOVE_SECONDS)) * SchriftLogic.strength(data));
-        if (most < 1 || lasts < 1 || !each.isAlive() || !KidoLogic.mayBind(bearer, each) || KidoLogic.wary(each, KEY, now)
+    static void falls(ServerLevel level, Player bearer, SoulData data, LivingEntity each, Spell spell, int most, long now) {
+        int lasts = SpiritArts.lasts(bearer, each, spell.seconds(data));
+        if (most < 1 || lasts < 1 || !each.isAlive() || !KidoLogic.mayBind(bearer, each) || KidoLogic.wary(each, spell.key, now)
                 || !(each instanceof Mob || each instanceof Player) || each instanceof InnerHollow) {
             return;
         }
-        KidoLogic.markWary(each, KEY, now, lasts);
+        KidoLogic.markWary(each, spell.key, now, lasts);
         while (data.smitten.size() >= most) {
             // Who would get over him first, does now.
             data.smitten.entrySet().stream().min(Comparator.comparingLong(one -> one.getValue().until)).map(Map.Entry::getKey)
                     .ifPresent(first -> overs(level, bearer, data, first, now));
         }
-        data.smitten.put(each, new Smitten(now + lasts));
+        data.smitten.put(each, new Smitten(spell, now + lasts));
         if (each instanceof Mob mob) {
             LivingEntity after = mob.getTarget();
             if (after != null && after != bearer) {
@@ -155,14 +215,13 @@ public final class TheLove implements SchriftArt {
         if (data.smitten.isEmpty()) {
             return;
         }
-        boolean his = bearer.isAlive() && SchriftLogic.bears(data, Schrift.LOVE) && QuincyLogic.canUsePowers(data);
         for (Map.Entry<LivingEntity, Smitten> one : List.copyOf(data.smitten.entrySet())) {
             LivingEntity each = one.getKey();
-            if (!his || !each.isAlive() || each.isRemoved() || each.level() != level || now >= one.getValue().until) {
+            if (!bearer.isAlive() || !one.getValue().spell.lasts(data) || !each.isAlive() || each.isRemoved() || each.level() != level || now >= one.getValue().until) {
                 overs(level, bearer, data, each, now);
             } else if ((now + each.getId()) % EACH == 0L) {
                 if ((now + each.getId()) % (EACH * 3) == 0L) {
-                    SpiritSenses.particles(level, ParticleTypes.HEART, each.getX(), each.getY() + each.getBbHeight() + 0.3, each.getZ(), 1, 0.25, 0.1, 0.25, 0.0);
+                    SpiritSenses.particles(level, one.getValue().spell.sign, each.getX(), each.getY() + each.getBbHeight() + 0.3, each.getZ(), 1, 0.25, 0.1, 0.25, 0.0);
                 }
                 if (each instanceof Mob mob) {
                     goes(level, bearer, data, mob, one.getValue(), now);
@@ -180,7 +239,7 @@ public final class TheLove implements SchriftArt {
         if (foe != null && mob.getBoundingBox().inflate(STRIKES).intersects(foe.getBoundingBox())) {
             if (now >= love.strikesAt && CeroBeam.inTheOpen(level, mob.getBoundingBox().getCenter(), foe.getBoundingBox())) {
                 love.strikesAt = now + BLOW;
-                strikes(level, bearer, data, mob, foe);
+                strikes(level, bearer, data, mob, love.spell, foe);
             }
         } else if (foe == null && mob.distanceToSqr(bearer) <= WAITS * WAITS) {
             mob.getNavigation().stop();
@@ -190,11 +249,10 @@ public final class TheLove implements SchriftArt {
     }
 
     /** One blow for him, with its own strength and some of his. */
-    private static void strikes(ServerLevel level, Player bearer, SoulData data, Mob mob, LivingEntity foe) {
+    private static void strikes(ServerLevel level, Player bearer, SoulData data, Mob mob, Spell spell, LivingEntity foe) {
         double own = mob.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? mob.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0;
         mob.swing(InteractionHand.MAIN_HAND, true);
-        BankaiArts.strikeBeside(level, bearer, foe, KIND, mob.getBoundingBox().getCenter(), SchriftLogic.harm(data,
-                BleachConfig.get(BleachConfig.LOVE_BLOW_SHARE)) + Math.min((float) own, SchriftLogic.harm(data, OWN)));
+        BankaiArts.strikeBeside(level, bearer, foe, spell.kind, mob.getBoundingBox().getCenter(), spell.blow(data, own));
         SpiritSenses.play(foe, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.8F, 1.1F, false);
     }
 
@@ -231,7 +289,8 @@ public final class TheLove implements SchriftArt {
 
     /** But a blow of his own brings it to its senses. */
     static void onHarmed(LivingDamageEvent.Post event) {
-        if (event.getNewDamage() > 0.0F && !event.getSource().is(DAMAGE) && event.getSource().getEntity() instanceof ServerPlayer bearer
+        if (event.getNewDamage() > 0.0F && !event.getSource().is(DAMAGE) && !event.getSource().is(Intoxication.DAMAGE)
+                && event.getSource().getEntity() instanceof ServerPlayer bearer
                 && loves(event.getEntity(), bearer)) {
             overs(bearer.serverLevel(), bearer, SoulLogic.get(bearer), event.getEntity(), bearer.level().getGameTime());
         }

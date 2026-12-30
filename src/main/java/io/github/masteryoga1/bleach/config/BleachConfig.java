@@ -980,8 +980,9 @@ public final class BleachConfig {
                                 ModConfigSpec.DoubleValue share, ModConfigSpec.DoubleValue fullShare) {
     }
 
-    public static final AspectNumbers EMPTINESS, DESPAIR, DESTRUCTION, GREED, RAGE;
-    public static final ModConfigSpec.DoubleValue DESPAIR_HIDE, GREED_MENDS, RAGE_SECONDS, RAGE_BLOWS;
+    public static final AspectNumbers SOLITUDE, OLD_AGE, SACRIFICE, EMPTINESS, DESPAIR, DESTRUCTION, INTOXICATION, MADNESS, GREED, RAGE;
+    public static final ModConfigSpec.DoubleValue SOLITUDE_SECONDS, OLD_AGE_LIES_SECONDS, SACRIFICE_BLOOD, DESPAIR_HIDE, INTOXICATION_SECONDS,
+            INTOXICATION_BLOW, GREED_MENDS, RAGE_SECONDS, RAGE_BLOWS;
 
     /**
      * The numbers of an Arrancar by the Menos form it rose from, each in its own section of {@code [arrancar]}:
@@ -4482,7 +4483,8 @@ public final class BleachConfig {
                 .comment("Damage Baraggan's hand deals one within 3 before him, with three of his years: 2 is a heart.")
                 .defineInRange("baraggan_touch_damage", 4.0, 0.5, 200.0);
         BARAGGAN_YEARS_SECONDS = builder
-                .comment("Seconds each of Baraggan's years lasts: a tenth of a soul's greatest health, a 20th of its pace.")
+                .comment("Seconds each of Baraggan's years lasts: a tenth of a soul's greatest health, a 20th of its pace."
+                        + " Those of an Arrancar player with his aspect too.")
                 .defineInRange("baraggan_years_seconds", 4, 1, 60);
         BARAGGAN_YEARS_RETURNED = builder
                 .comment("Damage each of his years does Baraggan as a soul with three or more gives them back: 2 is a heart.")
@@ -4779,6 +4781,24 @@ public final class BleachConfig {
 
         builder.comment("The aspects of death: the power that each Espada's seat an Arrancar has won gives it, in Resurrección.")
                 .push("aspects");
+        SOLITUDE = aspect(builder, "solitude", "Solitude, the 1st seat's", 0.16, 26, 0.5, 0.6,
+                "each of the three wolves does as it bursts", "each of the six wolves does");
+        SOLITUDE_SECONDS = builder
+                .comment("Seconds the wolves run at most.")
+                .defineInRange("seconds", 14.0, 0.5, 600.0);
+        builder.pop();
+        OLD_AGE = aspect(builder, "old_age", "Old age, the 2nd seat's", 0.18, 28, 0.12, 0.15,
+                "each half second in the breath does", "each half second in it does");
+        OLD_AGE_LIES_SECONDS = builder
+                .comment("Seconds the breath lies where it has gone.")
+                .defineInRange("lies_seconds", 5.0, 0.5, 600.0);
+        builder.pop();
+        SACRIFICE = aspect(builder, "sacrifice", "Sacrifice, the 3rd seat's", 0.12, 20, 1.4, 1.8,
+                "the wave does", "the wave to every side does");
+        SACRIFICE_BLOOD = builder
+                .comment("The share of maximum health its bearer gives for the wave.")
+                .defineInRange("blood", 0.1, 0.0, 1.0);
+        builder.pop();
         EMPTINESS = aspect(builder, "emptiness", "Emptiness, the 4th seat's", 0.18, 30, 1.6, 2.6,
                 "the black Cero does", "the lance of light does");
         builder.pop();
@@ -4790,6 +4810,19 @@ public final class BleachConfig {
         builder.pop();
         DESTRUCTION = aspect(builder, "destruction", "Destruction, the 6th seat's", 0.12, 14, 1.2, 1.7,
                 "the claws do", "the claws that fly far do");
+        builder.pop();
+        INTOXICATION = aspect(builder, "intoxication", "Intoxication, the 7th seat's", 0.16, 35, 0.3, 0.4,
+                "the look of the eye does", "the look of each eye does");
+        INTOXICATION_SECONDS = builder
+                .comment("Seconds a foe fights for its bearer, up to half as long again once it is mastered, cut by its reiatsu as a Bakudō's are;"
+                        + " for twice as long no eye takes it again.")
+                .defineInRange("seconds", 20.0, 0.0, 3_600.0);
+        INTOXICATION_BLOW = builder
+                .comment("What a blow of such a foe does, one a second, as a multiple of its bearer's full Cero; its own strength adds as much at most.")
+                .defineInRange("blow_share", 0.2, 0.0, 1_000.0);
+        builder.pop();
+        MADNESS = aspect(builder, "madness", "Madness, the 8th seat's", 0.15, 24, 0.5, 0.55,
+                "each of the three pieces of the doll does as it breaks", "each piece of each doll does");
         builder.pop();
         GREED = aspect(builder, "greed", "Greed, the 9th seat's", 0.14, 22, 0.8, 1.0,
                 "each creature seized is bitten for", "each creature seized is bitten for");

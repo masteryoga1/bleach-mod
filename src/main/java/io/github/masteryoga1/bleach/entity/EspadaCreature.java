@@ -57,9 +57,14 @@ public abstract class EspadaCreature extends Mob {
     @Override
     public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel && !isRemoved() && owner() == null) {
+        if (level() instanceof ServerLevel && !isRemoved() && orphaned()) {
             discard();
         }
+    }
+
+    /** Whether whoever made it has it no more, so that it goes. */
+    protected boolean orphaned() {
+        return owner() == null;
     }
 
     /** On its Espada's own ground a soul's blow from off it lands nothing, as none does on him, and the soul is told so. */
@@ -100,7 +105,7 @@ public abstract class EspadaCreature extends Mob {
     }
 
     /** Goes now, in a puff only those who see spirits see. */
-    void vanish() {
+    public void vanish() {
         if (level() instanceof ServerLevel server && !isRemoved()) {
             SpiritSenses.particles(server, ParticleTypes.POOF, getX(), getY(0.5), getZ(), 20, 0.3, 0.4, 0.3, 0.02);
             remove(RemovalReason.KILLED);

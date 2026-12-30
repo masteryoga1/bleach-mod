@@ -1,6 +1,10 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.PackMaster;
+import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import net.minecraft.ChatFormatting;
@@ -9,12 +13,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 
 import java.util.List;
+import javax.annotation.Nullable;
 
 /** An Arrancar calls on the aspect of death that an Espada's seat gave it, or takes up another's. Server side. */
 public final class AspectEvents {
@@ -22,6 +31,9 @@ public final class AspectEvents {
     private static final String MESSAGE = "message.bleach.aspect.";
     /** What a call that did something adds to the mastery of the aspect. */
     private static final int LEARNS = 2;
+    /** How wide an art looks that takes more than one, in degrees, and how far under a bearer in the air the floor may be. */
+    private static final float LOOKS = 100.0F;
+    private static final double FLOOR = 16.0;
 
     private AspectEvents() {
     }
@@ -157,6 +169,34 @@ public final class AspectEvents {
     }
 
     // ---- Helpers ----
+
+    /** The wolves of light this one has out now, or null. */
+    @Nullable
+    public static PackMaster pack(Player player) {
+        return SoulLogic.hasSoul(player) && SoulLogic.get(player).going instanceof PackMaster pack ? pack : null;
+    }
+
+    /**
+     * Whom an art takes by a look: the one the look itself meets first; or, where it may take more than one, the nearest of
+     * those within 50 degrees of the look. None behind stone or a Dankū.
+     */
+    static List<LivingEntity> looked(ServerLevel level, Player bearer, double reach, int most) {
+        Vec3 eyes = bearer.getEyePosition(), to = eyes.add(bearer.getLookAngle().scale(reach));
+        List<LivingEntity> met = most > 1 ? CeroBeam.inCone(level, bearer, eyes, bearer.getLookAngle(), reach, LOOKS)
+                : SpiritProjectiles.metBetween(level, eyes, to, 0.4, each -> CeroBeam.mayStrike(bearer, each)
+                        && CeroBeam.inTheOpen(level, eyes, each.getBoundingBox())
+                        && !DankuWall.shelters(level, eyes, each.getBoundingBox().getCenter(), bearer, DankuWall.Art.HADO));
+        return List.copyOf(met.subList(0, Math.min(met.size(), most)));
+    }
+
+    /** The floor under its feet, however it flies, or null with none near. */
+    @Nullable
+    static Vec3 floor(ServerLevel level, Player bearer) {
+        Vec3 from = bearer.position().add(0.0, 0.5, 0.0);
+        BlockHitResult under = SpiritClip.clip(level, new ClipContext(from, from.subtract(0.0, FLOOR, 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bearer)).block();
+        return under.getType() == HitResult.Type.MISS || under.isInside() ? null : under.getLocation();
+    }
 
     private static boolean armsShut(Player player) {
         return BakudoEffect.bound(player) || player.hasEffect(ModEffects.AMOR_ARM);

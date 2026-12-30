@@ -52,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * his ground and back ({@link MetralletaGoal}), or calls his pack ({@link PackGoal}), which leaves his hands empty
  * ({@link #handsEmpty}); and late in the fight he does both at once. Left alone, he goes back to bed. Beaten, {@link #falls}.
  */
-public class Starrk extends NamedEspada {
+public class Starrk extends NamedEspada implements PackMaster {
     /** What he does, synced so a client may draw it: up, asleep, or asleep but for one eye; both pistols level, his left or
      * his right to fire; as his release holds him, his hands empty till she is his pistols; or both along his Cero
      * Metralleta, from its first light to its last line, and then lowered, still held by it. Any other reads as up. */
@@ -341,7 +341,8 @@ public class Starrk extends NamedEspada {
     }
 
     /** So many motes of his blue about here, as far out as this. */
-    void motes(ServerLevel server, Vec3 at, int count, double out) {
+    @Override
+    public void motes(ServerLevel server, Vec3 at, int count, double out) {
         SpiritSenses.particles(server, ResurreccionEvents.dust(look().bladeColour()), at.x, at.y, at.z, count, out, out, out,
                 0.0);
     }
@@ -545,8 +546,20 @@ public class Starrk extends NamedEspada {
     }
 
     /** Whether a wolf of his may run on: while he calls, or, sent from one hand, for its time, if he is not bound or held. */
-    boolean hasPack() {
+    @Override
+    public boolean hasPack() {
         return calling() || level().getGameTime() < packTill && !isImmobile() && !BakudoEffect.bound(this);
+    }
+
+    @Override
+    public LivingEntity body() {
+        return this;
+    }
+
+    @Override
+    public float wolfHarm() {
+        return (float) (BleachConfig.get(BleachConfig.STARRK_WOLF_DAMAGE)
+                * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER));
     }
 
     /** Whether his pistol of this side hangs dim at his hip. */
@@ -567,7 +580,8 @@ public class Starrk extends NamedEspada {
     }
 
     /** Whether a wolf may crouch at this soul, as it then does: one at a time, and 15 ticks from one's end to the next. */
-    boolean crouchAt(LivingEntity soul) {
+    @Override
+    public boolean crouchAt(LivingEntity soul) {
         long now = level().getGameTime();
         if (now < crouches.getOrDefault(soul, now)) {
             return false;

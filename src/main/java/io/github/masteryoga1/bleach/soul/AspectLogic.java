@@ -50,7 +50,12 @@ public final class AspectLogic {
 
     /** What its art does: so many times its bearer's full Cero as it is now released, and more as it is mastered. */
     public static float harm(SoulData data, DeathAspect aspect, boolean full) {
-        return (float) (HollowCero.damage(data, ArrancarLogic.ceroForm(data)) * aspect.share(full) * strength(data, aspect));
+        return harm(data, aspect, aspect.share(full));
+    }
+
+    /** The same for so many full Ceros. */
+    static float harm(SoulData data, DeathAspect aspect, double share) {
+        return (float) (HollowCero.damage(data, ArrancarLogic.ceroForm(data)) * share * strength(data, aspect));
     }
 
     /** The reiryoku that calling on it takes. */

@@ -717,15 +717,15 @@ public final class ArrancarRankTests {
 
         // Y comes, stronger: X moves to the Segunda on the roster before it is kept, and Y is told only of its seat.
         assertRank(helper, ArrancarRoster.keep(y, SoulLogic.get(y), roster, now), ArrancarRank.Kind.ESPADA, 1, "Y at 2500");
-        helper.assertTrue(toldY.size() == 1 && !GateTests.says(toldY.get(0), key, -1), "Y was told " + toldY);
+        helper.assertTrue(ofRank(toldY).size() == 1 && told(toldY, key) == 0, "Y was told " + toldY);
         ArrancarRank segunda = new ArrancarRank(11, 2);
         assertRank(helper, ArrancarRoster.keep(x, xData, roster, now), ArrancarRank.Kind.ESPADA, 2, "X kept");
-        helper.assertTrue(toldX.size() == 1 && keyed(toldX.get(0), key, ArrancarRank.seatName(sexta), segunda.label()),
+        helper.assertTrue(ofRank(toldX).size() == 1 && keyed(ofRank(toldX).getFirst(), key, ArrancarRank.seatName(sexta), segunda.label()),
                 "X, kept, was told " + toldX);
         ArrancarRoster.keep(x, xData, roster, now);
         ArrancarRoster reread = ArrancarRoster.load(roster.save(new CompoundTag(), registries), registries, SEXTA);
         ArrancarRoster.keep(x, xData, reread, now);
-        helper.assertTrue(toldX.size() == 1 && xData.hollow().arrancar().rank().equals(segunda),
+        helper.assertTrue(ofRank(toldX).size() == 1 && toldX.size() == 2 && xData.hollow().arrancar().rank().equals(segunda),
                 "X was told again, kept twice or after the roster was read back: " + toldX);
 
         // Z's strength wins no seat: told the same, with the Número it holds.
@@ -741,6 +741,11 @@ public final class ArrancarRankTests {
     /** How many of these lines have this key. */
     private static long told(List<Component> lines, String key) {
         return lines.stream().filter(line -> GateTests.says(line, key, -1)).count();
+    }
+
+    /** These lines without those that tell of the power a seat won gives, which stand beside them. */
+    private static List<Component> ofRank(List<Component> lines) {
+        return lines.stream().filter(line -> !GateTests.says(line, "message.bleach.aspect.won", -1)).toList();
     }
 
     /** The first of these lines with this key, or an empty line. */
