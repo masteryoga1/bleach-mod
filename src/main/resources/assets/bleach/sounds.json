@@ -1152,6 +1152,30 @@
     "subtitle": "subtitles.bleach.entity.candice.strikes",
     "sounds": [{"name": "minecraft:entity.lightning_bolt.impact", "type": "event", "pitch": 0.8, "volume": 1.0}]
   },
+  "entity.askin.throw": {
+    "subtitle": "subtitles.bleach.entity.askin.throw",
+    "sounds": [{"name": "minecraft:entity.witch.throw", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.askin.burst": {
+    "subtitle": "subtitles.bleach.entity.askin.burst",
+    "sounds": [{"name": "minecraft:entity.puffer_fish.blow_up", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.askin.ring": {
+    "subtitle": "subtitles.bleach.entity.askin.ring",
+    "sounds": [{"name": "minecraft:block.beacon.deactivate", "type": "event", "pitch": 1.8, "volume": 1.0}]
+  },
+  "entity.askin.deluxe": {
+    "subtitle": "subtitles.bleach.entity.askin.deluxe",
+    "sounds": [{"name": "minecraft:block.conduit.activate", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.askin.breaks": {
+    "subtitle": "subtitles.bleach.entity.askin.breaks",
+    "sounds": [{"name": "minecraft:block.glass.break", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.askin.immune": {
+    "subtitle": "subtitles.bleach.entity.askin.immune",
+    "sounds": [{"name": "minecraft:entity.villager.no", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]

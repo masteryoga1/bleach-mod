@@ -291,7 +291,10 @@ public final class BleachClient {
                 BleachMod.id("textures/entity/mask_de_masculine.png"), 0xFFD23C));
         event.registerEntityRenderer(ModEntities.CANDICE.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.CANDICE,
                 BleachMod.id("textures/entity/candice.png"), 0xFFF27A));
+        event.registerEntityRenderer(ModEntities.ASKIN.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.ASKIN,
+                BleachMod.id("textures/entity/askin.png"), 0xE9A6F0));
         event.registerEntityRenderer(ModEntities.BLUE_PILLAR.get(), BluePillarRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPHERE.get(), SphereRenderer::new);
         event.registerEntityRenderer(ModEntities.SHADOW_POOL.get(), ShadowPoolRenderer::new);
         event.registerEntityRenderer(ModEntities.TENCHUREN.get(), TenchurenRenderer::new);
         event.registerEntityRenderer(ModEntities.SOUL_KING.get(), SoulKingRenderer::new);

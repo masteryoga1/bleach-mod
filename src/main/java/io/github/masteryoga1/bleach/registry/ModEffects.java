@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.registry;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.soul.DoseEffect;
 import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import io.github.masteryoga1.bleach.soul.HushEffect;
@@ -55,6 +56,8 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, WeightEffect> WEIGHT = EFFECTS.register("weight", WeightEffect::new);
     /** Äs Nödt's fear, one step a level, shown to who is afraid. See {@link FearEffect}. */
     public static final DeferredHolder<MobEffect, FearEffect> FEAR = EFFECTS.register("fear", FearEffect::new);
+    /** Askin's Deathdealing, one step a level, shown to who bears it. See {@link DoseEffect}. */
+    public static final DeferredHolder<MobEffect, DoseEffect> DOSE = EFFECTS.register("lethal_dose", DoseEffect::new);
     /** The legs or the arms Ashisogi Jizō has cut, each shown to who has lost the use of them. See {@link NumbEffect}. */
     public static final DeferredHolder<MobEffect, NumbEffect> NUMB_LEGS =
             EFFECTS.register("numb_legs", () -> new NumbEffect(false));

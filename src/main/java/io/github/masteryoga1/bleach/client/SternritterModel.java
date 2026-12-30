@@ -56,6 +56,13 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 .texOffs(4, 84).addBox(-5.0F, -11.0F, -2.0F, 3.0F, 1.0F, 1.0F).addBox(2.0F, -11.0F, -2.0F, 3.0F, 1.0F, 1.0F));
     }
 
+    /** Askin's hair, swept back from his brow to his neck, and the one strand that hangs before his face. */
+    public static LayerDefinition askin() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -8.5F, 2.0F, 9.0F, 10.0F, 3.0F)
+                .texOffs(24, 64).addBox(-4.5F, -9.0F, -4.5F, 9.0F, 2.0F, 7.0F)
+                .texOffs(0, 78).addBox(0.5F, -7.0F, -5.0F, 1.0F, 5.0F, 1.0F));
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);

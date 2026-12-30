@@ -254,6 +254,10 @@ JAMES_CHEEK = rgb(236, 150, 140)
 CANDICE_HAIR, CANDICE_SHADE = rgb(176, 226, 120), rgb(134, 188, 88)
 CANDICE_EYE = rgb(60, 130, 214)
 BOLT_HEART, BOLT_RIM = rgb(255, 255, 232), rgb(246, 230, 84)
+# Askin's hair, its shine, his eyes and his skin, and his Gift, light and dark.
+ASKIN_HAIR, ASKIN_SHINE = rgb(28, 26, 34), rgb(56, 52, 68)
+ASKIN_EYE, ASKIN_SKIN = rgb(150, 120, 196), rgb(232, 208, 190)
+GIFT_LIGHT, GIFT_DARK, GIFT_RIM = rgb(240, 170, 240), rgb(176, 64, 180), rgb(120, 36, 130)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -6878,6 +6882,54 @@ def candice():
     return c
 
 
+def askin():
+    """Askin Nakk Le Vaar: a pale long face with hollow cheeks and sharp brows, black hair swept back (its own boxes at 0, 64,
+    24, 64 and, the strand, 0, 78), a ribbed grey collar."""
+    c = sternritter(ASKIN_HAIR, ASKIN_HAIR, ASKIN_EYE)
+    c.rect(8, 8, 16, 16, ASKIN_SKIN)
+    c.rect(0, 8, 8, 12, ASKIN_HAIR)
+    c.rect(16, 8, 24, 12, ASKIN_HAIR)
+    for x in (9, 13):
+        c.rect(x, 11, x + 2, 12, ASKIN_HAIR)
+        c.put(x if x == 9 else x + 1, 12, WANDENREICH_WHITE)
+        c.put(x + 1 if x == 9 else x, 12, ASKIN_EYE)
+    c.put(8, 14, WANDENREICH_FOLD)
+    c.put(15, 14, WANDENREICH_FOLD)
+    c.rect(11, 14, 14, 15, WANDENREICH_FOLD)
+    c.rect(16, 20, 40, 22, WANDENREICH_SILVER)
+    box(c, 0, 64, 9, 10, 3, ASKIN_HAIR)
+    box(c, 24, 64, 9, 2, 7, ASKIN_HAIR)
+    paint_where(c, [(0, 64, 24, 77), (24, 64, 56, 73)], ASKIN_SHINE, lambda x, y: x % 4 == 2 and y % 6 < 4)
+    c.rect(0, 78, 4, 84, ASKIN_HAIR)
+    return c
+
+
+def dose_icon():
+    """The icon of a lethal dose: a drop of the Gift with a skull's eyes in it."""
+    c = Canvas(18, 18)
+    for y in range(18):
+        for x in range(18):
+            if (x - 8.5) ** 2 + (y - 11) ** 2 <= 32 or 1 <= y <= 9 and abs(x - 8.5) <= (y - 1) * 0.55:
+                c.put(x, y, GIFT_DARK)
+            if (x - 8.5) ** 2 + (y - 11) ** 2 <= 19:
+                c.put(x, y, GIFT_LIGHT)
+    c.rect(6, 9, 8, 12, NODT_MASK)
+    c.rect(10, 9, 12, 12, NODT_MASK)
+    for x in (7, 9, 11):
+        c.rect(x - 1, 13, x, 15, NODT_MASK)
+    return c
+
+
+def gift_sphere():
+    """The skin of a ball of Askin's Gift: a thin violet all over, with thicker bubbles and veins in it, to be tiled."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            wave = math.sin((x + 3 * math.sin(y * math.pi / 8)) * math.pi / 8) * math.cos((y + 2 * math.sin(x * math.pi / 8)) * math.pi / 8)
+            c.put(x, y, (*GIFT_LIGHT[:3], 120) if wave > 0.78 else (*GIFT_DARK[:3], 92) if abs(wave) < 0.12 else (*GIFT_DARK[:3], 48))
+    return c
+
+
 def james():
     """James: a bald round head with big round glasses, red cheeks and an open mouth, a white shirt with a gold star on it."""
     c = Canvas(64, 64)
@@ -6903,7 +6955,7 @@ def james():
 
 def sternritter_darts():
     """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, Äs Nödt's thorn at 8, 0, and
-    Candice's crooked javelin at 10, 0."""
+    Candice's crooked javelin at 10, 0, and Askin's Gift Ball at 0, 8."""
     c = Canvas(16, 16)
     for y in range(8):
         for x in range(8):
@@ -6914,6 +6966,10 @@ def sternritter_darts():
     for y in range(16):
         c.rect(10, y, 13, y + 1, BOLT_RIM)
         c.put(10 + (1, 1, 2, 2, 1, 0, 0, 1)[y % 8], y, BOLT_HEART)
+    for y in range(8):
+        for x in range(8):
+            d2, shine = (x - 3.5) ** 2 + (y - 3.5) ** 2, (x - 2.5) ** 2 + (y - 2.5) ** 2
+            c.put(x, 8 + y, GIFT_LIGHT if shine <= 3 else GIFT_DARK if d2 <= 13 else GIFT_RIM)
     return c
 
 
@@ -9368,6 +9424,8 @@ TEXTURES = {
     "entity/as_nodt.png": as_nodt,
     "entity/mask_de_masculine.png": mask_de_masculine,
     "entity/candice.png": candice,
+    "entity/askin.png": askin,
+    "entity/gift_sphere.png": gift_sphere,
     "entity/james.png": james,
     "entity/sternritter_darts.png": sternritter_darts,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),
@@ -9588,6 +9646,7 @@ TEXTURES = {
     "mob_effect/rime.png": rime_icon,
     "mob_effect/weight.png": weight_icon,
     "mob_effect/fear.png": fear_icon,
+    "mob_effect/lethal_dose.png": dose_icon,
     "mob_effect/saketsu.png": saketsu_icon,
     "mob_effect/numb_legs.png": numb_legs_icon,
     "mob_effect/numb_arms.png": numb_arms_icon,

@@ -315,7 +315,11 @@ public final class ModSounds {
             JAMES_CHEERS = variable("entity.james.cheers"),
             /** Candice: a javelin thrown, lightning that runs along the ground, her ride on it, and her six wings. */
             THUNDERBOLT_THROW = variable("entity.candice.throw"), THUNDERBOLT_ARC = variable("entity.candice.arc"),
-            THUNDERBOLT_RIDE = variable("entity.candice.ride"), THUNDERBOLT_STRIKES = variable("entity.candice.strikes");
+            THUNDERBOLT_RIDE = variable("entity.candice.ride"), THUNDERBOLT_STRIKES = variable("entity.candice.strikes"),
+            /** Askin: his Gift thrown and set free, its ring, its great ball come and broken, and a blow he is used to. */
+            GIFT_THROW = variable("entity.askin.throw"), GIFT_BURST = variable("entity.askin.burst"),
+            GIFT_RING = variable("entity.askin.ring"), GIFT_DELUXE = variable("entity.askin.deluxe"),
+            GIFT_BREAKS = variable("entity.askin.breaks"), GIFT_IMMUNE = variable("entity.askin.immune");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

@@ -398,6 +398,10 @@ public final class Silbern {
                     brush.fill(px, 0, pz, px, 1, pz, Blocks.WAXED_COPPER_BLOCK);
                     brush.set(px, 2, pz, Blocks.LIGHTNING_ROD);
                 }
+                case 5 -> {
+                    brush.fill(px, 0, pz, px, 1, pz, Blocks.PURPUR_PILLAR);
+                    brush.set(px, 2, pz, Blocks.POTTED_WITHER_ROSE);
+                }
                 default -> {
                 }
             }
