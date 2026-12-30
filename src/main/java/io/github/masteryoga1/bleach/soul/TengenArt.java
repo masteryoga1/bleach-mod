@@ -66,7 +66,10 @@ record TengenArt(String id, double cost, int waitSeconds) implements BankaiArt {
             }
             double share = BleachConfig.get(BleachConfig.BANKAI_NIGIRI_TSUBUSHI_SHARE);
             if (gone == SHUTS) {
-                BankaiArts.strike(level, wielder, foe, Tenken.KIND, foe.position(), harm(data, SQUEEZE * share));
+                if (!BankaiArts.strikeBeside(level, wielder, foe, Tenken.KIND, foe.position(), harm(data, SQUEEZE * share))) {
+                    Cloud.end(data, now, 0); // Whom it cannot hurt, it cannot have either.
+                    return;
+                }
                 SpiritSenses.play(foe, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.6F, 0.5F, false);
             }
             if (gone < UP) {
@@ -87,9 +90,9 @@ record TengenArt(String id, double cost, int waitSeconds) implements BankaiArt {
         private void beats(ServerLevel level, Player wielder, SoulData data, double share) {
             Vec3 at = foe.position();
             // From under them, so that no shield is in the way of the ground.
-            BankaiArts.strike(level, wielder, foe, Tenken.KIND, at, harm(data, share));
+            BankaiArts.strikeBeside(level, wielder, foe, Tenken.KIND, at, harm(data, share));
             for (LivingEntity each : BankaiArts.within(level, wielder, at.add(0.0, 0.5, 0.0), BESIDE)) {
-                if (each != foe && BankaiArts.strike(level, wielder, each, Tenken.KIND, at, harm(data, SPLASH * share))) {
+                if (each != foe && BankaiArts.strikeBeside(level, wielder, each, Tenken.KIND, at, harm(data, SPLASH * share))) {
                     each.knockback(0.6, at.x - each.getX(), at.z - each.getZ());
                 }
             }
