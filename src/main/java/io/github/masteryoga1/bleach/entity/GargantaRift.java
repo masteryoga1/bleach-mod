@@ -437,7 +437,7 @@ public class GargantaRift extends Entity implements Portal {
                 }
             } else {
                 // The hold renews after each portal step, so lifting it here lets this tick's step count.
-                if (MenosBody.isGiant(player) && player.getPortalCooldown() <= MenosBody.GIANT_PORTAL_COOLDOWN) {
+                if (MenosBody.isGiant(player) && !MenosBody.onPortalCooldown(player)) {
                     player.setPortalCooldown(0);
                 }
                 player.setAsInsidePortal(this, blockPosition());

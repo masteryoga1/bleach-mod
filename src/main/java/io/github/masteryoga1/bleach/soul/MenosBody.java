@@ -190,6 +190,11 @@ public final class MenosBody {
         return player.getScale() > GIANT_SCALE;
     }
 
+    /** Whether this player went through a portal just now: what a giant is held at for good ({@link #GIANT_PORTAL_COOLDOWN}) does not count. */
+    public static boolean onPortalCooldown(Player player) {
+        return player.getPortalCooldown() > (isGiant(player) ? GIANT_PORTAL_COOLDOWN : 0);
+    }
+
     /**
      * Whether this player is a mindless Gillian, refused items, placing and dealing with creatures. Both sides.
      * Creative and spectator players are spared, as from every other Hollow refusal.

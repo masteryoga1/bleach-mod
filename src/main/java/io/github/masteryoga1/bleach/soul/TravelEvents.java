@@ -290,16 +290,9 @@ public final class TravelEvents {
      */
     @Nullable
     public static Vec3 landing(Entity passer, ServerLevel level, Vec3 wanted) {
-        Vec3 spot = SafeLanding.landingSpot(passer, level, wanted);
+        Vec3 spot = footing(passer, level, wanted);
         if (spot != null) {
             return spot;
-        }
-        double floor = floorTop(passer, level, wanted);
-        if (!Double.isNaN(floor)) {
-            spot = SafeLanding.landingSpot(passer, level, new Vec3(wanted.x, floor, wanted.z));
-            if (spot != null) {
-                return spot;
-            }
         }
         int x = Mth.floor(wanted.x);
         int z = Mth.floor(wanted.z);
@@ -307,6 +300,31 @@ public final class TravelEvents {
         level.getChunk(x >> 4, z >> 4);
         double top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return SafeLanding.landingSpot(passer, level, new Vec3(wanted.x, top, wanted.z));
+    }
+
+    /** Where the soul comes out at this wanted spot, or on the floor a soul stood on in the spot's block; null if neither will hold it. */
+    @Nullable
+    private static Vec3 footing(Entity passer, ServerLevel level, Vec3 wanted) {
+        Vec3 spot = SafeLanding.landingSpot(passer, level, wanted);
+        if (spot != null) {
+            return spot;
+        }
+        double floor = floorTop(passer, level, wanted);
+        return Double.isNaN(floor) ? null : SafeLanding.landingSpot(passer, level, new Vec3(wanted.x, floor, wanted.z));
+    }
+
+    /**
+     * Lets this soul out of a world with a way of its own in, back to the block it came in from or, if that is unknown or
+     * will not hold it, as a Garganta home; whether it was.
+     */
+    static boolean letBack(ServerPlayer soul, Optional<GlobalPos> from) {
+        ServerLevel back = from.map(at -> BleachWorlds.level(soul.server, at.dimension())).orElse(null);
+        Vec3 spot = back == null || back == soul.level() ? null : footing(soul, back, Vec3.atBottomCenterOf(from.get().pos()));
+        if (spot == null) {
+            back = BleachWorlds.level(soul.server, Level.OVERWORLD);
+            spot = back == null ? null : gargantaHomeward(soul, back);
+        }
+        return back != null && carry(soul, back, spot, soul.getYRot());
     }
 
     /**

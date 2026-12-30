@@ -6,7 +6,6 @@ import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.Hell;
-import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
@@ -17,8 +16,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The ways into Hell and out of it. A soul goes in by the open Gate of Hell or a command, and owes a toll from then on:
@@ -54,18 +51,8 @@ public final class HellTravel {
 
     /** Lets this soul out of Hell, to where it went in or, if that will not hold it, as a Garganta home; whether it was. */
     public static boolean leave(ServerPlayer soul) {
-        if (soul.level().dimension() != BleachWorlds.HELL) {
-            return false;
-        }
-        Optional<GlobalPos> from = soul.getData(SoulAttachments.TRAVEL).descent().map(TravelRecord.Descent::from);
-        ServerLevel back = from.map(at -> BleachWorlds.level(soul.server, at.dimension())).orElse(null);
-        Vec3 spot = back == null || back == soul.level() ? null
-                : SafeLanding.landingSpot(soul, back, Vec3.atBottomCenterOf(from.get().pos()));
-        if (spot == null) {
-            back = BleachWorlds.level(soul.server, Level.OVERWORLD);
-            spot = back == null ? null : TravelEvents.gargantaHomeward(soul, back);
-        }
-        return back != null && TravelEvents.carry(soul, back, spot, soul.getYRot());
+        return soul.level().dimension() == BleachWorlds.HELL
+                && TravelEvents.letBack(soul, soul.getData(SoulAttachments.TRAVEL).descent().map(TravelRecord.Descent::from));
     }
 
     // ---- The toll ----

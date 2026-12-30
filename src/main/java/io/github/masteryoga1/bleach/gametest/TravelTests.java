@@ -17,9 +17,12 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
+import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -40,6 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -414,6 +418,38 @@ public final class TravelTests {
         helper.assertTrue(spot != null && spot.distanceTo(onTop) < SAME, "the soul whose spot was walled in came back to "
                 + spot + ", not to the top of its column at " + onTop);
         helper.succeed();
+    }
+
+    /** Out of Hell, the Schatten Bereich and the palace a soul comes back onto the carpet it left from, not to a way home behind it. */
+    @GameTest(template = "lane", timeoutTicks = 200)
+    public static void everyWayOutLandsOnTheFloorItWasTakenFrom(GameTestHelper helper) {
+        List<Predicate<ServerPlayer>> in = List.of(HellTravel::enter, SchattenTravel::enter, ReiokyuTravel::enter);
+        List<Predicate<ServerPlayer>> out = List.of(HellTravel::leave, SchattenTravel::leave, ReiokyuTravel::leave);
+        List<ServerPlayer> souls = new ArrayList<>();
+        List<Vec3> stood = new ArrayList<>();
+        for (int i = 0; i < in.size(); i++) {
+            helper.setBlock(2 + 4 * i, 1, 1, Blocks.WHITE_CARPET);
+            Vec3 carpet = new Vec3(2.5 + 4 * i, 1.0 + 1.0 / 16.0, 1.5);
+            souls.add(TestPlayers.join(helper, GameType.CREATIVE, carpet));
+            stood.add(helper.absoluteVec(carpet));
+        }
+        // Where a Garganta would bring them home to, had the carpet not held them.
+        GlobalPos home = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(13, 1, 1)));
+        helper.runAtTickTime(5, () -> {
+            for (int i = 0; i < in.size(); i++) {
+                ServerPlayer soul = souls.get(i);
+                helper.assertTrue(in.get(i).test(soul) && soul.level() != helper.getLevel(), "no way in, number " + i);
+                soul.setData(SoulAttachments.TRAVEL, soul.getData(SoulAttachments.TRAVEL).withHumanWorldReturn(home));
+            }
+        });
+        helper.runAtTickTime(25, () -> {
+            for (int i = 0; i < out.size(); i++) {
+                ServerPlayer soul = souls.get(i);
+                helper.assertTrue(out.get(i).test(soul) && soul.level() == helper.getLevel() && soul.position().distanceTo(stood.get(i)) < SAME,
+                        "the way out, number " + i + ", leads to " + where(soul) + ", not onto the carpet at " + stood.get(i));
+            }
+            helper.succeed();
+        });
     }
 
     // ---- Crossing ----
