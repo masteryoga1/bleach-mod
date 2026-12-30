@@ -146,6 +146,11 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
         return total;
     }
 
+    /** The Hollows devoured that count towards a Gillian: every kind but the sand lizards of Hueco Mundo. */
+    public int risingHollows() {
+        return totalHollows() - hollows(HollowKind.LIZARD);
+    }
+
     /** Souls of every sort devoured: Pluses, Hollows and players. */
     public int meals() {
         return pluses + totalHollows() + players;

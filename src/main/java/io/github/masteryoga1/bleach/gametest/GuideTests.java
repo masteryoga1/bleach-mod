@@ -2,12 +2,14 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.guide.GuideBook;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.FullbringProgress;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -261,6 +263,32 @@ public final class GuideTests {
         List<String> said = GuideEvents.look(player).stream().map(line -> key(line).equals(STEP + "next")
                 ? key((Component) ((TranslatableContents) line.getContents()).getArgs()[0]) : key(line)).toList();
         helper.assertTrue(said.equals(List.of(expected)), who + " was told " + said);
+    }
+
+    /**
+     * A player whose blow hardly bites is told how much of it got through and how strong to be, but not again right after;
+     * nobody is told when most of it bites, nor of a blow on another player.
+     */
+    @GameTest(template = "empty")
+    public static void weakBlowsAreExplainedNowAndThen(GameTestHelper helper) {
+        ServerPlayer player = joined(helper);
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 100.0F));
+        AcademyInstructor strong = helper.spawn(ModEntities.ACADEMY_INSTRUCTOR.get(), 1, 1, 1);
+        strong.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F));
+        KidoTests.withConfig(BleachConfig.GUIDE_CHAT, true, () -> {
+            helper.assertTrue(GuideEvents.weakBlow(player, strong, 0.8F, 100.0F, false) == null
+                    && GuideEvents.weakBlow(player, player, 0.2F, 100.0F, false) == null, "it speaks of blows that bite, or of players");
+            Component said = GuideEvents.weakBlow(player, strong, 0.37F, 100.0F, false);
+            helper.assertTrue(said != null && said.getString().contains("37%") && said.getString().contains("170"),
+                    "of a blow on one with 500 reiryoku it said " + said);
+            helper.assertTrue(GuideEvents.weakBlow(player, strong, 0.37F, 100.0F, true) == null, "it said so twice in a row");
+            // One whose reiatsu counts for half of its reiryoku needs twice as much.
+            ServerPlayer sealed = joined(helper);
+            sealed.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 100.0F));
+            said = GuideEvents.weakBlow(sealed, strong, 0.37F, 50.0F, false);
+            helper.assertTrue(said != null && said.getString().contains("340"), "to one who counts for half it said " + said);
+        });
+        helper.succeed();
     }
 
     /** What the guide remembers is saved, and starts from nothing. */

@@ -186,7 +186,8 @@ public final class FullbringEvents {
         player.connection.send(new ClientboundSetSubtitleTextPacket(
                 Component.translatable("title.bleach.fullbring.subtitle")));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.bleach.fullbring")));
-        player.sendSystemMessage(Component.translatable("message.bleach.fullbring.awakened", stack.getHoverName())
+        player.sendSystemMessage(Component.translatable("message.bleach.fullbring.awakened", stack.getHoverName(),
+                        Component.keybind("key.bleach.zanpakuto_release"), Component.keybind("key.bleach.flash_step"))
                 .withStyle(ChatFormatting.AQUA));
     }
 

@@ -290,6 +290,8 @@ public final class ZanpakutoItem extends SwordItem {
         ZanpakutoBlade blade = blade(stack);
         if (!blade.isBound()) {
             lines.add(Component.translatable("item.bleach.asauchi.nameless").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            lines.add(Component.translatable("tooltip.bleach.asauchi.send").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("tooltip.bleach.asauchi.sit").withStyle(ChatFormatting.GRAY));
             return;
         }
         lines.add(Component.translatable("item.bleach.zanpakuto.bound", blade.ownerName()).withStyle(ChatFormatting.GRAY));
@@ -297,6 +299,9 @@ public final class ZanpakutoItem extends SwordItem {
             String state = blade.stage() == ZanpakutoStage.BANKAI ? "item.bleach.zanpakuto.bankai"
                     : blade.constant() ? "item.bleach.zanpakuto.constant" : "item.bleach.zanpakuto.released";
             lines.add(Component.translatable(state).withColor(blade.colour()));
+        } else {
+            lines.add(Component.translatable("tooltip.bleach.zanpakuto", Component.keybind("key.bleach.zanpakuto_release"))
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 }

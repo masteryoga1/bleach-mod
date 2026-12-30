@@ -60,7 +60,8 @@ public final class WandenreichComing {
             if (!draws(soul) || now < RESTS.getOrDefault(soul.getUUID(), 0L) || busy(soul)) {
                 continue;
             }
-            if (soul.getRandom().nextDouble() < chance(BleachConfig.get(BleachConfig.INVASION_DAYS) * DAY)) {
+            if (drawsInvasion(soul)
+                    && soul.getRandom().nextDouble() < chance(BleachConfig.get(BleachConfig.INVASION_DAYS) * DAY)) {
                 if (Invasion.begin(soul, Invasion.FIRST_TICKS) != null) {
                     RESTS.put(soul.getUUID(), now + INVASION_REST);
                 }
@@ -101,6 +102,11 @@ public final class WandenreichComing {
                 && SoulLogic.hasSoul(soul) && !SoulForm.hidden(SoulLogic.get(soul))
                 && SoulLogic.get(soul).maxReiryoku() >= BleachConfig.get(BleachConfig.WANDENREICH_LEAST_REIRYOKU)
                 && !WandenreichQuincy.passes(soul);
+    }
+
+    /** Whether one whom patrols come for is worth an invasion too: {@code invasion_least_reiryoku} at the most it can hold. */
+    public static boolean drawsInvasion(ServerPlayer soul) {
+        return SoulLogic.get(soul).maxReiryoku() >= BleachConfig.get(BleachConfig.INVASION_LEAST_REIRYOKU);
     }
 
     /**

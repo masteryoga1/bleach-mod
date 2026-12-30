@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.ShadowPool;
@@ -175,6 +176,15 @@ public final class InvasionTests {
                 && Math.abs(WandenreichComing.chance(48000.0) - 0.0125) < 1.0E-9, "the chance of a look is off");
         // The test server lets no mobs spawn, and with that the empire stays away.
         helper.assertTrue(!WandenreichComing.draws(soul), "it comes where no mobs may spawn");
+        // An invasion brings a Sternritter, so it waits for a soul stronger than a patrol does.
+        int patrols = BleachConfig.get(BleachConfig.WANDENREICH_LEAST_REIRYOKU);
+        int invasions = BleachConfig.get(BleachConfig.INVASION_LEAST_REIRYOKU);
+        SoulLogic.get(soul).setMaxReiryoku(invasions - 1.0F);
+        boolean early = WandenreichComing.drawsInvasion(soul);
+        SoulLogic.get(soul).setMaxReiryoku(invasions);
+        helper.assertTrue(patrols < invasions && !early && WandenreichComing.drawsInvasion(soul),
+                "an invasion comes for one of " + invasions + " reiryoku or more: " + WandenreichComing.drawsInvasion(soul)
+                        + ", for a weaker one: " + early);
         helper.succeed();
     }
 
