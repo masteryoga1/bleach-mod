@@ -53,8 +53,8 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
     /** How far a foe may be, how much further one seems for each other that is after it, how near it strikes, and how often. */
     private static final double SEES = 18.0, CROWD = 4.0, REACH = 0.7;
     private static final int LOOKS = 10, STRIKES = 18;
-    /** How near its master it stops, and how far off it is brought to him. */
-    private static final double HEELS = 3.5, LOST = 26.0;
+    /** How near its master it waits, how near to that spot it stops, and how far off it is brought to him. */
+    private static final double HEELS = 3.0, THERE = 0.8, LOST = 26.0;
 
     /** What its blow does. */
     public interface Blow {
@@ -235,8 +235,8 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
         if (prey == null || tickCount % LOOKS == 0 || !BurntDead.isFoe(wielder, prey)) {
             prey = seek(level);
         }
-        Vec3 way = (prey != null ? prey : wielder).position().subtract(position()), over = new Vec3(way.x, 0.0, way.z);
-        boolean there = prey != null ? getBoundingBox().inflate(REACH).intersects(prey.getBoundingBox()) : over.length() <= HEELS;
+        Vec3 way = (prey != null ? prey.position() : heel()).subtract(position()), over = new Vec3(way.x, 0.0, way.z);
+        boolean there = prey != null ? getBoundingBox().inflate(REACH).intersects(prey.getBoundingBox()) : over.length() <= THERE;
         if (over.lengthSqr() > 1.0E-4) {
             turn(yawOf(way), TURNS);
         }
@@ -247,6 +247,12 @@ public final class RisenDead extends Summoned implements IEntityWithComplexSpawn
                 SpiritSenses.play(this, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.PLAYERS, 0.5F, 0.8F, false);
             }
         }
+    }
+
+    /** Its own spot about its master, so that they do not all wait in one. */
+    private Vec3 heel() {
+        double turned = getId() * 2.4;
+        return wielder.position().add(Math.cos(turned) * HEELS, 0.0, Math.sin(turned) * HEELS);
     }
 
     /** The nearest foe of its master's that it sees, or a further one if others are after that. */
