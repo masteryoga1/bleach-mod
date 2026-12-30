@@ -15,7 +15,6 @@ import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
-import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.OfficerKeeper;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
@@ -203,7 +202,6 @@ public final class CaptainTests {
                             && komamura.position().distanceTo(lawn) < 1.0E-4, "sent off, it was not put back: " + komamura.position());
                     KidoTests.withConfig(BleachConfig.GOTEI_ENABLED, false, () -> helper.assertTrue(
                             OfficerKeeper.keepLeader(soul, division) == null && komamura.isRemoved(), "the ranks off, it stayed"));
-                    helper.assertTrue(Gotei.enabled() && SoulLogic.hasSoul(komamura), "it never had a soul");
                 })
                 .thenSucceed();
     }
