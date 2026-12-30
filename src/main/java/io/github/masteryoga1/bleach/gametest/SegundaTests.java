@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.EspadaRecord;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.MenosEvolution;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -181,6 +182,8 @@ public final class SegundaTests {
         SegundaEtapa.fight(player, data, 0);
         ArrancarTests.tickBody(helper, player, 45);
         helper.assertTrue(SegundaEtapa.record(data).foughtTicks() == 0L, "fighting sealed counted");
+        // Its ticks counted it among the world's Vasto Lorde, whose places another test asks for.
+        MenosEvolution.VastoLordes.get(helper.getLevel().getServer()).remove(player.getUUID());
         helper.succeed();
     }
 

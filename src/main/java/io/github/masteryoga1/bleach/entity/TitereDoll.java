@@ -49,6 +49,13 @@ public class TitereDoll extends EspadaCreature {
     private static final EntityDataAccessor<Integer> LEFT =
             SynchedEntityData.defineId(TitereDoll.class, EntityDataSerializers.INT);
 
+    /** For how many ticks one in a hand stays that is not held. */
+    private static final int LET_GO = 5;
+    /** The player in whose hand it is, or null for his own; and when it was last held. Server side. */
+    @Nullable
+    private Player holder;
+    private int heldAt;
+
     public TitereDoll(EntityType<? extends TitereDoll> type, Level level) {
         super(type, level);
         setNoGravity(true);
@@ -62,6 +69,45 @@ public class TitereDoll extends EspadaCreature {
         doll.entityData.set(SOUL, Optional.of(soul.getUUID()));
         owner.level().addFreshEntity(doll);
         return doll;
+    }
+
+    /**
+     * A doll in the hand of an Arrancar player that has his aspect ({@code Madness}): it does nothing by itself, goes where it
+     * is held ({@link #holdAt}), and goes once nobody holds it.
+     */
+    public static TitereDoll inHandOf(Player holder, Vec3 at) {
+        TitereDoll doll = new TitereDoll(ModEntities.TITERE_DOLL.get(), holder.level());
+        doll.holder = holder;
+        doll.setNoAi(true);
+        doll.moveTo(at.x, at.y, at.z, holder.getYRot(), 0.0F);
+        holder.level().addFreshEntity(doll);
+        return doll;
+    }
+
+    /** It is held here for now. */
+    public void holdAt(Vec3 at, float yaw) {
+        heldAt = tickCount;
+        moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        setYBodyRot(yaw);
+    }
+
+    /** Its next gem breaks: what that leaves its soul with. */
+    public Holder<MobEffect> breaks() {
+        Holder<MobEffect> gem = GEMS.get(GEMS.size() - gemsLeft());
+        entityData.set(LEFT, gemsLeft() - 1);
+        playSound(ModSounds.TITERE_DOLL_GEM.get(), 1.5F, 1.6F);
+        return gem;
+    }
+
+    @Override
+    protected boolean orphaned() {
+        return holder == null ? super.orphaned() : !holder.isAlive() || tickCount - heldAt > LET_GO;
+    }
+
+    /** Who holds it does it no harm. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return super.isInvulnerableTo(source) || holder != null && source.getEntity() == holder;
     }
 
     /** His dolls that hang now. */
@@ -95,9 +141,7 @@ public class TitereDoll extends EspadaCreature {
                 || !his.onHisGround(soul) || !CeroBeam.mayStrike(his, soul)) {
             vanish();
         } else if (tickCount % BleachConfig.get(BleachConfig.SZAYELAPORRO_TITERE_GEM_TICKS) == 0) {
-            Holder<MobEffect> gem = GEMS.get(GEMS.size() - gemsLeft());
-            entityData.set(LEFT, gemsLeft() - 1);
-            playSound(ModSounds.TITERE_DOLL_GEM.get(), 1.5F, 1.6F);
+            Holder<MobEffect> gem = breaks();
             soul.hurt(CeroBeam.sourceOf((ServerLevel) level(), his, this, new CeroBeam.Kind(DAMAGE, true, 1)),
                     (float) BleachConfig.get(BleachConfig.SZAYELAPORRO_TITERE_DAMAGE));
             soul.addEffect(new MobEffectInstance(gem, 120), his);

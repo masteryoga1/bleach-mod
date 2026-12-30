@@ -41,14 +41,17 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class AspectTests {
     /** Where the bearer stands, looking south, in the field. */
-    private static final Vec3 STAND = new Vec3(8.5, 2.0, 3.5);
+    static final Vec3 STAND = new Vec3(8.5, 2.0, 3.5);
 
     private AspectTests() {
     }
 
-    /** A mock released Arrancar with 1000 reiryoku, looking south, that bears this aspect; in its second release if {@code full}. */
-    private static Player bearer(GameTestHelper helper, DeathAspect aspect, boolean full) {
-        Player player = ArrancarTests.arrancar(helper, HollowTier.VASTO_LORDE, 1000.0F, STAND);
+    /**
+     * A mock released Arrancar with 1000 reiryoku, looking south, that bears this aspect; in its second release if {@code full}.
+     * Adjuchas-born: the ticks of a Vasto Lorde-born one would take one of the world's few places, for which other tests ask.
+     */
+    static Player bearer(GameTestHelper helper, DeathAspect aspect, boolean full) {
+        Player player = ArrancarTests.arrancar(helper, HollowTier.ADJUCHAS, 1000.0F, STAND);
         SoulData data = SoulLogic.get(player);
         SegundaEtapa.hold(player, data, aspect.seat());
         ResurreccionEvents.release(player, data, HollowPlayerTests.now(helper));
@@ -63,7 +66,7 @@ public final class AspectTests {
     }
 
     /** Looks this way, now and a tick ago: a look at something starts from the last tick's. */
-    private static void face(Player player, float yaw, float pitch) {
+    static void face(Player player, float yaw, float pitch) {
         player.setYRot(yaw);
         player.setYHeadRot(yaw);
         player.setXRot(pitch);
@@ -72,25 +75,25 @@ public final class AspectTests {
         player.xRotO = pitch;
     }
 
-    private static void call(GameTestHelper helper, Player player) {
+    static void call(GameTestHelper helper, Player player) {
         helper.assertTrue(AspectEvents.press(player, SoulLogic.get(player), HollowPlayerTests.now(helper)), "it did not answer");
     }
 
     /** A creature that neither moves nor dies soon, with 400 health and a bare hide. */
-    private static Mob foe(GameTestHelper helper, Vec3 at) {
+    static Mob foe(GameTestHelper helper, Vec3 at) {
         Mob foe = SchriftTests.foe(helper, at);
         foe.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
         return foe;
     }
 
-    private static float lost(LivingEntity foe) {
+    static float lost(LivingEntity foe) {
         return foe.getMaxHealth() - foe.getHealth();
     }
 
     /** What this aspect should do a foe with no armour now: so many full Ceros, and more for what the bearer has learnt. */
-    private static float ceros(Player player, DeathAspect aspect, boolean full) {
+    static float ceros(Player player, DeathAspect aspect, boolean full) {
         SoulData data = SoulLogic.get(player);
-        return (float) (HollowCero.damage(data, HollowTier.VASTO_LORDE) * aspect.share(full))
+        return (float) (HollowCero.damage(data, ArrancarLogic.ceroForm(data)) * aspect.share(full))
                 * AspectLogic.strength(data, aspect);
     }
 
@@ -134,7 +137,7 @@ public final class AspectTests {
         SoulData data = SoulLogic.get(soul);
         SoulLogic.initialize(data);
         SoulLogic.changeState(data, SoulState.HUMAN);
-        ArrancarEvents.become(soul, data, HollowTier.VASTO_LORDE, false);
+        ArrancarEvents.become(soul, data, HollowTier.ADJUCHAS, false);
         data.setMaxReiryoku(1000.0F);
         data.setReiryoku(1000.0F);
         AspectKeys keys = new AspectKeys(helper, soul);

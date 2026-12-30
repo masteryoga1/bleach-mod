@@ -13,12 +13,22 @@ import java.util.Optional;
  * power of its own ({@link AspectArt}), and keeps it when the seat is lost.
  */
 public enum DeathAspect implements StringRepresentable {
+    /** Starrk's: wolves of light. */
+    SOLITUDE("solitude", 1, 0x6FA8FF, BleachConfig.SOLITUDE),
+    /** Baraggan's: a breath that ages. */
+    OLD_AGE("old_age", 2, 0x9A78D8, BleachConfig.OLD_AGE),
+    /** Harribel's: blood for a great wave. */
+    SACRIFICE("sacrifice", 3, 0x38C8E8, BleachConfig.SACRIFICE),
     /** Ulquiorra's: a black Cero, and in the second release a lance of light. */
     EMPTINESS("emptiness", 4, 0x57C785, BleachConfig.EMPTINESS),
     /** Nnoitra's: scythes, and a harder hide. */
     DESPAIR("despair", 5, 0xE8C84A, BleachConfig.DESPAIR),
     /** Grimmjow's: claws. */
     DESTRUCTION("destruction", 6, 0x5AB4FF, BleachConfig.DESTRUCTION),
+    /** Zommari's: an eye that turns a foe. */
+    INTOXICATION("intoxication", 7, 0xE070C0, BleachConfig.INTOXICATION),
+    /** Szayelaporro's: a doll of a foe, to break. */
+    MADNESS("madness", 8, 0xFF9AC0, BleachConfig.MADNESS),
     /** Aaroniero's: arms that seize and eat. */
     GREED("greed", 9, 0xA878E0, BleachConfig.GREED),
     /** Yammy's: a body that grows with its anger. */

@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -31,8 +32,8 @@ public final class Respira {
     public static final double REACH = 2.5;
     /** How far over the floor a head asks for stone and for a Dankū, a hand more than the step it can climb. */
     private static final double OVER = 1.1;
-    static final DustParticleOptions HEAD = new DustParticleOptions(Vec3.fromRGB24(0x7A4FC0).toVector3f(), 2.5F);
-    private static final DustParticleOptions BED = new DustParticleOptions(Vec3.fromRGB24(0x17111F).toVector3f(), 2.5F);
+    public static final DustParticleOptions HEAD = new DustParticleOptions(Vec3.fromRGB24(0x7A4FC0).toVector3f(), 2.5F);
+    public static final DustParticleOptions BED = new DustParticleOptions(Vec3.fromRGB24(0x17111F).toVector3f(), 2.5F);
     private final Baraggan his;
     /** Its heads; and by the block feet stand in there, the game time each cell of its bed clears. Public for the tests. */
     public final List<Head> heads = new ArrayList<>();
@@ -60,7 +61,7 @@ public final class Respira {
     public void goesOut(@Nullable LivingEntity mark, float yaw) {
         Vec3 before = Vec3.directionFromRotation(0.0F, yaw).scale(1.5);
         Head head = new Head();
-        head.at = along((ServerLevel) his.level(), his.position(), before.x, before.z);
+        head.at = along((ServerLevel) his.level(), his, his.position(), before.x, before.z);
         head.at = head.gained = head.at == null ? his.position() : head.at;
         head.yaw = yaw;
         head.mark = mark;
@@ -137,7 +138,7 @@ public final class Respira {
      */
     @Nullable
     private Vec3 goes(ServerLevel level, Head head, Vec3 way) {
-        Vec3 to = along(level, head.at, way.x, way.z);
+        Vec3 to = along(level, his, head.at, way.x, way.z);
         if (to != null) {
             head.side = ++head.clear < 8 ? head.side : Vec3.ZERO;
             return to;
@@ -145,7 +146,7 @@ public final class Respira {
         head.clear = 0;
         double x = Math.copySign(way.length(), head.side.x == 0.0 ? way.x : head.side.x);
         double z = Math.copySign(way.length(), head.side.z == 0.0 ? way.z : head.side.z);
-        Vec3 byX = along(level, head.at, x, 0.0), byZ = along(level, head.at, 0.0, z);
+        Vec3 byX = along(level, his, head.at, x, 0.0), byZ = along(level, his, head.at, 0.0, z);
         boolean first = byZ == null || byX != null && x * way.x >= z * way.z;
         if ((byX != null || byZ != null) && head.side.equals(Vec3.ZERO)) {
             head.side = first ? new Vec3(x, 0.0, 0.0) : new Vec3(0.0, 0.0, z);
@@ -155,19 +156,20 @@ public final class Respira {
 
     /**
      * The floor so far over from this one, a block up or down at most, half slabs and stairs as they are and under water as
-     * dry; null with stone, a shut door or a fence between, with a pit there, or past what is loaded.
+     * dry; null with stone, a shut door or a fence between, with a pit there, or past what is loaded. For the breath of an Arrancar
+     * player that has his aspect too.
      */
     @Nullable
-    private Vec3 along(ServerLevel level, Vec3 from, double x, double z) {
+    public static Vec3 along(ServerLevel level, Entity his, Vec3 from, double x, double z) {
         Vec3 high = from.add(0.0, OVER, 0.0), over = high.add(x, 0.0, z);
-        if (!level.isLoaded(BlockPos.containing(over)) || clip(level, high, over).getType() != HitResult.Type.MISS) {
+        if (!level.isLoaded(BlockPos.containing(over)) || clip(level, his, high, over).getType() != HitResult.Type.MISS) {
             return null;
         }
-        BlockHitResult floor = clip(level, over, over.add(0.0, -OVER - 1.05, 0.0));
+        BlockHitResult floor = clip(level, his, over, over.add(0.0, -OVER - 1.05, 0.0));
         return floor.getType() == HitResult.Type.MISS || floor.isInside() ? null : floor.getLocation();
     }
 
-    private BlockHitResult clip(ServerLevel level, Vec3 from, Vec3 to) {
+    private static BlockHitResult clip(ServerLevel level, Entity his, Vec3 from, Vec3 to) {
         return SpiritClip.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, his))
                 .block();
     }
@@ -191,7 +193,7 @@ public final class Respira {
         for (BlockPos each : BlockPos.betweenClosed(BlockPos.containing(from.add(-reach, 0.0, -reach)),
                 BlockPos.containing(from.add(reach, 0.0, reach)))) {
             double x = each.getX() + 0.5 - from.x, z = each.getZ() + 0.5 - from.z;
-            Vec3 floor = here.test(x, z) ? along(level, from, x, z) : null;
+            Vec3 floor = here.test(x, z) ? along(level, his, from, x, z) : null;
             if (floor != null && !DankuWall.shelters(level, from.add(0.0, OVER, 0.0), floor.add(0.0, OVER, 0.0), his,
                     DankuWall.Art.HADO)) {
                 BlockPos cell = BlockPos.containing(floor.add(0.0, 0.01, 0.0));

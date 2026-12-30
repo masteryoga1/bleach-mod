@@ -1,12 +1,13 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
-import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.AspectEvents;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.List;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -21,6 +22,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -28,7 +30,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A wolf of Starrk's pack ({@link PackGoal}): light of his power and no creature, so what looks for creatures passes it by.
+ * A wolf of Starrk's pack ({@link PackGoal}), or of a {@link PackMaster} like him: light of his power and no creature, so what looks for creatures passes it by.
  * It runs to a place of its own in a ring round its soul and from there at that soul, so the pack comes from every side; it
  * crouches near it, springs at where it then stood and bursts there, hit or miss. It finds no path: stone in its way, or the
  * edge of his ground, it feels its way along ({@link #runs}). A blow or a shot sends it home; so do 6 seconds along stone,
@@ -69,19 +71,20 @@ public final class PackWolf extends Entity {
     }
 
     /** Sends one out this far from him, if it can go there, at the soul of this id, or -1. Public for the smoke. */
-    public static PackWolf send(Starrk his, int soul, Vec3 beside) {
-        PackWolf wolf = new PackWolf(ModEntities.PACK_WOLF.get(), his.level());
-        wolf.entityData.set(DATA_HIS, his.getId());
+    public static PackWolf send(PackMaster his, int soul, Vec3 beside) {
+        LivingEntity body = his.body();
+        PackWolf wolf = new PackWolf(ModEntities.PACK_WOLF.get(), body.level());
+        wolf.entityData.set(DATA_HIS, body.getId());
         wolf.entityData.set(DATA_SOUL, soul);
         wolf.entityData.set(DATA_STATE, soul < 0 ? STANDS : RUNS);
-        wolf.setPos(his.position());
+        wolf.setPos(body.position());
         wolf.goes(his, beside);
-        his.level().addFreshEntity(wolf);
+        body.level().addFreshEntity(wolf);
         return wolf;
     }
 
     /** Has its place on this side of its soul, a yaw. */
-    PackWolf from(float side) {
+    public PackWolf from(float side) {
         this.side = side;
         return this;
     }
@@ -103,9 +106,10 @@ public final class PackWolf extends Entity {
     public void tick() {
         if (!(level() instanceof ServerLevel server)) {
             glides();
-        } else if (!(server.getEntity(entityData.get(DATA_HIS)) instanceof Starrk his) || state() != STANDS
-                && !(his.hasPack() && server.getEntity(soul()) instanceof LivingEntity soul && his.canAttack(soul)
-                && (state() != RUNS || his.mayLand(server, position()) && hunts(his, soul)))) {
+            return;
+        }
+        PackMaster his = his(server);
+        if (his == null || state() != STANDS && !goesOn(server, his)) {
             goesHome(server);
         } else if (state() == CROUCHES && ticks++ == CROUCH) {
             entityData.set(DATA_STATE, SPRINGS);
@@ -113,6 +117,32 @@ public final class PackWolf extends Entity {
         } else if (state() == SPRINGS) {
             springs(server, his);
         }
+    }
+
+    /** Whose it is, he being there yet. */
+    @Nullable
+    private PackMaster his(ServerLevel server) {
+        Entity his = server.getEntity(entityData.get(DATA_HIS));
+        return his instanceof PackMaster master ? master : his instanceof Player bearer ? AspectEvents.pack(bearer) : null;
+    }
+
+    /** Whether it does not go home yet: its soul gone, it may be sent at another. */
+    private boolean goesOn(ServerLevel server, PackMaster his) {
+        if (!his.hasPack()) {
+            return false;
+        }
+        if (server.getEntity(soul()) instanceof LivingEntity soul && his.canAttack(soul)) {
+            return state() != RUNS || his.mayLand(server, position()) && hunts(his, soul);
+        }
+        LivingEntity next = his.another(this);
+        if (next == null) {
+            return false;
+        }
+        entityData.set(DATA_SOUL, next.getId());
+        entityData.set(DATA_STATE, RUNS);
+        placed = false;
+        ticks = 0;
+        return true;
     }
 
     /**
@@ -139,7 +169,7 @@ public final class PackWolf extends Entity {
 
     /** Runs on; or, its soul near and the way there open for all its breadth, crouches with a growl, or, its place behind it,
      * waits its turn: whether it does not give up. */
-    private boolean hunts(Starrk his, LivingEntity soul) {
+    private boolean hunts(PackMaster his, LivingEntity soul) {
         Vec3 to = soul.position().subtract(position()), half = Vec3.directionFromRotation(0.0F, yaw(to) + 90.0F).scale(0.29);
         boolean near = to.length() <= NEAR && Stream.of(Vec3.ZERO, half, half.reverse())
                 .allMatch(by -> clear(soul.getEyePosition().add(by), getEyePosition().add(by)));
@@ -161,7 +191,7 @@ public final class PackWolf extends Entity {
      * floor near that soul's height: where its own is not, it takes the next that is, by turns to either side; and where
      * none is, as round one shut in, it goes straight at its soul.
      */
-    private Vec3 round(Starrk his, LivingEntity soul) {
+    private Vec3 round(PackMaster his, LivingEntity soul) {
         for (int turn = 0; turn < 12; turn++) {
             float want = side + (turn % 2 == 0 ? 15.0F : -15.0F) * turn;
             Vec3 place = soul.position().add(Vec3.directionFromRotation(0.0F, want).scale(RING));
@@ -187,7 +217,7 @@ public final class PackWolf extends Entity {
      * where its way is free again and does not turn it back, or it would run in and out of one corner for ever. It turns
      * about only with stone at its flank, for with none it would circle in the open: whether it has not felt long enough.
      */
-    private boolean runs(Starrk his, Vec3 way) {
+    private boolean runs(PackMaster his, Vec3 way) {
         float yaw = yaw(way);
         if ((flank == 0 || Mth.degreesDifferenceAbs(yaw, along) < 90.0F)
                 && goes(his, way.length() <= PACE ? way : way.normalize().scale(PACE))) {
@@ -215,13 +245,13 @@ public final class PackWolf extends Entity {
         return felt < GIVES_UP;
     }
 
-    private boolean heads(Starrk his, float yaw) {
+    private boolean heads(PackMaster his, float yaw) {
         return goes(his, Vec3.directionFromRotation(0.0F, yaw).scale(PACE));
     }
 
     /** Takes this level step over the floor, up a block or down, and faces that way; or none of it, if stone or the edge of
      * his ground is in it: whether it did. */
-    private boolean goes(Starrk his, Vec3 step) {
+    private boolean goes(PackMaster his, Vec3 step) {
         AABB box = getBoundingBox();
         Vec3 up = collideBoundingBox(this, new Vec3(0.0, 1.0, 0.0), box, level(), List.of());
         Vec3 on = up.add(collideBoundingBox(this, step, box.move(up), level(), List.of()));
@@ -236,15 +266,14 @@ public final class PackWolf extends Entity {
     }
 
     /** A tick of its spring, up and over: it bursts as it touches stone or one he may strike, else where its soul stood. */
-    private void springs(ServerLevel server, Starrk his) {
+    private void springs(ServerLevel server, PackMaster his) {
         Vec3 way = mark.subtract(position()).scale(1.0 / (LEAP - ticks)).add(0.0, 0.05 * (LEAP - ++ticks), 0.0);
         Vec3 on = collideBoundingBox(this, way, getBoundingBox(), level(), List.of());
         setPos(position().add(on));
         if (ticks == LEAP || on.distanceToSqr(way) > 1.0E-6 || !SpiritProjectiles.creaturesIn(server, getBoundingBox(),
-                body -> CeroBeam.mayStrike(his, body)).isEmpty()) {
+                body -> CeroBeam.mayStrike(his.body(), body)).isEmpty()) {
             Vec3 at = getBoundingBox().getCenter();
-            CeroBeam.blastAt(server, his, this, at, (float) BURSTS, (float) (BleachConfig.get(BleachConfig.STARRK_WOLF_DAMAGE)
-                    * BleachConfig.get(BleachConfig.ARRANCAR_NPC_DAMAGE_MULTIPLIER)), new CeroBeam.Kind(BURST, true, 1));
+            CeroBeam.blastAt(server, his.body(), this, at, (float) BURSTS, his.wolfHarm(), new CeroBeam.Kind(BURST, true, 1));
             his.motes(server, at, 40, 0.5);
             SpiritSenses.play(this, SoundEvents.GENERIC_EXPLODE.value(), getSoundSource(), 0.6F, 1.5F, false);
             discard();
@@ -253,17 +282,19 @@ public final class PackWolf extends Entity {
 
     /** To motes where it is, he being there yet. */
     private void goesHome(ServerLevel server) {
-        if (server.getEntity(entityData.get(DATA_HIS)) instanceof Starrk his) {
+        PackMaster his = his(server);
+        if (his != null) {
             his.motes(server, getBoundingBox().getCenter(), 30, 0.3);
         }
         SpiritSenses.play(this, SoundEvents.WOLF_WHINE, getSoundSource(), 0.7F, 1.2F, false);
         discard();
     }
 
-    /** Any that takes something, a blast's too, sends it home. */
+    /** Any that takes something, a blast's too, sends it home, but for its master's own. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean goes = !level().isClientSide && !isRemoved() && amount > 0.0F && source.getEntity() != null
+                && source.getEntity().getId() != entityData.get(DATA_HIS)
                 && SpiritSenses.bodiesTouch(this, source.getEntity());
         if (goes) {
             goesHome((ServerLevel) level());

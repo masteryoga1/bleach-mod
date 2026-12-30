@@ -19,9 +19,14 @@ interface AspectArt {
 
     static AspectArt of(DeathAspect aspect) {
         return switch (aspect) {
+            case SOLITUDE -> Solitude.ART;
+            case OLD_AGE -> OldAge.ART;
+            case SACRIFICE -> Sacrifice.ART;
             case EMPTINESS -> Emptiness.ART;
             case DESPAIR -> Despair.ART;
             case DESTRUCTION -> Destruction.ART;
+            case INTOXICATION -> Intoxication.ART;
+            case MADNESS -> Madness.ART;
             case GREED -> Greed.ART;
             case RAGE -> Rage.ART;
         };

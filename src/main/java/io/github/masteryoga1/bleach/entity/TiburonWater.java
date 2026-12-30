@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * is never saved.
  *
  * <p>Or it is Cascada's ({@link CascadaGoal}): a column that climbs over her, then a wall that goes out from there, gone with
- * her pose. What it strikes and what is drawn both ask {@link #open}, so that who stands on the ground in a gap is safe.
+ * her pose. An Arrancar player that has her aspect pours the like. What it strikes and what is drawn both ask {@link #open}, so that who stands on the ground in a gap is safe.
  */
 public class TiburonWater extends Entity {
     private static final EntityDataAccessor<Integer> DATA_OWNER =
@@ -92,7 +93,7 @@ public class TiburonWater extends Entity {
     }
 
     /** Adds water of hers here, in this shape: Cascada's to fall this way in so many ticks. Public for the smoke. */
-    public static TiburonWater pour(Harribel her, Vec3 at, byte shape, float yaw, int ticks) {
+    public static TiburonWater pour(LivingEntity her, Vec3 at, byte shape, float yaw, int ticks) {
         TiburonWater water = new TiburonWater(ModEntities.TIBURON_WATER.get(), her.level());
         water.setPos(at);
         water.entityData.set(DATA_OWNER, her.getId());
@@ -150,7 +151,7 @@ public class TiburonWater extends Entity {
      * its body, further out a tick ago, or within it as it falls; in the arc, not over the wall there, its line open now. One
      * that stone hid is spared, unless it runs out ahead of the front again. Server side.
      */
-    List<LivingEntity> passes(Harribel her, int ticks) {
+    public List<LivingEntity> passes(LivingEntity her, int ticks) {
         IntOpenHashSet before = ahead;
         ahead = new IntOpenHashSet();
         return SpiritProjectiles.creaturesIn(level(), getBoundingBox().inflate(FAR + 3.0, 8.0, FAR + 3.0), soul -> {
@@ -203,7 +204,14 @@ public class TiburonWater extends Entity {
             }
             return;
         }
-        if (!(server.getEntity(entityData.get(DATA_OWNER)) instanceof Harribel her) || !her.isAlive() || her.isBeaten()
+        Entity owner = server.getEntity(entityData.get(DATA_OWNER));
+        if (owner instanceof Player bearer) { // The wave of one that has her aspect, its art's to end before its time.
+            if (!bearer.isAlive() || fallen(0.0F) >= FALL_TICKS) {
+                discard();
+            }
+            return;
+        }
+        if (!(owner instanceof Harribel her) || !her.isAlive() || her.isBeaten()
                 || (falls() ? her.act() != Harribel.OVERHEAD && her.act() != Harribel.FALLING
                 : tickCount >= BleachConfig.get(BleachConfig.HARRIBEL_WATER_SECONDS) * 20)) {
             discard();
