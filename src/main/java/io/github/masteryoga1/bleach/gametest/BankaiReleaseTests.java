@@ -49,6 +49,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.GameType;
@@ -494,6 +495,25 @@ public final class BankaiReleaseTests {
                         "the owner has not held his Bankai five ticks yet"))
                 .thenExecute(() -> helper.assertTrue(stage(own) == ZanpakutoStage.BANKAI
                         && SoulLogic.get(ichigo).isBankaiActive(), "the owner's own Bankai fell back to " + stage(own)))
+                .thenSucceed();
+    }
+
+    /** An apple in the middle of a fight costs nobody his Bankai: while he eats, the blade put away waits; done eating, it waits a second. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void eatingDoesNotEndABankai(GameTestHelper helper) {
+        ServerPlayer renji = joined(helper, ZanpakutoSpirits.ZABIMARU, new Vec3(1.5, 1.0, 1.5));
+        SoulData data = SoulLogic.get(renji);
+        toBankai(helper, renji);
+        renji.getInventory().setItem(8, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 2));
+        renji.getInventory().selected = 8;
+        renji.startUsingItem(InteractionHand.MAIN_HAND);
+        int from = renji.tickCount;
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, renji.tickCount >= from + 28 && renji.isUsingItem(), "Renji has not eaten 28 ticks yet"))
+                .thenExecute(() -> helper.assertTrue(data.isBankaiActive(), "his Bankai ended as he ate"))
+                .thenWaitUntil(() -> GateTests.patiently(helper, renji.tickCount >= from + 70, "Renji has not been watched 70 ticks yet"))
+                .thenExecute(() -> helper.assertTrue(!renji.isUsingItem() && !data.isBankaiActive() && lastSaid(renji, "message.bleach.shikai.away"),
+                        "the blade still waits, though he is done eating"))
                 .thenSucceed();
     }
 

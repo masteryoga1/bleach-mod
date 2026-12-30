@@ -56,7 +56,7 @@ public final class FullbringEvents {
     private static final int RECONCILE_TICKS = 10;
     /**
      * How long a drawn-out object may be set aside before its soul sleeps again: a second, as a Shikai's blade may be
-     * away from the hand. Public for tests.
+     * away from the hand, the ticks in which one eats or drinks not counted. Public for tests.
      */
     public static final int AWAY_TICKS = 20;
     /** How far from its thrower a drawn-out trident is looked for: farther than one flies in a second. */
@@ -359,7 +359,7 @@ public final class FullbringEvents {
     /**
      * Every tick: a released Fullbring is paid for, and its gifts kept, while its object stays held or worn where it
      * counts. Set aside, the gifts go at once but the drain goes on, and the release ends unless the object is back
-     * within a second; one no longer the soul's, broken or put down, ends it at once; an object drawn out before and
+     * within a second, or while the soul eats or drinks; one no longer the soul's, broken or put down, ends it at once; an object drawn out before and
      * found at hand again is sealed, so a release is always paid for; a soul asleep or a spectator lets go, and its
      * object is sealed; and a soul run dry has its object sealed. Each second it is kept at hand masters it a little
      * more (see {@link #train}). Public so tests can call it.
@@ -375,13 +375,14 @@ public final class FullbringEvents {
             // object that is no longer the soul's, broken or put down, ends the release at once, with no word.
             if (mine && FullbringLogic.canRelease(data) && !player.isSleeping() && !player.isSpectator()
                     && stillTheirs(player, drawn)) {
-                if (drawn.away() + 1 >= AWAY_TICKS) {
+                int away = ShikaiEvents.eatsOrDrinks(player) ? drawn.away() : drawn.away() + 1;
+                if (away >= AWAY_TICKS) {
                     ShikaiEvents.tell(player, "message.bleach.fullbring.away");
                 } else if (!SoulLogic.drain(player, data, FullbringLogic.releaseDrainPerTick(data))) {
                     sealSetAside(player, drawn);
                     ShikaiEvents.tell(player, "message.bleach.fullbring.spent");
                 } else {
-                    DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, drawn.bond(), drawn.away() + 1));
+                    DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, drawn.bond(), away));
                     return;
                 }
             }

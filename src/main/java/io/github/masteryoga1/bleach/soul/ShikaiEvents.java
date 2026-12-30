@@ -39,6 +39,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -63,7 +64,7 @@ public final class ShikaiEvents {
     /** Ticks after a release or a seal before the blade will change again. */
     public static final int SETTLE_TICKS = 40;
 
-    /** Ticks a released blade can be out of its owner's hand before it seals. */
+    /** Ticks a released blade can be out of its owner's hand before it seals, those in which that one eats or drinks not counted. */
     private static final int AWAY_TICKS = 20;
     private static final int RELEASE_XP = 3;
     private static final long RELEASE_XP_COOLDOWN_TICKS = 1200L;
@@ -856,6 +857,15 @@ public final class ShikaiEvents {
     }
 
     /**
+     * Whether this soul is eating or drinking: what it drew out waits for it then, however long the bite takes, or an apple
+     * in the middle of a fight would cost it its Bankai. The drain goes on all the while.
+     */
+    static boolean eatsOrDrinks(Player player) {
+        UseAnim using = player.isUsingItem() ? player.getUseItem().getUseAnimation() : UseAnim.NONE;
+        return using == UseAnim.EAT || using == UseAnim.DRINK;
+    }
+
+    /**
      * One tick of a release that can seal, or of a Bankai: it ends when it must, and otherwise drains reiryoku. A
      * Bankai must be its own blade in hand in Bankai, and drains its own heavier share in place of its Shikai's; run
      * dry, it seals, unless it is a constant release's, which falls back to Shikai.
@@ -874,7 +884,7 @@ public final class ShikaiEvents {
         boolean holding = ZanpakutoLogic.isOwnBlade(held, player)
                 && (data.bankaiActive ? blade.stage() == ZanpakutoStage.BANKAI : blade.released());
         if (!holding) {
-            if (++data.shikaiAwayTicks >= AWAY_TICKS) {
+            if (!eatsOrDrinks(player) && ++data.shikaiAwayTicks >= AWAY_TICKS) {
                 forceSeal(player, data, "message.bleach.shikai.away");
                 return;
             }
