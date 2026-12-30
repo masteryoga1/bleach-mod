@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:xcution_game",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.bleach.share.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.share.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "share": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "share"
+      }
+    }
+  }
+}

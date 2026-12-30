@@ -112,6 +112,7 @@ public final class FullbringEvents {
         bus.addListener(FullbringEvents::onContainerClosed);
         bus.addListener(FullbringEvents::onDrops);
         bus.addListener(FullbringEvents::onLoggedOut);
+        ShareEvents.register(bus);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -121,6 +122,7 @@ public final class FullbringEvents {
         SoulData data = SoulLogic.get(player);
         // Every soul, so one that is no longer a Fullbringer loses what a release gave it.
         keep(player, data);
+        ShareEvents.tick(player, data);
         if (player.tickCount % RECONCILE_TICKS == 0) {
             reconcile(player, data);
         }

@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 public final class JackpotKnuckle extends XcutionStyle {
     /** What a reel may stop at: the first is the one he hopes for. */
     private static final String[] REELS = {"7", "♣", "♦", "♥"};
+    private static final ChatFormatting[] COLOURS = {ChatFormatting.RED, ChatFormatting.GREEN, ChatFormatting.AQUA, ChatFormatting.LIGHT_PURPLE};
     /** What a punch is worth with no two alike, with two, with three, and with three sevens. */
     public static final double[] WORTH = {0.4, 1.1, 1.9, 2.6};
     private static final int FIRST = 90, EVERY = 280, SPINS = 30, LUCK_TICKS = 160, TRIPS_TICKS = 80;
@@ -35,16 +36,40 @@ public final class JackpotKnuckle extends XcutionStyle {
 
     /** The three reels stop here, and his next punch is worth what they show. */
     public void stop(int first, int second, int third) {
-        int alike = first == second && second == third ? 3 : first == second || second == third || first == third ? 2 : 1;
-        worth = WORTH[alike == 3 && first == 0 ? 3 : alike - 1];
-        show(Component.literal(REELS[first] + "  " + REELS[second] + "  " + REELS[third]).withStyle(alike == 3 ? ChatFormatting.RED
-                : alike == 2 ? ChatFormatting.GOLD : ChatFormatting.GRAY), alike == 3 ? word("jackpot") : Component.empty(), 34);
+        int alike = alike(first, second, third);
+        worth = worth(first, second, third);
+        show(shown(new int[] {first, second, third}, 3), alike == 3 ? word("jackpot") : Component.empty(), 34);
         member.playSound(alike == 3 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, alike == 3 ? 1.6F : 0.8F + 0.3F * alike);
+    }
+
+    private static int alike(int first, int second, int third) {
+        return first == second && second == third ? 3 : first == second || second == third || first == third ? 2 : 1;
+    }
+
+    /** What a punch is worth with the reels like this. */
+    public static double worth(int first, int second, int third) {
+        int alike = alike(first, second, third);
+        return WORTH[alike == 3 && first == 0 ? 3 : alike - 1];
+    }
+
+    /** Where one reel may stop. */
+    public static int reel(RandomSource random) {
+        return random.nextInt(REELS.length);
+    }
+
+    /** The reels as they are seen, with so many of the three at rest. */
+    public static Component shown(int[] reels, int stopped) {
+        MutableComponent row = Component.empty();
+        for (int i = 0; i < reels.length; i++) {
+            row.append(i == 0 ? "" : "  ").append(Component.literal(i < stopped ? REELS[reels[i]] : "?")
+                    .withStyle(i < stopped ? COLOURS[reels[i]] : ChatFormatting.DARK_GRAY));
+        }
+        return row;
     }
 
     void spin() {
         RandomSource random = member.getRandom();
-        stop(random.nextInt(REELS.length), random.nextInt(REELS.length), random.nextInt(REELS.length));
+        stop(reel(random), reel(random), reel(random));
     }
 
     public double worth() {

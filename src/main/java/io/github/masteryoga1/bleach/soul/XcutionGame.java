@@ -159,6 +159,7 @@ public final class XcutionGame {
         SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.XCUTION_VICTORY_SHARE));
         soul.sendSystemMessage(Component.translatable(WORDS + "grown", Math.max(1, Math.round(data.maxReiryoku() - before))).withStyle(ChatFormatting.GOLD));
         if (soul instanceof ServerPlayer player) {
+            ShareEvents.heed(player, data);
             if (FullbringLogic.isAwakened(data) && !FullbringLogic.isComplete(data)) {
                 int points = BleachConfig.get(BleachConfig.XCUTION_VICTORY_MASTERY);
                 player.sendSystemMessage(Component.translatable(WORDS + "closer").withStyle(ChatFormatting.AQUA));

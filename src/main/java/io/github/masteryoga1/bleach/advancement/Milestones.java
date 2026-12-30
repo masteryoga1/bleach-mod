@@ -223,6 +223,8 @@ public final class Milestones {
     public static final String XCUTION_GAME = "xcution_game";
     /** Beat all of Xcution there but the two who lead them. */
     public static final String XCUTION_FIVE = "xcution_five";
+    /** A Fullbringer called on a share of the Fullbring of one it beat there; and mastered one. */
+    public static final String SHARE = "share", SHARE_MASTERED = "share_mastered";
     /** Stood before the Soul King, and was regarded by him. */
     public static final String SOUL_KING = "soul_king", REGARDED = "regarded";
     /** Brought a Shrieker down: killed or purified one by a blow of one's own. Granted when it happens. */

@@ -23,6 +23,8 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
 import io.github.masteryoga1.bleach.soul.AspectLogic;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
@@ -201,6 +203,14 @@ public final class ReiryokuHud {
                         : AspectLogic.record(data).readyAt() - player.level().getGameTime(),
                 AspectLogic.record(data).rests(), x + WIDTH + 4, y + HEIGHT - LETTER_HEIGHT));
 
+        // A Fullbringer's answers while its object is drawn out. Beside a Quincy's gauge there is room on the other side only.
+        if (FullbringLogic.canRelease(data)) {
+            boolean quincy = QuincyLogic.canUsePowers(data) || QuincyArtsLogic.isSealed(data);
+            ShareLogic.borne(data).ifPresent(share -> drawLetter(graphics, share.mark(), share.colour(),
+                    !FullbringLogic.isDrawnOut(player, data) ? Integer.MAX_VALUE : ShareLogic.record(data).readyAt() - player.level().getGameTime(),
+                    ShareLogic.record(data).rests(), quincy ? x - 9 : x + WIDTH + 4, y + HEIGHT - LETTER_HEIGHT));
+        }
+
         // The reishi gauge goes beyond the chain, hunger or mask one, should a soul ever have both.
         int rx = chainShown || hungerShown || maskShown ? x + 2 * WIDTH + 8 + shift : x + WIDTH + 6;
         if (QuincyLogic.canUsePowers(data)) {
@@ -361,7 +371,7 @@ public final class ReiryokuHud {
     }
 
     /**
-     * A Quincy's letter, or the number of the seat whose power an Arrancar has taken up, at a gauge's foot: grey while it rests,
+     * A Quincy's letter, the number of the seat whose power an Arrancar has taken up, or whose share a Fullbringer has, at a gauge's foot: grey while it rests,
      * its own colour rising in it, and whole once it answers again.
      */
     private static void drawLetter(GuiGraphics graphics, String shown, int colour, long left, int rest, int x, int y) {

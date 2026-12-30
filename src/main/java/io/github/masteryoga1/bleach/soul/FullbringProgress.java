@@ -17,12 +17,18 @@ import net.minecraft.core.UUIDUtil;
  * @param cherished the id of the object whose bond is whole, the one the soul cherishes now; empty
  *             before any
  * @param mastery how far the soul has mastered its Fullbring by using it, never below 0
+ * @param shares the shares of others' Fullbrings it has been given
  */
-public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery) {
+public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery, ShareRecord shares) {
     public static final FullbringProgress NONE = new FullbringProgress(false, Optional.empty(), 0);
 
     public FullbringProgress {
         mastery = Math.max(0, mastery);
+    }
+
+    /** A soul's Fullbring with no share of anyone else's. */
+    public FullbringProgress(boolean born, Optional<UUID> cherished, int mastery) {
+        this(born, cherished, mastery, ShareRecord.NONE);
     }
 
     /** A soul's Fullbring with the birth trait given or not, and no cherished object yet. */
@@ -39,21 +45,27 @@ public record FullbringProgress(boolean born, Optional<UUID> cherished, int mast
     public static final Codec<FullbringProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.lenientOptionalFieldOf("born", false).forGetter(FullbringProgress::born),
             UUIDUtil.CODEC.lenientOptionalFieldOf("cherished").forGetter(FullbringProgress::cherished),
-            Codec.INT.lenientOptionalFieldOf("mastery", 0).forGetter(FullbringProgress::mastery)
+            Codec.INT.lenientOptionalFieldOf("mastery", 0).forGetter(FullbringProgress::mastery),
+            ShareRecord.CODEC.lenientOptionalFieldOf("shares", ShareRecord.NONE).forGetter(FullbringProgress::shares)
     ).apply(instance, FullbringProgress::new));
 
     /** The same progress with the birth trait given or taken. */
     public FullbringProgress withBorn(boolean value) {
-        return new FullbringProgress(value, cherished, mastery);
+        return new FullbringProgress(value, cherished, mastery, shares);
     }
 
     /** The same progress cherishing the object with this id. */
     public FullbringProgress withCherished(UUID id) {
-        return new FullbringProgress(born, Optional.of(id), mastery);
+        return new FullbringProgress(born, Optional.of(id), mastery, shares);
     }
 
     /** The same progress with this much mastery. */
     public FullbringProgress withMastery(int value) {
-        return new FullbringProgress(born, cherished, value);
+        return new FullbringProgress(born, cherished, value, shares);
+    }
+
+    /** The same progress with these shares. */
+    public FullbringProgress withShares(ShareRecord value) {
+        return new FullbringProgress(born, cherished, mastery, value);
     }
 }

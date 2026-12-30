@@ -14,9 +14,12 @@ import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.AspectRecord;
 import io.github.masteryoga1.bleach.soul.DeathAspect;
+import io.github.masteryoga1.bleach.soul.FullbringShare;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
+import io.github.masteryoga1.bleach.soul.ShareLogic;
+import io.github.masteryoga1.bleach.soul.ShareRecord;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -330,15 +333,22 @@ public final class GuideBook {
         GuideStep game = GuideStep.of("game", view -> view.has(Milestones.XCUTION_GAME));
         GuideStep five = GuideStep.of("five", view -> view.has(Milestones.XCUTION_FIVE))
                 .progress(view -> view.player().getData(SoulAttachments.XCUTION).victories(), 5);
+        Component does = ShareLogic.borne(soul.data()).map(FullbringShare::does)
+                .orElse(Component.translatable("guide.bleach.fullbring.share.each"));
+        GuideStep share = GuideStep.of("share", view -> view.has(Milestones.SHARE), key("zanpakuto_release"), key("advanced_art"), does);
+        GuideStep master = GuideStep.of("share_master", view -> view.has(Milestones.SHARE_MASTERED), key("advanced_art"))
+                .progress(view -> ShareLogic.borne(view.data()).map(ShareLogic.record(view.data())::mastered).orElse(0), ShareRecord.FULL);
         return List.of(
                 GuideStep.of("bond", view -> FullbringLogic.isAwakened(view.data()), minutes)
                         .progress(GuideBook::bondMinutes, minutes),
                 GuideStep.of("use", view -> view.data().fullbring().mastery() > 0
                                 || FullbringLogic.isComplete(view.data()), key("zanpakuto_release"),
                         key("zanpakuto_seal"), key("flash_step")),
-                housed ? house : house.asExtra(), housed ? game : game.asExtra(), housed ? five : five.asExtra(),
+                housed ? house : house.asExtra(), housed ? game : game.asExtra(),
+                housed ? share : share.asExtra(), housed ? five : five.asExtra(),
                 GuideStep.of("complete", view -> FullbringLogic.isComplete(view.data()))
-                        .progress(view -> view.data().fullbring().mastery(), mastery));
+                        .progress(view -> view.data().fullbring().mastery(), mastery),
+                housed ? master : master.asExtra());
     }
 
     /** The minutes of the bond it has held longest with anything it holds or wears. */

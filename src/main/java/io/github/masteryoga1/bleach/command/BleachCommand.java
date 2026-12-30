@@ -53,6 +53,7 @@ import io.github.masteryoga1.bleach.soul.AspectRecord;
 import io.github.masteryoga1.bleach.soul.DeathAspect;
 import io.github.masteryoga1.bleach.soul.EspadaRecord;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.FullbringShare;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
@@ -92,6 +93,9 @@ import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
+import io.github.masteryoga1.bleach.soul.ShareEvents;
+import io.github.masteryoga1.bleach.soul.ShareLogic;
+import io.github.masteryoga1.bleach.soul.ShareRecord;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -1034,7 +1038,29 @@ public final class BleachCommand {
             beaten.then(Commands.literal(person.key()).executes(context -> beaten(context, person, true)));
             unbeaten.then(Commands.literal(person.key()).executes(context -> beaten(context, person, false)));
         }
-        return Commands.literal("xcution").then(players.then(play).then(beaten).then(unbeaten));
+        var share = Commands.literal("share");
+        for (FullbringShare each : FullbringShare.values()) {
+            share.then(Commands.literal(each.person().key()).executes(context -> takeShare(context, each, -1))
+                    .then(Commands.argument("mastery", IntegerArgumentType.integer(0, ShareRecord.FULL))
+                            .executes(context -> takeShare(context, each, IntegerArgumentType.getInteger(context, "mastery")))));
+        }
+        return Commands.literal("xcution").then(players.then(play).then(beaten).then(unbeaten).then(share));
+    }
+
+    /** An awakened Fullbringer has this share, takes it up, and, unless {@code mastery} is below 0, has mastered it so far. */
+    private static int takeShare(CommandContext<CommandSourceStack> context, FullbringShare share, int mastery) throws CommandSyntaxException {
+        return moved(context, "xcution.share", "xcution.no_share", player -> {
+            SoulData data = SoulLogic.get(player);
+            if (!FullbringLogic.isAwakened(data)) {
+                return false;
+            }
+            player.setData(SoulAttachments.XCUTION, player.getData(SoulAttachments.XCUTION).withBeaten(share.person(), true));
+            ShareEvents.heed(player, data);
+            ShareEvents.take(player, data, share);
+            ShareRecord record = ShareLogic.record(data).rested();
+            ShareLogic.set(data, mastery < 0 ? record : record.withMastered(share, mastery));
+            return true;
+        });
     }
 
     private static int beaten(CommandContext<CommandSourceStack> context, XcutionMember.Person person, boolean now) throws CommandSyntaxException {
