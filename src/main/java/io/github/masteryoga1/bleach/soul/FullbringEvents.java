@@ -16,6 +16,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -42,6 +43,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import org.joml.Vector3f;
 
 /**
  * Fullbring as it happens in the world: the bond with a cherished object growing a minute at a time, the Fullbring
@@ -63,6 +65,10 @@ public final class FullbringEvents {
     private static final int MASTERY_TICKS = 20;
     /** Mastery a Bringer Light step adds. */
     public static final int BRINGER_LIGHT_MASTERY = 2;
+    /** How often one won back lets motes off, and what they are. */
+    private static final int MOTES_TICKS = 5;
+    private static final List<DustParticleOptions> MOTES = List.of(new DustParticleOptions(new Vector3f(0.05F, 0.05F, 0.08F), 1.0F),
+            new DustParticleOptions(new Vector3f(0.95F, 0.97F, 1.0F), 0.8F));
     private static final int TITLE_FADE_IN = 10;
     private static final int TITLE_STAY = 50;
     private static final int TITLE_FADE_OUT = 20;
@@ -313,6 +319,10 @@ public final class FullbringEvents {
             ShikaiEvents.tell(player, "message.bleach.fullbring.out_of_body");
             return true;
         }
+        if (data.robbed && !FullbringLogic.atHand(player, data).isEmpty() && !(player.getMainHandItem().getItem() instanceof ZanpakutoItem)) {
+            ShikaiEvents.tell(player, "message.bleach.fullbring.robbed");
+            return true;
+        }
         if (!FullbringLogic.canRelease(data) || player.getMainHandItem().getItem() instanceof ZanpakutoItem) {
             return false;
         }
@@ -400,8 +410,28 @@ public final class FullbringEvents {
         if (player.tickCount % MASTERY_TICKS == 0) {
             train(player, data, 1);
         }
+        if (player.tickCount % MOTES_TICKS == 0 && FullbringLogic.isRegained(data)) {
+            // Black and white, as Ichigo's was at the last.
+            for (DustParticleOptions mote : MOTES) {
+                player.serverLevel().sendParticles(mote, player.getX(), player.getY() + 0.9, player.getZ(), 1, 0.4, 0.6, 0.4, 0.0);
+            }
+        }
         showComplete(held, FullbringLogic.isComplete(data));
         giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
+    }
+
+    /** Another has this soul's Fullbring now, or it has it again: until then it can neither draw it out nor step by it. */
+    public static void rob(Player player, boolean robbed) {
+        SoulLogic.get(player).robbed = robbed;
+    }
+
+    /** Ginjō is beaten, and a Complete Fullbring he took is its owner's again, stronger, if it is not that already. */
+    static void winsBack(ServerPlayer player, SoulData data) {
+        if (!FullbringLogic.isComplete(data) || data.fullbring().regained()) {
+            return;
+        }
+        data.setFullbring(data.fullbring().withRegained(true));
+        player.sendSystemMessage(Component.translatable("message.bleach.fullbring.regained").withStyle(ChatFormatting.AQUA));
     }
 
     /**

@@ -1946,7 +1946,7 @@ public final class BleachCommand {
             SoulData data = SoulLogic.get(player);
             // A Complete Fullbringer set back below Complete masters it again from the start, not at its next point.
             if (path == PowerPath.FULLBRING && FullbringLogic.isComplete(data) && tier < FullbringLogic.COMPLETE) {
-                data.setFullbring(data.fullbring().withMastery(0));
+                data.setFullbring(data.fullbring().withMastery(0).withRegained(false));
             }
             data.setTier(path, tier);
         }

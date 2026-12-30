@@ -30,7 +30,7 @@ public final class ShareEvents {
      * that key, a Substitute's or a Quincy's, only while its Fullbring is drawn out or as it sneaks. A lit Shunkō is let go first.
      */
     static boolean claimsKey(Player player, SoulData data) {
-        return FullbringLogic.canRelease(data) && !ShareLogic.won(data).isEmpty() && !(data.shunko && player.getMainHandItem().isEmpty())
+        return (FullbringLogic.canRelease(data) || data.robbed) && !ShareLogic.won(data).isEmpty() && !(data.shunko && player.getMainHandItem().isEmpty())
                 && (FullbringLogic.isDrawnOut(player, data) || AspectEvents.switches(player)
                 || !ShinigamiLogic.spirituallyTrained(data) && !SchriftEvents.claimsKey(player, data));
     }

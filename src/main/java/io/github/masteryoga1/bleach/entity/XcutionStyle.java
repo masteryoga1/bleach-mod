@@ -14,7 +14,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 
 /** What the Fullbring of one of Xcution does all through a game, besides its arts ({@link XcutionArt}). One is made for each game. */
-public class XcutionStyle {
+public abstract class XcutionStyle {
     /** What a blow does to one that is open to it. */
     private static final float OPEN = 1.5F;
 
@@ -35,7 +35,7 @@ public class XcutionStyle {
             case YUKIO -> new InvadersMustDie(member);
             case MOE -> new JackpotKnuckle(member);
             case TSUKISHIMA -> new BookOfTheEnd(member);
-            default -> new XcutionStyle(member);
+            case GINJO -> new CrossOfScaffold(member);
         };
     }
 

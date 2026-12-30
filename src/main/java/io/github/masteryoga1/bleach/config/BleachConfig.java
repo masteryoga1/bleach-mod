@@ -423,7 +423,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue BRINGER_LIGHT_COOLDOWN_TICKS;
     public static final ModConfigSpec.IntValue FULLBRING_COMPLETE_MASTERY;
     public static final ModConfigSpec.DoubleValue FULLBRING_COMPLETE_GROWTH;
-    public static final ModConfigSpec.DoubleValue FULLBRING_COMPLETE_GIFT_FACTOR;
+    public static final ModConfigSpec.DoubleValue FULLBRING_COMPLETE_GIFT_FACTOR, FULLBRING_REGAINED_GIFT_FACTOR, FULLBRING_REGAINED_DRAIN;
     public static final ModConfigSpec.BooleanValue QUINCY_GIVE_CROSS;
     public static final ModConfigSpec.BooleanValue QUINCY_ALLOW_HYBRIDS;
     public static final ModConfigSpec.BooleanValue QUINCY_DEATH_INTO_PLUS;
@@ -1237,7 +1237,7 @@ public final class BleachConfig {
     /** The shares of Xcution's Fullbrings: what all of them go by, then each one's own numbers. */
     public static final ModConfigSpec.DoubleValue SHARE_POWER, SHARE_POWER_PER_ROOT, SHARE_MATCH, SHARE_DOLL_SECONDS, SHARE_INVADERS_SECONDS,
             SHARE_FRIEND_SECONDS;
-    public static final AspectNumbers SHARE_TIME, SHARE_DOLLHOUSE, SHARE_BOOTS, SHARE_INVADERS, SHARE_JACKPOT, SHARE_BOOK;
+    public static final AspectNumbers SHARE_TIME, SHARE_DOLLHOUSE, SHARE_BOOTS, SHARE_INVADERS, SHARE_JACKPOT, SHARE_BOOK, SHARE_CROSS;
     public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -3488,6 +3488,12 @@ public final class BleachConfig {
         FULLBRING_COMPLETE_GIFT_FACTOR = builder
                 .comment("How much stronger the gifts of a released object are in Complete Fullbring.")
                 .defineInRange("complete_gift_factor", 1.5, 1.0, 5.0);
+        FULLBRING_REGAINED_GIFT_FACTOR = builder
+                .comment("How much stronger again they are for one who has won its Complete Fullbring back from Ginjō in Yukio's game.")
+                .defineInRange("regained_gift_factor", 1.4, 1.0, 5.0);
+        FULLBRING_REGAINED_DRAIN = builder
+                .comment("How many times as fast a Fullbring won back drains.")
+                .defineInRange("regained_drain", 0.5, 0.0, 1.0);
         builder.pop();
 
         builder.push("hollow_bait");
@@ -5691,7 +5697,7 @@ public final class BleachConfig {
                 .comment("What each square root of maximum reiryoku adds to that.")
                 .defineInRange("power_per_root_reiryoku", 0.55, 0.0, 100.0);
         SHARE_MATCH = builder
-                .comment("How many times as strong one is with a cherished object of its owner's kind: Jackie's with boots, Moe's and Tsukishima's with a weapon,",
+                .comment("How many times as strong one is with a cherished object of its owner's kind: Jackie's with boots, Moe's, Tsukishima's and Ginjō's with a weapon,",
                         "the others' with a keepsake.")
                 .defineInRange("matching_object", 1.25, 1.0, 10.0);
         SHARE_DOLL_SECONDS = builder
@@ -5709,6 +5715,7 @@ public final class BleachConfig {
         SHARE_INVADERS = share(builder, "invaders_must_die", "Yukio's", 0.16, 30, 0.7, 1.0, "an invader does as it bursts; it takes half as much again of a blow");
         SHARE_JACKPOT = share(builder, "jackpot_knuckle", "Moe's", 0.1, 8, 1.0, 1.5, "the punch does with two reels alike, or nearly");
         SHARE_BOOK = share(builder, "book_of_the_end", "Tsukishima's", 0.18, 26, 0.6, 0.9, "the cut does; each blow of the friend it makes does half of it, or up to all");
+        SHARE_CROSS = share(builder, "cross_of_scaffold", "Ginjō's", 0.16, 14, 1.2, 1.7, "the great sword does to each before its bearer");
         builder.pop();
         builder.pop();
 

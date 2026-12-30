@@ -132,9 +132,14 @@ public final class FullbringLogic {
         return best;
     }
 
-    /** Whether the soul can release its Fullbring now: awakened, living in its own body, and not held by its Hollow. */
+    /** Whether the soul can release its Fullbring now: awakened and not taken from it, living in its own body, and not held by its Hollow. */
     public static boolean canRelease(SoulData data) {
-        return isAwakened(data) && inOwnBody(data) && !VisoredLogic.takenOver(data);
+        return isAwakened(data) && inOwnBody(data) && !VisoredLogic.takenOver(data) && !data.robbed;
+    }
+
+    /** Whether it has won its Complete Fullbring back from Ginjō, stronger than it was. */
+    public static boolean isRegained(SoulData data) {
+        return isComplete(data) && data.fullbring().regained();
     }
 
     /** Whether this is a living soul in the body it was born with: a Fullbring answers from nowhere else. */
@@ -190,12 +195,14 @@ public final class FullbringLogic {
 
     /** Reiryoku a released Fullbring drains each tick: a share of the soul's maximum each second. */
     public static float releaseDrainPerTick(SoulData data) {
-        return (float) (data.maxReiryoku() * BleachConfig.get(BleachConfig.FULLBRING_RELEASE_DRAIN) / 20.0);
+        return (float) (data.maxReiryoku() * BleachConfig.get(BleachConfig.FULLBRING_RELEASE_DRAIN) / 20.0
+                * (isRegained(data) ? BleachConfig.get(BleachConfig.FULLBRING_REGAINED_DRAIN) : 1.0));
     }
 
-    /** How much stronger a released object's gifts are for this soul: more in Complete Fullbring. */
+    /** How much stronger a released object's gifts are for this soul: more in Complete Fullbring, and again in one won back. */
     public static double giftFactor(SoulData data) {
-        return isComplete(data) ? BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_GIFT_FACTOR) : 1.0;
+        return !isComplete(data) ? 1.0 : BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_GIFT_FACTOR)
+                * (isRegained(data) ? BleachConfig.get(BleachConfig.FULLBRING_REGAINED_GIFT_FACTOR) : 1.0);
     }
 
     /**

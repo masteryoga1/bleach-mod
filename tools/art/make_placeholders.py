@@ -5627,6 +5627,45 @@ def gantenbainne_uniform_layer_1(released=False):
     return c
 
 
+def cross_of_scaffold():
+    """Cross of Scaffold: a great sword as long as its bearer, its broad blade open down the middle, a cross for its guard."""
+    c = Canvas(32, 32)
+    edge, steel, dark, wrap = rgb(226, 230, 232), rgb(150, 156, 164), rgb(78, 82, 92), rgb(52, 44, 58)
+    for i in range(20):
+        x, y = 10 + i, 21 - i
+        width = min(5, 20 - i)
+        for w in range(width):
+            # A slit runs up the middle of it, from the guard to half its length.
+            if w == 2 and 2 < i < 13:
+                continue
+            c.put(x + w // 2, y + (w + 1) // 2, dark if w == 0 else edge if w == width - 1 else steel)
+    # The guard: an arm to each side, with a foot at its end.
+    for k in range(-5, 6):
+        c.put(10 + k, 22 + k, dark if abs(k) == 5 else steel)
+        c.put(11 + k, 22 + k, edge if abs(k) < 5 else dark)
+    for x, y in ((4, 18), (6, 16), (14, 28), (16, 26)):
+        c.put(x, y, steel)
+    for px in range(1, 9):
+        c.put(px, 31 - px, wrap if px % 2 else dark)
+        c.put(px, 32 - px, dark if px % 2 else wrap)
+    return c
+
+
+def book_of_the_end():
+    """Book of the End: a bookmark grown into a slender blade, a hole at its foot and a ribbon through it."""
+    c = Canvas(16, 16)
+    pale, shade, ribbon, wrap = rgb(232, 236, 226), rgb(166, 178, 160), rgb(98, 196, 128), rgb(48, 40, 52)
+    for i in range(11):
+        c.put(4 + i, 11 - i, shade)
+        c.put(5 + i, 11 - i, pale)
+    for px in range(1, 4):
+        c.put(px, 15 - px, wrap)
+    c.put(4, 12, ribbon)
+    for x, y in ((3, 10), (2, 10), (2, 9), (1, 9), (1, 8)):
+        c.put(x, y, ribbon)
+    return c
+
+
 def dragra():
     """Dragra sealed: a wrapped bar to grip, and two straight prongs."""
     c = Canvas(16, 16)
@@ -10119,6 +10158,8 @@ TEXTURES = {
     "item/giralda.png": giralda,
     "item/golondrina.png": golondrina,
     "item/dragra.png": dragra,
+    "item/cross_of_scaffold.png": cross_of_scaffold,
+    "item/book_of_the_end.png": book_of_the_end,
     "item/trepadora.png": trepadora,
     "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),
     "item/zangetsu.png": zangetsu,
