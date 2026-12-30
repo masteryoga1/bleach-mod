@@ -71,6 +71,7 @@ import io.github.masteryoga1.bleach.entity.MaskDeMasculine;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.Menoly;
 import io.github.masteryoga1.bleach.entity.MilaRose;
+import io.github.masteryoga1.bleach.entity.Myoo;
 import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NelFriend;
@@ -1176,6 +1177,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("ryumon_axe").toString()));
+
+    /** Tenken's giant, or an arm of it, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Myoo>> MYOO =
+            ENTITY_TYPES.register("myoo", () -> EntityType.Builder
+                    .<Myoo>of(Myoo::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("myoo").toString()));
 
     // ---- Quincy techniques ----
 

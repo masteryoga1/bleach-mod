@@ -260,6 +260,8 @@ public final class SoulData {
     long lastHighBlowAt = NEVER;
     /** The same of a blow given back at once for one taken. */
     long lastBlowBackAt = NEVER;
+    /** The same of a blow on one that is after somebody else. */
+    long lastGuardBlowAt = NEVER;
     /** The same of a Hollow's blow taken on a shield. */
     long lastBlockAt = NEVER;
     /** Game time anything last took health from this soul: what a purification after it stirs hangs on it. */

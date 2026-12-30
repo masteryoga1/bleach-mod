@@ -339,6 +339,15 @@ RYUMON_IRON = rgb(92, 98, 108)          # his Bankai: the great axe, its dragon 
 RYUMON_GREY = rgb(58, 62, 72)
 RYUMON_RED = rgb(226, 30, 34)
 RYUMON_RED_LIGHT = rgb(255, 104, 72)
+TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
+TENKEN_WRAP_DARK = rgb(70, 72, 82)
+TENKEN_GLOW = rgb(255, 176, 104)
+MYOO_PLATE = rgb(46, 44, 54)            # and the giant: black plate, red lacing, bronze, and his mask
+MYOO_PLATE_LIGHT = rgb(74, 72, 86)
+MYOO_LACE = rgb(156, 38, 34)
+MYOO_LACE_DARK = rgb(108, 24, 26)
+MYOO_MASK = rgb(128, 34, 30)
+MYOO_EYE = rgb(255, 214, 96)
 SOGYO_WRAP = rgb(142, 42, 52)
 SOGYO_WRAP_DARK = rgb(94, 24, 34)
 SOGYO_BLUE = rgb(150, 208, 236)         # the edge of his released blades
@@ -1323,6 +1332,73 @@ def ryumon_crest():
     """What the dragon on it turns to."""
     c = Canvas(32, 32)
     dragon(c, RYUMON_RED, RYUMON_RED_LIGHT)
+    return c
+
+
+def tenken(released=False):
+    """Tenken: a long sword with a grey hilt and a bronze guard; released, the same, its edge aglow."""
+    base = {WRAP: TENKEN_WRAP, DIAMOND: TENKEN_WRAP_DARK, GUARD: BRONZE}
+    if released:
+        base[EDGE] = TENKEN_GLOW
+    return recoloured(asauchi, base)()
+
+
+def plated(c, u, v, w, h, d, rows):
+    """A box of black plate: laced with red every so many rows, a light upper edge to each plate, and rivets."""
+    box(c, u, v, w, h, d, MYOO_PLATE)
+    for y in range(h):
+        for x in range(u, u + 2 * (w + d)):
+            if y % rows == 0:
+                c.put(x, v + d + y, MYOO_PLATE_LIGHT)
+            elif y % rows == rows - 1:
+                c.put(x, v + d + y, MYOO_LACE if x % 3 else MYOO_LACE_DARK)
+
+
+def myoo():
+    """Tenken's giant, 128 by 128: see MyooModel for where each part of him is."""
+    c = Canvas(128, 128)
+    box(c, 0, 0, 8, 8, 8, KATEN_BLACK)                          # the head, all shadow but for the mask
+    c.rect(8, 10, 16, 16, MYOO_MASK)
+    c.rect(9, 11, 11, 12, MYOO_EYE)
+    c.rect(13, 11, 15, 12, MYOO_EYE)
+    c.rect(11, 12, 13, 14, MYOO_LACE)                           # a long nose, a snarl and tusks
+    c.rect(9, 14, 15, 15, KATEN_BLACK)
+    c.put(9, 13, KATEN_BONE)
+    c.put(14, 13, KATEN_BONE)
+    for x in (10, 12, 14):
+        c.put(x, 14, KATEN_BONE)
+    box(c, 32, 0, 10, 5, 10, MYOO_PLATE)                        # the helmet: ribbed, with a bronze rim
+    for x in range(32, 72):
+        if x % 3 == 0:
+            c.rect(x, 0, x + 1, 14, MYOO_PLATE_LIGHT)
+        c.put(x, 14, BRONZE)
+    c.rect(32, 0, 42, 10, CLEAR)
+    c.rect(62, 0, 72, 10, CLEAR)
+    plated(c, 72, 0, 12, 4, 9, 2)
+    plated(c, 0, 16, 10, 13, 6, 4)                              # the breastplate, with a bronze sun on it
+    c.rect(9, 24, 13, 28, BRONZE)
+    c.rect(10, 25, 12, 27, MYOO_EYE)
+    plated(c, 32, 16, 12, 7, 8, 3)
+    c.rect(32, 24, 72, 25, BRONZE)
+    plated(c, 72, 16, 5, 15, 5, 5)                              # an arm: plates, then cloth, then the fist
+    c.rect(72, 28, 92, 31, MYOO_LACE_DARK)
+    c.rect(72, 32, 92, 36, MYOO_PLATE_LIGHT)
+    for x in range(72, 92, 2):
+        c.put(x, 35, MYOO_PLATE)
+    plated(c, 92, 16, 5, 12, 5, 6)
+    c.rect(92, 31, 112, 33, KATEN_BLACK)
+    plated(c, 0, 36, 2, 9, 7, 3)
+    c.rect(0, 43, 18, 44, BRONZE)
+    box(c, 20, 36, 4, 4, 1, BRONZE)
+    box(c, 40, 40, 2, 4, 40, STEEL)                             # the sword: its edge below
+    c.rect(40, 83, 124, 84, EDGE)
+    c.rect(40, 80, 124, 81, SHADE)
+    c.rect(82, 40, 84, 80, EDGE)
+    c.rect(80, 40, 82, 80, SHADE)
+    for x in range(14):                                         # the horns on the helmet, a pair, bronze
+        high = 8 - min(abs(2 * x - 13), 13) * 8 // 14
+        c.rect(x, 56 + (high if 3 <= x <= 10 else high // 2), x + 1, 56 + min(8, high + 3), BRONZE)
+        c.rect(14 + x, 56 + (high if 3 <= x <= 10 else high // 2), 15 + x, 56 + min(8, high + 3), BRONZE)
     return c
 
 
@@ -8750,6 +8826,8 @@ TEXTURES = {
     "item/hozukimaru_split.png": lambda: hozukimaru(True, True),
     "item/ryumon_hozukimaru.png": ryumon_hozukimaru,
     "item/ryumon_hozukimaru_left.png": lambda: ryumon_hozukimaru(True),
+    "item/tenken.png": tenken,
+    "item/tenken_shikai.png": lambda: tenken(True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
     "item/kazeshini.png": kazeshini,
@@ -8850,6 +8928,7 @@ TEXTURES = {
     "entity/split_staff.png": split_staff,
     "entity/ryumon_axe.png": ryumon_axe,
     "entity/ryumon_crest.png": ryumon_crest,
+    "entity/myoo.png": myoo,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
     "item/denreishinki.png": denreishinki,

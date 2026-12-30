@@ -36,6 +36,7 @@ public final class SpiritArts {
             case TWIN_BLADES -> Sogyo.ART;
             case GAMES -> Katen.ART;
             case SPLITTING -> Hozukimaru.ART;
+            case GIANT_ARM -> Tenken.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

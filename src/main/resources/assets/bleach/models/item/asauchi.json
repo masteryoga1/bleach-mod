@@ -49,6 +49,8 @@
     {"predicate": {"custom_model_data": 43}, "model": "bleach:item/hozukimaru_shikai"},
     {"predicate": {"custom_model_data": 43, "bleach:split": 1}, "model": "bleach:item/hozukimaru_split"},
     {"predicate": {"custom_model_data": 44}, "model": "bleach:item/ryumon_hozukimaru"},
-    {"predicate": {"custom_model_data": 45}, "model": "bleach:item/ryumon_hozukimaru_left"}
+    {"predicate": {"custom_model_data": 45}, "model": "bleach:item/ryumon_hozukimaru_left"},
+    {"predicate": {"custom_model_data": 46}, "model": "bleach:item/tenken"},
+    {"predicate": {"custom_model_data": 47}, "model": "bleach:item/tenken_shikai"}
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "type": "power",
+  "name": {"translate": "zanpakuto.bleach.tenken"},
+  "command": {"translate": "zanpakuto.bleach.tenken.command"},
+  "colour": "#C8643C",
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"guard": 1.0}},
+  "sealed": {"model": 46, "damage": 7.5, "speed": 1.3},
+  "shikai": {"model": 47, "damage": 8.5, "speed": 1.2, "reach": 0.5},
+  "ability": "giant_arm",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#7A3A2A"},
+  "tests": [{"kind": "still", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.tenken.still"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.tenken.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.tenken.answer.stand"}, {"translate": "zanpakuto.bleach.tenken.answer.fear"}, {"translate": "zanpakuto.bleach.tenken.answer.alone"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.tenken.intro.1"}, {"translate": "zanpakuto.bleach.tenken.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.tenken.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.tenken.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.tenken.visit.1"}]
+  }
+}
