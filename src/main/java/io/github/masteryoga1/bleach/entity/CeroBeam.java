@@ -4,9 +4,11 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.Sakasama;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -97,6 +99,10 @@ public class CeroBeam extends Entity {
     public static final int MUGETSU_EDGE = 0x3A1450;
     /** Ticks a fired beam stays to be seen, fading all the while. */
     public static final int FADE_TICKS = 12;
+    /** How big a shot's burst looks, in blocks: this, and so much of its blast's radius more, up to the most. */
+    private static final float LEAST_BURST = 0.5F;
+    private static final float BURST_SHARE = 0.55F;
+    private static final float MOST_BURST = 4.0F;
     /** The longest a summoned picture of a beam stays, in ticks. */
     public static final int MAX_DISPLAY_LIFE = 200;
     /** Drawn out to this many blocks from the muzzle: eight chunks. */
@@ -142,12 +148,7 @@ public class CeroBeam extends Entity {
     private static final int FIZZLE_SMOKE = 6;
     private static final float BLAST_VOLUME = 2.0F;
     private static final float BLAST_PITCH = 1.2F;
-    private static final int BLAST_SMOKE = 12;
-    private static final double BLAST_SMOKE_SPREAD = 0.6;
-    /**
-     * The puff a quiet shot ({@link Kind#quiet}) leaves where a wall or a shield stops it, or where it bursts at its last
-     * creature ({@link #burstAt}), in place of a burst.
-     */
+    /** The puff a quiet shot ({@link Kind#quiet}) that has no blast leaves where a wall or a shield stops it. */
     private static final int QUIET_SMOKE = 4;
     private static final double QUIET_SMOKE_SPREAD = 0.1;
     private static final double SMOKE_SPEED = 0.02;
@@ -254,8 +255,8 @@ public class CeroBeam extends Entity {
     }
 
     /**
-     * How a beam strikes: its damage type, whether it is quiet (no Cero sound, and a puff of smoke in place
-     * of a burst where a wall or a shield stops it), and how many creatures the beam may strike that it
+     * How a beam strikes: its damage type, whether it is quiet (no Cero sound and no bang, and if it has no blast a puff of
+     * smoke in place of a burst where a wall or a shield stops it), and how many creatures the beam may strike that it
      * meets before it stops, hurt or not. Those it may not strike ({@link #mayStrike}) it passes, uncounted.
      */
     public record Kind(ResourceKey<DamageType> damage, boolean quiet, int pierce) {
@@ -467,6 +468,11 @@ public class CeroBeam extends Entity {
         return colour == OSCURAS_EDGE || colour == IRA_EDGE || colour == MUGETSU_EDGE ? BLACK_CORE : HOT_CORE;
     }
 
+    /** What a beam of this colour looks like where it bursts: with a black heart, or a hot one. */
+    public static PowerTint tint(int colour) {
+        return core(colour) == BLACK_CORE ? PowerTint.black(colour) : PowerTint.of(colour);
+    }
+
     /** From the muzzle to where the beam stopped; zero before it fires. */
     public Vec3 reach() {
         return new Vec3(entityData.get(DATA_REACH));
@@ -516,8 +522,8 @@ public class CeroBeam extends Entity {
      * takes the blast's share of the damage, and soft blocks about the struck one are blasted away, nearest first,
      * where the spec, the server config, mob griefing and the shooter's rights allow (see
      * {@link GetsugaTensho#cuttable} and {@link GetsugaTensho#permitted}). At a block that undoes reiryoku
-     * ({@link SpiritClip}) it comes undone instead, with no blast, carving or burst. A quiet kind makes no Cero sound,
-     * and leaves only a puff of smoke where a wall or a shield stops it. {@code direct} is what fired it,
+     * ({@link SpiritClip}) it comes undone instead, with no blast, carving or burst. A quiet kind makes no Cero sound
+     * and no bang, and with no blast leaves only a puff of smoke where a wall or a shield stops it. {@code direct} is what fired it,
      * which a shield faces: the Cero, or the shooter itself when null. A shot with no beam of its own should
      * pass a stand-in rather than null, as a living direct entity makes a blocked hit a blow from its hand.
      */
@@ -638,7 +644,7 @@ public class CeroBeam extends Entity {
         if (negated) {
             SpiritClip.fizzle(level, to, category);
         } else if (hitBlock || blocked) {
-            burstLook(level, to, kind, category);
+            burstLook(level, to, spec, kind, category);
         }
         if (!kind.quiet()) {
             SpiritSenses.play(level, from.x, from.y, from.z, ModSounds.CERO_FIRE.get(), category, FIRE_VOLUME, 1.0F,
@@ -651,7 +657,7 @@ public class CeroBeam extends Entity {
     /**
      * Bursts a shot that stopped at its last creature, as {@link #fire} bursts one that met a block: what the shooter
      * may strike within the blast radius of {@code shot.to()}, where the beam met that creature, but not what the beam
-     * struck, takes the blast's share of the damage, and the kind's puff of smoke or burst is left there. It breaks no
+     * struck, takes the blast's share of the damage, and its burst is seen there. It breaks no
      * blocks. Nothing happens when the shot met a block (fire burst it already) or a shield, struck fewer creatures
      * than its kind's pierce, or has no blast. {@code direct} and {@code dir} are those the shot was fired with, so the
      * blast's damage and heading are the beam's own.
@@ -669,7 +675,7 @@ public class CeroBeam extends Entity {
         }
         Vec3 to = shot.to();
         blast(level, shooter, sourceOf(level, shooter, direct, kind), to, heading, spec, shot.struck(), kind);
-        burstLook(level, to, kind, shooter != null ? shooter.getSoundSource() : SoundSource.HOSTILE);
+        burstLook(level, to, spec, kind, shooter != null ? shooter.getSoundSource() : SoundSource.HOSTILE);
     }
 
     /**
@@ -955,9 +961,9 @@ public class CeroBeam extends Entity {
     public AABB getBoundingBoxForCulling() {
         double radius = radius();
         if (isFired()) {
-            return new AABB(position(), position().add(reach())).inflate(2.0 * radius + 1.0);
+            return new AABB(position(), position().add(reach())).inflate(4.0 * radius + 1.0);
         }
-        return getBoundingBox().inflate(3.0 * radius + 2.0);
+        return getBoundingBox().inflate(3.6 * radius + 2.0);
     }
 
     @Override
@@ -1162,20 +1168,21 @@ public class CeroBeam extends Entity {
     }
 
     /**
-     * What is seen and heard where a shot bursts or a shield stops it: a quiet kind's puff of smoke, or a loud one's
-     * flash, smoke and bang. Only those who see spirits see or hear it.
+     * What is seen and heard where a shot bursts or a shield stops it: a burst in its colour, as wide as its blast, and a
+     * bang if it is not of a quiet kind. One of a quiet kind that has no blast leaves a puff of smoke alone: it may be the
+     * edge of a blade, held to a wall for as long as it likes. Only those who see spirits see or hear it.
      */
-    private static void burstLook(ServerLevel level, Vec3 at, Kind kind, SoundSource category) {
-        if (kind.quiet()) {
+    private static void burstLook(ServerLevel level, Vec3 at, Spec spec, Kind kind, SoundSource category) {
+        if (kind.quiet() && spec.blastRadius() <= 0.0) {
             SpiritSenses.particles(level, ParticleTypes.SMOKE, at.x, at.y, at.z, QUIET_SMOKE, QUIET_SMOKE_SPREAD,
                     QUIET_SMOKE_SPREAD, QUIET_SMOKE_SPREAD, SMOKE_SPEED);
             return;
         }
-        SpiritSenses.particles(level, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
-        SpiritSenses.particles(level, ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, BLAST_SMOKE, BLAST_SMOKE_SPREAD,
-                BLAST_SMOKE_SPREAD, BLAST_SMOKE_SPREAD, SMOKE_SPEED);
-        SpiritSenses.play(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), category, BLAST_VOLUME,
-                BLAST_PITCH, false);
+        PowerLooks.blast(level, at, tint(spec.colour()), Math.min(MOST_BURST, LEAST_BURST + BURST_SHARE * spec.blastRadius()));
+        if (!kind.quiet()) {
+            SpiritSenses.play(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), category, BLAST_VOLUME,
+                    BLAST_PITCH, false);
+        }
     }
 
     /** The creature's box, or the box of whichever of its parts is nearest to this point. */

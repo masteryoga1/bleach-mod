@@ -1893,13 +1893,27 @@ def hakka_no_togame_robe():
 
 
 def getsuga_tensho():
-    """The crescent: white, brightest along its middle and fading at its tips; the renderer tints it."""
-    c = Canvas(32, 16)
-    for y in range(16):
-        across = max(0.0, 1.0 - abs(y - 7.5) / 8.0)
-        for x in range(32):
-            along = math.sin(math.pi * (x + 0.5) / 32)
-            c.put(x, y, (255, 255, 255, round(255 * across * across * along)))
+    """The flame of the crescent, four times over: solid at its edge, the top row, and frayed at its end. The game tints it."""
+    c = Canvas(64, 128)
+    for y in range(128):
+        frame, down = y // 32, (y % 32 + 0.5) / 32
+        for x in range(64):
+            reach = 0.42 + 0.72 * fx_noise(x * 0.3 + frame * 9.7, frame * 3.1, 17)
+            left = (reach - down) / 0.34 - 0.75 * down * fx_noise(x * 0.8, y % 32 * 0.24 - frame * 1.6 + 40.0, 23)
+            alpha = 255 if down < 0.2 else 235 if left > 0.6 else 180 if left > 0.33 else 110 if left > 0.12 else 55 if left > 0.0 else 0
+            c.put(x, y, (255, 255, 255, alpha))
+    return c
+
+
+def cero():
+    """Streaks of light that run down it and join at its ends, for the game to tint and wind about a beam."""
+    c = Canvas(32, 64)
+    for x in range(32):
+        turns = [1 + int(fx_hash(k, wave, 71) * 3) for wave in range(2) for k in ((x // 2) % 16,)]
+        phases = [fx_hash((x // 2) % 16, wave, 73) for wave in range(2)]
+        for y in range(64):
+            s = 0.5 + 0.25 * math.sin(2 * math.pi * (turns[0] * y / 64 + phases[0])) + 0.25 * math.sin(2 * math.pi * (turns[1] * 2 * y / 64 + phases[1]))
+            c.put(x, y, (255, 255, 255, 255 if s > 0.72 else 215 if s > 0.45 else 165 if s > 0.22 else 120))
     return c
 
 
@@ -11185,6 +11199,7 @@ TEXTURES = {
     "entity/grand_fisher_stalk.png": grand_fisher_stalk,
     "entity/garganta.png": garganta,
     "entity/getsuga_tensho.png": getsuga_tensho,
+    "entity/cero.png": cero,
     "entity/zabimaru_segment.png": zabimaru_segment,
     "entity/hell_butterfly.png": loose_hell_butterfly,
     "entity/hell_chain.png": hell_chain,
