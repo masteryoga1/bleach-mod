@@ -270,7 +270,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Tenken's: a giant's arm over its wielder's own that does as his does. */
         GIANT_ARM("giant_arm"),
         /** Suzumushi's: a song that fells who hears it, and a rain of blades. */
-        SONG("song");
+        SONG("song"),
+        /** Sakanade's: a scent that turns the world round for who smells it, and a cut from where they do not look. */
+        SCENT("scent");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

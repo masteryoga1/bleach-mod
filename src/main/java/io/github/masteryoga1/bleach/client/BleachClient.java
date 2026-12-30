@@ -137,6 +137,7 @@ public final class BleachClient {
         // The sky under Las Noches' dome, ticked before the smoke test so its beat reads this tick's tint.
         HuecoMundoEffects.registerTint(NeoForge.EVENT_BUS);
         SenselessView.register(NeoForge.EVENT_BUS);
+        SakasamaView.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ReishiFootingClient::onPlayerTickPre);
         NeoForge.EVENT_BUS.addListener(BleachClient::onRenderLiving);
@@ -196,7 +197,7 @@ public final class BleachClient {
                 return false;
             }
         }, ModEffects.BAKUDO_BOUND, ModEffects.BAKUDO_HELD, ModEffects.AMOR_LEG, ModEffects.AMOR_ARM, ModEffects.HUSH,
-                ModEffects.SENSELESS);
+                ModEffects.SENSELESS, ModEffects.INVERTED);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
@@ -216,6 +217,10 @@ public final class BleachClient {
         ClampedItemPropertyFunction split = (stack, level, holder, seed) ->
                 holder != null && PairedBlades.isSplit(holder, stack) ? 1.0F : 0.0F;
         event.enqueueWork(() -> ItemProperties.register(ModItems.ASAUCHI.get(), BleachMod.id("split"), split));
+        // Sakanade as it spins: the hand holds only its ring.
+        ClampedItemPropertyFunction spun = (stack, level, holder, seed) ->
+                holder != null && PairedBlades.isSpun(holder, stack) ? 1.0F : 0.0F;
+        event.enqueueWork(() -> ItemProperties.register(ModItems.ASAUCHI.get(), BleachMod.id("spun"), spun));
     }
 
     /**
@@ -476,6 +481,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.MYOO.get(), MyooRenderer::new);
         event.registerEntityRenderer(ModEntities.BENIHIKO.get(), BenihikoRenderer::new);
         event.registerEntityRenderer(ModEntities.KOROGI_DOME.get(), KorogiDomeRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPUN_BLADE.get(), SpunBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);
         event.registerEntityRenderer(ModEntities.BURNT_DEAD.get(), BurntDeadRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_SUN.get(), BlackSunRenderer::new);

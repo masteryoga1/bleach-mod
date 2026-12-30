@@ -44,7 +44,9 @@ public enum Nature implements StringRepresentable {
     /** It takes its foe's blow on a shield, and stands. */
     MIRROR("mirror", ZanpakutoType.KIDO),
     /** It purifies where it can hardly see its foe. */
-    GLOOM("gloom", ZanpakutoType.KIDO);
+    GLOOM("gloom", ZanpakutoType.KIDO),
+    /** It goes back from its foe, and purifies it all the same. */
+    RETREAT("retreat", ZanpakutoType.KIDO);
 
     public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
 

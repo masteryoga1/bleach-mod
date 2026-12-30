@@ -3,13 +3,16 @@ package io.github.masteryoga1.bleach.mixin;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.Sakasama;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -43,5 +46,12 @@ public abstract class LivingEntityMixin {
         if (sprinting && ((LivingEntity) (Object) this).hasEffect(ModEffects.AMOR_LEG)) {
             ci.cancel();
         }
+    }
+
+    // In Sakanade's inverted world a creature goes the other way than it means to.
+    @ModifyArg(method = "aiStep", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;travel(Lnet/minecraft/world/phys/Vec3;)V"))
+    private Vec3 bleach$invertedSteps(Vec3 way) {
+        return Sakasama.steps((LivingEntity) (Object) this, way);
     }
 }

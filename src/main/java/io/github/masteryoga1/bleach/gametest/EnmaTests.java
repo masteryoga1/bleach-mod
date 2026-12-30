@@ -97,8 +97,8 @@ public final class EnmaTests {
     public static void onlyTouchIsLeft(GameTestHelper helper) {
         List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 9, 8), BankaiArtsTests.stout(helper, 11, 11),
                 BankaiArtsTests.stout(helper, 11, 5), BankaiArtsTests.stout(helper, 14, 14), BankaiArtsTests.stout(helper, 5, 11));
+        Negacion.lift(helper.getLevel(), foes.get(4)); // Before the dome, which looks about it at once on one tick in five.
         Player his = kaname(helper, 1);
-        Negacion.lift(helper.getLevel(), foes.get(4));
         foes.forEach(foe -> foe.setTarget(foe == foes.get(2) ? foes.get(3) : his));
         run(helper, his, 0, 5, foes);
         List<Object> log = new ArrayList<>(List.of(domes(helper, his),

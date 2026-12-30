@@ -37,6 +37,7 @@ import io.github.masteryoga1.bleach.soul.Petals;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
 import io.github.masteryoga1.bleach.soul.Ryujin;
+import io.github.masteryoga1.bleach.soul.Sakanade;
 import io.github.masteryoga1.bleach.soul.Senka;
 import io.github.masteryoga1.bleach.soul.Shinso;
 import io.github.masteryoga1.bleach.soul.Tobiume;
@@ -295,7 +296,7 @@ public final class RegistrationTests {
                         && BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(BleachMod.id("fullbring_bond")),
                 "the Fullbring bond component is not registered");
         for (String name : List.of("getsuga_tensho", "zabimaru_lash", "long_blade", "konjiki", "chained_sickle", "black_sun",
-                "split_staff", "ryumon_axe", "myoo", "benihiko", "korogi_dome")) {
+                "split_staff", "ryumon_axe", "myoo", "benihiko", "korogi_dome", "spun_blade")) {
             helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(BleachMod.id(name)), "bleach:" + name + " is not an entity type");
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(BleachMod.id(name));
             helper.assertTrue(type.is(SoulLogic.SPIRITS), "bleach:" + name + " is not in #bleach:spirits, so the unaware could see it");
@@ -308,7 +309,7 @@ public final class RegistrationTests {
                         Dart.Kind.ICE_DRAGON.damage(), Dances.DAMAGE, Crests.DAMAGE, Aaroniero.NEJIBANA_DAMAGE, Ash.DAMAGE,
                         Weights.DAMAGE, Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE, Zanka.DAMAGE,
                         Kazeshini.DAMAGE, Sogyo.DAMAGE, Katen.DAMAGE, Hozukimaru.DAMAGE,
-                        Tenken.DAMAGE, Suzumushi.DAMAGE);
+                        Tenken.DAMAGE, Suzumushi.DAMAGE, Sakanade.DAMAGE);
         for (ResourceKey<DamageType> art : arts) {
             Optional<Holder.Reference<DamageType>> damage = helper.getLevel().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolder(art);
@@ -318,7 +319,7 @@ public final class RegistrationTests {
             helper.assertTrue(!List.of(Petals.DAMAGE, Dances.DAMAGE, Crests.DAMAGE, Ash.DAMAGE, Weights.DAMAGE,
                     Shinso.DAMAGE, Tobiume.DAMAGE, Senka.DAMAGE, Ashisogi.DAMAGE, Ryujin.DAMAGE, Kazeshini.DAMAGE,
                     Sogyo.DAMAGE, Katen.DAMAGE, Hozukimaru.DAMAGE, Tenken.DAMAGE,
-                    Suzumushi.DAMAGE).contains(art)
+                    Suzumushi.DAMAGE, Sakanade.DAMAGE).contains(art)
                     || damage.get().is(DamageTypeTags.NO_KNOCKBACK), art.location() + " throws back");
             helper.assertTrue(art != Crests.DAMAGE || damage.get().is(DamageTypeTags.NO_IMPACT), "a sting undoes a push");
             helper.assertTrue(!List.of(Dances.DAMAGE, Aaroniero.NEJIBANA_DAMAGE).contains(art)

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
 import io.github.masteryoga1.bleach.soul.HushEffect;
+import io.github.masteryoga1.bleach.soul.InvertedEffect;
 import io.github.masteryoga1.bleach.soul.LiquidEffect;
 import io.github.masteryoga1.bleach.soul.NumbEffect;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
@@ -44,6 +45,8 @@ public final class ModEffects {
     /** No sense but touch, in the dome of Enma Kōrogi, hidden too: who has it sees enough of it. See {@link SenselessEffect}. */
     public static final DeferredHolder<MobEffect, SenselessEffect> SENSELESS =
             EFFECTS.register("senseless", SenselessEffect::new);
+    /** The inverted world of Sakanade, hidden too: who is in it sees enough of it. See {@link InvertedEffect}. */
+    public static final DeferredHolder<MobEffect, InvertedEffect> INVERTED = EFFECTS.register("inverted", InvertedEffect::new);
     /** Baraggan's years, one a level, shown to who carries them. See {@link YearsEffect}. */
     public static final DeferredHolder<MobEffect, YearsEffect> YEARS = EFFECTS.register("senescencia", YearsEffect::new);
     /** Hyōrinmaru's coats of rime, one a level, shown to who wears them. See {@link RimeEffect}. */
