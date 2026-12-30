@@ -4,7 +4,6 @@ import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
-import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -159,23 +158,13 @@ public final class SchattenTravel {
 
     /** Lets this soul out of the shadow, to where it came in or, if that will not hold it, as a Garganta home. */
     public static boolean leave(ServerPlayer soul) {
-        if (soul.level().dimension() != BleachWorlds.SCHATTEN_BEREICH) {
-            return false;
-        }
-        Optional<GlobalPos> from = soul.getData(SoulAttachments.TRAVEL).shadow();
-        ServerLevel back = from.map(at -> BleachWorlds.level(soul.server, at.dimension())).orElse(null);
-        Vec3 spot = back == null || back == soul.level() ? null
-                : SafeLanding.landingSpot(soul, back, Vec3.atBottomCenterOf(from.get().pos()));
-        if (spot == null) {
-            back = BleachWorlds.level(soul.server, Level.OVERWORLD);
-            spot = back == null ? null : TravelEvents.gargantaHomeward(soul, back);
-        }
-        return back != null && TravelEvents.carry(soul, back, spot, soul.getYRot());
+        return soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH
+                && TravelEvents.letBack(soul, soul.getData(SoulAttachments.TRAVEL).shadow());
     }
 
     /** This soul's body is in the light of a Gate of the Sun: it is let out, or told once a second that it cannot be. */
     public static void step(ServerPlayer soul) {
-        if (soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH && soul.isAlive() && !soul.isOnPortalCooldown() && !leave(soul)) {
+        if (soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH && soul.isAlive() && !MenosBody.onPortalCooldown(soul) && !leave(soul)) {
             soul.setPortalCooldown(20);
             tell(soul, "shut");
         }

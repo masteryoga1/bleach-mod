@@ -382,6 +382,21 @@ public final class ReiokyuTests {
                 ).thenSucceed();
     }
 
+    /** A giant fits no Tenchūren: one that sneaks on a dais hears so, and is not left to wonder. */
+    @GameTest(template = "field", timeoutTicks = 1200)
+    public static void aGiantHearsWhyNoDaisThrowsIt(GameTestHelper helper) {
+        ServerLevel palace = palace(helper);
+        ServerPlayer giant = SchattenTests.giant(helper, new Vec3(4.5, 2.0, 4.5));
+        Dais out = ReiokyuPlan.DAISES.stream().filter(dais -> dais.to() == Island.KIRINDEN).findFirst().orElseThrow();
+        helper.startSequence().thenExecuteAfter(5, () -> {
+            helper.assertTrue(ReiokyuTravel.enter(giant) && giant.level() == palace, "no giant came to the palace");
+            stand(giant, out);
+            giant.setShiftKeyDown(true);
+        }).thenWaitUntil(() -> GateTests.patiently(helper, TestPlayers.actionBar(giant).stream().anyMatch(line -> line.toString().contains("message.bleach.menos.too_big")),
+                "the giant is not told that it is too large"))
+                .thenExecute(() -> helper.assertTrue(giant.getVehicle() == null, "a giant was thrown")).thenSucceed();
+    }
+
     private static void stand(ServerPlayer soul, Dais dais) {
         Vec3 at = dais.stand();
         soul.connection.teleport(at.x, at.y, at.z, 0.0F, 0.0F);

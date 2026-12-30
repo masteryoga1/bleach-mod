@@ -6,7 +6,6 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.ReiokyuPlan;
 import java.util.List;
-import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -165,18 +164,8 @@ public final class ReiokyuTravel {
 
     /** Lets this soul down out of the palace, to where it came up from or, if that will not hold it, as a Garganta home. */
     public static boolean leave(ServerPlayer soul) {
-        if (soul.level().dimension() != BleachWorlds.REIOKYU) {
-            return false;
-        }
-        Optional<GlobalPos> from = soul.getData(SoulAttachments.TRAVEL).palace();
-        ServerLevel back = from.map(at -> BleachWorlds.level(soul.server, at.dimension())).orElse(null);
-        Vec3 spot = back == null || back == soul.level() ? null
-                : SafeLanding.landingSpot(soul, back, Vec3.atBottomCenterOf(from.get().pos()));
-        if (spot == null) {
-            back = BleachWorlds.level(soul.server, Level.OVERWORLD);
-            spot = back == null ? null : TravelEvents.gargantaHomeward(soul, back);
-        }
-        return back != null && TravelEvents.carry(soul, back, spot, soul.getYRot());
+        return soul.level().dimension() == BleachWorlds.REIOKYU
+                && TravelEvents.letBack(soul, soul.getData(SoulAttachments.TRAVEL).palace());
     }
 
     /** This soul fell off the palace: it comes out of the clouds high over Seireitei, and falls softly from there. */
@@ -212,7 +201,7 @@ public final class ReiokyuTravel {
         }
         if (soul.isShiftKeyDown()) {
             // One that sneaks as it is set down has to let go first.
-            if (soul.isOnPortalCooldown()) {
+            if (MenosBody.onPortalCooldown(soul)) {
                 soul.setPortalCooldown(5);
             } else {
                 launch(soul, dais.block());

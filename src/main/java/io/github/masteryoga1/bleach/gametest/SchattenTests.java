@@ -4,8 +4,14 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.soul.ChainEvents;
+import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.MenosBody;
+import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
 import io.github.masteryoga1.bleach.world.gen.SchattenHouses;
@@ -30,6 +36,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.BedBlock;
@@ -355,6 +362,34 @@ public final class SchattenTests {
                     "a Gate of the Sun outside the shadow moved a soul");
             helper.succeed();
         });
+    }
+
+    /** A Gillian, a giant that no portal takes, is let out by the light of a gate all the same. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theSunGateLetsAGiantOut(GameTestHelper helper) {
+        ServerLevel shadow = shadow(helper);
+        ServerPlayer giant = giant(helper, new Vec3(4.5, 2.0, 4.5));
+        helper.runAtTickTime(20, () -> helper.assertTrue(SchattenTravel.enter(giant) && giant.level() == shadow, "no giant came into the shadow"));
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(MenosBody.isGiant(giant) && giant.isOnPortalCooldown(), "it is no giant that portals leave alone: scale "
+                    + giant.getScale() + ", cooldown " + giant.getPortalCooldown());
+            ModBlocks.SUN_GATE.get().defaultBlockState().entityInside(shadow, giant.blockPosition(), giant);
+            helper.assertTrue(giant.level() == helper.getLevel(), "the light of the gate did not let the giant out");
+            helper.succeed();
+        });
+    }
+
+    /** One joined that plays in survival as a grown Gillian. */
+    static ServerPlayer giant(GameTestHelper helper, Vec3 at) {
+        ServerPlayer giant = TogabitoTests.soul(helper, at);
+        SoulData data = SoulLogic.get(giant);
+        SoulLogic.changeState(data, SoulState.HOLLOW);
+        data.setTier(PowerPath.HOLLOW, HollowTier.GILLIAN.tier());
+        data.setHollow(data.hollow().withEvolution(data.hollow().evolution().startedAt(HollowTier.GILLIAN.tier())));
+        // As big at once as it would grow to be.
+        giant.getAttribute(Attributes.SCALE).setBaseValue(HollowTier.GILLIAN.scale());
+        giant.refreshDimensions();
+        return giant;
     }
 
     private static void command(GameTestHelper helper, String word) {
