@@ -184,7 +184,8 @@ public final class Pounce {
             each.knockback(PUSH, -way.x, -way.z);
             each.push(0.0, THROW * (1.0 - each.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0.0);
             each.hurtMarked = true;
-            PowerLooks.cut(each, player, tint, 1.6F);
+            PowerLooks.cut(each, player, tint, 1.8F);
+            PowerLooks.blast(level, each.getBoundingBox().getCenter(), tint, 1.3F);
             struck++;
         }
         return struck;
