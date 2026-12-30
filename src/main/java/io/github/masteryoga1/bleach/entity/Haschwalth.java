@@ -89,7 +89,7 @@ public class Haschwalth extends Schutzstaffel {
 
     @Override
     protected double health() {
-        return 520.0;
+        return 800.0;
     }
 
     @Override

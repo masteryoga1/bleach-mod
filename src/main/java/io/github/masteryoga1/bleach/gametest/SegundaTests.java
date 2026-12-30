@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
@@ -20,13 +21,16 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -93,6 +97,23 @@ public final class SegundaTests {
         helper.assertFalse(player.isAlive(), "it was spared twice");
         helper.assertFalse(SegundaEtapa.in(data) || ArrancarLogic.released(data) || player.mayFly(),
                 "death left it released");
+        helper.succeed();
+    }
+
+    /**
+     * Whoever has more health than a Human wakes from its death with all of it, not with a Human's 20. Only told of its
+     * respawn: a real one would build Las Noches in the middle of other tests.
+     */
+    @GameTest(template = "empty")
+    public static void oneWakesFromDeathWhole(GameTestHelper helper) {
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, ROOM);
+        SoulData data = SoulLogic.get(soul);
+        SoulLogic.initialize(data);
+        ArrancarEvents.become(soul, data, HollowTier.ADJUCHAS, false);
+        soul.setHealth(20.0F);
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(soul, false));
+        helper.assertTrue(soul.getMaxHealth() > 20.0F && soul.getHealth() == soul.getMaxHealth(),
+                "it woke with " + soul.getHealth() + " of " + soul.getMaxHealth());
         helper.succeed();
     }
 

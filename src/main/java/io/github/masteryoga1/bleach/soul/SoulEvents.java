@@ -415,6 +415,10 @@ public final class SoulEvents {
             Float kept = HEALTH_KEPT.remove(player.getUUID());
             if (kept != null) {
                 player.setHealth(Math.min(kept, player.getMaxHealth()));
+            } else {
+                // The game wakes it with a Human's 20 before its soul has given it what more it has: a Menos or an Arrancar would
+                // begin half dead.
+                player.setHealth(player.getMaxHealth());
             }
         }
     }

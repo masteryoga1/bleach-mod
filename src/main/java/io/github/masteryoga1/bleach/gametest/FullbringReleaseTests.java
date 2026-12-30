@@ -34,6 +34,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -323,6 +324,16 @@ public final class FullbringReleaseTests {
         FullbringEvents.reconcile(player, data);
         helper.assertTrue(FullbringLogic.isReleased(sword), "the sword let go before its twentieth tick away");
         helper.assertTrue(!shown(player, "message.bleach.fullbring.away"), "the away line came too early");
+
+        // One who eats has the time for it: the sword waits, and is still paid for.
+        player.getInventory().setItem(1, new ItemStack(Items.GOLDEN_APPLE));
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        float eating = data.reiryoku();
+        for (int i = 0; i < 3 * FullbringEvents.AWAY_TICKS; i++) {
+            FullbringEvents.keep(player, data);
+        }
+        helper.assertTrue(!shown(player, "message.bleach.fullbring.away") && data.reiryoku() < eating, "the sword did not wait for one who ate");
+        player.stopUsingItem();
 
         FullbringEvents.keep(player, data);
         helper.assertTrue(shown(player, "message.bleach.fullbring.away"), "the end of the release went unspoken");
