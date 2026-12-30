@@ -7,6 +7,9 @@ import io.github.masteryoga1.bleach.entity.PackMaster;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.PowerTint;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -21,9 +24,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-
-import java.util.List;
-import javax.annotation.Nullable;
 
 /** An Arrancar calls on the aspect of death that an Espada's seat gave it, or takes up another's. Server side. */
 public final class AspectEvents {
@@ -93,8 +93,7 @@ public final class AspectEvents {
         }
         SoulLogic.trySpend(player, data, AspectLogic.cost(data, aspect));
         AspectLogic.set(data, AspectLogic.record(data).resting(now, AspectLogic.rest(data, aspect)));
-        SpiritSenses.particles(level, dust(aspect, 1.2F), player.getX(), player.getY(0.6), player.getZ(), 24, 0.45, 0.6, 0.45,
-                0.0);
+        PowerLooks.release(player, PowerTint.of(aspect.colour()), PowerLooks.ART);
         if (player instanceof ServerPlayer soul) {
             Milestones.grant(soul, Milestones.ASPECT);
         }

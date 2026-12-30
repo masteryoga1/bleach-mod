@@ -95,7 +95,7 @@ public final class EmperorsCup {
         ServerLevel level = soul.serverLevel();
         level.playSound(null, soul.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 1.0F, 0.8F);
         SpiritSenses.play(soul, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 0.7F, false);
-        SchriftEvents.shine(level, soul, letter);
+        SchriftEvents.shine(soul, letter);
         SpiritSenses.particles(level, ParticleTypes.END_ROD, soul.getX(), soul.getY(0.6), soul.getZ(), 30, 0.4, 0.7, 0.4, 0.08);
         Milestones.grant(soul, Milestones.SCHRIFT);
         SchriftEvents.sync(soul, data);

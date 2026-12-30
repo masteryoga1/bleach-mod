@@ -70,6 +70,8 @@ public final class ShikaiEvents {
     /** How big the mark is that a blade in Shikai leaves on whom it cuts, and one in Bankai, in blocks. */
     private static final float SHIKAI_CUT = 1.1F;
     private static final float BANKAI_CUT = 1.6F;
+    /** How wide the burst from the blade is as an art goes out, in Shikai and in Bankai, in blocks. */
+    private static final float FLOURISH = 0.45F, BANKAI_FLOURISH = 0.75F;
     /** How strongly the reiatsu burns about a soul in Bankai, and how often that is told. */
     private static final float BANKAI_AURA = 0.4F;
     private static final int AURA_TICKS = 10;
@@ -576,11 +578,21 @@ public final class ShikaiEvents {
         }
         data.gatherStartedAt = now;
         if (art != null) {
+            float had = data.reiryoku();
+            SpiritArt.Cast out = data.cast;
             art.press(player, data, now);
+            flourish(player, data, had, out);
         }
         float pitch = art != null ? 1.5F : 1.0F;
         SpiritSenses.play(player, ModSounds.GETSUGA_GATHER.get(), SoundSource.PLAYERS, 1.0F, pitch, false);
         return GatherResult.GATHERING;
+    }
+
+    /** Power bursts from the blade as an art of its spirit goes out: one that was paid for just now, or that is out since. */
+    private static void flourish(Player player, SoulData data, float had, @Nullable SpiritArt.Cast out) {
+        if (data.reiryoku() < had || data.cast != out) {
+            PowerLooks.flourish(player, PowerTint.blade(player.getMainHandItem()), data.bankaiActive ? BANKAI_FLOURISH : FLOURISH);
+        }
     }
 
     /**
@@ -619,7 +631,9 @@ public final class ShikaiEvents {
             return null;
         }
         if (art != null) {
+            float had = data.reiryoku();
             art.loose(player, data, charge, now);
+            flourish(player, data, had, null);
             return null;
         }
         // Never below the reserve: an affordable charge only misses it by rounding.

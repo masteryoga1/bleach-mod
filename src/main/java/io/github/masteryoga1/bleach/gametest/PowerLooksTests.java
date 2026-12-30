@@ -9,13 +9,16 @@ import io.github.masteryoga1.bleach.registry.PowerParticle;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.PowerLooks;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,6 +31,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -87,6 +91,28 @@ public final class PowerLooksTests {
         FlashStep.effects(helper.getLevel(), helper.spawnWithNoFreeWill(ModEntities.PLUS.get(), 3, 2, 3), soul.position(), Vec3.ZERO);
         helper.assertTrue(TestPlayers.takeEffects(soul).size() == 1 && TestPlayers.takeEffects(blind).isEmpty(),
                 "a spirit's step was hidden from its like, or shown to the unaware");
+        helper.succeed();
+    }
+
+    /** An art of a sword's spirit bursts from the blade in its colour as it goes out, once, and not when it does not. */
+    @GameTest(template = "field")
+    public static void anArtBurstsFromTheBlade(GameTestHelper helper) {
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(3.5, 2.0, 3.5));
+        SoulLogic.changeState(SoulLogic.get(soul), SoulState.SHINIGAMI);
+        Player gin = WhirlTests.wielder(helper, ZanpakutoSpirits.SHINSO, 1.5);
+        SoulLogic.get(gin).setReiryoku(SoulLogic.get(gin).maxReiryoku());
+        TestPlayers.watchEffects(soul);
+        PowerTint tint = PowerTint.blade(gin.getMainHandItem());
+        List<Object> log = new ArrayList<>();
+        for (int press = 0; press < 2; press++) {
+            log.add(ShikaiEvents.gather(gin));
+            ShikaiEvents.fire(gin);
+            log.add(TestPlayers.takeEffects(soul).stream().filter(packet -> packet instanceof ClientboundLevelParticlesPacket one
+                    && one.getParticle() instanceof PowerParticle burst && burst.kind() == ModParticles.BLAST.get()
+                    && burst.colour() == tint.colour()).count());
+        }
+        helper.assertTrue(log.equals(List.of(ShikaiEvents.GatherResult.GATHERING, 1L, ShikaiEvents.GatherResult.COOLDOWN, 0L)),
+                "two presses gave " + log);
         helper.succeed();
     }
 

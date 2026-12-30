@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.Invader;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -79,7 +80,7 @@ public final class ShareEvents {
         }
         SoulLogic.trySpend(player, data, ShareLogic.cost(data, share));
         ShareLogic.set(data, ShareLogic.record(data).resting(now, ShareLogic.rest(data, share)));
-        SpiritSenses.particles(level, AspectEvents.dust(share.colour(), 1.2F), player.getX(), player.getY(0.6), player.getZ(), 24, 0.45, 0.6, 0.45, 0.0);
+        PowerLooks.release(player, PowerTint.of(share.colour()), PowerLooks.ART);
         if (player instanceof ServerPlayer soul) {
             Milestones.grant(soul, Milestones.SHARE);
         }
