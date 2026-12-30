@@ -146,7 +146,7 @@ public final class HollowMutations {
         data.setHollow(data.hollow().withMutations(free ? own.withWorn(part, true) : own));
         HollowBody.reconcile(player, data);
         player.sendSystemMessage(Component.translatable(free ? "message.bleach.mutation.grown"
-                : "message.bleach.mutation.ready", part.title(), part.description())
+                : "message.bleach.mutation.ready", part.title(), part.description(), Component.keybind("key.bleach.soul_screen"))
                 .withStyle(ChatFormatting.DARK_PURPLE));
         SpiritSenses.play(player, ModSounds.HOLLOW_DEVOUR.get(), SoundSource.PLAYERS, 1.0F, 0.6F, false);
         if (player instanceof ServerPlayer server) {

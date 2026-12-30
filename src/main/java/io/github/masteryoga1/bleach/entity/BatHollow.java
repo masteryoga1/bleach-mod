@@ -1,9 +1,13 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.HollowLogic;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
@@ -35,6 +39,11 @@ public class BatHollow extends FlyingHollow {
     @Override
     HollowFlightGoal.Style flight() {
         return FLIGHT;
+    }
+
+    @Override
+    boolean marks(LivingEntity struck) {
+        return !(struck instanceof Player player) || HollowLogic.blinds(SoulLogic.get(player), level().getGameTime());
     }
 
     @Override

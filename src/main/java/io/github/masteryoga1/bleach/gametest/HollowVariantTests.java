@@ -13,7 +13,10 @@ import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -96,6 +99,40 @@ public final class HollowVariantTests {
                     bat[0].discard();
                 })
                 .thenSucceed();
+    }
+
+    /** Two Bat Hollows dive at one soul again and again: between the times they blind it, it sees. */
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 500)
+    public static void batHollowsLeaveTheirPreyItsSightBetweenDives(GameTestHelper helper) {
+        ServerPlayer prey = ShriekerTests.aware(helper, new Vec3(8.5, 2.0, 8.5));
+        prey.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+        prey.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
+        prey.setHealth(1000.0F);
+        List<BatHollow> bats = new ArrayList<>();
+        int blind = 20 * HollowLogic.onHitSeconds(HollowKind.BAT, helper.getLevel().getDifficulty());
+        // The ticks since it was first blinded, those of them it was blind on, and its blindings.
+        int[] seen = new int[3];
+        helper.runAtTickTime(SPAWN_SAFE_TICKS, () -> {
+            for (double x : new double[] {3.5, 13.5}) {
+                BatHollow bat = helper.spawn(ModEntities.BAT_HOLLOW.get(), new Vec3(x, 2.0, 8.5));
+                bat.setTarget(prey);
+                bats.add(bat);
+            }
+        });
+        helper.onEachTick(() -> {
+            boolean now = prey.hasEffect(MobEffects.BLINDNESS);
+            if (now || seen[0] > 0) {
+                seen[0]++;
+                seen[1] += now ? 1 : 0;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] >= 190, "it has not been blinded, or only just: " + seen[0]);
+            // One blinding in every 200 ticks, and one more for those that have only begun.
+            helper.assertTrue(seen[1] * 200 <= (seen[0] + 200) * (blind + 5), "on " + seen[1] + " ticks of " + seen[0] + " it saw nothing");
+            helper.assertTrue(prey.getHealth() < 980.0F, "they hardly struck it, and left it " + prey.getHealth());
+            bats.forEach(BatHollow::discard);
+        });
     }
 
     /**
