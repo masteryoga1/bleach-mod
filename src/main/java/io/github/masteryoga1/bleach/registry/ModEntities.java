@@ -54,6 +54,7 @@ import io.github.masteryoga1.bleach.entity.Gremmy;
 import io.github.masteryoga1.bleach.entity.GremmyDouble;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.Harribel;
+import io.github.masteryoga1.bleach.entity.Haschwalth;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.HellButterfly;
 import io.github.masteryoga1.bleach.entity.HellGate;
@@ -299,6 +300,9 @@ public final class ModEntities {
     /** Gerard Valkyrie, Sternritter "M", The Miracle, of the emperor's own guard. */
     public static final DeferredHolder<EntityType<?>, EntityType<Gerard>> GERARD = sternritter("gerard", Gerard::new, 2.0F);
 
+    /** Jugram Haschwalth, Sternritter "B", The Balance, the emperor's right hand. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Haschwalth>> HASCHWALTH = sternritter("haschwalth", Haschwalth::new);
+
     /** Where a nerve of Pernida's holds someone. It is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<NerveKnot>> NERVE_KNOT = thrall("nerve_knot", NerveKnot::new, 0.7F, 0.7F);
     /** A finger struck off Pernida. It is never saved. */
@@ -326,7 +330,7 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("james").toString()));
 
-    /** Every one of the Sternritter there is, but for the emperor's own guard ({@link #schutzstaffel}). */
+    /** Every one of the Sternritter there is, but for the emperor's own guard ({@link #schutzstaffel}) and those of Wahrwelt ({@link #wahrwelt}). */
     public static List<EntityType<? extends Sternritter>> sternritter() {
         return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get(), ASKIN.get(), GREMMY.get());
     }
@@ -334,6 +338,11 @@ public final class ModEntities {
     /** The emperor's own guard, the Schutzstaffel: at home in Silbern alone, and with no invasion. */
     public static List<EntityType<? extends Sternritter>> schutzstaffel() {
         return List.of(LILLE_BARRO.get(), PERNIDA.get(), GERARD.get());
+    }
+
+    /** Those at home in Wahrwelt, and with no invasion: the emperor's right hand. */
+    public static List<EntityType<? extends Sternritter>> wahrwelt() {
+        return List.of(HASCHWALTH.get());
     }
 
     private static <T extends PernidaThrall> DeferredHolder<EntityType<?>, EntityType<T>> thrall(String name, EntityType.EntityFactory<T> factory,
@@ -348,10 +357,11 @@ public final class ModEntities {
                 .build(BleachMod.id(name).toString()));
     }
 
-    /** All of the emperor's knights, his guard after the others. */
+    /** All of the emperor's knights, his guard after the others, and those of Wahrwelt last. */
     public static List<EntityType<? extends Sternritter>> allSternritter() {
         List<EntityType<? extends Sternritter>> all = new ArrayList<>(sternritter());
         all.addAll(schutzstaffel());
+        all.addAll(wahrwelt());
         return all;
     }
 
@@ -1663,6 +1673,7 @@ public final class ModEntities {
         event.put(LILLE_BARRO.get(), Sternritter.createAttributes().build());
         event.put(PERNIDA.get(), Sternritter.createAttributes().build());
         event.put(GERARD.get(), Sternritter.createAttributes().build());
+        event.put(HASCHWALTH.get(), Sternritter.createAttributes().build());
         event.put(NERVE_KNOT.get(), NerveKnot.createAttributes().build());
         event.put(PERNIDA_FINGER.get(), PernidaFinger.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());

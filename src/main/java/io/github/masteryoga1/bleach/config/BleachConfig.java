@@ -5318,7 +5318,7 @@ public final class BleachConfig {
         STERNRITTER_HEALTH = builder
                 .comment("Multiplies the health of every one of the Sternritter: Bazz-B's 420, Bambietta's 360, Äs Nödt's 340,",
                         "Mask's 440, Candice's 370, Askin's 390, Gremmy's 320; and of the emperor's own guard: Lille's 450,",
-                        "Pernida's 460, Gerard's 320, of which he gets up with 224 each of the two times he does.")
+                        "Pernida's 460, Gerard's 320, of which he gets up with 224 each of the two times he does; and Haschwalth's 520.")
                 .defineInRange("sternritter_health", 1.0, 0.1, 20.0);
         STERNRITTER_DAMAGE = builder
                 .comment("Multiplies the harm of all their arts.")

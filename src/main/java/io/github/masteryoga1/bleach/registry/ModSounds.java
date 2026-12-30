@@ -338,7 +338,11 @@ public final class ModSounds {
             MIRACLE_CLEAVES = variable("entity.gerard.cleaves"), MIRACLE_RUSHES = variable("entity.gerard.rushes"),
             MIRACLE_STAMPS = variable("entity.gerard.stamps"), MIRACLE_SHOOTS = variable("entity.gerard.shoots"),
             MIRACLE_CUTS = variable("entity.gerard.cuts"), MIRACLE_THROWS_BACK = variable("entity.gerard.throws_back"),
-            MIRACLE_SHIELDS = variable("entity.gerard.shields"), MIRACLE_RISES = variable("entity.gerard.rises");
+            MIRACLE_SHIELDS = variable("entity.gerard.shields"), MIRACLE_RISES = variable("entity.gerard.rises"),
+            /** Haschwalth: his cut, the one in passing, what befalls the lucky; his shield, and the scales as they come out and come to rest. */
+            BALANCE_CUTS = variable("entity.haschwalth.cuts"), BALANCE_PASSES = variable("entity.haschwalth.passes"),
+            BALANCE_BEFALLS = variable("entity.haschwalth.befalls"), BALANCE_SHIELDS = variable("entity.haschwalth.shields"),
+            BALANCE_WEIGHS = variable("entity.haschwalth.weighs"), BALANCE_WEIGHS_OUT = variable("entity.haschwalth.weighs_out");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

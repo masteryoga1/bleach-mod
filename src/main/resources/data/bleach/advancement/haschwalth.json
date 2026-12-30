@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:wahrwelt",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.bleach.haschwalth.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.haschwalth.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "haschwalth": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "haschwalth"
+      }
+    }
+  }
+}

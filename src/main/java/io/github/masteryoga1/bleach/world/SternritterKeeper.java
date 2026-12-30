@@ -24,12 +24,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * One of the Sternritter at home in Silbern, in the room that is its own ({@link SilbernPlan#CHAMBERS}, and the keep's own
- * for the emperor's guard), as the ledger
- * lists it ({@link Boss}). Once a second, once every chunk of the room is loaded and ticks, its wait over and none of
- * its bodies about, one is made at its post, with the one id the ledger keeps for it. That body is saved with its
- * chunk while it is in its room, with what its medallion holds. How it keeps to its room is its own affair ({@link Sternritter}). One that
- * comes with an invasion is no body of this one's: felled, it leaves the room as it is.
+ * One of the Sternritter at home in the room that is its own ({@link SilbernPlan#CHAMBERS} in Silbern, the keep's own for
+ * the emperor's guard, and in Wahrwelt his right hand's, {@link WahrweltPlan#SCALES}), as the ledger lists it ({@link Boss}).
+ * Once a second, once every chunk of the room is loaded and ticks, its wait over and none of its bodies about, one is made at
+ * its post, with the one id the ledger keeps for it. That body is saved with its chunk while it is in its room, with what its
+ * medallion holds. How it keeps to its room is its own affair ({@link Sternritter}). One that comes with an invasion is no
+ * body of this one's: felled, it leaves the room as it is.
  */
 public final class SternritterKeeper implements Boss {
     private static final List<SternritterKeeper> ALL = List.of(new SternritterKeeper("bazz_b", ModEntities.BAZZ_B, 0),
@@ -40,7 +40,8 @@ public final class SternritterKeeper implements Boss {
             new SternritterKeeper("gremmy", ModEntities.GREMMY, 6),
             new SternritterKeeper("lille_barro", ModEntities.LILLE_BARRO, SilbernPlan.TOP_FLOOR),
             new SternritterKeeper("pernida", ModEntities.PERNIDA, 7),
-            new SternritterKeeper("gerard", ModEntities.GERARD, SilbernPlan.THRONE_HALL));
+            new SternritterKeeper("gerard", ModEntities.GERARD, SilbernPlan.THRONE_HALL),
+            new SternritterKeeper("haschwalth", ModEntities.HASCHWALTH, WahrweltPlan.SCALES));
 
     private final String id;
     private final Supplier<? extends EntityType<? extends Sternritter>> type;
@@ -56,7 +57,7 @@ public final class SternritterKeeper implements Boss {
         this.home = home;
     }
 
-    /** Every one with a room, in the order of the chambers, the emperor's guard after them. */
+    /** Every one with a room, in the order of the chambers, the emperor's guard and those of Wahrwelt after them. */
     public static List<SternritterKeeper> all() {
         return ALL;
     }
@@ -64,37 +65,40 @@ public final class SternritterKeeper implements Boss {
     /** The one whose body at home this is, or null for any other: one of an invasion's, or one an operator called. */
     @Nullable
     public static SternritterKeeper keeping(Sternritter body) {
-        return body.level().dimension() != BleachWorlds.SCHATTEN_BEREICH ? null
-                : ALL.stream().filter(keeper -> keeper.isBody(body)).findFirst().orElse(null);
+        return ALL.stream().filter(keeper -> keeper.home.world() == body.level().dimension() && keeper.isBody(body)).findFirst().orElse(null);
     }
 
     /** Once a second, never on the game-test server, whose tests keep them by hand. */
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        ServerLevel shadow = server.getLevel(BleachWorlds.SCHATTEN_BEREICH);
-        if (shadow != null && server.getTickCount() % 20 == 0 && !(server instanceof GameTestServer)) {
-            ALL.forEach(keeper -> keeper.keep(shadow));
+        if (server.getTickCount() % 20 == 0 && !(server instanceof GameTestServer)) {
+            for (SternritterKeeper keeper : ALL) {
+                ServerLevel level = server.getLevel(keeper.home.world());
+                if (level != null) {
+                    keeper.keep(level);
+                }
+            }
         }
     }
 
     /** Makes its body in its room if one should stand there and none does: the body made, or null. */
     @Nullable
-    public Sternritter keep(ServerLevel shadow) {
-        return ready(shadow) && mayCome(shadow.getServer(), BossLedger.now(shadow.getServer())) ? make(shadow) : null;
+    public Sternritter keep(ServerLevel level) {
+        return ready(level) && mayCome(level.getServer(), BossLedger.now(level.getServer())) ? make(level) : null;
     }
 
     /** Whether its room may hold it now: not in Peaceful, and each of its chunks loaded, creatures and all. Loads none. */
-    private boolean ready(ServerLevel shadow) {
+    private boolean ready(ServerLevel level) {
         int reach = home.reach();
-        return shadow.getDifficulty() != Difficulty.PEACEFUL && ChunkPos.rangeClosed(
+        return level.getDifficulty() != Difficulty.PEACEFUL && ChunkPos.rangeClosed(
                 new ChunkPos(home.middle().offset(-reach, 0, -reach)), new ChunkPos(home.middle().offset(reach, 0, reach)))
-                .allMatch(pos -> shadow.getChunkSource().getChunkNow(pos.x, pos.z) != null && shadow.areEntitiesLoaded(pos.toLong())
-                        && shadow.isPositionEntityTicking(pos.getWorldPosition()));
+                .allMatch(pos -> level.getChunkSource().getChunkNow(pos.x, pos.z) != null && level.areEntitiesLoaded(pos.toLong())
+                        && level.isPositionEntityTicking(pos.getWorldPosition()));
     }
 
     @Nullable
-    private Sternritter make(ServerLevel shadow) {
-        Sternritter body = type.get().create(shadow);
+    private Sternritter make(ServerLevel level) {
+        Sternritter body = type.get().create(level);
         if (body == null) {
             return null;
         }
@@ -102,9 +106,9 @@ public final class SternritterKeeper implements Boss {
         body.moveTo(post.x, post.y, post.z, home.door().toYRot(), 0.0F);
         body.setYHeadRot(body.getYRot());
         body.setYBodyRot(body.getYRot());
-        body.finalizeSpawn(shadow, shadow.getCurrentDifficultyAt(body.blockPosition()), MobSpawnType.STRUCTURE, null);
-        body.setUUID(BossLedger.get(shadow.getServer()).keptId(id));
-        return shadow.addFreshEntity(body) ? body : null;
+        body.finalizeSpawn(level, level.getCurrentDifficultyAt(body.blockPosition()), MobSpawnType.STRUCTURE, null);
+        body.setUUID(BossLedger.get(level.getServer()).keptId(id));
+        return level.addFreshEntity(body) ? body : null;
     }
 
     /** The room it is at home in. */
@@ -153,13 +157,16 @@ public final class SternritterKeeper implements Boss {
     @Override
     @Nullable
     public Component summon(MinecraftServer server, @Nullable ServerPlayer near) {
-        ServerLevel shadow = server.getLevel(BleachWorlds.SCHATTEN_BEREICH);
-        return shadow != null && ready(shadow) && make(shadow) != null ? null
-                : Component.translatable("commands.bleach.boss.summon.silbern_unloaded", name());
+        ServerLevel level = server.getLevel(home.world());
+        return level != null && ready(level) && make(level) != null ? null : Component.translatable(said() + "_unloaded", name());
     }
 
     @Override
     public Component summoned(@Nullable ServerPlayer near) {
-        return Component.translatable("commands.bleach.boss.summon.silbern", name());
+        return Component.translatable(said(), name());
+    }
+
+    private String said() {
+        return "commands.bleach.boss.summon." + (home.world() == BleachWorlds.WAHRWELT ? "wahrwelt" : "silbern");
     }
 }

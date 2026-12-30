@@ -21,13 +21,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Sphere extends Entity {
     /** What it is a ball of. */
-    public enum Look { GIFT, SPACE, METEOR }
+    public enum Look { GIFT, SPACE, METEOR, ICICLE }
 
     /** The ticks in which it swells up, and those in which it shrinks away. */
     public static final int SWELLS = 8, SHRINKS = 6;
     private static final double SEEN_FROM = 96.0;
-    /** How high over its place a meteor is as it comes. */
-    private static final float FALLS_FROM = 52.0F;
+    /** How high over its place a meteor is as it comes, and an icicle. */
+    private static final float FALLS_FROM = 52.0F, HANGS_AT = 12.0F;
     private static final EntityDataAccessor<Byte> DATA_LOOK = SynchedEntityData.defineId(Sphere.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> DATA_RADIUS = SynchedEntityData.defineId(Sphere.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_HEIGHT = SynchedEntityData.defineId(Sphere.class, EntityDataSerializers.FLOAT);
@@ -75,14 +75,19 @@ public class Sphere extends Entity {
         return level().getGameTime() - entityData.get(DATA_BORN_AT) + partialTick;
     }
 
-    /** How far over its place it is now: a meteor comes down on it as its time runs out. Both sides. */
+    /** How far over its place it is now: a meteor comes down on it as its time runs out, and an icicle, ever faster. Both sides. */
     public float drop(float partialTick) {
-        return look() == Look.METEOR ? FALLS_FROM * Mth.clamp(1.0F - age(partialTick) / entityData.get(DATA_LIFE), 0.0F, 1.0F) : 0.0F;
+        float gone = Mth.clamp(age(partialTick) / entityData.get(DATA_LIFE), 0.0F, 1.0F);
+        return switch (look()) {
+            case METEOR -> FALLS_FROM * (1.0F - gone);
+            case ICICLE -> HANGS_AT * (1.0F - gone * gone);
+            default -> 0.0F;
+        };
     }
 
     /** How much of its size it has now, from 0 to 1. Both sides. */
     public float grown(float partialTick) {
-        if (look() == Look.METEOR) {
+        if (look() == Look.METEOR || look() == Look.ICICLE) {
             return 1.0F;
         }
         float age = age(partialTick), part = Mth.clamp(Math.min(age / SWELLS, (entityData.get(DATA_LIFE) - age) / SHRINKS), 0.0F, 1.0F);

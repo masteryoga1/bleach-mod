@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.Gerard;
+import io.github.masteryoga1.bleach.entity.Haschwalth;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import javax.annotation.Nullable;
@@ -118,6 +119,21 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         return LayerDefinition.create(mesh, 64, 128);
     }
 
+    /** Haschwalth's long straight hair, the white cloak down his back, his broadsword, and the shield Freund Schild on his left arm. */
+    public static LayerDefinition haschwalth() {
+        MeshDefinition mesh = mesh(CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -8.5F, 2.5F, 9.0F, 18.0F, 2.0F)
+                .texOffs(24, 64).addBox(-5.0F, -8.0F, -3.5F, 1.0F, 14.0F, 6.0F).addBox(4.0F, -8.0F, -3.5F, 1.0F, 14.0F, 6.0F));
+        mesh.getRoot().getChild("body").addOrReplaceChild("cloak", CubeListBuilder.create().texOffs(40, 96)
+                .addBox(-5.5F, 0.0F, 0.0F, 11.0F, 22.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.2F, 2.4F, 0.09F, 0.0F, 0.0F));
+        mesh.getRoot().getChild("right_arm").addOrReplaceChild("broadsword", CubeListBuilder.create()
+                .texOffs(24, 96).addBox(-1.5F, 1.0F, -0.5F, 3.0F, 19.0F, 1.0F)
+                .texOffs(24, 88).addBox(-3.0F, 0.0F, -1.0F, 6.0F, 1.0F, 2.0F)
+                .texOffs(24, 92).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(-1.0F, 9.0F, 0.0F, -1.25F, 0.0F, 0.0F));
+        mesh.getRoot().getChild("left_arm").addOrReplaceChild("shield", CubeListBuilder.create().texOffs(0, 96)
+                .addBox(3.3F, 1.0F, -4.0F, 1.0F, 13.0F, 8.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 128);
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         return LayerDefinition.create(mesh(hair), 64, 96);
@@ -159,8 +175,8 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 hold(leftArm, share, -0.6F, 0.3F, 0.0F);
             }
             case SPREAD -> {
-                // Gerard's rush is behind his shield instead.
-                boolean rush = art == Gerard.RUSH;
+                // Gerard rushes behind his shield instead, and Haschwalth weighs behind his.
+                boolean rush = art == Gerard.RUSH || art == Haschwalth.BALANCE;
                 hold(rightArm, share, rush ? 0.5F : 0.1F, 0.0F, rush ? 0.2F : 1.35F);
                 hold(leftArm, share, rush ? -1.5F : 0.1F, rush ? 0.9F : 0.0F, rush ? 0.0F : -1.35F);
             }

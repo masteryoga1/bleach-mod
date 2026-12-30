@@ -2,8 +2,12 @@ package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.world.SchattenPlan.Kind;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
 
@@ -52,6 +56,40 @@ public final class WahrweltPlan {
             return column >= x && column < x + SchattenPlan.LOT && row >= z && row < z + SchattenPlan.LOT;
         }
     }
+
+    /**
+     * A round room of the castle's, come into from the south: the height of its floor over the ground and of what is over it,
+     * how far out it goes, and how far north of its middle, and up its dais, its knight stands.
+     */
+    public record Hall(int floor, int top, int reach, int back, int up) implements SilbernPlan.Home {
+        @Override
+        public ResourceKey<Level> world() {
+            return BleachWorlds.WAHRWELT;
+        }
+
+        @Override
+        public BlockPos middle() {
+            return new BlockPos(0, GROUND_Y + floor, 0);
+        }
+
+        @Override
+        public Direction door() {
+            return Direction.SOUTH;
+        }
+
+        @Override
+        public boolean holds(Vec3 place) {
+            return Math.hypot(place.x, place.z) < reach && place.y > GROUND_Y + floor - 1 && place.y < GROUND_Y + top;
+        }
+
+        @Override
+        public Vec3 post() {
+            return new Vec3(0.0, GROUND_Y + floor + up, -back);
+        }
+    }
+
+    /** The Hall of Scales, all of the castle's lower drum, where the emperor's right hand stands before the scales. */
+    public static final Hall SCALES = new Hall(0, TERRACE - 2, KEEP_INNER, 20, 0);
 
     /** The four districts, from the east point round by the north to the west; each looks towards the castle. */
     public static final List<District> DISTRICTS = List.of(District.on(1, Kind.BARRACKS, Rotation.CLOCKWISE_90),

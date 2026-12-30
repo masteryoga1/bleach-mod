@@ -1296,6 +1296,30 @@
     "subtitle": "subtitles.bleach.entity.gerard.rises",
     "sounds": [{"name": "minecraft:entity.ender_dragon.growl", "type": "event", "pitch": 0.8, "volume": 1.0}]
   },
+  "entity.haschwalth.cuts": {
+    "subtitle": "subtitles.bleach.entity.haschwalth.cuts",
+    "sounds": [{"name": "minecraft:entity.player.attack.sweep", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.haschwalth.passes": {
+    "subtitle": "subtitles.bleach.entity.haschwalth.passes",
+    "sounds": [{"name": "minecraft:item.trident.throw", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.haschwalth.befalls": {
+    "subtitle": "subtitles.bleach.entity.haschwalth.befalls",
+    "sounds": [{"name": "minecraft:block.glass.break", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.haschwalth.shields": {
+    "subtitle": "subtitles.bleach.entity.haschwalth.shields",
+    "sounds": [{"name": "minecraft:item.shield.block", "type": "event", "pitch": 1.3, "volume": 1.0}]
+  },
+  "entity.haschwalth.weighs": {
+    "subtitle": "subtitles.bleach.entity.haschwalth.weighs",
+    "sounds": [{"name": "minecraft:block.bell.resonate", "type": "event", "pitch": 1.2, "volume": 1.0}]
+  },
+  "entity.haschwalth.weighs_out": {
+    "subtitle": "subtitles.bleach.entity.haschwalth.weighs_out",
+    "sounds": [{"name": "minecraft:block.bell.use", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]
