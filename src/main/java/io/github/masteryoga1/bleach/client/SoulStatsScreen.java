@@ -385,6 +385,8 @@ public final class SoulStatsScreen extends Screen {
                 } else if (path == PowerPath.FULLBRING && tier == FullbringLogic.AWAKENED) {
                     row = Component.translatable("screen.bleach.soul.tier.fullbring", path.displayName(), tier,
                             data.fullbring().mastery(), FullbringLogic.completeMastery());
+                } else if (path == PowerPath.FULLBRING && FullbringLogic.isRegained(data)) {
+                    row = Component.translatable("screen.bleach.soul.tier.regained", path.displayName(), tier);
                 } else {
                     row = Component.translatable("screen.bleach.soul.tier", path.displayName(), tier);
                 }

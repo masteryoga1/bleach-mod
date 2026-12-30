@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BoutArt;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Invader;
 import io.github.masteryoga1.bleach.entity.JackpotKnuckle;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
@@ -13,7 +14,9 @@ import io.github.masteryoga1.bleach.mixin.LivingEntityAccessor;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,15 +26,18 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -55,6 +61,7 @@ public final class ShareArts {
             case INVADERS_MUST_DIE -> ShareArts::invaders;
             case JACKPOT_KNUCKLE -> ShareArts::reels;
             case BOOK_OF_THE_END -> ShareArts::bookmark;
+            case CROSS_OF_SCAFFOLD -> ShareArts::scaffold;
         };
     }
 
@@ -340,6 +347,50 @@ public final class ShareArts {
         bearer.swing(InteractionHand.MAIN_HAND, true);
         SpiritSenses.play(bearer, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2F, 0.8F, false);
         SpiritSenses.play(bearer, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.5F, 0.8F, false);
+        return null;
+    }
+
+    // ---- Cross of Scaffold ----
+
+    /** One swing of a great sword at all that is before its bearer; in Complete Fullbring a dark wave goes on from it. */
+    private static Component scaffold(ServerLevel level, Player bearer, SoulData data, boolean full, long now) {
+        double reach = 6.0, wave = 22.0;
+        Vec3 from = bearer.getEyePosition().add(0.0, -0.4, 0.0), way = bearer.getLookAngle();
+        float harm = harm(bearer, data, FullbringShare.CROSS_OF_SCAFFOLD);
+        Set<LivingEntity> struck = new LinkedHashSet<>(CeroBeam.inCone(level, bearer, from, way, reach, 130.0F));
+        Vec3 end = from;
+        if (full) {
+            Vec3 to = from.add(way.scale(wave));
+            HitResult wall = SpiritClip.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bearer)).block();
+            end = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
+            struck.addAll(SpiritProjectiles.metBetween(level, from, end, 1.2, each -> CeroBeam.mayStrike(bearer, each)
+                    && !DankuWall.shelters(level, from, each.getBoundingBox().getCenter(), bearer, DankuWall.Art.GETSUGA)));
+        }
+        for (LivingEntity each : struck) {
+            if (BankaiArts.strikeBeside(level, bearer, each, KIND, from, harm)) {
+                each.knockback(0.8, -way.x, -way.z);
+                each.hurtMarked = true;
+            }
+        }
+        ParticleOptions edge = AspectEvents.dust(FullbringShare.CROSS_OF_SCAFFOLD.colour(), 1.6F), dark = AspectEvents.dust(0x7A1022, 2.0F);
+        for (int i = -12; i <= 12; i++) {
+            Vec3 out = way.yRot(i * 5.0F * Mth.DEG_TO_RAD);
+            for (double far = 2.5; far <= reach; far += 0.7) {
+                Vec3 at = from.add(out.scale(far));
+                SpiritSenses.particles(level, edge, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0.0);
+            }
+        }
+        Vec3 side = new Vec3(-way.z, 0.0, way.x).normalize();
+        for (double far = reach; far <= from.distanceTo(end); far += 0.8) {
+            for (int i = -2; i <= 2; i++) {
+                // A crescent, its horns behind.
+                Vec3 at = from.add(way.scale(far - Math.abs(i) * 0.35)).add(side.scale(i * 0.5));
+                SpiritSenses.particles(level, dark, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0.0);
+            }
+        }
+        bearer.swing(InteractionHand.MAIN_HAND, true);
+        SpiritSenses.play(bearer, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.6F, false);
+        SpiritSenses.play(bearer, full ? SoundEvents.WITHER_SHOOT : SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.5F, false);
         return null;
     }
 

@@ -88,7 +88,7 @@ public final class ShareTests {
         data.setTier(PowerPath.FULLBRING, FullbringLogic.AWAKENED);
         ShareEvents.heed(soul, data);
         helper.assertTrue(ShareLogic.won(data).equals(List.of(FullbringShare.TIME_TELLS_NO_LIES)), "awake it has " + ShareLogic.won(data));
-        beats(soul, Person.JACKIE, Person.GINJO);
+        beats(soul, Person.JACKIE);
         helper.assertTrue(ShareLogic.won(data).size() == 2 && ShareLogic.borne(data).orElseThrow() == FullbringShare.DIRTY_BOOTS, "it bears " + ShareLogic.borne(data));
         soul.setShiftKeyDown(true);
         AdvancedArt.onKey(soul);
@@ -246,5 +246,34 @@ public final class ShareTests {
             soul.attack(near);
             helper.assertTrue(TheLove.his(soul).isEmpty(), "struck, it is a friend still");
         }).thenSucceed();
+    }
+
+    /** The great sword strikes all before its bearer, and in Complete Fullbring those far off too; none behind. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void aSwordAsLongAsItsBearer(GameTestHelper helper) {
+        GameTestSequence steps = helper.startSequence();
+        for (int tier : new int[] {FullbringLogic.AWAKENED, FullbringLogic.COMPLETE}) {
+            ServerPlayer[] soul = {null};
+            Mob[] foes = {null, null, null};
+            steps = steps.thenExecute(() -> {
+                soul[0] = fullbringer(helper, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND, tier);
+                foes[0] = foe(helper, new Vec3(10.0, 2.0, 6.0));
+                foes[1] = foe(helper, new Vec3(8.5, 2.0, 14.5));
+                foes[2] = foe(helper, new Vec3(8.5, 2.0, 1.2));
+            }).thenExecuteAfter(SchriftTests.LANDED, () -> {
+                beats(soul[0], Person.GINJO);
+                draws(soul[0]);
+                boolean full = tier == FullbringLogic.COMPLETE;
+                float harm = ShareLogic.harm(soul[0], SoulLogic.get(soul[0]), FullbringShare.CROSS_OF_SCAFFOLD, full);
+                helper.assertTrue(ShareEvents.press(soul[0], SoulLogic.get(soul[0]), helper.getLevel().getGameTime()), "it does not answer");
+                HollowPlayerTests.assertClose(helper, lost(foes[0]), harm, "what the swing did");
+                helper.assertTrue(lost(foes[1]) > 0.0F == full && lost(foes[2]) == 0.0F, "one far off lost " + lost(foes[1]) + ", one behind " + lost(foes[2]));
+                for (Mob each : foes) {
+                    each.discard();
+                }
+                soul[0].discard();
+            });
+        }
+        steps.thenSucceed();
     }
 }

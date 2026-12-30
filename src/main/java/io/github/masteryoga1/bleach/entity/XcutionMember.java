@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.advancement.BleachTriggers;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullbringProgress;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -39,6 +41,8 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 
 /**
@@ -53,6 +57,11 @@ public final class XcutionMember extends SparringShinigami {
     /** Which of the seven, by its place in {@link Person}. */
     private static final EntityDataAccessor<Byte> PERSON =
             SynchedEntityData.defineId(XcutionMember.class, EntityDataSerializers.BYTE);
+    /** Whether it wears a Complete Fullbring it has taken from someone. */
+    private static final EntityDataAccessor<Boolean> CLAD =
+            SynchedEntityData.defineId(XcutionMember.class, EntityDataSerializers.BOOLEAN);
+    /** The looks of an Arrancar's blade that are the swords of these two. */
+    private static final int CROSS = 16, BOOKMARK = 17;
     private static final double HEALTH = 60.0;
 
     /** Set as its goals are, before its own fields would be. */
@@ -134,6 +143,7 @@ public final class XcutionMember extends SparringShinigami {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(PERSON, (byte) 0);
+        builder.define(CLAD, false);
     }
 
     public Person person() {
@@ -204,6 +214,26 @@ public final class XcutionMember extends SparringShinigami {
     public void takeUp(Player soul, double health, double blow) {
         super.takeUp(soul, health, blow);
         style = XcutionStyle.of(this);
+        if (person().leads()) {
+            setItemSlot(EquipmentSlot.MAINHAND, sword(person() == Person.GINJO ? CROSS : BOOKMARK));
+        }
+    }
+
+    /** What the cross on Ginjō's neck, or Tsukishima's bookmark, becomes in a fight: a thing to be seen, and no more. */
+    private static ItemStack sword(int look) {
+        ItemStack sword = new ItemStack(ModItems.ARRANCAR_BLADE.get());
+        sword.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(look));
+        sword.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        return sword;
+    }
+
+    /** Whether it wears a Complete Fullbring it has taken. */
+    public boolean clad() {
+        return entityData.get(CLAD);
+    }
+
+    void setClad(boolean clad) {
+        entityData.set(CLAD, clad);
     }
 
     @Override
@@ -213,6 +243,7 @@ public final class XcutionMember extends SparringShinigami {
             style.end();
         }
         style = null;
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
 
     @Override
@@ -350,6 +381,9 @@ public final class XcutionMember extends SparringShinigami {
         List<Component> notes = new ArrayList<>(List.of(gift));
         if (visitor.getData(SoulAttachments.XCUTION).hasBeaten(person())) {
             notes.add(Component.translatable("screen.bleach.dialogue.xcution.beaten").withStyle(ChatFormatting.GREEN));
+        }
+        if (person() == Person.GINJO && FullbringLogic.isComplete(data) && !FullbringLogic.isRegained(data)) {
+            notes.add(Component.translatable("screen.bleach.dialogue.xcution.ginjo.wants").withStyle(ChatFormatting.GOLD));
         }
         if (greeting(data).equals("fullbring")) {
             notes.add(standing(data));

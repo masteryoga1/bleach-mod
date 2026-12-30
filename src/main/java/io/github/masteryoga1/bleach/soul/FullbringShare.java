@@ -24,7 +24,9 @@ public enum FullbringShare implements StringRepresentable {
     /** Moe's: a punch as good as three reels say. */
     JACKPOT_KNUCKLE("jackpot_knuckle", Person.MOE, "M", FullbringKind.WEAPON, 0xF2C14E, BleachConfig.SHARE_JACKPOT),
     /** Tsukishima's: a cut, and a foe that was a friend all along. */
-    BOOK_OF_THE_END("book_of_the_end", Person.TSUKISHIMA, "T", FullbringKind.WEAPON, 0x8FE0A8, BleachConfig.SHARE_BOOK);
+    BOOK_OF_THE_END("book_of_the_end", Person.TSUKISHIMA, "T", FullbringKind.WEAPON, 0x8FE0A8, BleachConfig.SHARE_BOOK),
+    /** Ginjō's: a great sword, for one swing, and the wave that goes on from it. */
+    CROSS_OF_SCAFFOLD("cross_of_scaffold", Person.GINJO, "+", FullbringKind.WEAPON, 0xD8E27A, BleachConfig.SHARE_CROSS);
 
     private final String name, mark;
     private final Person person;

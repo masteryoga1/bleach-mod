@@ -18,6 +18,8 @@
     {"predicate": {"custom_model_data": 12}, "model": "bleach:item/giralda"},
     {"predicate": {"custom_model_data": 13}, "model": "bleach:item/golondrina"},
     {"predicate": {"custom_model_data": 14}, "model": "bleach:item/dragra"},
-    {"predicate": {"custom_model_data": 15}, "model": "bleach:item/trepadora"}
+    {"predicate": {"custom_model_data": 15}, "model": "bleach:item/trepadora"},
+    {"predicate": {"custom_model_data": 16}, "model": "bleach:item/cross_of_scaffold"},
+    {"predicate": {"custom_model_data": 17}, "model": "bleach:item/book_of_the_end"}
   ]
 }

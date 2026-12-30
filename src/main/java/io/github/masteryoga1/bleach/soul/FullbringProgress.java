@@ -18,8 +18,9 @@ import net.minecraft.core.UUIDUtil;
  *             before any
  * @param mastery how far the soul has mastered its Fullbring by using it, never below 0
  * @param shares the shares of others' Fullbrings it has been given
+ * @param regained whether its Complete Fullbring was taken by Ginjō and won back
  */
-public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery, ShareRecord shares) {
+public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery, ShareRecord shares, boolean regained) {
     public static final FullbringProgress NONE = new FullbringProgress(false, Optional.empty(), 0);
 
     public FullbringProgress {
@@ -28,7 +29,7 @@ public record FullbringProgress(boolean born, Optional<UUID> cherished, int mast
 
     /** A soul's Fullbring with no share of anyone else's. */
     public FullbringProgress(boolean born, Optional<UUID> cherished, int mastery) {
-        this(born, cherished, mastery, ShareRecord.NONE);
+        this(born, cherished, mastery, ShareRecord.NONE, false);
     }
 
     /** A soul's Fullbring with the birth trait given or not, and no cherished object yet. */
@@ -46,26 +47,32 @@ public record FullbringProgress(boolean born, Optional<UUID> cherished, int mast
             Codec.BOOL.lenientOptionalFieldOf("born", false).forGetter(FullbringProgress::born),
             UUIDUtil.CODEC.lenientOptionalFieldOf("cherished").forGetter(FullbringProgress::cherished),
             Codec.INT.lenientOptionalFieldOf("mastery", 0).forGetter(FullbringProgress::mastery),
-            ShareRecord.CODEC.lenientOptionalFieldOf("shares", ShareRecord.NONE).forGetter(FullbringProgress::shares)
+            ShareRecord.CODEC.lenientOptionalFieldOf("shares", ShareRecord.NONE).forGetter(FullbringProgress::shares),
+            Codec.BOOL.lenientOptionalFieldOf("regained", false).forGetter(FullbringProgress::regained)
     ).apply(instance, FullbringProgress::new));
 
     /** The same progress with the birth trait given or taken. */
     public FullbringProgress withBorn(boolean value) {
-        return new FullbringProgress(value, cherished, mastery, shares);
+        return new FullbringProgress(value, cherished, mastery, shares, regained);
     }
 
     /** The same progress cherishing the object with this id. */
     public FullbringProgress withCherished(UUID id) {
-        return new FullbringProgress(born, Optional.of(id), mastery, shares);
+        return new FullbringProgress(born, Optional.of(id), mastery, shares, regained);
     }
 
     /** The same progress with this much mastery. */
     public FullbringProgress withMastery(int value) {
-        return new FullbringProgress(born, cherished, value, shares);
+        return new FullbringProgress(born, cherished, value, shares, regained);
     }
 
     /** The same progress with these shares. */
     public FullbringProgress withShares(ShareRecord value) {
-        return new FullbringProgress(born, cherished, mastery, value);
+        return new FullbringProgress(born, cherished, mastery, value, regained);
+    }
+
+    /** The same progress, its Complete Fullbring won back from Ginjō or not. */
+    public FullbringProgress withRegained(boolean value) {
+        return new FullbringProgress(born, cherished, mastery, shares, value);
     }
 }

@@ -185,6 +185,26 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
                 level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 2.0F, 0.7F);
             }
         }
+    },
+    /** The great sword the cross has become, from one side to the other. */
+    GREAT_SWORD(Person.GINJO, Shape.FAN, 7.0, 55.0, 16, 1, 1.0, 0xD8E27A, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_SWEEP) {
+        @Override
+        public void landed(ServerLevel level, XcutionMember ginjo, Vec3 way, @Nullable LivingEntity struck) {
+            BoutArt.push(struck, way.scale(1.0).add(0.0, 0.35, 0.0));
+        }
+    },
+    /** Round and round with it, at arm's length. */
+    SCAFFOLD_SPIN(Person.GINJO, Shape.ABOUT, 5.5, 5.0, 18, 2, 0.75, 0xD8E27A, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_STRONG),
+    /** Thrown, and it comes back to him. */
+    THROWN_CROSS(Person.GINJO, Shape.LINE, 18.0, 1.2, 18, 2, 0.7, 0xD8E27A, ParticleTypes.CRIT, SoundEvents.TRIDENT_THROW.value()),
+    /** The Hollow in him, out of the hilt of his sword: a Cero on where a soul stands, three times over. */
+    SCAFFOLD_CERO(Person.GINJO, Shape.SPOT, 24.0, 2.6, 20, 3, 0.7, 0xE0304A, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE.value()),
+    /** The Shinigami in him: a Getsuga Tenshō, once he has called on his Bankai. */
+    SCAFFOLD_GETSUGA(Person.GINJO, Shape.LINE, 28.0, 1.7, 22, 1, 1.4, 0x9C1C2E, ParticleTypes.LARGE_SMOKE, SoundEvents.WITHER_SHOOT) {
+        @Override
+        public boolean suits(XcutionMember ginjo, double far, float health) {
+            return super.suits(ginjo, far, health) && ginjo.style() instanceof CrossOfScaffold cross && cross.inBankai();
+        }
     };
 
     private final Person person;

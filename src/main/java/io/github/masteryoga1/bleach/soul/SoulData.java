@@ -423,6 +423,8 @@ public final class SoulData {
     boolean segundaActive;
     /** Ticks fought in Resurrección and not yet written onto the Espada's record ({@link SegundaEtapa#count}). */
     int segundaTicks;
+    /** Whether Ginjō has its Fullbring for now, on his stage ({@link FullbringEvents#rob}); never saved nor sent. */
+    boolean robbed;
     /** The art of its aspect of death that goes on, or null; never saved nor sent ({@link AspectEvents}). */
     @Nullable
     AspectArt.Going going;

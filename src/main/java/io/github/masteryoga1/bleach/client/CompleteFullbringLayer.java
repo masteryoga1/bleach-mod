@@ -62,6 +62,11 @@ public final class CompleteFullbringLayer extends RenderLayer<AbstractClientPlay
         // Drawn as armour is, which the game brings a little nearer the camera, as the garb beneath would else hide it from afar.
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.armorCutoutNoCull(BONE)), packedLight,
                 LivingEntityRenderer.getOverlayCoords(player, 0.0F));
+        glow(model, poseStack, buffer, ageInTicks);
+    }
+
+    /** Draws the light in its seams. */
+    static void glow(CompleteFullbringModel<?> model, PoseStack poseStack, MultiBufferSource buffer, float ageInTicks) {
         float light = Mth.lerp(0.5F + 0.5F * Mth.sin(ageInTicks * SWELL), DIMMEST, 1.0F);
         model.renderToBuffer(poseStack, buffer.getBuffer(LightType.TYPE), LightTexture.FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1.0F, light, light, light));

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BookOfTheEnd;
+import io.github.masteryoga1.bleach.entity.CrossOfScaffold;
 import io.github.masteryoga1.bleach.entity.DirtyBoots;
 import io.github.masteryoga1.bleach.entity.Dollhouse;
 import io.github.masteryoga1.bleach.entity.Invader;
@@ -16,8 +17,10 @@ import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.FullbringProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.soul.XcutionRecord;
@@ -32,11 +35,13 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
@@ -179,8 +184,8 @@ public final class XcutionGameTests {
         ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.5, 2.0, 4.5));
         soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 10.0F));
         long now = level.getGameTime();
-        helper.assertTrue(XcutionGame.play(soul, Person.GIRIKO, now) == Bout.Start.UNFIT && XcutionGame.play(soul, Person.GINJO, now) == Bout.Start.NO_GROUND
-                && soul.level() == helper.getLevel(), "one who sees no spirits is let in, or onto a stage there is none of");
+        helper.assertTrue(XcutionGame.play(soul, Person.GIRIKO, now) == Bout.Start.UNFIT
+                && soul.level() == helper.getLevel(), "one who sees no spirits is let in");
         soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(1));
         soul.setGameMode(GameType.CREATIVE);
         helper.assertTrue(XcutionGame.play(soul, Person.GIRIKO, now) == Bout.Start.WATCHING, "one plays whom nothing can hurt");
@@ -415,6 +420,7 @@ public final class XcutionGameTests {
                 && soul.getData(SoulAttachments.XCUTION).ofTheFive() == 4, "with four he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
         soul.setData(SoulAttachments.XCUTION, five.withBeaten(Person.RIRUKA, true));
         helper.assertTrue("complete".equals(XcutionGame.lacks(soul, Person.TSUKISHIMA)), "with five he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
+        helper.assertTrue("tsukishima".equals(XcutionGame.lacks(soul, Person.GINJO)), "Ginjō says " + XcutionGame.lacks(soul, Person.GINJO));
         soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(FullbringLogic.COMPLETE));
         helper.assertTrue(XcutionGame.lacks(soul, Person.TSUKISHIMA) == null, "complete, he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
         soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F));
@@ -455,6 +461,76 @@ public final class XcutionGameTests {
             tsukishima.standDown();
             helper.assertTrue(book.cuts().isEmpty(), "they outlast the game");
             tsukishima.discard();
+        }).thenSucceed();
+    }
+
+    /**
+     * Ginjō takes a Complete Fullbring and wears it. Struck, he loses it; if a soul is too slow he has it again, else it has
+     * it back, and as it wins, stronger for good. One that loses has it as it was.
+     */
+    @GameTest(template = "field", timeoutTicks = 1200)
+    public static void whatGinjoTakesIsWonBack(GameTestHelper helper) {
+        ServerLevel level = digital(helper);
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.5, 2.0, 4.5));
+        soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(FullbringLogic.COMPLETE));
+        XcutionMember[] ginjo = {null};
+        Vec3[] lay = {null};
+        // The game holds its stage for 15 seconds, after which a player's being there does; not a test server's player, though.
+        ChunkPos stage = new ChunkPos(GameStage.GINJO.middle());
+        level.getChunkSource().addRegionTicket(TicketType.FORCED, stage, 4, stage);
+        GameTestSequence steps = helper.startSequence().thenExecuteAfter(5, () -> { });
+        for (boolean wins : new boolean[] {false, true}) {
+            steps = steps.thenExecute(() -> helper.assertTrue(XcutionGame.play(soul, Person.GINJO, level.getGameTime()) == Bout.Start.STARTED, "no game"))
+                    .thenWaitUntil(() -> {
+                        List<XcutionMember> foes = level.getEntitiesOfClass(XcutionMember.class, GameStage.GINJO.room(), foe -> foe.foe() == soul && foe.fights(soul));
+                        helper.assertTrue(foes.size() == 1 && foes.getFirst().clad(), "against it stand " + foes);
+                        ginjo[0] = foes.getFirst();
+                        ginjo[0].setNoAi(true);
+                    }).thenExecute(() -> {
+                        SoulData data = SoulLogic.get(soul);
+                        CrossOfScaffold cross = (CrossOfScaffold) ginjo[0].style();
+                        helper.assertTrue(cross.wears() && !FullbringLogic.canRelease(data) && !ginjo[0].getMainHandItem().isEmpty(), "he has not taken it");
+                        helper.assertTrue(Math.abs(loses(helper, ginjo[0], soul) - 7.5F) < 0.1F, "it does not shield him");
+                        ginjo[0].setHealth(ginjo[0].getMaxHealth() * 0.68F);
+                    }).thenExecuteAfter(3, () -> {
+                        CrossOfScaffold cross = (CrossOfScaffold) ginjo[0].style();
+                        lay[0] = cross.light();
+                        helper.assertTrue(lay[0] != null && !cross.wears() && !ginjo[0].clad() && cross.open() && !FullbringLogic.canRelease(SoulLogic.get(soul)),
+                                "he does not lose it");
+                        helper.assertTrue(lay[0].distanceTo(soul.position()) > 5.0 && GameStage.GINJO.room().contains(lay[0].add(0.0, 0.1, 0.0)), "it lies at " + lay[0]);
+                    });
+            if (wins) {
+                // Struck past the next mark while it lies there, he still has it again for a while.
+                steps = steps.thenExecute(() -> ginjo[0].setHealth(ginjo[0].getMaxHealth() * 0.52F)).thenExecuteAfter(CrossOfScaffold.LIES_TICKS + 2, () -> {
+                    CrossOfScaffold cross = (CrossOfScaffold) ginjo[0].style();
+                    helper.assertTrue(cross.wears() && cross.light() == null && !cross.inBankai(), "he does not have it again; it lies at " + cross.light());
+                    ginjo[0].setHealth(ginjo[0].getMaxHealth() * 0.36F);
+                }).thenExecuteAfter(3, () -> {
+                    CrossOfScaffold cross = (CrossOfScaffold) ginjo[0].style();
+                    helper.assertTrue(cross.light() != null && cross.inBankai(), "with a third of his health he has " + ginjo[0].getHealth());
+                    soul.setHealth(5.0F);
+                    soul.setPos(cross.light());
+                }).thenExecuteAfter(3, () -> {
+                    SoulData data = SoulLogic.get(soul);
+                    helper.assertTrue(((CrossOfScaffold) ginjo[0].style()).light() == null && FullbringLogic.canRelease(data) && soul.getHealth() > 10.0F
+                            && !FullbringLogic.isRegained(data), "it does not have it back");
+                });
+            }
+            steps = steps.thenExecute(() -> {
+                SoulData data = SoulLogic.get(soul);
+                double gives = FullbringLogic.giftFactor(data);
+                float drains = FullbringLogic.releaseDrainPerTick(data);
+                Bout.end(soul, wins ? Bout.End.WON : Bout.End.LOST);
+                helper.assertTrue(FullbringLogic.canRelease(data) && FullbringLogic.isRegained(data) == wins && FullbringLogic.giftFactor(data) > gives == wins
+                        && FullbringLogic.releaseDrainPerTick(data) < drains == wins && DangaiTests.earned(soul, "xcution_ginjo") == wins, "after it, won: " + wins + ", it has "
+                        + data.fullbring());
+            }).thenWaitUntil(() -> helper.assertTrue(soul.level() == helper.getLevel(), "it is not home"));
+        }
+        steps.thenExecute(() -> {
+            FullbringProgress had = SoulLogic.get(soul).fullbring();
+            helper.assertTrue(FullbringProgress.CODEC.parse(NbtOps.INSTANCE, FullbringProgress.CODEC.encodeStart(NbtOps.INSTANCE, had).getOrThrow()).getOrThrow().equals(had)
+                    && had.withMastery(3).regained(), "it is not kept");
+            level.getChunkSource().removeRegionTicket(TicketType.FORCED, stage, 4, stage);
         }).thenSucceed();
     }
 }

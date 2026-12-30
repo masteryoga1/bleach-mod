@@ -223,8 +223,8 @@ public final class Milestones {
     public static final String XCUTION_GAME = "xcution_game";
     /** Beat all of Xcution there but the two who lead them. */
     public static final String XCUTION_FIVE = "xcution_five";
-    /** Beat Tsukishima there. */
-    public static final String XCUTION_TSUKISHIMA = "xcution_tsukishima";
+    /** Beat Tsukishima there, and Ginjō. */
+    public static final String XCUTION_TSUKISHIMA = "xcution_tsukishima", XCUTION_GINJO = "xcution_ginjo";
     /** A Fullbringer called on a share of the Fullbring of one it beat there; and mastered one. */
     public static final String SHARE = "share", SHARE_MASTERED = "share_mastered";
     /** Stood before the Soul King, and was regarded by him. */

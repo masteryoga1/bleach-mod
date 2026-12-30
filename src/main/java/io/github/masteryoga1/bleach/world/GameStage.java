@@ -207,6 +207,38 @@ public enum GameStage {
             }
             return ax == 21 && az == 21 && y <= 5 ? (y == 5 ? Blocks.LANTERN : Blocks.DARK_OAK_FENCE).defaultBlockState() : AIR;
         }
+    },
+    /** A crossing between high houses by night, with lights in some of their windows, and across all of it the X of Xcution. */
+    GINJO(Person.GINJO) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int ax = Math.abs(x), az = Math.abs(z), wide = Math.max(ax, az);
+            if (y == 0) {
+                boolean cross = Math.abs(ax - az) <= 1 && wide <= 16, road = Math.min(ax, az) <= 8;
+                // Stripes to walk on where each road meets the crossing.
+                boolean stripes = road && wide >= 18 && wide <= 21 && (ax > az ? az : ax) % 2 == 0;
+                return (cross ? Blocks.SEA_LANTERN : stripes ? Blocks.WHITE_CONCRETE : road || wide <= 17 ? grain(x, z) % 9 == 0 ? Blocks.BLACK_CONCRETE
+                        : Blocks.GRAY_CONCRETE : Blocks.SMOOTH_STONE).defaultBlockState();
+            }
+            if (y < 0) {
+                return AIR;
+            }
+            if (wide == HALF) {
+                int along = az == HALF ? x : z, house = Math.floorDiv(along + HALF, 7), side = z == -HALF ? 0 : x == HALF ? 1 : z == HALF ? 2 : 3;
+                int part = Math.floorMod(along + HALF, 7), high = 8 + grain(house, side) % 7;
+                if (y > high) {
+                    return AIR;
+                }
+                boolean window = part >= 1 && part <= 5 && part != 3 && y % 3 != 1 && y < high;
+                return (window ? grain(house * 3 + part / 4, y / 3 + side * 5) % 3 == 0 ? Blocks.SHROOMLIGHT : Blocks.BLACK_STAINED_GLASS
+                        : (house + side) % 2 == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.STONE_BRICKS).defaultBlockState();
+            }
+            // A lamp on each corner, and by it a wall somebody has cut in two.
+            if (ax == 18 && az == 18 && y <= 6) {
+                return (y == 6 ? Blocks.SEA_LANTERN : Blocks.POLISHED_BLACKSTONE_WALL).defaultBlockState();
+            }
+            return ax >= 13 && ax <= 16 && az == 20 && y <= (ax == 14 ? 1 : 3) ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : AIR;
+        }
     };
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */

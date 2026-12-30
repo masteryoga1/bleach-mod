@@ -27,6 +27,7 @@ public final class XcutionRenderer extends HumanoidMobRenderer<XcutionMember, Xc
             bodies.put(person, new XcutionModel(context.bakeLayer(BleachModelLayers.XCUTION.get(person)), person));
             skins.put(person, BleachMod.id("textures/entity/" + person.key() + ".png"));
         }
+        addLayer(new TakenFullbringLayer(this, context.getModelSet()));
     }
 
     @Override

@@ -76,7 +76,7 @@ public final class XcutionGame {
 
     /**
      * What this soul has yet to do before this one of Xcution will play, as the key of his words for it ends, or null: the two
-     * who lead want the other five beaten first, and of a Fullbringer its Complete Fullbring.
+     * who lead want the other five beaten first, and of a Fullbringer its Complete Fullbring; and Ginjō wants Tsukishima beaten.
      */
     @Nullable
     public static String lacks(Player soul, Person person) {
@@ -84,7 +84,8 @@ public final class XcutionGame {
             return null;
         }
         SoulData data = SoulLogic.get(soul);
-        return !soul.getData(SoulAttachments.XCUTION).hasBeatenTheFive() ? "five"
+        XcutionRecord record = soul.getData(SoulAttachments.XCUTION);
+        return !record.hasBeatenTheFive() ? "five" : person == Person.GINJO && !record.hasBeaten(Person.TSUKISHIMA) ? "tsukishima"
                 : FullbringLogic.canBond(data) && !FullbringLogic.isComplete(data) ? "complete" : null;
     }
 
@@ -161,6 +162,9 @@ public final class XcutionGame {
         }
         if (how == Bout.End.WON) {
             won(foe.person(), soul, data);
+            if (foe.person() == Person.GINJO && soul instanceof ServerPlayer player) {
+                FullbringEvents.winsBack(player, data);
+            }
         }
     }
 
@@ -186,6 +190,9 @@ public final class XcutionGame {
             }
             if (person == Person.TSUKISHIMA) {
                 BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_TSUKISHIMA);
+            }
+            if (person == Person.GINJO) {
+                BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_GINJO);
             }
         }
     }
