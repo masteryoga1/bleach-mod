@@ -11,6 +11,8 @@ interface SchriftArt {
     static SchriftArt of(Schrift letter) {
         return switch (letter) {
             case ANTITHESIS -> Antithesis.ART;
+            case WIND -> TheWind.ART;
+            case POWER -> ThePower.ART;
         };
     }
 

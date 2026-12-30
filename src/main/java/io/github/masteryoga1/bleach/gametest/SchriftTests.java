@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Boulder;
+import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -21,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -38,12 +41,22 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -314,6 +327,161 @@ public final class SchriftTests {
             helper.assertFalse(call(soul), "it turned a wound of " + (remembers + 5) + " ticks ago");
             assertSaid(helper, soul, "message.bleach.antithesis.nobody");
         }).thenSucceed();
+    }
+
+    // ---- "W", The Wind ----
+
+    /** Neither a blow nor an arrow reaches him while it is about him; harm that no creature does him still does, and so do blows after it. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void theWindTurnsAll(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.WIND);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 7.5));
+        Arrow[] shot = new Arrow[1];
+        int lasts = (int) (BleachConfig.get(BleachConfig.WIND_SECONDS) * 20.0);
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            wound(foe, soul, 6.0F);
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth() && foe.getHealth() == 400.0F, "a blow went home");
+            shot[0] = shoot(foe, soul);
+        }).thenExecuteAfter(10, () -> {
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth() && soul.getArrowCount() == 0, "an arrow went home");
+            helper.assertTrue(!shot[0].isRemoved() && shot[0].getOwner() == foe, "the arrow is gone, or his");
+            soul.hurt(soul.damageSources().magic(), 1.0F);
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth(), "it kept off what no creature did");
+            soul.setHealth(soul.getMaxHealth());
+        }).thenExecuteAfter(lasts, () -> {
+            wound(foe, soul, 6.0F);
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth(), "it never ends");
+        }).thenSucceed();
+    }
+
+    /** In Vollständig a blow and an arrow go back to who sent them, and two who both have it do not send one to and fro for ever. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void inFullFormTheWindSendsBack(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.WIND), other = bearer(helper, new Vec3(11.5, 2.0, 4.5), Schrift.WIND);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 8.5));
+        float[] left = new float[1];
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            for (ServerPlayer each : List.of(soul, other)) {
+                helper.assertTrue(call(each), "it did not answer: " + said(each));
+                QuincyArtsTests.voll(SoulLogic.get(each));
+            }
+            wound(foe, soul, 6.0F);
+            left[0] = foe.getHealth();
+            helper.assertTrue(left[0] < 400.0F && soul.getHealth() == soul.getMaxHealth(), "the foe has " + left[0]);
+            wound(other, soul, 6.0F);
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "the other's blow went home");
+            foe.invulnerableTime = 0;
+            // The form is on its record only, so a tick ends it: what comes is put to him at once.
+            Arrow shot = shoot(foe, soul);
+            Vec3 way = shot.getDeltaMovement();
+            helper.assertTrue(NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(shot, new EntityHitResult(soul))).isCanceled()
+                    && shot.getOwner() == soul && shot.getDeltaMovement().dot(way) < 0.0, "the arrow flies on " + shot.getDeltaMovement());
+        }).thenSucceed();
+    }
+
+    /** What is more than a shot to its owner stays its owner's in Vollständig too, and what would only come again is gone. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theWindGivesNothingAway(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 4.5), Schrift.WIND);
+        ServerLevel level = helper.getLevel();
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 8.5));
+        helper.runAfterDelay(LANDED, () -> {
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            QuincyArtsTests.voll(SoulLogic.get(soul));
+            Projectile trident = new ThrownTrident(level, foe, new ItemStack(Items.TRIDENT)), pearl = new ThrownEnderpearl(level, foe),
+                    bullet = new ShulkerBullet(level, foe, soul, Direction.Axis.Y);
+            for (Projectile shot : List.of(trident, pearl, bullet)) {
+                shot.setDeltaMovement(0.0, 0.0, -1.0);
+                helper.assertTrue(NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(shot, new EntityHitResult(soul))).isCanceled(),
+                        shot + " went home");
+            }
+            helper.assertTrue(trident.getOwner() == foe && pearl.getOwner() == foe && bullet.isRemoved(), "they are "
+                    + trident.getOwner() + "'s and " + pearl.getOwner() + "'s, and the bullet is gone: " + bullet.isRemoved());
+            Arrow arrow = shoot(foe, soul);
+            NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(arrow, new EntityHitResult(soul)));
+            helper.assertTrue(arrow.getOwner() == soul && arrow.pickup == AbstractArrow.Pickup.DISALLOWED, "the arrow may be picked up: " + arrow.pickup);
+            helper.succeed();
+        });
+    }
+
+    /** Under a low roof the boulder is thrown from below it. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aBoulderIsThrownUnderARoof(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 3.5), Schrift.POWER);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 9.5));
+        BlockPos.betweenClosed(new BlockPos(6, 4, 1), new BlockPos(10, 4, 11)).forEach(at -> helper.setBlock(at, Blocks.STONE));
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            QuincyArtsTests.face(soul, foe.getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+        }).thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 400.0F, "it did not land on the foe")).thenSucceed();
+    }
+
+    /** An arrow of this foe's at him. */
+    private static Arrow shoot(LivingEntity foe, ServerPlayer soul) {
+        Arrow shot = new Arrow(foe.level(), foe, new ItemStack(Items.ARROW), null);
+        shot.setPos(foe.getEyePosition());
+        Vec3 way = soul.getBoundingBox().getCenter().subtract(shot.position());
+        shot.shoot(way.x, way.y, way.z, 1.2F, 0.0F);
+        foe.level().addFreshEntity(shot);
+        return shot;
+    }
+
+    /** His own arrow, loosed past a foe, winds its way to it. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void hisArrowsWindToAFoe(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 3.5), Schrift.WIND);
+        Mob foe = foe(helper, new Vec3(11.5, 2.0, 11.5));
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            HeiligPfeil.launch(helper.getLevel(), soul, soul.getEyePosition(), new Vec3(0.0, 0.05, 1.0), 1.0F, 10.0F, 0, 1.2F, 0.0F);
+        }).thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 400.0F, "it flew by")).thenSucceed();
+    }
+
+    // ---- "P", The Power ----
+
+    /** A boulder comes up out of the ground, which stays whole, and falls on whoever he looks at. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void thePowerThrowsABoulder(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 3.5), Schrift.POWER);
+        SoulData data = SoulLogic.get(soul);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 11.5)), far = foe(helper, new Vec3(2.5, 2.0, 3.5));
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            QuincyArtsTests.face(soul, foe.getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            List<Boulder> out = boulders(helper, soul);
+            helper.assertTrue(out.size() == 1 && out.getFirst().ground().is(Blocks.STONE), "there are " + out);
+        }).thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 400.0F, "it did not land")).thenExecute(() -> {
+            float harm = SchriftLogic.harm(data, BleachConfig.get(BleachConfig.POWER_SHARE));
+            helper.assertTrue(400.0F - foe.getHealth() > harm * 0.3F && 400.0F - foe.getHealth() < harm * 1.05F && far.getHealth() == 400.0F,
+                    "of " + harm + " it did " + (400.0F - foe.getHealth()) + ", and " + (400.0F - far.getHealth()) + " far off");
+            helper.assertTrue(boulders(helper, soul).isEmpty(), "it is still there");
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(8, 1, 4));
+        }).thenSucceed();
+    }
+
+    /** His own blows land harder. In Vollständig he tears out three. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void thePowerIsInHisBlows(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 3.5), Schrift.POWER);
+        SoulData data = SoulLogic.get(soul);
+        Mob foe = foe(helper, new Vec3(8.5, 2.0, 5.5)), other = foe(helper, new Vec3(10.5, 2.0, 5.5));
+        helper.runAfterDelay(LANDED, () -> {
+            foe.hurt(soul.damageSources().playerAttack(soul), 10.0F);
+            SchriftRecord record = SchriftLogic.record(data);
+            SchriftLogic.set(data, record.withLetter(Optional.empty()));
+            other.hurt(soul.damageSources().playerAttack(soul), 10.0F);
+            float with = 400.0F - foe.getHealth(), without = 400.0F - other.getHealth();
+            helper.assertTrue(with > without * 1.2F, "his blow does " + with + ", and " + without + " without the letter");
+            SchriftLogic.set(data, record);
+            QuincyArtsTests.voll(data);
+            helper.assertTrue(call(soul) && boulders(helper, soul).size() == 3, "he throws " + boulders(helper, soul).size());
+            helper.succeed();
+        });
+    }
+
+    private static List<Boulder> boulders(GameTestHelper helper, ServerPlayer soul) {
+        return helper.getLevel().getEntitiesOfClass(Boulder.class, soul.getBoundingBox().inflate(12.0));
     }
 
     // ---- The city ----

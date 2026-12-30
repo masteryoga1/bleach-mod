@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 
 /**
@@ -29,6 +30,10 @@ public final class SchriftEvents {
 
     static void register(IEventBus bus) {
         bus.addListener(Antithesis::onHarmed);
+        // Before anything a blow would set off in him, and before his own blow is weighed against its victim's reiatsu.
+        bus.addListener(EventPriority.HIGH, TheWind::onIncomingDamage);
+        bus.addListener(EventPriority.HIGH, TheWind::onShot);
+        bus.addListener(EventPriority.HIGH, ThePower::onIncomingDamage);
         bus.addListener(EmperorsCup::onUse);
         bus.addListener(EmperorsCup::onServerTick);
     }

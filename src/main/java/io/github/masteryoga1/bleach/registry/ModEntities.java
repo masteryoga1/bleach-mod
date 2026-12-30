@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.entity.BazzB;
 import io.github.masteryoga1.bleach.entity.Benihiko;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.BluePillar;
+import io.github.masteryoga1.bleach.entity.Boulder;
 import io.github.masteryoga1.bleach.entity.BruteHollow;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
@@ -43,6 +44,7 @@ import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Gantenbainne;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
+import io.github.masteryoga1.bleach.entity.Gerard;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.Ggio;
 import io.github.masteryoga1.bleach.entity.Gillian;
@@ -72,13 +74,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
-import io.github.masteryoga1.bleach.entity.Gerard;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
-import io.github.masteryoga1.bleach.entity.NerveKnot;
-import io.github.masteryoga1.bleach.entity.Pernida;
-import io.github.masteryoga1.bleach.entity.PernidaFinger;
-import io.github.masteryoga1.bleach.entity.PernidaThrall;
-import io.github.masteryoga1.bleach.entity.StoneHand;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.Loly;
 import io.github.masteryoga1.bleach.entity.LongBlade;
@@ -92,10 +88,14 @@ import io.github.masteryoga1.bleach.entity.Nakeem;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.Nelliel;
+import io.github.masteryoga1.bleach.entity.NerveKnot;
 import io.github.masteryoga1.bleach.entity.Nirgge;
 import io.github.masteryoga1.bleach.entity.Nnoitra;
 import io.github.masteryoga1.bleach.entity.Orihime;
 import io.github.masteryoga1.bleach.entity.PackWolf;
+import io.github.masteryoga1.bleach.entity.Pernida;
+import io.github.masteryoga1.bleach.entity.PernidaFinger;
+import io.github.masteryoga1.bleach.entity.PernidaThrall;
 import io.github.masteryoga1.bleach.entity.PersonSpirit;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.Poww;
@@ -128,6 +128,7 @@ import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.entity.SpunBlade;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
+import io.github.masteryoga1.bleach.entity.StoneHand;
 import io.github.masteryoga1.bleach.entity.SungSun;
 import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
@@ -1280,6 +1281,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("split_staff").toString()));
+
+    /** A lump of ground that a Quincy with The Power throws. Never saved or summoned. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Boulder>> BOULDER =
+            ENTITY_TYPES.register("boulder", () -> EntityType.Builder
+                    .<Boulder>of(Boulder::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("boulder").toString()));
 
     /** The great axe of Ryūmon Hōzukimaru, for show as Shinsō's blade is. */
     public static final DeferredHolder<EntityType<?>, EntityType<RyumonAxe>> RYUMON_AXE =

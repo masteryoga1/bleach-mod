@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.soul.TheWind;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -316,6 +317,7 @@ public class HeiligPfeil extends AbstractArrow {
                     return;
                 }
             }
+            TheWind.steer(this);
         }
         flightFrom = position();
         flightStep = getDeltaMovement();
