@@ -197,6 +197,8 @@ public final class Milestones {
     public static final String GREMMY = "gremmy";
     /** Felled Lille Barro of the emperor's guard. Granted when it happens (WarDeeds). */
     public static final String LILLE_BARRO = "lille_barro";
+    /** Felled Pernida Parnkgjas of the emperor's guard. Granted when it happens (WarDeeds). */
+    public static final String PERNIDA = "pernida";
     /** Ate at Kirio Hikifune's table in the Soul King Palace. Granted when it happens (RoyalGifts), as are the two below. */
     public static final String FEAST = "feast";
     /** Had its zanpakutō reforged by Ōetsu Nimaiya. */

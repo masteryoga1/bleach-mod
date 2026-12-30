@@ -268,6 +268,11 @@ LILLE_SKIN, LILLE_SHADE, LILLE_HAIR = rgb(122, 82, 60), rgb(94, 62, 46), rgb(240
 LILLE_EYE, LILLE_GREEN, LILLE_FUR = rgb(236, 196, 72), rgb(38, 68, 54), rgb(66, 104, 82)
 DIAGRAMM, DIAGRAMM_DARK = rgb(210, 220, 230), rgb(52, 58, 72)
 JILLIEL_LIGHT, JILLIEL_EDGE = (236, 250, 255, 190), (150, 214, 255, 235)
+# Pernida's hand, its shade, lines and nails, its eye and that eye's rim, the stone it raises, and its nerves.
+HAND_SKIN, HAND_SHADE, HAND_LINE, HAND_NAIL = rgb(206, 192, 186), rgb(178, 160, 156), rgb(136, 114, 114), rgb(92, 84, 96)
+HAND_WHITE, HAND_IRIS, HAND_RIM = rgb(244, 240, 232), rgb(176, 40, 52), rgb(74, 40, 48)
+RAISED_STONE, RAISED_SHADE, RAISED_CRACK = rgb(140, 140, 144), rgb(116, 116, 122), rgb(78, 78, 86)
+NERVE_LIGHT, NERVE_DARK, NERVE_CORE = rgb(200, 255, 230), rgb(110, 214, 190), rgb(240, 255, 250)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -6962,6 +6967,87 @@ def lille_barro():
     return c
 
 
+def pernida():
+    """Pernida: a white hood (0, 64) deep over a face there is nothing to be seen of but the dark, the hood's hem and brow marked
+    in red; gloves, trousers and boots as the others wear."""
+    c = sternritter(None, WANDENREICH_BLACK, HAND_IRIS)
+    box(c, 0, 0, 8, 8, 8, WANDENREICH_BLACK)
+    box(c, 0, 64, 10, 10, 10, WANDENREICH_WHITE)
+    paint_where(c, [(0, 74, 40, 84)], WANDENREICH_FOLD, lambda x, y: (x * 3 + y) % 11 == 0)
+    c.rect(12, 76, 18, 83, WANDENREICH_BLACK)
+    c.rect(11, 77, 12, 82, WANDENREICH_FOLD)
+    c.rect(18, 77, 19, 82, WANDENREICH_FOLD)
+    # The mark on its brow, and the hem.
+    c.rect(14, 74, 16, 76, HAND_IRIS)
+    c.put(13, 75, HAND_IRIS)
+    c.put(16, 75, HAND_IRIS)
+    c.rect(0, 83, 40, 84, WANDENREICH_SILVER)
+    return c
+
+
+def standing_hand(skin, shade, line_colour, nail, cloak):
+    """The left hand that is Pernida, on its wrist: the palm (0, 0) with its lines, the wrist (0, 17), the cloak about it
+    (0, 27), and the joints of its fingers from the palm out (36, 0, 36, 7 and 36, 14), the last with a nail at its back."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 12, 12, 5, skin)
+    box(c, 0, 17, 8, 6, 4, skin)
+    mottle(c, 0, 0, 34, 27, shade, 5)
+    # Lines of the palm, and the bones of the back.
+    line(c, 5, 8, 10, 6, line_colour)
+    line(c, 5, 15, 9, 16, line_colour)
+    line(c, 13, 16, 16, 13, line_colour)
+    for x in (24, 27, 30, 33):
+        line(c, x, 5, x, 12, shade)
+    for x in (5, 8, 11):
+        line(c, x, 21, x, 26, shade)
+    for i in range(3):
+        box(c, 36, 7 * i, 3, 4, 3, skin)
+        mottle(c, 36, 7 * i, 48, 7 * i + 7, shade, 4, i)
+        c.rect(36, 7 * i + 6, 48, 7 * i + 7, line_colour)
+    c.rect(45, 17, 48, 20, nail)
+    box(c, 0, 27, 10, 5, 6, cloak)
+    paint_where(c, [(0, 33, 32, 38)], shade, lambda x, y: x % 4 == 0)
+    return c
+
+
+def pernida_hand():
+    """Pernida bared: a pale left hand, a great red eye in its palm."""
+    c = standing_hand(HAND_SKIN, HAND_SHADE, HAND_LINE, HAND_NAIL, WANDENREICH_WHITE)
+    # The eye, a lens nine wide and five high, in the middle of the palm's face (5, 5 to 17, 17).
+    for y, (x0, x1) in zip(range(8, 15), ((9, 13), (7, 15), (6, 16), (6, 16), (6, 16), (7, 15), (9, 13))):
+        c.rect(x0, y, x1, y + 1, HAND_RIM)
+        if 8 < y < 14:
+            c.rect(x0 + 1, y, x1 - 1, y + 1, HAND_WHITE)
+    c.rect(10, 9, 12, 14, HAND_IRIS)
+    c.rect(9, 10, 13, 13, HAND_IRIS)
+    c.rect(10, 10, 12, 13, HAND_RIM)
+    c.put(10, 10, HAND_WHITE)
+    return c
+
+
+def pernida_stone_hand():
+    """The same hand out of the ground, of stone and cracked, with no eye."""
+    c = standing_hand(RAISED_STONE, RAISED_SHADE, RAISED_CRACK, RAISED_SHADE, RAISED_SHADE)
+    line(c, 7, 5, 11, 11, RAISED_CRACK)
+    line(c, 11, 11, 9, 16, RAISED_CRACK)
+    line(c, 24, 7, 29, 15, RAISED_CRACK)
+    return c
+
+
+def nerve_knot():
+    """A bundle of nerves, open between them: every face of one box of eight."""
+    c = Canvas(32, 16)
+    for x0, y0, x1, y1 in faces(0, 0, 8, 8, 8):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                k = ((x - x0) * 3 + (y - y0) * 5) % 8, ((x - x0) * 5 - (y - y0) * 3) % 8
+                if min(k) == 0:
+                    c.put(x, y, NERVE_CORE if max(k) == 0 else NERVE_LIGHT)
+                elif 1 in k:
+                    c.put(x, y, NERVE_DARK)
+    return c
+
+
 def jilliel():
     """The wings of Lille Barro's Vollständig, laid out as those of vollstandig(): pale light with round holes in it, two to a
     wing, and a whole halo."""
@@ -7098,7 +7184,8 @@ def james():
 
 def sternritter_darts():
     """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, Äs Nödt's thorn at 8, 0, and
-    Candice's crooked javelin at 10, 0, Askin's Gift Ball at 0, 8 and the bullet of Gremmy's guns at 13, 0."""
+    Candice's crooked javelin at 10, 0, Askin's Gift Ball at 0, 8, the bullet of Gremmy's guns at 13, 0 and
+    Pernida's arrow at 13, 4."""
     c = Canvas(16, 16)
     for y in range(8):
         for x in range(8):
@@ -7115,6 +7202,10 @@ def sternritter_darts():
             c.put(x, 8 + y, GIFT_LIGHT if shine <= 3 else GIFT_DARK if d2 <= 13 else GIFT_RIM)
     c.rect(13, 0, 15, 4, METEOR_GLOW)
     c.rect(13, 0, 15, 1, WANDENREICH_WHITE)
+    for y in range(4, 16):
+        c.rect(13, y, 16, y + 1, NERVE_DARK)
+        c.put(13 + (1, 2, 1, 0)[y % 4], y, NERVE_LIGHT)
+    c.rect(14, 4, 15, 6, NERVE_CORE)
     return c
 
 
@@ -9573,6 +9664,10 @@ TEXTURES = {
     "entity/gift_sphere.png": gift_sphere,
     "entity/gremmy.png": gremmy,
     "entity/lille_barro.png": lille_barro,
+    "entity/pernida.png": pernida,
+    "entity/pernida_hand.png": pernida_hand,
+    "entity/pernida_stone_hand.png": pernida_stone_hand,
+    "entity/nerve_knot.png": nerve_knot,
     "entity/jilliel.png": jilliel,
     "entity/meteor.png": meteor,
     "entity/space_sphere.png": space_sphere,

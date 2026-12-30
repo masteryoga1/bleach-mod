@@ -2,6 +2,10 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
+import io.github.masteryoga1.bleach.entity.NerveKnot;
+import io.github.masteryoga1.bleach.entity.Pernida;
+import io.github.masteryoga1.bleach.entity.PernidaFinger;
+import io.github.masteryoga1.bleach.entity.PernidaThrall;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -10,6 +14,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,6 +26,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -247,6 +253,120 @@ public final class SchutzstaffelTests {
                     body[0].discard();
                 })
                 .thenSucceed();
+    }
+
+    // ---- Pernida ----
+
+    /** Its nerves run along the ground, and strike whoever stands there; who is over the ground is not struck. */
+    @GameTest(template = "field", batch = "pernida_1", timeoutTicks = 200)
+    public static void pernidasNervesRunAlongTheGround(GameTestHelper helper) {
+        Pernida pernida = SternritterTests.knight(helper, ModEntities.PERNIDA.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        ServerPlayer over = SternritterTests.hardy(helper, new Vec3(7.5, 2.8, 11.5));
+        over.setNoGravity(true);
+        helper.runAtTickTime(THEN, () -> {
+            pernida.setNoAi(false);
+            pernida.setTarget(soul);
+            pernida.begin(Pernida.NERVES);
+        });
+        helper.runAtTickTime(THEN + Pernida.NERVES.tell() + 2, () -> {
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth() && over.getHealth() == over.getMaxHealth(),
+                    "its nerves took " + (soul.getMaxHealth() - soul.getHealth()) + " and " + (over.getMaxHealth() - over.getHealth()));
+            helper.succeed();
+        });
+    }
+
+    /** A nerve that meets its foe ties a knot in it, which jerks and in the end crushes it; cut, it is over. */
+    @GameTest(template = "field", batch = "pernida_2", timeoutTicks = 500)
+    public static void pernidasKnotCrushesUnlessItIsCut(GameTestHelper helper) {
+        Pernida pernida = SternritterTests.knight(helper, ModEntities.PERNIDA.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        int tied = THEN + Pernida.SEIZE.tell() + 1, again = tied + 80, crushed = again + Pernida.SEIZE.tell() + NerveKnot.HOLDS;
+        float[] had = {0.0F};
+        helper.runAtTickTime(THEN, () -> seizes(pernida, soul));
+        helper.runAtTickTime(tied + 1, () -> pernida.setNoAi(true));
+        helper.runAtTickTime(tied + 20, () -> {
+            NerveKnot knot = knot(pernida);
+            helper.assertTrue(knot != null && knot.held() == soul && soul.getMaxHealth() - soul.getHealth() > 3.0F, "it tied no knot in its foe: " + knot + ", " + soul.getHealth());
+            helper.assertTrue(knot.hurt(helper.getLevel().damageSources().playerAttack(soul), 400.0F) && !knot.isAlive(), "the knot cannot be cut");
+            had[0] = soul.getHealth();
+        });
+        helper.runAtTickTime(again, () -> {
+            helper.assertTrue(soul.getHealth() >= had[0] && knot(pernida) == null, "the knot was cut, and its foe is still bent: " + soul.getHealth() + " of " + had[0] + ", " + knot(pernida));
+            soul.teleportTo(helper.absoluteVec(HERE).x, soul.getY(), helper.absoluteVec(HERE).z + 6.0);
+            seizes(pernida, soul);
+        });
+        helper.runAtTickTime(again + Pernida.SEIZE.tell() + 2, () -> pernida.setNoAi(true));
+        helper.runAtTickTime(crushed - 6, () -> {
+            helper.assertTrue(knot(pernida) != null, "the knot is gone too soon");
+            had[0] = soul.getHealth();
+        });
+        helper.runAtTickTime(crushed + 6, () -> {
+            helper.assertTrue(knot(pernida) == null && had[0] - soul.getHealth() > 15.0F, "it did not crush its foe: " + (had[0] - soul.getHealth()));
+            helper.succeed();
+        });
+    }
+
+    private static void seizes(Pernida pernida, ServerPlayer soul) {
+        pernida.setNoAi(false);
+        pernida.setTarget(soul);
+        pernida.begin(Pernida.SEIZE);
+    }
+
+    @Nullable
+    private static NerveKnot knot(Pernida pernida) {
+        return pernida.level().getEntitiesOfClass(NerveKnot.class, pernida.getBoundingBox().inflate(24.0)).stream().findFirst().orElse(null);
+    }
+
+    /** From three quarters of its health on it is a great hand, which loses a finger at a time; one that comes back mends it. */
+    @GameTest(template = "field", batch = "pernida_3", timeoutTicks = 300)
+    public static void pernidaIsAHandThatLosesItsFingers(GameTestHelper helper) {
+        Pernida pernida = SternritterTests.knight(helper, ModEntities.PERNIDA.get(), HERE);
+        int bared = THEN + Pernida.RELEASE.ticks() + 4;
+        helper.runAtTickTime(THEN, () -> {
+            pernida.setNoAi(false);
+            pernida.setHealth(pernida.getMaxHealth() * 0.74F);
+        });
+        helper.runAtTickTime(bared, () -> {
+            helper.assertTrue(pernida.released() && pernida.getBbHeight() > 2.5F && pernida.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+                    && pernida.fingers() == Pernida.FINGERS, "it is not the hand: " + pernida.getBbHeight() + ", " + pernida.fingers());
+            pernida.setHealth(pernida.getMaxHealth() * 0.5F);
+        });
+        helper.runAtTickTime(bared + 3, () -> {
+            List<PernidaFinger> fingers = pernida.level().getEntitiesOfClass(PernidaFinger.class, pernida.getBoundingBox().inflate(6.0));
+            helper.assertTrue(fingers.size() == 1 && pernida.fingers() == Pernida.FINGERS - 1, "it lost " + fingers.size() + " fingers");
+            // Too far off, it goes back at once.
+            fingers.getFirst().setPos(pernida.position().add(0.0, 45.0, 0.0));
+        });
+        helper.runAtTickTime(bared + 6, () -> {
+            helper.assertTrue(pernida.fingers() == Pernida.FINGERS && pernida.getHealth() > pernida.getMaxHealth() * 0.55F,
+                    "its finger did not grow back: " + pernida.fingers() + ", " + pernida.getHealth());
+            PernidaFinger another = pernida.shed(helper.getLevel());
+            helper.assertTrue(another != null && another.isAlive(), "it lost no other finger");
+            pernida.discard();
+        });
+        helper.runAtTickTime(bared + 10, () -> {
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(PernidaThrall.class, helper.getBounds().inflate(50.0)).isEmpty(), "what is its own outlives it");
+            helper.succeed();
+        });
+    }
+
+    /** A potion that heals harms it, the more so the first time, and it writhes. */
+    @GameTest(template = "field", batch = "pernida_4", timeoutTicks = 200)
+    public static void pernidaCannotStopHealing(GameTestHelper helper) {
+        Pernida pernida = SternritterTests.knight(helper, ModEntities.PERNIDA.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        helper.runAtTickTime(THEN, () -> {
+            ThrownPotion potion = new ThrownPotion(helper.getLevel(), soul);
+            MobEffects.HEAL.value().applyInstantenousEffect(potion, soul, pernida, 0, 1.0);
+            float lost = pernida.getMaxHealth() - pernida.getHealth();
+            helper.assertTrue(lost > pernida.getMaxHealth() * 0.1F && lost < pernida.getMaxHealth() * 0.14F && pernida.art() == Pernida.CONVULSES,
+                    "healing took " + lost + ", " + pernida.art());
+            pernida.invulnerableTime = 0;
+            MobEffects.HEAL.value().applyInstantenousEffect(potion, soul, pernida, 0, 1.0);
+            helper.assertTrue(pernida.getMaxHealth() - pernida.getHealth() < lost + 8.0F, "it bursts again at once");
+            helper.succeed();
+        });
     }
 
     /** Turned this way, its head too. */

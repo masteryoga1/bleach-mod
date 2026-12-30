@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:silbern",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone"
+    },
+    "title": {
+      "translate": "advancements.bleach.pernida.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.pernida.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "pernida": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "pernida"
+      }
+    }
+  }
+}

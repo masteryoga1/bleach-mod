@@ -114,8 +114,12 @@ public class Dart extends Projectile {
         public static final Kind IMAGINED_BULLET = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("imagined_bullet")),
                 BleachMod.id("textures/entity/sternritter_darts.png"), 16, 13, 0, 2, 4,
                 new Flight(1.7F, 24, 0.12, DankuWall.Art.BALA));
+        /** Pernida's arrow, a bundle of nerves. A shield turns it. */
+        public static final Kind NERVE_ARROW = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("nerve_arrow")),
+                BleachMod.id("textures/entity/sternritter_darts.png"), 16, 13, 4, 3, 12,
+                new Flight(1.5F, 20, 0.15, DankuWall.Art.BALA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL, IMAGINED_BULLET);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL, IMAGINED_BULLET, NERVE_ARROW);
 
         public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
                     int along) {

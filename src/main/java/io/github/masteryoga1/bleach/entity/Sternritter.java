@@ -189,6 +189,11 @@ public abstract class Sternritter extends WandenreichQuincy {
     /** What rises off it in its Vollständig. */
     protected abstract ParticleOptions aura();
 
+    /** The share of its health at which its Vollständig comes over it. */
+    protected float releaseAt() {
+        return RELEASE_AT;
+    }
+
     /** The ticks before this art's first strike in which it aims no more. */
     protected int lock(Art art) {
         return LOCK_TICKS;
@@ -416,7 +421,7 @@ public abstract class Sternritter extends WandenreichQuincy {
         if (held != null && tickCount % 20 == 0 && !stillHolds(server)) {
             losesBankai(false);
         }
-        if (!released() && held == null && getHealth() <= getMaxHealth() * RELEASE_AT) {
+        if (!released() && held == null && getHealth() <= getMaxHealth() * releaseAt()) {
             begin(RELEASE);
             return;
         }

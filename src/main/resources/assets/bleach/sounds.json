@@ -1232,6 +1232,38 @@
     "subtitle": "subtitles.bleach.entity.lille_barro.thrown_back",
     "sounds": [{"name": "minecraft:item.shield.block", "type": "event", "pitch": 1.6, "volume": 1.0}]
   },
+  "entity.pernida.runs": {
+    "subtitle": "subtitles.bleach.entity.pernida.runs",
+    "sounds": [{"name": "minecraft:block.sculk_sensor.clicking", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.pernida.seizes": {
+    "subtitle": "subtitles.bleach.entity.pernida.seizes",
+    "sounds": [{"name": "minecraft:entity.fishing_bobber.throw", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.pernida.twitches": {
+    "subtitle": "subtitles.bleach.entity.pernida.twitches",
+    "sounds": [{"name": "minecraft:entity.spider.hurt", "type": "event", "pitch": 1.3, "volume": 1.0}]
+  },
+  "entity.pernida.crushes": {
+    "subtitle": "subtitles.bleach.entity.pernida.crushes",
+    "sounds": [{"name": "minecraft:entity.turtle.egg_break", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.pernida.snaps": {
+    "subtitle": "subtitles.bleach.entity.pernida.snaps",
+    "sounds": [{"name": "minecraft:entity.sheep.shear", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.pernida.stone": {
+    "subtitle": "subtitles.bleach.entity.pernida.stone",
+    "sounds": [{"name": "minecraft:block.deepslate.break", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.pernida.looses": {
+    "subtitle": "subtitles.bleach.entity.pernida.looses",
+    "sounds": [{"name": "minecraft:entity.arrow.shoot", "type": "event", "pitch": 1.4, "volume": 1.0}]
+  },
+  "entity.pernida.slams": {
+    "subtitle": "subtitles.bleach.entity.pernida.slams",
+    "sounds": [{"name": "minecraft:entity.ravager.step", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]
