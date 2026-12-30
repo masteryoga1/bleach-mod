@@ -408,6 +408,8 @@ public final class SoulData {
     long fullHollowAt = NEVER;
     /** Ticks the mask it came over had been worn by then, which the wait after it still counts. */
     long fullHollowOver;
+    /** Game time the whole Hollow may roar again ({@link FullHollowArts#roar}), or {@link #NEVER}. */
+    long roarReadyAt = NEVER;
     /** Set by a fight lost once too often, with the fall turned on: the soul becomes a Hollow at its next tick. */
     boolean fallPending;
     /**

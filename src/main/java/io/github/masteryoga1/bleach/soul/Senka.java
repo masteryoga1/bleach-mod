@@ -119,7 +119,7 @@ public final class Senka {
      * Whether the soul's body could get to this one at all, as a step would: running, straight through the air, or up and
      * then over, or over and then down. What it only sees through a window or a fence it cannot step round.
      */
-    private static boolean leads(ServerPlayer player, LivingEntity foe) {
+    static boolean leads(ServerPlayer player, LivingEntity foe) {
         Vec3 way = foe.position().subtract(player.position());
         // Up by whole quarters, as a step goes, or it stops short of the ledge the foe stands on.
         Vec3 over = new Vec3(way.x, 0.0, way.z), rise = new Vec3(0.0, Math.ceil(4.0 * way.y) / 4.0, 0.0);

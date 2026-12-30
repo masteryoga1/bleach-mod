@@ -1187,7 +1187,11 @@ public final class BleachConfig {
             FULL_HOLLOW_DUEL_BLOW, FULL_HOLLOW_MIN_FRACTION, FULL_HOLLOW_COST_FRACTION,
             FULL_HOLLOW_SECONDS_PER_MINUTE_WORN, FULL_HOLLOW_DRAIN_MULTIPLIER, FULL_HOLLOW_HEALTH_BONUS,
             FULL_HOLLOW_SPEED_BONUS, FULL_HOLLOW_DAMAGE_MULTIPLIER, FULL_HOLLOW_REIATSU_MULTIPLIER,
-            FULL_HOLLOW_REGENERATION, FULL_HOLLOW_SHATTER_HEALTH_SHARE, FULL_HOLLOW_KNOCKBACK_RESISTANCE;
+            FULL_HOLLOW_REGENERATION, FULL_HOLLOW_SHATTER_HEALTH_SHARE, FULL_HOLLOW_KNOCKBACK_RESISTANCE,
+            FULL_HOLLOW_CERO_DAMAGE, FULL_HOLLOW_CERO_GATHER, FULL_HOLLOW_BLACK_GETSUGA_MULTIPLIER, FULL_HOLLOW_SONIDO_DISTANCE,
+            FULL_HOLLOW_SONIDO_REST, FULL_HOLLOW_ROAR_RADIUS, FULL_HOLLOW_ROAR_DAMAGE, FULL_HOLLOW_ROAR_PUSH,
+            FULL_HOLLOW_ROAR_COST;
+    public static final ModConfigSpec.IntValue FULL_HOLLOW_ROAR_SLOW_SECONDS, FULL_HOLLOW_ROAR_COOLDOWN_SECONDS;
 
     public static final ModConfigSpec.DoubleValue SENKAIMON_UNLOCK_SECONDS;
     public static final ModConfigSpec.IntValue SENKAIMON_OPEN_SECONDS;
@@ -5494,6 +5498,42 @@ public final class BleachConfig {
         FULL_HOLLOW_KNOCKBACK_RESISTANCE = builder
                 .comment("Knockback resistance it gives.")
                 .defineInRange("knockback_resistance", 0.5, 0.0, 1.0);
+        builder.comment("What it can do while its host leads it.").push("arts");
+        FULL_HOLLOW_CERO_DAMAGE = builder
+                .comment("What the masked Cero's damage is multiplied by when it is fired from the horns.")
+                .defineInRange("cero_damage_multiplier", 2.0, 0.0, 20.0);
+        FULL_HOLLOW_CERO_GATHER = builder
+                .comment("What the time it takes to gather is multiplied by.")
+                .defineInRange("cero_gather_multiplier", 0.5, 0.0, 10.0);
+        FULL_HOLLOW_BLACK_GETSUGA_MULTIPLIER = builder
+                .comment("What it multiplies a Getsuga Tensho's damage by, in the mask's place. One gathered in full takes a Cero"
+                        + " with it, if the Cero has had its rest and can be paid for.")
+                .defineInRange("black_getsuga_multiplier", 2.0, 1.0, 20.0);
+        FULL_HOLLOW_SONIDO_DISTANCE = builder
+                .comment("What the reach of the host's flash step is multiplied by for its Sonido.")
+                .defineInRange("sonido_distance_multiplier", 1.5, 0.1, 10.0);
+        FULL_HOLLOW_SONIDO_REST = builder
+                .comment("What the wait between two flash steps is multiplied by.")
+                .defineInRange("sonido_wait_multiplier", 0.5, 0.0, 10.0);
+        FULL_HOLLOW_ROAR_RADIUS = builder
+                .comment("How far its roar throws foes back and turns arrows round, in blocks.")
+                .defineInRange("roar_radius", 8.0, 0.5, 32.0);
+        FULL_HOLLOW_ROAR_DAMAGE = builder
+                .comment("The roar's damage, as a share of its Cero's.")
+                .defineInRange("roar_damage_share", 0.3, 0.0, 10.0);
+        FULL_HOLLOW_ROAR_PUSH = builder
+                .comment("How hard the roar pushes.")
+                .defineInRange("roar_push", 1.8, 0.0, 10.0);
+        FULL_HOLLOW_ROAR_SLOW_SECONDS = builder
+                .comment("Seconds the roar leaves foes slowed.")
+                .defineInRange("roar_slow_seconds", 3, 0, 60);
+        FULL_HOLLOW_ROAR_COST = builder
+                .comment("Share of maximum reiryoku a roar costs.")
+                .defineInRange("roar_cost_fraction", 0.05, 0.0, 1.0);
+        FULL_HOLLOW_ROAR_COOLDOWN_SECONDS = builder
+                .comment("Seconds from one roar to the next.")
+                .defineInRange("roar_cooldown_seconds", 15, 0, 3600);
+        builder.pop();
         builder.pop();
         builder.pop();
 

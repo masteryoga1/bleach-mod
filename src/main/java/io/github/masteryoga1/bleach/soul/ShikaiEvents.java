@@ -651,6 +651,7 @@ public final class ShikaiEvents {
                 black ? BLACK_FIRE_PITCH : 1.0F, false);
         data.lastGetsugaAt = now;
         noteGetsugaFired(player, data, charge);
+        FullHollowArts.creciente(player, data, charge, now);
         // Reaching for the Hollow's power at the edge of death lets it in, even behind a beaten Hollow's mask
         // (Ch. 211-213, 218).
         if (masked && VisoredLogic.losesControl(data, player.getHealth(), player.getMaxHealth(), now)) {
