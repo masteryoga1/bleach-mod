@@ -332,11 +332,21 @@ public final class SoulEvents {
     /**
      * A blow on a training dummy, counted in quarters of a point ({@link DummyDrill}): a quarter of what a blow on a
      * Hollow gives, up to {@code [academy] dummy_xp_per_day} points a day, the lesson's day. The blow that reaches the
-     * cap tells an aware soul so in chat, once that day; past it a blow trains nothing.
+     * cap tells an aware soul so in chat, once that day; past it a blow trains nothing. A student below the exam's mark
+     * in this art learns as much as from a Hollow, outside the cap, and is told once it stands there.
      */
     private static void drill(ServerPlayer player, SoulData data, Stat stat) {
         long day = KidoLogic.lessonDay(player.level().getGameTime(), player.level().getDayTime());
         int perDay = BleachConfig.get(BleachConfig.DUMMY_XP_PER_DAY);
+        if (perDay > 0 && BleachConfig.get(BleachConfig.DUMMY_STUDENT_LESSONS) && ShinigamiLogic.isStudent(data)
+                && ShinigamiLogic.graduationShortfall(data).contains(stat)) {
+            SoulLogic.addStatXp(player, data, stat, HollowLogic.hitXp(true, false));
+            if (!ShinigamiLogic.graduationShortfall(data).contains(stat)) {
+                player.sendSystemMessage(Component.translatable("message.bleach.training_dummy.mark",
+                        stat.displayName()).withStyle(ChatFormatting.AQUA));
+            }
+            return;
+        }
         DummyDrill before = player.getData(SoulAttachments.DUMMY_DRILL);
         DummyDrill after = before.blow(HollowLogic.hitXp(true, false), perDay, day);
         player.setData(SoulAttachments.DUMMY_DRILL, after);

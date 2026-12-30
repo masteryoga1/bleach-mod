@@ -701,13 +701,24 @@ public final class QuincyTests {
         SoulData next = SoulLogic.afterDeath(data);
         helper.assertTrue(next.state() == SoulState.HUMAN, "an awakened Quincy came back as a " + next.state());
         helper.assertTrue(next.chainMaxTicks() == 0, "an awakened Quincy came back with a chain");
-        helper.assertTrue(next.wasQuincyReborn(), "an awakened Quincy is not marked as reborn");
+        helper.assertTrue(next.wasBloodReborn(), "an awakened Quincy is not marked as reborn");
         assertNear(helper, next.quincy().poison(), 20.0, "a reborn Quincy's poison");
         assertNear(helper, next.quincy().reishi(), 0.0, "a reborn Quincy's reishi");
         helper.assertTrue(next.quincy().blut() == BlutMode.OFF, "a reborn Quincy came back under " + next.quincy().blut());
 
         SoulData latent = SoulLogic.afterDeath(quincy(Bloodline.GEMISCHT, 0, 40.0F));
-        helper.assertTrue(latent.state() == SoulState.PLUS, "a latent Quincy came back as a " + latent.state());
+        helper.assertTrue(latent.state() == SoulState.HUMAN && latent.wasBloodReborn() && QuincyLogic.canAwaken(latent),
+                "a latent Quincy came back as a " + latent.state());
+        SoulData unaware = SoulLogic.afterDeath(quincy(Bloodline.GEMISCHT, 0, 1.0F));
+        helper.assertTrue(unaware.state() == SoulState.HUMAN && !unaware.wasBloodReborn(),
+                "a latent Quincy that knows nothing of spirits came back as a " + unaware.state() + ", or was told");
+        SoulData plain = SoulLogic.afterDeath(ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
+        helper.assertTrue(plain.state() == SoulState.PLUS, "a Human of ordinary blood came back as a " + plain.state());
+        KidoTests.withConfig(BleachConfig.QUINCY_DEATH_INTO_PLUS, true, () -> {
+            SoulData passed = SoulLogic.afterDeath(quincy(Bloodline.GEMISCHT, 0, 40.0F));
+            helper.assertTrue(passed.state() == SoulState.PLUS, "with death_into_plus a latent Quincy came back as a "
+                    + passed.state());
+        });
         SoulData substitute = SoulLogic.afterDeath(withShinigamiPower(quincy(Bloodline.GEMISCHT, 1, 40.0F)));
         helper.assertTrue(substitute.state() == SoulState.SHINIGAMI, "a Substitute Quincy came back as a " + substitute.state());
         helper.succeed();

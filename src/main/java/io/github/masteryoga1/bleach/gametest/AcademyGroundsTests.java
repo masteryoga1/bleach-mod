@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.DummyDrill;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -188,8 +189,8 @@ public final class AcademyGroundsTests {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 1.0, 1.5));
         TrainingDummy dummy = dummyBy(helper, player, new ItemStack(Items.IRON_SWORD));
         try {
-            KidoTests.withConfig(BleachConfig.HOLLOW_HIT_STAT_XP, 2, () -> KidoTests.withConfig(
-                    BleachConfig.DUMMY_XP_PER_DAY, 3, () -> {
+            KidoTests.withConfig(BleachConfig.DUMMY_STUDENT_LESSONS, false, () -> KidoTests.withConfig(
+                    BleachConfig.HOLLOW_HIT_STAT_XP, 2, () -> KidoTests.withConfig(BleachConfig.DUMMY_XP_PER_DAY, 3, () -> {
                 SoulData data = SoulLogic.get(player);
                 List<Integer> seen = new ArrayList<>();
                 blow(player, dummy);
@@ -210,9 +211,44 @@ public final class AcademyGroundsTests {
                 blow(player, dummy);
                 helper.assertTrue(data.xp(Stat.ZANJUTSU) == 4, "the next day's two blows gave "
                         + (data.xp(Stat.ZANJUTSU) - 3) + ", not 1");
-            }));
+            })));
             helper.assertTrue(DummyDrill.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).result()
                     .equals(Optional.of(DummyDrill.NONE)), "an empty drill does not read as none");
+            helper.succeed();
+        } finally {
+            dummy.discard();
+        }
+    }
+
+    /**
+     * A student below an exam's mark learns from a dummy what a blow on a Hollow gives, past the day's cap, and is told
+     * once its art stands there; from then on, as for a graduate, the cap's quarters are all a blow gives.
+     */
+    @GameTest(template = "empty")
+    public static void aDummyTeachesAStudentUpToTheExamsMark(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 1.0, 1.5));
+        TrainingDummy dummy = dummyBy(helper, player, new ItemStack(Items.IRON_SWORD));
+        try {
+            KidoTests.withConfig(BleachConfig.HOLLOW_HIT_STAT_XP, 2, () -> KidoTests.withConfig(
+                    BleachConfig.DUMMY_XP_PER_DAY, 1, () -> {
+                SoulData data = SoulLogic.get(player);
+                int mark = ShinigamiLogic.graduationRequirements().get(Stat.ZANJUTSU);
+                for (int i = 0; i < 4; i++) {
+                    blow(player, dummy);
+                }
+                helper.assertTrue(data.xp(Stat.ZANJUTSU) == 8, "four blows taught a student " + data.xp(Stat.ZANJUTSU));
+                data.setLevel(Stat.ZANJUTSU, mark - 1);
+                data.addXp(Stat.ZANJUTSU, SoulData.xpToNextLevel(mark - 1) - 2, 100);
+                blow(player, dummy);
+                helper.assertTrue(data.level(Stat.ZANJUTSU) == mark && TestPlayers.chat(player).stream().filter(line ->
+                        line.getContents() instanceof TranslatableContents said
+                                && said.getKey().equals("message.bleach.training_dummy.mark")).count() == 1,
+                        "at " + data.level(Stat.ZANJUTSU) + " the student was not told once that it stands at the mark");
+                for (int i = 0; i < 8; i++) {
+                    blow(player, dummy);
+                }
+                helper.assertTrue(data.xp(Stat.ZANJUTSU) == 1, "past the mark eight blows gave " + data.xp(Stat.ZANJUTSU));
+            }));
             helper.succeed();
         } finally {
             dummy.discard();
@@ -230,8 +266,8 @@ public final class AcademyGroundsTests {
         Pig pig = helper.spawn(EntityType.PIG, new Vec3(1.5, 1.0, 2.5));
         try {
             // Pinned, so four blows give one Hollow hit's xp and stay under the day's cap.
-            KidoTests.withConfig(BleachConfig.HOLLOW_HIT_STAT_XP, 2, () -> KidoTests.withConfig(
-                    BleachConfig.DUMMY_XP_PER_DAY, 80, () -> {
+            KidoTests.withConfig(BleachConfig.DUMMY_STUDENT_LESSONS, false, () -> KidoTests.withConfig(
+                    BleachConfig.HOLLOW_HIT_STAT_XP, 2, () -> KidoTests.withConfig(BleachConfig.DUMMY_XP_PER_DAY, 80, () -> {
                 SoulData data = SoulLogic.get(player);
                 for (int i = 0; i < 4; i++) {
                     blow(player, dummy);
@@ -250,7 +286,7 @@ public final class AcademyGroundsTests {
                 SoulData hollow = SoulLogic.get(player);
                 helper.assertTrue(hollow.xp(Stat.ZANJUTSU) == 0 && hollow.xp(Stat.HAKUDA) == 0
                         && player.getData(SoulAttachments.DUMMY_DRILL).equals(DummyDrill.NONE), "a Hollow's blade trained");
-            }));
+            })));
             helper.succeed();
         } finally {
             dummy.discard();

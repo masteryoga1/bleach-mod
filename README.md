@@ -63,7 +63,7 @@ Step 2 is done, step 3, the Shinigami path, is playable from the Academy to Shik
 - Won back, the power becomes Ginrei Kojaku, which streams arrows and rains Licht Regen, with Seele Schneider blades to swing, fire from the bow and plant, and later Vollständig, with wings, a halo, flight and Sklaverei.
 - From tier 2, fill Gintō tubes with reishi and cast four spells from them: Gritz binds, Wolke cushions falls, Heizen (from tier 3) raises a pillar of light and Sprenger (once restored) sets off five Seele Schneider standing in a pentagon. Filled tubes work even while your power is sealed.
 - **H** is the Quincy Form key: it takes off or tears the glove, calls Licht Regen mid-draw, and starts or ends Vollständig (sneak and press it for Sklaverei).
-- Hollow attacks poison a Quincy, and at 100 the soul tears apart. An awakened Quincy comes back alive rather than as a Plus, and cannot take a Shinigami's power or enroll at the Academy.
+- Hollow attacks poison a Quincy, and at 100 the soul tears apart. A soul with Quincy blood, or born a Fullbringer, comes back alive rather than as a Plus. An awakened Quincy cannot take a Shinigami's power or enroll at the Academy.
 - The white Quincy garb and the Wandenreich uniform, from the Tailoring Table (now with pages).
 - A Quincy Elder visits those with Quincy blood: daily lessons, the Ransōtengai trial, and an arrow beside the heart that restores a sealed power.
 - A young Quincy Hunter turns up at Garganta arrivals and challenges you to a Hollow-killing contest.
@@ -118,8 +118,8 @@ How each stat trains:
 
 | Stat | Trained by | Effect |
 |---|---|---|
-| Zanjutsu | landing sword hits (double on Hollows, more on the mask, half on the Academy's training dummies by default, up to 80 a day with Hakuda; not as a Hollow) | +3% sword damage per level |
-| Hakuda | landing unarmed hits (double on Hollows, more on the mask, half on the Academy's training dummies by default, up to 80 a day with Zanjutsu) | +0.25 unarmed damage per level |
+| Zanjutsu | landing sword hits (double on Hollows, more on the mask, half on the Academy's training dummies by default, up to 80 a day with Hakuda; a student below the exam's mark learns as from a Hollow, with no limit; not as a Hollow) | +3% sword damage per level |
+| Hakuda | landing unarmed hits (double on Hollows, more on the mask, half on the Academy's training dummies by default, up to 80 a day with Zanjutsu; a student below the exam's mark learns as from a Hollow, with no limit) | +0.25 unarmed damage per level |
 | Hohō | sprinting, flash stepping | +1% movement speed per level; Shunpo from level 5, 0.2 blocks further and cheaper per level; Utsusemi from level 15 and Senka from level 20; reishi footing from level 3 |
 | Kidō | casting Kidō (one more xp when the spell strikes; twice as much chanted; one for each second of Kaidō that heals, lifts Poison or Wither, or refills; a student's daily lesson from the Academy instructor, 40) | +2% Kidō strength per level; spells unlock by level |
 | Reiatsu Control | meditating (crouching still), up to a minute at a time; landing Heilig Pfeil on Hollows; sensing another soul; Pesquisa | +2% reiryoku regeneration per level; 2% less Shikai drain per level (down to 40%); +0.1 Heilig Pfeil damage, 2% faster reishi channelling and 0.1 blocks more Hirenkyaku, half a block more sensing and 1 block more Pesquisa per level |

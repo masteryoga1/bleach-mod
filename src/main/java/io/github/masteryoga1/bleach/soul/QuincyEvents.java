@@ -107,10 +107,12 @@ public final class QuincyEvents {
         data.setQuincy(data.quincy().withBlut(BlutMode.OFF));
         // Stages already reached are not news after a respawn or a relog.
         data.poisonStage = QuincyLogic.poisonStage(data.quincy().poison());
-        if (data.soulReformed || data.quincyReborn) {
-            String key = data.soulReformed ? "message.bleach.quincy.soul_reformed" : "message.bleach.quincy.reborn";
+        if (data.soulReformed || data.bloodReborn) {
+            String key = data.soulReformed ? "message.bleach.quincy.soul_reformed"
+                    : QuincyLogic.bloodline(data) != Bloodline.NONE ? "message.bleach.quincy.reborn"
+                    : "message.bleach.fullbring.reborn";
             data.soulReformed = false;
-            data.quincyReborn = false;
+            data.bloodReborn = false;
             player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
         // Before the bloodline below, which returns early for almost everyone.

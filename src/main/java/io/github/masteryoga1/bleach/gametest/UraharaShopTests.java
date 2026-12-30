@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
+import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
@@ -12,6 +13,8 @@ import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.KonsoTarget;
+import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -406,6 +409,33 @@ public final class UraharaShopTests {
             visitor.setGameMode(GameType.SPECTATOR);
             helper.assertTrue(urahara.interact(visitor, InteractionHand.MAIN_HAND) == InteractionResult.PASS
                     && TestPlayers.dialogues(visitor).size() == 2, "Urahara talked to a spectator");
+        } finally {
+            urahara.discard();
+        }
+        helper.succeed();
+    }
+
+    /** A Hollow asks Urahara to make it a soul again: his cane breaks its mask, unless the server lets nobody purify one. */
+    @GameTest(template = "empty")
+    public static void uraharaMakesAHollowASoulAgain(GameTestHelper helper) {
+        KisukeUrahara urahara = helper.spawn(ModEntities.KISUKE_URAHARA.get(), new Vec3(1.5, 1.0, 1.5));
+        try {
+            ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(3.5, 1.0, 1.5));
+            KidoTests.withConfig(BleachConfig.KONSO_SENDS_TO, KonsoTarget.NOWHERE, () -> {
+                SoulData hollow = ShinigamiTests.soul(SoulState.HOLLOW, 40.0F);
+                visitor.setData(SoulAttachments.SOUL, hollow);
+                KidoTests.withConfig(BleachConfig.INSTRUCTOR_PURIFIES, false, () -> {
+                    helper.assertTrue(KisukeUrahara.unreadyFor(hollow, 0L, helper.getLevel()).equals(
+                            List.of(NpcAction.PURIFY)), "his cane is not greyed where nobody purifies");
+                    urahara.perform(visitor, NpcAction.PURIFY);
+                    helper.assertTrue(hollow.state() == SoulState.HOLLOW, "he purified against the server's word");
+                });
+                helper.assertTrue(KisukeUrahara.unreadyFor(hollow, 0L, helper.getLevel()).isEmpty(), "his cane is greyed");
+                urahara.perform(visitor, NpcAction.PURIFY);
+                SoulData freed = SoulLogic.get(visitor);
+                helper.assertTrue(freed.state() == SoulState.RUKONGAI && freed.tier(PowerPath.HOLLOW) == 0
+                        && KisukeUrahara.viewFor(freed) == DialogueView.SHOP_SOUL, "his cane left a " + freed.state());
+            });
         } finally {
             urahara.discard();
         }
