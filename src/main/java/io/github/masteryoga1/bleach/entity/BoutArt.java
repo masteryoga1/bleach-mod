@@ -1,5 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.soul.SafeLanding;
+import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
@@ -7,10 +9,12 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -140,6 +144,38 @@ public interface BoutArt<F extends SparringShinigami> {
         if (struck != null) {
             struck.setDeltaMovement(with);
             struck.hurtMarked = true;
+        }
+    }
+
+    /** Each tick the fighter is so much nearer to the spot marked, in one leap of so many ticks, and comes down on it. */
+    static void leap(ServerLevel level, SparringShinigami fighter, Vec3 mark, int left, int ticks) {
+        Vec3 at = fighter.position(), to = at.add(mark.subtract(at).scale(1.0 / (left + 1)));
+        double way = 1.0 - (double) left / ticks;
+        if (left > 0) {
+            fighter.setPos(to.x, mark.y + 7.0 * 4.0 * way * (1.0 - way), to.z);
+        } else {
+            Vec3 spot = SafeLanding.landingSpot(fighter, level, mark);
+            fighter.setPos(spot == null ? mark : spot);
+        }
+        fighter.setDeltaMovement(Vec3.ZERO);
+        fighter.resetFallDistance();
+    }
+
+    /** The fighter is behind the back of its foe, if there is room there on its stage, with a puff of this at both ends of the way. */
+    static void stepBehind(ServerLevel level, SparringShinigami fighter, @Nullable GameStage stage, ParticleOptions puff, SoundEvent sound) {
+        Player foe = fighter.foe();
+        if (foe == null) {
+            return;
+        }
+        double behind = 2.2;
+        Vec3 at = foe.position().subtract(Vec3.directionFromRotation(0.0F, foe.getYRot()).scale(behind));
+        Vec3 spot = stage != null && !stage.room().deflate(1.0, 0.0, 1.0).contains(at.add(0.0, 0.5, 0.0)) ? null
+                : SafeLanding.landingSpot(fighter, level, at);
+        if (spot != null && spot.distanceTo(foe.position()) < 2.0 * behind) {
+            level.sendParticles(puff, fighter.getX(), fighter.getY() + 1.0, fighter.getZ(), 24, 0.3, 0.8, 0.3, 0.0);
+            fighter.setPos(spot);
+            level.sendParticles(puff, spot.x, spot.y + 1.0, spot.z, 24, 0.3, 0.8, 0.3, 0.0);
+            level.playSound(null, spot.x, spot.y, spot.z, sound, SoundSource.PLAYERS, 2.0F, 0.7F);
         }
     }
 

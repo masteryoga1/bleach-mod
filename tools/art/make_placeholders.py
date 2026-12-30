@@ -5671,6 +5671,69 @@ def cross_of_scaffold():
     return c
 
 
+def kubikiri_orochi():
+    """Hiyori's Kubikiri Orochi: a broad cleaver as long as she is, with teeth like a saw's all along its edge."""
+    c = Canvas(32, 32)
+    edge, steel, dark, wrap = rgb(224, 228, 232), rgb(150, 156, 166), rgb(84, 88, 98), rgb(150, 44, 40)
+    for i in range(21):
+        x, y = 9 + i, 22 - i
+        width = 5 if i < 18 else 5 - 2 * (i - 17)
+        for w in range(max(1, width)):
+            c.put(x + w // 2, y + (w + 1) // 2, dark if w == 0 else edge if w == width - 1 else steel)
+        if i % 4 == 1 and i < 18:
+            # A tooth, two points out.
+            c.put(x + 3, y + 3, edge)
+            c.put(x + 2, y + 3, edge)
+            c.put(x + 3, y + 4, steel)
+    for px in range(1, 9):
+        c.put(px, 31 - px, wrap if px % 2 else dark)
+        c.put(px, 32 - px, dark if px % 2 else wrap)
+    for k in range(-2, 3):
+        c.put(9 + k, 23 + k, dark)
+    return c
+
+
+def tengumaru():
+    """Love's Tengumaru: a club of dark iron, thicker towards its end, with thorns all over it."""
+    c = Canvas(32, 32)
+    light, iron, dark, wrap = rgb(150, 146, 138), rgb(98, 94, 90), rgb(56, 52, 50), rgb(150, 116, 64)
+    for i in range(22):
+        x, y, half = 8 + i, 23 - i, 1 + i // 5
+        for w in range(-half, half + 1):
+            for px, py in ((x + w, y + w), (x + w + 1, y + w)):
+                c.put(px, py, light if w <= -half + 1 else dark if w == half else iron)
+        if i % 4 == 2:
+            for side in (-1, 1):
+                for far in (1, 2):
+                    c.put(x + side * (half + far), y + side * (half + far), light if far == 2 else iron)
+        if i % 4 == 0 and i > 3:
+            c.put(x, y, light)
+    for px in range(1, 9):
+        c.put(px, 31 - px, wrap if px % 2 else dark)
+        c.put(px, 32 - px, dark if px % 2 else wrap)
+    return c
+
+
+def haguro_tonbo():
+    """Lisa's Haguro Tonbo: a long pole, and at its end two blades side by side, like a dragonfly's wings folded back."""
+    c = Canvas(32, 32)
+    pole, shade, edge, steel, tie = rgb(60, 92, 104), rgb(38, 60, 70), rgb(228, 236, 238), rgb(150, 172, 180), rgb(206, 178, 92)
+    for i in range(21):
+        c.put(1 + i, 30 - i, pole)
+        c.put(2 + i, 30 - i, shade)
+    for i in range(10):
+        c.put(21 + i, 10 - i, edge)
+        c.put(22 + i, 10 - i, steel)
+    for i in range(7):
+        for side, out in ((-1, edge), (1, steel)):
+            c.put(20 + i + side * 3, 11 - i + side * 3 - (side > 0), out)
+            c.put(20 + i + side * 2, 11 - i + side * 2, steel if side < 0 else edge)
+    for k in range(-2, 3):
+        c.put(20 + k, 11 + k, tie)
+        c.put(21 + k, 11 + k, tie)
+    return c
+
+
 def book_of_the_end():
     """Book of the End: a bookmark grown into a slender blade, a hole at its foot and a ribbon through it."""
     c = Canvas(16, 16)
@@ -10530,6 +10593,9 @@ TEXTURES = {
     "item/golondrina.png": golondrina,
     "item/dragra.png": dragra,
     "item/cross_of_scaffold.png": cross_of_scaffold,
+    "item/kubikiri_orochi.png": kubikiri_orochi,
+    "item/tengumaru.png": tengumaru,
+    "item/haguro_tonbo.png": haguro_tonbo,
     "item/book_of_the_end.png": book_of_the_end,
     "item/trepadora.png": trepadora,
     "item/los_lobos.png": recoloured(asauchi, {WRAP: LOS_LOBOS_WRAP, GUARD: LOS_LOBOS_GUARD}, "los_lobos"),

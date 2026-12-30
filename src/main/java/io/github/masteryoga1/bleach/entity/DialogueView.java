@@ -121,7 +121,9 @@ public enum DialogueView {
     /** The same, with a button for a game of Yukio's against it. */
     XCUTION_GAME,
     /** One of the Visored greets a soul, in words chosen by its kind ({@link VisoredMember#speechKey}). */
-    VISORED;
+    VISORED,
+    /** The same to one of their own, with a button for a fight. */
+    VISORED_SPAR;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

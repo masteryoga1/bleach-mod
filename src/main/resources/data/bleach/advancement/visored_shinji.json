@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:visored_seven",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.bleach.visored_shinji.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.visored_shinji.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "visored_shinji": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "visored_shinji"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:visored_spar",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone_block"
+    },
+    "title": {
+      "translate": "advancements.bleach.visored_seven.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.visored_seven.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "visored_seven": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "visored_seven"
+      }
+    }
+  }
+}

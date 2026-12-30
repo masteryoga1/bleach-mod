@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:visored_met",
+  "display": {
+    "icon": {
+      "id": "minecraft:terracotta"
+    },
+    "title": {
+      "translate": "advancements.bleach.visored_spar.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.visored_spar.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "visored_spar": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "visored_spar"
+      }
+    }
+  }
+}

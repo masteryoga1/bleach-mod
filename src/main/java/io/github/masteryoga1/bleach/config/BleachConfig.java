@@ -1248,6 +1248,7 @@ public final class BleachConfig {
     /** Xcution in Yukio's game. */
     public static final ModConfigSpec.DoubleValue XCUTION_HEALTH, XCUTION_BLOW, XCUTION_VICTORY_SHARE;
     public static final ModConfigSpec.IntValue XCUTION_VICTORY_MASTERY;
+    public static final ModConfigSpec.DoubleValue VISORED_SPAR_HEALTH, VISORED_SPAR_BLOW, VISORED_SPAR_VICTORY_SHARE;
     /** The shares of Xcution's Fullbrings: what all of them go by, then each one's own numbers. */
     public static final ModConfigSpec.DoubleValue SHARE_POWER, SHARE_POWER_PER_ROOT, SHARE_MATCH, SHARE_DOLL_SECONDS, SHARE_INVADERS_SECONDS,
             SHARE_FRIEND_SECONDS;
@@ -5315,6 +5316,19 @@ public final class BleachConfig {
                         + " which no blow takes it while the Hollow holds its body ([visored.hold]), so neither kills: 2 is"
                         + " one heart.")
                 .defineInRange("loss_health", 2.0, 1.0, 20.0);
+        builder.pop();
+
+        builder.push("spar");
+        VISORED_SPAR_HEALTH = builder
+                .comment("The health of one of the eight Visored in a fight under their warehouse, times what [gotei] bout_health",
+                        "makes a division's officer's. Each of them is a little stronger or weaker than that.")
+                .defineInRange("health", 2.0, 0.1, 10.0);
+        VISORED_SPAR_BLOW = builder
+                .comment("Its blow there, times what [gotei] bout_blow makes an officer's. Its mask adds to that.")
+                .defineInRange("blow", 1.0, 0.0, 10.0);
+        VISORED_SPAR_VICTORY_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
+                .defineInRange("victory_share", 0.04, 0.0, 10.0);
         builder.pop();
 
         builder.push("mask");

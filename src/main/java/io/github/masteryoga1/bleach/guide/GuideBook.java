@@ -26,6 +26,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
+import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
@@ -281,7 +282,13 @@ public final class GuideBook {
                 GuideStep.of("beat", view -> VisoredLogic.isVisored(view.data()), config(BleachConfig.VISORED_STIR_MINUTES)),
                 GuideStep.of("mask", view -> view.has(Milestones.MASKED), key("visored_mask"))));
         GuideStep hideout = GuideStep.of("hideout", view -> view.has(Milestones.VISORED_MET)).way(GuideView::warehouse);
-        steps.add(VisoredWarehouse.HOUSE.whereabouts(soul.player().server) == null ? hideout.asExtra() : hideout);
+        GuideStep spar = GuideStep.of("spar", view -> view.has(Milestones.VISORED_SPAR)).way(GuideView::warehouse);
+        GuideStep seven = GuideStep.of("seven", view -> view.has(Milestones.VISORED_SEVEN))
+                .progress(view -> VisoredGame.ofTheSeven(view.data()), VisoredGame.SEVEN);
+        GuideStep shinji = GuideStep.of("shinji", view -> view.has(Milestones.VISORED_SHINJI)).way(GuideView::warehouse);
+        boolean housed = VisoredWarehouse.HOUSE.whereabouts(soul.player().server) != null;
+        steps.add(housed ? hideout : hideout.asExtra());
+        steps.add(housed ? spar : spar.asExtra());
         if (FullHollow.enabled()) {
             int minutes = config(BleachConfig.FULL_HOLLOW_MASKS_WORN_MINUTES);
             steps.add(GuideStep.of("wear", view -> view.data().shinigami().visored().maskTrainedTicks() >= FullHollow.ticksNeeded()
@@ -293,6 +300,10 @@ public final class GuideBook {
                     key("visored_mask")));
             steps.add(GuideStep.of("roar", view -> view.has(Milestones.FULL_HOLLOW_ROAR),
                     Component.keybind("key.sneak").withStyle(ChatFormatting.YELLOW), key("cero"), key("flash_step")));
+        }
+        steps.add(housed ? seven : seven.asExtra());
+        steps.add(housed ? shinji : shinji.asExtra());
+        if (FullHollow.enabled()) {
             steps.add(GuideStep.of("creciente", view -> view.has(Milestones.CERO_CRECIENTE), key("cero")).asExtra());
         }
         return steps;

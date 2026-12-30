@@ -130,7 +130,7 @@ public final class VisoredModel extends PlayerModel<VisoredMember> {
     public void setupAnim(VisoredMember member, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                           float headPitch) {
         super.setupAnim(member, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        boolean rests = attackTime <= 0.0F && !member.isAggressive();
+        boolean rests = attackTime <= 0.0F && !member.isAggressive() && !member.masked() && !member.telling() && member.getMainHandItem().isEmpty();
         if (person == VisoredMember.Person.LOVE || person == VisoredMember.Person.LISA) {
             leftArm.getChild(BOOK).visible = rests;
         }
@@ -147,6 +147,11 @@ public final class VisoredModel extends PlayerModel<VisoredMember> {
                 }
                 case ROSE -> arms(rightArm, -0.95F, -0.6F, 0.0F);
             }
+        }
+        if (member.telling()) {
+            // An art is on its way: one arm up, the other held out before it.
+            rightArm.xRot = -2.7F + 0.08F * Mth.sin(ageInTicks * 0.9F);
+            leftArm.xRot = -1.2F;
         }
         rightSleeve.copyFrom(rightArm);
         leftSleeve.copyFrom(leftArm);

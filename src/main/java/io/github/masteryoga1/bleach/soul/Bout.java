@@ -5,7 +5,7 @@ import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.RoyalArt;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.SparringShinigami;
-import io.github.masteryoga1.bleach.entity.XcutionMember;
+import io.github.masteryoga1.bleach.entity.StageFighter;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -74,10 +74,11 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * <p>The five of the Royal Guard cross blades with whoever asks, of any kind ({@link #beginRoyal}), as often as it likes and
  * by arts of their own ({@link RoyalArt}). What a soul has of beating one is {@link RoyalGifts}' to say.
  *
- * <p>A game of Yukio's ({@link XcutionGame}) is one too, with one of Xcution, on a stage of his world ({@link #beginGame}).
+ * <p>A fight on a stage ({@link StageFighter}) is one too, with one of Xcution in a game of Yukio's ({@link XcutionGame}) or with one
+ * of the Visored under their warehouse ({@link VisoredGame}): see {@link #beginGame}.
  */
 public final class Bout {
-    private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.", GAME = "message.bleach.game.";
+    private static final String WORDS = "message.bleach.gotei.bout.", REFUSED = "commands.bleach.gotei.bout.";
     private static final int SECOND_TICKS = 20, COUNT_TICKS = 5 * SECOND_TICKS;
     /** How near an officer must be to be chosen, and how far from the middle of the bout the asker may go, in blocks. */
     private static final double NEAR = 16.0, FAR = 20.0, FAR_ON_THE_HILL = 40.0, FAR_IN_THE_PALACE = 32.0,
@@ -144,7 +145,7 @@ public final class Bout {
     /** The player object that asked: a respawn or a way out of the End makes another, which breaks the bout off. */
     private final Player asker;
     private final SparringShinigami officer;
-    /** Whether he is one of the Royal Guard or of Xcution, who ask nobody for the Gotei 13's leave, and whether it is a game with one of these. */
+    /** Whether he is none of the Gotei 13's, who asks nobody for its leave, and whether it is a fight on a stage. */
     private final boolean free, game;
     private final Vec3 middle;
     private long startsAt, endsAt;
@@ -172,7 +173,7 @@ public final class Bout {
         this.asker = asker;
         this.officer = officer;
         this.free = isFree(officer);
-        this.game = officer instanceof XcutionMember;
+        this.game = officer instanceof StageFighter;
         this.middle = middle;
         this.hill = !witnesses.isEmpty();
         this.witnesses = witnesses;
@@ -273,9 +274,9 @@ public final class Bout {
                 : officer.foe() != null ? Start.TAKEN : null;
     }
 
-    /** Whether this one is none of the Gotei 13's: one of the Royal Guard or of Xcution. */
+    /** Whether this one is none of the Gotei 13's: one of the Royal Guard, of Xcution or of the Visored. */
     private static boolean isFree(@Nullable SparringShinigami body) {
-        return body instanceof RoyalGuard || body instanceof XcutionMember;
+        return body instanceof RoyalGuard || body instanceof StageFighter;
     }
 
     /** What else has this soul, which leaves it no bout, or null. */
@@ -348,8 +349,8 @@ public final class Bout {
         return refusal != null ? refusal : begin(asker, guard, 0, ShinigamiProgress.NEVER, now);
     }
 
-    /** Begins this soul's game with this one of Xcution, both of them on their marks already: {@link XcutionGame} has seen to it. */
-    static Start beginGame(Player asker, XcutionMember foe, long now) {
+    /** Begins this soul's fight with this {@link StageFighter}, both of them on their marks already: {@link XcutionGame} has seen to it. */
+    static Start beginGame(Player asker, SparringShinigami foe, long now) {
         return begin(asker, foe, 0, ShinigamiProgress.NEVER, now);
     }
 
@@ -369,11 +370,11 @@ public final class Bout {
         // Before he is moved: he goes back to where he stands now.
         double strength = seat == ShinigamiProgress.Gotei.LIEUTENANT ? LIEUTENANT_STRENGTH : 1.0;
         boolean royal = body instanceof RoyalGuard;
-        XcutionMember.Person player = body instanceof XcutionMember member ? member.person() : null;
+        StageFighter player = body instanceof StageFighter fighter ? fighter : null;
         body.takeUp(asker, test ? BleachConfig.get(BleachConfig.COMMANDER_HEALTH) : royal ? BleachConfig.get(BleachConfig.ROYAL_HEALTH)
-                        : player != null ? BleachConfig.get(BleachConfig.XCUTION_HEALTH) * player.health() : strength,
+                        : player != null ? player.stageHealth() : strength,
                 test ? BleachConfig.get(BleachConfig.COMMANDER_BLOW) : royal ? BleachConfig.get(BleachConfig.ROYAL_BLOW)
-                        : player != null ? BleachConfig.get(BleachConfig.XCUTION_BLOW) * player.blow() : strength);
+                        : player != null ? player.stageBlow() : strength);
         if (!marks.isEmpty() && asker.level() instanceof ServerLevel level) {
             body.moveTo(his.x, his.y, his.z, facing(his, theirs), 0.0F);
             asker.teleportTo(level, theirs.x, theirs.y, theirs.z, Set.of(), facing(theirs, his), 0.0F);
@@ -506,9 +507,9 @@ public final class Bout {
                 art -> Component.translatable(WORDS + "art." + art.name().toLowerCase(Locale.ROOT)));
     }
 
-    /** A line on the asker's action bar, with the seconds left until this time; a game has words of its own. */
+    /** A line on the asker's action bar, with the seconds left until this time; a stage has words of its own. */
     private void tell(String last, long until, long now) {
-        asker.displayClientMessage(Component.translatable((game ? GAME : WORDS) + last, VisoredLogic.secondsUntil(until, now))
+        asker.displayClientMessage(Component.translatable((officer instanceof StageFighter fighter ? fighter.stageWords() : WORDS) + last, VisoredLogic.secondsUntil(until, now))
                 .withStyle(ChatFormatting.YELLOW), true);
     }
 
@@ -621,8 +622,8 @@ public final class Bout {
                 settle(data, how);
             } else if (officer instanceof RoyalGuard guard && !how.brokenOff()) {
                 RoyalGifts.fought(guard, asker, data, how);
-            } else if (officer instanceof XcutionMember foe) {
-                XcutionGame.over(foe, asker, data, how);
+            } else if (officer instanceof StageFighter foe) {
+                foe.stageOver(asker, data, how);
             }
         }
     }

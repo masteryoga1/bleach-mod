@@ -2,7 +2,6 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.registry.ModEffects;
-import io.github.masteryoga1.bleach.soul.SafeLanding;
 import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -12,10 +11,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -34,21 +31,9 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
     },
     /** Up, and down on the spot where her foe stood, whatever that is: she may well come down in her own pool. */
     LEAP(Person.JACKIE, Shape.SPOT, 20.0, 3.0, 26, 1, 1.4, 0x7A5530, chips(Blocks.MUD), SoundEvents.MACE_SMASH_GROUND_HEAVY) {
-        private static final double HIGH = 7.0;
-
-        /** Each tick she is so much nearer to it, and on the way up or down between. */
         @Override
         public void told(ServerLevel level, XcutionMember jackie, Vec3 mark, int left) {
-            Vec3 at = jackie.position(), to = at.add(mark.subtract(at).scale(1.0 / (left + 1)));
-            double way = 1.0 - (double) left / tell(), ground = mark.y;
-            if (left > 0) {
-                jackie.setPos(to.x, ground + HIGH * 4.0 * way * (1.0 - way), to.z);
-            } else {
-                Vec3 spot = SafeLanding.landingSpot(jackie, level, mark);
-                jackie.setPos(spot == null ? mark : spot);
-            }
-            jackie.setDeltaMovement(Vec3.ZERO);
-            jackie.resetFallDistance();
+            BoutArt.leap(level, jackie, mark, left, tell());
         }
     },
     /** A boot's worth of mud in the face. */
@@ -167,22 +152,10 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
     },
     /** He was behind a soul all along. */
     BEHIND_YOU(Person.TSUKISHIMA, Shape.ABOUT, 20.0, 4.0, 22, 1, 1.0, 0x8FE0A8, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_STRONG) {
-        private static final double BEHIND = 2.2;
-
         @Override
         public void told(ServerLevel level, XcutionMember tsukishima, Vec3 mark, int left) {
-            Player foe = tsukishima.foe();
-            if (left != tell() - 1 || foe == null) {
-                return;
-            }
-            Vec3 at = foe.position().subtract(Vec3.directionFromRotation(0.0F, foe.getYRot()).scale(BEHIND));
-            Vec3 spot = tsukishima.stage() != null && !tsukishima.stage().room().deflate(1.0, 0.0, 1.0).contains(at.add(0.0, 0.5, 0.0)) ? null
-                    : SafeLanding.landingSpot(tsukishima, level, at);
-            if (spot != null && spot.distanceTo(foe.position()) < 2.0 * BEHIND) {
-                level.sendParticles(BookOfTheEnd.GREEN, tsukishima.getX(), tsukishima.getY() + 1.0, tsukishima.getZ(), 24, 0.3, 0.8, 0.3, 0.0);
-                tsukishima.setPos(spot);
-                level.sendParticles(BookOfTheEnd.GREEN, spot.x, spot.y + 1.0, spot.z, 24, 0.3, 0.8, 0.3, 0.0);
-                level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 2.0F, 0.7F);
+            if (left == tell() - 1) {
+                BoutArt.stepBehind(level, tsukishima, tsukishima.stage(), BookOfTheEnd.GREEN, SoundEvents.BOOK_PAGE_TURN);
             }
         }
     },
