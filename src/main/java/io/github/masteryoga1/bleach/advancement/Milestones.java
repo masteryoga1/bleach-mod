@@ -160,6 +160,10 @@ public final class Milestones {
     public static final String CANNIBAL = "cannibal";
     /** Has grown a body part from the Hollows it devoured. */
     public static final String MUTATED = "mutated";
+    /** Struck a foe with the leap of an Adjuchas or a Vasto Lorde. Granted when it happens, as is the one below. */
+    public static final String POUNCE = "pounce";
+    /** Grew its flesh back at once, as only a Menos that keeps its mask can. */
+    public static final String REGROWTH = "regrowth";
     /** Holds {@link HollowPlayerLogic#SOULS_WITHIN} devoured souls. */
     public static final String SOULS_WITHIN = "souls_within";
     /** A Hollow cleansed back into a soul, by the Academy's instructor or a Shinigami's blade. Granted when it happens. */

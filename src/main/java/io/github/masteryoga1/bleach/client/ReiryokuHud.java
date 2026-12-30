@@ -6,13 +6,16 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.HollowPowers;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
+import io.github.masteryoga1.bleach.soul.Pounce;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyForms;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.QuincyProgress;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
+import io.github.masteryoga1.bleach.soul.Regrowth;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -115,6 +118,9 @@ public final class ReiryokuHud {
     private static final int HUNGER_FED = 0xFFE8E4D6;
     private static final int HUNGER_RAVENOUS = 0xFFD08A30;
     private static final int HUNGER_STARVING = 0xFFB03030;
+    /** The thin bar beside the hunger, of an Adjuchas or a Vasto Lorde: whether its flesh may grow back ({@link Regrowth}), or how far it has rested. */
+    private static final int REGROWTH_READY = 0xFFB9F07A;
+    private static final int REGROWTH_RESTS = 0xFF7A7A7A;
     /** The starving outline is shown for this many ticks, then hidden as long. */
     private static final int HUNGER_FLASH_TICKS = 10;
     private static final int DEVOUR_FILL = 0xFFE8E4D6;
@@ -193,6 +199,12 @@ public final class ReiryokuHud {
             }
         } else if (hungerShown) {
             renderHunger(graphics, player, data, sx, y, deltaTracker.getGameTimeDeltaPartialTick(false));
+            if (Pounce.knows(data)) {
+                HollowPowers powers = data.hollow().powers();
+                long left = powers.regrowReadyAt() - player.level().getGameTime();
+                drawThinBar(graphics, sx + WIDTH + ART_GAP, y, left <= 0L ? 1.0F : 1.0F - share(left, powers.regrowRest()),
+                        left <= 0L ? REGROWTH_READY : REGROWTH_RESTS);
+            }
         } else if (maskShown) {
             renderVisoredMask(graphics, data, sx, y, player.level().getGameTime());
         }
@@ -362,6 +374,11 @@ public final class ReiryokuHud {
         } else {
             return;
         }
+        drawThinBar(graphics, x, y, fraction, colour);
+    }
+
+    /** A thin bar as high as a gauge, filled so far from its foot. */
+    private static void drawThinBar(GuiGraphics graphics, int x, int y, float fraction, int colour) {
         graphics.fill(x, y, x + ART_WIDTH, y + HEIGHT, BACKGROUND);
         int filled = Mth.ceil((HEIGHT - 2) * fraction);
         if (filled > 0) {

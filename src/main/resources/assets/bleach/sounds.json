@@ -2170,6 +2170,21 @@
       }
     ]
   },
+  "player.hollow.pounce": {
+    "subtitle": "subtitles.bleach.player.hollow.pounce",
+    "sounds": [
+      "bleach:hollow/pounce1",
+      "bleach:hollow/pounce2",
+      "bleach:hollow/pounce3"
+    ]
+  },
+  "player.hollow.regrow": {
+    "subtitle": "subtitles.bleach.player.hollow.regrow",
+    "sounds": [
+      "bleach:hollow/regrow1",
+      "bleach:hollow/regrow2"
+    ]
+  },
   "player.hollow.pang": {
     "subtitle": "subtitles.bleach.player.hollow.pang",
     "sounds": [

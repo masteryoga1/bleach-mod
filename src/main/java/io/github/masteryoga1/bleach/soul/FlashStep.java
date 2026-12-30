@@ -62,7 +62,7 @@ public final class FlashStep {
     /**
      * The player pressed the flash step key while steering this way (each from -1 to 1, as the
      * movement keys give them). An Arrancar uses Sonído instead (see {@link Sonido}), as a Visored's whole Hollow does
-     * ({@link FullHollowArts#step}), and a Quincy may
+     * ({@link FullHollowArts#step}), a Hollow that is an Adjuchas or more pounces ({@link Pounce}), and a Quincy may
      * Hirenkyaku (see {@link QuincyLogic#movementFor}). An awakened Fullbringer in its own body who
      * cannot flash step takes Bringer Light (see {@link BringerLight#answers}); one who can keeps
      * Shunpo. A soul held by a Bakudō cannot flash step at all.
@@ -77,6 +77,10 @@ public final class FlashStep {
         long now = level.getGameTime();
         if (ArrancarLogic.isArrancar(data)) {
             Sonido.perform(player, data, forward, left, now);
+            return;
+        }
+        if (Pounce.knows(data)) {
+            Pounce.perform(player, data, forward, left, now);
             return;
         }
         // A Visored's Hollow, out whole, has a Sonído of its own.

@@ -56,6 +56,7 @@ public final class HollowPlayerEvents {
         MenosBody.register(bus);
         ResurreccionEvents.register(bus);
         HollowMutations.register(bus);
+        Regrowth.register(bus);
         // After it, so a tail cast off to halve a blow has done so before the second release weighs it.
         SegundaEtapa.register(bus);
         AspectEvents.register(bus);

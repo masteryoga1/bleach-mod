@@ -430,6 +430,8 @@ public final class GuideBook {
         steps.add(GuideStep.of("adjuchas", view -> tier.ordinal() >= HollowTier.ADJUCHAS.ordinal(),
                 config(BleachConfig.ADJUCHAS_MENOS), tier == HollowTier.GILLIAN ? evolution.tierMenos() : 0, key("cero"))
                 .progress(view -> tier == HollowTier.GILLIAN ? evolution.tierHollows() : 0, climb));
+        steps.add(GuideStep.of("pounce", view -> view.has(Milestones.POUNCE), key("flash_step")));
+        steps.add(GuideStep.of("regrow", view -> view.has(Milestones.REGROWTH), key("zanpakuto_seal")));
         // One that will never be, or has no room to be, a Vasto Lorde tears off its mask as it is.
         if (evolution.stall() == HollowProgress.Evolution.STALL_NONE || tier == HollowTier.VASTO_LORDE) {
             steps.add(GuideStep.of("vasto_lorde", view -> tier == HollowTier.VASTO_LORDE,

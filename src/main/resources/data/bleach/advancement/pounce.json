@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:adjuchas",
+  "display": {
+    "icon": {
+      "id": "minecraft:rabbit_foot"
+    },
+    "title": {
+      "translate": "advancements.bleach.pounce.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.pounce.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "pounce": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "pounce"
+      }
+    }
+  }
+}

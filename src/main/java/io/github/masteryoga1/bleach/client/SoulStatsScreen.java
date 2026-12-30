@@ -26,6 +26,7 @@ import io.github.masteryoga1.bleach.soul.HuntRecord;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
 import io.github.masteryoga1.bleach.soul.Orders;
+import io.github.masteryoga1.bleach.soul.Pounce;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -35,6 +36,7 @@ import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.QuincyProgress;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.QuincyTeaching;
+import io.github.masteryoga1.bleach.soul.Regrowth;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
@@ -398,6 +400,11 @@ public final class SoulStatsScreen extends Screen {
                         ? ShareLogic.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage()) : null;
                 if (share != null) {
                     text(graphics, share, left + 12, y, GREY);
+                    y += line;
+                }
+                if (path == PowerPath.HOLLOW && Pounce.knows(data)) {
+                    text(graphics, Regrowth.screenLine(data, player.level().getGameTime(), BleachClient.FLASH_STEP_KEY.getTranslatedKeyMessage(),
+                            ZanpakutoKeys.SEAL.getTranslatedKeyMessage()), left + 12, y, GREY);
                     y += line;
                 }
                 if (arrancar) {

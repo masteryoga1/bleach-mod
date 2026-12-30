@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:adjuchas",
+  "display": {
+    "icon": {
+      "id": "minecraft:glistering_melon_slice"
+    },
+    "title": {
+      "translate": "advancements.bleach.regrowth.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.regrowth.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "regrowth": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "regrowth"
+      }
+    }
+  }
+}

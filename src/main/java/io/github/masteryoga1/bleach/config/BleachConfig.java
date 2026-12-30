@@ -233,6 +233,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue PURIFICATION_FREES;
     public static final ModConfigSpec.BooleanValue INSTRUCTOR_PURIFIES;
     public static final ModConfigSpec.DoubleValue HOLLOW_PLAYER_MASK_DAMAGE_MULTIPLIER;
+    /** The leap of an Adjuchas and a Vasto Lorde, and their flesh growing back at once. */
+    public static final ModConfigSpec.DoubleValue POUNCE_DISTANCE, POUNCE_VASTO_DISTANCE, POUNCE_DISTANCE_PER_ROOT, POUNCE_MAX_DISTANCE,
+            POUNCE_COST, POUNCE_SHARE, POUNCE_VASTO_SHARE, REGROWTH_SHARE, REGROWTH_VASTO_SHARE, REGROWTH_COST, REGROWTH_SATIETY,
+            REGROWTH_DEADLY_REST;
+    public static final ModConfigSpec.IntValue POUNCE_REST, POUNCE_VASTO_REST, REGROWTH_REST_SECONDS;
     public static final ModConfigSpec.BooleanValue MUTATIONS;
     public static final ModConfigSpec.IntValue MUTATION_MEALS;
     public static final ModConfigSpec.DoubleValue WINGS_SINK;
@@ -2027,6 +2032,55 @@ public final class BleachConfig {
         TAIL_REGROW_SECONDS = builder
                 .comment("Seconds until it has grown back.")
                 .defineInRange("cast_tail_seconds", 180, 1, 86_400);
+        builder.pop();
+        builder.comment("The leap of an Adjuchas or a Vasto Lorde player, on the flash step key.").push("pounce");
+        POUNCE_DISTANCE = builder
+                .comment("Blocks an Adjuchas leaps.")
+                .defineInRange("distance", 8.0, 0.0, 64.0);
+        POUNCE_VASTO_DISTANCE = builder
+                .comment("Blocks a Vasto Lorde leaps.")
+                .defineInRange("vasto_lorde_distance", 10.0, 0.0, 64.0);
+        POUNCE_DISTANCE_PER_ROOT = builder
+                .comment("Blocks more for each square root of maximum reiryoku.")
+                .defineInRange("distance_per_root", 0.1, 0.0, 10.0);
+        POUNCE_MAX_DISTANCE = builder
+                .comment("The furthest leap of either, in blocks.")
+                .defineInRange("max_distance", 16.0, 1.0, 64.0);
+        POUNCE_COST = builder
+                .comment("Share of maximum reiryoku a leap costs.")
+                .defineInRange("cost", 0.04, 0.0, 1.0);
+        POUNCE_REST = builder
+                .comment("Ticks from one leap of an Adjuchas to the next.")
+                .defineInRange("rest_ticks", 30, 0, 1_200);
+        POUNCE_VASTO_REST = builder
+                .comment("Ticks from one leap of a Vasto Lorde to the next.")
+                .defineInRange("vasto_lorde_rest_ticks", 20, 0, 1_200);
+        POUNCE_SHARE = builder
+                .comment("What an Adjuchas's leap does to each it strikes, as a share of a blow by its hand.")
+                .defineInRange("share", 0.8, 0.0, 10.0);
+        POUNCE_VASTO_SHARE = builder
+                .comment("The same for a Vasto Lorde.")
+                .defineInRange("vasto_lorde_share", 1.0, 0.0, 10.0);
+        builder.pop();
+        builder.comment("An Adjuchas or a Vasto Lorde player growing its flesh back at once, on the Seal key.").push("regrowth");
+        REGROWTH_SHARE = builder
+                .comment("Share of its greatest health an Adjuchas grows back, over two seconds.")
+                .defineInRange("share", 0.4, 0.0, 1.0);
+        REGROWTH_VASTO_SHARE = builder
+                .comment("The same for a Vasto Lorde.")
+                .defineInRange("vasto_lorde_share", 0.6, 0.0, 1.0);
+        REGROWTH_COST = builder
+                .comment("Share of maximum reiryoku it costs.")
+                .defineInRange("cost", 0.15, 0.0, 1.0);
+        REGROWTH_SATIETY = builder
+                .comment("Soul hunger it costs, out of 100. With no more than this left, it does not work.")
+                .defineInRange("soul_hunger", 15.0, 0.0, 100.0);
+        REGROWTH_REST_SECONDS = builder
+                .comment("Seconds until it works again.")
+                .defineInRange("rest_seconds", 45, 0, 3_600);
+        REGROWTH_DEADLY_REST = builder
+                .comment("How many times longer that is after a Vasto Lorde lived through a deadly blow by it.")
+                .defineInRange("deadly_rest", 3.0, 1.0, 100.0);
         builder.pop();
         builder.pop();
 

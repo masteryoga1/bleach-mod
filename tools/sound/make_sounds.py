@@ -568,6 +568,28 @@ def resurreccion(b):
                          (0.6, crack(b, 0.15, 1600.0, 0.015), 0.1), (0.3, ring(b, 1.2, b.about(690.0), 0.25))), 2.2, 0.42, 2600.0)
 
 
+def pounce(b):
+    """A beast's leap: a snarl cut short, the air it goes through, and claws and weight coming down."""
+    s = 0.75
+    snarl = growl(b, 0.32, (0.0, b.about(118.0)), (0.12, 176.0), (0.32, 92.0), rough=0.1) * line(0.32, (0.0, 0.0), (0.04, 1.0), (0.32, 0.0))
+    rush = even(band(b.noise(0.3), [(0.0, 500.0), (0.16, 2600.0), (0.3, 900.0)], 0.7)) * line(0.3, (0.0, 0.0), (0.15, 1.0), (0.3, 0.0))
+    claws = crack(b, 0.05, b.about(3400.0, 0.2), 0.006)
+    return echoed(b, mix(s, (0.8, snarl), (0.6, rush, 0.05), (0.4, claws, 0.2), (0.35, claws, 0.235), (0.3, claws, 0.265),
+                         (0.9, thump(b, 0.4, b.about(170.0), 48.0, 0.07), 0.2)), 0.7, 0.18, 2600.0)
+
+
+def regrow(b):
+    """Flesh and bone knitting back at speed: a wet crawl that quickens, bone clicking home, and one hard heartbeat."""
+    s = 2.0
+    wet = even(under(crackle(b, 1.6, 150.0, 0.006, 900.0), 1500.0)) + 0.6 * even(band(b.noise(1.6), [(0.0, 240.0), (1.6, 620.0)], 0.5))
+    wet = even(wet) * flutter(1.6, (0.0, 7.0), (1.6, 26.0), deep=0.85) * line(1.6, (0.0, 0.0), (0.2, 1.0), (1.3, 0.9), (1.6, 0.0))
+    breath = growl(b, 1.5, (0.0, b.about(52.0)), (1.0, 74.0), (1.5, 60.0), rough=0.06) * line(1.5, (0.0, 0.0), (0.9, 1.0), (1.5, 0.0))
+    layers = [(0.75, wet), (0.5, breath, 0.1), (0.8, thump(b, 0.5, 120.0, 40.0, 0.1)), (0.9, thump(b, 0.6, 135.0, 38.0, 0.12), 1.45)]
+    for i in range(6):
+        layers.append((0.3, crack(b, 0.06, b.about(1500.0, 0.25), 0.007), 0.25 + 0.21 * i + b.chance.uniform(0.0, 0.06)))
+    return echoed(b, mix(s, *layers), 0.9, 0.2, 2200.0)
+
+
 def garganta(b):
     """The sky torn like cloth, and the cold that lies behind it."""
     s = 2.3
@@ -718,6 +740,8 @@ SOUNDS = {
     "hollow/mask": (hollow_mask, 2, -21.0),
     "hollow/resurreccion": (resurreccion, 2, -16.0),
     "hollow/garganta": (garganta, 2, -18.0),
+    "hollow/pounce": (pounce, 3, -20.0),
+    "hollow/regrow": (regrow, 2, -21.0),
     "soul/reiatsu_release": (reiatsu_release, 2, -21.0),
     "soul/denreishinki": (denreishinki, 1, -21.0),
     "kido/gather": (kido_gather, 2, -27.0),

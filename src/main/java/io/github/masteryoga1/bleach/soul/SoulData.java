@@ -345,6 +345,10 @@ public final class SoulData {
     long hollowCrackedUntil = NEVER;
     /** No slam on a Brute's fists before this game time (see {@link HollowMutations}). */
     long hollowSlamReadyAt = NEVER;
+    /** Ticks its flesh still grows back for, how much each, and since when (see {@link Regrowth}). */
+    int regrowLeft;
+    float regrowPerTick;
+    long regrowStartedAt = NEVER;
     /** Share of maximum health a Visored's mask has taken in blows this wearing; the look carries the crack. */
     float maskDamageShare;
     /** Whether a barrier of Hachigen's making lies over the mask on, for one blow ({@link MaskLesson#HACHIGEN}). */
