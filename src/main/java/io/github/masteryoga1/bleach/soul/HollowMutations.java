@@ -13,6 +13,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -145,9 +146,12 @@ public final class HollowMutations {
         boolean free = own.worn(part.place) == null;
         data.setHollow(data.hollow().withMutations(free ? own.withWorn(part, true) : own));
         HollowBody.reconcile(player, data);
-        player.sendSystemMessage(Component.translatable(free ? "message.bleach.mutation.grown"
-                : "message.bleach.mutation.ready", part.title(), part.description(), Component.keybind("key.bleach.soul_screen"))
-                .withStyle(ChatFormatting.DARK_PURPLE));
+        MutableComponent line = Component.translatable(free ? "message.bleach.mutation.grown" : "message.bleach.mutation.ready",
+                part.title(), part.description(), Component.keybind("key.bleach.soul_screen"));
+        if (HollowPlayerLogic.bodyForm(data) == HollowTier.GILLIAN) {
+            line.append(" ").append(Component.translatable("message.bleach.mutation.asleep"));
+        }
+        player.sendSystemMessage(line.withStyle(ChatFormatting.DARK_PURPLE));
         SpiritSenses.play(player, ModSounds.HOLLOW_DEVOUR.get(), SoundSource.PLAYERS, 1.0F, 0.6F, false);
         if (player instanceof ServerPlayer server) {
             Milestones.grant(server, Milestones.MUTATED);
