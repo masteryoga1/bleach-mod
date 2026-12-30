@@ -336,9 +336,16 @@ public final class GuideBook {
         List<GuideStep> steps = new ArrayList<>();
         steps.add(GuideStep.of("eat", view -> view.data().hollow().meals() > 0, key("devour")));
         steps.add(GuideStep.of("gillian", view -> tier.ordinal() >= HollowTier.GILLIAN.ordinal(), souls,
-                config(BleachConfig.GILLIAN_HOLLOWS), data.hollow().totalHollows(), key("reiatsu_release"))
+                config(BleachConfig.GILLIAN_HOLLOWS), data.hollow().risingHollows(), key("reiatsu_release"))
                 .progress(view -> view.data().hollow().souls(), souls));
         steps.add(GuideStep.of("gate", view -> view.record().has(GuideRecord.GATE), key("gate")));
+        GuideStep soul = GuideStep.of("soul", view -> false).way(GuideView::shop).asExtra();
+        // In canon a will that has drowned among the souls within never rises again.
+        if (tier == HollowTier.GILLIAN && evolution.regressions() >= 1
+                && BleachConfig.get(BleachConfig.ADJUCHAS_REGRESSION) == HollowTier.Regression.CANON) {
+            steps.add(soul);
+            return steps;
+        }
         steps.add(GuideStep.of("adjuchas", view -> tier.ordinal() >= HollowTier.ADJUCHAS.ordinal(),
                 config(BleachConfig.ADJUCHAS_MENOS), tier == HollowTier.GILLIAN ? evolution.tierMenos() : 0, key("cero"))
                 .progress(view -> tier == HollowTier.GILLIAN ? evolution.tierHollows() : 0, climb));
@@ -350,7 +357,7 @@ public final class GuideBook {
                             config(BleachConfig.VASTO_HOLLOWS)));
         }
         steps.add(GuideStep.of("arrancar", view -> false, key("zanpakuto_release")));
-        steps.add(GuideStep.of("soul", view -> false).way(GuideView::shop).asExtra());
+        steps.add(soul);
         return steps;
     }
 

@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
+import io.github.masteryoga1.bleach.guide.GuideEvents;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -139,6 +140,10 @@ public final class ReiatsuEvents {
             event.setAmount(before * multiplier);
             if (hierro < difference || skin < 1.0F) {
                 Hierro.ring(victim, source, before - before * multiplier);
+            }
+            // Nnoitra says himself what gets through his skin.
+            if (attacker instanceof Player player && skin >= 1.0F) {
+                GuideEvents.weakBlow(player, victim, Math.min(multiplier, hide), attackerReiatsu, hierro < 1.0F || hide < 1.0F);
             }
         }
     }

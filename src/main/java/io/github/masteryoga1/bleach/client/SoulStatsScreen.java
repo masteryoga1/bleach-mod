@@ -660,7 +660,7 @@ public final class SoulStatsScreen extends Screen {
         }
         if (key.equals("hollow.fed")) {
             return Component.translatable("screen.bleach.soul.next.hollow.fed", devour, data.hollow().souls(),
-                    BleachConfig.get(BleachConfig.GILLIAN_SOULS), data.hollow().totalHollows(),
+                    BleachConfig.get(BleachConfig.GILLIAN_SOULS), data.hollow().risingHollows(),
                     BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS));
         }
         Component menos = menosStep(key, data, devour);

@@ -96,8 +96,7 @@ public final class MenosEvolution {
         HollowTier.Regression mode = BleachConfig.get(BleachConfig.ADJUCHAS_REGRESSION);
         return switch (HollowTier.of(data)) {
             case HOLLOW -> hollow.souls() >= BleachConfig.get(BleachConfig.GILLIAN_SOULS)
-                    && hollow.totalHollows() - hollow.hollows(HollowKind.LIZARD)
-                            >= BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS) ? HollowTier.GILLIAN : null;
+                    && hollow.risingHollows() >= BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS) ? HollowTier.GILLIAN : null;
             case GILLIAN -> {
                 if (mode == HollowTier.Regression.CANON && evolution.regressions() >= 1) {
                     // In canon a will that has drowned among the souls within never rises again.

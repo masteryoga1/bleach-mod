@@ -1192,6 +1192,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue GARRISON;
     public static final ModConfigSpec.IntValue GARRISON_SECONDS;
     public static final ModConfigSpec.IntValue WANDENREICH_LEAST_REIRYOKU;
+    public static final ModConfigSpec.IntValue INVASION_LEAST_REIRYOKU;
     public static final ModConfigSpec.DoubleValue EMPERORS_SHARE;
 
     static {
@@ -5368,6 +5369,10 @@ public final class BleachConfig {
         WANDENREICH_LEAST_REIRYOKU = builder
                 .comment("The most reiryoku a soul must be able to hold before the empire comes for it by itself.")
                 .defineInRange("least_reiryoku", 500, 0, 1000000);
+        INVASION_LEAST_REIRYOKU = builder
+                .comment("The same before an invasion comes by itself, and not only patrols: a Sternritter comes with it, whom a far",
+                        "weaker soul's blows hardly hurt. A declaration of war or the command calls one for anybody.")
+                .defineInRange("invasion_least_reiryoku", 1000, 0, 1000000);
         EMPERORS_SHARE = builder
                 .comment("The share of its maximum reiryoku a soul grows by the first time it has fought Yhwach to his end.")
                 .defineInRange("emperors_share", 0.2, 0.0, 10.0);

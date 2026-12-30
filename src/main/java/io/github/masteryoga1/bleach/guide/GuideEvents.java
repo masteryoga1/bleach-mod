@@ -6,27 +6,41 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * The guide speaking up in chat: once, how to open it, and once for each step that becomes the next one, its title. All else
- * it knows waits on its page.
+ * The guide speaking up in chat: once, how to open it, and once for each step that becomes the next one, its title; and now
+ * and then why a blow did so little. All else it knows waits on its page.
  */
 public final class GuideEvents {
     /** How often a player's goals are looked at, and how long it has been in the game before the first look, in ticks. */
     private static final int LOOK_TICKS = 100, SETTLE_TICKS = 200;
+
+    /** A blow of which this share or less gets through is explained, once in this many ticks to each player. */
+    private static final float WEAK_SHARE = 0.6F;
+    private static final int WEAK_REST = 12000;
+    /** The world's time until which each player is not told again why its blows are weak. Not saved. */
+    private static final Map<UUID, Long> TOLD_WEAK = new ConcurrentHashMap<>();
 
     private GuideEvents() {
     }
 
     public static void register(IEventBus bus) {
         bus.addListener(GuideEvents::onPlayerTick);
+        bus.addListener((ServerStoppedEvent event) -> TOLD_WEAK.clear());
     }
 
     /** Remembers that this player did this ({@link GuideRecord}'s marks). */
@@ -37,6 +51,32 @@ public final class GuideEvents {
                 player.setData(SoulAttachments.GUIDE, record.with(mark));
             }
         }
+    }
+
+    /**
+     * This player's blow on a creature was cut to this share of itself, only by the gap between the creature's reiatsu and
+     * the player's, given as it counted, or, {@code hard}, by a hard skin too. If that is little, the player is told so and
+     * what would help, now and then. Returns the line it said, or null (for the tests).
+     */
+    @Nullable
+    public static Component weakBlow(Player attacker, LivingEntity victim, float share, float reiatsu, boolean hard) {
+        long now = attacker.level().getGameTime();
+        if (share > WEAK_SHARE || victim instanceof Player || !(attacker instanceof ServerPlayer player)
+                || player instanceof FakePlayer || !BleachConfig.get(BleachConfig.GUIDE_CHAT)
+                || now < TOLD_WEAK.getOrDefault(player.getUUID(), Long.MIN_VALUE)) {
+            return null;
+        }
+        TOLD_WEAK.put(player.getUUID(), now + WEAK_REST);
+        int percent = Math.max(1, Math.round(share * 100.0F));
+        // The reiryoku whose blows the gap no longer cuts, to the next ten; some souls' counts for less, or more, than it is.
+        double counts = reiatsu / Math.max(1.0, SoulLogic.get(player).maxReiryoku());
+        int enough = 10 * Mth.ceil(SoulLogic.reiatsu(victim) / BleachConfig.get(BleachConfig.REIATSU_DIFFERENCE_RATIO)
+                / Math.max(0.01, counts) / 10.0);
+        Component said = (hard ? Component.translatable("guide.bleach.weak_blow.skin", percent, victim.getName())
+                : Component.translatable("guide.bleach.weak_blow", percent, victim.getName(), enough))
+                .withStyle(ChatFormatting.GRAY);
+        player.sendSystemMessage(said);
+        return said;
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
