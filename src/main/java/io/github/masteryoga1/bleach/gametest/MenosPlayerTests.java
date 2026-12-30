@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.network.HollowKeyPayload;
@@ -619,6 +620,7 @@ public final class MenosPlayerTests {
         sizeByHand(player, 6.0);
         Boat boat = helper.spawn(EntityType.BOAT, 8, 2, 9);
         AcademyInstructor instructor = HollowPlayerTests.placed(helper, ModEntities.ACADEMY_INSTRUCTOR.get(), 11, 9);
+        KisukeUrahara kisuke = HollowPlayerTests.placed(helper, ModEntities.KISUKE_URAHARA.get(), 9, 11);
         BlockPos floor = helper.absolutePos(new BlockPos(8, 1, 7));
         BlockHitResult onFloor = new BlockHitResult(Vec3.atCenterOf(floor).add(0.0, 0.5, 0.0), Direction.UP, floor, false);
         try {
@@ -629,6 +631,8 @@ public final class MenosPlayerTests {
             helper.assertTrue(entityRefused(player, boat), "a mindless Gillian dealt with a boat");
             helper.assertTrue(entityPartRefused(player, boat), "a mindless Gillian dealt with a part of a boat");
             helper.assertFalse(entityRefused(player, instructor), "a mindless Gillian may not deal with a Shinigami");
+            helper.assertFalse(entityRefused(player, kisuke) || entityPartRefused(player, kisuke),
+                    "a mindless Gillian may not deal with Kisuke Urahara, who can make it a soul again");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             helper.assertFalse(blockRefused(player, onFloor), "a mindless Gillian's bare hand may not use a block");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));

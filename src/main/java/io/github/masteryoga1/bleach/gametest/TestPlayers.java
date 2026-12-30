@@ -86,7 +86,7 @@ final class TestPlayers {
                             player.connection.handleAcceptTeleportPacket(answer);
                         }
                     }));
-                } else if (packet instanceof ClientboundSystemChatPacket chat && !announcesAdvancement(chat.content())) {
+                } else if (packet instanceof ClientboundSystemChatPacket chat && !comesUnasked(chat.content())) {
                     (chat.overlay() ? ACTION_BAR : CHAT).computeIfAbsent(player.getUUID(),
                             id -> new CopyOnWriteArrayList<>()).add(chat.content());
                 } else if (packet instanceof ClientboundCustomPayloadPacket custom
@@ -117,12 +117,13 @@ final class TestPlayers {
     }
 
     /**
-     * Whether this chat line tells every player of an advancement made. None is kept: the beacon the test framework
-     * builds beside each test wins Bring Home the Beacon for any test player near it, on whatever tick it lights.
+     * Whether this chat line comes to a player on its own, on no tick a test chose, so that none is kept: every advancement
+     * made is told to all, and the beacon the test framework builds beside each test wins Bring Home the Beacon for any
+     * test player near it, on whatever tick it lights; and the guide speaks up once a player has been about for a while.
      */
-    private static boolean announcesAdvancement(Component line) {
+    private static boolean comesUnasked(Component line) {
         return line.getContents() instanceof TranslatableContents translated
-                && translated.getKey().startsWith("chat.type.advancement.");
+                && (translated.getKey().startsWith("chat.type.advancement.") || translated.getKey().startsWith("guide.bleach."));
     }
 
     /** The lines this joined player has been shown in chat so far, oldest first. */

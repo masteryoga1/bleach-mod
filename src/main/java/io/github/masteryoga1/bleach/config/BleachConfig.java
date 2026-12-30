@@ -10,6 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * client that joins.
  */
 public final class BleachConfig {
+    public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -1195,6 +1196,13 @@ public final class BleachConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+
+        builder.push("guide");
+        GUIDE_CHAT = builder
+                .comment("Whether chat tells each player, once each, how to open the guide's page and what its next step is"
+                        + " whenever that changes. The page itself is always there, on the soul screen.")
+                .define("chat", true);
+        builder.pop();
 
         builder.push("reiryoku");
         STARTING_REIRYOKU = builder

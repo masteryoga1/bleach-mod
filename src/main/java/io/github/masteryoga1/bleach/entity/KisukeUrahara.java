@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.guide.GuideEvents;
+import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -132,6 +134,7 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
                 && distanceToSqr(visitor) <= TALK_RANGE_SQR) {
             SoulData soul = SoulLogic.get(visitor);
             DialogueView view = viewFor(soul);
+            GuideEvents.mark(visitor, GuideRecord.SHOP);
             getLookControl().setLookAt(visitor, 30.0F, 30.0F);
             Component aside = Component.translatable("screen.bleach.dialogue." + dialogueKey() + "." + view.key()
                     + ".aside" + (1 + getRandom().nextInt(ASIDES)));
