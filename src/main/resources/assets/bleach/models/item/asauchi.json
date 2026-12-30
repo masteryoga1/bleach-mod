@@ -64,6 +64,7 @@
     {"predicate": {"custom_model_data": 56}, "model": "bleach:item/kinshara_shikai"},
     {"predicate": {"custom_model_data": 57}, "model": "bleach:item/kinshara_butodan"},
     {"predicate": {"custom_model_data": 58}, "model": "bleach:item/tachikaze"},
-    {"predicate": {"custom_model_data": 59}, "model": "bleach:item/tachikaze_shikai"}
+    {"predicate": {"custom_model_data": 59}, "model": "bleach:item/tachikaze_shikai"},
+    {"predicate": {"custom_model_data": 60}, "model": "bleach:item/tekken_tachikaze"}
   ]
 }

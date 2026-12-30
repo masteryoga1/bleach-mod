@@ -84,7 +84,7 @@ public final class GoteiTests {
             new Order("quarry", 5, 2, 7), 41L, 3, 37L, 40L, "hunt", false);
     /** The Bankai that put no coat on their owner, whom a post's token stays on. */
     private static final Set<BankaiLook> COATLESS =
-            Set.of(BankaiLook.NONE, BankaiLook.SENBONZAKURA_KAGEYOSHI, BankaiLook.DAIGUREN_HYORINMARU);
+            Set.of(BankaiLook.NONE, BankaiLook.SENBONZAKURA_KAGEYOSHI, BankaiLook.DAIGUREN_HYORINMARU, BankaiLook.TEKKEN_TACHIKAZE);
     /** When the first look at a mock is taken. */
     private static final long NOW = 1_000_000_000L;
 

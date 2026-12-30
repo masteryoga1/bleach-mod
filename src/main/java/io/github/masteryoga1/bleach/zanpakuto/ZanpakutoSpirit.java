@@ -374,7 +374,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Sakashima Yokoshima Happō Fusagari's: a flower about its wielder, in whose mist friend and foe change places. */
         FLOWER("flower"),
         /** Kinshara Butōdan's: golden dancers, and whoever hears their music suffers what they dance. */
-        TROUPE("troupe");
+        TROUPE("troupe"),
+        /** Tekken Tachikaze's: a knuckle blade for each fist, and every blow of them explodes. */
+        FISTS("fists");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * Tachikaze, Kensei Muguruma's, a combat knife about which the wind turns. The Technique key cuts with it: the wind goes out
  * along a line, through whoever stands there, and half a second later the whole way it went explodes, from the hand outwards.
  * Sneaking, he holds the key for Bakudantsuki: a thrust that is charged first, and bursts on the first thing it meets, worst
- * at arm's length.
+ * at arm's length. In Bankai the key without sneaking is {@link Tekken}'s.
  */
 public final class Tachikaze implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("tachikaze"));
@@ -69,6 +69,14 @@ public final class Tachikaze implements SpiritArt {
     }
 
     @Override
+    @Nullable
+    public ShikaiEvents.GatherResult waits(Player wielder, SoulData data, long now) {
+        ShikaiEvents.GatherResult wait = SpiritArt.super.waits(wielder, data, now);
+        return wait == null && !wielder.isShiftKeyDown() && BankaiForms.fisted(wielder, data) && Tekken.touchesNobody(wielder)
+                ? ShikaiEvents.GatherResult.NOBODY : wait;
+    }
+
+    @Override
     public void press(Player wielder, SoulData data, long now) {
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - cost(wielder) * data.maxReiryoku()));
         if (!(wielder.level() instanceof ServerLevel level)) {
@@ -77,6 +85,10 @@ public final class Tachikaze implements SpiritArt {
         if (wielder.isShiftKeyDown()) {
             data.sneakArtReadyAt = now + 20L * BleachConfig.get(BleachConfig.TACHIKAZE_THRUST_WAIT_SECONDS);
             data.cast = new Bomb(now);
+            return;
+        }
+        if (BankaiForms.fisted(wielder, data)) {
+            Tekken.press(level, wielder, data, now);
             return;
         }
         data.gatherStartedAt = SoulData.NEVER; // It is a cut, and over.

@@ -16,8 +16,8 @@ import net.minecraft.world.item.component.CustomModelData;
  * drawn, in its other hand, if that is empty. A client knows no spirits, so they are told by their model numbers.
  */
 public final class PairedBlades {
-    /** Kazeshini, Fushi no Kōjō, Sōgyo no Kotowari, Katen Kyōkotsu, Karamatsu Shinjū and Ryūmon Hōzukimaru. */
-    private static final Set<Integer> PAIRS = Set.of(35, 36, 38, 40, 41, 44);
+    /** Kazeshini, Fushi no Kōjō, Sōgyo no Kotowari, Katen Kyōkotsu, Karamatsu Shinjū, Ryūmon Hōzukimaru and Tekken Tachikaze. */
+    private static final Set<Integer> PAIRS = Set.of(35, 36, 38, 40, 41, 44, 60);
     /** Hōzukimaru released, a spear, and in Bankai, whose other blade is not the same: it is the next model, and nobody's item; Sakanade. */
     private static final int HOZUKIMARU = 43, RYUMON = 44, SAKANADE = 53;
     private static ItemStack left = ItemStack.EMPTY;
