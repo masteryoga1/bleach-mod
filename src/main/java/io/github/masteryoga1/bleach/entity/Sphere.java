@@ -16,15 +16,18 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A ball of something about a place, for show alone: what is done to who stands in it is its maker's, one of the
- * Sternritter. It swells up, stands there and shrinks away, may be as flat as a pool, and goes with its maker. Never saved.
+ * Sternritter. It swells up, stands there and shrinks away, may be as flat as a pool, or comes down on the place, and goes
+ * with its maker. Never saved.
  */
 public class Sphere extends Entity {
     /** What it is a ball of. */
-    public enum Look { GIFT }
+    public enum Look { GIFT, SPACE, METEOR }
 
     /** The ticks in which it swells up, and those in which it shrinks away. */
     public static final int SWELLS = 8, SHRINKS = 6;
     private static final double SEEN_FROM = 96.0;
+    /** How high over its place a meteor is as it comes. */
+    private static final float FALLS_FROM = 52.0F;
     private static final EntityDataAccessor<Byte> DATA_LOOK = SynchedEntityData.defineId(Sphere.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> DATA_RADIUS = SynchedEntityData.defineId(Sphere.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_HEIGHT = SynchedEntityData.defineId(Sphere.class, EntityDataSerializers.FLOAT);
@@ -72,8 +75,16 @@ public class Sphere extends Entity {
         return level().getGameTime() - entityData.get(DATA_BORN_AT) + partialTick;
     }
 
+    /** How far over its place it is now: a meteor comes down on it as its time runs out. Both sides. */
+    public float drop(float partialTick) {
+        return look() == Look.METEOR ? FALLS_FROM * Mth.clamp(1.0F - age(partialTick) / entityData.get(DATA_LIFE), 0.0F, 1.0F) : 0.0F;
+    }
+
     /** How much of its size it has now, from 0 to 1. Both sides. */
     public float grown(float partialTick) {
+        if (look() == Look.METEOR) {
+            return 1.0F;
+        }
         float age = age(partialTick), part = Mth.clamp(Math.min(age / SWELLS, (entityData.get(DATA_LIFE) - age) / SHRINKS), 0.0F, 1.0F);
         return part * (2.0F - part);
     }
@@ -101,7 +112,7 @@ public class Sphere extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return new AABB(position(), position()).inflate(radius(), height(), radius());
+        return new AABB(position(), position()).inflate(radius(), height(), radius()).expandTowards(0.0, drop(0.0F), 0.0);
     }
 
     @Override

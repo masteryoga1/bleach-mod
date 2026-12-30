@@ -319,7 +319,12 @@ public final class ModSounds {
             /** Askin: his Gift thrown and set free, its ring, its great ball come and broken, and a blow he is used to. */
             GIFT_THROW = variable("entity.askin.throw"), GIFT_BURST = variable("entity.askin.burst"),
             GIFT_RING = variable("entity.askin.ring"), GIFT_DELUXE = variable("entity.askin.deluxe"),
-            GIFT_BREAKS = variable("entity.askin.breaks"), GIFT_IMMUNE = variable("entity.askin.immune");
+            GIFT_BREAKS = variable("entity.askin.breaks"), GIFT_IMMUNE = variable("entity.askin.immune"),
+            /** What Gremmy imagines: cookies, guns, outer space, stone, a meteor, which strikes or is cut, and himself. */
+            VISIONARY_COOKIES = variable("entity.gremmy.cookies"), VISIONARY_GUN = variable("entity.gremmy.gun"),
+            VISIONARY_SPACE = variable("entity.gremmy.space"), VISIONARY_STONE = variable("entity.gremmy.stone"),
+            VISIONARY_METEOR = variable("entity.gremmy.meteor"), VISIONARY_IMPACT = variable("entity.gremmy.impact"),
+            VISIONARY_CUT = variable("entity.gremmy.cut"), VISIONARY_TWICE = variable("entity.gremmy.twice");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

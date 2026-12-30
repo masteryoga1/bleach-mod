@@ -10,6 +10,7 @@
     "bleach:as_nodt",
     "bleach:mask_de_masculine",
     "bleach:candice",
-    "bleach:askin"
+    "bleach:askin",
+    "bleach:gremmy"
   ]
 }

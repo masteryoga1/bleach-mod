@@ -402,6 +402,12 @@ public final class Silbern {
                     brush.fill(px, 0, pz, px, 1, pz, Blocks.PURPUR_PILLAR);
                     brush.set(px, 2, pz, Blocks.POTTED_WITHER_ROSE);
                 }
+                case 6 -> {
+                    // What is left of him when he imagines nothing: a brain in a case.
+                    brush.set(px, 0, pz, Blocks.SMOOTH_STONE);
+                    brush.set(px, 1, pz, Blocks.DEAD_BRAIN_CORAL_BLOCK);
+                    brush.set(px, 2, pz, Blocks.GLASS);
+                }
                 default -> {
                 }
             }

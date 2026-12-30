@@ -110,8 +110,12 @@ public class Dart extends Projectile {
         public static final Kind GIFT_BALL = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("the_deathdealing")),
                 BleachMod.id("textures/entity/sternritter_darts.png"), 16, 0, 8, 8, 8,
                 new Flight(0.55F, 55, 0.3, DankuWall.Art.BALA));
+        /** What one of Gremmy's imagined guns fires. A shield turns it. */
+        public static final Kind IMAGINED_BULLET = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("imagined_bullet")),
+                BleachMod.id("textures/entity/sternritter_darts.png"), 16, 13, 0, 2, 4,
+                new Flight(1.7F, 24, 0.12, DankuWall.Art.BALA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL, IMAGINED_BULLET);
 
         public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
                     int along) {

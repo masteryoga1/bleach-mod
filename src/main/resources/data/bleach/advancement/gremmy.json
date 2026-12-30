@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:invasion",
+  "display": {
+    "icon": {
+      "id": "minecraft:cookie"
+    },
+    "title": {
+      "translate": "advancements.bleach.gremmy.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.gremmy.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "gremmy": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "gremmy"
+      }
+    }
+  }
+}
