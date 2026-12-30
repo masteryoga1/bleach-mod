@@ -116,17 +116,22 @@ public final class ArrancarLogic {
             return 0.0;
         }
         BleachConfig.ArrancarOrigin numbers = numbers(origin(data));
+        if (SegundaEtapa.in(data)) {
+            return BleachConfig.get(numbers.releasedHealthBonus()) * BleachConfig.get(BleachConfig.SEGUNDA_HEALTH_MULTIPLIER);
+        }
         return BleachConfig.get(released(data) ? numbers.releasedHealthBonus() : numbers.sealedHealthBonus());
     }
 
     /** The share of walking speed a released Arrancar gains; 0 for anyone not released. */
     public static double speedBonus(SoulData data) {
-        return released(data) ? BleachConfig.get(numbers(origin(data)).releasedSpeedBonus()) : 0.0;
+        double second = SegundaEtapa.in(data) ? BleachConfig.get(BleachConfig.SEGUNDA_SPEED_BONUS) : 0.0;
+        return released(data) ? BleachConfig.get(numbers(origin(data)).releasedSpeedBonus()) + second : 0.0;
     }
 
     /** What a released Arrancar's melee damage is multiplied by; 1 for anyone not released. */
     public static double damageMultiplier(SoulData data) {
-        return released(data) ? BleachConfig.get(numbers(origin(data)).releasedDamageMultiplier()) : 1.0;
+        double second = SegundaEtapa.in(data) ? BleachConfig.get(BleachConfig.SEGUNDA_DAMAGE_BONUS) : 0.0;
+        return released(data) ? BleachConfig.get(numbers(origin(data)).releasedDamageMultiplier()) + second : 1.0;
     }
 
     /** The sealed blade's damage for an Arrancar of this origin. */
@@ -141,16 +146,19 @@ public final class ArrancarLogic {
 
     /**
      * Reiryoku a Resurrección drains each tick: the origin's share of the maximum each second, shrunk by
-     * Reiatsu Control as a Shikai's drain is.
+     * Reiatsu Control as a Shikai's drain is, and by the time it has fought released ({@link SegundaEtapa#drainShare});
+     * its second release drains more.
      */
     public static float releaseDrainPerTick(SoulData data) {
         double perSecond = BleachConfig.get(numbers(origin(data)).releaseDrainPerSecond());
-        return (float) (Math.max(0.0F, data.maxReiryoku()) * perSecond * ZanpakutoLogic.drainFraction(data) / 20.0);
+        return (float) (Math.max(0.0F, data.maxReiryoku()) * perSecond * ZanpakutoLogic.drainFraction(data)
+                * SegundaEtapa.drainShare(data) / 20.0);
     }
 
     /** What a Cero's damage is multiplied by: more in Resurrección, after the cap on a Cero's damage. */
     public static float ceroMultiplier(SoulData data) {
-        return released(data) ? (float) BleachConfig.get(BleachConfig.RESURRECCION_CERO_MULTIPLIER) : 1.0F;
+        return released(data) ? (float) BleachConfig.get(SegundaEtapa.in(data) ? BleachConfig.SEGUNDA_CERO_MULTIPLIER
+                : BleachConfig.RESURRECCION_CERO_MULTIPLIER) : 1.0F;
     }
 
     // ---- Tearing the mask ----
@@ -229,14 +237,14 @@ public final class ArrancarLogic {
     }
 
     /**
-     * The look bits an Arrancar's release adds: the released form, and a Vasto Lorde-born one's bone. Never a
-     * Gillian's or an Adjuchas's bit, which would draw a Menos body. 0 for anyone not released.
+     * The look bits an Arrancar's release adds: the released form, its second release, and a Vasto Lorde-born one's
+     * bone. Never a Gillian's or an Adjuchas's bit, which would draw a Menos body. 0 for anyone not released.
      */
     public static int lookBits(SoulData data) {
         if (!released(data)) {
             return 0;
         }
-        int look = HollowPlayerLogic.LOOK_RESURRECCION;
+        int look = HollowPlayerLogic.LOOK_RESURRECCION | (SegundaEtapa.in(data) ? HollowPlayerLogic.LOOK_SEGUNDA : 0);
         return origin(data) == HollowTier.VASTO_LORDE ? look | HollowPlayerLogic.LOOK_VASTO_LORDE : look;
     }
 

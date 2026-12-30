@@ -79,7 +79,7 @@ public final class ArrancarRankTests {
     // ---- Helpers ----
 
     /** A fresh roster, holding the Sexta's seat alone ({@link #SEXTA}). */
-    private static ArrancarRoster roster() {
+    static ArrancarRoster roster() {
         return new ArrancarRoster(SEXTA);
     }
 

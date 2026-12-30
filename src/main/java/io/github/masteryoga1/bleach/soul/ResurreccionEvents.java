@@ -28,6 +28,8 @@ import org.joml.Vector3f;
  * healing. The release drains reiryoku every tick, and reiryoku does not refill while it lasts (see
  * {@link SoulEvents#mayRegenerate}).
  *
+ * <p>An Arrancar that has come far enough can go on from it to a second release ({@link SegundaEtapa}), which ends with it.
+ *
  * <p>It ends on the seal key, when the reiryoku runs low, on death, in bed, in spectator mode, on logging
  * out and on any respawn, and when the soul stops being an Arrancar ({@link ArrancarEvents#reconcile}); a
  * dimension change keeps it, as the player and its transients carry over. Every end goes through
@@ -129,6 +131,7 @@ public final class ResurreccionEvents {
         if (!data.resurreccionActive) {
             return;
         }
+        SegundaEtapa.end(player, data, now);
         data.resurreccionActive = false;
         data.resurreccionStartedAt = HollowProgress.NEVER;
         startCooldown(data, now);
@@ -167,6 +170,7 @@ public final class ResurreccionEvents {
             return;
         }
         if (player.level().tickRateManager().runsNormally()) {
+            SegundaEtapa.count(player, data, now);
             HollowMutations.tick(player, data, now);
             if (HollowMutations.out(data, HollowMutation.FEELERS) && HollowPlayerLogic.survivalRules(player)) {
                 HollowBody.smell(player, data, now);
@@ -210,10 +214,12 @@ public final class ResurreccionEvents {
             return;
         }
         long now = original.level().getGameTime();
+        SegundaEtapa.end(original, old, now);
         old.resurreccionActive = false;
         old.resurreccionStartedAt = HollowProgress.NEVER;
         startCooldown(old, now);
-        startCooldown(SoulLogic.get(event.getEntity()), now);
+        SoulData fresh = SoulLogic.get(event.getEntity());
+        fresh.setHollow(fresh.hollow().withArrancar(old.hollow().arrancar()));
     }
 
     // ---- Helpers ----

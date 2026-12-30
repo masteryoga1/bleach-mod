@@ -562,6 +562,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new SanreiGloveLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new LetztStilLayer(playerRenderer));
                 playerRenderer.addLayer(new VollstandigLayer(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new SegundaLayer(playerRenderer, event.getEntityModels()));
             }
         }
     }

@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
+import io.github.masteryoga1.bleach.soul.SegundaEtapa;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -377,6 +378,7 @@ public final class GuideBook {
 
     private static List<GuideStep> arrancar() {
         int seat = (int) Math.ceil(BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU));
+        int minutes = config(BleachConfig.SEGUNDA_FOUGHT_MINUTES);
         return List.of(
                 GuideStep.of("release", view -> view.has(Milestones.RESURRECCION), key("zanpakuto_release"),
                         key("zanpakuto_seal")),
@@ -386,6 +388,8 @@ public final class GuideBook {
                 GuideStep.of("seat", view -> view.has(Milestones.ESPADA), seat).progress(GuideView::reiryoku, seat)
                         .way(view -> view.way(BleachWorlds.HUECO_MUNDO, CENTRE)),
                 GuideStep.of("gran_rey_cero", view -> view.has(Milestones.GRAN_REY_CERO), key("cero")),
+                GuideStep.of("segunda", view -> view.has(Milestones.SEGUNDA_ETAPA), minutes, key("zanpakuto_release"))
+                        .progress(view -> SegundaEtapa.minutesFought(view.data()), minutes),
                 GuideStep.of("fraccion", view -> view.has(Milestones.FRACCION)).asExtra());
     }
 

@@ -419,6 +419,10 @@ public final class SoulData {
     boolean resurreccionActive;
     /** Game time the Resurrección began, or {@link #NEVER}. */
     long resurreccionStartedAt = NEVER;
+    /** Whether that Resurrección has gone on to its second release (see {@link SegundaEtapa}); it ends with it. */
+    boolean segundaActive;
+    /** Ticks fought in Resurrección and not yet written onto the Espada's record ({@link SegundaEtapa#count}). */
+    int segundaTicks;
     /** Ticks this Arrancar has gone without its own blade, until a new one forms from its mask. */
     int arrancarBladelessTicks;
     /** Game time this Arrancar began to still itself for Pesquisa, or {@link #NEVER} (see {@link Pesquisa}). */
@@ -848,6 +852,11 @@ public final class SoulData {
      */
     public boolean isResurreccionActive() {
         return resurreccionActive;
+    }
+
+    /** Whether the second release's flag is up, as it stands. Server side only. The rules ask {@link SegundaEtapa#in}. */
+    public boolean isSegundaActive() {
+        return segundaActive;
     }
 
     /** Whether a Getsuga Tenshō is gathering, or petals held out. Server side only. */

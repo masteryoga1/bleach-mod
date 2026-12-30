@@ -6583,6 +6583,42 @@ def vollstandig():
     return c
 
 
+SEGUNDA_RIBS = (((0, 0, 0, 23), (0, 0, 8, 21), (15, 9, 15, 17)),
+                ((19, 0, 0, 13), (19, 0, 6, 20), (19, 0, 13, 23), (19, 0, 19, 23)))
+
+
+def segunda():
+    """An Arrancar player's second release (SegundaModel), black: a wing's two pieces, a horn's three and a piece of the
+    tail."""
+    c = Canvas(64, 32)
+    bat_wing(c, 0, 0, 16, lambda x: x * 9 // 15, SEGUNDA_RIBS[0])
+    bat_wing(c, 16, 0, 20, lambda x: (19 - x) * 13 // 19, SEGUNDA_RIBS[1])
+    for u, w in ((40, 3), (52, 2), (60, 1)):
+        box(c, u, 0, w, 5, w, HOLLOW_BLACK)
+        mottle(c, u, 0, u + 4 * w, w + 5, HOLLOW_SHADE, 5, seed=u)
+    box(c, 40, 10, 2, 9, 2, HOLLOW_BLACK)
+    c.rect(40, 14, 48, 15, HOLLOW_SHADE)
+    c.rect(40, 18, 48, 19, HOLLOW_SHADE)
+    return c
+
+
+def segunda_glow():
+    """What burns on it in the blade's colour, so drawn white: the wings' ribs and the points they end in, the horns' last
+    piece and a ring at their feet, and a ring round the tail."""
+    c = Canvas(64, 32)
+    whole = segunda()
+    for u, ribs in zip((0, 16), SEGUNDA_RIBS):
+        for x0, y0, x1, y1 in ribs:
+            line(c, u + x0, y0, u + x1, y1, (255, 255, 255, 150))
+            c.rect(u + x1, y1 - 1, u + x1 + 1, y1 + 1, WHITE)
+    # Nothing burns where the wing itself is cut away.
+    paint_where(c, [(0, 0, 36, 24)], CLEAR, lambda x, y: whole.get(x, y)[3] == 0)
+    box(c, 60, 0, 1, 5, 1, (255, 255, 255, 220))
+    c.rect(40, 7, 52, 8, (255, 255, 255, 150))
+    c.rect(40, 20, 48, 21, WHITE)
+    return c
+
+
 def ginto_cast():
     """A Gintō spell's shapes, where GintoCastRenderer samples them: a disc of cloud for Wolke and
     Sprenger's ring (u 0..0.5, v 0..0.5), a column of reishi fading as it rises for Heizen and
@@ -10159,6 +10195,8 @@ TEXTURES = {
     "entity/letzt_pfeil.png": letzt_pfeil,
     "entity/seele_schneider.png": seele_schneider_entity,
     "entity/vollstandig.png": vollstandig,
+    "entity/segunda.png": segunda,
+    "entity/segunda_glow.png": segunda_glow,
     "entity/ginto_cast.png": ginto_cast,
     "entity/hollow_player.png": hollow_player,
     "entity/hollow_vasto_lorde.png": hollow_vasto_lorde,

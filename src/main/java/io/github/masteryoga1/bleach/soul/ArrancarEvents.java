@@ -84,7 +84,8 @@ public final class ArrancarEvents {
 
     /**
      * Release Zanpakutō, Seal and the Technique key, for a Hollow or an Arrancar (from ShikaiEvents). An Arrancar
-     * calls out its Resurrección and seals it, told what came of it unless it worked, and fires its Bala on the
+     * calls out its Resurrección, and from there its second release once that has woken ({@link SegundaEtapa}), and
+     * seals both, told what came of it unless it worked, and fires its Bala on the
      * Technique key for as long as it holds it ({@link Bala}); a Hollow tears at its mask and lets go, and its
      * Technique key calls down Negación, which only a Gillian can ({@link Negacion#press}). A held soul, in Negación's
      * light or a Caja Negación, can neither call out nor tear, nor fire or call down anything ({@link Negacion#refused});
@@ -98,6 +99,10 @@ public final class ArrancarEvents {
         if (ArrancarLogic.isArrancar(data)) {
             switch (key) {
                 case RELEASE -> {
+                    if (ArrancarLogic.released(data)) {
+                        SegundaEtapa.press(player, data, now);
+                        return;
+                    }
                     ResurreccionEvents.Result result = ResurreccionEvents.release(player, data, now);
                     if (result != ResurreccionEvents.Result.RELEASED) {
                         ResurreccionEvents.tell(player, data, result, now);
@@ -294,6 +299,7 @@ public final class ArrancarEvents {
         // A crack from the tear or an earlier failure is not drawn on the new fragment.
         data.hollowCrackedUntil = NEVER;
         data.hollowRegenPausedUntil = NEVER;
+        SegundaEtapa.end(player, data, now);
         data.resurreccionActive = false;
         data.resurreccionStartedAt = NEVER;
 
@@ -349,6 +355,7 @@ public final class ArrancarEvents {
         HollowCero.tick(player, data, now);
         GranReyCero.tick(player, data, now);
         ResurreccionEvents.upkeep(player, data, now);
+        SegundaEtapa.keepLanding(player, data);
         Pesquisa.tick(player, data, now);
         Bala.tick(player, data, now);
     }
@@ -484,8 +491,9 @@ public final class ArrancarEvents {
     }
 
     /**
-     * The Arrancar's three modifiers, through {@link HollowBody#setModifier}: the health it gains, sealed or
-     * released (saved, as health is cut to the maximum on loading), and a release's speed and melee damage.
+     * The Arrancar's modifiers, through {@link HollowBody#setModifier}: the health it gains, sealed or
+     * released (saved, as health is cut to the maximum on loading), a release's speed and melee damage, and the
+     * second release's flight.
      * Each is taken off anyone who is not an Arrancar, or not released. Server side.
      */
     static void reconcileBody(Player player, SoulData data) {
@@ -498,6 +506,7 @@ public final class ArrancarEvents {
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         HollowBody.setModifier(player, Attributes.ATTACK_DAMAGE, ArrancarLogic.DAMAGE_ID,
                 ArrancarLogic.damageMultiplier(data) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        SegundaEtapa.reconcileFlight(player, data);
     }
 
     /** Gives a blade its origin's damage at a sword's speed, writing the stack only when that changes. */

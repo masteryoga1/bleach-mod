@@ -38,7 +38,8 @@ public final class ClientSouls {
             int fromServer = HollowPlayerLogic.LOOK_DEVOURING | HollowPlayerLogic.LOOK_DEVOURING_PLUS
                     | HollowPlayerLogic.LOOK_MASK_CRACKED | HollowPlayerLogic.LOOK_TAKEN_OVER | HollowMutation.LOOK_MASK;
             if (own.state() == SoulState.ARRANCAR) {
-                fromServer |= HollowPlayerLogic.LOOK_RESURRECCION | HollowPlayerLogic.LOOK_VASTO_LORDE;
+                fromServer |= HollowPlayerLogic.LOOK_RESURRECCION | HollowPlayerLogic.LOOK_SEGUNDA
+                        | HollowPlayerLogic.LOOK_VASTO_LORDE;
             }
             SoulAppearance sent = self.hasData(SoulAttachments.APPEARANCE)
                     ? self.getData(SoulAttachments.APPEARANCE) : SoulAppearance.NONE;

@@ -34,6 +34,7 @@ import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.QuincyTeaching;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
+import io.github.masteryoga1.bleach.soul.SegundaEtapa;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
@@ -391,6 +392,8 @@ public final class SoulStatsScreen extends Screen {
                     text(graphics, Component.translatable("screen.bleach.soul.rank", ArrancarRank.of(data).label()),
                             left + 12, y, WHITE);
                     y += line;
+                    text(graphics, SegundaEtapa.screenLine(data, player.level().getGameTime()), left + 12, y, GREY);
+                    y += line;
                 }
             }
         }
@@ -609,7 +612,7 @@ public final class SoulStatsScreen extends Screen {
      * The zanpakutō's name and whether it is sealed, in Shikai, in Bankai or always released; before the
      * name, how far the Asauchi bond has grown, once it has begun or while a nameless Asauchi is carried.
      * Null when there is nothing to say. Whether it is in Shikai or Bankai is read from the player's own blade.
-     * An Arrancar's line is its own blade's instead: in Resurrección (as the server last showed it),
+     * An Arrancar's line is its own blade's instead: in its second release or Resurrección (as the server last showed it),
      * sealed and settling with the time left before it can be released again, or sealed.
      */
     @Nullable
@@ -618,7 +621,10 @@ public final class SoulStatsScreen extends Screen {
             long now = player.level().getGameTime();
             long ready = data.hollow().arrancar().releaseReadyAt();
             Component state;
-            if ((ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) != 0) {
+            int look = ClientSouls.appearance(player).hollowLook();
+            if ((look & HollowPlayerLogic.LOOK_SEGUNDA) != 0) {
+                state = Component.translatable("screen.bleach.soul.zanpakuto.segunda");
+            } else if ((look & HollowPlayerLogic.LOOK_RESURRECCION) != 0) {
                 state = Component.translatable("screen.bleach.soul.zanpakuto.resurreccion");
             } else if (now < ready) {
                 state = Component.translatable("screen.bleach.soul.zanpakuto.settling",

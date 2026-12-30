@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:espada",
+  "display": {
+    "icon": {
+      "id": "minecraft:black_dye"
+    },
+    "title": {
+      "translate": "advancements.bleach.segunda_etapa.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.segunda_etapa.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "segunda_etapa": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "segunda_etapa"
+      }
+    }
+  }
+}

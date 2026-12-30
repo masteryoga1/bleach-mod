@@ -45,6 +45,7 @@ import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
+import io.github.masteryoga1.bleach.soul.EspadaRecord;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -84,6 +85,7 @@ import io.github.masteryoga1.bleach.soul.SanreiProgress;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
+import io.github.masteryoga1.bleach.soul.SegundaEtapa;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -123,6 +125,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -188,8 +191,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach hollow &lt;players&gt; satiety &lt;0..100&gt;   (soul hunger, started if it had not; Hollow players only)
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
  * /bleach hollow &lt;players&gt; part &lt;part&gt; &lt;grow|wear|off|lose&gt;   (the body parts of devoured Hollows)
+ * /bleach hollow &lt;players&gt; seat &lt;1..10&gt;   (that Espada's seat counts as once held, for an Arrancar; no rank changes)
+ * /bleach hollow &lt;players&gt; segunda &lt;wake|forget&gt;   (an Arrancar's second release wakes and is entered at once, or is
+ *                                    as if it never had)
+ * /bleach hollow &lt;players&gt; segunda fought &lt;0..1440&gt;   (minutes fought in Resurrección towards it)
  * /bleach hollow &lt;players&gt; reset   (the Hollow record starts over; a Hollow's hunger starts again on its next tick)
- *                                    (an Arrancar's failed tears and release cooldown go too, but not its blade or its rank)
+ *                                    (an Arrancar's failed tears and release cooldowns go too, but not its blade, its rank or its second release)
  * /bleach rank list   (every Arrancar on the server's roster, with its rank and maximum reiryoku)
  * /bleach rank &lt;players&gt; espada &lt;1..10&gt;   (one Arrancar, in an open seat; each is a named Espada's now)
  * /bleach rank &lt;players&gt; clear   (each is a Número again: any seat it won, was given or lost is forgotten)
@@ -455,6 +462,27 @@ public final class BleachCommand {
                                                 .then(Commands.literal("lose")
                                                         .executes(context -> changePart(context, "lose",
                                                                 HollowMutations::lose)))))
+                                .then(Commands.literal("seat")
+                                        .then(Commands.argument("seat", IntegerArgumentType.integer(1, ArrancarRank.SEATS))
+                                                .executes(context -> {
+                                                    int seat = IntegerArgumentType.getInteger(context, "seat");
+                                                    return changeEspada(context, "seat", ArrancarRank.seatName(seat),
+                                                            (player, data) -> SegundaEtapa.hold(player, data, seat));
+                                                })))
+                                .then(Commands.literal("segunda")
+                                        .then(Commands.literal("wake")
+                                                .executes(context -> changeEspada(context, "segunda.wake", "",
+                                                        SegundaEtapa::enter)))
+                                        .then(Commands.literal("forget")
+                                                .executes(context -> changeEspada(context, "segunda.forget", "",
+                                                        SegundaEtapa::forget)))
+                                        .then(Commands.literal("fought")
+                                                .then(Commands.argument("minutes", IntegerArgumentType.integer(0, 1440))
+                                                        .executes(context -> {
+                                                            int minutes = IntegerArgumentType.getInteger(context, "minutes");
+                                                            return changeEspada(context, "segunda.fought", minutes,
+                                                                    (player, data) -> SegundaEtapa.fight(player, data, minutes));
+                                                        }))))
                                 .then(Commands.literal("reset")
                                         .executes(BleachCommand::resetHollow))))
                 .then(Commands.literal("rank")
@@ -720,12 +748,14 @@ public final class BleachCommand {
 
     /**
      * The Arrancar for {@code /bleach info}: the form it rose from, whether it tore free or was perfected, its
-     * blade, whether it is released, settling after a release (with the seconds left) or sealed, and its rank.
+     * blade, whether it is released (or in its second release), settling after a release (with the seconds left) or sealed, and its rank.
      */
     private static Component arrancarLine(ServerPlayer player, SoulData data, long now) {
         HollowProgress.Arrancar record = data.hollow().arrancar();
         Component release;
-        if (ArrancarLogic.released(data)) {
+        if (SegundaEtapa.in(data)) {
+            release = Component.translatable("commands.bleach.info.arrancar.segunda");
+        } else if (ArrancarLogic.released(data)) {
             release = Component.translatable("commands.bleach.info.arrancar.released");
         } else if (now < record.releaseReadyAt()) {
             release = Component.translatable("commands.bleach.info.arrancar.settling",
@@ -1176,11 +1206,33 @@ public final class BleachCommand {
         return players.size();
     }
 
+    /** Changes how far each Arrancar among the players has come on the Espada's road; the rest are left alone, and counted out. */
+    private static int changeEspada(CommandContext<CommandSourceStack> context, String key, Object what,
+                                    BiConsumer<ServerPlayer, SoulData> change) throws CommandSyntaxException {
+        int changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (ArrancarLogic.isArrancar(data)) {
+                change.accept(player, data);
+                BleachNetwork.syncSoul(player, data);
+                changed++;
+            }
+        }
+        if (changed == 0) {
+            context.getSource().sendFailure(Component.translatable("commands.bleach.hollow.espada.none"));
+            return 0;
+        }
+        int count = changed;
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow." + key + ".success", count,
+                what), true);
+        return changed;
+    }
+
     /**
      * Starts the Hollow record over: no hunger, no souls, no meals, sight on. A Hollow's hunger starts
      * again at the start value on its next tick. An Arrancar's failed tears and release cooldown go too,
-     * but its blade's forging is kept, so the blade it holds stays its own, and its rank, so the roster
-     * does not number it again as if it were newly born.
+     * but its blade's forging is kept, so the blade it holds stays its own, its rank, so the roster
+     * does not number it again as if it were newly born, and how far it has come on the Espada's road.
      */
     private static int resetHollow(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
@@ -1190,8 +1242,9 @@ public final class BleachCommand {
             HollowBody.flushDebt(data);
             int forging = data.hollow().arrancar().forging();
             ArrancarRank rank = data.hollow().arrancar().rank();
+            EspadaRecord espada = data.hollow().arrancar().espada().withSegundaReadyAt(HollowProgress.NEVER);
             data.setHollow(HollowProgress.NONE.withArrancar(HollowProgress.Arrancar.NONE.withForging(forging)
-                    .withRank(rank)));
+                    .withRank(rank).withEspada(espada)));
             BleachNetwork.syncSoul(player, data);
         }
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow.reset.success",

@@ -308,8 +308,9 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
     /**
      * The road out of the mask: never torn, or torn naturally (perfected false) or by the Hōgyoku (true).
      * Saved with the rest, read leniently key by key, so a save from before the Arrancar reads as
-     * {@link #NONE}, one from before the Gran Rey Cero as having no wait for it, and one from before the ranks
-     * as having no rank. The form the Arrancar rose from is not kept here: it is the soul's Hollow tier.
+     * {@link #NONE}, one from before the Gran Rey Cero as having no wait for it, one from before the ranks
+     * as having no rank, and one from before the second release as having come nowhere on its road. The form the
+     * Arrancar rose from is not kept here: it is the soul's Hollow tier.
      *
      * @param perfected          whether the Hōgyoku made it, which a later natural road never takes away
      * @param failures           tries at tearing the mask that failed, each making the next likelier
@@ -321,9 +322,10 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
      *                           across a relog as the release's is (see {@link GranReyCero})
      * @param rank               its rank as the server's roster last said (see {@link ArrancarRank}); a cache, put
      *                           right each second
+     * @param espada             how far it has come on the Espada's road (see {@link EspadaRecord})
      */
     public record Arrancar(boolean perfected, int failures, long lastTearAt, long releaseReadyAt, int forging,
-                           long granReyCeroReadyAt, ArrancarRank rank) {
+                           long granReyCeroReadyAt, ArrancarRank rank, EspadaRecord espada) {
         public static final Arrancar NONE = new Arrancar(false, 0, NEVER, NEVER, 0, NEVER, ArrancarRank.NONE);
 
         public static final Codec<Arrancar> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -333,14 +335,22 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
                 Codec.LONG.lenientOptionalFieldOf("release_ready_at", NEVER).forGetter(Arrancar::releaseReadyAt),
                 Codec.INT.lenientOptionalFieldOf("forging", 0).forGetter(Arrancar::forging),
                 Codec.LONG.lenientOptionalFieldOf("gran_rey_cero_ready_at", NEVER).forGetter(Arrancar::granReyCeroReadyAt),
-                ArrancarRank.CODEC.lenientOptionalFieldOf("rank", ArrancarRank.NONE).forGetter(Arrancar::rank)
+                ArrancarRank.CODEC.lenientOptionalFieldOf("rank", ArrancarRank.NONE).forGetter(Arrancar::rank),
+                EspadaRecord.CODEC.lenientOptionalFieldOf("espada", EspadaRecord.NONE).forGetter(Arrancar::espada)
         ).apply(instance, Arrancar::new));
 
-        /** Keeps the counts from going below zero; a missing rank is none. */
+        /** Keeps the counts from going below zero; a missing rank or Espada's record is none. */
         public Arrancar {
             failures = Math.max(0, failures);
             forging = Math.max(0, forging);
             rank = rank == null ? ArrancarRank.NONE : rank;
+            espada = espada == null ? EspadaRecord.NONE : espada;
+        }
+
+        /** The seven-part record of 5g, with nothing on the Espada's road. */
+        public Arrancar(boolean perfected, int failures, long lastTearAt, long releaseReadyAt, int forging,
+                        long granReyCeroReadyAt, ArrancarRank rank) {
+            this(perfected, failures, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, rank, EspadaRecord.NONE);
         }
 
         /** The six-part record of 5f, with no rank. */
@@ -362,35 +372,41 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
         /**
          * The soul has just become an Arrancar: perfected if this road or an earlier one was the Hōgyoku's, a
          * blade forged anew (so any older one crumbles), and no wait before its first release or its first Gran
-         * Rey Cero, as a new life starts with none. The failed tries and the last one are kept, and so is the
-         * rank, which the server's roster then puts right (see {@link ArrancarRoster#keep}).
+         * Rey Cero or second release, as a new life starts with none. The failed tries and the last one are kept,
+         * and so are the Espada's record and the rank, which the server's roster then puts right (see {@link
+         * ArrancarRoster#keep}).
          */
         public Arrancar becoming(boolean perfected) {
-            return new Arrancar(this.perfected || perfected, failures, lastTearAt, NEVER, forging + 1, NEVER, rank);
+            return new Arrancar(this.perfected || perfected, failures, lastTearAt, NEVER, forging + 1, NEVER, rank,
+                    espada.withSegundaReadyAt(NEVER));
         }
 
         public Arrancar withFailures(int value) {
-            return new Arrancar(perfected, value, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, rank);
+            return new Arrancar(perfected, value, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, rank, espada);
         }
 
         public Arrancar withLastTearAt(long time) {
-            return new Arrancar(perfected, failures, time, releaseReadyAt, forging, granReyCeroReadyAt, rank);
+            return new Arrancar(perfected, failures, time, releaseReadyAt, forging, granReyCeroReadyAt, rank, espada);
         }
 
         public Arrancar withReleaseReadyAt(long time) {
-            return new Arrancar(perfected, failures, lastTearAt, time, forging, granReyCeroReadyAt, rank);
+            return new Arrancar(perfected, failures, lastTearAt, time, forging, granReyCeroReadyAt, rank, espada);
         }
 
         public Arrancar withForging(int value) {
-            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, value, granReyCeroReadyAt, rank);
+            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, value, granReyCeroReadyAt, rank, espada);
         }
 
         public Arrancar withGranReyCeroReadyAt(long time) {
-            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, forging, time, rank);
+            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, forging, time, rank, espada);
         }
 
         public Arrancar withRank(ArrancarRank value) {
-            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, value);
+            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, value, espada);
+        }
+
+        public Arrancar withEspada(EspadaRecord value) {
+            return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, rank, value);
         }
     }
 

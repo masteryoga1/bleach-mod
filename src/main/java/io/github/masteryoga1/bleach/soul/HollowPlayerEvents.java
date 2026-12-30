@@ -56,6 +56,8 @@ public final class HollowPlayerEvents {
         MenosBody.register(bus);
         ResurreccionEvents.register(bus);
         HollowMutations.register(bus);
+        // After it, so a tail cast off to halve a blow has done so before the second release weighs it.
+        SegundaEtapa.register(bus);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
