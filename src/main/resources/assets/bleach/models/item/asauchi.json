@@ -58,6 +58,7 @@
     {"predicate": {"custom_model_data": 51}, "model": "bleach:item/enma_korogi"},
     {"predicate": {"custom_model_data": 52}, "model": "bleach:item/sakanade"},
     {"predicate": {"custom_model_data": 53}, "model": "bleach:item/sakanade_shikai"},
-    {"predicate": {"custom_model_data": 53, "bleach:spun": 1}, "model": "bleach:item/sakanade_spun"}
+    {"predicate": {"custom_model_data": 53, "bleach:spun": 1}, "model": "bleach:item/sakanade_spun"},
+    {"predicate": {"custom_model_data": 54}, "model": "bleach:item/happo_fusagari"}
   ]
 }

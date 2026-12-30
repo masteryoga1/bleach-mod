@@ -68,6 +68,7 @@ public final class Ryujin implements SpiritArt {
         Ryumon.register(bus);
         Enma.register(bus);
         Sakasama.register(bus);
+        Fusagari.register(bus);
         bus.addListener(EntityInvulnerabilityCheckEvent.class, event -> {
             if (event.getSource().is(DamageTypeTags.IS_FIRE) && event.getEntity() instanceof Player player && holds(player)) {
                 event.setInvulnerable(true);

@@ -315,7 +315,7 @@ public final class BleachConfig {
             BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE,
             BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
             BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR,
-            BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE;
+            BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE, BANKAI_TOMOGUI_SHARE, BANKAI_RAKKA_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_DANGAI_JOE_SECONDS;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
@@ -352,7 +352,7 @@ public final class BleachConfig {
             RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE, TENKEN_GIANT_SHARE,
             TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND, SUZUMUSHI_FAINT_SECONDS,
             SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR,
-            SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE;
+            SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE, SAKANADE_MIST_RADIUS, SAKANADE_MIST_BLOW_SHARE, SAKANADE_FLOWER_SHELTER;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -366,7 +366,7 @@ public final class BleachConfig {
             KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
             HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
             SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS,
-            SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS;
+            SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS, SAKANADE_FLOWER_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2209,6 +2209,9 @@ public final class BleachConfig {
         BANKAI_DANGAI_JOE_SECONDS = builder.comment("and for how many seconds.").defineInRange("dangai_joe_seconds", 15, 1, 120);
         BANKAI_MUMYO_SHARE = artShare(builder, "mumyo", "each of the three cuts of Mumyō, Enma Kōrogi's first art,", 0.5);
         BANKAI_TSUI_NO_NE_SHARE = artShare(builder, "tsui_no_ne", "Tsui no Ne, its last art,", 2.5);
+        BANKAI_TOMOGUI_SHARE = artShare(builder, "tomogui",
+                "each creature's blow of Tomogui, Sakashima Yokoshima Happō Fusagari's first art, beside its own strength,", 0.8);
+        BANKAI_RAKKA_SHARE = artShare(builder, "rakka", "Rakka, its last art,", 2.5);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2565,6 +2568,16 @@ public final class BleachConfig {
                 .defineInRange("cut_share", 0.6, 0.0, 10.0);
         SAKANADE_CUT_WAIT_TICKS = builder.comment("Ticks from one such cut to the next.")
                 .defineInRange("cut_wait_ticks", 60, 0, 12000);
+        SAKANADE_MIST_RADIUS = builder
+                .comment("How far to every side the mist of Sakashima Yokoshima Happō Fusagari, its Bankai, goes, in blocks,")
+                .defineInRange("mist_radius", 24.0, 4.0, 48.0);
+        SAKANADE_MIST_BLOW_SHARE = builder
+                .comment("the share of a Getsuga Tenshō that a creature's blow at its fellow does in it, beside its own strength,")
+                .defineInRange("mist_blow_share", 0.2, 0.0, 10.0);
+        SAKANADE_FLOWER_SHELTER = builder.comment("and what a blow on its wielder is multiplied by while he stands in the flower.")
+                .defineInRange("flower_shelter", 0.35, 0.0, 1.0);
+        SAKANADE_FLOWER_WAIT_SECONDS = builder.comment("Seconds from one call of the flower by the key to the next.")
+                .defineInRange("flower_wait_seconds", 20, 0, 600);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

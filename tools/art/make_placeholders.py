@@ -351,6 +351,8 @@ SAKANADE_WRAP_DARK = rgb(38, 82, 56)
 SAKANADE_GOLD = rgb(210, 180, 90)
 SAKANADE_GOLD_DARK = rgb(150, 122, 56)
 SAKANADE_SCENT = rgb(231, 154, 198)
+SAKANADE_PALE = rgb(246, 228, 160)
+SAKANADE_SKIN = rgb(244, 214, 194)
 BENIHIKO_RED = rgb(214, 40, 48)
 TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
 TENKEN_WRAP_DARK = rgb(70, 72, 82)
@@ -1440,9 +1442,10 @@ def suzumushi(released=False, dome=False):
     return c
 
 
-def sakanade(released=False, spun=False):
+def sakanade(released=False, spun=False, flower=False):
     """Sakanade: a sword with a green hilt; released, a slim straight blade cut off at a slant, five holes along it, its guard
-    drawn up over its root, and a great ring at the end of its hilt. As it spins, the hand holds only the ring."""
+    drawn up over its root, and a great ring at the end of its hilt. As it spins, the hand holds only the ring. In Bankai its
+    tip is a ring too, as great as the one at its hilt, with an edge all round."""
     if not released:
         return recoloured(asauchi, {WRAP: SAKANADE_WRAP, DIAMOND: SAKANADE_WRAP_DARK, GUARD: SAKANADE_GOLD})()
     c = Canvas(32, 32)
@@ -1469,6 +1472,24 @@ def sakanade(released=False, spun=False):
     for i in range(3):
         c.put(10 - i, 21 + i, SAKANADE_WRAP if i % 2 else SAKANADE_WRAP_DARK)
         c.put(11 - i, 21 + i, SAKANADE_WRAP)
+    if flower:
+        for y in range(10):
+            for x in range(22, 32):
+                off = ((x - 26.5) ** 2 + (y - 4.5) ** 2) ** 0.5
+                if off <= 4.8:
+                    c.put(x, y, CLEAR if off < 2.4 else EDGE if off > 3.6 else SAKANADE_GOLD)
+    return c
+
+
+def treasure_flower():
+    """A petal of the flower of Sakanade's Bankai, from its tip down to its root: gold, brighter towards its middle, its brim
+    pale, and a breath of pink where it comes out of the ground."""
+    c = Canvas(16, 16)
+    for x in range(16):
+        near = 7 - abs(2 * x - 15) // 2                         # 0 at the brim, 7 in the middle
+        c.rect(x, 0, x + 1, 16, rgb(196 + 5 * near, 162 + 6 * near, 76 + 7 * near) if near else SAKANADE_PALE)
+    for y in range(11, 16):
+        c.rect(1, y, 15, y + 1, SAKANADE_SCENT if y > 13 else rgb(222, 172, 146) if y == 13 else rgb(216, 176, 112))
     return c
 
 
@@ -7579,6 +7600,32 @@ def suzumushi_spirit():
     return c
 
 
+def sakanade_spirit():
+    """Sakanade drawn out, in the player skin layout with wide arms: a hostess with gold hair cut straight at her chin and over
+    her brow, laughing eyes, and a pink robe with a broad green sash; her two sides are not the same colour."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, SAKANADE_SKIN)
+    box(c, 0, 0, 8, 2, 8, SAKANADE_PALE)
+    c.rect(0, 8, 7, 15, SAKANADE_PALE)                          # the hair at both sides and behind
+    c.rect(17, 8, 32, 15, SAKANADE_PALE)
+    c.rect(8, 8, 16, 11, SAKANADE_PALE)
+    for x in (9, 13):                                           # eyes shut with laughing, and the grin
+        c.rect(x, 12, x + 2, 13, SAKANADE_WRAP_DARK)
+    c.rect(10, 14, 14, 15, rgb(190, 74, 92))
+    for u, v, w, half in ((16, 16, 8, SAKANADE_SCENT), (40, 16, 4, SAKANADE_SCENT), (32, 48, 4, SAKANADE_WRAP),
+                          (0, 16, 4, SAKANADE_SCENT), (16, 48, 4, SAKANADE_WRAP)):
+        box(c, u, v, w, 12, 4, half)
+    c.rect(24, 20, 28, 32, SAKANADE_WRAP)
+    c.rect(28, 20, 36, 32, SAKANADE_WRAP)
+    for i in range(4):                                          # the robe crossed over her chest, and the sash
+        c.put(20 + i, 20 + i, SAKANADE_PALE)
+        c.put(27 - i, 20 + i, SAKANADE_PALE)
+    c.rect(16, 26, 40, 29, SAKANADE_GOLD)
+    for u, v in ((40, 20), (32, 52)):                           # her hands
+        c.rect(u, v + 10, u + 16, v + 12, SAKANADE_SKIN)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -8987,6 +9034,7 @@ TEXTURES = {
     "item/sakanade.png": sakanade,
     "item/sakanade_shikai.png": lambda: sakanade(True),
     "item/sakanade_spun.png": lambda: sakanade(True, True),
+    "item/happo_fusagari.png": lambda: sakanade(True, flower=True),
     "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
@@ -9092,6 +9140,7 @@ TEXTURES = {
     "entity/myoo.png": myoo,
     "entity/benihiko.png": benihiko,
     "entity/korogi_dome.png": korogi_dome,
+    "entity/treasure_flower.png": treasure_flower,
     "entity/myoo_bare.png": myoo_bare,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
@@ -9436,6 +9485,7 @@ TEXTURES = {
     "entity/hozukimaru_spirit.png": hozukimaru_spirit,
     "entity/tenken_spirit.png": tenken_spirit,
     "entity/suzumushi_spirit.png": suzumushi_spirit,
+    "entity/sakanade_spirit.png": sakanade_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

@@ -366,7 +366,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Kokujō Tengen Myō'ō's: a giant behind its wielder that strikes as he does, and whose wounds are his. */
         GIANT("giant"),
         /** Suzumushi Tsuishiki: Enma Kōrogi's: a dome in which nobody but its wielder has a sense left but touch. */
-        DOME("dome");
+        DOME("dome"),
+        /** Sakashima Yokoshima Happō Fusagari's: a flower about its wielder, in whose mist friend and foe change places. */
+        FLOWER("flower");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 
