@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.quincy.Schrift;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -254,6 +255,8 @@ public final class SoulData {
     long robedUntil = NEVER;
     /** Game time until which The Wind is about this soul ({@link TheWind}). */
     long windUntil = NEVER;
+    /** Whom this soul's blood is on, and until which game time ({@link TheZombie}). Not saved. */
+    final Map<UUID, Long> bloodied = new HashMap<>();
     /** The harm Sōgyo no Kotowari's charms hold for his next full blow, and until when, in game time ({@link Sogyo}). */
     float charms;
     long charmsUntil = NEVER;

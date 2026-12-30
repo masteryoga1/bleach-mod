@@ -5,8 +5,10 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Boulder;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.Maw;
+import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.AdvancedArt;
 import io.github.masteryoga1.bleach.soul.EmperorsCup;
@@ -22,8 +24,11 @@ import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.TheZombie;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,15 +39,18 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -54,6 +62,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -61,6 +70,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /**
  * Tests for a Quincy player's own letter: how it is saved, the emperor's cup that gives it, the key that calls on it, what a
@@ -536,6 +546,57 @@ public final class SchriftTests {
             long rests = SchriftLogic.record(data).readyAt() - called[0];
             helper.assertTrue(rests < SchriftLogic.rest(data, Schrift.GLUTTON) * 0.8, "it still rests " + rests);
         }).thenSucceed();
+    }
+
+    // ---- "Z", The Zombie ----
+
+    /** Whoever dies with his blood on it gets up again as it was, and fights for him; whoever dies without stays dead. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void theZombieRaisesTheDead(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.ZOMBIE);
+        ServerLevel level = helper.getLevel();
+        Mob wetted = foe(helper, new Vec3(8.5, 2.0, 7.5)), behind = foe(helper, new Vec3(8.5, 2.0, 0.6)), foe = foe(helper, new Vec3(8.5, 2.0, 13.5));
+        wetted.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            QuincyArtsTests.face(soul, wetted.getEyePosition());
+            float had = soul.getHealth();
+            helper.assertTrue(call(soul) && soul.getHealth() < had, "it did not answer: " + said(soul));
+            helper.assertTrue(wetted.getHealth() < 400.0F && behind.getHealth() == 400.0F && foe.getHealth() == 400.0F, "it wetted the wrong ones");
+            behind.kill();
+            wetted.kill();
+            List<RisenDead> his = TheZombie.his(level, soul);
+            helper.assertTrue(his.size() == 1 && his.getFirst().was() == EntityType.HUSK, "there rose " + his);
+        }).thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 400.0F, "it does not fight")).thenExecute(() -> {
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
+            TheZombie.his(level, soul).getFirst().writeSpawnData(buffer);
+            RisenDead told = new RisenDead(ModEntities.RISEN_DEAD.get(), level);
+            told.readSpawnData(buffer);
+            LivingEntity picture = told.picture();
+            helper.assertTrue(buffer.readableBytes() == 0 && picture instanceof Husk && picture.isAlive()
+                    && picture.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "a client sees " + picture);
+        }).thenSucceed();
+    }
+
+    /** He has no more than so many, the oldest making room; they go with him; and with nobody near there is no blood to pay. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theRisenAreCounted(GameTestHelper helper) {
+        ServerPlayer soul = bearer(helper, new Vec3(8.5, 2.0, 2.5), Schrift.ZOMBIE);
+        ServerLevel level = helper.getLevel();
+        int most = BleachConfig.get(BleachConfig.ZOMBIE_MOST);
+        helper.startSequence().thenExecuteAfter(LANDED, () -> {
+            helper.assertTrue(!call(soul) && soul.getHealth() == soul.getMaxHealth(), "it bled for nobody");
+            assertSaid(helper, soul, "message.bleach.zombie.nobody");
+            List<Mob> foes = new ArrayList<>();
+            for (int i = 0; i < most + 1; i++) {
+                foes.add(foe(helper, new Vec3(7.0 + i, 2.0, 6.5)));
+            }
+            QuincyArtsTests.face(soul, foes.get(1).getEyePosition());
+            helper.assertTrue(call(soul), "it did not answer: " + said(soul));
+            foes.forEach(Mob::kill);
+            helper.assertTrue(TheZombie.his(level, soul).size() == most, "he has " + TheZombie.his(level, soul).size());
+            soul.setHealth(0.0F);
+        }).thenExecuteAfter(3, () -> helper.assertTrue(level.getEntitiesOfClass(RisenDead.class, new AABB(helper.absolutePos(new BlockPos(8, 2, 8))).inflate(9.0)).isEmpty(),
+                "they are left without him")).thenSucceed();
     }
 
     // ---- The city ----

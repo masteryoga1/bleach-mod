@@ -563,6 +563,13 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GLUTTON_SHARE;
     public static final ModConfigSpec.DoubleValue GLUTTON_MENDS;
     public static final ModConfigSpec.DoubleValue GLUTTON_POWER_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_COST;
+    public static final ModConfigSpec.IntValue ZOMBIE_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_SPLASH_SHARE;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_BLOOD_SECONDS;
+    public static final ModConfigSpec.IntValue ZOMBIE_MOST;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_BLOW_SHARE;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_RADIUS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_HOLLOW_DAMAGE;
@@ -3242,6 +3249,27 @@ public final class BleachConfig {
         GLUTTON_POWER_SECONDS = builder
                 .comment("Seconds that whoever it eats whole gives its bearer strength, speed and a few more hearts.")
                 .defineInRange("glutton_power_seconds", 30.0, 0.0, 3_600.0);
+        ZOMBIE_COST = builder
+                .comment("The Zombie: the share of all the reishi a soul can hold that a splash of blood takes.")
+                .defineInRange("zombie_cost", 0.2, 0.0, 1.0);
+        ZOMBIE_REST_SECONDS = builder
+                .comment("Seconds The Zombie rests after a splash.")
+                .defineInRange("zombie_rest_seconds", 20, 0, 3_600);
+        ZOMBIE_SPLASH_SHARE = builder
+                .comment("What the splash itself does, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("zombie_splash_share", 1.0, 0.0, 1_000.0);
+        ZOMBIE_BLOOD_SECONDS = builder
+                .comment("Seconds the blood stays on whoever it met: who dies in that time gets up again.")
+                .defineInRange("zombie_blood_seconds", 20.0, 0.5, 3_600.0);
+        ZOMBIE_MOST = builder
+                .comment("How many risen dead its bearer may have at once; twice as many raised in Vollständig. 0 raises none.")
+                .defineInRange("zombie_most", 3, 0, 32);
+        ZOMBIE_SECONDS = builder
+                .comment("Seconds each of them fights for its bearer.")
+                .defineInRange("zombie_seconds", 30.0, 1.0, 3_600.0);
+        ZOMBIE_BLOW_SHARE = builder
+                .comment("What a blow of theirs does, about one a second, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("zombie_blow_share", 0.3, 0.0, 1_000.0);
         builder.pop();
 
         builder.push("sklaverei");

@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Boulder;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.quincy.Schrift;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -68,7 +70,7 @@ public final class ThePower implements SchriftArt {
         double reach = full ? FULL_REACH : REACH;
         for (int i = full ? -1 : 0; i <= (full ? 1 : 0); i++) {
             Vec3 beside = Vec3.directionFromRotation(0.0F, bearer.getYRot() + 90.0F).scale(i * 2.0);
-            Boulder.tear(level, bearer, torn.add(beside), ground, size, i * FAN, (at, where) -> lands(at, bearer, where, reach, harm));
+            Boulder.tear(level, bearer, torn.add(beside), ground, size, i * FAN, (in, where, met) -> lands(in, bearer, where, met, reach, harm));
         }
         SpiritSenses.play(bearer, ground.getSoundType(level, under, bearer).getBreakSound(), SoundSource.PLAYERS, 1.5F, 0.5F, false);
         SpiritSenses.play(bearer, SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.PLAYERS, 1.0F, 0.6F, false);
@@ -87,9 +89,13 @@ public final class ThePower implements SchriftArt {
         return feet;
     }
 
-    /** One lands: all about it are harmed, less towards the edge, and thrown away from it. */
-    private static void lands(ServerLevel level, Player bearer, Vec3 at, double reach, float harm) {
-        for (LivingEntity each : BankaiArts.within(level, bearer, at, reach)) {
+    /** One lands: all about it are harmed, less towards the edge, and thrown away from it. So is a giant met by a part far from its body. */
+    private static void lands(ServerLevel level, Player bearer, Vec3 at, @Nullable LivingEntity met, double reach, float harm) {
+        List<LivingEntity> all = new ArrayList<>(BankaiArts.within(level, bearer, at, reach));
+        if (met != null && !all.contains(met)) {
+            all.add(met);
+        }
+        for (LivingEntity each : all) {
             Vec3 away = each.getBoundingBox().getCenter().subtract(at);
             double near = 1.0 - 0.5 * Math.min(1.0, Math.sqrt(each.getBoundingBox().distanceToSqr(at)) / reach);
             if (BankaiArts.strikeBeside(level, bearer, each, KIND, at, (float) (harm * near))) {

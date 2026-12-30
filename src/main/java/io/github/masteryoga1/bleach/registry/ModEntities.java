@@ -103,6 +103,7 @@ import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
@@ -1500,6 +1501,18 @@ public final class ModEntities {
                     .clientTrackingRange(6)
                     .updateInterval(1)
                     .build(BleachMod.id("burnt_dead").toString()));
+
+    /** One that died with the blood of a bearer of The Zombie on it: no creature, and never saved. As large as it was in life. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RisenDead>> RISEN_DEAD =
+            ENTITY_TYPES.register("risen_dead", () -> EntityType.Builder
+                    .<RisenDead>of(RisenDead::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .build(BleachMod.id("risen_dead").toString()));
 
     /** The black sun of chains that hangs over Kazeshini's Bankai: no creature, and never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<BlackSun>> BLACK_SUN =

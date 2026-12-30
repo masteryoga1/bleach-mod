@@ -40,9 +40,9 @@ public class Boulder extends Entity {
             EntityDataSerializers.BLOCK_STATE);
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(Boulder.class, EntityDataSerializers.FLOAT);
 
-    /** What its thrower's art does where it lands. */
+    /** What its thrower's art does where it lands, and to whom it met there, if it met anyone. */
     public interface Landing {
-        void at(ServerLevel level, Vec3 at);
+        void at(ServerLevel level, Vec3 at, @Nullable LivingEntity met);
     }
 
     /** Server side: whose it is, where it was torn out, how far to the side of him it hangs, how far aside it flies, and its end. */
@@ -50,7 +50,7 @@ public class Boulder extends Entity {
     private Player thrower;
     private Vec3 torn = Vec3.ZERO;
     private float aside;
-    private Landing landing = (level, at) -> { };
+    private Landing landing = (level, at, met) -> { };
     /** Client side: where the server last put it, or null before it moved. */
     @Nullable
     private Vec3 sent;
@@ -144,7 +144,7 @@ public class Boulder extends Entity {
             }
             setPos(at);
             crumble(level, at, 90);
-            landing.at(level, at);
+            landing.at(level, at, met.isEmpty() ? null : met.getFirst());
             discard();
         } else {
             setPos(to);

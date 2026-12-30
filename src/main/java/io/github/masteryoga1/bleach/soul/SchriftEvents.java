@@ -34,6 +34,8 @@ public final class SchriftEvents {
         bus.addListener(EventPriority.HIGH, TheWind::onIncomingDamage);
         bus.addListener(EventPriority.HIGH, TheWind::onShot);
         bus.addListener(EventPriority.HIGH, ThePower::onIncomingDamage);
+        // Last, when nothing keeps it from dying any more.
+        bus.addListener(EventPriority.LOWEST, TheZombie::onDeath);
         bus.addListener(EmperorsCup::onUse);
         bus.addListener(EmperorsCup::onServerTick);
     }

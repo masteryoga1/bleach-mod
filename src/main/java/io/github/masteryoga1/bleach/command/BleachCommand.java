@@ -231,7 +231,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach quincy &lt;players&gt; vollstandig &lt;on|off&gt;   (on skips the unlock, cost and cooldown; restored power only)
  * /bleach quincy &lt;players&gt; ginto &lt;gritz|wolke|heizen|sprenger&gt;   (the spell Gintō cast, known or not)
  * /bleach quincy &lt;players&gt; ransotengai &lt;learn|forget|start|stop&gt;   (start skips whether it is known and the wait after a collapse)
- * /bleach quincy &lt;players&gt; schrift &lt;none|antithesis|wind|power|glutton&gt; [0..100]   (the letter carved into the soul, and how well it is mastered)
+ * /bleach quincy &lt;players&gt; schrift &lt;none|antithesis|wind|power|glutton|zombie&gt; [0..100]   (the letter carved into the soul, and how well it is mastered)
  * /bleach quincy &lt;players&gt; lessons reset   (the Elder's lessons and visits start over; Ransōtengai stays known)
  * /bleach quincy &lt;players&gt; reset   (no Quincy power, and the bloodline is asked again)
  * </pre>
