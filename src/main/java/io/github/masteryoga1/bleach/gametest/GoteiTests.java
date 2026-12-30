@@ -109,7 +109,7 @@ public final class GoteiTests {
         ShinigamiProgress each = ShinigamiProgress.NONE.withGotei(FULL).withEnrolled(true).withAsauchiIssuedAt(1L)
                 .withPowerLentUntil(2L).withLentReiryoku(3.0F).withGavePowerAt(4L).withWoundedMetAt(5L).withKonsoDay(6L)
                 .withKonsoRewards(7).withVisored(hollow).withKido(kido).withGates(gates);
-        helper.assertTrue(each.equals(new ShinigamiProgress(true, 1L, 2L, 3.0F, 4L, 5L, 6L, 7, hollow, kido, gates, FULL)),
+        helper.assertTrue(each.equals(new ShinigamiProgress(true, 1L, 2L, 3.0F, 4L, 5L, 6L, 7, hollow, kido, gates, FULL, 0)),
                 "changes beside the record left " + each);
         Order none = Order.NONE;
         helper.assertTrue(FULL.at(Division.TENTH, 5).equals(with(10, 5, 0, none)),

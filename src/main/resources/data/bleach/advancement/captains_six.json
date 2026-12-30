@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:captain_spar",
+  "display": {
+    "icon": {
+      "id": "minecraft:white_banner"
+    },
+    "title": {
+      "translate": "advancements.bleach.captains_six.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.captains_six.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "captains_six": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "captains_six"
+      }
+    }
+  }
+}

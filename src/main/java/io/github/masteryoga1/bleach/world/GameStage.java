@@ -1,23 +1,30 @@
 package io.github.masteryoga1.bleach.world;
 
+import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import java.util.Arrays;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The stages of Yukio's game, one for each of Xcution, far apart in his world ({@link BleachWorlds#DIGITAL_SPACE}), and the
- * Visored's, which only lies there. Canon has Yukio give each of his a stage of its own to fight in; what each looks like is
- * the mod's own. Every fight loads its stage anew ({@link #load}), so whatever the last one broke is whole again. Walls nobody
- * sees, about it, over it and under it, keep a soul on it.
+ * Visored's and the Gotei 13's, which only lie there. Canon has Yukio give each of his a stage of its own to fight in; what
+ * each looks like is the mod's own. Every fight loads its stage anew ({@link #load}), so whatever the last one broke is whole
+ * again. Walls nobody sees, about it, over it and under it, keep a soul on it.
  */
 public enum GameStage {
     /** A road deep in mud between broken walls, and in the middle of it the one clean pool. */
@@ -285,10 +292,74 @@ public enum GameStage {
             double cloud = Math.sin(along * 0.31 + 1.0) + Math.sin(across * 0.53 + along * 0.11) + 0.5 * Math.sin(along * 0.9 - across * 0.7);
             return (cloud > 1.25 ? Blocks.WHITE_CONCRETE : Blocks.LIGHT_BLUE_CONCRETE).defaultBlockState();
         }
+    },
+    /**
+     * The great training hall of the Gotei 13, in which those who lead its divisions cross blades: straw mats in a floor of dark
+     * boards, white walls with paper windows, and the banner of every division.
+     */
+    GOTEI(null) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int ax = Math.abs(x), az = Math.abs(z), wide = Math.max(ax, az);
+            if (y < 0) {
+                return AIR;
+            }
+            if (y == 0) {
+                // The mats lie as mats do, two by one, and every other pair turned.
+                boolean turned = (Math.floorDiv(x + 9, 2) + Math.floorDiv(z + 13, 2) & 1) == 0;
+                return ax <= 9 && az <= 13 ? ModBlocks.TATAMI.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, turned ? Direction.NORTH : Direction.EAST)
+                        : (ax == 10 && az <= 14 || az == 14 && ax <= 10 ? Blocks.DARK_OAK_PLANKS : wide >= HALF - 1 ? ModBlocks.BLACK_PLASTER.get() : Blocks.SPRUCE_PLANKS).defaultBlockState();
+            }
+            boolean pillar = ax == PILLARS && (az == 6 || az == 18);
+            if (y == TOP || y == TOP - 1 && wide < HALF) {
+                // Beams from wall to wall under the boards of the ceiling.
+                return y == TOP ? Blocks.SPRUCE_PLANKS.defaultBlockState() : pillar || az % 12 == 6 ? beam(Direction.Axis.X)
+                        : ax == PILLARS ? beam(Direction.Axis.Z) : AIR;
+            }
+            if (pillar) {
+                return beam(Direction.Axis.Y);
+            }
+            // A lamp by each pillar, hung over the way round the mats.
+            if (ax == PILLARS - 2 && (az == 6 || az == 18) && y >= 8) {
+                return y > 8 ? Blocks.CHAIN.defaultBlockState() : Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+            }
+            int along = az == HALF || az == HALF - 1 && ax < HALF ? x : z, bay = Math.floorMod(along, 8);
+            if (wide == HALF) {
+                return bay == 0 ? beam(Direction.Axis.Y) : y == 7 ? beam(az == HALF ? Direction.Axis.X : Direction.Axis.Z)
+                        : (y == 1 ? ModBlocks.BLACK_PLASTER.get() : y <= 5 && bay >= 2 && bay <= 6 && y >= 3 ? Blocks.SHROOMLIGHT : ModBlocks.WHITE_PLASTER.get()).defaultBlockState();
+            }
+            if (wide == HALF - 1) {
+                Direction in = az == HALF - 1 ? z < 0 ? Direction.SOUTH : Direction.NORTH : x < 0 ? Direction.EAST : Direction.WEST;
+                // The light of day behind the paper.
+                if (y >= 3 && y <= 5 && bay >= 2 && bay <= 6 && Math.min(ax, az) < HALF - 1) {
+                    Direction.Axis across = in.getClockWise().getAxis();
+                    return ModBlocks.SHOJI.get().defaultBlockState().setValue(IronBarsBlock.EAST, across == Direction.Axis.X).setValue(IronBarsBlock.WEST, across == Direction.Axis.X)
+                            .setValue(IronBarsBlock.NORTH, across == Direction.Axis.Z).setValue(IronBarsBlock.SOUTH, across == Direction.Axis.Z);
+                }
+                int whose = y == 9 && Math.min(ax, az) < HALF - 1 ? banner(in, along) : 0;
+                if (whose != 0) {
+                    return ModBlocks.DIVISION_BANNER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, in)
+                            .setValue(DivisionBannerBlock.DIVISION, DivisionBannerBlock.Division.values()[whose - 1]);
+                }
+            }
+            return AIR;
+        }
+
+        /** The First's hangs in the middle of the north wall, the next six down the west one, and the last six down the east one. */
+        private static int banner(Direction in, int along) {
+            int place = Math.floorMod(along, 8) == 4 ? Math.floorDiv(along + HALF, 8) : -1;
+            return in == Direction.SOUTH && along == 0 ? 1 : place < 0 ? 0 : in == Direction.EAST ? 2 + place : in == Direction.WEST ? 8 + place : 0;
+        }
+
+        private static BlockState beam(Direction.Axis axis) {
+            return Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+        }
     };
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
     public static final int HALF = 24, TOP = 14, POOL = 3;
+    /** How far the pillars of the Gotei 13's hall stand from its middle, to the west and to the east. */
+    private static final int PILLARS = 17;
     /** The lowest that anything of one lies, from its floor. */
     private static final int DEEP = -1;
     /** How many toy boxes there are on Riruka's, how far out each stands, and half its width: it is as high as it is wide. */
@@ -313,7 +384,7 @@ public enum GameStage {
         return Arrays.stream(values()).filter(stage -> stage.person == person).findFirst().orElse(null);
     }
 
-    /** The one of Xcution it belongs to, or null for the Visored's. */
+    /** The one of Xcution it belongs to, or null for the Visored's and the Gotei 13's. */
     @Nullable
     public Person person() {
         return person;
@@ -324,7 +395,7 @@ public enum GameStage {
 
     /** The block in the middle of its floor. */
     public BlockPos middle() {
-        return new BlockPos((person == null ? Person.values().length : person.ordinal()) * APART, FLOOR, 0);
+        return new BlockPos((person == null ? ordinal() : person.ordinal()) * APART, FLOOR, 0);
     }
 
     /** Where the one it belongs to stands as a game begins, and the soul that plays, facing it. */

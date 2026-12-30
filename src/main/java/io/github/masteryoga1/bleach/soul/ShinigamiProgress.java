@@ -25,22 +25,23 @@ import net.minecraft.resources.ResourceLocation;
  * @param kido            the Kidō spell this soul chose and the day of its last lesson (see {@link KidoLogic})
  * @param gates           the game time each gate's pass won from its keeper lapses (see {@link GateLogic#holdsPass})
  * @param gotei           its division, its seat and its service there (see {@link Gotei})
+ * @param captains        whom of those who lead the divisions it has beaten, a bit for each ({@link CaptainGame})
  */
 public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long powerLentUntil, float lentReiryoku,
                                 long gavePowerAt, long woundedMetAt, long konsoDay, int konsoRewards,
-                                Visored visored, Kido kido, Gates gates, Gotei gotei) {
+                                Visored visored, Kido kido, Gates gates, Gotei gotei, int captains) {
     /** Far enough in the past that {@code now - NEVER} cannot overflow. */
     public static final long NEVER = Long.MIN_VALUE / 2;
 
     public static final ShinigamiProgress NONE =
             new ShinigamiProgress(false, NEVER, 0L, 0.0F, NEVER, NEVER, -1L, 0, Visored.NONE, Kido.NONE, Gates.NONE,
-                    Gotei.NONE);
+                    Gotei.NONE, 0);
 
     // Every field is read leniently, so one bad value falls back to its default on its own, a save from before
     // the Visored has no "visored" at all and reads as having no Hollow inside, and a save from before Kidō has no
     // "kido" and reads as no spell chosen and no lesson given. A save from before 7d3 holds an "academy_pos", which is
     // read past, a save from before the gates' passes has no "gates" and holds none, and one from before the divisions
-    // has no "gotei" and belongs to none.
+    // has no "gotei" and belongs to none, nor "captains_beaten".
     public static final Codec<ShinigamiProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.lenientOptionalFieldOf("enrolled", false).forGetter(ShinigamiProgress::enrolled),
             Codec.LONG.lenientOptionalFieldOf("asauchi_issued_at", NEVER).forGetter(ShinigamiProgress::asauchiIssuedAt),
@@ -53,7 +54,8 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
             Visored.CODEC.lenientOptionalFieldOf("visored", Visored.NONE).forGetter(ShinigamiProgress::visored),
             Kido.CODEC.lenientOptionalFieldOf("kido", Kido.NONE).forGetter(ShinigamiProgress::kido),
             Gates.CODEC.lenientOptionalFieldOf("gates", Gates.NONE).forGetter(ShinigamiProgress::gates),
-            Gotei.CODEC.lenientOptionalFieldOf("gotei", Gotei.NONE).forGetter(ShinigamiProgress::gotei)
+            Gotei.CODEC.lenientOptionalFieldOf("gotei", Gotei.NONE).forGetter(ShinigamiProgress::gotei),
+            Codec.INT.lenientOptionalFieldOf("captains_beaten", 0).forGetter(ShinigamiProgress::captains)
     ).apply(instance, ShinigamiProgress::new));
 
     /** A missing record is an empty one: no Hollow inside, no spell chosen, no pass, no division. */
@@ -68,67 +70,72 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
     public ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long powerLentUntil, float lentReiryoku,
                              long gavePowerAt, long woundedMetAt, long konsoDay, int konsoRewards) {
         this(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt, woundedMetAt, konsoDay,
-                konsoRewards, Visored.NONE, Kido.NONE, Gates.NONE, Gotei.NONE);
+                konsoRewards, Visored.NONE, Kido.NONE, Gates.NONE, Gotei.NONE, 0);
     }
 
     public ShinigamiProgress withEnrolled(boolean value) {
         return new ShinigamiProgress(value, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withAsauchiIssuedAt(long value) {
         return new ShinigamiProgress(enrolled, value, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withPowerLentUntil(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, value, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withLentReiryoku(float value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, value, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withGavePowerAt(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, value,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withWoundedMetAt(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                value, konsoDay, konsoRewards, visored, kido, gates, gotei);
+                value, konsoDay, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withKonsoDay(long value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, value, konsoRewards, visored, kido, gates, gotei);
+                woundedMetAt, value, konsoRewards, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withKonsoRewards(int value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, value, visored, kido, gates, gotei);
+                woundedMetAt, konsoDay, value, visored, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withVisored(Visored value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, value, kido, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, value, kido, gates, gotei, captains);
     }
 
     public ShinigamiProgress withKido(Kido value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, value, gates, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, value, gates, gotei, captains);
     }
 
     public ShinigamiProgress withGates(Gates value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, value, gotei);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, value, gotei, captains);
     }
 
     public ShinigamiProgress withGotei(Gotei value) {
         return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
-                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, value);
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, value, captains);
+    }
+
+    public ShinigamiProgress withCaptains(int value) {
+        return new ShinigamiProgress(enrolled, asauchiIssuedAt, powerLentUntil, lentReiryoku, gavePowerAt,
+                woundedMetAt, konsoDay, konsoRewards, visored, kido, gates, gotei, value);
     }
 
     /**

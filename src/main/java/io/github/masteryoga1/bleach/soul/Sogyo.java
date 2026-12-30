@@ -159,12 +159,16 @@ public final class Sogyo implements SpiritArt {
                 || raised.taken >= most(SoulLogic.get(wielder))) {
             return false;
         }
+        return isShot(source) && source.getEntity() != wielder && KidoWard.meets(wielder, source, ARC);
+    }
+
+    /** Whether this is of reiryoku or of fire, and shot. */
+    public static boolean isShot(DamageSource source) {
         Entity shot = source.getDirectEntity();
         return shot != null && !(shot instanceof LivingEntity) && !shot.getType().is(BleachTags.SOLID_SHOTS)
                 && !source.is(BleachTags.SOLID_BLOWS)
-                && source.getEntity() != wielder
                 && (!(shot instanceof Projectile) || shot instanceof AbstractHurtingProjectile
-                || shot.getType().is(SoulLogic.SPIRITS)) && KidoWard.meets(wielder, source, ARC);
+                || shot.getType().is(SoulLogic.SPIRITS));
     }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {

@@ -332,6 +332,13 @@ public final class DivisionOfficer extends SparringShinigami {
         }
     }
 
+    /** Takes this visitor to the training hall to fight the Captain-Commander, or has him say why not. */
+    void spar(ServerPlayer visitor, SoulData data) {
+        if (person() == Person.YAMAMOTO) {
+            Captain.spar(this, Captain.Person.YAMAMOTO, visitor, data);
+        }
+    }
+
     /** Whether this visitor asks him a second time for what cannot be had back; a first time is noted. */
     private boolean asksAgain(Player visitor, long now) {
         Long first = asked.putIfAbsent(visitor.getUUID(), now);

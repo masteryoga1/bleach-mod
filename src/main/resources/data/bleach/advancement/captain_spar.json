@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:captain_met",
+  "display": {
+    "icon": {
+      "id": "bleach:asauchi"
+    },
+    "title": {
+      "translate": "advancements.bleach.captain_spar.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.captain_spar.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "captain_spar": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "captain_spar"
+      }
+    }
+  }
+}

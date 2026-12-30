@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
+import io.github.masteryoga1.bleach.soul.CaptainGame;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.Gotei;
@@ -269,6 +270,10 @@ public final class GuideBook {
         }
         if (Gotei.enabled()) {
             steps.add(GuideStep.of("captains", view -> view.has(Milestones.CAPTAIN_MET)));
+            steps.add(GuideStep.of("captain_spar", view -> view.has(Milestones.CAPTAIN_SPAR)));
+            steps.add(GuideStep.of("captains_twelve", view -> view.has(Milestones.CAPTAINS_TWELVE))
+                    .progress(view -> CaptainGame.ofTheTwelve(view.data()), CaptainGame.TWELVE).asExtra());
+            steps.add(GuideStep.of("captain_commander", view -> view.has(Milestones.CAPTAIN_COMMANDER)).asExtra());
         }
         // Some spirits have no Bankai to give: their path ends here.
         if (soul.data().zanpakuto().named()

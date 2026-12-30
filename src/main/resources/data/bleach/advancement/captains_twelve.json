@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:captains_six",
+  "display": {
+    "icon": {
+      "id": "bleach:tatami"
+    },
+    "title": {
+      "translate": "advancements.bleach.captains_twelve.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.captains_twelve.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "captains_twelve": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "captains_twelve"
+      }
+    }
+  }
+}

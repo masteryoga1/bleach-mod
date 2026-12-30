@@ -147,6 +147,12 @@ public interface BoutArt<F extends SparringShinigami> {
         }
     }
 
+    /** The fighter goes with its own blow, the way it aims, this fast. */
+    static void lunge(SparringShinigami fighter, Vec3 way, double pace) {
+        fighter.setDeltaMovement(way.scale(pace).add(0.0, 0.1, 0.0));
+        fighter.hasImpulse = true;
+    }
+
     /** Each tick the fighter is so much nearer to the spot marked, in one leap of so many ticks, and comes down on it. */
     static void leap(ServerLevel level, SparringShinigami fighter, Vec3 mark, int left, int ticks) {
         Vec3 at = fighter.position(), to = at.add(mark.subtract(at).scale(1.0 / (left + 1)));
