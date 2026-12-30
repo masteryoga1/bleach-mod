@@ -105,6 +105,9 @@ public final class TengenTests {
     public static void theTwoAreOne(GameTestHelper helper) {
         Husk foe = BankaiArtsTests.stout(helper, 13, 8);
         Player his = komamura(helper, 1);
+        // The giant behind him on this ground too: off it none of its ticks comes on some runs, and it never goes.
+        BankaiSpiritTests.stand(helper, his, new Vec3(10.0, 2.0, 8.0));
+        run(helper, his, 0, 0, false, List.of());
         Myoo giant = giants(helper, his).getFirst();
         List<Object> log = new ArrayList<>(List.of(giant.isPickable(), giant.getBbHeight() > 10.0F));
         his.hurt(foe.damageSources().mobAttack(foe), 20.0F);
