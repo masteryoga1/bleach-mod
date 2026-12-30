@@ -56,8 +56,7 @@ public final class WandenreichComing {
         }
         for (ServerPlayer soul : server.getPlayerList().getPlayers()) {
             long now = soul.level().getGameTime();
-            if (!draws(soul) || now < RESTS.getOrDefault(soul.getUUID(), 0L)
-                    || Invasion.at(soul.serverLevel(), soul.position(), Invasion.REACH * 2.0) != null) {
+            if (!draws(soul) || now < RESTS.getOrDefault(soul.getUUID(), 0L) || busy(soul)) {
                 continue;
             }
             if (soul.getRandom().nextDouble() < chance(BleachConfig.get(BleachConfig.INVASION_DAYS) * DAY)) {
@@ -69,6 +68,12 @@ public final class WandenreichComing {
                 RESTS.put(soul.getUUID(), now + PATROL_REST);
             }
         }
+    }
+
+    /** Whether this soul has a fight like theirs about it already: an invasion, Grimmjow's raid, or the Exequias after it. */
+    public static boolean busy(ServerPlayer soul) {
+        return Invasion.at(soul.serverLevel(), soul.position(), Invasion.REACH * 2.0) != null
+                || GrimmjowRaid.at(soul.serverLevel(), soul.position(), GrimmjowRaid.REACH * 2.0) != null || Exequias.of(soul) != null;
     }
 
     /** The chance of one look, for what comes about once in this many ticks; 0 for never. */

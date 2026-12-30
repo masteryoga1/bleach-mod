@@ -734,11 +734,12 @@ public abstract class Sternritter extends WandenreichQuincy {
         }
     }
 
-    /** It takes what its medallion holds with it. */
+    /** It takes what its medallion holds with it, also if its chunk went from under it before. */
     @Override
     public void withdraw() {
-        if (held != null && !isRemoved()) {
+        if (held != null) {
             Medallion.gone(this, held.from);
+            held = null;
         }
         super.withdraw();
     }

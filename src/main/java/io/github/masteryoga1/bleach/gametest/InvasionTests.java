@@ -9,6 +9,8 @@ import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.Exequias;
+import io.github.masteryoga1.bleach.soul.GrimmjowRaid;
 import io.github.masteryoga1.bleach.soul.Invasion;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
@@ -173,6 +175,24 @@ public final class InvasionTests {
                 && Math.abs(WandenreichComing.chance(48000.0) - 0.0125) < 1.0E-9, "the chance of a look is off");
         // The test server lets no mobs spawn, and with that the empire stays away.
         helper.assertTrue(!WandenreichComing.draws(soul), "it comes where no mobs may spawn");
+        helper.succeed();
+    }
+
+    /** Whoever fights off Grimmjow's raid, the Exequias or an invasion is left alone by the empire till it is over. */
+    @GameTest(template = "field", batch = "invasion_waits")
+    public static void theEmpireWaitsTillOthersHaveDone(GameTestHelper helper) {
+        ServerPlayer soul = TogabitoTests.soul(helper, MIDDLE);
+        helper.assertTrue(!WandenreichComing.busy(soul), "a soul left in peace is held to be fighting");
+        GrimmjowRaid raid = GrimmjowRaid.begin(soul, 100);
+        helper.assertTrue(raid != null && WandenreichComing.busy(soul), "the empire would come in the middle of a raid");
+        raid.end(false);
+        Exequias hunt = Exequias.begin(soul, 100);
+        helper.assertTrue(hunt != null && WandenreichComing.busy(soul), "the empire would come in the middle of a hunt");
+        hunt.end();
+        Invasion invasion = Invasion.begin(soul, 100);
+        helper.assertTrue(invasion != null && WandenreichComing.busy(soul), "a second invasion would come in the middle of the first");
+        invasion.end(false);
+        helper.assertTrue(!WandenreichComing.busy(soul), "it is left alone for good");
         helper.succeed();
     }
 }

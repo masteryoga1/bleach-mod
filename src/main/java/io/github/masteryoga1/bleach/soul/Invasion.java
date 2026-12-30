@@ -309,6 +309,7 @@ public final class Invasion {
         over = true;
         soldiers.forEach(WandenreichQuincy::withdraw);
         soldiers.clear();
+        away.forEach(WandenreichQuincy::withdraw);
         away.clear();
         tell(won ? "message.bleach.invasion.won" : "message.bleach.invasion.lost", won ? ChatFormatting.AQUA : ChatFormatting.GRAY);
         bar.removeAllPlayers();
