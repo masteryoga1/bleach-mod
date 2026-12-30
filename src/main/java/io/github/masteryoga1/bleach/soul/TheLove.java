@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import java.util.Comparator;
@@ -60,7 +61,10 @@ public final class TheLove implements SchriftArt {
     private TheLove() {
     }
 
-    /** What turned one's heart: the letter, or an eye of an Arrancar with the aspect of intoxication ({@link Intoxication}). */
+    /**
+     * What turned one's heart: the letter, an eye of an Arrancar with the aspect of intoxication ({@link Intoxication}), or a
+     * Fullbringer's share of the Book of the End, which makes no lover of it but a friend ({@link ShareArts}).
+     */
     enum Spell {
         LOVE(KEY, KIND, ParticleTypes.HEART) {
             @Override
@@ -74,7 +78,7 @@ public final class TheLove implements SchriftArt {
             }
 
             @Override
-            float blow(SoulData data, double own) {
+            float blow(Player bearer, SoulData data, double own) {
                 return SchriftLogic.harm(data, BleachConfig.get(BleachConfig.LOVE_BLOW_SHARE))
                         + Math.min((float) own, SchriftLogic.harm(data, OWN));
             }
@@ -91,9 +95,29 @@ public final class TheLove implements SchriftArt {
             }
 
             @Override
-            float blow(SoulData data, double own) {
+            float blow(Player bearer, SoulData data, double own) {
                 float his = AspectLogic.harm(data, DeathAspect.INTOXICATION, BleachConfig.get(BleachConfig.INTOXICATION_BLOW));
                 return his + Math.min((float) own, his);
+            }
+        },
+        FRIEND("old_friend", ShareArts.KIND, AspectEvents.dust(0x8FE0A8, 1.0F)) {
+            /** What a blow of a friend's does, of the cut that made it one, and the most its own strength adds, of the same. */
+            private static final float BLOW = 0.5F;
+
+            @Override
+            boolean lasts(SoulData data) {
+                return FullbringLogic.canRelease(data) && ShareLogic.record(data).has(FullbringShare.BOOK_OF_THE_END);
+            }
+
+            @Override
+            double seconds(SoulData data) {
+                return BleachConfig.get(BleachConfig.SHARE_FRIEND_SECONDS) * (FullbringLogic.isComplete(data) ? 1.5 : 1.0);
+            }
+
+            @Override
+            float blow(Player bearer, SoulData data, double own) {
+                float cut = ShareLogic.harm(bearer, data, FullbringShare.BOOK_OF_THE_END, FullbringLogic.isComplete(data)) * BLOW;
+                return cut + Math.min((float) own, cut);
             }
         };
 
@@ -114,7 +138,7 @@ public final class TheLove implements SchriftArt {
         abstract double seconds(SoulData data);
 
         /** What a blow of one under it does, with the creature's own strength. */
-        abstract float blow(SoulData data, double own);
+        abstract float blow(Player bearer, SoulData data, double own);
     }
 
     /** How one in love is: by what, until when, and when it may strike again. */
@@ -176,7 +200,9 @@ public final class TheLove implements SchriftArt {
     static void falls(ServerLevel level, Player bearer, SoulData data, LivingEntity each, Spell spell, int most, long now) {
         int lasts = SpiritArts.lasts(bearer, each, spell.seconds(data));
         if (most < 1 || lasts < 1 || !each.isAlive() || !KidoLogic.mayBind(bearer, each) || KidoLogic.wary(each, spell.key, now)
-                || !(each instanceof Mob || each instanceof Player) || each instanceof InnerHollow) {
+                || !(each instanceof Mob || each instanceof Player) || each instanceof InnerHollow
+                // One set against him in a bout has it to fight.
+                || each instanceof SparringShinigami fighter && fighter.foe() == bearer) {
             return;
         }
         KidoLogic.markWary(each, spell.key, now, lasts);
@@ -252,7 +278,7 @@ public final class TheLove implements SchriftArt {
     private static void strikes(ServerLevel level, Player bearer, SoulData data, Mob mob, Spell spell, LivingEntity foe) {
         double own = mob.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? mob.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0;
         mob.swing(InteractionHand.MAIN_HAND, true);
-        BankaiArts.strikeBeside(level, bearer, foe, spell.kind, mob.getBoundingBox().getCenter(), spell.blow(data, own));
+        BankaiArts.strikeBeside(level, bearer, foe, spell.kind, mob.getBoundingBox().getCenter(), spell.blow(bearer, data, own));
         SpiritSenses.play(foe, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.8F, 1.1F, false);
     }
 

@@ -175,6 +175,38 @@ public enum GameStage {
             }
             return ax == 21 && az == 21 && y <= 5 ? (y == 5 ? Blocks.LANTERN : Blocks.GOLD_BLOCK).defaultBlockState() : AIR;
         }
+    },
+    /** A reading room as large as it is to a bookmark: a book lies open on its floor, a red ribbon in it, and books are its walls. */
+    TSUKISHIMA(Person.TSUKISHIMA) {
+        private static final Block[] COVERS = {Blocks.RED_TERRACOTTA, Blocks.GREEN_TERRACOTTA, Blocks.BLUE_TERRACOTTA};
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int ax = Math.abs(x), az = Math.abs(z);
+            if (y == 0) {
+                boolean ribbon = x == 1 && z >= -10 && z <= 15, book = ax <= 16 && az <= 10;
+                // Lines of writing, each as long as it happens to be, with a gap here and there between two words.
+                boolean line = z % 2 == 0 && az <= 7 && ax >= 3 && ax <= 13 - (x > 0 ? grain(z, 3) % 5 : 0) && grain(x, z) % 6 != 0;
+                return (ribbon ? Blocks.RED_WOOL : !book ? Math.floorMod(x, 6) == 0 ? Blocks.SPRUCE_PLANKS : Blocks.DARK_OAK_PLANKS
+                        : ax == 16 || az == 10 ? Blocks.BROWN_TERRACOTTA : ax == 0 || line ? Blocks.LIGHT_GRAY_CONCRETE : Blocks.SMOOTH_QUARTZ).defaultBlockState();
+            }
+            if (y < 0) {
+                return AIR;
+            }
+            if (Math.max(ax, az) == HALF) {
+                int along = az == HALF ? x : z;
+                return (y > 11 ? Blocks.AIR : Math.floorMod(along, 8) == 0 ? Blocks.STRIPPED_DARK_OAK_LOG : y == 6 || y == 11 ? Blocks.DARK_OAK_PLANKS
+                        : Blocks.BOOKSHELF).defaultBlockState();
+            }
+            // Two shelves to a side, a lamp in each corner, and books somebody has not put back.
+            if (ax == 20 && az >= 3 && az <= 12 && y <= 4) {
+                return (y == 4 ? Blocks.DARK_OAK_PLANKS : Blocks.BOOKSHELF).defaultBlockState();
+            }
+            if (az >= 16 && az <= 19 && ax >= 7 + y && ax <= 11 + y && y <= 3) {
+                return (az == 16 ? Blocks.SMOOTH_QUARTZ : COVERS[(y + (x > 0 ? 1 : 0) + (z > 0 ? 1 : 0)) % 3]).defaultBlockState();
+            }
+            return ax == 21 && az == 21 && y <= 5 ? (y == 5 ? Blocks.LANTERN : Blocks.DARK_OAK_FENCE).defaultBlockState() : AIR;
+        }
     };
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */

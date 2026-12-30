@@ -332,7 +332,8 @@ public final class GuideBook {
         GuideStep house = GuideStep.of("house", view -> view.has(Milestones.XCUTION)).way(GuideView::xcution);
         GuideStep game = GuideStep.of("game", view -> view.has(Milestones.XCUTION_GAME));
         GuideStep five = GuideStep.of("five", view -> view.has(Milestones.XCUTION_FIVE))
-                .progress(view -> view.player().getData(SoulAttachments.XCUTION).victories(), 5);
+                .progress(view -> view.player().getData(SoulAttachments.XCUTION).ofTheFive(), 5);
+        GuideStep friend = GuideStep.of("tsukishima", view -> view.has(Milestones.XCUTION_TSUKISHIMA)).way(GuideView::xcution);
         Component does = ShareLogic.borne(soul.data()).map(FullbringShare::does)
                 .orElse(Component.translatable("guide.bleach.fullbring.share.each"));
         GuideStep share = GuideStep.of("share", view -> view.has(Milestones.SHARE), key("zanpakuto_release"), key("advanced_art"), does);
@@ -348,7 +349,7 @@ public final class GuideBook {
                 housed ? share : share.asExtra(), housed ? five : five.asExtra(),
                 GuideStep.of("complete", view -> FullbringLogic.isComplete(view.data()))
                         .progress(view -> view.data().fullbring().mastery(), mastery),
-                housed ? master : master.asExtra());
+                housed ? friend : friend.asExtra(), housed ? master : master.asExtra());
     }
 
     /** The minutes of the bond it has held longest with anything it holds or wears. */

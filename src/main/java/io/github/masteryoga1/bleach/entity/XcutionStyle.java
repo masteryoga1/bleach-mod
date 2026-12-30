@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 
 /** What the Fullbring of one of Xcution does all through a game, besides its arts ({@link XcutionArt}). One is made for each game. */
@@ -33,6 +34,7 @@ public class XcutionStyle {
             case RIRUKA -> new Dollhouse(member);
             case YUKIO -> new InvadersMustDie(member);
             case MOE -> new JackpotKnuckle(member);
+            case TSUKISHIMA -> new BookOfTheEnd(member);
             default -> new XcutionStyle(member);
         };
     }
@@ -69,6 +71,11 @@ public class XcutionStyle {
     /** What a blow of its foe's that would do this much does to it. */
     float taken(float harm) {
         return open() ? harm * OPEN : harm;
+    }
+
+    /** The same, for one to whom it matters what blow it is. */
+    float taken(DamageSource source, float harm) {
+        return taken(harm);
     }
 
     /** Its foe has struck this block of the stage. */

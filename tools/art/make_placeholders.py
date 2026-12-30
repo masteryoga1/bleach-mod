@@ -9482,6 +9482,21 @@ def doll_icon():
     return c
 
 
+def old_friend_icon():
+    """The icon of a soul that has an old friend it never met: an open book, a green bookmark in it."""
+    c = Canvas(18, 18)
+    cover, page, ink, green = rgb(92, 58, 34), rgb(244, 238, 222), rgb(172, 162, 146), rgb(98, 196, 128)
+    c.rect(1, 5, 17, 15, cover)
+    c.rect(2, 4, 16, 14, page)
+    c.rect(8, 4, 10, 15, ink)
+    for y in (6, 8, 10):
+        c.rect(3, y, 7, y + 1, ink)
+        c.rect(11, y, 15, y + 1, ink)
+    c.rect(11, 2, 13, 13, green)
+    c.put(11, 13, green)
+    return c
+
+
 def shadow_pool():
     """A pool of shadow from above: black, a blue swirl in it, its edge frayed and thin, the Quincy's blue on its rim."""
     c = Canvas(64, 64)
@@ -10678,6 +10693,7 @@ TEXTURES = {
     "environment/digital_invader.png": digital_invader,
     "entity/invader.png": invader,
     "mob_effect/doll.png": doll_icon,
+    "mob_effect/old_friend.png": old_friend_icon,
     "block/reiokyu_stone.png": reiokyu_stone,
     "block/reiokyu_tiles.png": reiokyu_tiles,
     "block/reiokyu_pillar.png": reiokyu_pillar,

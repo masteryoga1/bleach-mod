@@ -75,6 +75,20 @@ public final class XcutionGame {
     // ---- In ----
 
     /**
+     * What this soul has yet to do before this one of Xcution will play, as the key of his words for it ends, or null: the two
+     * who lead want the other five beaten first, and of a Fullbringer its Complete Fullbring.
+     */
+    @Nullable
+    public static String lacks(Player soul, Person person) {
+        if (!person.leads()) {
+            return null;
+        }
+        SoulData data = SoulLogic.get(soul);
+        return !soul.getData(SoulAttachments.XCUTION).hasBeatenTheFive() ? "five"
+                : FullbringLogic.canBond(data) && !FullbringLogic.isComplete(data) ? "complete" : null;
+    }
+
+    /**
      * Takes this soul into a game against this one of Xcution, or says why not: the reasons are a {@link Bout}'s, and
      * NO_GROUND for one that has no stage, or whose stage has no room for this body.
      */
@@ -134,6 +148,7 @@ public final class XcutionGame {
     /** A game has ended so: what is read over the stage, and what the soul has of a first win. */
     static void over(XcutionMember foe, Player soul, SoulData data, Bout.End how) {
         soul.removeEffect(ModEffects.DOLL);
+        soul.removeEffect(ModEffects.OLD_FRIEND);
         if (soul instanceof ServerPlayer player) {
             LEAVING.put(player.getUUID(), player.level().getGameTime() + SENT_HOME_TICKS);
             if (!how.brokenOff()) {
@@ -168,6 +183,9 @@ public final class XcutionGame {
             BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_GAME);
             if (soul.getData(SoulAttachments.XCUTION).hasBeatenTheFive()) {
                 BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_FIVE);
+            }
+            if (person == Person.TSUKISHIMA) {
+                BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.XCUTION_TSUKISHIMA);
             }
         }
     }

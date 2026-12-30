@@ -12,8 +12,10 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -137,7 +139,53 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
         }
     },
     /** A die as high as he is, bowled down the table. */
-    DICE_ROLL(Person.MOE, Shape.LINE, 16.0, 1.5, 20, 1, 1.0, 0xF4F4F4, chips(Blocks.WHITE_CONCRETE), SoundEvents.STONE_FALL);
+    DICE_ROLL(Person.MOE, Shape.LINE, 16.0, 1.5, 20, 1, 1.0, 0xF4F4F4, chips(Blocks.WHITE_CONCRETE), SoundEvents.STONE_FALL),
+    /** His bookmark is a blade, and whom it cuts has known him for years ({@link BookOfTheEnd}). */
+    BOOKMARK(Person.TSUKISHIMA, Shape.LINE, 13.0, 1.1, 18, 1, 0.6, 0x8FE0A8, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_SWEEP) {
+        @Override
+        public boolean suits(XcutionMember tsukishima, double far, float health) {
+            return super.suits(tsukishima, far, health) && tsukishima.style() instanceof BookOfTheEnd book && book.befriends();
+        }
+
+        @Override
+        public void landed(ServerLevel level, XcutionMember tsukishima, Vec3 way, @Nullable LivingEntity struck) {
+            if (struck != null && tsukishima.style() instanceof BookOfTheEnd book) {
+                book.befriend(struck);
+            }
+        }
+    },
+    /** Three cuts, each by one who has seen a soul take this very step before. */
+    THREE_PAGES(Person.TSUKISHIMA, Shape.FAN, 7.0, 40.0, 16, 3, 0.55, 0x8FE0A8, ParticleTypes.SWEEP_ATTACK, SoundEvents.BOOK_PAGE_TURN),
+    /** He was here long ago, and cut the ground: here, and all about it. */
+    CUT_LONG_AGO(Person.TSUKISHIMA, Shape.SPOT, 20.0, 1.8, 20, 1, 0.6, 0x8FE0A8, ParticleTypes.HAPPY_VILLAGER, SoundEvents.PLAYER_ATTACK_SWEEP) {
+        @Override
+        public void told(ServerLevel level, XcutionMember tsukishima, Vec3 mark, int left) {
+            if (left == 0 && tsukishima.style() instanceof BookOfTheEnd book) {
+                book.lay(mark);
+            }
+        }
+    },
+    /** He was behind a soul all along. */
+    BEHIND_YOU(Person.TSUKISHIMA, Shape.ABOUT, 20.0, 4.0, 22, 1, 1.0, 0x8FE0A8, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_STRONG) {
+        private static final double BEHIND = 2.2;
+
+        @Override
+        public void told(ServerLevel level, XcutionMember tsukishima, Vec3 mark, int left) {
+            Player foe = tsukishima.foe();
+            if (left != tell() - 1 || foe == null) {
+                return;
+            }
+            Vec3 at = foe.position().subtract(Vec3.directionFromRotation(0.0F, foe.getYRot()).scale(BEHIND));
+            Vec3 spot = tsukishima.stage() != null && !tsukishima.stage().room().deflate(1.0, 0.0, 1.0).contains(at.add(0.0, 0.5, 0.0)) ? null
+                    : SafeLanding.landingSpot(tsukishima, level, at);
+            if (spot != null && spot.distanceTo(foe.position()) < 2.0 * BEHIND) {
+                level.sendParticles(BookOfTheEnd.GREEN, tsukishima.getX(), tsukishima.getY() + 1.0, tsukishima.getZ(), 24, 0.3, 0.8, 0.3, 0.0);
+                tsukishima.setPos(spot);
+                level.sendParticles(BookOfTheEnd.GREEN, spot.x, spot.y + 1.0, spot.z, 24, 0.3, 0.8, 0.3, 0.0);
+                level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 2.0F, 0.7F);
+            }
+        }
+    };
 
     private final Person person;
     private final Ground ground;

@@ -22,7 +22,9 @@ public enum FullbringShare implements StringRepresentable {
     /** Yukio's: invaders that take blows for their player. */
     INVADERS_MUST_DIE("invaders_must_die", Person.YUKIO, "Y", FullbringKind.KEEPSAKE, 0x5CF29A, BleachConfig.SHARE_INVADERS),
     /** Moe's: a punch as good as three reels say. */
-    JACKPOT_KNUCKLE("jackpot_knuckle", Person.MOE, "M", FullbringKind.WEAPON, 0xF2C14E, BleachConfig.SHARE_JACKPOT);
+    JACKPOT_KNUCKLE("jackpot_knuckle", Person.MOE, "M", FullbringKind.WEAPON, 0xF2C14E, BleachConfig.SHARE_JACKPOT),
+    /** Tsukishima's: a cut, and a foe that was a friend all along. */
+    BOOK_OF_THE_END("book_of_the_end", Person.TSUKISHIMA, "T", FullbringKind.WEAPON, 0x8FE0A8, BleachConfig.SHARE_BOOK);
 
     private final String name, mark;
     private final Person person;
