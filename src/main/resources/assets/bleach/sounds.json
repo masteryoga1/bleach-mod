@@ -601,6 +601,40 @@
       }
     ]
   },
+  "entity.sand_hollow.dig": {
+    "subtitle": "subtitles.bleach.entity.sand_hollow.dig",
+    "sounds": [
+      {
+        "name": "minecraft:dig/sand1",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:dig/sand2",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:dig/sand3",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:dig/sand4",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.scorpion_hollow.burst": {
+    "subtitle": "subtitles.bleach.entity.scorpion_hollow.burst",
+    "sounds": [
+      {
+        "name": "minecraft:mob/spider/say1",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:mob/spider/say3",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.shrieker.loose": {
     "subtitle": "subtitles.bleach.entity.shrieker.loose",
     "sounds": [

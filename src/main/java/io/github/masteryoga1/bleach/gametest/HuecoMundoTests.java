@@ -598,7 +598,9 @@ public final class HuecoMundoTests {
         helper.assertTrue(dunes.equals(List.of("bleach:spider_hollow 5 1 3", "bleach:hexapodus 5 1 3",
                 "bleach:hound_hollow 5 1 3", "bleach:serpent_hollow 5 1 3",
                 "bleach:bat_hollow 5 1 3",
-                "bleach:brute_hollow 5 1 3")), "the dunes list " + dunes);
+                "bleach:brute_hollow 5 1 3",
+                "bleach:scorpion_hollow 5 1 3",
+                "bleach:sand_lizard 5 1 3")), "the dunes list " + dunes);
         List<String> forest = monsters(biomes, HuecoMundoSpawns.FOREST_OF_MENOS);
         helper.assertTrue(forest.equals(List.of("bleach:gillian 6 1 1", "bleach:adjuchas 2 1 1")),
                 "the Forest of Menos lists " + forest);
@@ -614,7 +616,9 @@ public final class HuecoMundoTests {
         for (EntityType<?> type : List.of(ModEntities.SPIDER_HOLLOW.get(), ModEntities.HEXAPODUS.get(),
                 ModEntities.HOUND_HOLLOW.get(), ModEntities.SERPENT_HOLLOW.get(),
                 ModEntities.BAT_HOLLOW.get(),
-                ModEntities.BRUTE_HOLLOW.get(), ModEntities.GILLIAN.get(),
+                ModEntities.BRUTE_HOLLOW.get(),
+                ModEntities.SCORPION_HOLLOW.get(),
+                ModEntities.SAND_LIZARD.get(), ModEntities.GILLIAN.get(),
                 ModEntities.ADJUCHAS.get())) {
             helper.assertTrue(SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.ON_GROUND
                             && SpawnPlacements.getHeightmapType(type) == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

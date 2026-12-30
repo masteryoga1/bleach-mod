@@ -12,6 +12,8 @@
     {"type": "bleach:hound_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
     {"type": "bleach:serpent_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
     {"type": "bleach:bat_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
-    {"type": "bleach:brute_hollow", "weight": 5, "minCount": 1, "maxCount": 3}]},
+    {"type": "bleach:brute_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
+    {"type": "bleach:scorpion_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
+    {"type": "bleach:sand_lizard", "weight": 5, "minCount": 1, "maxCount": 3}]},
   "spawn_costs": {}
 }

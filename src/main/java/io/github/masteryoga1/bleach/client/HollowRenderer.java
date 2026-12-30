@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.SandHollow;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -56,6 +57,12 @@ public class HollowRenderer<T extends Hollow, M extends EntityModel<T>> extends 
     @Override
     protected float getWhiteOverlayProgress(T entity, float partialTick) {
         return entity.dissolveProgress(partialTick);
+    }
+
+    /** One that goes down into the sand leaves no shadow on it. */
+    @Override
+    protected float getShadowRadius(T entity) {
+        return entity instanceof SandHollow sand && sand.isBuried() ? 0.0F : super.getShadowRadius(entity);
     }
 
     /** Only a Hollow that is slain falls over: a purified one dissolves standing. */

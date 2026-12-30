@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.entity.SandLizard;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -186,12 +187,12 @@ public final class DevourLogic {
     }
 
     /**
-     * Whether this prey is worn down enough to be devoured: a Plus always, as it cannot fight back; a
-     * Hollow at or below its share of its health (a larger share once its mask is cracked); a player at
+     * Whether this prey is worn down enough to be devoured: a Plus always, as it cannot fight back, and a Sand Lizard,
+     * small enough to swallow whole; any other Hollow at or below its share of its health (a larger share once its mask is cracked); a player at
      * or below the same share as a whole-masked Hollow.
      */
     public static boolean weakEnough(LivingEntity prey) {
-        if (prey instanceof PlusSpirit) {
+        if (swallowedWhole(prey)) {
             return true;
         }
         double share = prey instanceof Hollow hollow && hollow.isMaskCracked()
@@ -200,9 +201,14 @@ public final class DevourLogic {
         return prey.getHealth() <= prey.getMaxHealth() * share;
     }
 
-    /** How many ticks the key must be held on this prey: a Plus is swallowed quicker than anything else. */
+    /** Whether this prey goes down whole and quickly, however hale it is: a Plus, and a Sand Lizard Hollow. */
+    private static boolean swallowedWhole(LivingEntity prey) {
+        return prey instanceof PlusSpirit || prey instanceof SandLizard;
+    }
+
+    /** How many ticks the key must be held on this prey: one swallowed whole takes less time than anything else. */
     public static int holdTicks(LivingEntity prey) {
-        return prey instanceof PlusSpirit
+        return swallowedWhole(prey)
                 ? BleachConfig.get(BleachConfig.DEVOUR_PLUS_HOLD_TICKS)
                 : BleachConfig.get(BleachConfig.DEVOUR_HOLD_TICKS);
     }

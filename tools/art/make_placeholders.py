@@ -2024,6 +2024,91 @@ def brute_hollow_mask():
     return c
 
 
+# The Scorpion Hollow (ScorpionHollowModel): two joints of the tail share a net, as do all six legs, both pincers and all
+# four of their fingers.
+SCORPION_BODY = (0, 0, 10, 5, 14)
+SCORPION_HEAD = (48, 0, 8, 5, 4)
+SCORPION_PARTS = [SCORPION_BODY, SCORPION_HEAD, (0, 19, 5, 4, 7), (24, 19, 4, 4, 6), (0, 30, 3, 3, 7), (20, 30, 5, 4, 6),
+                  (0, 40, 9, 2, 2)]
+SCORPION_BULB = (44, 19, 3, 3, 4)
+SCORPION_STING = (58, 19, 1, 1, 4)
+SCORPION_FINGER = (42, 30, 2, 2, 4)
+SCORPION_PLATE = rgb(150, 132, 100)
+SCORPION_SEAM = rgb(98, 82, 62)
+SCORPION_VENOM = rgb(120, 70, 130)
+
+
+def scorpion_hollow():
+    """Plates the colour of old sand with dark seams between them, the hole through its back, and a dark venom bulb with a
+    sting of bone at the end of its tail."""
+    c = Canvas(128, 64)
+    for part in SCORPION_PARTS:
+        box(c, *part, SCORPION_PLATE)
+    for part in SCORPION_PARTS:
+        paint_where(c, faces(*part), SCORPION_SEAM, lambda x, y: y % 4 == 3)
+    mottle(c, 0, 0, 128, 64, BONE_SHADE, 11)
+    tx0, ty0, tx1, ty1 = faces(*SCORPION_BODY)[0]
+    c.rect(tx0 + 3, ty0 + 5, tx1 - 3, ty0 + 9, VOID)
+    box(c, *SCORPION_BULB, SCORPION_VENOM)
+    box(c, *SCORPION_STING, BONE)
+    box(c, *SCORPION_FINGER, BONE_SHADE)
+    return c
+
+
+def scorpion_hollow_mask():
+    """A flat bone plate over the face: a row of four eyes and two curved fangs, and bone over the front of the brow."""
+    c = Canvas(128, 64)
+    x0, y0, x1, y1 = faces(*SCORPION_HEAD)[3]   # the front: (52, 4) to (60, 9)
+    c.rect(x0, y0, x1, y1, BONE)
+    for x in (x0 + 1, x1 - 2):
+        c.rect(x, y0 + 1, x + 1, y0 + 3, VOID)
+    c.put(x0 + 3, y0 + 1, VOID)
+    c.put(x1 - 4, y0 + 1, VOID)
+    c.rect(x0 + 1, y1 - 1, x1 - 1, y1, VOID)
+    c.put(x0 + 2, y1 - 1, BONE)
+    c.put(x1 - 3, y1 - 1, BONE)
+    tx0, ty0, tx1, ty1 = faces(*SCORPION_HEAD)[0]
+    c.rect(tx0, ty0, tx1, ty1, BONE)
+    c.rect(tx0 + 3, ty0, tx1 - 3, ty1, BONE_SHADE)
+    for side in (2, 4):
+        sx0, sy0, sx1, sy1 = faces(*SCORPION_HEAD)[side]
+        c.rect(sx0, sy0, sx1, sy1 - 2, BONE_SHADE)
+    return c
+
+
+# The Sand Lizard Hollow (SandLizardModel): all four legs share a net.
+LIZARD_BODY = (0, 0, 4, 2, 7)
+LIZARD_HEAD = (0, 9, 3, 2, 4)
+LIZARD_PARTS = [LIZARD_BODY, LIZARD_HEAD, (0, 15, 2, 2, 5), (14, 15, 1, 1, 5), (22, 0, 3, 1, 1)]
+LIZARD_SCALE = rgb(212, 200, 170)
+LIZARD_BAND = rgb(150, 134, 108)
+
+
+def sand_lizard():
+    """The colour of white sand, banded across the back and tail, with a tiny hole in the back."""
+    c = Canvas(32, 32)
+    for part in LIZARD_PARTS:
+        box(c, *part, LIZARD_SCALE)
+    for part in LIZARD_PARTS:
+        paint_where(c, faces(*part)[:1], LIZARD_BAND, lambda x, y: y % 3 == 0)
+    x0, y0, x1, _ = faces(*LIZARD_BODY)[0]
+    c.rect(x0 + 1, y0 + 3, x1 - 1, y0 + 4, VOID)
+    return c
+
+
+def sand_lizard_mask():
+    """A scrap of bone over the face and the top of the head, with two dots of eyes."""
+    c = Canvas(32, 32)
+    x0, y0, x1, y1 = faces(*LIZARD_HEAD)[3]   # the front: (4, 13) to (7, 15)
+    c.rect(x0, y0, x1, y1, BONE)
+    c.put(x0, y0, VOID)
+    c.put(x1 - 1, y0, VOID)
+    tx0, ty0, tx1, ty1 = faces(*LIZARD_HEAD)[0]
+    c.rect(tx0, ty0 + 1, tx1, ty1, BONE)
+    c.put(tx0 + 1, ty0 + 2, BONE_SHADE)
+    return c
+
+
 # The Gate of Hell (HellGateModel), as (u, v, w, h, d): a post (both share it), the lintel, a door (the right one
 # mirrored), the dark behind them, a door's skull and the blade; and its colours, bone-grey stone and darker doors.
 HELL_POST = (0, 0, 2, 26, 10)
@@ -8497,6 +8582,12 @@ TEXTURES = {
     "entity/hollow/brute.png": brute_hollow,
     "entity/hollow/brute_mask.png": brute_hollow_mask,
     "entity/hollow/brute_mask_cracked.png": cracked(brute_hollow_mask, [(80, 9), (78, 12), (80, 14), (78, 17)]),
+    "entity/hollow/scorpion.png": scorpion_hollow,
+    "entity/hollow/scorpion_mask.png": scorpion_hollow_mask,
+    "entity/hollow/scorpion_mask_cracked.png": cracked(scorpion_hollow_mask, [(57, 4), (56, 6), (55, 8)]),
+    "entity/hollow/lizard.png": sand_lizard,
+    "entity/hollow/lizard_mask.png": sand_lizard_mask,
+    "entity/hollow/lizard_mask_cracked.png": cracked(sand_lizard_mask, [(5, 11), (5, 14)]),
     "entity/hollow/shrieker.png": shrieker,
     "entity/hollow/shrieker_mask.png": shrieker_mask,
     "entity/hollow/shrieker_mask_cracked.png": cracked(shrieker_mask, [(57, 7), (58, 10), (57, 13), (59, 15)]),

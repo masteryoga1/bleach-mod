@@ -97,7 +97,9 @@ public final class HollowTests {
             new KindStats(HollowKind.GRAND_FISHER, 180.0, 8.0, 4.0, 0.25),
             new KindStats(HollowKind.VASTO_LORDE, 400.0, 16.0, 14.0, 0.35),
             new KindStats(HollowKind.BAT, 35.0, 4.0, 0.0, 0.28),
-            new KindStats(HollowKind.BRUTE, 110.0, 9.0, 5.0, 0.23));
+            new KindStats(HollowKind.BRUTE, 110.0, 9.0, 5.0, 0.23),
+            new KindStats(HollowKind.SCORPION, 65.0, 7.0, 8.0, 0.28),
+            new KindStats(HollowKind.LIZARD, 10.0, 1.0, 0.0, 0.36));
 
     private HollowTests() {
     }

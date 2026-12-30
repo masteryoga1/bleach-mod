@@ -47,7 +47,7 @@ public final class HollowMask {
     /**
      * Whether this damage struck the mask: a player's own blow, traced along where they look, or a
      * projectile, traced along its path this tick (an arrow hurts before it moves). Anything else never
-     * does, and neither does anything while the mask is forming or the Hollow is dissolving.
+     * does, and neither does anything while the mask is forming or under the sand, or the Hollow is dissolving.
      */
     public static boolean struck(Hollow hollow, DamageSource source) {
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof Player player
@@ -69,7 +69,7 @@ public final class HollowMask {
      * where it meets the body.
      */
     public static boolean struck(Hollow hollow, Vec3 from, Vec3 to, double inflate) {
-        if (hollow.isMaskForming() || hollow.isPurifying()) {
+        if (hollow.isMaskForming() || hollow.isPurifying() || hollow instanceof SandHollow sand && sand.isBuried()) {
             return false;
         }
         AABB mask = maskBox(hollow, inflate);

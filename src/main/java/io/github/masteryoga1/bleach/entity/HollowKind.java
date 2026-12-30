@@ -87,7 +87,15 @@ public enum HollowKind implements StringRepresentable {
     /** A Brute Hollow, huge and slow, whose blows throw its prey (see {@link BruteHollow}). */
     BRUTE("brute", new Stats(110.0, 9.0, 5.0, 0.23, 32.0, 0.8, 1.2, 1.0), 34, 1.0, 100.0F, 18,
             null, 0.95F, 1.15F,
-            new MaskSpot(0.8, 2.27, 0.85), new Look(1.25F, 0.0F, 0.2F, 1.1F), 10, 150.0F);
+            new MaskSpot(0.8, 2.27, 0.85), new Look(1.25F, 0.0F, 0.2F, 1.1F), 10, 150.0F),
+    /** A Scorpion Hollow, of Hueco Mundo's dunes alone: it never comes through a tear by chance (see {@link ScorpionHollow}). */
+    SCORPION("scorpion", new Stats(65.0, 7.0, 8.0, 0.28, 28.0, 0.4, 0.2, 1.0), 26, 1.0, 120.0F, 16,
+            new OnHit(MobEffects.POISON, 4, 6, 1), 0.90F, 1.20F,
+            new MaskSpot(0.6, 0.62, 0.6), new Look(1.15F, 0.0F, 0.15F, 0.8F), 0, Float.MAX_VALUE),
+    /** A Sand Lizard Hollow, tiny and harmless, of Hueco Mundo's dunes alone (see {@link SandLizard}). */
+    LIZARD("lizard", new Stats(10.0, 1.0, 0.0, 0.36, 16.0, 0.0, 0.0, 0.6), 20, 1.0, 12.0F, 2,
+            null, 0.80F, 1.30F,
+            new MaskSpot(0.5, 0.2, 0.35), new Look(1.2F, 0.0F, 0.15F, 0.3F), 0, Float.MAX_VALUE);
 
     public static final Codec<HollowKind> CODEC = StringRepresentable.fromEnum(HollowKind::values);
 

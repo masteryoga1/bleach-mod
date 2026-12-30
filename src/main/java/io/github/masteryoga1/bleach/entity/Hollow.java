@@ -764,6 +764,18 @@ public abstract class Hollow extends Monster {
                 && kind != HollowKind.RUNUGANGA && roll < BleachConfig.get(BleachConfig.SINNER_SHARE);
     }
 
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_FLAGS.equals(key)) {
+            flagsChanged();
+        }
+    }
+
+    /** One of its flags has changed, on either side: for a kind whose body changes with one. */
+    protected void flagsChanged() {
+    }
+
     protected boolean getFlag(int flag) {
         return (entityData.get(DATA_FLAGS) & flag) != 0;
     }
