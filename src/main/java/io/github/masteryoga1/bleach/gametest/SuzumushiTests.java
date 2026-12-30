@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -106,11 +107,12 @@ public final class SuzumushiTests {
                 helper.setBlock(each, Blocks.STONE);
             }
         }
-        helper.startSequence().thenIdle(5).thenExecute(() -> {
+        IntSupplier light = () -> helper.getLevel().getMaxLocalRawBrightness(soul.blockPosition()); // Worked out on another thread.
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(light.getAsInt() == 0, "it is not dark")).thenExecute(() -> {
             HollowEvents.onPurified(soul, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 3, 3), soul.getMainHandItem());
             log.add(data.zanpakuto().affinity(Nature.GLOOM));
             helper.setBlock(8, 4, 8, Blocks.GLOWSTONE);
-        }).thenIdle(5).thenExecute(() -> {
+        }).thenWaitUntil(() -> helper.assertTrue(light.getAsInt() > 10, "it is not light")).thenExecute(() -> {
             HollowEvents.onPurified(soul, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 3, 3), soul.getMainHandItem());
             log.add(data.zanpakuto().affinity(Nature.GLOOM));
             helper.assertTrue(log.equals(List.of(2, 2)), "the dark gave " + log);
