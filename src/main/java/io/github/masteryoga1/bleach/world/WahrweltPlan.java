@@ -90,6 +90,9 @@ public final class WahrweltPlan {
 
     /** The Hall of Scales, all of the castle's lower drum, where the emperor's right hand stands before the scales. */
     public static final Hall SCALES = new Hall(0, TERRACE - 2, KEEP_INNER, 20, 0);
+    /** The throne hall on top of the castle, Yhwach's; and his seat there, on the lower half of its steps. */
+    public static final Hall THRONE_HALL = new Hall(THRONE, UPPER_TOP - 2, UPPER_INNER, 15, DAIS_STEPS);
+    public static final Vec3 SEAT = new Vec3(0.0, GROUND_Y + THRONE + DAIS_STEPS + 0.5, -16.1);
 
     /** The four districts, from the east point round by the north to the west; each looks towards the castle. */
     public static final List<District> DISTRICTS = List.of(District.on(1, Kind.BARRACKS, Rotation.CLOCKWISE_90),

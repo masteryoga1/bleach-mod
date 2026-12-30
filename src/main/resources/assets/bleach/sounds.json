@@ -1320,6 +1320,58 @@
     "subtitle": "subtitles.bleach.entity.haschwalth.weighs_out",
     "sounds": [{"name": "minecraft:block.bell.use", "type": "event", "pitch": 0.6, "volume": 1.0}]
   },
+  "entity.yhwach.wakes": {
+    "subtitle": "subtitles.bleach.entity.yhwach.wakes",
+    "sounds": [{"name": "minecraft:entity.ender_dragon.growl", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.yhwach.foresees": {
+    "subtitle": "subtitles.bleach.entity.yhwach.foresees",
+    "sounds": [{"name": "minecraft:entity.enderman.teleport", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.yhwach.darkens": {
+    "subtitle": "subtitles.bleach.entity.yhwach.darkens",
+    "sounds": [{"name": "minecraft:entity.warden.sonic_charge", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.yhwach.cuts": {
+    "subtitle": "subtitles.bleach.entity.yhwach.cuts",
+    "sounds": [{"name": "minecraft:entity.player.attack.sweep", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.yhwach.shoots": {
+    "subtitle": "subtitles.bleach.entity.yhwach.shoots",
+    "sounds": [{"name": "minecraft:item.trident.thunder", "type": "event", "pitch": 1.4, "volume": 1.0}]
+  },
+  "entity.yhwach.raises": {
+    "subtitle": "subtitles.bleach.entity.yhwach.raises",
+    "sounds": [{"name": "minecraft:block.beacon.activate", "type": "event", "pitch": 1.2, "volume": 1.0}]
+  },
+  "entity.yhwach.burns": {
+    "subtitle": "subtitles.bleach.entity.yhwach.burns",
+    "sounds": [{"name": "minecraft:entity.generic.burn", "type": "event", "pitch": 1.3, "volume": 1.0}]
+  },
+  "entity.yhwach.bleeds": {
+    "subtitle": "subtitles.bleach.entity.yhwach.bleeds",
+    "sounds": [{"name": "minecraft:block.sculk.spread", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.yhwach.takes": {
+    "subtitle": "subtitles.bleach.entity.yhwach.takes",
+    "sounds": [{"name": "minecraft:block.beacon.power_select", "type": "event", "pitch": 0.6, "volume": 1.0}]
+  },
+  "entity.yhwach.breaks": {
+    "subtitle": "subtitles.bleach.entity.yhwach.breaks",
+    "sounds": [{"name": "minecraft:block.glass.break", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.yhwach.drowns": {
+    "subtitle": "subtitles.bleach.entity.yhwach.drowns",
+    "sounds": [{"name": "minecraft:entity.warden.sonic_boom", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.yhwach.rewrites": {
+    "subtitle": "subtitles.bleach.entity.yhwach.rewrites",
+    "sounds": [{"name": "minecraft:block.portal.trigger", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.still_silver.pierces": {
+    "subtitle": "subtitles.bleach.entity.still_silver.pierces",
+    "sounds": [{"name": "minecraft:block.amethyst_block.break", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]

@@ -141,6 +141,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation PERNIDA = layer("pernida");
     public static final ModelLayerLocation GERARD = layer("gerard");
     public static final ModelLayerLocation HASCHWALTH = layer("haschwalth");
+    public static final ModelLayerLocation YHWACH = layer("yhwach");
     public static final ModelLayerLocation PERNIDA_HAND = layer("pernida_hand");
     public static final ModelLayerLocation NERVE_KNOT = layer("nerve_knot");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
@@ -259,6 +260,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(PERNIDA, SternritterModel::pernida);
         event.registerLayerDefinition(GERARD, SternritterModel::gerard);
         event.registerLayerDefinition(HASCHWALTH, SternritterModel::haschwalth);
+        event.registerLayerDefinition(YHWACH, SternritterModel::yhwach);
         event.registerLayerDefinition(PERNIDA_HAND, PernidaHandModel::create);
         event.registerLayerDefinition(NERVE_KNOT, PernidaThrallRenderer::knot);
         ROYAL_GUARD.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> RoyalGuardModel.layer(person)));

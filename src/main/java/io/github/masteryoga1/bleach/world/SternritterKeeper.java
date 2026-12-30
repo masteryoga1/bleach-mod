@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * One of the Sternritter at home in the room that is its own ({@link SilbernPlan#CHAMBERS} in Silbern, the keep's own for
- * the emperor's guard, and in Wahrwelt his right hand's, {@link WahrweltPlan#SCALES}), as the ledger lists it ({@link Boss}).
+ * the emperor's guard, and in Wahrwelt his right hand's and his own, {@link WahrweltPlan#THRONE_HALL}), as the ledger lists it ({@link Boss}).
  * Once a second, once every chunk of the room is loaded and ticks, its wait over and none of its bodies about, one is made at
  * its post, with the one id the ledger keeps for it. That body is saved with its chunk while it is in its room, with what its
  * medallion holds. How it keeps to its room is its own affair ({@link Sternritter}). One that comes with an invasion is no
@@ -41,7 +41,8 @@ public final class SternritterKeeper implements Boss {
             new SternritterKeeper("lille_barro", ModEntities.LILLE_BARRO, SilbernPlan.TOP_FLOOR),
             new SternritterKeeper("pernida", ModEntities.PERNIDA, 7),
             new SternritterKeeper("gerard", ModEntities.GERARD, SilbernPlan.THRONE_HALL),
-            new SternritterKeeper("haschwalth", ModEntities.HASCHWALTH, WahrweltPlan.SCALES));
+            new SternritterKeeper("haschwalth", ModEntities.HASCHWALTH, WahrweltPlan.SCALES),
+            new SternritterKeeper("yhwach", ModEntities.YHWACH, WahrweltPlan.THRONE_HALL));
 
     private final String id;
     private final Supplier<? extends EntityType<? extends Sternritter>> type;
@@ -60,6 +61,11 @@ public final class SternritterKeeper implements Boss {
     /** Every one with a room, in the order of the chambers, the emperor's guard and those of Wahrwelt after them. */
     public static List<SternritterKeeper> all() {
         return ALL;
+    }
+
+    /** Whether this one of them stands in its room, or would as soon as anyone came there: it is not lately felled. */
+    public static boolean stands(MinecraftServer server, String id) {
+        return BossLedger.get(server).mayCome(id, BossLedger.now(server));
     }
 
     /** The one whose body at home this is, or null for any other: one of an invasion's, or one an operator called. */

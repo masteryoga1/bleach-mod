@@ -7278,6 +7278,84 @@ def haschwalth():
     return c
 
 
+# Yhwach's black hair and its shine, the red of his eyes, the many pupils in them; his cloak, dark over dark red.
+KING_HAIR, KING_SHINE, KING_EYE = rgb(20, 16, 20), rgb(48, 40, 50), rgb(156, 26, 40)
+KING_GLOW, KING_PUPIL, KING_CLOAK, KING_FOLD = rgb(232, 40, 52), rgb(24, 4, 8), rgb(34, 22, 30), rgb(74, 18, 30)
+
+
+def yhwach():
+    """Yhwach: a hard face with a moustache (0, 88) under long black hair, down his back (0, 64) and at either side (24, 64);
+    The Almighty's eyes, with more than one pupil each (0, 92), and his lids (0, 96); a dark cloak with the star cross
+    (40, 96) and its collar (0, 118); a broadsword (24, 96) with its guard and grip (24, 88 and 24, 92)."""
+    c = sternritter(KING_HAIR, KING_HAIR, KING_EYE, 128)
+    c.rect(8, 8, 16, 9, KING_HAIR)
+    for x0 in (0, 16):
+        c.rect(x0, 8, x0 + 8, 15, KING_HAIR)
+    paint_where(c, [(0, 8, 8, 15), (16, 8, 32, 15)], KING_SHINE, lambda x, y: x % 4 == 1)
+    c.rect(9, 15, 15, 16, KING_SHINE)
+    box(c, 0, 64, 9, 18, 2, KING_HAIR)
+    paint_where(c, [(0, 66, 22, 84)], KING_SHINE, lambda x, y: (x + y // 6) % 5 == 0)
+    box(c, 24, 64, 1, 13, 5, KING_HAIR)
+    paint_where(c, [(24, 69, 36, 82)], KING_SHINE, lambda x, y: x % 4 == 2)
+    box(c, 0, 88, 5, 1, 1, KING_HAIR)
+    for x in (1, 5):
+        c.rect(x, 92, x + 2, 94, KING_GLOW)
+        c.put(x, 92, KING_PUPIL)
+        c.put(x + 1, 93, KING_PUPIL)
+        c.rect(x, 96, x + 2, 97, DUTY_SKIN)
+        c.rect(x, 97, x + 2, 98, WANDENREICH_FOLD)
+    box(c, 40, 96, 11, 23, 1, KING_CLOAK)
+    paint_where(c, [(40, 97, 64, 120)], KING_FOLD, lambda x, y: (x + y // 6) % 4 == 0)
+    c.rect(41, 97, 52, 120, KING_FOLD)
+    c.rect(57, 100, 58, 112, WANDENREICH_SILVER)
+    c.rect(54, 103, 61, 104, WANDENREICH_SILVER)
+    box(c, 0, 118, 10, 3, 6, KING_CLOAK)
+    paint_where(c, [(0, 124, 32, 127)], KING_FOLD, lambda x, y: y == 126)
+    box(c, 24, 96, 2, 20, 1, BALANCE_STEEL)
+    for x in (25, 28):
+        c.rect(x, 97, x + 1, 117, BALANCE_EDGE)
+    box(c, 24, 88, 6, 1, 2, WANDENREICH_SILVER)
+    box(c, 24, 92, 1, 3, 1, WANDENREICH_BLACK)
+    return c
+
+
+def silver_head(c, x0, y0):
+    """An arrowhead of still silver, five wide and nine long, its point up."""
+    for y, half in enumerate((0, 1, 1, 2, 2, 2, 1, 0, 0)):
+        for x in range(2 - half, 3 + half):
+            c.put(x0 + x, y0 + y, BALANCE_EDGE if x < 2 else BALANCE_STEEL if x == 2 else WANDENREICH_SILVER)
+
+
+def darkness():
+    """The dark that drowns Yhwach's floor, to be tiled: black, with red eyes in it here and there."""
+    c = Canvas(32, 32)
+    c.rect(0, 0, 32, 32, KING_PUPIL)
+    paint_where(c, [(0, 0, 32, 32)], KING_HAIR, lambda x, y: (x * 7 + y * 11 + x * y) % 5 < 2)
+    for x, y in ((5, 6), (20, 3), (13, 17), (27, 21), (4, 26)):
+        c.rect(x, y, x + 3, y + 1, KING_GLOW)
+        c.put(x + 1, y, KING_PUPIL)
+    return c
+
+
+def still_silver():
+    c = Canvas(16, 16)
+    silver_head(c, 0, 0)
+    return c
+
+
+def still_silver_icon():
+    """The arrowhead, on a slant, with a drop of what it was cut out of."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            along, across = (x + 15 - y) / 2, (x - 15 + y) / 2
+            if 3 <= along <= 13 and abs(across) <= (13 - along) * 0.62 and abs(across) <= 3.2:
+                c.put(x, y, BALANCE_EDGE if across < -0.4 else BALANCE_STEEL if across < 0.6 else WANDENREICH_SILVER)
+            elif 1 <= along < 3 and abs(across) <= 1:
+                c.put(x, y, KING_FOLD)
+    return c
+
+
 def sternritter_darts():
     """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, Äs Nödt's thorn at 8, 0, and
     Candice's crooked javelin at 10, 0, Askin's Gift Ball at 0, 8, the bullet of Gremmy's guns at 13, 0 and
@@ -9782,7 +9860,10 @@ TEXTURES = {
     "entity/lille_barro.png": lille_barro,
     "entity/gerard.png": gerard,
     "entity/haschwalth.png": haschwalth,
+    "entity/yhwach.png": yhwach,
+    "entity/still_silver.png": still_silver,
     "entity/icicle.png": icicle,
+    "entity/darkness.png": darkness,
     "entity/pernida.png": pernida,
     "entity/pernida_hand.png": pernida_hand,
     "entity/pernida_stone_hand.png": pernida_stone_hand,
@@ -9977,6 +10058,7 @@ TEXTURES = {
     "entity/shadow_pool.png": shadow_pool,
     "item/soul_candy.png": soul_candy_icon,
     "item/shineiyaku.png": shineiyaku_icon,
+    "item/still_silver.png": still_silver_icon,
     "item/gigai.png": gigai_icon,
     "item/substitute_badge.png": substitute_badge_icon,
     "item/tenshintai.png": tenshintai_icon,

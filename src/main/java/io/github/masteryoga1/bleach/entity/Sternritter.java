@@ -214,6 +214,21 @@ public abstract class Sternritter extends WandenreichQuincy {
         return true;
     }
 
+    /** Whether its bar is kept from everyone, as no fight is to be had with it now. */
+    protected boolean barred() {
+        return false;
+    }
+
+    /** Whether this is its body at home, in the room that is its own. Server side. */
+    protected final boolean atHome() {
+        return home != null;
+    }
+
+    /** Whether it may stand here: anywhere, or at home in its room. */
+    protected final boolean mayStand(Vec3 place) {
+        return home == null || home.home().holds(place);
+    }
+
     private String nameKey() {
         return getType().getDescriptionId();
     }
@@ -405,6 +420,9 @@ public abstract class Sternritter extends WandenreichQuincy {
     public void tick() {
         super.tick();
         if (!level().isClientSide()) {
+            if (bar.hidden() != barred()) {
+                bar.setHidden(barred());
+            }
             bar.tick();
         } else if (released() && isAlive() && random.nextInt(3) == 0) {
             level().addParticle(aura(), getRandomX(0.8), getRandomY(), getRandomZ(0.8), 0.0, 0.05, 0.0);

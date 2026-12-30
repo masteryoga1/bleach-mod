@@ -20,6 +20,7 @@ import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.item.ShineiyakuItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
+import io.github.masteryoga1.bleach.item.StillSilverItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
 import io.github.masteryoga1.bleach.item.OkenItem;
@@ -231,6 +232,10 @@ public final class ModItems {
     public static final DeferredItem<ShineiyakuItem> SHINEIYAKU = ITEMS.register("shineiyaku",
             () -> new ShineiyakuItem(new Item.Properties().stacksTo(16)));
 
+    /** An arrowhead of still silver, which shuts the eyes of The Almighty. See {@link StillSilverItem}. */
+    public static final DeferredItem<StillSilverItem> STILL_SILVER = ITEMS.register("still_silver",
+            () -> new StillSilverItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC).fireResistant()));
+
     /** A gigai, folded: a body for a soul that has none. See {@link GigaiItem}. */
     public static final DeferredItem<GigaiItem> GIGAI = ITEMS.register("gigai",
             () -> new GigaiItem(new Item.Properties().stacksTo(1)));
@@ -389,6 +394,9 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> HASCHWALTH_SPAWN_EGG = ITEMS.register(
             "haschwalth_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.HASCHWALTH, 0xF0F0EC, 0xE8D48C, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> YHWACH_SPAWN_EGG = ITEMS.register(
+            "yhwach_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.YHWACH, 0x1A1216, 0x8C1020, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> TOGABITO_SPAWN_EGG = ITEMS.register(
             "togabito_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOGABITO, 0x4A4246, 0x8C1E14, new Item.Properties()));

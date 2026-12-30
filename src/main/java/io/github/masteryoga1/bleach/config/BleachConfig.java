@@ -1189,6 +1189,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue GARRISON;
     public static final ModConfigSpec.IntValue GARRISON_SECONDS;
     public static final ModConfigSpec.IntValue WANDENREICH_LEAST_REIRYOKU;
+    public static final ModConfigSpec.DoubleValue EMPERORS_SHARE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -5347,6 +5348,9 @@ public final class BleachConfig {
         WANDENREICH_LEAST_REIRYOKU = builder
                 .comment("The most reiryoku a soul must be able to hold before the empire comes for it by itself.")
                 .defineInRange("least_reiryoku", 500, 0, 1000000);
+        EMPERORS_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by the first time it has fought Yhwach to his end.")
+                .defineInRange("emperors_share", 0.2, 0.0, 10.0);
         GARRISON = builder
                 .comment("How many Soldaten may be within 64 blocks of a soul in the Schatten Bereich before no more patrols come",
                         "about it (0 for none). They never come in Peaceful or with mob spawning off.")

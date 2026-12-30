@@ -118,8 +118,12 @@ public class Dart extends Projectile {
         public static final Kind NERVE_ARROW = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("nerve_arrow")),
                 BleachMod.id("textures/entity/sternritter_darts.png"), 16, 13, 4, 3, 12,
                 new Flight(1.5F, 20, 0.15, DankuWall.Art.BALA));
+        /** An arrowhead of still silver, thrown at Yhwach ({@link Yhwach#pierce}). A shield turns it. */
+        public static final Kind STILL_SILVER = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("still_silver")),
+                BleachMod.id("textures/entity/still_silver.png"), 16, 0, 0, 5, 9,
+                new Flight(1.8F, 22, 0.2, DankuWall.Art.BALA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL, IMAGINED_BULLET, NERVE_ARROW);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL, IMAGINED_BULLET, NERVE_ARROW, STILL_SILVER);
 
         public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
                     int along) {

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:haschwalth",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.bleach.yhwach.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.yhwach.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "yhwach": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "yhwach"
+      }
+    }
+  }
+}

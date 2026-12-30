@@ -146,6 +146,7 @@ import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.entity.Yammy;
+import io.github.masteryoga1.bleach.entity.Yhwach;
 import io.github.masteryoga1.bleach.entity.Yylfordt;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
@@ -302,6 +303,8 @@ public final class ModEntities {
 
     /** Jugram Haschwalth, Sternritter "B", The Balance, the emperor's right hand. */
     public static final DeferredHolder<EntityType<?>, EntityType<Haschwalth>> HASCHWALTH = sternritter("haschwalth", Haschwalth::new);
+    /** Yhwach, Sternritter "A", The Almighty, the emperor. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Yhwach>> YHWACH = sternritter("yhwach", Yhwach::new);
 
     /** Where a nerve of Pernida's holds someone. It is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<NerveKnot>> NERVE_KNOT = thrall("nerve_knot", NerveKnot::new, 0.7F, 0.7F);
@@ -340,9 +343,9 @@ public final class ModEntities {
         return List.of(LILLE_BARRO.get(), PERNIDA.get(), GERARD.get());
     }
 
-    /** Those at home in Wahrwelt, and with no invasion: the emperor's right hand. */
+    /** Those at home in Wahrwelt, and with no invasion: the emperor's right hand, and the emperor. */
     public static List<EntityType<? extends Sternritter>> wahrwelt() {
-        return List.of(HASCHWALTH.get());
+        return List.of(HASCHWALTH.get(), YHWACH.get());
     }
 
     private static <T extends PernidaThrall> DeferredHolder<EntityType<?>, EntityType<T>> thrall(String name, EntityType.EntityFactory<T> factory,
@@ -1674,6 +1677,7 @@ public final class ModEntities {
         event.put(PERNIDA.get(), Sternritter.createAttributes().build());
         event.put(GERARD.get(), Sternritter.createAttributes().build());
         event.put(HASCHWALTH.get(), Sternritter.createAttributes().build());
+        event.put(YHWACH.get(), Yhwach.createAttributes().build());
         event.put(NERVE_KNOT.get(), NerveKnot.createAttributes().build());
         event.put(PERNIDA_FINGER.get(), PernidaFinger.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());

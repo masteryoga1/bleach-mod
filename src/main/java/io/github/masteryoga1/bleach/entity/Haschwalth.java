@@ -440,7 +440,7 @@ public class Haschwalth extends Schutzstaffel {
         if (!wasDead && dead && level() instanceof ServerLevel server) {
             falling.clear();
             BluePillar.flare(server, position(), this, false);
-            BossBar.viewers(server, position()).forEach(each -> tell(each, Component.translatable("message.bleach.balance.ends")));
+            BossBar.viewers(server, position()).forEach(each -> tell(each, Component.translatable(atHome() ? "message.bleach.balance.ends_home" : "message.bleach.balance.ends")));
         }
     }
 
