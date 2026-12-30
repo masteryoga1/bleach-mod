@@ -446,13 +446,18 @@ public abstract class Hollow extends Monster {
             return false;
         }
         HollowKind.OnHit onHit = kind().onHit;
-        if (onHit != null && target instanceof LivingEntity living) {
+        if (onHit != null && target instanceof LivingEntity living && marks(living)) {
             int seconds = HollowLogic.onHitSeconds(kind(), level().getDifficulty());
             if (seconds > 0) {
                 living.addEffect(new MobEffectInstance(onHit.effect(), seconds * 20, onHit.amplifier(), false,
                         !SoulLogic.isSpirit(living), true), this);
             }
         }
+        return true;
+    }
+
+    /** Whether the bite that just landed on this one also does what the kind's bites do beside the harm. */
+    boolean marks(LivingEntity struck) {
         return true;
     }
 

@@ -47,6 +47,9 @@ public final class HollowLogic {
     /** Blows to a Hollow's body in a row before the soul is told to aim for the mask. */
     public static final int MASK_HINT_HITS = 5;
 
+    /** How long after a Bat Hollow has blinded a soul the next can. */
+    static final int BLINDS_EVERY = 200;
+
     private static final int TICKS_PER_MINUTE = 1200;
     /** The Hexapodus comes this many times as often where there are Pluses to hunt. */
     private static final int HEXAPODUS_PLUS_WEIGHT_FACTOR = 3;
@@ -283,6 +286,18 @@ public final class HollowLogic {
             case HARD -> kind.onHit.hardSeconds();
             default -> 0;
         };
+    }
+
+    /**
+     * Whether a Bat Hollow's blow blinds this soul: once in {@link #BLINDS_EVERY} ticks, however many of them there are, for
+     * they dive again before it could see.
+     */
+    public static boolean blinds(SoulData data, long now) {
+        if (now < data.seesUntil) {
+            return false;
+        }
+        data.seesUntil = now + BLINDS_EVERY;
+        return true;
     }
 
     /** A Hollow's reiatsu grows with its size. */

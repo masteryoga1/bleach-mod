@@ -131,6 +131,8 @@ public final class SoulData {
     @Nullable
     LivingEntity noosed;
     long noosedAt = NEVER;
+    /** Until when no Bat Hollow blinds it anew (see {@link HollowLogic#blinds}). Not saved. */
+    long seesUntil = NEVER;
     /** What Karamatsu Shinjū has played so far, while this soul holds it, or null ({@link Karamatsu}). */
     @Nullable
     Karamatsu.Play play;
