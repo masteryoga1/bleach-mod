@@ -3,9 +3,11 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -250,6 +252,11 @@ public class GetsugaTensho extends Projectile {
         return (colour() & BLACK) != 0;
     }
 
+    /** What its flame looks like. */
+    public PowerTint tint() {
+        return isBlack() ? PowerTint.BLACK : PowerTint.of(colour());
+    }
+
     /** How many ticks the crescent flies for. */
     public int lifeTicks() {
         return entityData.get(DATA_LIFE);
@@ -319,6 +326,13 @@ public class GetsugaTensho extends Projectile {
         discard();
     }
 
+    /** What bursts where it is stopped. */
+    private void bursts() {
+        if (level() instanceof ServerLevel server) {
+            PowerLooks.blast(server, reached, tint(), 0.8F + 0.7F * charge());
+        }
+    }
+
     /**
      * Sweeps this tick's path, as wide and tall as the crescent: knocks every projectile that is not
      * the owner's (nor another crescent) out of the air, then cuts the creatures in it, nearest first,
@@ -366,12 +380,16 @@ public class GetsugaTensho extends Projectile {
             // Asked before the blow, which may break a Kidō shield.
             boolean warded = KidoWard.covers(target, source);
             boolean hurt = target.hurt(source, damage);
+            if (hurt && owner instanceof LivingEntity striker) {
+                PowerLooks.cut(target, striker, tint(), 1.3F + 0.6F * charge);
+            }
             pierceLeft--;
             if ((!hurt && (target.isBlocking() || warded)) || pierceLeft <= 0) {
                 // The walls it passed to reach this creature, each outweighed, shatter; none beyond it does.
                 double depth = target.getBoundingBox().getCenter().subtract(start).dot(heading);
                 wards.upTo(depth, owner, DankuWall.Art.GETSUGA);
                 reached = start.add(heading.scale(depth));
+                bursts();
                 discard();
                 return false;
             }
@@ -387,6 +405,7 @@ public class GetsugaTensho extends Projectile {
         if (wards.upTo(stop, owner, DankuWall.Art.GETSUGA) == null) {
             return true;
         }
+        bursts();
         discard();
         return false;
     }
@@ -451,6 +470,7 @@ public class GetsugaTensho extends Projectile {
                     blocksLeft--;
                 } else if (up == 0 && !state.getCollisionShape(level, pos).isEmpty()) {
                     reached = from.add(motion.scale((double) i / steps));
+                    bursts();
                     discard();
                     return false;
                 }

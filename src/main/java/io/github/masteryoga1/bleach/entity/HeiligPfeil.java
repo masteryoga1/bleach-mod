@@ -4,7 +4,9 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyEvents;
@@ -18,7 +20,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -86,10 +87,9 @@ public class HeiligPfeil extends AbstractArrow {
      * much as vanilla's own search makes it, so a shot from within that margin is not missed either.
      */
     private static final double POINT_BLANK_INFLATE = 0.3;
-    /** The spray of reishi where an arrow strikes. */
-    private static final int BURST_COUNT = 6;
-    private static final double BURST_SPREAD = 0.1;
-    private static final double BURST_SPEED = 0.05;
+    /** How big the burst is where a tapped arrow strikes, and how much bigger a fully drawn one's, in blocks. */
+    private static final float BURST = 0.5F;
+    private static final float BURST_PER_CHARGE = 0.6F;
     /** How much bigger than its box a creature is to an arrow's flight, as vanilla's search makes it. */
     private static final double ENTITY_HIT_INFLATE = 0.3;
     /** How a volley arrow looks: halfway between a tap and a full draw. */
@@ -688,11 +688,15 @@ public class HeiligPfeil extends AbstractArrow {
         discard();
     }
 
-    /** A spray of reishi and the strike's sound, for those who can see spirits. Server side. */
+    /** Whether it is on its way still, and not stuck in a block. */
+    public boolean isFlying() {
+        return !inGround;
+    }
+
+    /** A burst of reishi and the strike's sound, for those who can see spirits. Server side. */
     private void burst(Vec3 at) {
         if (level() instanceof ServerLevel serverLevel) {
-            SpiritSenses.particles(serverLevel, ParticleTypes.END_ROD, at.x, at.y, at.z, BURST_COUNT,
-                    BURST_SPREAD, BURST_SPREAD, BURST_SPREAD, BURST_SPEED);
+            PowerLooks.blast(serverLevel, at, PowerTint.REISHI, BURST + BURST_PER_CHARGE * charge());
             SpiritSenses.play(serverLevel, at.x, at.y, at.z, ModSounds.HEILIG_PFEIL_HIT.get(), SoundSource.PLAYERS,
                     1.0F, 1.0F + (random.nextFloat() - 0.5F) * 0.2F, false);
         }

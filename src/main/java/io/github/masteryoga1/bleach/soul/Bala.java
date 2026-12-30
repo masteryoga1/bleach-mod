@@ -40,6 +40,8 @@ public final class Bala {
     public static final int COLOUR = 0xB0101A;
     /** Ticks the shot's trace is seen. */
     public static final int TRACE_TICKS = 4;
+    /** How big it looks as it strikes, in blocks. */
+    private static final float BURST = 0.7F;
     /** A quiet shot that stops at the first creature it may strike. */
     public static final CeroBeam.Kind KIND = new CeroBeam.Kind(DAMAGE, true, 1);
 
@@ -174,6 +176,9 @@ public final class Bala {
         CeroBeam.Shot shot = CeroBeam.fire(level, player, bullet, from, aim != null ? aim : player.getLookAngle(), spec,
                 KIND);
         CeroBeam.trace(level, player, shot, spec.radius(), COLOUR, TRACE_TICKS);
+        if (shot.hitBlock() || !shot.struck().isEmpty()) {
+            PowerLooks.blast(level, shot.to(), CeroBeam.tint(COLOUR), BURST);
+        }
         player.swing(InteractionHand.MAIN_HAND, true);
         SpiritSenses.play(level, from.x, from.y, from.z, ModSounds.BALA.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         if (player instanceof ServerPlayer server) {
