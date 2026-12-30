@@ -563,6 +563,19 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GLUTTON_SHARE;
     public static final ModConfigSpec.DoubleValue GLUTTON_MENDS;
     public static final ModConfigSpec.DoubleValue GLUTTON_POWER_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_COST;
+    public static final ModConfigSpec.IntValue ZOMBIE_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_SPLASH_SHARE;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_BLOOD_SECONDS;
+    public static final ModConfigSpec.IntValue ZOMBIE_MOST;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_BLOW_SHARE;
+    public static final ModConfigSpec.DoubleValue LOVE_COST;
+    public static final ModConfigSpec.IntValue LOVE_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue LOVE_SHARE;
+    public static final ModConfigSpec.DoubleValue LOVE_SECONDS;
+    public static final ModConfigSpec.IntValue LOVE_MOST;
+    public static final ModConfigSpec.DoubleValue LOVE_BLOW_SHARE;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_RADIUS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_HOLLOW_DAMAGE;
@@ -3242,6 +3255,45 @@ public final class BleachConfig {
         GLUTTON_POWER_SECONDS = builder
                 .comment("Seconds that whoever it eats whole gives its bearer strength, speed and a few more hearts.")
                 .defineInRange("glutton_power_seconds", 30.0, 0.0, 3_600.0);
+        ZOMBIE_COST = builder
+                .comment("The Zombie: the share of all the reishi a soul can hold that a splash of blood takes.")
+                .defineInRange("zombie_cost", 0.2, 0.0, 1.0);
+        ZOMBIE_REST_SECONDS = builder
+                .comment("Seconds The Zombie rests after a splash.")
+                .defineInRange("zombie_rest_seconds", 20, 0, 3_600);
+        ZOMBIE_SPLASH_SHARE = builder
+                .comment("What the splash itself does, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("zombie_splash_share", 1.0, 0.0, 1_000.0);
+        ZOMBIE_BLOOD_SECONDS = builder
+                .comment("Seconds the blood stays on whoever it met: who dies in that time gets up again.")
+                .defineInRange("zombie_blood_seconds", 20.0, 0.5, 3_600.0);
+        ZOMBIE_MOST = builder
+                .comment("How many risen dead its bearer may have at once; twice as many raised in Vollständig. 0 raises none.")
+                .defineInRange("zombie_most", 3, 0, 32);
+        ZOMBIE_SECONDS = builder
+                .comment("Seconds each of them fights for its bearer.")
+                .defineInRange("zombie_seconds", 30.0, 1.0, 3_600.0);
+        ZOMBIE_BLOW_SHARE = builder
+                .comment("What a blow of theirs does, about one a second, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("zombie_blow_share", 0.3, 0.0, 1_000.0);
+        LOVE_COST = builder
+                .comment("The Love: the share of all the reishi a soul can hold that a heart of light takes.")
+                .defineInRange("love_cost", 0.18, 0.0, 1.0);
+        LOVE_REST_SECONDS = builder
+                .comment("Seconds The Love rests after a heart.")
+                .defineInRange("love_rest_seconds", 16, 0, 3_600);
+        LOVE_SHARE = builder
+                .comment("What the heart itself does to whom it meets, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("love_share", 1.0, 0.0, 1_000.0);
+        LOVE_SECONDS = builder
+                .comment("Seconds one is in love, up to half as long again with the letter mastered, cut by its reiatsu as a Bakudō's are; for twice as long it does not fall in love again.")
+                .defineInRange("love_seconds", 20.0, 0.0, 3_600.0);
+        LOVE_MOST = builder
+                .comment("How many may be in love with one soul; twice as many struck in Vollständig. 0 for none.")
+                .defineInRange("love_most", 2, 0, 32);
+        LOVE_BLOW_SHARE = builder
+                .comment("What a blow of one in love does, one a second, as a multiple of a full-draw Heilig Pfeil, besides its own strength.")
+                .defineInRange("love_blow_share", 0.4, 0.0, 1_000.0);
         builder.pop();
 
         builder.push("sklaverei");

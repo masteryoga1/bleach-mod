@@ -108,7 +108,7 @@ public final class BurntDead extends Summoned {
      * Whom it may run at: one his Cero could strike that is a monster, but for the kinds that may be calm, or is after him, or
      * whom he struck last, or who struck him, not long ago.
      */
-    private static boolean isFoe(Player wielder, LivingEntity each) {
+    public static boolean isFoe(Player wielder, LivingEntity each) {
         return each.isAlive() && CeroBeam.mayStrike(wielder, each) && (each instanceof Enemy && !(each instanceof NeutralMob)
                 || each instanceof Mob mob && mob.getTarget() == wielder
                 || each == wielder.getLastHurtMob() && wielder.tickCount - wielder.getLastHurtMobTimestamp() < FIGHTS

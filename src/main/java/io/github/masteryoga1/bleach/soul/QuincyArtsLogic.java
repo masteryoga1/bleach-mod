@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
+import io.github.masteryoga1.bleach.quincy.Schrift;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,8 @@ public final class QuincyArtsLogic {
     public static final int LOOK_SKLAVEREI = 32;
     public static final int LOOK_HALO_BROKEN = 64;
     public static final int LOOK_SEALED = 128;
+    /** From this bit on: which letter it bears, one more than its ordinal, in Vollständig only. */
+    private static final int LOOK_LETTER_SHIFT = 8;
 
     // ---- Timings and shapes ----
 
@@ -738,7 +741,7 @@ public final class QuincyArtsLogic {
             case RESTORED -> LOOK_GINREI;
         };
         if (arts.forms().vollstandig()) {
-            look |= LOOK_VOLL;
+            look |= LOOK_VOLL | SchriftLogic.record(data).letter().map(letter -> letter.ordinal() + 1).orElse(0) << LOOK_LETTER_SHIFT;
         }
         if (sklavereiOn(data)) {
             look |= LOOK_SKLAVEREI;
@@ -747,6 +750,13 @@ public final class QuincyArtsLogic {
             look |= LOOK_HALO_BROKEN;
         }
         return look;
+    }
+
+    /** The letter in whose colour the wings of a soul that looks so shine, or null. */
+    @Nullable
+    public static Schrift letterOf(int look) {
+        int letter = look >> LOOK_LETTER_SHIFT;
+        return letter > 0 && letter <= Schrift.values().length ? Schrift.values()[letter - 1] : null;
     }
 
     /** A span of ticks as minutes and seconds ({@code m:ss}), rounded up so a wait reads 0:00 only once it is over. */

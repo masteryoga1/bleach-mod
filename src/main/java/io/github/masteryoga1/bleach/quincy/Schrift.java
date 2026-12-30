@@ -19,7 +19,11 @@ public enum Schrift implements StringRepresentable {
     /** The Power, Meninas McAllon's: strength past any body's. */
     POWER("power", 'P', 0xFF9448, BleachConfig.POWER_COST, BleachConfig.POWER_REST_SECONDS),
     /** The Glutton, Liltotto Lamperd's: a mouth that stretches out and eats whatever it meets. */
-    GLUTTON("glutton", 'G', 0xE8D24A, BleachConfig.GLUTTON_COST, BleachConfig.GLUTTON_REST_SECONDS);
+    GLUTTON("glutton", 'G', 0xE8D24A, BleachConfig.GLUTTON_COST, BleachConfig.GLUTTON_REST_SECONDS),
+    /** The Zombie, Giselle Gewelle's: who dies with its bearer's blood on them serves it. */
+    ZOMBIE("zombie", 'Z', 0xC060E0, BleachConfig.ZOMBIE_COST, BleachConfig.ZOMBIE_REST_SECONDS),
+    /** The Love, PePe Waccabrada's: whom its light meets loves its bearer. */
+    LOVE("love", 'L', 0xFF6FAE, BleachConfig.LOVE_COST, BleachConfig.LOVE_REST_SECONDS);
 
     public static final Codec<Schrift> CODEC = StringRepresentable.fromEnum(Schrift::values);
 

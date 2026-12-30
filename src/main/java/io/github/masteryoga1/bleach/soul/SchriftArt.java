@@ -14,6 +14,8 @@ interface SchriftArt {
             case WIND -> TheWind.ART;
             case POWER -> ThePower.ART;
             case GLUTTON -> TheGlutton.ART;
+            case ZOMBIE -> TheZombie.ART;
+            case LOVE -> TheLove.ART;
         };
     }
 

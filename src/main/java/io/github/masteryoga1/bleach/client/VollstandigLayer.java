@@ -2,8 +2,10 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 
 /**
  * Quincy: Vollständig's wings and halo (see {@link VollstandigModel}), as bright in the dark as at
@@ -25,6 +28,9 @@ public final class VollstandigLayer extends RenderLayer<AbstractClientPlayer, Pl
     public static final ResourceLocation TEXTURE = BleachMod.id("textures/entity/vollstandig.png");
 
     private static final RenderType TYPE = RenderType.entityTranslucentEmissive(TEXTURE);
+
+    /** How far from the letter's own colour to white. */
+    private static final float PALE = 0.3F;
 
     private final VollstandigModel model;
 
@@ -48,6 +54,12 @@ public final class VollstandigLayer extends RenderLayer<AbstractClientPlayer, Pl
         }
         model.setup(getParentModel(), ageInTicks, (look & QuincyArtsLogic.LOOK_SKLAVEREI) != 0,
                 (look & QuincyArtsLogic.LOOK_HALO_BROKEN) != 0);
-        model.renderToBuffer(poseStack, buffer.getBuffer(TYPE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+        model.renderToBuffer(poseStack, buffer.getBuffer(TYPE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                tint(QuincyArtsLogic.letterOf(look)));
+    }
+
+    /** The light of its letter, paled, so the feathers still show; white with none. */
+    private static int tint(@Nullable Schrift letter) {
+        return letter == null ? -1 : FastColor.ARGB32.lerp(PALE, FastColor.ARGB32.opaque(letter.colour()), -1);
     }
 }
