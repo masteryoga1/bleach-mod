@@ -1537,7 +1537,18 @@ def golden_whip():
     c = Canvas(8, 8)
     for y in range(8):
         for x in range(8):
-            c.put(x, y, (KINSHARA_PALE, KINSHARA_GOLD, KINSHARA_GOLD, KINSHARA_GOLD_DARK)[(x + y) % 4])
+            c.put(x, y, (KINSHARA_PALE, KINSHARA_PALE, KINSHARA_GOLD, rgb(226, 168, 52))[(x + y) % 4])
+    return c
+
+
+def sea_drift():
+    """The water of Sea Drift, that goes round: blue bands aslant, foam along its brim, and to be seen through."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            band = (x + y * 2) % 16
+            c.put(x, y, (214, 238, 246, 220) if y < 2 or band == 0 and y < 26 else (92, 168, 214, 150) if band < 5
+                  else (44, 104, 176, 150) if band < 11 else (66, 134, 200, 130))
     return c
 
 
@@ -7674,6 +7685,30 @@ def sakanade_spirit():
     return c
 
 
+def kinshara_spirit():
+    """Kinshara drawn out, in the player skin layout with wide arms: a dancer of gold in white tights, a ruff about its neck,
+    petals where a face would be, and nothing at all where a heart would."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, KINSHARA_GOLD)
+    for y in range(8):                                          # five petals about a dark middle
+        for x in range(8):
+            dx, dy = x - 3.5, y - 3.5
+            off, way = (dx * dx + dy * dy) ** 0.5, math.atan2(dy, dx)
+            c.put(8 + x, 8 + y, KINSHARA_WRAP_DARK if off < 1.0 else KINSHARA_WRAP if off < 1.8
+                  else KINSHARA_PALE if math.cos(5 * way + 1.57) > -0.3 else KINSHARA_GOLD_DARK)
+    for u, v, w, colour in ((16, 16, 8, KINSHARA_GOLD), (40, 16, 4, KINSHARA_GOLD), (32, 48, 4, KINSHARA_GOLD),
+                            (0, 16, 4, WHITE), (16, 48, 4, WHITE)):
+        box(c, u, v, w, 12, 4, colour)
+        for y in range(20, 32, 3):                              # wound of rope
+            c.rect(u, v + y - 16, u + (24 if w == 8 else 16), v + y - 15, KINSHARA_GOLD_DARK if colour is KINSHARA_GOLD else KINSHARA_PALE)
+    c.rect(16, 20, 40, 22, KINSHARA_PALE)
+    c.rect(23, 23, 26, 26, rgb(40, 26, 16))
+    c.rect(35, 23, 38, 26, rgb(40, 26, 16))
+    for u, v in ((0, 16), (16, 48)):                            # its shoes
+        c.rect(u, v + 14, u + 16, v + 16, KINSHARA_WRAP)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -9084,6 +9119,7 @@ TEXTURES = {
     "item/sakanade_spun.png": lambda: sakanade(True, True),
     "item/happo_fusagari.png": lambda: sakanade(True, flower=True),
     "item/kinshara.png": kinshara,
+    "item/kinshara_butodan.png": lambda: kinshara(True, True),
     "item/kinshara_shikai.png": lambda: kinshara(True),
     "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
@@ -9192,6 +9228,7 @@ TEXTURES = {
     "entity/korogi_dome.png": korogi_dome,
     "entity/treasure_flower.png": treasure_flower,
     "entity/golden_whip.png": golden_whip,
+    "entity/sea_drift.png": sea_drift,
     "entity/myoo_bare.png": myoo_bare,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
@@ -9537,6 +9574,7 @@ TEXTURES = {
     "entity/tenken_spirit.png": tenken_spirit,
     "entity/suzumushi_spirit.png": suzumushi_spirit,
     "entity/sakanade_spirit.png": sakanade_spirit,
+    "entity/kinshara_spirit.png": kinshara_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

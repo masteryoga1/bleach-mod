@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * Kinshara, Rōjūrō Ōtoribashi's, a golden whip with a flower at its tip, which is played. The Technique key throws the flower:
  * it takes hold of the first body or wall it meets, and for as long as the key is held the string is tuned; let go, it is
  * struck, and the sound that runs along it bursts out of the flower: Izayoi Bara. Sneaking, he plays an arpeggio on a wire
- * about whoever he looks at, which draws closer with each note.
+ * about whoever he looks at, which draws closer with each note. In Bankai the key is {@link Butodan}'s.
  */
 public final class Kinshara implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("kinshara"));
@@ -84,6 +84,11 @@ public final class Kinshara implements SpiritArt {
             data.sneakArtReadyAt = now + 20L * BleachConfig.get(BleachConfig.KINSHARA_WIRE_WAIT_SECONDS);
             data.cast = new Wire(BankaiArts.lookedAt(wielder, LONG), now);
             ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.kinshara.wire"));
+            return;
+        }
+        if (BankaiForms.conducts(wielder, data)) {
+            data.gatherStartedAt = SoulData.NEVER;
+            Butodan.press(level, wielder, data, now);
             return;
         }
         wielder.swing(InteractionHand.MAIN_HAND, true);

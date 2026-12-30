@@ -370,7 +370,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Suzumushi Tsuishiki: Enma Kōrogi's: a dome in which nobody but its wielder has a sense left but touch. */
         DOME("dome"),
         /** Sakashima Yokoshima Happō Fusagari's: a flower about its wielder, in whose mist friend and foe change places. */
-        FLOWER("flower");
+        FLOWER("flower"),
+        /** Kinshara Butōdan's: golden dancers, and whoever hears their music suffers what they dance. */
+        TROUPE("troupe");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

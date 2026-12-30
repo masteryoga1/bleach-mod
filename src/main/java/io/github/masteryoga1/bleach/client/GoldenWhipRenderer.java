@@ -85,7 +85,7 @@ public final class GoldenWhipRenderer extends EntityRenderer<GoldenWhip> {
         }
     }
 
-    private static void piece(PoseStack poseStack, VertexConsumer consumer, int light, Vec3 from, Vec3 to, float thick) {
+    static void piece(PoseStack poseStack, VertexConsumer consumer, int light, Vec3 from, Vec3 to, float thick) {
         Vec3 way = to.subtract(from), middle = from.add(way.scale(0.5));
         poseStack.pushPose();
         poseStack.translate(middle.x, middle.y, middle.z);

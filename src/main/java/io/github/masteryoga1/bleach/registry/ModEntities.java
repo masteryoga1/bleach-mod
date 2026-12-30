@@ -27,6 +27,7 @@ import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
+import io.github.masteryoga1.bleach.entity.DeathTroupe;
 import io.github.masteryoga1.bleach.entity.DiRoy;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.Dordoni;
@@ -1254,6 +1255,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("golden_whip").toString()));
+
+    /** The golden hands and dancers of Kinshara Butōdan, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<DeathTroupe>> DEATH_TROUPE =
+            ENTITY_TYPES.register("death_troupe", () -> EntityType.Builder
+                    .<DeathTroupe>of(DeathTroupe::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("death_troupe").toString()));
 
     // ---- Quincy techniques ----
 

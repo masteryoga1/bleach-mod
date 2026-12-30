@@ -122,7 +122,7 @@ public final class Suzumushi implements SpiritArt {
     // ---- The rain ----
 
     /** The ground under whom or what he looks at, or as far down as it is looked for. */
-    private static Vec3 under(ServerLevel level, Player wielder) {
+    static Vec3 under(ServerLevel level, Player wielder) {
         Vec3 at = GintoSpells.look(wielder, FAR).getLocation().subtract(wielder.getLookAngle().scale(0.3));
         return SpiritClip.clip(level, new ClipContext(at, at.subtract(0.0, DOWN, 0.0), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, wielder)).block().getLocation();

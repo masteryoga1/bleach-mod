@@ -71,7 +71,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 1 -> ZANGETSU;
             case 2, 3 -> ZABIMARU;
             // Out of hand its Bankai is over within a second, and it has no sheath until then.
-            case 4, 5, 20, 21, 22, 36, 41, 44, 45, 48, 51, 54 -> null;
+            case 4, 5, 20, 21, 22, 36, 41, 44, 45, 48, 51, 54, 57 -> null;
             case 6, 7 -> SENBONZAKURA;
             case 8, 9 -> HYORINMARU;
             case 10, 11 -> SODE_NO_SHIRAYUKI;
