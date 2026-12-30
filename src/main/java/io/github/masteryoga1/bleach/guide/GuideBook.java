@@ -11,6 +11,9 @@ import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
+import io.github.masteryoga1.bleach.soul.AspectLogic;
+import io.github.masteryoga1.bleach.soul.AspectRecord;
+import io.github.masteryoga1.bleach.soul.DeathAspect;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
@@ -181,7 +184,7 @@ public final class GuideBook {
             case RUKONGAI -> chapters.add(new Chapter("student", student(), false));
             case SHINIGAMI -> chapters.add(new Chapter("shinigami", shinigami(view, false), false));
             case HOLLOW -> chapters.add(new Chapter("hollow", hollow(data), false));
-            case ARRANCAR -> chapters.add(new Chapter("arrancar", arrancar(), false));
+            case ARRANCAR -> chapters.add(new Chapter("arrancar", arrancar(view), false));
         }
         if (VisoredLogic.enabled() && ShinigamiLogic.hasShinigamiPower(data) && data.zanpakuto().named()
                 && !QuincyLogic.isAwakened(data)) {
@@ -376,9 +379,10 @@ public final class GuideBook {
         return steps;
     }
 
-    private static List<GuideStep> arrancar() {
+    private static List<GuideStep> arrancar(GuideView soul) {
         int seat = (int) Math.ceil(BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU));
         int minutes = config(BleachConfig.SEGUNDA_FOUGHT_MINUTES);
+        Object does = AspectLogic.borne(soul.data()).<Object>map(DeathAspect::does).orElse("");
         return List.of(
                 GuideStep.of("release", view -> view.has(Milestones.RESURRECCION), key("zanpakuto_release"),
                         key("zanpakuto_seal")),
@@ -387,9 +391,13 @@ public final class GuideBook {
                 GuideStep.of("gate", view -> view.record().has(GuideRecord.GATE), key("gate")),
                 GuideStep.of("seat", view -> view.has(Milestones.ESPADA), seat).progress(GuideView::reiryoku, seat)
                         .way(view -> view.way(BleachWorlds.HUECO_MUNDO, CENTRE)),
+                GuideStep.of("aspect", view -> view.has(Milestones.ASPECT), key("zanpakuto_release"), key("advanced_art"), does),
                 GuideStep.of("gran_rey_cero", view -> view.has(Milestones.GRAN_REY_CERO), key("cero")),
                 GuideStep.of("segunda", view -> view.has(Milestones.SEGUNDA_ETAPA), minutes, key("zanpakuto_release"))
                         .progress(view -> SegundaEtapa.minutesFought(view.data()), minutes),
+                GuideStep.of("aspect_master", view -> view.has(Milestones.ASPECT_MASTERED), key("advanced_art"))
+                        .progress(view -> AspectLogic.borne(view.data())
+                                .map(aspect -> AspectLogic.record(view.data()).mastered(aspect.seat())).orElse(0), AspectRecord.FULL),
                 GuideStep.of("fraccion", view -> view.has(Milestones.FRACCION)).asExtra());
     }
 

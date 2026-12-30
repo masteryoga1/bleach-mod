@@ -423,6 +423,9 @@ public final class SoulData {
     boolean segundaActive;
     /** Ticks fought in Resurrección and not yet written onto the Espada's record ({@link SegundaEtapa#count}). */
     int segundaTicks;
+    /** The art of its aspect of death that goes on, or null; never saved nor sent ({@link AspectEvents}). */
+    @Nullable
+    AspectArt.Going going;
     /** Ticks this Arrancar has gone without its own blade, until a new one forms from its mask. */
     int arrancarBladelessTicks;
     /** Game time this Arrancar began to still itself for Pesquisa, or {@link #NEVER} (see {@link Pesquisa}). */

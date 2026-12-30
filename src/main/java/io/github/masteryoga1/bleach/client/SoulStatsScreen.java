@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
+import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.BaitRecord;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
@@ -394,6 +395,11 @@ public final class SoulStatsScreen extends Screen {
                     y += line;
                     text(graphics, SegundaEtapa.screenLine(data, player.level().getGameTime()), left + 12, y, GREY);
                     y += line;
+                    Component aspect = AspectLogic.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage());
+                    if (aspect != null) {
+                        text(graphics, aspect, left + 12, y, GREY);
+                        y += line;
+                    }
                 }
             }
         }

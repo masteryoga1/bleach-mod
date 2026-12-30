@@ -277,7 +277,7 @@ public final class MenosBody {
      * Whether this box is clear of blocks and inside the world border. Other creatures are left out on
      * purpose: a boat or a minecart beside a giant would otherwise squeeze it small or keep it from growing.
      */
-    private static boolean roomFor(Player player, AABB box) {
+    static boolean roomFor(Player player, AABB box) {
         return player.level().noBlockCollision(player, box) && player.level().getWorldBorder().isWithinBounds(box);
     }
 

@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:espada",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.bleach.aspect.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.aspect.description"
+    }
+  },
+  "criteria": {
+    "aspect": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "aspect"
+      }
+    }
+  }
+}

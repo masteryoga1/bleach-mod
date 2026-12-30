@@ -355,6 +355,7 @@ public final class ArrancarEvents {
         HollowCero.tick(player, data, now);
         GranReyCero.tick(player, data, now);
         ResurreccionEvents.upkeep(player, data, now);
+        AspectEvents.tick(player, data, now);
         SegundaEtapa.keepLanding(player, data);
         Pesquisa.tick(player, data, now);
         Bala.tick(player, data, now);

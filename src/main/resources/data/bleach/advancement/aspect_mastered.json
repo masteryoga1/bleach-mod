@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:aspect",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancements.bleach.aspect_mastered.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.aspect_mastered.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "aspect_mastered": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "aspect_mastered"
+      }
+    }
+  }
+}

@@ -17,9 +17,12 @@ import java.util.TreeSet;
  * @param segunda        whether the second release has woken
  * @param segundaReadyAt no second release before this game time: the wait after the last one ended
  * @param landing        whether it is owed a soft landing: its second release ended in the air
+ * @param aspects        the powers those seats gave it ({@link DeathAspect})
  */
-public record EspadaRecord(List<Integer> seats, long foughtTicks, boolean segunda, long segundaReadyAt, boolean landing) {
-    public static final EspadaRecord NONE = new EspadaRecord(List.of(), 0L, false, HollowProgress.NEVER, false);
+public record EspadaRecord(List<Integer> seats, long foughtTicks, boolean segunda, long segundaReadyAt, boolean landing,
+                           AspectRecord aspects) {
+    public static final EspadaRecord NONE = new EspadaRecord(List.of(), 0L, false, HollowProgress.NEVER, false,
+            AspectRecord.NONE);
 
     public static final Codec<EspadaRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.listOf().lenientOptionalFieldOf("seats", List.of()).forGetter(EspadaRecord::seats),
@@ -27,7 +30,8 @@ public record EspadaRecord(List<Integer> seats, long foughtTicks, boolean segund
             Codec.BOOL.lenientOptionalFieldOf("segunda", false).forGetter(EspadaRecord::segunda),
             Codec.LONG.lenientOptionalFieldOf("segunda_ready_at", HollowProgress.NEVER)
                     .forGetter(EspadaRecord::segundaReadyAt),
-            Codec.BOOL.lenientOptionalFieldOf("landing", false).forGetter(EspadaRecord::landing)
+            Codec.BOOL.lenientOptionalFieldOf("landing", false).forGetter(EspadaRecord::landing),
+            AspectRecord.CODEC.lenientOptionalFieldOf("aspects", AspectRecord.NONE).forGetter(EspadaRecord::aspects)
     ).apply(instance, EspadaRecord::new));
 
     /** Drops what is no seat, and any twice over. */
@@ -50,28 +54,34 @@ public record EspadaRecord(List<Integer> seats, long foughtTicks, boolean segund
         };
     }
 
+    /** With this seat won, its aspect of death taken up at once. */
     public EspadaRecord withSeat(int seat) {
         if (seats.contains(seat)) {
             return this;
         }
         Set<Integer> held = new TreeSet<>(seats);
         held.add(seat);
-        return new EspadaRecord(List.copyOf(held), foughtTicks, segunda, segundaReadyAt, landing);
+        return new EspadaRecord(List.copyOf(held), foughtTicks, segunda, segundaReadyAt, landing,
+                DeathAspect.of(seat).isPresent() ? aspects.withSeat(seat) : aspects);
     }
 
     public EspadaRecord withFoughtTicks(long value) {
-        return new EspadaRecord(seats, value, segunda, segundaReadyAt, landing);
+        return new EspadaRecord(seats, value, segunda, segundaReadyAt, landing, aspects);
     }
 
     public EspadaRecord withSegunda(boolean value) {
-        return new EspadaRecord(seats, foughtTicks, value, segundaReadyAt, landing);
+        return new EspadaRecord(seats, foughtTicks, value, segundaReadyAt, landing, aspects);
     }
 
     public EspadaRecord withSegundaReadyAt(long time) {
-        return new EspadaRecord(seats, foughtTicks, segunda, time, landing);
+        return new EspadaRecord(seats, foughtTicks, segunda, time, landing, aspects);
     }
 
     public EspadaRecord withLanding(boolean value) {
-        return new EspadaRecord(seats, foughtTicks, segunda, segundaReadyAt, value);
+        return new EspadaRecord(seats, foughtTicks, segunda, segundaReadyAt, value, aspects);
+    }
+
+    public EspadaRecord withAspects(AspectRecord value) {
+        return new EspadaRecord(seats, foughtTicks, segunda, segundaReadyAt, landing, value);
     }
 }
