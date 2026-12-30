@@ -53,6 +53,7 @@ public final class BankaiArts {
             case GIANT -> last ? TengenArt.BARE : TengenArt.GRIP;
             case DOME -> last ? EnmaArt.TONE : EnmaArt.CUTS;
             case FLOWER -> last ? FusagariArt.FALL : FusagariArt.MAUL;
+            case TROUPE -> last ? ButodanArt.LIFE : ButodanArt.FIRE;
             case NONE -> null;
         };
     }

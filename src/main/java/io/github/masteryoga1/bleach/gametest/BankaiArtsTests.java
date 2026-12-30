@@ -119,7 +119,7 @@ public final class BankaiArtsTests {
                 "korose", "totsugeki", "makai_fukuin_shotai", "kaka_jumanokushi_daisojin",
                 "tenchi_kaijin", "kusari_arashi", "koshukei",
                 "dangyo_no_fuchi", "itokiribasami_chizome_no_nodobue", "tsuki_tsuki_no_mai", "ryumon_kaika",
-                "nigiri_tsubushi", "dangai_joe", "mumyo", "tsui_no_ne", "tomogui", "rakka")) {
+                "nigiri_tsubushi", "dangai_joe", "mumyo", "tsui_no_ne", "tomogui", "rakka", "prometheus", "ein_heldenleben")) {
             helper.assertTrue(Language.getInstance().has("bankai_art.bleach." + art), art + " has no name");
         }
         helper.succeed();

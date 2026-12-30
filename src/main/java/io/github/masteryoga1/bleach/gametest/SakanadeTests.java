@@ -18,6 +18,8 @@ import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -158,6 +160,33 @@ public final class SakanadeTests {
                     List.of(0, 0), 1, -1)), "it gave " + log);
             helper.succeed();
         });
+    }
+
+    /**
+     * A blow meant for a player falls on the one behind for what it was, however the difficulty weighs a player's. Kills: a
+     * blow that is passed on as it was weighed for him.
+     */
+    @GameTest(template = "field")
+    public static void aTurnedBlowIsWeighedOnce(GameTestHelper helper) {
+        Husk him = turn(WhirlTests.husk(helper, 8.0, 8.0)), other = WhirlTests.husk(helper, 6.5, 8.0);
+        Player soul = ZanpakutoTests.mock(helper, ZanpakutoTests.soul(SoulState.SHINIGAMI, 40.0F));
+        soul.moveTo(helper.absoluteVec(new Vec3(9.5, 2.0, 8.0)));
+        MinecraftServer server = helper.getLevel().getServer();
+        Difficulty difficulty = server.getWorldData().getDifficulty();
+        List<Integer> log = new ArrayList<>();
+        try {
+            for (Difficulty each : new Difficulty[] {Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD}) {
+                server.setDifficulty(each, true); // Within this one call, so no tick sees it.
+                for (float blow : new float[] {1.0F, 5.0F}) {
+                    soul.hurt(him.damageSources().mobAttack(him), blow);
+                    log.add(WhirlTests.lost(other));
+                }
+            }
+        } finally {
+            server.setDifficulty(difficulty, true);
+        }
+        helper.assertTrue(log.equals(List.of(10, 50, 10, 50, 10, 50)) && soul.getHealth() == soul.getMaxHealth(), "it gave " + log);
+        helper.succeed();
     }
 
     /** A Hollow purified on the way back from it stirs what leads to it, and one gone for, or stood up to, does not. */

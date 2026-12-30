@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.kinshara.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.kinshara.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.kinshara.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.kinshara.bankai"},
+    "model": 57,
+    "ability": "troupe",
+    "entity": "bleach:person_spirit"
   }
 }

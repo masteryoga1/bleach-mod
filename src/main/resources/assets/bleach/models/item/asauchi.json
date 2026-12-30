@@ -61,6 +61,7 @@
     {"predicate": {"custom_model_data": 53, "bleach:spun": 1}, "model": "bleach:item/sakanade_spun"},
     {"predicate": {"custom_model_data": 54}, "model": "bleach:item/happo_fusagari"},
     {"predicate": {"custom_model_data": 55}, "model": "bleach:item/kinshara"},
-    {"predicate": {"custom_model_data": 56}, "model": "bleach:item/kinshara_shikai"}
+    {"predicate": {"custom_model_data": 56}, "model": "bleach:item/kinshara_shikai"},
+    {"predicate": {"custom_model_data": 57}, "model": "bleach:item/kinshara_butodan"}
   ]
 }

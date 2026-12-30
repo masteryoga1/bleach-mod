@@ -315,7 +315,8 @@ public final class BleachConfig {
             BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE,
             BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
             BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR,
-            BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE, BANKAI_TOMOGUI_SHARE, BANKAI_RAKKA_SHARE;
+            BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE, BANKAI_TOMOGUI_SHARE, BANKAI_RAKKA_SHARE,
+            BANKAI_PROMETHEUS_SHARE, BANKAI_EIN_HELDENLEBEN_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_DANGAI_JOE_SECONDS;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
@@ -354,7 +355,7 @@ public final class BleachConfig {
             SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR,
             SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE, SAKANADE_MIST_RADIUS, SAKANADE_MIST_BLOW_SHARE, SAKANADE_FLOWER_SHELTER,
             KINSHARA_FLOWER_SHARE, KINSHARA_ROSE_SHARE, KINSHARA_ROSE_FULL_SHARE, KINSHARA_WIRE_SHARE, KINSHARA_WIRE_LAST_SHARE,
-            KINSHARA_WIRE_SECONDS;
+            KINSHARA_WIRE_SECONDS, KINSHARA_HEARD, KINSHARA_SEA_SHARE, KINSHARA_LIFE_SECONDS;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -369,7 +370,7 @@ public final class BleachConfig {
             HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
             SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS,
             SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS, SAKANADE_FLOWER_WAIT_SECONDS,
-            KINSHARA_WAIT_TICKS, KINSHARA_WIRE_WAIT_SECONDS;
+            KINSHARA_WAIT_TICKS, KINSHARA_WIRE_WAIT_SECONDS, KINSHARA_SEA_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2215,6 +2216,8 @@ public final class BleachConfig {
         BANKAI_TOMOGUI_SHARE = artShare(builder, "tomogui",
                 "each creature's blow of Tomogui, Sakashima Yokoshima Happō Fusagari's first art, beside its own strength,", 0.8);
         BANKAI_RAKKA_SHARE = artShare(builder, "rakka", "Rakka, its last art,", 2.5);
+        BANKAI_PROMETHEUS_SHARE = artShare(builder, "prometheus", "Prometheus, Kinshara Butōdan's first art,", 1.6);
+        BANKAI_EIN_HELDENLEBEN_SHARE = artShare(builder, "ein_heldenleben", "Ein Heldenleben, its last art,", 2.5);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2598,6 +2601,15 @@ public final class BleachConfig {
                 .defineInRange("wire_seconds", 2.5, 0.0, 30.0);
         KINSHARA_WIRE_WAIT_SECONDS = builder.comment("Seconds from one Arpeggio to the next.")
                 .defineInRange("wire_wait_seconds", 10, 0, 600);
+        KINSHARA_HEARD = builder
+                .comment("How far off the music of Kinshara Butōdan, its Bankai, is heard, in blocks; its programs harm only who hears it.")
+                .defineInRange("heard", 24.0, 4.0, 48.0);
+        KINSHARA_SEA_SHARE = builder.comment("Share that each of the eight blows of Sea Drift does to each body in it.")
+                .defineInRange("sea_share", 0.2, 0.0, 10.0);
+        KINSHARA_SEA_WAIT_SECONDS = builder.comment("Seconds from one Sea Drift to the next.")
+                .defineInRange("sea_wait_seconds", 10, 0, 600);
+        KINSHARA_LIFE_SECONDS = builder.comment("Seconds for which Ein Heldenleben, its last art, holds whoever hears it.")
+                .defineInRange("life_seconds", 2.5, 0.0, 20.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

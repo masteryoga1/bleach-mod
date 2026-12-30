@@ -121,6 +121,7 @@ public final class KinsharaTests {
             HollowEvents.onPurified(soul, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 8, 3), soul.getMainHandItem());
             log.add(data.zanpakuto().affinity(Nature.MELODY));
         }
+        helper.setBlock(at, Blocks.AIR); // Else it plays on for the tests beside this one.
         helper.assertTrue(log.equals(List.of(0, 2)), "it gave " + log);
         helper.succeed();
     }

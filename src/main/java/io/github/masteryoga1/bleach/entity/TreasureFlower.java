@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Fusagari;
+import io.github.masteryoga1.bleach.soul.SpiritClip;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -10,8 +11,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The golden flower of Sakashima Yokoshima Happō Fusagari, for show, as {@link ZabimaruLash} is: what its mist does is
@@ -23,6 +28,8 @@ public class TreasureFlower extends ZabimaruLash {
     public static final double WIDE = 3.5, HIGH = 3.0;
     /** How far below its foot one may stand and still be in it. */
     private static final double BELOW = 1.0;
+    /** How far below him the ground may be that it stands on, as he may be in the middle of a jump; else it stands at his feet. */
+    private static final double FALLS = 2.5;
     private static final EntityDataAccessor<Float> DATA_RADIUS =
             SynchedEntityData.defineId(TreasureFlower.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_SHAKES =
@@ -35,7 +42,10 @@ public class TreasureFlower extends ZabimaruLash {
     /** One about this wielder whose mist goes this far to every side, added to the level. */
     public static TreasureFlower about(ServerLevel level, Player wielder, float radius) {
         TreasureFlower flower = new TreasureFlower(ModEntities.TREASURE_FLOWER.get(), level);
-        flower.leave(wielder, wielder.position());
+        Vec3 at = wielder.position();
+        BlockHitResult ground = SpiritClip.clip(level, new ClipContext(at.add(0.0, 0.1, 0.0), at.subtract(0.0, FALLS, 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, wielder)).block();
+        flower.leave(wielder, ground.getType() == HitResult.Type.MISS ? at : ground.getLocation());
         flower.entityData.set(DATA_RADIUS, radius);
         level.addFreshEntity(flower);
         return flower;
