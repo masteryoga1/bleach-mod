@@ -216,6 +216,7 @@ public final class HollowBody {
             return;
         }
         HollowMutations.tick(player, data, now);
+        Regrowth.tick(player, data);
         if (!HollowPlayerLogic.survivalRules(player)) {
             data.hollowStarveTicks = 0;
             return;
@@ -345,6 +346,7 @@ public final class HollowBody {
         data.hollowSatietyDebt = 0.0F;
         data.hollowStarveTicks = 0;
         data.lastHollowBand = -1;
+        Regrowth.stop(data);
         data.setHollow(data.hollow().withSatiety(HollowProgress.UNSET));
         data.hollowBodyApplied = false;
     }

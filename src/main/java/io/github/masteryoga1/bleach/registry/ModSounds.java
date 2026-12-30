@@ -97,6 +97,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SKLAVEREI = variable("player.sklaverei");
     /** A Hollow player devouring a soul, and gnawing its own chain. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_DEVOUR = variable("player.hollow.devour");
+    /** An Adjuchas or a Vasto Lorde player leaping at its foe, and its flesh growing back at once. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_POUNCE = variable("player.hollow.pounce");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_REGROW = variable("player.hollow.regrow");
     /** The heartbeat of soul hunger, played to the hungry Hollow alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_PANG = variable("player.hollow.pang");
     /** A hungry Hollow smelling a soul, played to it alone. */

@@ -124,7 +124,12 @@ public final class ArrancarEvents {
         if (HollowPlayerLogic.isHollow(data)) {
             switch (key) {
                 case RELEASE -> pressTear(player, data, now);
-                case SEAL -> cancelTear(player, data);
+                case SEAL -> {
+                    // A tear at the mask is let go of first; with none, the flesh grows back.
+                    if (!cancelTear(player, data) && !Negacion.refused(player)) {
+                        Regrowth.press(player, data, now);
+                    }
+                }
                 case TECHNIQUE_PRESS -> Negacion.press(player, data, now);
                 default -> {
                 }
