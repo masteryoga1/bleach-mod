@@ -334,7 +334,8 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
      * @param colour   the colour of its trace, written as {@code "#RRGGBB"}, and of a bind's look on the creature
      * @param sound    the sound played at the hand, for those who see spirits
      * @param pitch    that sound's pitch, from 0.5 to 2
-     * @param particle the simple particle puffed at the hand and where it strikes, for those who see spirits
+     * @param particle the simple particle puffed where it strikes, along a gust, out of a misfire and by a ward, a heal,
+     *                 a smoke or a wall, for those who see spirits
      * @param bind     for a bind, how it is drawn on the creature it binds or holds; {@link BindStyle#DEFAULT} when
      *                 left out or not known
      */

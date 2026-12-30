@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Supplier;
@@ -172,6 +173,9 @@ final class BoutArts<F extends SparringShinigami> extends Goal {
         level.playSound(null, heard.x, heard.y, heard.z, art.ground().sound(), SoundSource.PLAYERS, 1.2F, 0.9F);
         boolean struck = art.strikes(from, way, mark, foe) && (art.shape() == BoutArt.Shape.SPOT || guard.hasLineOfSight(foe))
                 && foe.hurt(source(guard, art == RoyalArt.SAYAFUSHI ? CUT : ART), (float) (guard.getAttributeValue(Attributes.ATTACK_DAMAGE) * art.harm(guard)));
+        if (struck) {
+            PowerLooks.cut(foe, guard, art.ground().tint(), 1.3F);
+        }
         if (guard.fights(foe)) {
             art.landed(level, guard, way, struck ? foe : null);
             guard.artLanded();

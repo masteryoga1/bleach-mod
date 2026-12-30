@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -156,6 +157,7 @@ final class PowerBursts {
                             z + sin * (wide() + 0.2), cos * speed, 0.03, sin * speed);
                 }
                 dust(x, y, z, 0.6 * root, Math.min(30, Math.round(10 * strength)), 0.25 * root);
+                PowerShake.from(x, y, z, strength);
             }
             if (great && (tick == 4 || tick == 9)) {
                 large(tint.ring((tick == 4 ? 2.8F : 3.2F) * strength, 14), x, y + 0.1, z, 0.0, 1.0, 0.0);
@@ -260,15 +262,23 @@ final class PowerBursts {
                 Vec3 through = way.lengthSqr() < 1.0E-6 ? anyWay(random) : way.normalize();
                 large(tint.ring(1.7F * strength, 9 + Math.round(2.0F * strength)), x, y, z, through.x, through.y, through.z);
                 int sparks = Math.min(44, 6 + Math.round(9 * strength)), flames = Math.min(40, 4 + Math.round(9 * strength));
+                // Round the eye itself its flames are few and small, so that whoever stands in it can see the next blow come.
+                Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                boolean within = eye.distanceToSqr(x, y, z) < Mth.square(1.5 + strength);
+                flames = within ? flames / 3 : flames;
+                double wide = within ? 0.6 * root : root;
                 for (int i = 0; i < sparks; i++) {
                     Vec3 out = anyWay(random).scale(from(0.3, 0.75) * root);
                     small(tint.spark(0.5F, 6 + random.nextInt(7)), x, y, z, out.x, out.y, out.z);
                 }
                 for (int i = 0; i < flames; i++) {
                     Vec3 out = anyWay(random).scale(from(0.08, 0.26) * root);
-                    small(tint.wisp((float) (from(0.35, 0.65) * root), 9 + random.nextInt(8)), x + out.x * 2.0, y + out.y * 2.0,
+                    small(tint.wisp((float) (from(0.35, 0.65) * wide), 9 + random.nextInt(8)), x + out.x * 2.0, y + out.y * 2.0,
                             z + out.z * 2.0, out.x, out.y, out.z);
                 }
+            }
+            if (strength >= 1.5F && tick == 0) {
+                PowerShake.from(x, y, z, 0.75F * strength);
             }
             if (strength >= 1.5F && tick == 3) {
                 Vec3 through = anyWay(random);

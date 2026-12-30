@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -674,6 +675,7 @@ public final class QuincyArtsEvents {
         if (p.level() instanceof ServerLevel level) {
             SpiritSenses.particles(level, ParticleTypes.END_ROD, p.getX(), p.getY(0.5), p.getZ(), LETZT_PARTICLES,
                     0.4, 0.8, 0.4, 0.15);
+            PowerLooks.release(p, PowerTint.REISHI, PowerLooks.BANKAI);
         }
         sync(p, d);
         return true;
@@ -740,6 +742,7 @@ public final class QuincyArtsEvents {
         if (target.level() instanceof ServerLevel level) {
             SpiritSenses.particles(level, ParticleTypes.END_ROD, target.getX(), target.getY(0.5), target.getZ(), LETZT_PARTICLES,
                     0.4, 0.8, 0.4, 0.05);
+            PowerLooks.release(target, PowerTint.REISHI, PowerLooks.SHIKAI);
         }
         target.sendSystemMessage(Component.translatable("message.bleach.quincy.restored", Component.keybind(FORM_KEY))
                 .withStyle(ChatFormatting.AQUA));
@@ -932,6 +935,7 @@ public final class QuincyArtsEvents {
         if (p.level() instanceof ServerLevel level) {
             SpiritSenses.particles(level, ParticleTypes.END_ROD, p.getX(), p.getY(0.6), p.getZ(), VOLL_PARTICLES,
                     0.8, 0.6, 0.8, 0.05);
+            PowerLooks.release(p, PowerTint.REISHI, PowerLooks.BANKAI);
         }
         milestone(p, Milestones.VOLLSTANDIG);
         sync(p, d);

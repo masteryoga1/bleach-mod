@@ -38,6 +38,11 @@ public final class PowerLooks {
         about(body, tint.of(ModParticles.GATHER.get(), strength, ticks));
     }
 
+    /** Reiatsu drawn in to this place for so many ticks. */
+    public static void gatherAt(ServerLevel level, Vec3 at, PowerTint tint, float strength, int ticks) {
+        SpiritSenses.particles(level, tint.of(ModParticles.GATHER.get(), strength, ticks), at.x, at.y, at.z, 0, 0.0, 0.0, 0.0, 0.0);
+    }
+
     /** What bursts where a power strikes, about this many blocks round. */
     public static void blast(ServerLevel level, Vec3 at, PowerTint tint, float radius) {
         SpiritSenses.particles(level, tint.of(ModParticles.BLAST.get(), radius, 6), at.x, at.y, at.z, 0, 0.0, 0.0, 0.0, 0.0);
