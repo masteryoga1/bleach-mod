@@ -115,6 +115,10 @@ public final class ShareTests {
         AspectTests.face(soul, 0.0F, 0.0F);
         beats(soul, Person.RIRUKA);
         helper.assertFalse(ShareEvents.press(soul, data, now), "it answers one sealed");
+        // To one who may do more with this key it says what to do first, and nothing of zanpakutō and bare hands.
+        data.setTier(PowerPath.SHINIGAMI, 1);
+        AdvancedArt.onKey(soul);
+        helper.assertTrue(BankaiReleaseTests.lastSaid(soul, "message.bleach.share.sealed"), "a Substitute with a sealed sword in hand is told something else");
         draws(soul);
         float weapon = ShareLogic.harm(soul, data, FullbringShare.DOLLHOUSE, false), had = data.reiryoku();
         data.setReiryoku(5.0F);

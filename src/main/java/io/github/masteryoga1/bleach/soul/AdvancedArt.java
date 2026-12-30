@@ -48,6 +48,8 @@ public enum AdvancedArt {
             Senka.perform(player, data);
         } else if (player.getMainHandItem().isEmpty()) {
             Shunko.toggle(player, data);
+        } else if (ShareEvents.sleeps(player, data)) {
+            ShareEvents.onKey(player, data);
         } else {
             FlashStep.refuse(player, "message.bleach.advanced_art.hands");
         }

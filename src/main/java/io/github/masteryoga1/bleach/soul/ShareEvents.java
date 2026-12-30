@@ -35,6 +35,11 @@ public final class ShareEvents {
                 || !ShinigamiLogic.spirituallyTrained(data) && !SchriftEvents.claimsKey(player, data));
     }
 
+    /** Whether this soul has a borrowed power, and what it loves at hand but not drawn out: the press may tell it so, if nothing else answers. */
+    static boolean sleeps(Player player, SoulData data) {
+        return FullbringLogic.canRelease(data) && !ShareLogic.won(data).isEmpty() && !FullbringLogic.atHand(player, data).isEmpty();
+    }
+
     /** The key goes down: sneaking, the next share is taken up, else the one borne is called on. */
     static void onKey(ServerPlayer player, SoulData data) {
         if (!player.isAlive() || player.isSpectator() || player.isSleeping()) {
