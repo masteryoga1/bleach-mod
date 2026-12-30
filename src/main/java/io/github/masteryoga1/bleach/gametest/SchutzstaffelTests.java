@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
@@ -116,7 +117,9 @@ public final class SchutzstaffelTests {
         helper.runAtTickTime(THEN + 110, () -> {
             helper.assertTrue(!lille.eyeOpen(), "his eye stays open");
             lille.setReleased(true);
-            helper.assertTrue(lille.eyeOpen(), "in his Vollständig his eye is shut");
+            helper.assertTrue(lille.eyeOpen() && lille.passes(), "in his Vollständig his eye is shut");
+            lille.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+            helper.assertFalse(lille.passes(), "a bind does not hold him");
             helper.succeed();
         });
     }
@@ -144,13 +147,46 @@ public final class SchutzstaffelTests {
             soul.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
             lille.setHealth(lille.getMaxHealth());
         });
-        helper.runAtTickTime(again, () -> aims(lille, soul));
+        // It need not be his foe who does it.
+        helper.runAtTickTime(again, () -> {
+            lille.setPos(helper.absoluteVec(HERE));
+            aims(lille, behind);
+        });
         helper.runAtTickTime(again + LilleBarro.X_AXIS.tell() - 4, () -> soul.swing(InteractionHand.MAIN_HAND));
         helper.runAtTickTime(again + LilleBarro.X_AXIS.tell() + 2, () -> {
             helper.assertTrue(lille.art() == LilleBarro.DAZED && lille.getHealth() < lille.getMaxHealth() && soul.getHealth() == soul.getMaxHealth(),
                     "a blade did not throw his light back: " + lille.art() + ", " + soul.getHealth());
             helper.succeed();
         });
+    }
+
+    /** Three shots running are each aimed anew, and each stands still before it comes. */
+    @GameTest(template = "field", batch = "lille_5", timeoutTicks = 200)
+    public static void lillesThreeShotsCanBeSteppedOutOf(GameTestHelper helper) {
+        LilleBarro lille = SternritterTests.knight(helper, ModEntities.LILLE_BARRO.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 11.5));
+        float[] had = {0.0F};
+        int first = THEN + LilleBarro.THRICE.tell(), every = LilleBarro.THRICE.every();
+        helper.runAtTickTime(THEN, () -> {
+            lille.setNoAi(false);
+            lille.setTarget(soul);
+            lille.begin(LilleBarro.THRICE);
+        });
+        for (int i = 1; i < LilleBarro.THRICE.times(); i++) {
+            double aside = i % 2 == 1 ? 3.0 : -3.0;
+            boolean last = i == LilleBarro.THRICE.times() - 1;
+            helper.runAtTickTime(first + every * i - 4, () -> {
+                had[0] = soul.getHealth();
+                helper.assertTrue(last || had[0] < soul.getMaxHealth(), "the first shot missed one that stood still");
+                soul.setPos(soul.position().add(aside, 0.0, 0.0));
+            });
+            helper.runAtTickTime(first + every * i + 3, () -> {
+                helper.assertTrue(soul.getHealth() >= had[0], "a shot followed one that stepped off its line");
+                if (last) {
+                    helper.succeed();
+                }
+            });
+        }
     }
 
     private static void aims(LilleBarro lille, ServerPlayer soul) {
@@ -206,7 +242,10 @@ public final class SchutzstaffelTests {
                     helper.assertFalse(keeper.home().holds(body[0].position()), "ten blocks under it is still his room");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(keeper.home().holds(body[0].position()), "he fell, and did not come back"))
-                .thenExecute(() -> body[0].discard())
+                .thenExecute(() -> {
+                    helper.assertTrue(body[0].getTarget() == soul, "he fell, and forgot his foe");
+                    body[0].discard();
+                })
                 .thenSucceed();
     }
 

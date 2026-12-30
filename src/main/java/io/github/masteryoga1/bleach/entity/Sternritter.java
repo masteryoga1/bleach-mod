@@ -459,8 +459,10 @@ public abstract class Sternritter extends WandenreichQuincy {
             return;
         }
         int struck = age - art.tell;
-        // Aimed until shortly before its first strike, and again between strikes far enough apart to step out of.
-        if (struck < -lock(art) || struck > 0 && art.every > LOCK_TICKS && struck % art.every < art.every - LOCK_TICKS) {
+        // Aimed until shortly before its first strike, and again between strikes far enough apart to step out of; as it strikes,
+        // only once it has.
+        boolean between = struck >= 0 && art.every > lock(art) && struck % art.every < art.every - lock(art), strikes = struck % art.every == 0;
+        if (struck < -lock(art) || between && !strikes) {
             aim(foe);
         }
         face();
@@ -481,6 +483,9 @@ public abstract class Sternritter extends WandenreichQuincy {
                 loose(server);
             } else {
                 strike(server, art, struck / art.every, foe);
+            }
+            if (between && art() == art) {
+                aim(foe);
             }
         }
         if (age >= art.ticks() && art() == art) {

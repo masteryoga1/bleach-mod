@@ -3,11 +3,14 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleOptions;
@@ -76,9 +79,8 @@ public class LilleBarro extends Schutzstaffel {
     private long eyeUntil, wingsAt, trompeteAt, passedAt;
     /** Where each of his wings' shots goes, as they are aimed. */
     private final List<Vec3> marks = new ArrayList<>();
-    /** When his foe last swung its blade and when before that, and how that swing stood as he last looked. */
-    private long swungAt, swungBefore;
-    private int swing = Integer.MAX_VALUE;
+    /** How those about him swing their blades. */
+    private final Map<LivingEntity, Swings> swings = new WeakHashMap<>();
 
     public LilleBarro(EntityType<? extends LilleBarro> type, Level level) {
         super(type, level);
@@ -215,15 +217,15 @@ public class LilleBarro extends Schutzstaffel {
         CeroBeam.trace(level, this, new CeroBeam.Shot(from, to, false, false, List.of(), 0), radius, colour, life);
     }
 
-    /** Whether this one, facing his light, has only just raised a shield to it, or his foe has just swung a blade at it. */
+    /** Whether this one, facing his light, has only just raised a shield to it, or swung a rested blade at it. */
     private boolean mirrors(ServerLevel level, LivingEntity one, Vec3 along) {
         if (one.getLookAngle().dot(along) > -0.5) {
             return false;
         }
         long now = level.getGameTime();
         return one.isUsingItem() && one.getUseItem().canPerformAction(ItemAbilities.SHIELD_BLOCK) && one.getTicksUsingItem() <= MIRROR_TICKS
-                || one == getTarget() && one.getMainHandItem().getItem() instanceof SwordItem && now - swungAt <= MIRROR_TICKS
-                && swungAt - swungBefore >= BLADE_RESTS;
+                || one.getMainHandItem().getItem() instanceof SwordItem && swings.get(one) instanceof Swings of
+                && now - of.at <= MIRROR_TICKS && of.at - of.before >= BLADE_RESTS;
     }
 
     /** His light comes back at him off this one: his eye shuts, and he is dazed. */
@@ -242,15 +244,26 @@ public class LilleBarro extends Schutzstaffel {
         tells("message.bleach.x_axis.thrown_back", by.getDisplayName());
     }
 
-    /** Notes when his foe swings: a swing begun anew stands lower than it did. */
-    private void watch(long now) {
-        LivingEntity foe = getTarget();
-        int stands = foe != null && foe.swinging ? foe.swingTime : Integer.MAX_VALUE;
-        if (stands < swing) {
-            swungBefore = swungAt;
-            swungAt = now;
+    /** When one last swung its blade and when before that, and how that swing stood as he last looked. */
+    private record Swings(int stands, long at, long before) {
+    }
+
+    /** Notes when his foe, or any soul within his range, swings: a swing begun anew stands lower than it did. */
+    private void watch(ServerLevel level) {
+        if (getTarget() != null) {
+            watch(getTarget(), level.getGameTime());
         }
-        swing = stands;
+        for (ServerPlayer soul : level.players()) {
+            if (soul != getTarget() && distanceToSqr(soul) < RANGE * RANGE) {
+                watch(soul, level.getGameTime());
+            }
+        }
+    }
+
+    private void watch(LivingEntity one, long now) {
+        int stands = one.swinging ? one.swingTime : Integer.MAX_VALUE;
+        Swings was = swings.getOrDefault(one, new Swings(Integer.MAX_VALUE, 0L, 0L));
+        swings.put(one, stands < was.stands ? new Swings(stands, now, was.at) : new Swings(stands, was.at, was.before));
     }
 
     /** The hole in the wing this shot comes out of, to either hand of him by turns, higher each time. */
@@ -261,9 +274,12 @@ public class LilleBarro extends Schutzstaffel {
 
     // ---- His left eye ----
 
-    /** Whether everything passes through him now: his left eye is open, and he does not shoot. Both sides. */
+    /**
+     * Whether everything passes through him now: his left eye is open, and he neither shoots nor is bound. Both sides, but that a
+     * client knows of no bind.
+     */
     public boolean passes() {
-        if (!isAlive() || !eyeOpen()) {
+        if (!isAlive() || !eyeOpen() || BakudoEffect.bound(this)) {
             return false;
         }
         Art art = art();
@@ -324,9 +340,17 @@ public class LilleBarro extends Schutzstaffel {
 
     // ---- As he fights ----
 
+    /** No bind helps him out of his daze. */
+    @Override
+    protected boolean unbroken(Art art) {
+        return art == DAZED || super.unbroken(art);
+    }
+
     @Override
     protected void customServerAiStep() {
-        watch(level().getGameTime());
+        if (level() instanceof ServerLevel server) {
+            watch(server);
+        }
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel server)) {
             return;
