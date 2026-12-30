@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -129,7 +130,9 @@ public final class SegundaEtapa {
             return;
         }
         boolean before = ripe(data);
+        List<Integer> won = record.seats().stream().filter(seat -> !arrancar.espada().seats().contains(seat)).toList();
         data.setHollow(data.hollow().withArrancar(arrancar.withEspada(record)));
+        AspectEvents.won(player, won);
         if (!before && ripe(data)) {
             player.sendSystemMessage(Component.translatable(MESSAGE + "ripe").withStyle(ChatFormatting.GREEN));
             player.playNotifySound(ModSounds.MASK_CRACK.get(), SoundSource.PLAYERS, 1.0F, 0.5F);

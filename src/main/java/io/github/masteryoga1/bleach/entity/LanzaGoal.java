@@ -18,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -63,13 +64,13 @@ public final class LanzaGoal extends WindUpGoal {
         Vec3 off = target.position().subtract(his.position());
         return BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_SECONDS) > 0 && his.form() == NamedEspada.SECOND
                 && his.onGround() && off.length() >= NEAREST && off.length() <= FARTHEST
-                && clip(hands(off), floor(target.position(), OVER).add(0.0, OVER, 0.0)).block().getType()
+                && clip(his.level(), hands(off), floor(his.level(), target.position(), OVER).add(0.0, OVER, 0.0)).block().getType()
                 == HitResult.Type.MISS;
     }
 
     /** What ends a straight way from here to there first, or a miss, there. */
-    private SpiritClip.Hit clip(Vec3 from, Vec3 to) {
-        return SpiritClip.clip(his.level(), new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+    private static SpiritClip.Hit clip(Level level, Vec3 from, Vec3 to) {
+        return SpiritClip.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
                 CollisionContext.empty()));
     }
 
@@ -80,15 +81,15 @@ public final class LanzaGoal extends WindUpGoal {
     }
 
     /** The floor at this spot, looked for from so far over it; or the spot, in the air, with none close under it. */
-    private Vec3 floor(Vec3 spot, double over) {
-        SpiritClip.Hit down = clip(spot.add(0.0, over, 0.0), spot.subtract(0.0, DOWN, 0.0));
+    public static Vec3 floor(Level level, Vec3 spot, double over) {
+        SpiritClip.Hit down = clip(level, spot.add(0.0, over, 0.0), spot.subtract(0.0, DOWN, 0.0));
         return down.block().getType() == HitResult.Type.MISS ? spot : down.block().getLocation();
     }
 
     @Override
     protected void begins() {
         marked = his.getTarget();
-        place = floor((marked != null ? marked : his).position(), OVER);
+        place = floor(his.level(), (marked != null ? marked : his).position(), OVER);
         his.setWinds(Ulquiorra.LANCE);
     }
 
@@ -104,16 +105,20 @@ public final class LanzaGoal extends WindUpGoal {
             sounds(ModSounds.ULQUIORRA_LANZA_LET_GO.get(), his.position(), 1.0F);
             return;
         }
-        double radius = BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_RADIUS);
-        for (int mote = ticks % 4; mote < MOTES; mote += ticks == 0 ? 1 : 4) {
-            // Each on its own floor, up a stair or down it; past his terrace's edge, in the air, level with the middle.
-            Vec3 at = floor(place.add(Vec3.directionFromRotation(0.0F, mote * 360.0F / MOTES).scale(radius)), 2.0);
-            SpiritSenses.particles(server, ResurreccionEvents.dust(Ulquiorra.CERO_GREEN), at.x, at.y + 0.1, at.z, 1, 0.0,
-                    0.0, 0.0, 0.0);
-        }
+        rings(server, place, BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_RADIUS), ticks);
         int quarter = Math.max(1, BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_WIND_UP_TICKS) / 4);
         if (ticks % quarter == 0 && ticks / quarter < 3) {
             sounds(ModSounds.ULQUIORRA_LANZA.get(), his.position(), 0.8F + 0.25F * (ticks / quarter));
+        }
+    }
+
+    /** The ring about where it will fall, on this tick of it. */
+    public static void rings(ServerLevel server, Vec3 place, double radius, int ticks) {
+        for (int mote = ticks % 4; mote < MOTES; mote += ticks == 0 ? 1 : 4) {
+            // Each on its own floor, up a stair or down it; past his terrace's edge, in the air, level with the middle.
+            Vec3 at = floor(server, place.add(Vec3.directionFromRotation(0.0F, mote * 360.0F / MOTES).scale(radius)), 2.0);
+            SpiritSenses.particles(server, ResurreccionEvents.dust(Ulquiorra.CERO_GREEN), at.x, at.y + 0.1, at.z, 1, 0.0,
+                    0.0, 0.0, 0.0);
         }
     }
 
@@ -132,10 +137,15 @@ public final class LanzaGoal extends WindUpGoal {
         if (place == null) {
             return;
         }
-        ServerLevel server = (ServerLevel) his.level();
         his.swing(InteractionHand.MAIN_HAND);
-        Vec3 hands = hands(way);
-        SpiritClip.Hit first = clip(hands, place.add(0.0, OVER, 0.0));
+        falls((ServerLevel) his.level(), his, hands(way), place, BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_RADIUS),
+                (float) BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_DAMAGE), VOLUME);
+    }
+
+    /** The lance's flight from these hands to a place on the floor, for this harm: an Arrancar soul throws one too. */
+    public static void falls(ServerLevel server, LivingEntity his, Vec3 hands, Vec3 place, double radius, float damage,
+                             float volume) {
+        SpiritClip.Hit first = clip(server, hands, place.add(0.0, OVER, 0.0));
         Vec3 at = first.block().getLocation();
         DankuWall.Meeting held = DankuWall.meet(server, hands, at, his, DankuWall.artOf(BLOW));
         if (held != null) {
@@ -151,12 +161,11 @@ public final class LanzaGoal extends WindUpGoal {
             SpiritClip.fizzle(server, at, his.getSoundSource());
             return;
         }
-        light(server, null, at, clip(at, at.add(0.0, PILLAR, 0.0)).block().getLocation(), 1.5F, 30);
+        light(server, null, at, clip(server, at, at.add(0.0, PILLAR, 0.0)).block().getLocation(), 1.5F, 30);
         SpiritSenses.particles(server, ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
-        sounds(SoundEvents.LIGHTNING_BOLT_IMPACT, at, 0.6F);
+        SpiritSenses.play(server, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, his.getSoundSource(), volume, 0.6F, false);
         CeroBeam.blastAt(server, his, AaronieroArts.standIn(server, at), at,
-                (float) (BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_RADIUS) - HALF_MAN),
-                (float) BleachConfig.get(BleachConfig.ULQUIORRA_LANZA_DAMAGE), BLOW);
+                (float) (radius - HALF_MAN), damage, BLOW);
     }
 
     /** A beam in his green, white at heart, that only shows. */

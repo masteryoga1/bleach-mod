@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
+import io.github.masteryoga1.bleach.soul.AspectRecord;
 import io.github.masteryoga1.bleach.soul.EspadaRecord;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
@@ -207,8 +208,8 @@ public final class SegundaTests {
         saved.remove("espada");
         helper.assertTrue(HollowProgress.Arrancar.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().espada()
                 .equals(EspadaRecord.NONE), "an old save has come somewhere");
-        helper.assertTrue(new EspadaRecord(List.of(11, 4, 0, 4, 1), -5L, false, 0L, false)
-                .equals(new EspadaRecord(List.of(1, 4), 0L, false, 0L, false)), "what is no seat was kept");
+        helper.assertTrue(new EspadaRecord(List.of(11, 4, 0, 4, 1), -5L, false, 0L, false, AspectRecord.NONE)
+                .equals(new EspadaRecord(List.of(1, 4), 0L, false, 0L, false, AspectRecord.NONE)), "what is no seat was kept");
         helper.succeed();
     }
 }

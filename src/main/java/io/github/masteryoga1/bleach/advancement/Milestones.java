@@ -313,6 +313,8 @@ public final class Milestones {
     public static final String ESPADA = "espada";
     /** The second release has woken, for an Arrancar ({@link io.github.masteryoga1.bleach.soul.SegundaEtapa}). */
     public static final String SEGUNDA_ETAPA = "segunda_etapa";
+    /** An Arrancar called on the power of an Espada's seat; and mastered one ({@link io.github.masteryoga1.bleach.soul.DeathAspect}). */
+    public static final String ASPECT = "aspect", ASPECT_MASTERED = "aspect_mastered";
     /** As an Arrancar, wore the white jacket, hakama and zōri. */
     public static final String ARRANCAR_UNIFORM = "arrancar_uniform";
     /** Slew an Arrancar NPC. Granted when it happens (ArrancarNpcEvents), as is the one below. */

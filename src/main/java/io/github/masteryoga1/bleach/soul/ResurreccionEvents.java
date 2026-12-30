@@ -131,6 +131,7 @@ public final class ResurreccionEvents {
         if (!data.resurreccionActive) {
             return;
         }
+        AspectEvents.stop(player, data);
         SegundaEtapa.end(player, data, now);
         data.resurreccionActive = false;
         data.resurreccionStartedAt = HollowProgress.NEVER;
@@ -214,6 +215,7 @@ public final class ResurreccionEvents {
             return;
         }
         long now = original.level().getGameTime();
+        AspectEvents.stop(original, old);
         SegundaEtapa.end(original, old, now);
         old.resurreccionActive = false;
         old.resurreccionStartedAt = HollowProgress.NEVER;

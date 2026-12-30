@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What Harribel's arts do as she looses them, and the pushes they give. Server side. */
-final class HarribelArts {
+public final class HarribelArts {
     /** How far the cut reaches, its arc about her front, in degrees, and its push; and her boiling water's, up. */
     static final double REACH = 4.5;
     private static final float ARC = 150.0F;
@@ -125,7 +125,7 @@ final class HarribelArts {
      * Every push of hers along the ground: this way, at so many blocks a tick, less by what the struck one resists. None
      * where the next 3 blocks that way are not open to all of its body, or have no floor less than 4 down.
      */
-    static void safePush(ServerLevel server, LivingEntity struck, Vec3 way, double speed) {
+    public static void safePush(ServerLevel server, LivingEntity struck, Vec3 way, double speed) {
         if (openAhead(server, struck, way)) {
             give(struck, new Vec3(way.x, 0.0, way.z).normalize().scale(speed));
         }

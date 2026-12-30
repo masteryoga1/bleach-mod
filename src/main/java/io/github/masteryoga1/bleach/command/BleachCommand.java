@@ -45,6 +45,10 @@ import io.github.masteryoga1.bleach.soul.DivisionPosts;
 import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
+import io.github.masteryoga1.bleach.soul.AspectEvents;
+import io.github.masteryoga1.bleach.soul.AspectLogic;
+import io.github.masteryoga1.bleach.soul.AspectRecord;
+import io.github.masteryoga1.bleach.soul.DeathAspect;
 import io.github.masteryoga1.bleach.soul.EspadaRecord;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
@@ -192,6 +196,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
  * /bleach hollow &lt;players&gt; part &lt;part&gt; &lt;grow|wear|off|lose&gt;   (the body parts of devoured Hollows)
  * /bleach hollow &lt;players&gt; seat &lt;1..10&gt;   (that Espada's seat counts as once held, for an Arrancar; no rank changes)
+ * /bleach hollow &lt;players&gt; aspect &lt;emptiness|despair|destruction|greed|rage&gt; [0..100]   (the power of an Espada's
+ *     seat is won and taken up by an Arrancar, and how well it is mastered; it need not wait for the last call)
  * /bleach hollow &lt;players&gt; segunda &lt;wake|forget&gt;   (an Arrancar's second release wakes and is entered at once, or is
  *                                    as if it never had)
  * /bleach hollow &lt;players&gt; segunda fought &lt;0..1440&gt;   (minutes fought in Resurrección towards it)
@@ -279,6 +285,7 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> GINTO_SPELLS = suggest(GintoSpell.values());
     private static final SuggestionProvider<CommandSourceStack> BAIT_ACTIONS = suggest(BaitAction.values());
     private static final SuggestionProvider<CommandSourceStack> LETTERS = suggest(Schrift.values());
+    private static final SuggestionProvider<CommandSourceStack> ASPECTS = suggest(DeathAspect.values());
     private static final SuggestionProvider<CommandSourceStack> RANSOTENGAI_ACTIONS = suggest(RansotengaiAction.values());
     /** The great gates, by the names a command takes. */
     private static final SuggestionProvider<CommandSourceStack> GATES = (context, builder) ->
@@ -469,6 +476,13 @@ public final class BleachCommand {
                                                     return changeEspada(context, "seat", ArrancarRank.seatName(seat),
                                                             (player, data) -> SegundaEtapa.hold(player, data, seat));
                                                 })))
+                                .then(Commands.literal("aspect")
+                                        .then(Commands.argument("aspect", StringArgumentType.word())
+                                                .suggests(ASPECTS)
+                                                .executes(context -> takeAspect(context, -1))
+                                                .then(Commands.argument("mastery", IntegerArgumentType.integer(0, AspectRecord.FULL))
+                                                        .executes(context -> takeAspect(context,
+                                                                IntegerArgumentType.getInteger(context, "mastery"))))))
                                 .then(Commands.literal("segunda")
                                         .then(Commands.literal("wake")
                                                 .executes(context -> changeEspada(context, "segunda.wake", "",
@@ -1228,6 +1242,22 @@ public final class BleachCommand {
         return changed;
     }
 
+    /** An Arrancar wins this aspect's seat, takes it up, and, unless {@code mastery} is below 0, masters it so far. */
+    private static int takeAspect(CommandContext<CommandSourceStack> context, int mastery) throws CommandSyntaxException {
+        String name = StringArgumentType.getString(context, "aspect");
+        DeathAspect aspect = byName(DeathAspect.values(), name);
+        if (aspect == null) {
+            context.getSource().sendFailure(Component.translatable("argument.enum.invalid", name));
+            return 0;
+        }
+        return changeEspada(context, "aspect", aspect.displayName(), (player, data) -> {
+            SegundaEtapa.hold(player, data, aspect.seat());
+            AspectEvents.take(player, data, aspect);
+            AspectRecord record = AspectLogic.record(data).rested();
+            AspectLogic.set(data, mastery < 0 ? record : record.withMastered(aspect.seat(), mastery));
+        });
+    }
+
     /**
      * Starts the Hollow record over: no hunger, no souls, no meals, sight on. A Hollow's hunger starts
      * again at the start value on its next tick. An Arrancar's failed tears and release cooldown go too,
@@ -1898,6 +1928,7 @@ public final class BleachCommand {
         for (ServerPlayer player : players) {
             // What the old soul had released goes with it, so nothing it held lingers on the body.
             ShikaiEvents.forceSeal(player, SoulLogic.get(player), null);
+            ResurreccionEvents.end(player, SoulLogic.get(player), player.level().getGameTime(), null);
             QuincyArtsEvents.endAll(player, SoulLogic.get(player));
             QuincyRansotengai.closeTrial(player, SoulLogic.get(player));
             DevourEvents.stopDevour(player, SoulLogic.get(player), null, player.level().getGameTime());

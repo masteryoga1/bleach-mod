@@ -5,7 +5,6 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
-import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -23,6 +22,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
+import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
@@ -57,7 +57,7 @@ import net.minecraft.world.item.ItemStack;
  * day's training in the Sanrei Glove (gold once mastered), the time Letzt Stil has left, the wait
  * while the power is sealed (white once the power can return), Vollständig (dimmed once the halo
  * breaks) or its cooldown, and while Ransōtengai is woven, in pale blue, the reiryoku left to pay for
- * the threads. Beside it stands the letter a Quincy bears, grey while it rests. While the power is sealed, the reishi gauge stands empty in a grey outline, and
+ * the threads. Beside it stands the letter a Quincy bears, grey while it rests; so does the number of an Arrancar's seat beside its gauge. While the power is sealed, the reishi gauge stands empty in a grey outline, and
  * holding the Cross through the rite fills the bar above it. Quincy blood not yet awakened shows only
  * the draw bar, in grey. Placeholder look until real art exists.
  */
@@ -195,6 +195,12 @@ public final class ReiryokuHud {
             renderVisoredMask(graphics, data, sx, y, player.level().getGameTime());
         }
 
+        // An Arrancar has none of those three. Its power answers only in Resurrección, so till then its number is grey.
+        AspectLogic.borne(data).ifPresent(aspect -> drawLetter(graphics, String.valueOf(aspect.seat()), aspect.colour(),
+                (ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) == 0 ? Integer.MAX_VALUE
+                        : AspectLogic.record(data).readyAt() - player.level().getGameTime(),
+                AspectLogic.record(data).rests(), x + WIDTH + 4, y + HEIGHT - LETTER_HEIGHT));
+
         // The reishi gauge goes beyond the chain, hunger or mask one, should a soul ever have both.
         int rx = chainShown || hungerShown || maskShown ? x + 2 * WIDTH + 8 + shift : x + WIDTH + 6;
         if (QuincyLogic.canUsePowers(data)) {
@@ -277,8 +283,9 @@ public final class ReiryokuHud {
 
         drawArtBar(graphics, data, x + WIDTH + ART_GAP, y, gameTime, player.level().getDayTime());
 
-        SchriftLogic.letter(data).ifPresent(letter -> drawLetter(graphics, data, letter, x + WIDTH + ART_GAP + ART_WIDTH + 3,
-                y + HEIGHT - LETTER_HEIGHT, gameTime));
+        SchriftLogic.letter(data).ifPresent(letter -> drawLetter(graphics, String.valueOf(letter.letter()), letter.colour(),
+                SchriftLogic.record(data).readyAt() - gameTime, SchriftLogic.rest(data, letter),
+                x + WIDTH + ART_GAP + ART_WIDTH + 3, y + HEIGHT - LETTER_HEIGHT));
 
         int drawY = y - GATHER_GAP - GATHER_HEIGHT;
         if (QuincyClient.lichtGathering(player)) {
@@ -353,19 +360,20 @@ public final class ReiryokuHud {
         }
     }
 
-    /** A Quincy's letter at the gauge's foot: grey while it rests, its own colour rising in it, and whole once it answers again. */
-    private static void drawLetter(GuiGraphics graphics, SoulData data, Schrift letter, int x, int y, long now) {
-        String shown = String.valueOf(letter.letter());
+    /**
+     * A Quincy's letter, or the number of the seat whose power an Arrancar has taken up, at a gauge's foot: grey while it rests,
+     * its own colour rising in it, and whole once it answers again.
+     */
+    private static void drawLetter(GuiGraphics graphics, String shown, int colour, long left, int rest, int x, int y) {
         Font font = Minecraft.getInstance().font;
-        long left = SchriftLogic.record(data).readyAt() - now;
         if (left <= 0L) {
-            graphics.drawString(font, shown, x, y, letter.colour() | 0xFF000000);
+            graphics.drawString(font, shown, x, y, colour | 0xFF000000);
             return;
         }
         graphics.drawString(font, shown, x, y, LETTER_RESTS);
-        int risen = Mth.floor(LETTER_HEIGHT * (1.0F - share(left, SchriftLogic.rest(data, letter))));
+        int risen = Mth.floor(LETTER_HEIGHT * (1.0F - share(left, rest)));
         graphics.enableScissor(x, y + LETTER_HEIGHT - risen, x + font.width(shown) + 1, y + LETTER_HEIGHT);
-        graphics.drawString(font, shown, x, y, letter.colour() | 0xFF000000);
+        graphics.drawString(font, shown, x, y, colour | 0xFF000000);
         graphics.disableScissor();
     }
 

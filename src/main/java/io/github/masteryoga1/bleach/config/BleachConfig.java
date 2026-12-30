@@ -975,6 +975,14 @@ public final class BleachConfig {
             SEGUNDA_COST_FRACTION, SEGUNDA_DRAIN_MULTIPLIER, SEGUNDA_HEALTH_MULTIPLIER, SEGUNDA_SPEED_BONUS,
             SEGUNDA_DAMAGE_BONUS, SEGUNDA_CERO_MULTIPLIER;
 
+    /** The numbers of one aspect of death, the power an Espada's seat gives: each in its own section of {@code [arrancar.aspects]}. */
+    public record AspectNumbers(ModConfigSpec.DoubleValue cost, ModConfigSpec.IntValue restSeconds,
+                                ModConfigSpec.DoubleValue share, ModConfigSpec.DoubleValue fullShare) {
+    }
+
+    public static final AspectNumbers EMPTINESS, DESPAIR, DESTRUCTION, GREED, RAGE;
+    public static final ModConfigSpec.DoubleValue DESPAIR_HIDE, GREED_MENDS, RAGE_SECONDS, RAGE_BLOWS;
+
     /**
      * The numbers of an Arrancar by the Menos form it rose from, each in its own section of {@code [arrancar]}:
      * what it is worth sealed and in Resurrección, its blade, what becoming one adds, the release's drain, and
@@ -4769,6 +4777,37 @@ public final class BleachConfig {
                 .defineInRange("cero_multiplier", 1.5, 1.0, 5.0);
         builder.pop();
 
+        builder.comment("The aspects of death: the power that each Espada's seat an Arrancar has won gives it, in Resurrección.")
+                .push("aspects");
+        EMPTINESS = aspect(builder, "emptiness", "Emptiness, the 4th seat's", 0.18, 30, 1.6, 2.6,
+                "the black Cero does", "the lance of light does");
+        builder.pop();
+        DESPAIR = aspect(builder, "despair", "Despair, the 5th seat's", 0.15, 24, 0.5, 0.6,
+                "each of the four cuts does", "each of the six cuts does");
+        DESPAIR_HIDE = builder
+                .comment("The share of a blow that does its bearer no harm while the scythes cut.")
+                .defineInRange("hide", 0.4, 0.0, 1.0);
+        builder.pop();
+        DESTRUCTION = aspect(builder, "destruction", "Destruction, the 6th seat's", 0.12, 14, 1.2, 1.7,
+                "the claws do", "the claws that fly far do");
+        builder.pop();
+        GREED = aspect(builder, "greed", "Greed, the 9th seat's", 0.14, 22, 0.8, 1.0,
+                "each creature seized is bitten for", "each creature seized is bitten for");
+        GREED_MENDS = builder
+                .comment("The share of the health bitten off that mends its bearer.")
+                .defineInRange("mends", 0.25, 0.0, 10.0);
+        builder.pop();
+        RAGE = aspect(builder, "rage", "Rage, the 10th seat's", 0.2, 50, 0.7, 1.0,
+                "the stamp it begins with does", "that stamp does");
+        RAGE_SECONDS = builder
+                .comment("Seconds its bearer stays grown; half as long again in the second release.")
+                .defineInRange("seconds", 12.0, 0.5, 600.0);
+        RAGE_BLOWS = builder
+                .comment("How much harder its bearer's own blows land meanwhile, next to death: 0.8 is 80%. A fourth of it unhurt.")
+                .defineInRange("blows", 0.8, 0.0, 100.0);
+        builder.pop();
+        builder.pop();
+
         builder.push("sonido");
         SONIDO_DISTANCE_PER_ROOT = builder
                 .comment("Blocks a Sonído gains for each square root of maximum reiryoku, on top of the origin's"
@@ -5634,6 +5673,19 @@ public final class BleachConfig {
                         .defineInRange("cero_radius", ceroRadius, 0.2, 4.0));
         builder.pop();
         return form;
+    }
+
+    /** The section of one aspect, left open for what else it has. */
+    private static AspectNumbers aspect(ModConfigSpec.Builder builder, String name, String whose, double cost, int rest,
+                                        double share, double fullShare, String what, String fullWhat) {
+        builder.push(name);
+        return new AspectNumbers(
+                builder.comment(whose + ": the share of maximum reiryoku a call costs.").defineInRange("cost", cost, 0.0, 1.0),
+                builder.comment("Seconds until its bearer may call on an aspect again; a quarter less once it is mastered.")
+                        .defineInRange("rest_seconds", rest, 0, 3_600),
+                builder.comment("What " + what + ", as a multiple of its bearer's full Cero.")
+                        .defineInRange("share", share, 0.0, 1_000.0),
+                builder.comment("In the second release: what " + fullWhat + ", as such a multiple.").defineInRange("full_share", fullShare, 0.0, 1_000.0));
     }
 
     /**
