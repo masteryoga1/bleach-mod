@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
 import io.github.masteryoga1.bleach.soul.ArrancarRoster;
@@ -20,10 +21,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -93,6 +97,20 @@ public final class SegundaTests {
         helper.assertFalse(player.isAlive(), "it was spared twice");
         helper.assertFalse(SegundaEtapa.in(data) || ArrancarLogic.released(data) || player.mayFly(),
                 "death left it released");
+        helper.succeed();
+    }
+
+    /** Whoever has more health than a Human wakes from its death with all of it, not with a Human's 20. */
+    @GameTest(template = "empty")
+    public static void oneWakesFromDeathWhole(GameTestHelper helper) {
+        ServerPlayer old = TestPlayers.join(helper, GameType.SURVIVAL, ROOM);
+        SoulData data = SoulLogic.get(old);
+        SoulLogic.initialize(data);
+        ArrancarEvents.become(old, data, HollowTier.ADJUCHAS, false);
+        ServerPlayer fresh = helper.getLevel().getServer().getPlayerList().respawn(old, false, Entity.RemovalReason.KILLED);
+        old.connection.player = fresh;
+        helper.assertTrue(fresh.getMaxHealth() > 20.0F && fresh.getHealth() == fresh.getMaxHealth(),
+                "it woke with " + fresh.getHealth() + " of " + fresh.getMaxHealth());
         helper.succeed();
     }
 
