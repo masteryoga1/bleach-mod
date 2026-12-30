@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.KorogiDome;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
@@ -30,12 +31,20 @@ public final class EnmaTests {
     private EnmaTests() {
     }
 
-    /** A mock in a corner of the field, in the Bankai, so far mastered. */
+    /** So wide a dome, about the middle of the field, stays in it: a wider one takes in the creatures of the tests beside it. */
+    private static final double RADIUS = 7.0;
+
+    /** A mock in the middle of the field, in the Bankai, so far mastered, with his dome about him. */
     private static Player kaname(GameTestHelper helper, int stage) {
         Player his = BankaiArtsTests.wielder(helper, ZanpakutoSpirits.SUZUMUSHI, stage);
-        BankaiSpiritTests.stand(helper, his, new Vec3(2.0, 2.0, 2.0));
+        BankaiSpiritTests.stand(helper, his, new Vec3(8.0, 2.0, 8.0));
         GrimmjowKitTests.face(his, -90.0F);
+        narrow(() -> run(helper, his, 0, 0, List.of()));
         return his;
+    }
+
+    private static void narrow(Runnable raises) {
+        KidoTests.withConfig(BleachConfig.SUZUMUSHI_DOME_RADIUS, RADIUS, raises);
     }
 
     /** What each of these lost, in tenths, tick by tick from now, where any lost anything. They are whole after each. */
@@ -86,8 +95,8 @@ public final class EnmaTests {
      */
     @GameTest(template = "field")
     public static void onlyTouchIsLeft(GameTestHelper helper) {
-        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 3, 2), BankaiArtsTests.stout(helper, 9, 9),
-                BankaiArtsTests.stout(helper, 9, 3), BankaiArtsTests.stout(helper, 14, 14), BankaiArtsTests.stout(helper, 3, 9));
+        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 9, 8), BankaiArtsTests.stout(helper, 11, 11),
+                BankaiArtsTests.stout(helper, 11, 5), BankaiArtsTests.stout(helper, 14, 14), BankaiArtsTests.stout(helper, 5, 11));
         Player his = kaname(helper, 1);
         Negacion.lift(helper.getLevel(), foes.get(4));
         foes.forEach(foe -> foe.setTarget(foe == foes.get(2) ? foes.get(3) : his));
@@ -115,8 +124,8 @@ public final class EnmaTests {
      */
     @GameTest(template = "field")
     public static void theUnseenBlowGoesDeeper(GameTestHelper helper) {
-        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 8, 4), BankaiArtsTests.stout(helper, 14, 14),
-                BankaiArtsTests.stout(helper, 3, 2));
+        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 12, 9), BankaiArtsTests.stout(helper, 14, 14),
+                BankaiArtsTests.stout(helper, 9, 8));
         Player his = kaname(helper, 1);
         run(helper, his, 0, 5, foes);
         List<Object> log = new ArrayList<>(List.of(cut(his, foes.get(0)), cut(his, foes.get(0)), cut(his, foes.get(1)),
@@ -153,7 +162,7 @@ public final class EnmaTests {
             run(helper, his, 0, 5, List.of());
         }).thenExecuteAfter(2, () -> {
             log.add(domes(helper, his));
-            log.addAll(List.of(KazeshiniTests.press(his, false), KazeshiniTests.press(his, false).getFirst()));
+            narrow(() -> log.addAll(List.of(KazeshiniTests.press(his, false), KazeshiniTests.press(his, false).getFirst())));
         }).thenExecuteAfter(2, () -> {
             log.add(domes(helper, his));
             his.setPos(his.position().add(0.0, 0.0, 20.0));
@@ -162,7 +171,7 @@ public final class EnmaTests {
             log.add(domes(helper, his));
             his.setPos(his.position().add(0.0, 0.0, -20.0)); // Back to where the field keeps a dome ticking.
             ShikaiEvents.forgetWaits(data);
-            KazeshiniTests.press(his, false);
+            narrow(() -> KazeshiniTests.press(his, false));
             ShikaiEvents.forceSeal(his, data, null);
             run(helper, his, 0, 0, List.of());
         }).thenExecuteAfter(2, () -> {
@@ -184,7 +193,7 @@ public final class EnmaTests {
         SoulData data = SoulLogic.get(his);
         run(helper, his, 0, 5, List.of());
         BankaiArtsTests.comesTo(helper, his, Result.NOBODY_IN, "cuts at nobody");
-        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 8, 4), BankaiArtsTests.stout(helper, 4, 9),
+        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 12, 9), BankaiArtsTests.stout(helper, 5, 11),
                 BankaiArtsTests.stout(helper, 14, 14));
         run(helper, his, 6, 10, foes);
         BankaiArtsTests.comesTo(helper, his, Result.ART, "the cuts");
