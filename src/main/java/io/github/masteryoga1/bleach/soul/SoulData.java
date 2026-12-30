@@ -147,6 +147,9 @@ public final class SoulData {
     /** The dome of Enma Kōrogi this soul has raised, while it holds that Bankai, or null ({@link Enma}). */
     @Nullable
     Enma.Dome dome;
+    /** The flower of Sakashima Yokoshima Happō Fusagari about this soul, while it holds that Bankai, or null ({@link Fusagari}). */
+    @Nullable
+    Fusagari.Bloom bloom;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */

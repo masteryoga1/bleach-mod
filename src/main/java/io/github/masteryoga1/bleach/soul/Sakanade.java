@@ -40,7 +40,7 @@ public final class Sakanade implements SpiritArt {
     private static final int GOES = 15, EACH = 5;
     /** How far off he cuts whoever is in the inverted world. */
     private static final double FAR = 16.0;
-    private static final DustParticleOptions SCENT = new DustParticleOptions(Vec3.fromRGB24(COLOUR).toVector3f(), 1.7F);
+    static final DustParticleOptions SCENT = new DustParticleOptions(Vec3.fromRGB24(COLOUR).toVector3f(), 1.7F);
 
     private Sakanade() {
     }
@@ -82,6 +82,8 @@ public final class Sakanade implements SpiritArt {
             data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.SAKANADE_CUT_WAIT_TICKS);
             wielder.swing(InteractionHand.MAIN_HAND, true);
             cuts(level, wielder, data);
+        } else if (BankaiForms.flowered(wielder, data)) {
+            Fusagari.press(level, wielder, data, now);
         } else {
             data.artReadyAt = now + 20L * BleachConfig.get(BleachConfig.SAKANADE_WAIT_SECONDS);
             data.cast = new Scent(SpunBlade.by(level, wielder), now);
@@ -125,9 +127,10 @@ public final class Sakanade implements SpiritArt {
 
     // ---- The cut ----
 
-    /** Those in the inverted world whom he can cut from here. */
+    /** Those in the inverted world, or in his Bankai's mist, whom he can cut from here. */
     private static List<LivingEntity> turned(ServerLevel level, Player wielder) {
-        return BankaiArts.within(level, wielder, wielder.getEyePosition(), FAR).stream().filter(Sakasama::inverted).toList();
+        return BankaiArts.within(level, wielder, wielder.getEyePosition(), FAR).stream()
+                .filter(each -> Sakasama.inverted(each) || Fusagari.misted(each)).toList();
     }
 
     /** One cut for each of them, which comes from before them: that is where, in there, no shield is. */

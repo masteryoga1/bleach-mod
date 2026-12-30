@@ -1,7 +1,9 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.entity.PersonSpirit;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -37,6 +39,16 @@ public final class PersonSpiritRenderer extends HumanoidMobRenderer<PersonSpirit
     @Override
     public ResourceLocation getTextureLocation(PersonSpirit spirit) {
         return spirit.shown().map(PersonSpiritRenderer::skin).orElseGet(DefaultPlayerSkin::getDefaultTexture);
+    }
+
+    /** Sakanade stands on her head, which she would deny. */
+    @Override
+    protected void setupRotations(PersonSpirit spirit, PoseStack poseStack, float bob, float bodyYaw, float partialTick, float scale) {
+        super.setupRotations(spirit, poseStack, bob, bodyYaw, partialTick, scale);
+        if (spirit.shown().filter(ZanpakutoSpirits.SAKANADE.location()::equals).isPresent()) {
+            poseStack.translate(0.0F, (spirit.getBbHeight() + 0.1F) / scale, 0.0F);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        }
     }
 
     static ResourceLocation skin(ResourceLocation spirit) {

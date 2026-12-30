@@ -43,9 +43,9 @@ public final class Sakasama {
         bus.addListener(Sakasama::onShieldBlock);
     }
 
-    /** Whether this body is in it. */
+    /** Whether this body is in it: not one that the mist of Sakanade's Bankai has ({@link Fusagari#misted}). */
     public static boolean inverted(@Nullable LivingEntity body) {
-        return body != null && body.hasEffect(ModEffects.INVERTED);
+        return body != null && body.hasEffect(ModEffects.INVERTED) && !Fusagari.misted(body);
     }
 
     /**

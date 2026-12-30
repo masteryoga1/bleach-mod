@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.sakanade.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.sakanade.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.sakanade.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.sakanade.bankai"},
+    "model": 54,
+    "ability": "flower",
+    "entity": "bleach:person_spirit"
   }
 }

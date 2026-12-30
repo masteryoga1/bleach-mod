@@ -482,6 +482,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.BENIHIKO.get(), BenihikoRenderer::new);
         event.registerEntityRenderer(ModEntities.KOROGI_DOME.get(), KorogiDomeRenderer::new);
         event.registerEntityRenderer(ModEntities.SPUN_BLADE.get(), SpunBladeRenderer::new);
+        event.registerEntityRenderer(ModEntities.TREASURE_FLOWER.get(), TreasureFlowerRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);
         event.registerEntityRenderer(ModEntities.BURNT_DEAD.get(), BurntDeadRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_SUN.get(), BlackSunRenderer::new);

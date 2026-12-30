@@ -123,6 +123,7 @@ import io.github.masteryoga1.bleach.entity.TiburonWater;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.Togabito;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
+import io.github.masteryoga1.bleach.entity.TreasureFlower;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
@@ -1228,6 +1229,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(1)
                     .build(BleachMod.id("spun_blade").toString()));
+
+    /** The flower of Sakashima Yokoshima Happō Fusagari, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TreasureFlower>> TREASURE_FLOWER =
+            ENTITY_TYPES.register("treasure_flower", () -> EntityType.Builder
+                    .<TreasureFlower>of(TreasureFlower::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(20)
+                    .build(BleachMod.id("treasure_flower").toString()));
 
     // ---- Quincy techniques ----
 
