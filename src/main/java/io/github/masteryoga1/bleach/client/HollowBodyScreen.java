@@ -89,6 +89,13 @@ public final class HollowBodyScreen extends Screen {
         return false;
     }
 
+    /** The guide's dark sheet under the page, so its grey words are read over snow or sky as well. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(left() - 4, TITLE_Y - 4, width - left() + 4, height - BACK_TOP - 2, GuideScreen.SHEET);
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);

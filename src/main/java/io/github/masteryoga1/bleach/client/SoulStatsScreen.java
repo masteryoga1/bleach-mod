@@ -156,6 +156,14 @@ public final class SoulStatsScreen extends Screen {
         return body;
     }
 
+    /** The guide's dark sheet lies under the rows too, whatever they need of it: grey words are lost over snow or sky. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        int left = width / 2 - PANEL_WIDTH / 2;
+        graphics.fill(left - 6, TIGHT_TOP - 4, left + PANEL_WIDTH + 6, height - DONE_TOP - 2, GuideScreen.SHEET);
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);

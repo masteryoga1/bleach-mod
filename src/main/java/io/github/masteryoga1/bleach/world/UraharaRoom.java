@@ -40,7 +40,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The training room under the Urahara Shop, {@code bleach:urahara_training_room}: a hall of rock whose floor lies 22 blocks
  * under the shop's, reached by a hatch behind the counter and a ladder, which no structure set lists. Once the shop stands at
  * its ring's spot and the chunks about the room are loaded, a stamp builds it under that shop, in worlds made before it too,
- * unless it would leave the world or its land, or players have built where it would go, when it is given up and logged once.
+ * unless it would come too near the world's floor, or players have built where it would go: then it is given up and logged,
+ * and looked at once more each time the world opens.
  */
 public final class UraharaRoom {
     public static final ResourceKey<Structure> STRUCTURE =
@@ -57,8 +58,6 @@ public final class UraharaRoom {
     public static final BlockPos HATCH = new BlockPos(2, 0, 9);
     /** The counter's west end, beside the hatch: with the floor under the hatch, how the stamp knows the shop stands. */
     private static final BlockPos COUNTER_END = new BlockPos(2, 1, 8);
-    /** The land over the roof, two blocks at the least: no more than 6 below the level the shop's floor rests on. */
-    private static final int COVER = 2;
     /** How far over the world's floor the room's lowest block keeps: the Overworld lays bedrock in its lowest 5 layers. */
     private static final int FLOOR = 5;
     /** How many further checks, one a tick, a chunk's load gives the room: 5 seconds, as a site's stamp gives. */
@@ -75,6 +74,9 @@ public final class UraharaRoom {
             Blocks.POINTED_DRIPSTONE, Blocks.DRIPSTONE_BLOCK, Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST,
             Blocks.AMETHYST_CLUSTER, Blocks.LARGE_AMETHYST_BUD, Blocks.MEDIUM_AMETHYST_BUD, Blocks.SMALL_AMETHYST_BUD,
             Blocks.SMOOTH_BASALT, Blocks.OBSIDIAN, Blocks.MAGMA_BLOCK);
+    /** What grows or lies in and by the water beyond those tags. */
+    private static final Set<Block> SHORE = Set.of(Blocks.KELP, Blocks.KELP_PLANT, Blocks.SEA_PICKLE, Blocks.SUGAR_CANE,
+            Blocks.LILY_PAD, Blocks.SNOW);
     /** This server's room: its Overworld, its stamp (none where there is no shop to build under) and its mark. */
     @Nullable
     private static Plan plan;
@@ -98,12 +100,15 @@ public final class UraharaRoom {
 
     /**
      * Whether this is ground as the world makes it: air, lava, the rock, earth, sand, gravel and water caves cut through
-     * (the carvers' tag holds water), ore, or what grows or forms in caves.
+     * (the carvers' tag holds water), ore, what grows or forms in caves, or, where low land or a lake lies in the way,
+     * leaves, plants and corals.
      */
     private static boolean natural(BlockState state) {
         return state.isAir() || state.is(Blocks.LAVA) || state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)
                 || state.is(BlockTags.LUSH_GROUND_REPLACEABLE) || state.is(Tags.Blocks.ORES)
-                || CAVE.contains(state.getBlock());
+                || CAVE.contains(state.getBlock()) || state.is(BlockTags.REPLACEABLE_BY_TREES) || state.is(BlockTags.FLOWERS)
+                || state.is(BlockTags.CORALS) || state.is(BlockTags.CORAL_BLOCKS) || state.is(BlockTags.ICE)
+                || SHORE.contains(state.getBlock());
     }
 
     /** An Overworld chunk has loaded: the room's stamp looks at it, made in a task queued after the load. */
@@ -329,8 +334,8 @@ public final class UraharaRoom {
 
         /**
          * Why the room may not be built under the shop standing here, or null: players have spent a minute near it and
-         * anything but ground as the world makes it stands where it would go, or the land over it lies more than 6 blocks
-         * below the level the shop's floor rests on. Public for tests.
+         * anything but ground as the world makes it stands where it would go. Low land over it, as at a shore or a river,
+         * keeps no room out: every cell of its rock is laid, so it holds under water or open sky. Public for tests.
          */
         @Nullable
         public String whyNot(ServerLevel level) {
@@ -341,22 +346,6 @@ public final class UraharaRoom {
                     if (!natural(state)) {
                         return "players have spent " + most + " ticks near where it would go, and "
                                 + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + " stands at " + pos.toShortString();
-                    }
-                }
-            }
-            int lowest = room.maxY() + COVER;
-            for (int x = room.minX(); x <= room.maxX(); x++) {
-                for (int z = room.minZ(); z <= room.maxZ(); z++) {
-                    BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x,
-                            level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
-                    // Past what the shop's own walk passes, and water or lava, to the land under them.
-                    while (at.getY() >= lowest && (UraharaShop.open(level.getBlockState(at))
-                            || !level.getBlockState(at).getFluidState().isEmpty())) {
-                        at.move(Direction.DOWN);
-                    }
-                    if (at.getY() < lowest) {
-                        return "the land over it lies more than 6 blocks below the level the shop's floor rests on at "
-                                + x + ", " + z;
                     }
                 }
             }
@@ -377,6 +366,8 @@ public final class UraharaRoom {
         /** The plan for this Overworld, from its saved marks and the room laid out under the ring's spot for the shop. */
         static Plan of(ServerLevel overworld) {
             UraharaShop.Mark mark = UraharaShop.Mark.get(overworld, MARK), shop = UraharaShop.Mark.get(overworld);
+            // What kept it out may be gone, or the rule that did: a room given up is looked at once more as the world opens.
+            mark.askAgain();
             // A shop given up has no room to build under it, until an operator builds both.
             if (mark.decided() || shop.decided() && !shop.built()
                     || !overworld.getServer().getWorldData().worldGenOptions().generateStructures()) {

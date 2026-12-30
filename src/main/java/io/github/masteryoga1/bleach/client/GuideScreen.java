@@ -35,7 +35,7 @@ public final class GuideScreen extends Screen {
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, GREEN = 0x7FCF6F,
             WAY = 0x8FD8FF;
     /** The dark sheet the page lies on, so that it reads over a bright sky. */
-    private static final int SHEET = 0xA0101014;
+    static final int SHEET = 0xA0101014;
     private static final int CHOSEN_FILL = 0x80305A30, HOVER_FILL = 0x40FFFFFF;
     private static final int RULE = 0xFF505050, BAR = 0xFF303030, THUMB = 0xFFA0A0A0, FILL = 0xFF6FBF4F;
     private static final Component ELLIPSIS = Component.literal("…");

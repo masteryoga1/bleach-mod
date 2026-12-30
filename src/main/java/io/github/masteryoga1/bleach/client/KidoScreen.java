@@ -144,6 +144,13 @@ public final class KidoScreen extends Screen {
         return false;
     }
 
+    /** The guide's dark sheet under the page, so its grey words are read over snow or sky as well. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(left() - 4, TITLE_Y - 4, left() + panelWidth() + 4, height - BACK_TOP - 2, GuideScreen.SHEET);
+    }
+
     /** Draws the page, keeping the rows as drawn for this frame's hover and the next click. */
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
