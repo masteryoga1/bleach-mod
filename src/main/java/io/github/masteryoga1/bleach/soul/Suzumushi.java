@@ -28,7 +28,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Suzumushi, Kaname Tōsen's, the cricket. The Technique key has it sing: whoever is near enough to hear it drops where he
  * stands, and for a moment can do nothing. Sneaking, its wielder draws an arc in the air, and out of that blades come down
- * like rain where he looks, five times over, on whoever stays under them: Benihikō.
+ * like rain where he looks, five times over, on whoever stays under them: Benihikō. In Bankai nobody would hear it sing: there
+ * the key raises the dome instead ({@link Enma}).
  */
 public final class Suzumushi implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("suzumushi"));
@@ -73,6 +74,8 @@ public final class Suzumushi implements SpiritArt {
             Vec3 at = under(level, wielder);
             data.cast = new Rain(Benihiko.over(level, wielder, at), at, now);
             ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.suzumushi.rain"));
+        } else if (BankaiForms.domed(wielder, data)) {
+            Enma.press(level, wielder, data, now);
         } else {
             data.artReadyAt = now + 20L * BleachConfig.get(BleachConfig.SUZUMUSHI_SONG_WAIT_SECONDS);
             sings(level, wielder);

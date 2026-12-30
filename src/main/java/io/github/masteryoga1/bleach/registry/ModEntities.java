@@ -60,6 +60,7 @@ import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.James;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.Konjiki;
+import io.github.masteryoga1.bleach.entity.KorogiDome;
 import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
@@ -1202,6 +1203,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(20)
                     .build(BleachMod.id("benihiko").toString()));
+
+    /** The dome of Enma Kōrogi, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<KorogiDome>> KOROGI_DOME =
+            ENTITY_TYPES.register("korogi_dome", () -> EntityType.Builder
+                    .<KorogiDome>of(KorogiDome::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(20)
+                    .build(BleachMod.id("korogi_dome").toString()));
 
     // ---- Quincy techniques ----
 

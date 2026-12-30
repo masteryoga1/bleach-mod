@@ -127,6 +127,7 @@ public record Cloud(double reach, DoubleValue speed, @Nullable DoubleSupplier dr
         if (harm < BLOWN || from.equals(to)) {
             return;
         }
+        Enma.blown(level, shooter, from, to);
         for (ServerPlayer wielder : level.players()) {
             SoulData data = SoulLogic.get(wielder);
             SpiritArt.Cast out = data.cast;

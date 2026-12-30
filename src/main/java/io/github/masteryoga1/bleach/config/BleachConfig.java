@@ -314,7 +314,8 @@ public final class BleachConfig {
             BANKAI_TOTSUGEKI_SHARE, BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE, BANKAI_DAISOJIN_SHARE, BANKAI_TENCHI_KAIJIN_SHARE, BANKAI_KUSARI_ARASHI_SHARE,
             BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE,
             BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
-            BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR;
+            BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR,
+            BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_DANGAI_JOE_SECONDS;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
@@ -350,7 +351,7 @@ public final class BleachConfig {
             HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE, RYUMON_WHIRL_SHARE, RYUMON_CREST_BONUS,
             RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE, TENKEN_GIANT_SHARE,
             TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND, SUZUMUSHI_FAINT_SECONDS,
-            SUZUMUSHI_RAIN_SHARE;
+            SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -363,7 +364,7 @@ public final class BleachConfig {
             KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
             KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
             HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
-            SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS;
+            SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2204,6 +2205,8 @@ public final class BleachConfig {
                 .comment("How many times as hard that giant strikes with its armour off, in Dangai Jōe, its last art,")
                 .defineInRange("dangai_joe_factor", 1.5, 1.0, 10.0);
         BANKAI_DANGAI_JOE_SECONDS = builder.comment("and for how many seconds.").defineInRange("dangai_joe_seconds", 15, 1, 120);
+        BANKAI_MUMYO_SHARE = artShare(builder, "mumyo", "each of the three cuts of Mumyō, Enma Kōrogi's first art,", 0.5);
+        BANKAI_TSUI_NO_NE_SHARE = artShare(builder, "tsui_no_ne", "Tsui no Ne, its last art,", 2.5);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2541,6 +2544,14 @@ public final class BleachConfig {
                 .defineInRange("rain_share", 0.3, 0.0, 10.0);
         SUZUMUSHI_RAIN_WAIT_SECONDS = builder.comment("Seconds from one Benihikō to the next.")
                 .defineInRange("rain_wait_seconds", 10, 0, 600);
+        SUZUMUSHI_DOME_RADIUS = builder
+                .comment("How far to every side the dome of Enma Kōrogi, his Bankai, goes, in blocks,")
+                .defineInRange("dome_radius", 14.0, 4.0, 32.0);
+        SUZUMUSHI_DOME_WAIT_SECONDS = builder.comment("and the seconds from one call of it by the key to the next.")
+                .defineInRange("dome_wait_seconds", 20, 0, 600);
+        SUZUMUSHI_UNSEEN_FACTOR = builder
+                .comment("What his blow on one in the dome who does not know where he is is multiplied by.")
+                .defineInRange("unseen_factor", 1.5, 1.0, 10.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

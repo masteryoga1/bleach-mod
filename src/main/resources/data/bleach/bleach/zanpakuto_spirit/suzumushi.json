@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.suzumushi.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.suzumushi.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.suzumushi.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.suzumushi.bankai"},
+    "model": 51,
+    "ability": "dome",
+    "entity": "bleach:person_spirit"
   }
 }

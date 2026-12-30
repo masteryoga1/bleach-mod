@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.LiquidEffect;
 import io.github.masteryoga1.bleach.soul.NumbEffect;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.SaketsuEffect;
+import io.github.masteryoga1.bleach.soul.SenselessEffect;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
 import io.github.masteryoga1.bleach.soul.YearsEffect;
 import net.minecraft.core.registries.Registries;
@@ -40,6 +41,9 @@ public final class ModEffects {
             EFFECTS.register("amor_arm", () -> new AmorEffect(true));
     /** Baraggan's ring on one who stands in it, hidden too. See {@link HushEffect}. */
     public static final DeferredHolder<MobEffect, HushEffect> HUSH = EFFECTS.register("hush", HushEffect::new);
+    /** No sense but touch, in the dome of Enma Kōrogi, hidden too: who has it sees enough of it. See {@link SenselessEffect}. */
+    public static final DeferredHolder<MobEffect, SenselessEffect> SENSELESS =
+            EFFECTS.register("senseless", SenselessEffect::new);
     /** Baraggan's years, one a level, shown to who carries them. See {@link YearsEffect}. */
     public static final DeferredHolder<MobEffect, YearsEffect> YEARS = EFFECTS.register("senescencia", YearsEffect::new);
     /** Hyōrinmaru's coats of rime, one a level, shown to who wears them. See {@link RimeEffect}. */

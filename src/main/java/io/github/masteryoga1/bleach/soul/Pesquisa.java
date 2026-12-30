@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.network.SensedPayload;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.Comparator;
 import java.util.List;
@@ -390,7 +391,7 @@ public final class Pesquisa {
 
     /** Whether this caster feels this creature within so many blocks, by the rules above. */
     static boolean senses(Player caster, LivingEntity target, long now, double range, double minReiatsu) {
-        if (target == caster || !target.isAlive() || target.level() != caster.level()
+        if (target == caster || !target.isAlive() || target.level() != caster.level() || caster.hasEffect(ModEffects.SENSELESS)
                 || target instanceof GrandFisherLure lure && lure.body() == null || target instanceof EspadaCreature
                 || target instanceof LeftBody) {
             return false;

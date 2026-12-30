@@ -31,7 +31,7 @@ import net.minecraft.world.item.ItemStack;
  * Ashisogi Jizō: it is a body of its own ({@link io.github.masteryoga1.bleach.entity.Konjiki}). Zanka no
  * Tachi's is in its edge and its heat ({@link Zanka}), Fushi no Kōjō's in its rope ({@link Noose}), Karamatsu Shinjū is a play
  * ({@link Karamatsu}), Ryūmon Hōzukimaru's is in its crest ({@link Ryumon}),
- * and Kokujō Tengen Myō'ō is a giant at one's back ({@link Tengen}). Each
+ * Kokujō Tengen Myō'ō is a giant at one's back ({@link Tengen}), and Enma Kōrogi a dome over a place ({@link Enma}). Each
  * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
  * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -176,6 +176,11 @@ public final class BankaiForms {
     /** Whether the soul holds Tenken's Bankai, and has the giant behind it. */
     static boolean followed(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.GIANT;
+    }
+
+    /** Whether the soul holds Suzumushi's Bankai, whose dome takes the senses of all others in it. */
+    static boolean domed(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.DOME;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */
