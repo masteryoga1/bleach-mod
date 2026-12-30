@@ -259,6 +259,9 @@ public final class SoulData {
     final Map<UUID, Long> bloodied = new HashMap<>();
     /** Who loves this soul ({@link TheLove}). Not saved. */
     final Map<LivingEntity, TheLove.Smitten> smitten = new HashMap<>();
+    /** Whom it last struck at with its own hand. Not saved. */
+    @Nullable
+    LivingEntity strikesAt;
     /** The harm Sōgyo no Kotowari's charms hold for his next full blow, and until when, in game time ({@link Sogyo}). */
     float charms;
     long charmsUntil = NEVER;

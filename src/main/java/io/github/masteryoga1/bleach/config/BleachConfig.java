@@ -3286,7 +3286,7 @@ public final class BleachConfig {
                 .comment("What the heart itself does to whom it meets, as a multiple of a full-draw Heilig Pfeil.")
                 .defineInRange("love_share", 1.0, 0.0, 1_000.0);
         LOVE_SECONDS = builder
-                .comment("Seconds one is in love, cut by its reiatsu as a Bakudō's are; for twice as long it does not fall in love again.")
+                .comment("Seconds one is in love, up to half as long again with the letter mastered, cut by its reiatsu as a Bakudō's are; for twice as long it does not fall in love again.")
                 .defineInRange("love_seconds", 20.0, 0.0, 3_600.0);
         LOVE_MOST = builder
                 .comment("How many may be in love with one soul; twice as many struck in Vollständig. 0 for none.")

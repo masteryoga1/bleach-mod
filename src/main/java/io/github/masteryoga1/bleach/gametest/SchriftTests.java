@@ -647,9 +647,13 @@ public final class SchriftTests {
             helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "it harmed him");
         }).thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 400.0F, "it does not fight for him")).thenExecute(() -> {
             helper.assertTrue(loving.getHealth() > 300.0F && TheLove.his(soul).contains(loving), "it is over already");
+            float had = loving.getHealth();
             loving.invulnerableTime = 0;
+            soul.attack(foe);
             loving.hurt(soul.damageSources().playerAttack(soul), 5.0F);
-            helper.assertTrue(TheLove.his(soul).isEmpty(), "he struck it, and it still loves him");
+            helper.assertTrue(TheLove.his(soul).contains(loving) && loving.getHealth() == had, "the sweep of a blow at another ended it");
+            soul.attack(loving);
+            helper.assertTrue(TheLove.his(soul).isEmpty() && loving.getHealth() < had, "he struck it, and it still loves him");
             loving.setTarget(soul);
             helper.assertTrue(loving.getTarget() == soul, "it may not hunt him any more");
             wound(loving, soul, 6.0F);

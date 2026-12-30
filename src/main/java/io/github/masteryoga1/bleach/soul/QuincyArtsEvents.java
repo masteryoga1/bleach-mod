@@ -1047,7 +1047,7 @@ public final class QuincyArtsEvents {
 
     /** A Hollow-like creature, or an aware player who is neither Hollow-like nor someone the user may not harm. */
     private static boolean sklavereiTarget(Player p, LivingEntity e) {
-        if (!SpiritProjectiles.mayStrike(p, e)) {
+        if (!SpiritProjectiles.mayStrike(p, e) || TheLove.loves(e, p)) {
             return false;
         }
         if (QuincyLogic.isHollowLike(e)) {

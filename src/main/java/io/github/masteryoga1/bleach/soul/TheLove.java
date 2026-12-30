@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
+import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import java.util.Comparator;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import org.joml.Vector3f;
 
 /**
@@ -114,7 +116,7 @@ public final class TheLove implements SchriftArt {
     private static void falls(ServerLevel level, Player bearer, SoulData data, LivingEntity each, int most, long now) {
         int lasts = (int) (SpiritArts.lasts(bearer, each, BleachConfig.get(BleachConfig.LOVE_SECONDS)) * SchriftLogic.strength(data));
         if (most < 1 || lasts < 1 || !each.isAlive() || !KidoLogic.mayBind(bearer, each) || KidoLogic.wary(each, KEY, now)
-                || !(each instanceof Mob || each instanceof Player)) {
+                || !(each instanceof Mob || each instanceof Player) || each instanceof InnerHollow) {
             return;
         }
         KidoLogic.markWary(each, KEY, now, lasts);
@@ -197,7 +199,7 @@ public final class TheLove implements SchriftArt {
     }
 
     /** Whether this one loves that one. */
-    private static boolean loves(@Nullable Entity each, Entity whom) {
+    static boolean loves(@Nullable Entity each, @Nullable Entity whom) {
         return each instanceof LivingEntity one && whom instanceof ServerPlayer bearer && SoulLogic.hasSoul(bearer)
                 && SoulLogic.get(bearer).smitten.containsKey(one);
     }
@@ -210,9 +212,19 @@ public final class TheLove implements SchriftArt {
         }
     }
 
-    /** Nor does it harm him. */
+    /** Whom he strikes at, so that the sweep of a blade is told from the blow. */
+    static void onAttack(AttackEntityEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer bearer && SoulLogic.hasSoul(bearer)) {
+            SoulLogic.get(bearer).strikesAt = SpiritProjectiles.bodyOf(event.getTarget());
+        }
+    }
+
+    /** Nor does it harm him, and the sweep of a blow of his at another, beside whom it fights, passes it by. */
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (loves(event.getSource().getEntity(), event.getEntity())) {
+        LivingEntity body = event.getEntity();
+        Entity from = event.getSource().getEntity();
+        if (loves(from, body) || BakudoEffect.ownBlow(event.getSource()) && loves(body, from)
+                && SoulLogic.get((ServerPlayer) from).strikesAt != body) {
             event.setCanceled(true);
         }
     }
