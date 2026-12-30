@@ -299,14 +299,16 @@ public final class Bout {
         Division division = Gotei.division(data);
         boolean test = officer.person() == DivisionOfficer.Person.YAMAMOTO;
         int seat = Gotei.record(data).seat(), won = wonBy(officer, seat);
+        // Six captains' word stands for a high seat and for orders served.
+        boolean word = test && CaptainGame.vouchedFor(data);
         Start post = division != null && won < seat && Gotei.isPost(won) ? postRefusal(asker, division, won) : null;
         return !Gotei.enabled() ? Start.OFF
                 : division == null || !test && division != officer.division() ? Start.STRANGER
                 : test && division == Division.FIRST ? Start.FIRST
-                : seat == 0 || seat > (test ? ShinigamiProgress.Gotei.THIRD_SEAT : Orders.HIGHEST_SEAT) ? Start.LOW_SEAT
+                : seat == 0 || !word && seat > (test ? ShinigamiProgress.Gotei.THIRD_SEAT : Orders.HIGHEST_SEAT) ? Start.LOW_SEAT
                 : seat == won || !test && Gotei.isPost(seat) ? Start.HIGH_SEAT
                 : post != null ? post
-                : Orders.leftForBout(data) > 0 ? Start.ORDERS
+                : !word && Orders.leftForBout(data) > 0 ? Start.ORDERS
                 : test && !data.zanpakuto().bankai().achieved() && !givesNoBankai(asker, data) ? Start.NO_BANKAI
                 : Gotei.record(data).boutDay() == day ? Start.DAY_SPENT
                 : !KidoLogic.bladeAtHand(asker) ? Start.NO_BLADE : refusal(asker, officer, now);

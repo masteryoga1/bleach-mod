@@ -105,6 +105,13 @@ public final class Gotei {
                 && !closed(new DivisionPosts.Post(division, post));
     }
 
+    /** Whether six captains speak for this member, of any seat, and its division's captaincy may be won ({@link CaptainGame#vouchedFor}). */
+    public static boolean vouchedFor(SoulData data) {
+        Division division = division(data);
+        return enabled() && division != null && record(data).seat() > ShinigamiProgress.Gotei.CAPTAIN && CaptainGame.vouchedFor(data)
+                && !closed(new DivisionPosts.Post(division, ShinigamiProgress.Gotei.CAPTAIN));
+    }
+
     /**
      * What this member may win next by crossing blades, as the keys of the words that tell it so end, or null for nothing:
      * the Third Seat, at the "top" of what orders alone bring, the lieutenant's "badge", the "haori" of a captain, or, for a

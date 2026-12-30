@@ -1121,6 +1121,7 @@ public final class BleachCommand {
         return moved(context, now ? "xcution.beaten" : "xcution.unbeaten", "xcution.failed", player -> {
             SoulData data = SoulLogic.get(player);
             CaptainGame.setBeaten(data, person, now);
+            SoulLogic.applyStatModifiers(player, data);
             BleachNetwork.syncSoul(player, data);
             return true;
         });

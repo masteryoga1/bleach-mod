@@ -55,6 +55,14 @@ public final class CaptainGame {
         return (int) Arrays.stream(Person.values()).filter(person -> !person.commands() && hasBeaten(soul, person)).count();
     }
 
+    /**
+     * Whether six of them would speak for this soul, as canon asks of one who would be a captain: then the Captain-Commander
+     * tests it for its division's captaincy whatever its seat, and with no more orders to serve.
+     */
+    public static boolean vouchedFor(SoulData soul) {
+        return ofTheTwelve(soul) >= SIX;
+    }
+
     // ---- The fight ----
 
     /** What this soul has yet to do before this one will fight it, as the key of the words for it ends, or null. */
@@ -102,6 +110,11 @@ public final class CaptainGame {
         float before = data.maxReiryoku();
         SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.CAPTAIN_SPAR_VICTORY_SHARE));
         soul.sendSystemMessage(Component.translatable(WORDS + "grown", Math.max(1, Math.round(data.maxReiryoku() - before))).withStyle(ChatFormatting.GOLD));
+        soul.sendSystemMessage(Component.translatable(WORDS + "learned", CaptainLesson.of(person).does()).withStyle(ChatFormatting.AQUA));
+        SoulLogic.applyStatModifiers(soul, data);
+        if (ofTheTwelve(data) == SIX && !person.commands()) {
+            soul.sendSystemMessage(Component.translatable(WORDS + "word").withStyle(ChatFormatting.YELLOW));
+        }
         if (soul instanceof ServerPlayer player) {
             BleachNetwork.syncSoul(player, data);
             BleachTriggers.SOUL_MILESTONE.get().trigger(player, Milestones.CAPTAIN_SPAR);

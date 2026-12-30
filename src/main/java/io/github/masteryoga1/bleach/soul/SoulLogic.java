@@ -99,6 +99,7 @@ public final class SoulLogic {
         double perSecond = data.maxReiryoku() * BleachConfig.get(BleachConfig.REGEN_FRACTION_PER_SECOND);
         perSecond *= 1.0 + data.level(Stat.REIATSU_CONTROL)
                 * BleachConfig.get(BleachConfig.REIATSU_CONTROL_REGEN_PER_LEVEL);
+        perSecond *= 1.0 + CaptainLesson.BREATH.of(data);
         if (resting) {
             perSecond *= BleachConfig.get(BleachConfig.REST_REGEN_MULTIPLIER);
         }
@@ -201,6 +202,7 @@ public final class SoulLogic {
             }
         }
         if (entity instanceof Player player) {
+            CaptainLesson.applyModifiers(player, data);
             HollowBody.reconcile(player, data);
         }
     }
