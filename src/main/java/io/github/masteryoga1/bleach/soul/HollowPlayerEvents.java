@@ -43,6 +43,8 @@ public final class HollowPlayerEvents {
 
     public static void register(IEventBus bus) {
         bus.addListener(HollowPlayerEvents::onPlayerTick);
+        bus.addListener(EventPriority.HIGH, HollowGiftArts::onIncomingDamage);
+        bus.addListener(HollowGiftArts::onDamaged);
         bus.addListener(HollowPlayerEvents::onDamageTaken);
         bus.addListener(HollowPlayerEvents::onUseItemStart);
         bus.addListener(HollowPlayerEvents::onRightClickItem);

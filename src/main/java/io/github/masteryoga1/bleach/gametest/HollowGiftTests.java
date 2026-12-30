@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
@@ -26,6 +27,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
@@ -248,6 +250,87 @@ public final class HollowGiftTests {
             HollowBody.tickBody(player, data, HollowPlayerTests.now(helper) + i);
         }
         helper.assertTrue(far.getHealth() == 100.0F, "it struck one on the floor below");
+        helper.succeed();
+    }
+
+    private static void run(GameTestHelper helper, Player player, int from, int ticks) {
+        for (int i = from; i < from + ticks; i++) {
+            player.tickCount = 1;
+            HollowBody.tickBody(player, soul(player), HollowPlayerTests.now(helper) + i);
+        }
+    }
+
+    /** Venom is breathed out for a while: each before it is hurt over and over and poisoned, and none behind it. */
+    @GameTest(template = "field")
+    public static void aBreathPoisonsAllBeforeIt(GameTestHelper helper) {
+        Player player = bearer(helper, HollowGift.BREATH);
+        Husk foe = WhirlTests.husk(helper, 8.5, 8.5), behind = WhirlTests.husk(helper, 8.5, 1.0);
+        // The dead cannot be poisoned.
+        var alive = helper.spawnWithNoFreeWill(EntityType.VINDICATOR, new Vec3(9.5, 2.0, 9.5));
+        helper.assertTrue(press(helper, player), "no breath");
+        run(helper, player, 0, 60);
+        double most = cero(player) * HollowGift.BREATH.share(), dealt = 100.0 - foe.getHealth();
+        helper.assertTrue(dealt > most * 0.5 && dealt < most * 1.05 && (!alive.isAlive() || alive.hasEffect(MobEffects.POISON)), "it dealt " + dealt + " of " + most);
+        helper.assertTrue(behind.getHealth() == 100.0F, "it breathed backwards");
+        helper.succeed();
+    }
+
+    /** For ten seconds its claws strike harder and feed it, and it is faster; then all is as before. */
+    @GameTest(template = "field")
+    public static void aHuntFeedsItsHunter(GameTestHelper helper) {
+        Player player = bearer(helper, HollowGift.HUNT);
+        SoulData data = soul(player);
+        Husk foe = WhirlTests.husk(helper, 8.5, 5.0);
+        foe.hurt(player.damageSources().playerAttack(player), 10.0F);
+        double before = 100.0 - foe.getHealth(), walked = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        helper.assertTrue(press(helper, player), "no hunt");
+        run(helper, player, 0, 2);
+        foe.setHealth(100.0F);
+        foe.invulnerableTime = 0;
+        float hungry = data.hollow().satiety();
+        foe.hurt(player.damageSources().playerAttack(player), 10.0F);
+        HollowPlayerTests.assertClose(helper, 100.0 - foe.getHealth(), before * (1.0 + HollowGift.HUNT.share()), "what its claws do");
+        helper.assertTrue(data.hollow().satiety() > hungry && player.getAttributeValue(Attributes.MOVEMENT_SPEED) > walked * 1.2, "it is no hunter");
+        run(helper, player, 2, 210);
+        HollowPlayerTests.assertClose(helper, player.getAttributeValue(Attributes.MOVEMENT_SPEED), walked, "its speed after the hunt");
+        helper.succeed();
+    }
+
+    /** All about it glow, behind a wall too, and whatever it does hurts those it found more, but nobody else. */
+    @GameTest(template = "field")
+    public static void aPulseFindsAllAboutIt(GameTestHelper helper) {
+        Player player = bearer(helper, HollowGift.PULSE);
+        Husk foe = WhirlTests.husk(helper, 8.5, 9.5), behind = WhirlTests.husk(helper, 8.5, 1.0);
+        helper.assertTrue(press(helper, player), "no pulse");
+        helper.assertTrue(foe.hasEffect(MobEffects.GLOWING) && behind.hasEffect(MobEffects.GLOWING) && !player.hasEffect(MobEffects.GLOWING),
+                "it did not find them, or found itself");
+        Husk late = WhirlTests.husk(helper, 12.5, 9.5);
+        for (Husk each : List.of(foe, late)) {
+            each.hurt(player.damageSources().indirectMagic(player, player), 10.0F);
+        }
+        HollowPlayerTests.assertClose(helper, 100.0 - foe.getHealth(), (100.0 - late.getHealth()) * (1.0 + HollowGift.PULSE.share()), "one found is hurt");
+        helper.succeed();
+    }
+
+    /** It slips out of its skin, bound arms or not: every ill stays behind, it is not seen, and what was after it goes for the skin. */
+    @GameTest(template = "field")
+    public static void aLizardSlipsOutOfItsSkin(GameTestHelper helper) {
+        var player = TestPlayers.join(helper, GameType.SURVIVAL, SPOT);
+        SoulData data = ShinigamiTests.soul(SoulState.HOLLOW, 900.0F);
+        player.setData(SoulAttachments.SOUL, data);
+        data.setTier(PowerPath.HOLLOW, HollowTier.ADJUCHAS.tier());
+        HollowGifts.give(player, data, HollowGift.SKIN, 10);
+        HollowBody.reconcile(player, data);
+        data.setReiryoku(data.maxReiryoku());
+        Husk foe = WhirlTests.husk(helper, 8.5, 9.5);
+        foe.setTarget(player);
+        player.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+        player.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100));
+        helper.assertTrue(press(helper, player), "no skin");
+        helper.assertTrue(!BakudoEffect.bound(player) && !player.hasEffect(MobEffects.POISON) && player.hasEffect(MobEffects.REGENERATION)
+                && player.hasEffect(MobEffects.INVISIBILITY), "it has " + player.getActiveEffects());
+        helper.assertTrue(foe.getTarget() instanceof UtsusemiImage, "it goes for " + foe.getTarget());
         helper.succeed();
     }
 }

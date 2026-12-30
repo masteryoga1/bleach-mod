@@ -37,7 +37,12 @@ public final class Utsusemi {
     /** Leaves the soul's image where it stands, just before the step takes it away, and sets those after it on the image. */
     static void shed(ServerPlayer player, SoulData data, long now) {
         data.utsusemiReadyAt = now + BleachConfig.get(BleachConfig.UTSUSEMI_COOLDOWN_SECONDS) * 20L;
-        int ticks = BleachConfig.get(BleachConfig.UTSUSEMI_IMAGE_SECONDS) * 20;
+        leave(player, BleachConfig.get(BleachConfig.UTSUSEMI_IMAGE_SECONDS) * 20, now);
+        Milestones.grant(player, Milestones.UTSUSEMI);
+    }
+
+    /** Its image stands there for so many ticks, and those after it go for that; a lizard's skin is left so too ({@link HollowGiftArts}). */
+    static void leave(ServerPlayer player, int ticks, long now) {
         UtsusemiImage image = UtsusemiImage.leave(player, ticks);
         List<Mob> fooled = new ArrayList<>();
         for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(SEEN_FROM))) {
@@ -51,7 +56,6 @@ public final class Utsusemi {
             }
         }
         image.fool(fooled, now + ticks);
-        Milestones.grant(player, Milestones.UTSUSEMI);
     }
 
     private static boolean isAfter(Mob mob, ServerPlayer player) {

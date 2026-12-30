@@ -4,28 +4,38 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.registry.PowerTint;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** What each eaten power does as its bearer calls on it ({@link HollowGifts#press}). */
 final class HollowGiftArts {
@@ -47,6 +57,10 @@ final class HollowGiftArts {
             case SCREECH -> HollowGiftArts::screech;
             case STING -> HollowGiftArts::sting;
             case QUAKE -> HollowGiftArts::quake;
+            case BREATH -> HollowGiftArts::breath;
+            case HUNT -> HollowGiftArts::hunt;
+            case PULSE -> HollowGiftArts::pulse;
+            case SKIN -> HollowGiftArts::skin;
         };
     }
 
@@ -247,6 +261,175 @@ final class HollowGiftArts {
         @Override
         public boolean needsArms() {
             return false;
+        }
+    }
+
+    // ---- The Serpent's ----
+
+    private static final CeroBeam.Kind BREATH = kind("hollow_breath");
+    private static final double BREATH_REACH = 8.0;
+    private static final float BREATH_ARC = 50.0F;
+    private static final int BREATH_TICKS = 50, PUFF = 5, BREATH_POISONS = 80;
+
+    /** It breathes out for a while, wherever it looks. */
+    @Nullable
+    private static Component breath(ServerLevel level, Player bearer, SoulData data, long now) {
+        data.going = new Breath(now + BREATH_TICKS, HollowGifts.harm(data, HollowGift.BREATH) * PUFF / BREATH_TICKS);
+        SpiritSenses.play(bearer, ModSounds.GIFT_BREATH.get(), SoundSource.PLAYERS, 1.2F, 1.0F, false);
+        return null;
+    }
+
+    private record Breath(long until, float harm) implements AspectArt.Going {
+        @Override
+        public boolean tick(ServerLevel level, Player bearer, SoulData data, long now) {
+            Vec3 eyes = bearer.getEyePosition(), from = mouth(bearer), way = bearer.getLookAngle();
+            long left = until - now;
+            if (left > 0L && left % PUFF == 0L) {
+                for (LivingEntity each : CeroBeam.inCone(level, bearer, eyes, way, BREATH_REACH, BREATH_ARC)) {
+                    if (BankaiArts.strikeBeside(level, bearer, each, BREATH, eyes, harm) && each.isAlive()) {
+                        each.addEffect(new MobEffectInstance(MobEffects.POISON, BREATH_POISONS), bearer);
+                    }
+                }
+            }
+            PowerTint tint = PowerTint.of(HollowGift.BREATH.colour());
+            for (int i = 0; i < 4; i++) {
+                double wide = Math.tan(Math.toRadians(BREATH_ARC * 0.4));
+                Vec3 off = new Vec3(bearer.getRandom().nextGaussian(), bearer.getRandom().nextGaussian(), bearer.getRandom().nextGaussian());
+                Vec3 flies = way.add(off.scale(wide * 0.45)).normalize().scale(0.42 + 0.14 * bearer.getRandom().nextDouble());
+                PowerLooks.one(level, tint.wisp(0.9F + 0.5F * bearer.getRandom().nextFloat(), 16), from.add(way.scale(0.5)), flies);
+                SpiritSenses.particles(level, AspectEvents.dust(HollowGift.BREATH.colour(), 1.8F), from.x + flies.x * (4 + 4 * i),
+                        from.y + flies.y * (4 + 4 * i), from.z + flies.z * (4 + 4 * i), 3, 0.15 * i + 0.1, 0.15 * i + 0.1, 0.15 * i + 0.1, 0.0);
+            }
+            return left > 0L;
+        }
+
+        @Override
+        public boolean needsArms() {
+            return false;
+        }
+    }
+
+    // ---- The Hound's ----
+
+    private static final ResourceLocation HUNT_ID = BleachMod.id("blood_hunt");
+    private static final int HUNT_TICKS = 200;
+    private static final double HUNT_SPEED = 0.3;
+    /** The soul hunger a strike of its claws stills, and how far apart two such are, in ticks. */
+    private static final float HUNT_FEEDS = 2.0F;
+    private static final int HUNT_FED = 10;
+
+    /** For a while it runs faster, and its claws strike harder and feed it. */
+    @Nullable
+    private static Component hunt(ServerLevel level, Player bearer, SoulData data, long now) {
+        data.going = new Hunt(now + HUNT_TICKS);
+        PowerLooks.aura(bearer, PowerTint.of(HollowGift.HUNT.colour()), 0.8F, HUNT_TICKS);
+        SpiritSenses.play(bearer, ModSounds.GIFT_HUNT.get(), SoundSource.PLAYERS, 1.4F, 1.0F, false);
+        return null;
+    }
+
+    private static final class Hunt implements AspectArt.Going {
+        private final long until;
+        private long fedAt;
+
+        private Hunt(long until) {
+            this.until = until;
+        }
+
+        @Override
+        public boolean tick(ServerLevel level, Player bearer, SoulData data, long now) {
+            HollowBody.setModifier(bearer, Attributes.MOVEMENT_SPEED, HUNT_ID, HUNT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            return now < until;
+        }
+
+        @Override
+        public boolean needsArms() {
+            return false;
+        }
+
+        @Override
+        public void ended(Player bearer) {
+            HollowBody.setModifier(bearer, Attributes.MOVEMENT_SPEED, HUNT_ID, 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        }
+    }
+
+    // ---- The Hexapodus's ----
+
+    private static final double PULSE_REACH = 32.0;
+    private static final int PULSE_TICKS = 200, PULSE_MOST = 64;
+
+    /** All about it are found, through walls too, and for a while whatever its bearer does hurts them more. */
+    @Nullable
+    private static Component pulse(ServerLevel level, Player bearer, SoulData data, long now) {
+        Vec3 middle = bearer.getBoundingBox().getCenter();
+        List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class, bearer.getBoundingBox().inflate(PULSE_REACH),
+                        each -> each.isAlive() && CeroBeam.mayStrike(bearer, each) && each.distanceToSqr(bearer) <= PULSE_REACH * PULSE_REACH)
+                .stream().sorted(Comparator.comparingDouble(bearer::distanceToSqr)).limit(PULSE_MOST).toList();
+        found.forEach(each -> each.addEffect(new MobEffectInstance(MobEffects.GLOWING, PULSE_TICKS, 0, false, false), bearer));
+        data.going = new Pulse(now + PULSE_TICKS, found.stream().map(LivingEntity::getUUID).collect(Collectors.toSet()));
+        PowerTint tint = PowerTint.of(HollowGift.PULSE.colour());
+        for (int i = 1; i <= 3; i++) {
+            PowerLooks.one(level, tint.ring((float) (PULSE_REACH * i / 6.0), 10 + 5 * i), middle, new Vec3(0.0, 1.0, 0.0));
+        }
+        SpiritSenses.play(bearer, ModSounds.GIFT_PULSE.get(), SoundSource.PLAYERS, 1.2F, 1.0F, false);
+        AspectEvents.tell(bearer, Component.translatable("message.bleach.gift.found", found.size()), ChatFormatting.AQUA);
+        return null;
+    }
+
+    private record Pulse(long until, Set<UUID> found) implements AspectArt.Going {
+        @Override
+        public boolean tick(ServerLevel level, Player bearer, SoulData data, long now) {
+            return now < until;
+        }
+
+        @Override
+        public boolean needsArms() {
+            return false;
+        }
+    }
+
+    // ---- The Lizard's ----
+
+    /** Its skin stays behind, with whatever held or ailed it, and draws those after it, while it is not seen for a moment. */
+    @Nullable
+    private static Component skin(ServerLevel level, Player bearer, SoulData data, long now) {
+        int ticks = Math.round(HollowGifts.share(data, HollowGift.SKIN) * 20.0F);
+        if (bearer instanceof ServerPlayer player) {
+            Utsusemi.leave(player, ticks, now);
+        }
+        for (MobEffectInstance ill : List.copyOf(bearer.getActiveEffects())) {
+            if (ill.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
+                bearer.removeEffect(ill.getEffect());
+            }
+        }
+        bearer.clearFire();
+        bearer.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, false, true));
+        bearer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1, false, false, true));
+        SpiritSenses.play(bearer, ModSounds.GIFT_SKIN.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
+        return null;
+    }
+
+    // ---- What two of them do to its blows ----
+
+    /** The hunter's claws strike harder, and whatever the finder does hurts those it found more. */
+    static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getSource().getEntity() instanceof Player bearer) || bearer.level().isClientSide() || !SoulLogic.hasSoul(bearer)) {
+            return;
+        }
+        SoulData data = SoulLogic.get(bearer);
+        if (data.going instanceof Hunt && BakudoEffect.ownBlow(event.getSource())) {
+            event.setAmount(event.getAmount() * (1.0F + HollowGifts.share(data, HollowGift.HUNT)));
+        } else if (data.going instanceof Pulse pulse && pulse.found.contains(event.getEntity().getUUID())) {
+            event.setAmount(event.getAmount() * (1.0F + HollowGifts.share(data, HollowGift.PULSE)));
+        }
+    }
+
+    /** What the hunter's claws strike feeds it. */
+    static void onDamaged(LivingDamageEvent.Post event) {
+        if (event.getNewDamage() > 0.0F && BakudoEffect.ownBlow(event.getSource()) && event.getSource().getEntity() instanceof Player bearer
+                && !bearer.level().isClientSide() && bearer != event.getEntity() && SoulLogic.hasSoul(bearer)
+                && SoulLogic.get(bearer).going instanceof Hunt hunt && bearer.level().getGameTime() >= hunt.fedAt) {
+            hunt.fedAt = bearer.level().getGameTime() + HUNT_FED;
+            HollowBody.addSatiety(SoulLogic.get(bearer), HUNT_FEEDS);
         }
     }
 }

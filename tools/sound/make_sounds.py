@@ -636,6 +636,44 @@ def gift_quake(b):
     return echoed(b, mix(s, (0.7, run, 0.05), (0.7, roll, 0.03), *layers), 1.3, 0.25, 1500.0)
 
 
+def gift_breath(b):
+    """A long hiss out of a wet throat, bubbling as it goes."""
+    s = 3.0
+    shape = line(2.6, (0.0, 0.0), (0.15, 1.0), (2.1, 0.8), (2.6, 0.0))
+    hiss = even(band(b.noise(2.6), [(0.0, 5200.0), (0.3, 3300.0), (2.6, 2300.0)], 0.55)) * shape
+    bubbles = even(under(crackle(b, 2.6, 60.0, 0.012, 380.0), 1300.0)) * shape
+    throat = growl(b, 2.6, (0.0, b.about(66.0)), (0.4, 84.0), (2.6, 52.0), rough=0.12) * shape
+    return echoed(b, mix(s, (0.6, hiss), (0.6, bubbles), (0.45, throat)), 0.8, 0.16, 3400.0)
+
+
+def gift_hunt(b):
+    """A hound's howl that rises out of a snarl, and a heart beginning to race."""
+    s = 2.0
+    howl = choir(glide(1.4, (0.0, b.about(170.0)), (0.35, 440.0), (0.9, 465.0), (1.4, 300.0)) * (1.0 + 0.012 * sine(np.full(int(1.4 * RATE), 5.5))), bright=0.72)
+    howl = even(band(howl, 760.0, 1.1)) * line(1.4, (0.0, 0.0), (0.3, 1.0), (1.0, 0.8), (1.4, 0.0))
+    snarl = growl(b, 0.8, (0.0, b.about(105.0)), (0.3, 150.0), (0.8, 88.0), rough=0.13) * line(0.8, (0.0, 0.0), (0.06, 1.0), (0.8, 0.0))
+    beats = [(0.6, thump(b, 0.3, 110.0, 44.0, 0.06), at) for at in (0.75, 0.9, 1.2, 1.33, 1.6, 1.71)]
+    return echoed(b, mix(s, (0.8, howl, 0.12), (0.7, snarl), *beats), 1.5, 0.32, 2600.0)
+
+
+def gift_pulse(b):
+    """One soft knock that goes out and comes back from everything it meets."""
+    s = 1.8
+    layers = [(0.9, thump(b, 0.6, b.about(190.0), 52.0, 0.12)), (0.35, ring(b, 1.2, b.about(1180.0), 0.22), 0.02)]
+    for i in range(6):
+        ping = sine(np.full(int(0.25 * RATE), b.about(1480.0 + 230.0 * i, 0.08))) * fall(0.25, 0.05, 0.004)
+        layers.append((0.3 - 0.035 * i, ping, 0.28 + 0.17 * i + b.chance.uniform(0.0, 0.05)))
+    return echoed(b, mix(s, *layers), 1.6, 0.4, 3800.0)
+
+
+def gift_skin(b):
+    """Dry skin tearing from top to tail, and something quick gone out of it."""
+    s = 1.1
+    tear = even(over(crackle(b, 0.55, 520.0, 0.003, 2300.0), 700.0)) * line(0.55, (0.0, 0.3), (0.4, 1.0), (0.55, 0.0))
+    dash = even(band(b.noise(0.4), [(0.0, 900.0), (0.12, 3600.0), (0.4, 1200.0)], 0.6)) * line(0.4, (0.0, 0.0), (0.1, 1.0), (0.4, 0.0))
+    return echoed(b, mix(s, (0.8, tear), (0.6, dash, 0.42), (0.35, thump(b, 0.3, 160.0, 70.0, 0.05), 0.45)), 0.6, 0.18, 3600.0)
+
+
 def garganta(b):
     """The sky torn like cloth, and the cold that lies behind it."""
     s = 2.3
@@ -792,6 +830,10 @@ SOUNDS = {
     "gift/screech": (gift_screech, 2, -18.0),
     "gift/sting": (gift_sting, 2, -21.0),
     "gift/quake": (gift_quake, 2, -17.5),
+    "gift/breath": (gift_breath, 2, -21.0),
+    "gift/hunt": (gift_hunt, 2, -19.0),
+    "gift/pulse": (gift_pulse, 2, -23.0),
+    "gift/skin": (gift_skin, 2, -23.0),
     "soul/reiatsu_release": (reiatsu_release, 2, -21.0),
     "soul/denreishinki": (denreishinki, 1, -21.0),
     "kido/gather": (kido_gather, 2, -27.0),

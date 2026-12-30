@@ -71,9 +71,14 @@ public final class HollowGifts {
         return 1.0F + MOST_ADDS * Mth.clamp((fed - needed) / (float) (needed * (MOST_TIMES - 1)), 0.0F, 1.0F);
     }
 
+    /** Its share, and more the more of its kind were eaten. */
+    static float share(SoulData data, HollowGift gift) {
+        return (float) gift.share() * strength(data, gift);
+    }
+
     /** What its art does: so many times its bearer's full Cero, and more the more of its kind were eaten. */
     static float harm(SoulData data, HollowGift gift) {
-        return (float) (HollowCero.damage(data, HollowTier.of(data)) * gift.share() * strength(data, gift));
+        return HollowCero.damage(data, HollowTier.of(data)) * share(data, gift);
     }
 
     public static float cost(SoulData data, HollowGift gift) {
@@ -143,7 +148,7 @@ public final class HollowGifts {
         long rests = data.hollow().powers().giftReadyAt() - now;
         Component refusal = gift == null ? Component.translatable(MESSAGE + "none", needed())
                 : !awake(data) ? Component.translatable(MESSAGE + "low")
-                : AspectEvents.armsShut(player) ? Component.translatable(ShikaiEvents.Result.BOUND.messageKey())
+                : gift != HollowGift.SKIN && AspectEvents.armsShut(player) ? Component.translatable(ShikaiEvents.Result.BOUND.messageKey())
                 : data.going != null ? Component.translatable(MESSAGE + "going")
                 : rests > 0L ? Component.translatable(MESSAGE + "rests", (rests + 19L) / 20L)
                 : data.reiryoku() - cost(data, gift) < 0.5F ? Component.translatable(MESSAGE + "reiryoku")
@@ -193,7 +198,7 @@ public final class HollowGifts {
     /** One tick of a Hollow's art that takes a while ({@link AspectArt.Going}). */
     static void tick(Player player, SoulData data, long now) {
         AspectArt.Going going = data.going;
-        if (going != null && (!(player.level() instanceof ServerLevel level) || !awake(data) || going.needsArms() && AspectEvents.armsShut(player)
+        if (going != null && (!(player.level() instanceof ServerLevel level) || !awake(data) || !player.isAlive() || going.needsArms() && AspectEvents.armsShut(player)
                 || !going.tick(level, player, data, now))) {
             AspectEvents.stop(player, data);
         }

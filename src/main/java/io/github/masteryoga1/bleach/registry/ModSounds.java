@@ -105,6 +105,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_SCREECH = variable("player.gift.screech");
     public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_STING = variable("player.gift.sting");
     public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_QUAKE = variable("player.gift.quake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_BREATH = variable("player.gift.breath");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_HUNT = variable("player.gift.hunt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_PULSE = variable("player.gift.pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_SKIN = variable("player.gift.skin");
     /** The heartbeat of soul hunger, played to the hungry Hollow alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_PANG = variable("player.hollow.pang");
     /** A hungry Hollow smelling a soul, played to it alone. */
