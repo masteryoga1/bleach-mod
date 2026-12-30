@@ -219,6 +219,8 @@ public final class Milestones {
     public static final String ROYAL_BOUT = "royal_bout", ROYAL_BOUTS = "royal_bouts";
     /** Talked with one of the Visored in their hideout. Granted when it happens (VisoredMember). */
     public static final String VISORED_MET = "visored_met";
+    /** Beat one of them on the stage under it, all seven whom Shinji leads, and him. Granted when it happens (VisoredGame). */
+    public static final String VISORED_SPAR = "visored_spar", VISORED_SEVEN = "visored_seven", VISORED_SHINJI = "visored_shinji";
     /** Talked with one of Xcution. Granted when it happens (XcutionMember). */
     public static final String XCUTION = "xcution";
     /** Beat one of Xcution in Yukio's game. Granted when it happens (XcutionGame). */

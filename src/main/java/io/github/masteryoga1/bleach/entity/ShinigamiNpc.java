@@ -260,6 +260,11 @@ public abstract class ShinigamiNpc extends PathfinderMob implements DialogueNpc 
                     member.play(soul, data);
                 }
             }
+            case SPAR -> {
+                if (this instanceof VisoredMember member && visitor instanceof ServerPlayer soul) {
+                    member.spar(soul, data);
+                }
+            }
             case FEAST, REFORGE, WEAVE -> {
                 if (this instanceof RoyalGuard && visitor instanceof ServerPlayer soul) {
                     RoyalGifts.give(this, soul, data, action);

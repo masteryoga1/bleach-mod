@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.BleachTriggers;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Bout;
@@ -50,7 +51,7 @@ import net.minecraft.world.level.Level;
  * 0. They live in one house ({@code XcutionHouse}), saved with it, and greet a soul by what it is. Living Humans, not Shinigami:
  * anyone sees them and may talk to them. But they stand at their posts, and will fight, as the kept Shinigami do.
  */
-public final class XcutionMember extends SparringShinigami {
+public final class XcutionMember extends SparringShinigami implements StageFighter {
     private static final String PERSON_TAG = "Person";
     /** A template's carries this: it takes its UUID from where it stands, so a second set there is refused. */
     private static final String SPOT = "Spot";
@@ -101,14 +102,6 @@ public final class XcutionMember extends SparringShinigami {
             this.reiryoku = reiryoku;
             this.health = health;
             this.blow = blow;
-        }
-
-        public double health() {
-            return health;
-        }
-
-        public double blow() {
-            return blow;
         }
 
         /** Whether it is one of the two at the heart of Xcution, who play only with one that has beaten the rest. */
@@ -165,7 +158,7 @@ public final class XcutionMember extends SparringShinigami {
         arts = new BoutArts<>(this, () -> XcutionArt.of(person()));
         pact = new TimePact(this);
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(0, new StandsStill(this));
+        goalSelector.addGoal(0, new StandsStill(this, () -> style != null && style.still()));
         goalSelector.addGoal(1, pact);
         goalSelector.addGoal(1, arts);
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
@@ -219,8 +212,28 @@ public final class XcutionMember extends SparringShinigami {
         }
     }
 
+    @Override
+    public double stageHealth() {
+        return BleachConfig.get(BleachConfig.XCUTION_HEALTH) * person().health;
+    }
+
+    @Override
+    public double stageBlow() {
+        return BleachConfig.get(BleachConfig.XCUTION_BLOW) * person().blow;
+    }
+
+    @Override
+    public String stageWords() {
+        return "message.bleach.game.";
+    }
+
+    @Override
+    public void stageOver(Player soul, SoulData data, Bout.End how) {
+        XcutionGame.over(this, soul, data, how);
+    }
+
     /** What the cross on Ginjō's neck, or Tsukishima's bookmark, becomes in a fight: a thing to be seen, and no more. */
-    private static ItemStack sword(int look) {
+    static ItemStack sword(int look) {
         ItemStack sword = new ItemStack(ModItems.ARRANCAR_BLADE.get());
         sword.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(look));
         sword.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);

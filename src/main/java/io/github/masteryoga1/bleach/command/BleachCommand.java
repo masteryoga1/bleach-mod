@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.command;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -13,6 +14,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
@@ -108,6 +110,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
 import io.github.masteryoga1.bleach.soul.WahrweltTravel;
@@ -141,6 +144,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -246,6 +250,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    (duel fights here, rooting as needed)
  * /bleach visored &lt;players&gt; train &lt;0..86400&gt;   (seconds the mask has been worn)
  * /bleach visored &lt;players&gt; shape &lt;shape&gt;   (the shape of its mask, one on included)
+ * /bleach visored &lt;players&gt; spar|beaten|unbeaten &lt;member&gt;   (a fight with this one of the eight on their
+ *                                    stage, from anywhere; or whether it has been beaten, and nothing else)
  * /bleach quincy &lt;players&gt; bloodline &lt;none|gemischt|echt&gt;   (as if chosen, with no word and no Cross)
  * /bleach quincy &lt;players&gt; training &lt;0..100000&gt;   (raises the tier to match, never lowers it)
  * /bleach quincy &lt;players&gt; reishi &lt;amount&gt;   (up to the soul's maximum)
@@ -622,6 +628,9 @@ public final class BleachCommand {
                                                     FullHollow.forget(player, data, now);
                                                     return true;
                                                 }))))
+                                .then(eight("spar", person -> context -> spar(context, person)))
+                                .then(eight("beaten", person -> context -> beaten(context, person, true)))
+                                .then(eight("unbeaten", person -> context -> beaten(context, person, false)))
                                 .then(Commands.argument("action", StringArgumentType.word())
                                         .suggests(VISORED_ACTIONS)
                                         .executes(BleachCommand::visored))))
@@ -1075,6 +1084,29 @@ public final class BleachCommand {
             ShareEvents.take(player, data, share);
             ShareRecord record = ShareLogic.record(data).rested();
             ShareLogic.set(data, mastery < 0 ? record : record.withMastered(share, mastery));
+            return true;
+        });
+    }
+
+    /** This word with each of the eight Visored after it. */
+    private static LiteralArgumentBuilder<CommandSourceStack> eight(String word, Function<VisoredMember.Person, Command<CommandSourceStack>> does) {
+        var literal = Commands.literal(word);
+        for (VisoredMember.Person person : VisoredMember.Person.values()) {
+            literal.then(Commands.literal(person.key()).executes(does.apply(person)));
+        }
+        return literal;
+    }
+
+    private static int spar(CommandContext<CommandSourceStack> context, VisoredMember.Person person) throws CommandSyntaxException {
+        return moved(context, "visored.spar", "visored.no_spar",
+                player -> VisoredGame.spar(player, person, player.level().getGameTime()) == Bout.Start.STARTED);
+    }
+
+    private static int beaten(CommandContext<CommandSourceStack> context, VisoredMember.Person person, boolean now) throws CommandSyntaxException {
+        return moved(context, now ? "xcution.beaten" : "xcution.unbeaten", "xcution.failed", player -> {
+            SoulData data = SoulLogic.get(player);
+            VisoredGame.setBeaten(data, person, now);
+            BleachNetwork.syncSoul(player, data);
             return true;
         });
     }

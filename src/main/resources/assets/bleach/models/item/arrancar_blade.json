@@ -20,6 +20,12 @@
     {"predicate": {"custom_model_data": 14}, "model": "bleach:item/dragra"},
     {"predicate": {"custom_model_data": 15}, "model": "bleach:item/trepadora"},
     {"predicate": {"custom_model_data": 16}, "model": "bleach:item/cross_of_scaffold"},
-    {"predicate": {"custom_model_data": 17}, "model": "bleach:item/book_of_the_end"}
+    {"predicate": {"custom_model_data": 17}, "model": "bleach:item/book_of_the_end"},
+    {"predicate": {"custom_model_data": 18}, "model": "bleach:item/sakanade_shikai"},
+    {"predicate": {"custom_model_data": 19}, "model": "bleach:item/kinshara_shikai"},
+    {"predicate": {"custom_model_data": 20}, "model": "bleach:item/tachikaze_shikai"},
+    {"predicate": {"custom_model_data": 21}, "model": "bleach:item/kubikiri_orochi"},
+    {"predicate": {"custom_model_data": 22}, "model": "bleach:item/tengumaru"},
+    {"predicate": {"custom_model_data": 23}, "model": "bleach:item/haguro_tonbo"}
   ]
 }

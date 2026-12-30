@@ -88,7 +88,7 @@ public final class XcutionGameTests {
                     level.getChunk((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z);
                 }
             }
-            if (XcutionGame.taken(level.getServer(), stage.person())) {
+            if (XcutionGame.taken(level.getServer(), stage)) {
                 continue;
             }
             stage.load(level);
@@ -96,7 +96,7 @@ public final class XcutionGameTests {
             BlockState was = level.getBlockState(broken);
             level.setBlock(broken, Blocks.AIR.defaultBlockState(), 2);
             stage.load(level);
-            helper.assertTrue(was.isSolid() && level.getBlockState(broken) == was && GameStage.of(stage.person()) == stage, stage + " is not made whole");
+            helper.assertTrue(was.isSolid() && level.getBlockState(broken) == was && (stage.person() == null || GameStage.of(stage.person()) == stage), stage + " is not made whole");
             for (int x = -GameStage.HALF - 1; x <= GameStage.HALF + 1; x++) {
                 for (int z = -GameStage.HALF - 1; z <= GameStage.HALF + 1; z++) {
                     BlockPos floor = middle.offset(x, 0, z);
@@ -203,7 +203,7 @@ public final class XcutionGameTests {
     @GameTest(template = "field", timeoutTicks = 1500)
     public static void everyArtOfTheirsStrikesWhereItWasDrawn(GameTestHelper helper) {
         for (GameStage stage : GameStage.values()) {
-            helper.assertTrue(XcutionArt.of(stage.person()).size() >= 2, stage + " has " + XcutionArt.of(stage.person()));
+            helper.assertTrue(stage.person() == null || XcutionArt.of(stage.person()).size() >= 2, stage + " has " + XcutionArt.of(stage.person()));
         }
         RoyalBoutTests.strikeWhereDrawn(helper, List.of(XcutionArt.values()), (art, at) -> XcutionTests.member(helper, art.person(), at), XcutionMember::begin);
     }

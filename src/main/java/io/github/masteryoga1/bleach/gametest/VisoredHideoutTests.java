@@ -179,7 +179,7 @@ public final class VisoredHideoutTests {
                 List<OpenDialoguePayload> shown = TestPlayers.dialogues(visitor);
                 OpenDialoguePayload last = shown.getLast();
                 String speech = member.speechKey(last.view(), soul);
-                helper.assertTrue(shown.size() == before + 1 && last.view() == DialogueView.VISORED
+                helper.assertTrue(shown.size() == before + 1 && last.view() == (kind.equals("visored") ? DialogueView.VISORED_SPAR : DialogueView.VISORED)
                         && speech.equals("screen.bleach.dialogue.visored." + person.key() + "." + kind)
                         && Language.getInstance().has(speech), person + " says " + speech + " to a " + kind);
                 boolean told = List.of("visored", "rooted", "shinigami").contains(kind);

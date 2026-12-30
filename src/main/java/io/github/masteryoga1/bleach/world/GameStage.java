@@ -14,9 +14,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The stages of Yukio's game, one for each of Xcution, far apart in his world ({@link BleachWorlds#DIGITAL_SPACE}). Canon
- * has him give each of them a stage of its own to fight in; what each looks like is the mod's own. Every game loads its stage
- * anew ({@link #load}), so whatever the last one broke is whole again. Walls nobody sees, about it, over it and under it, keep a soul on it.
+ * The stages of Yukio's game, one for each of Xcution, far apart in his world ({@link BleachWorlds#DIGITAL_SPACE}), and the
+ * Visored's, which only lies there. Canon has Yukio give each of his a stage of its own to fight in; what each looks like is
+ * the mod's own. Every fight loads its stage anew ({@link #load}), so whatever the last one broke is whole again. Walls nobody
+ * sees, about it, over it and under it, keep a soul on it.
  */
 public enum GameStage {
     /** A road deep in mud between broken walls, and in the middle of it the one clean pool. */
@@ -239,6 +240,51 @@ public enum GameStage {
             }
             return ax >= 13 && ax <= 16 && az == 20 && y <= (ax == 14 ? 1 : 3) ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : AIR;
         }
+    },
+    /**
+     * The training ground under the Visored's warehouse, which all eight of them share: bare rock under a sky that somebody has
+     * painted on its walls and its ceiling.
+     */
+    VISORED(null) {
+        /** Where a pillar of rock stands, how wide its foot is and how high it is. */
+        private static final int[][] ROCKS = {{-17, -16, 4, 11}, {18, -14, 3, 7}, {15, 17, 4, 13}, {-18, 13, 3, 8}, {-20, -2, 2, 4}, {21, 3, 2, 5}};
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int wide = Math.max(Math.abs(x), Math.abs(z)), grain = grain(x, z);
+            if (y < 0) {
+                return AIR;
+            }
+            if (y == TOP) {
+                return sky(x, z);
+            }
+            if (y == 0) {
+                // Worn paler where they have fought for a hundred years.
+                double out = Math.sqrt(x * x + z * z) + grain % 4;
+                return (out < 10.0 ? grain % 3 == 0 ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE : grain % 5 == 0 ? Blocks.PACKED_MUD
+                        : grain % 2 == 0 ? Blocks.WHITE_TERRACOTTA : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
+            }
+            for (int[] rock : ROCKS) {
+                double dx = x - rock[0], dz = z - rock[1], out = Math.sqrt(dx * dx + dz * dz);
+                double foot = rock[2] * (1.0 - 0.55 * y / rock[3]) + (grain(x + y, z - y) & 1) * 0.5;
+                if (y <= rock[3] && out <= foot) {
+                    return (y % 4 == 3 ? Blocks.ORANGE_TERRACOTTA : (y & 1) == 0 ? Blocks.TERRACOTTA : Blocks.BROWN_TERRACOTTA).defaultBlockState();
+                }
+            }
+            if (wide == HALF) {
+                int along = Math.abs(z) == HALF ? x : z;
+                // Far hills at its foot, painted like all the rest.
+                return y <= 2 + (int) Math.round(1.5 + 1.5 * Math.sin(along * 0.37 + (x > z ? 2.0 : 0.0))) ? Blocks.TERRACOTTA.defaultBlockState()
+                        : sky(along + (x + z > 0 ? 31 : 0), y * 2);
+            }
+            return AIR;
+        }
+
+        /** Blue, with clouds that are longer than they are wide. */
+        private static BlockState sky(int along, int across) {
+            double cloud = Math.sin(along * 0.31 + 1.0) + Math.sin(across * 0.53 + along * 0.11) + 0.5 * Math.sin(along * 0.9 - across * 0.7);
+            return (cloud > 1.25 ? Blocks.WHITE_CONCRETE : Blocks.LIGHT_BLUE_CONCRETE).defaultBlockState();
+        }
     };
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
@@ -254,9 +300,10 @@ public enum GameStage {
     /** How far from its middle the two that fight on it are set, to the north and to the south. */
     private static final double MARK = 11.0;
 
+    @Nullable
     private final Person person;
 
-    GameStage(Person person) {
+    GameStage(@Nullable Person person) {
         this.person = person;
     }
 
@@ -266,6 +313,8 @@ public enum GameStage {
         return Arrays.stream(values()).filter(stage -> stage.person == person).findFirst().orElse(null);
     }
 
+    /** The one of Xcution it belongs to, or null for the Visored's. */
+    @Nullable
     public Person person() {
         return person;
     }
@@ -275,7 +324,7 @@ public enum GameStage {
 
     /** The block in the middle of its floor. */
     public BlockPos middle() {
-        return new BlockPos(person.ordinal() * APART, FLOOR, 0);
+        return new BlockPos((person == null ? Person.values().length : person.ordinal()) * APART, FLOOR, 0);
     }
 
     /** Where the one it belongs to stands as a game begins, and the soul that plays, facing it. */

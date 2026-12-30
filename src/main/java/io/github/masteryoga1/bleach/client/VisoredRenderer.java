@@ -22,6 +22,7 @@ public final class VisoredRenderer extends HumanoidMobRenderer<VisoredMember, Vi
             bodies.put(person, new VisoredModel(context.bakeLayer(BleachModelLayers.VISORED.get(person)), person));
             skins.put(person, BleachMod.id("textures/entity/" + person.key() + ".png"));
         }
+        addLayer(new FightMaskLayer(this, context.getModelSet()));
     }
 
     @Override

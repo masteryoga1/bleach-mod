@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.BleachTriggers;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -54,6 +55,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Yukio's game, Invaders Must Die: he takes a soul that asks for it into his world, onto the stage of one of Xcution
  * ({@link GameStage}), to fight that one there in a {@link Bout}. It is a game, so to lose is to read GAME OVER and be sent
  * home, and nobody dies of it. The first win over each brings growth, and a Fullbringer nearer to its Complete Fullbring.
+ *
+ * <p>The way onto a stage and off it ({@link #enter}), and the rules of the world the stages lie in, are here for the Visored's
+ * too ({@link VisoredGame}).
  */
 @EventBusSubscriber(modid = BleachMod.MODID)
 public final class XcutionGame {
@@ -63,10 +67,10 @@ public final class XcutionGame {
     /** When each soul that plays no more is let go, by its UUID. Server thread only; one not in it has just come or logged in. */
     private static final Map<UUID, Long> LEAVING = new HashMap<>();
     /** Who was last on each stage. Server thread only. */
-    private static final Map<Person, Playing> STAGES = new EnumMap<>(Person.class);
+    private static final Map<GameStage, Playing> STAGES = new EnumMap<>(GameStage.class);
 
     /** A soul on a stage, and the one it was set against. */
-    private record Playing(UUID soul, XcutionMember foe) {
+    private record Playing(UUID soul, SparringShinigami foe) {
     }
 
     private XcutionGame() {
@@ -102,6 +106,11 @@ public final class XcutionGame {
         XcutionMember foe = new XcutionMember(ModEntities.XCUTION.get(), level);
         foe.setPerson(person);
         foe.playOn(stage);
+        return enter(soul, stage, level, foe, now);
+    }
+
+    /** Takes this soul onto this stage to fight this one, new to the world, or says why not. */
+    static Bout.Start enter(ServerPlayer soul, GameStage stage, ServerLevel level, SparringShinigami foe, long now) {
         Bout.Start refusal = Negacion.held(soul) ? Bout.Start.UNFIT : Bout.refusal(soul, foe, now);
         if (refusal != null) {
             return refusal;
@@ -109,10 +118,10 @@ public final class XcutionGame {
         BlockPos middle = stage.middle();
         // As a portal does, for as long as it takes the soul to come.
         level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(middle), 4, middle);
-        if (taken(soul.server, person)) {
+        if (taken(soul.server, stage)) {
             return Bout.Start.TAKEN;
         }
-        clear(person);
+        clear(stage);
         stage.load(level);
         Vec3 mark = SafeLanding.landingSpot(soul, level, stage.mark(true));
         GlobalPos from = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
@@ -123,22 +132,22 @@ public final class XcutionGame {
         Vec3 at = stage.mark(false);
         foe.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
         level.addFreshEntity(foe);
-        STAGES.put(person, new Playing(soul.getUUID(), foe));
-        // A new game begins with a full bar.
+        STAGES.put(stage, new Playing(soul.getUUID(), foe));
+        // Each begins with a full bar.
         soul.setHealth(soul.getMaxHealth());
         return Bout.beginGame(soul, foe, now);
     }
 
-    /** Whether a soul plays on this one's stage now, or has yet to be let go from it. */
-    public static boolean taken(MinecraftServer server, Person person) {
-        Playing last = STAGES.get(person);
+    /** Whether a soul fights on this stage now, or has yet to be let go from it. */
+    public static boolean taken(MinecraftServer server, GameStage stage) {
+        Playing last = STAGES.get(stage);
         ServerPlayer soul = last == null ? null : server.getPlayerList().getPlayer(last.soul);
-        return soul != null && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul) && GameStage.of(person).room().contains(soul.position());
+        return soul != null && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul) && stage.room().contains(soul.position());
     }
 
     /** Takes whoever stood against a soul here off the stage. */
-    private static void clear(Person person) {
-        Playing last = STAGES.remove(person);
+    private static void clear(GameStage stage) {
+        Playing last = STAGES.remove(stage);
         if (last != null) {
             last.foe.discard();
         }
@@ -147,11 +156,11 @@ public final class XcutionGame {
     // ---- Its end ----
 
     /** A game has ended so: what is read over the stage, and what the soul has of a first win. */
-    static void over(XcutionMember foe, Player soul, SoulData data, Bout.End how) {
+    public static void over(XcutionMember foe, Player soul, SoulData data, Bout.End how) {
         soul.removeEffect(ModEffects.DOLL);
         soul.removeEffect(ModEffects.OLD_FRIEND);
         if (soul instanceof ServerPlayer player) {
-            LEAVING.put(player.getUUID(), player.level().getGameTime() + SENT_HOME_TICKS);
+            sendHome(player);
             if (!how.brokenOff()) {
                 boolean won = how == Bout.End.WON;
                 title(player, Component.translatable(WORDS + (won ? "clear" : "over")).withStyle(won ? ChatFormatting.GREEN : ChatFormatting.RED),
@@ -166,6 +175,11 @@ public final class XcutionGame {
                 FullbringEvents.winsBack(player, data);
             }
         }
+    }
+
+    /** The fight is over, and this soul is let go once it has read how it went. */
+    static void sendHome(ServerPlayer soul) {
+        LEAVING.put(soul.getUUID(), soul.level().getGameTime() + SENT_HOME_TICKS);
     }
 
     private static void won(Person person, Player soul, SoulData data) {
@@ -233,10 +247,10 @@ public final class XcutionGame {
         Bout.end(soul, Bout.End.LEFT);
         LEAVING.remove(soul.getUUID());
         List<ItemStack> left = new ArrayList<>();
-        for (Map.Entry<Person, Playing> on : List.copyOf(STAGES.entrySet())) {
+        for (Map.Entry<GameStage, Playing> on : List.copyOf(STAGES.entrySet())) {
             if (on.getValue().soul.equals(soul.getUUID())) {
                 clear(on.getKey());
-                left.addAll(gather(soul, GameStage.of(on.getKey())));
+                left.addAll(gather(soul, on.getKey()));
             }
         }
         Optional<GlobalPos> from = soul.getData(SoulAttachments.TRAVEL).game();
@@ -259,7 +273,7 @@ public final class XcutionGame {
         return left;
     }
 
-    /** Nobody dies in his world, whatever of: hunger, a poison it came with. It loses the game by that, and goes home. */
+    /** Nobody dies in this world, whatever of: hunger, a poison it came with. It loses the game by that, and goes home. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onDamage(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul)
@@ -294,8 +308,12 @@ public final class XcutionGame {
 
     /** The same, for the tests. */
     public static void strikes(ServerPlayer soul, BlockPos at) {
-        STAGES.values().stream().map(Playing::foe).filter(foe -> foe.fights(soul) && foe.style() != null).findFirst()
-                .ifPresent(foe -> foe.style().touched(soul.serverLevel(), at));
+        for (Playing on : STAGES.values()) {
+            if (on.foe instanceof XcutionMember foe && foe.fights(soul) && foe.style() != null) {
+                foe.style().touched(soul.serverLevel(), at);
+                return;
+            }
+        }
     }
 
     // ---- The rules of the world ----

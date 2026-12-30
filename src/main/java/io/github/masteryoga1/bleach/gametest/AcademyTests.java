@@ -171,6 +171,7 @@ public final class AcademyTests {
                 case COMMANDER_TEST -> List.of(NpcAction.CAPTAIN_TEST);
                 case ROYAL -> List.of(NpcAction.ROYAL_BOUT);
                 case XCUTION_GAME -> List.of(NpcAction.GAME);
+                case VISORED_SPAR -> List.of(NpcAction.SPAR);
                 case ROYAL_TABLE -> List.of(NpcAction.FEAST, NpcAction.ROYAL_BOUT);
                 case ROYAL_FORGE -> List.of(NpcAction.REFORGE, NpcAction.ROYAL_BOUT);
                 case ROYAL_LOOM -> List.of(NpcAction.WEAVE, NpcAction.ROYAL_BOUT);

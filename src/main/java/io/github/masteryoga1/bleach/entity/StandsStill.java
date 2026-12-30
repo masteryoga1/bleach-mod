@@ -1,24 +1,28 @@
 package io.github.masteryoga1.bleach.entity;
 
 import java.util.EnumSet;
+import java.util.function.BooleanSupplier;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
-/** One of Xcution does nothing at all for as long as its Fullbring has it so ({@link XcutionStyle#still}). */
+/** One dazed, or gone into hiding, does nothing else meanwhile. */
 final class StandsStill extends Goal {
-    private final XcutionMember member;
+    private final Mob fighter;
+    private final BooleanSupplier still;
 
-    StandsStill(XcutionMember member) {
-        this.member = member;
+    StandsStill(Mob fighter, BooleanSupplier still) {
+        this.fighter = fighter;
+        this.still = still;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
     }
 
     @Override
     public boolean canUse() {
-        return member.style() != null && member.style().still();
+        return still.getAsBoolean();
     }
 
     @Override
     public void start() {
-        member.getNavigation().stop();
+        fighter.getNavigation().stop();
     }
 }
