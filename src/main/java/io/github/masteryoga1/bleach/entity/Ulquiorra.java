@@ -623,7 +623,6 @@ public class Ulquiorra extends NamedEspada {
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
-        Sonido.effects(server, start);
-        Sonido.effects(server, post);
+        Sonido.effects(server, start, post);
     }
 }

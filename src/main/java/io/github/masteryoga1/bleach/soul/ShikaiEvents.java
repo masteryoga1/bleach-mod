@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
@@ -19,7 +20,6 @@ import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -50,7 +50,6 @@ import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.joml.Vector3f;
 
 /**
  * Shikai on the server: calling the zanpakutō's name to release it, sealing it, what a release
@@ -68,10 +67,13 @@ public final class ShikaiEvents {
     private static final int AWAY_TICKS = 20;
     private static final int RELEASE_XP = 3;
     private static final long RELEASE_XP_COOLDOWN_TICKS = 1200L;
-    private static final int RELEASE_PARTICLES = 24;
-    private static final float RELEASE_PARTICLE_SIZE = 1.2F;
-    private static final int BANKAI_PARTICLES = 48;
-    private static final float BANKAI_PARTICLE_SIZE = 1.8F;
+    /** How big the mark is that a blade in Shikai leaves on whom it cuts, and one in Bankai, in blocks. */
+    private static final float SHIKAI_CUT = 1.1F;
+    private static final float BANKAI_CUT = 1.6F;
+    /** How strongly the reiatsu burns about a soul in Bankai, and how often that is told. */
+    private static final float BANKAI_AURA = 0.4F;
+    private static final int AURA_TICKS = 10;
+    private static final int GATHER_LOOK_TICKS = 4;
     /** A Bankai is heard deeper than a Shikai, called out and falling back alike. */
     private static final float BANKAI_PITCH = 0.7F;
     /** What a soul is told when its Bankai falls back to the Shikai under it. */
@@ -312,10 +314,7 @@ public final class ShikaiEvents {
         if (!constant && spirit.command().isPresent()) {
             speak(player, Component.translatable("speech.bleach.release", spirit.command().get(), name));
         }
-        if (player.level() instanceof ServerLevel level) {
-            SpiritSenses.particles(level, dust(blade.colour(), RELEASE_PARTICLE_SIZE), player.getX(), player.getY(0.5),
-                    player.getZ(), RELEASE_PARTICLES, 0.5, 0.8, 0.5, 0.05);
-        }
+        PowerLooks.release(player, PowerTint.blade(player.getMainHandItem()), PowerLooks.SHIKAI);
         SpiritSenses.play(player, ModSounds.ZANPAKUTO_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         if (now - data.lastShikaiXpAt >= RELEASE_XP_COOLDOWN_TICKS) {
             data.lastShikaiXpAt = now;
@@ -360,8 +359,7 @@ public final class ShikaiEvents {
             Milestones.grant(serverPlayer, Milestones.BANKAI);
         }
         if (player.level() instanceof ServerLevel level) {
-            SpiritSenses.particles(level, dust(blade.colour(), BANKAI_PARTICLE_SIZE), player.getX(), player.getY(0.5),
-                    player.getZ(), BANKAI_PARTICLES, 0.8, 1.2, 0.8, 0.08);
+            PowerLooks.release(player, PowerTint.blade(stack), PowerLooks.BANKAI);
             switch (BankaiForms.held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE)) {
                 case TWO_CLOUDS -> Petals.rows(level, player);
                 case WHITE_OUT -> Dances.whiteOut(level, player, data);
@@ -717,6 +715,10 @@ public final class ShikaiEvents {
         } else if (now - data.gatherStartedAt >= BleachConfig.get(BleachConfig.GETSUGA_GATHER_FADE_TICKS)) {
             cancelGather(player, data);
             tell(player, "message.bleach.getsuga.faded");
+        } else if ((now - data.gatherStartedAt) % GATHER_LOOK_TICKS == 0L) {
+            float full = Math.min(1.0F, (now - data.gatherStartedAt) / (float) BleachConfig.get(BleachConfig.GETSUGA_FULL_CHARGE_TICKS));
+            PowerLooks.gather(player, VisoredLogic.blackGetsuga(data) ? PowerTint.BLACK : PowerTint.blade(player.getMainHandItem()),
+                    0.3F + 0.7F * full, GATHER_LOOK_TICKS);
         }
     }
 
@@ -893,6 +895,9 @@ public final class ShikaiEvents {
         }
         Optional<ZanpakutoSpirit> spirit = ZanpakutoSpirits.get(player.level(), data.zanpakuto().spirit());
         if (data.bankaiActive) {
+            if (holding && now % AURA_TICKS == 0L) {
+                PowerLooks.aura(player, PowerTint.blade(held), BANKAI_AURA, AURA_TICKS);
+            }
             float drain = spirit.map(found -> ZanpakutoLogic.bankaiDrainPerTick(data, found)).orElse(0.0F);
             if (drain > 0.0F && !SoulLogic.drain(player, data, drain)) {
                 // At no reiryoku a draining Shikai seals on the next tick, so a blade that can seal seals now.
@@ -920,6 +925,8 @@ public final class ShikaiEvents {
             ZanpakutoBlade blade = ZanpakutoItem.blade(held);
             float harm = event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION);
             if (ZanpakutoLogic.isOwnBlade(held, player) && blade.released() && harm > 0.0F) {
+                PowerLooks.cut(event.getEntity(), player, PowerTint.blade(held),
+                        blade.stage() == ZanpakutoStage.BANKAI ? BANKAI_CUT : SHIKAI_CUT);
                 spiritOf(player, SoulLogic.get(player), blade)
                         .ifPresent(his -> SpiritArts.struck(his.ability(), player, event.getEntity(), harm));
             }
@@ -983,11 +990,6 @@ public final class ShikaiEvents {
     private static Component nameOf(ZanpakutoBond bond, ZanpakutoSpirit spirit) {
         return bond.named() && !bond.name().getString().isEmpty() ? bond.name()
                 : spirit.name().copy().withColor(spirit.colour());
-    }
-
-    private static DustParticleOptions dust(int colour, float size) {
-        return new DustParticleOptions(new Vector3f(((colour >> 16) & 0xFF) / 255.0F, ((colour >> 8) & 0xFF) / 255.0F,
-                (colour & 0xFF) / 255.0F), size);
     }
 
     static void tell(Player player, String key) {

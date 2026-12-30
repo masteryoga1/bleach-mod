@@ -4,10 +4,10 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
@@ -130,13 +131,13 @@ public final class FlashStep {
         data.lastFlashStepAt = now;
         SoulLogic.addStatXp(player, data, Stat.HOHO, BleachConfig.get(BleachConfig.SHUNPO_HOHO_XP));
         Milestones.grant(player, Milestones.SHUNPO);
-        // Dust where the soul stood would give the image away.
+        // The streaks of a step where the soul stood would give the image away.
         if (leavesImage) {
             Utsusemi.shed(player, data, now);
         } else {
-            effects(level, start);
+            effects(level, player, start, direction);
         }
-        effects(level, end);
+        effects(level, player, end, direction);
         Vec3 heard = leavesImage ? end : start;
         level.playSound(player, heard.x, heard.y, heard.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         land(player, data, path, onFooting, grounded);
@@ -285,10 +286,13 @@ public final class FlashStep {
         player.displayClientMessage(Component.translatable(key, arguments).withStyle(ChatFormatting.GRAY), true);
     }
 
-    /** The motes of a flash step, at either end of it. */
-    public static void effects(ServerLevel level, Vec3 feet) {
-        level.sendParticles(ParticleTypes.WHITE_ASH, feet.x, feet.y + 0.9, feet.z, 6, 0.3, 0.5, 0.3, 0.02);
-        level.sendParticles(ParticleTypes.CLOUD, feet.x, feet.y + 0.2, feet.z, 2, 0.2, 0.1, 0.2, 0.02);
+    /** What this body's flash step this way leaves in the air, at either end of it: seen by all who see the body. */
+    public static void effects(ServerLevel level, LivingEntity body, Vec3 feet, Vec3 way) {
+        if (SoulLogic.isSpirit(body)) {
+            PowerLooks.one(level, PowerLooks.step(PowerTint.STEP), feet, way);
+        } else {
+            level.sendParticles(PowerLooks.step(PowerTint.STEP), feet.x, feet.y, feet.z, 0, way.x, way.y, way.z, 1.0);
+        }
     }
 
     /**

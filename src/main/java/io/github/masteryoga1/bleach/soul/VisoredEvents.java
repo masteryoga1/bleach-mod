@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,6 +123,8 @@ public final class VisoredEvents {
     private static final double BURST_SPREAD_UP = 1.0;
     private static final DustParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.2F);
     private static final DustParticleOptions RING_DUST = new DustParticleOptions(new Vector3f(0.92F, 0.92F, 0.96F), 1.0F);
+    /** How strong the black reiatsu looks that bursts out with the mask. */
+    private static final float MASK_RELEASE = 0.9F;
     /** Black reiatsu drawn across the face as the mask forms; its endings shed {@link #WHITE_DUST}. */
     private static final DustParticleOptions BLACK_DUST = new DustParticleOptions(new Vector3f(0.08F, 0.04F, 0.08F), 1.0F);
     private static final int MASK_ON_DUST = 16;
@@ -901,6 +904,7 @@ public final class VisoredEvents {
             Vec3 face = player.getEyePosition().add(player.getLookAngle().scale(MASK_FACE_AHEAD));
             SpiritSenses.particles(level, BLACK_DUST, face.x, face.y, face.z, MASK_ON_DUST, MASK_DUST_SPREAD,
                     MASK_DUST_SPREAD, MASK_DUST_SPREAD, 0.0);
+            PowerLooks.release(player, PowerTint.BLACK, MASK_RELEASE);
         }
         SpiritSenses.play(player, ModSounds.HOLLOW_MASK.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         return MaskStart.PUT_ON;

@@ -6,9 +6,12 @@ import com.mojang.serialization.JsonOps;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.registry.ModParticles;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerParticle;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -194,8 +197,9 @@ public final class BankaiReleaseTests {
         helper.assertTrue(effects.stream().anyMatch(packet -> packet instanceof ClientboundSoundPacket sound
                         && sound.getSound().value() == ModSounds.BANKAI_RELEASE.get())
                         && effects.stream().anyMatch(packet -> packet instanceof ClientboundLevelParticlesPacket motes
-                        && motes.getCount() == 48),
-                "the Bankai was not heard and seen in 48 motes among " + effects.size() + " effects");
+                        && motes.getParticle() instanceof PowerParticle flames && flames.kind() == ModParticles.RELEASE.get()
+                        && flames.size() == PowerLooks.BANKAI),
+                "the Bankai was not heard, or not seen as a Bankai's release, among " + effects.size() + " effects");
         String hihio = "zanpakuto.bleach.zabimaru.bankai";
         helper.assertTrue(heard(TestPlayers.chat(renji), hihio) && heard(TestPlayers.chat(near), hihio),
                 "Bankai was said " + keys(TestPlayers.chat(renji)) + " and heard " + keys(TestPlayers.chat(near)));

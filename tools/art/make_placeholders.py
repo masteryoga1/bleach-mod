@@ -10906,6 +10906,131 @@ def hollow_parts():
     return c
 
 
+# The sparkles, flames, slashes and rings of power (textures/particle): grey, as the game tints them. Each has an outer
+# picture, which takes the power's colour, and a core drawn over it, which is light, or black for a dark power.
+
+def fx_hash(x, y, seed):
+    """A number from 0 to 1 that looks picked at random, but is always the same for the same place and seed."""
+    n = (x * 374761393 + y * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def fx_noise(x, y, seed):
+    """Smooth noise from 0 to 1, one bump to each whole step of x and y."""
+    ix, iy = math.floor(x), math.floor(y)
+    fx, fy = x - ix, y - iy
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    top = fx_hash(ix, iy, seed) * (1 - fx) + fx_hash(ix + 1, iy, seed) * fx
+    low = fx_hash(ix, iy + 1, seed) * (1 - fx) + fx_hash(ix + 1, iy + 1, seed) * fx
+    return top * (1 - fy) + low * fy
+
+
+def fx_canvas(size, strength, core, height=None):
+    """
+    A picture of light: strength(x, y), from the middle of each pixel, says how strong it is there. The outer picture has
+    four steps of see-through white, and the core only what is strong, so both keep hard pixel edges.
+    """
+    c = Canvas(size, height or size)
+    for y in range(height or size):
+        for x in range(size):
+            s = strength(x + 0.5, y + 0.5)
+            if core:
+                alpha = 255 if s > 0.72 else 150 if s > 0.52 else 0
+            else:
+                alpha = 235 if s > 0.62 else 170 if s > 0.38 else 100 if s > 0.18 else 46 if s > 0.05 else 0
+            if alpha:
+                c.put(x, y, (255, 255, 255, alpha))
+    return c
+
+
+def fx_wisp(frame, core):
+    """A lick of flame: it stands up, sways, thins and tears into flecks. Six frames."""
+    tall = (8.0, 12.5, 15.0, 15.5, 15.0, 14.0)[frame]
+    foot = (0.0, 0.0, 0.0, 1.5, 4.5, 8.0)[frame]
+    wide = (3.2, 4.4, 4.6, 4.0, 3.2, 2.4)[frame]
+    torn = (0.0, 0.0, 0.18, 0.42, 0.7, 0.95)[frame]
+
+    def strength(x, y):
+        up = 16.0 - y
+        if up < foot or up > tall:
+            return 0.0
+        t = (up - foot) / (tall - foot)
+        middle = 8.0 + math.sin(t * 3.4 + frame * 1.05) * (0.5 + 1.9 * t)
+        half = wide * (math.sin(min(1.0, t * 2.6 + 0.25) * math.pi / 2) * (1.0 - t) ** 0.8 + 0.06)
+        s = 1.0 - abs(x - middle) / max(half, 0.4)
+        return s * 1.25 - torn * fx_noise(x * 0.45, y * 0.33 + frame, 11) * 1.5 if s > 0 else 0.0
+    return fx_canvas(16, strength, core)
+
+
+def fx_glow(core):
+    """A ball of light, in rings of pixels each a little fainter than the one inside it."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            left = 1.0 - math.hypot(x - 15.5, y - 15.5) / (9.5 if core else 15.8)
+            if left > 0.0:
+                step = math.ceil(left * 7.0) / 7.0
+                c.put(x, y, (255, 255, 255, int(228 * step ** (1.2 if core else 1.9)) + 27))
+    return c
+
+
+def fx_spark(core):
+    """A streak: its head is on the right and its tail runs out to the left. The game stretches it along its way."""
+    def strength(x, y):
+        t = x / 16.0
+        half = 3.4 * min(1.0, t * 1.15) ** 1.2 * (1.0 if t < 0.9 else 0.6)
+        s = 1.0 - abs(y - 4.0) / max(half, 0.2)
+        return max(0.0, s) * (0.35 + 0.75 * t)
+    return fx_canvas(16, strength, core, 8)
+
+
+def fx_ring(frame, core):
+    """A ring that bursts outwards, lies flat or stands: thick at first, then thin, then in pieces. Four frames."""
+    thick = (10.0, 7.0, 4.6, 3.2)[frame]
+    torn = (0.15, 0.4, 0.75, 1.1)[frame]
+
+    def strength(x, y):
+        dx, dy = x - 32.0, y - 32.0
+        r, turn = math.hypot(dx, dy), math.atan2(dy, dx)
+        # Licks of light run out from the ring's inside to its edge.
+        lick = fx_noise(math.cos(turn) * 7.0 + 20.0, math.sin(turn) * 7.0 + 20.0, 5 + frame)
+        edge = 30.5 - 3.0 * lick
+        if r > edge or r < edge - thick - 6.0 * lick:
+            return 0.0
+        inward = (edge - r) / (thick + 6.0 * lick)
+        s = (1.0 - inward) ** 0.9 * min(1.0, (edge - r) / 1.2 + 0.45)
+        return s * 1.15 - torn * fx_noise(math.cos(turn) * 5.0 + 40.0, math.sin(turn) * 5.0 + 40.0, 31) * 1.05
+    return fx_canvas(64, strength, core)
+
+
+def fx_slash(frame, core):
+    """The mark a cut leaves in the air: a crescent that runs from one tip to the other and is gone from behind. Five."""
+    start, end = ((0.0, 0.45), (0.0, 0.85), (0.08, 1.0), (0.35, 1.0), (0.62, 1.0))[frame]
+
+    def strength(x, y):
+        dx, dy = x - 16.0, y - 22.0
+        r, turn = math.hypot(dx, dy), math.atan2(-dy, dx)
+        along = (math.pi * 1.02 - turn) / (math.pi * 1.04)
+        if along < start or along > end:
+            return 0.0
+        half = 4.2 * math.sin(math.pi * min(1.0, max(0.0, along))) ** 0.8 * (1.0, 1.0, 1.0, 0.7, 0.45)[frame]
+        # Its outer edge is the cut's, and the light hangs behind it.
+        outside = r - 14.5 + half * 0.35
+        s = 1.0 - abs(outside) / max(half, 0.3)
+        fade = min(1.0, (along - start) * 3.0 + (0.5 if frame < 2 else 0.15))
+        return max(0.0, s) * fade * 1.25
+    return fx_canvas(32, strength, core)
+
+
+def fx_bolt(core):
+    """A length of lightning, seen from the side: the game strings these end to end."""
+    def strength(x, y):
+        s = 1.0 - abs(y - 4.0) / (1.7 if core else 3.9)
+        return max(0.0, s) ** (0.4 if core else 1.4) * 1.1
+    return fx_canvas(16, strength, core, 8)
+
+
 TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
@@ -11558,6 +11683,13 @@ TEXTURES = {
     "block/wicket_bottom.png": wicket(True),
     "item/wicket.png": wicket_icon,
 }
+for fx_part in ("outer", "core"):
+    for fx_name, fx_draw, fx_frames in (("wisp", fx_wisp, 6), ("ring", fx_ring, 4), ("slash", fx_slash, 5)):
+        for fx_frame in range(fx_frames):
+            TEXTURES["particle/%s_%s_%d.png" % (fx_name, fx_part, fx_frame)] = (
+                lambda draw=fx_draw, frame=fx_frame, core=fx_part == "core": draw(frame, core))
+    for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt)):
+        TEXTURES["particle/%s_%s.png" % (fx_name, fx_part)] = lambda draw=fx_draw, core=fx_part == "core": draw(core)
 
 
 def encode(canvas):

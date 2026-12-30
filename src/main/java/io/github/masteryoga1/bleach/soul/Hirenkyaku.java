@@ -3,8 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -12,7 +11,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /**
  * Hirenkyaku, the Quincy's flying screen step: the Quincy gathers reishi under their feet and rides
@@ -22,14 +20,15 @@ import org.joml.Vector3f;
  * pale blue trail that only those who see spirits see.
  */
 public final class Hirenkyaku {
-    private static final DustParticleOptions TRAIL = new DustParticleOptions(new Vector3f(0.7F, 0.85F, 1.0F), 1.0F);
-    /** How far apart the trail's specks are. */
-    private static final double TRAIL_STEP = 0.5;
+    private static final float TRAIL_SIZE = 0.9F;
+    private static final int TRAIL_TICKS = 5;
+    private static final double TRAIL_SPEED = 0.2;
+    /** How far apart the trail's streaks are. */
+    private static final double TRAIL_STEP = 1.0;
     /** How high over the feet the trail runs: the current is ridden, not run along. */
     private static final double TRAIL_HEIGHT = 0.15;
-    private static final int RING_POINTS = 8;
-    private static final double RING_RADIUS = 0.6;
-    private static final double RING_SPEED = 0.12;
+    private static final float RING_RADIUS = 1.8F;
+    private static final int RING_TICKS = 9;
 
     private Hirenkyaku() {
     }
@@ -135,19 +134,16 @@ public final class Hirenkyaku {
      * Public for the Quincy NPCs, who step in and out of a scene the same way.
      */
     public static void effects(ServerLevel level, Vec3 start, Vec3 end) {
-        for (int i = 0; i < RING_POINTS; i++) {
-            double angle = 2.0 * Math.PI * i / RING_POINTS;
-            double dx = Math.cos(angle);
-            double dz = Math.sin(angle);
-            // A count of 0 sends one particle moving along (dx, 0, dz), so the ring bursts outwards.
-            SpiritSenses.particles(level, ParticleTypes.END_ROD, start.x + dx * RING_RADIUS, start.y + TRAIL_HEIGHT,
-                    start.z + dz * RING_RADIUS, 0, dx, 0.0, dz, RING_SPEED);
-        }
         Vec3 path = end.subtract(start);
-        int specks = (int) Math.floor(path.length() / TRAIL_STEP);
-        for (int i = 0; i <= specks; i++) {
-            Vec3 at = specks == 0 ? start : start.add(path.scale(i / (double) specks));
-            SpiritSenses.particles(level, TRAIL, at.x, at.y + TRAIL_HEIGHT, at.z, 1, 0.05, 0.05, 0.05, 0.0);
+        PowerLooks.one(level, PowerLooks.step(PowerTint.REISHI), start, path);
+        PowerLooks.one(level, PowerTint.REISHI.ring(RING_RADIUS, RING_TICKS), start.add(0.0, TRAIL_HEIGHT, 0.0), Vec3.ZERO);
+        // Streaks laid end to end along the way, each gone a little after the one before it, so the light runs after the one
+        // who stepped.
+        int streaks = (int) Math.ceil(path.length() / TRAIL_STEP);
+        Vec3 along = path.normalize().scale(TRAIL_SPEED);
+        for (int i = 0; i < streaks; i++) {
+            Vec3 at = start.add(path.scale((i + 0.5) / streaks)).add(0.0, TRAIL_HEIGHT, 0.0);
+            PowerLooks.one(level, PowerTint.REISHI.spark(TRAIL_SIZE, TRAIL_TICKS + i / 2), at, along);
         }
     }
 }

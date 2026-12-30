@@ -108,8 +108,7 @@ public final class FullHollowArts {
         Sonido.stepped(data, now);
         SoulLogic.addStatXp(player, data, Stat.HOHO, BleachConfig.get(BleachConfig.SHUNPO_HOHO_XP));
         ServerLevel level = player.serverLevel();
-        Sonido.effects(level, start);
-        Sonido.effects(level, path.end());
+        Sonido.effects(level, start, path.end());
         FlashStep.land(player, data, path, onFooting, grounded);
         if (foe != null) {
             player.lookAt(EntityAnchorArgument.Anchor.EYES,

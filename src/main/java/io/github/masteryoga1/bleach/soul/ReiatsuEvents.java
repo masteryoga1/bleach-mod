@@ -25,7 +25,6 @@ import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -46,7 +45,6 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.joml.Vector3f;
 
 /** Reiatsu as a force: weak attackers barely scratch a strong soul, and released reiatsu crushes the weak. */
 public final class ReiatsuEvents {
@@ -57,8 +55,9 @@ public final class ReiatsuEvents {
     private static final int MIN_TOGGLE_INTERVAL_TICKS = 5;
     /** How long one pulse keeps a creature running. */
     private static final int FRIGHT_TICKS = SoulLogic.PRESSURE_EFFECT_TICKS;
-    private static final DustParticleOptions REIATSU_PARTICLE =
-            new DustParticleOptions(new Vector3f(0.56F, 0.85F, 1.0F), 1.5F);
+    /** How strongly released reiatsu burns about the soul, and how strongly it bursts out ({@link PowerLooks}). */
+    private static final float AURA = 1.0F;
+    private static final float LET_OUT = 0.6F;
 
     private ReiatsuEvents() {
     }
@@ -200,8 +199,7 @@ public final class ReiatsuEvents {
         if (crushedSomeone) {
             Milestones.grant(player, Milestones.CRUSHING_PRESSURE);
         }
-        player.serverLevel().sendParticles(REIATSU_PARTICLE, player.getX(), player.getY() + 1.0, player.getZ(),
-                12, 0.6, 0.9, 0.6, 0.02);
+        PowerLooks.aura(player, PowerLooks.reiatsu(player, data), AURA, PULSE_INTERVAL_TICKS);
     }
 
     /**
@@ -347,6 +345,7 @@ public final class ReiatsuEvents {
                 ModSounds.REIATSU_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("message.bleach.reiatsu_released")
                 .withStyle(ChatFormatting.AQUA), true);
+        PowerLooks.release(player, PowerLooks.reiatsu(player, data), LET_OUT);
         pulse(player, data);
     }
 

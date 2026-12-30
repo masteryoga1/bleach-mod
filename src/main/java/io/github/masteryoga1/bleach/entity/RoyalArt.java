@@ -34,7 +34,7 @@ public enum RoyalArt implements BoutArt<RoyalGuard> {
             for (double far = ground().reach(); far >= 2.0; far--) {
                 Vec3 spot = SafeLanding.landingSpot(guard, level, from.add(way.scale(far)));
                 if (spot != null && Math.abs(spot.y - from.y) <= 1.5 && CeroBeam.inTheOpen(level, guard.getEyePosition(), guard.getBoundingBox().move(spot.subtract(from)))) {
-                    FlashStep.effects(level, from);
+                    FlashStep.effects(level, guard, from, way);
                     guard.teleportTo(spot.x, spot.y, spot.z);
                     return;
                 }

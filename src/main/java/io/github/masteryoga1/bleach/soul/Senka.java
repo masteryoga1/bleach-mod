@@ -104,7 +104,7 @@ public final class Senka {
         data.senkaReadyAt = now + 20L * BleachConfig.get(BleachConfig.SENKA_COOLDOWN_SECONDS);
         data.lastFlashStepAt = now;
         Vec3 start = player.position();
-        FlashStep.effects(level, start);
+        FlashStep.effects(level, player, start, path.end().subtract(start));
         level.playSound(player, start.x, start.y, start.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         FlashStep.land(player, data, path, ReishiFooting.isActive(player), player.onGround());
         player.playNotifySound(ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 0.7F, 1.0F);

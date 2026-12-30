@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -45,7 +46,7 @@ public final class ResurreccionEvents {
     /** The message of a release sealed on purpose. */
     public static final String ENDED = "message.bleach.resurreccion.ended";
 
-    private static final int RELEASE_DUST = 60;
+    private static final float MOST_RELEASE = 4.0F;
     private static final float RELEASE_DUST_SIZE = 1.2F;
     private static final int RELEASE_SOULS = 20;
 
@@ -248,7 +249,7 @@ public final class ResurreccionEvents {
     }
 
     /**
-     * A release's burst of reiatsu about this body, for those who see spirits: dust in its blade's colour, souls rising
+     * A release's burst of reiatsu about this body, for those who see spirits: flame in its blade's colour, souls rising
      * and the release's sound with a mask's crack, in this category. A soul's own release and a named Espada's share it.
      * Does nothing on the client.
      */
@@ -256,15 +257,15 @@ public final class ResurreccionEvents {
         if (!(body.level() instanceof ServerLevel level)) {
             return;
         }
-        SpiritSenses.particles(level, dust(colour), body.getX(), body.getY(0.5), body.getZ(), RELEASE_DUST, 0.5, 0.8, 0.5,
-                0.05);
+        // The bigger the body, the bigger what bursts from it.
+        PowerLooks.release(body, PowerTint.of(colour), Math.min(MOST_RELEASE, Math.max(PowerLooks.BANKAI, body.getBbHeight() * 0.7F)));
         SpiritSenses.particles(level, ParticleTypes.SCULK_SOUL, body.getX(), body.getY(0.5), body.getZ(), RELEASE_SOULS,
                 body.getBbWidth() / 2.0, body.getBbHeight() / 2.0, body.getBbWidth() / 2.0, 0.02);
         SpiritSenses.play(body, ModSounds.RESURRECCION.get(), category, 1.0F, 1.0F, false);
         SpiritSenses.play(body, ModSounds.MASK_CRACK.get(), category, 1.0F, 0.8F, false);
     }
 
-    /** The dust of a release in this colour. */
+    /** Dust in this colour, as big as a release's motes. */
     public static DustParticleOptions dust(int colour) {
         return new DustParticleOptions(new Vector3f(((colour >> 16) & 0xFF) / 255.0F, ((colour >> 8) & 0xFF) / 255.0F,
                 (colour & 0xFF) / 255.0F), RELEASE_DUST_SIZE);
