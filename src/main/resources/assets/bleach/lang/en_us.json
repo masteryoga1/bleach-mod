@@ -3167,6 +3167,8 @@
   "death.attack.bleach.hoffnung.item": "%1$s met Hoffnung, the shining sword of %2$s, and %3$s",
   "death.attack.bleach.the_balance": "%1$s's luck was weighed by %2$s",
   "death.attack.bleach.the_balance.item": "%1$s's luck was weighed by %2$s using %3$s",
+  "death.attack.bleach.flying_cut": "%1$s was cut down from afar by %2$s",
+  "death.attack.bleach.flying_cut.item": "%1$s was cut down from afar by %2$s using %3$s",
   "death.attack.bleach.misfortune": "%1$s met with misfortune before %2$s",
   "death.attack.bleach.misfortune.item": "%1$s met with misfortune before %2$s, who held %3$s",
   "death.attack.bleach.imagined_bullet": "%1$s was shot by %2$s with a gun that was not there",

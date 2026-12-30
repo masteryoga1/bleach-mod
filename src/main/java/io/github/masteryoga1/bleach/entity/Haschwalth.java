@@ -46,7 +46,8 @@ public class Haschwalth extends Schutzstaffel {
     /** What he weighs out, and what befalls the lucky: no shield is any use against either. */
     public static final ResourceKey<DamageType> WEIGHED = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("the_balance")),
             BEFALLS = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("misfortune"));
-    private static final CeroBeam.Kind LIGHT = new CeroBeam.Kind(WEIGHED, true, Integer.MAX_VALUE);
+    /** His cut that flies: no shield stops that one either. */
+    private static final CeroBeam.Kind LIGHT = new CeroBeam.Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("flying_cut")), true, Integer.MAX_VALUE);
     private static final ParticleOptions GOLD = new DustParticleOptions(Vec3.fromRGB24(0xF2D27A).toVector3f(), 1.4F);
     private static final int GOLDEN = 0xF6E2A4;
     /** What each deals of his blow: a cut, the one in passing, one that flies; what befalls one, with no luck and with all of it; and all luck weighed out. */
@@ -139,7 +140,7 @@ public class Haschwalth extends Schutzstaffel {
         if (weighsAt < 0L) {
             weighsAt = now + WEIGHS_FIRST;
         }
-        if (now >= weighsAt && far < FALLS_REACH && luck.values().stream().anyMatch(each -> each >= WORTH)) {
+        if (now >= weighsAt && far < FALLS_REACH && lucky()) {
             return BALANCE;
         }
         if (now >= fallsAt && far < FALLS_REACH) {
@@ -164,6 +165,18 @@ public class Haschwalth extends Schutzstaffel {
     /** Whether his scales are out: what strikes him now meets his shield. Both sides. */
     public boolean weighing() {
         return art() == BALANCE && artAge() < BALANCE.tell();
+    }
+
+    /** Whether anyone he could give it back to has enough for it. */
+    private boolean lucky() {
+        return luck.entrySet().stream().anyMatch(each -> each.getValue() >= WORTH && holder(each.getKey()) != null);
+    }
+
+    /** Whose luck this is, if that one is about for him to give it back to, or null. */
+    @Nullable
+    private LivingEntity holder(UUID id) {
+        return level() instanceof ServerLevel server && server.getEntity(id) instanceof LivingEntity one
+                && SpiritProjectiles.mayStrike(this, one) && distanceTo(one) <= WEIGHS_REACH ? one : null;
     }
 
     private void count(LivingEntity soul, float more) {
@@ -386,8 +399,8 @@ public class Haschwalth extends Schutzstaffel {
         float all = 0.0F;
         playSound(ModSounds.BALANCE_WEIGHS_OUT.get(), 2.5F, 1.0F);
         for (Map.Entry<UUID, Float> each : List.copyOf(luck.entrySet())) {
-            if (!(level.getEntity(each.getKey()) instanceof LivingEntity one) || !SpiritProjectiles.mayStrike(this, one)
-                    || distanceTo(one) > WEIGHS_REACH) {
+            LivingEntity one = holder(each.getKey());
+            if (one == null) {
                 continue;
             }
             luck.remove(each.getKey());
@@ -406,6 +419,10 @@ public class Haschwalth extends Schutzstaffel {
         super.customServerAiStep();
         if (level() instanceof ServerLevel server) {
             falls(server);
+            // Luck goes with its bearer: the dead have none, nor those who have left.
+            if (tickCount % 20 == 0) {
+                luck.keySet().removeIf(id -> !(server.getEntity(id) instanceof LivingEntity one) || !one.isAlive());
+            }
             if (getTarget() == null && getHealth() >= getMaxHealth()) {
                 luck.clear();
                 weighsAt = -1L;

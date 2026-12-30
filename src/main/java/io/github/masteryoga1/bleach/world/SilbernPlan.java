@@ -30,7 +30,7 @@ public final class SilbernPlan {
     /** Where the dais begins, north of the middle, and how far each of its steps lies behind the last. */
     public static final int DAIS = 18, DAIS_STEP = 3, DAIS_STEPS = 3;
 
-    /** A room, in Silbern but for the two of Wahrwelt's castle, that one of the emperor's knights is at home in. */
+    /** A room, in Silbern but for those of Wahrwelt's castle, that one of the emperor's knights is at home in. */
     public interface Home {
         /** The world it is in. */
         default ResourceKey<Level> world() {
