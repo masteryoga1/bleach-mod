@@ -346,7 +346,7 @@ public final class GrimmjowReleaseTests {
         helper.assertTrue(called(near, blade) == 1 && called(far, blade) == 0, "his release was called "
                 + called(near, blade) + " times to the soul in the fight and " + called(far, blade) + " to the one out");
         Vec3 chest = new Vec3(grimmjow.getX(), grimmjow.getY(0.5), grimmjow.getZ());
-        helper.assertTrue(GranReyCeroTests.near(GranReyCeroTests.heard(effects, ModSounds.ZANPAKUTO_RELEASE.get(),
+        helper.assertTrue(GranReyCeroTests.near(GranReyCeroTests.heard(effects, ModSounds.RESURRECCION.get(),
                                 SoundSource.HOSTILE), GranReyCeroTests.asSent(grimmjow.position()),
                         GranReyCeroTests.HEARD_NEAR) == 1
                         && GranReyCeroTests.near(GranReyCeroTests.dust(effects), chest, GranReyCeroTests.SEEN_NEAR) == 1,

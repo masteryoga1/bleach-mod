@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -131,7 +132,7 @@ public final class Katen implements SpiritArt {
                 LivingEntity foe = under(wielder);
                 data.cast = new Leap(foe, wielder.getY() - foe.getY(), now);
                 ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.takaoni"));
-                SpiritSenses.play(wielder, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.9F, 0.8F, false);
+                SpiritSenses.play(wielder, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 0.8F, false);
             }
             case SPOTS -> {
                 data.artReadyAt = now + BleachConfig.get(BleachConfig.KARAMATSU_SPOTS_WAIT_TICKS);

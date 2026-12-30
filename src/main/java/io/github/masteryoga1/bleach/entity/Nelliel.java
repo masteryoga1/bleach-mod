@@ -102,7 +102,7 @@ public class Nelliel extends NelFriend {
         }
         entityData.set(DATA_RELEASED, true);
         say(List.of(beside), "releases");
-        SpiritSenses.play(this, ModSounds.ZANPAKUTO_RELEASE.get(), getSoundSource(), 1.0F, 1.2F, false);
+        SpiritSenses.play(this, ModSounds.RESURRECCION.get(), getSoundSource(), 1.0F, 1.2F, false);
         cloud(server, this, new Vector3f(0.45F, 0.9F, 0.62F), 60);
     }
 

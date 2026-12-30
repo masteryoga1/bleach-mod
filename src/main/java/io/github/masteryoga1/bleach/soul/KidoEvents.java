@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.KidoKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoType;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +31,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -116,9 +116,8 @@ public final class KidoEvents {
     private static final double GUST_RING_SPREAD = 0.5;
     private static final int GATHER_SPARK_TICKS = 2;
     private static final int GATHER_SPARKS = 2;
-    private static final SoundEvent GATHER_SOUND = SoundEvents.BEACON_ACTIVATE;
-    private static final float GATHER_PITCH = 1.8F;
-    private static final float GATHER_VOLUME = 0.6F;
+    private static final float GATHER_PITCH = 1.0F;
+    private static final float GATHER_VOLUME = 0.9F;
     /** A hundredth of a block, squared: a creature closer to its caster than that is pushed the way the caster faces. */
     private static final double PUSH_EPSILON = 1.0E-4;
     /**
@@ -430,7 +429,7 @@ public final class KidoEvents {
         CeroBeam orb = CeroBeam.charge(level, player, orbSpec(spell), ORB);
         data.kidoGather = new KidoLogic.Gather(chosen.key().location(), spell, now + spell.gatherTicks(), orb);
         Vec3 hand = CeroBeam.muzzleOf(player, 1.0F);
-        SpiritSenses.play(level, hand.x, hand.y, hand.z, GATHER_SOUND, SoundSource.PLAYERS, GATHER_VOLUME, GATHER_PITCH,
+        SpiritSenses.play(level, hand.x, hand.y, hand.z, ModSounds.KIDO_GATHER.get(), SoundSource.PLAYERS, GATHER_VOLUME, GATHER_PITCH,
                 false);
         player.displayClientMessage(Component.translatable("message.bleach.kido.gather_begun", spell.title())
                 .withStyle(ChatFormatting.GRAY), true);

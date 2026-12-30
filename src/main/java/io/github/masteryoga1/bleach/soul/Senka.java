@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -104,8 +105,9 @@ public final class Senka {
         data.lastFlashStepAt = now;
         Vec3 start = player.position();
         FlashStep.effects(level, start);
-        level.playSound(null, start.x, start.y, start.z, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.5F, 1.6F);
+        level.playSound(player, start.x, start.y, start.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         FlashStep.land(player, data, path, ReishiFooting.isActive(player), player.onGround());
+        player.playNotifySound(ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
         player.lookAt(EntityAnchorArgument.Anchor.EYES,
                 new Vec3(foe.getX(), Math.min(player.getEyeY(), foe.getEyeY()), foe.getZ()));
         player.swing(InteractionHand.MAIN_HAND, true);

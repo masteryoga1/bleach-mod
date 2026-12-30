@@ -13,8 +13,8 @@
   "xp": 6,
   "look": {
     "colour": "#E4DCFF",
-    "sound": "minecraft:block.beacon.activate",
-    "pitch": 1.2,
+    "sound": "bleach:kido.ward",
+    "pitch": 1.0,
     "particle": "minecraft:end_rod"
   },
   "effect": {

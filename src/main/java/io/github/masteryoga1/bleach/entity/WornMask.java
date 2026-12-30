@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.VisoredMember.Person;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -100,7 +101,7 @@ public final class WornMask {
         add(member.getAttribute(Attributes.ATTACK_DAMAGE), stronger());
         add(member.getAttribute(Attributes.MOVEMENT_SPEED), faster());
         level.sendParticles(DARK, member.getX(), member.getEyeY(), member.getZ(), 50, 0.4, 0.5, 0.4, 0.0);
-        level.playSound(null, member.blockPosition(), SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.PLAYERS, 2.0F, 0.7F);
+        level.playSound(null, member.blockPosition(), ModSounds.HOLLOW_MASK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         show("on", ChatFormatting.RED);
     }
 

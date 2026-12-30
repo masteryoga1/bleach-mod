@@ -16,8 +16,8 @@
   "xp": 4,
   "look": {
     "colour": "#3A7BFF",
-    "sound": "minecraft:item.firecharge.use",
-    "pitch": 0.7,
+    "sound": "bleach:kido.sokatsui",
+    "pitch": 1.0,
     "particle": "minecraft:soul_fire_flame"
   },
   "effect": {

@@ -22,12 +22,12 @@ import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.Difficulty;
@@ -344,7 +344,7 @@ public final class ReiatsuEvents {
         data.setReiatsuReleased(true);
         data.lastReleaseChangeTick = player.tickCount;
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 0.6F);
+                ModSounds.REIATSU_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("message.bleach.reiatsu_released")
                 .withStyle(ChatFormatting.AQUA), true);
         pulse(player, data);

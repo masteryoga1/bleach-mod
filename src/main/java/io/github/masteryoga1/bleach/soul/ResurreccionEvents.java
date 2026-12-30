@@ -260,7 +260,7 @@ public final class ResurreccionEvents {
                 0.05);
         SpiritSenses.particles(level, ParticleTypes.SCULK_SOUL, body.getX(), body.getY(0.5), body.getZ(), RELEASE_SOULS,
                 body.getBbWidth() / 2.0, body.getBbHeight() / 2.0, body.getBbWidth() / 2.0, 0.02);
-        SpiritSenses.play(body, ModSounds.ZANPAKUTO_RELEASE.get(), category, 1.0F, 0.7F, false);
+        SpiritSenses.play(body, ModSounds.RESURRECCION.get(), category, 1.0F, 1.0F, false);
         SpiritSenses.play(body, ModSounds.MASK_CRACK.get(), category, 1.0F, 0.8F, false);
     }
 

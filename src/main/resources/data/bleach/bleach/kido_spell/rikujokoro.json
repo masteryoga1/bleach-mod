@@ -16,8 +16,8 @@
   "xp": 5,
   "look": {
     "colour": "#FFF1A8",
-    "sound": "minecraft:block.beacon.power_select",
-    "pitch": 1.4,
+    "sound": "bleach:kido.bind",
+    "pitch": 1.35,
     "particle": "minecraft:end_rod",
     "bind": "rods"
   },

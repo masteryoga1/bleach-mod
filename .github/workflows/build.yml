@@ -53,6 +53,10 @@ jobs:
       - name: Check the structure templates
         run: python3 -I tools/structures/make_structures.py --check
 
+      # Our own sounds are made by a script; this fails if sounds.json names one that is not there, or one is left over.
+      - name: Check our own sounds
+        run: python3 -I tools/sound/make_sounds.py --check
+
       # Client classes only exist on the client; common code that imports one crashes a dedicated server.
       - name: Check that client classes stay in client packages
         run: |

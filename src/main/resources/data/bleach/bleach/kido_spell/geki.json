@@ -16,8 +16,8 @@
   "xp": 3,
   "look": {
     "colour": "#D6303C",
-    "sound": "minecraft:entity.evoker.cast_spell",
-    "pitch": 1.2,
+    "sound": "bleach:kido.bind",
+    "pitch": 0.8,
     "particle": "minecraft:crimson_spore",
     "bind": "glow"
   },
