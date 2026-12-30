@@ -96,6 +96,7 @@ public final class TravelTests {
     private static final double SAME = 1.0E-6;
     private static final String ENTERED_KEY = "message.bleach.dangai.entered";
     private static final String MOUNT_KEY = "message.bleach.senkaimon.mount";
+    private static final String WAIT_KEY = "message.bleach.gate.wait";
 
     private TravelTests() {
     }
@@ -875,6 +876,9 @@ public final class TravelTests {
                     "the two who passed together do not share one Kōtotsu: their crossing's sets out at "
                             + first.kototsuAt() + ", and lane " + opened[0].lane() + " holds " + sweeping.size());
             assertTurnedAway(helper, rider, "the mounted Shinigami");
+            // Every 4th tick of the 21 they stood in it, and no more once they are through.
+            helper.assertTrue(lines(unguided, WAIT_KEY) == 5L && lines(rider, WAIT_KEY) == 0L,
+                    "the one on foot was told " + said(unguided) + ", and the rider " + said(rider));
             // Told on the gate's 20th and 40th ticks.
             helper.assertTrue(rider.isPassenger() && lines(rider, MOUNT_KEY) == 2L && lines(rider, ENTERED_KEY) == 0L,
                     "the mounted Shinigami (riding: " + rider.isPassenger() + ") was told " + said(rider));

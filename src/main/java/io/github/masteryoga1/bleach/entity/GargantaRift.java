@@ -440,6 +440,7 @@ public class GargantaRift extends Entity implements Portal {
                 if (MenosBody.isGiant(player) && !MenosBody.onPortalCooldown(player)) {
                     player.setPortalCooldown(0);
                 }
+                Senkaimon.tellToWait(player, tickCount);
                 player.setAsInsidePortal(this, blockPosition());
             }
         }

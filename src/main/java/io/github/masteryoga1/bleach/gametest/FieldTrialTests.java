@@ -683,7 +683,8 @@ public final class FieldTrialTests {
                                     && DutyTests.said(student, "message.bleach.field_trial.begun").size() == 1,
                             "coming out left the trial " + trial);
                     helper.assertTrue(shinigami.level() == soul
-                                    && TravelTests.lines(shinigami, "message.bleach.field_trial.not_yours") >= 1,
+                                    && TravelTests.lines(shinigami, "message.bleach.field_trial.not_yours") >= 1
+                                    && TravelTests.lines(shinigami, "message.bleach.gate.wait") == 0,
                             "the Shinigami is at " + TravelTests.where(shinigami) + ", told " + TravelTests.said(shinigami));
                     for (int x = 0; x < FieldTrialEvents.NEEDED; x++) {
                         helper.assertTrue(slay(student, practice(helper, student, x, 5)), "the student's blow did not land");

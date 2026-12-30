@@ -56,6 +56,9 @@ public final class Senkaimon extends Entity implements Portal {
     public static final int PASS_TICKS = 20;
     private static final int TICKS_PER_SECOND = 20;
     private static final String MOUNT_KEY = "message.bleach.senkaimon.mount";
+    private static final String WAIT_KEY = "message.bleach.gate.wait";
+    /** How often a soul in a gate is told to stand still: a sprint is through one in 5 ticks. */
+    private static final int WAIT_TELL_TICKS = 4;
     private static final EntityDataAccessor<Direction> DATA_FACING =
             SynchedEntityData.defineId(Senkaimon.class, EntityDataSerializers.DIRECTION);
     /** The game time it closes. */
@@ -249,11 +252,25 @@ public final class Senkaimon extends Entity implements Portal {
         boolean tellRiders = tickCount % TICKS_PER_SECOND == 0;
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox(), Senkaimon::mayEnter)) {
             if (!player.isPassenger()) {
+                // A trial's gate takes its student alone.
+                if (trialFor == null || trialFor.equals(player.getUUID())) {
+                    tellToWait(player, tickCount);
+                }
                 player.setAsInsidePortal(this, blockPosition());
             } else if (tellRiders && !Negacion.held(player)) {
                 // A held soul's holder already speaks to it.
                 player.displayClientMessage(Component.translatable(MOUNT_KEY).withStyle(ChatFormatting.GRAY), true);
             }
+        }
+    }
+
+    /**
+     * Tells a soul in a gate, this one or a Garganta, to stand still, since who runs through it comes out behind it. One
+     * just come through a gate, or just refused by this one, is not told: vanilla's wait after a passing is on it.
+     */
+    static void tellToWait(ServerPlayer player, int gateTicks) {
+        if (gateTicks % WAIT_TELL_TICKS == 0 && !player.isOnPortalCooldown() && !Negacion.held(player)) {
+            player.displayClientMessage(Component.translatable(WAIT_KEY).withStyle(ChatFormatting.GRAY), true);
         }
     }
 
