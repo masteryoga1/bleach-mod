@@ -127,6 +127,7 @@ public final class BleachClient {
         modEventBus.addListener(BleachClient::onClientSetup);
         QuincyClient.register(modEventBus);
         HollowPlayerClient.register(NeoForge.EVENT_BUS);
+        HollowGlide.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);

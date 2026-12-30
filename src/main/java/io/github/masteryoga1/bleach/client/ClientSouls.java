@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
+import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
@@ -35,7 +36,7 @@ public final class ClientSouls {
             // are taken for an Arrancar only: a Hollow's own data tells its form more freshly than a look sent
             // before the form changed.
             int fromServer = HollowPlayerLogic.LOOK_DEVOURING | HollowPlayerLogic.LOOK_DEVOURING_PLUS
-                    | HollowPlayerLogic.LOOK_MASK_CRACKED | HollowPlayerLogic.LOOK_TAKEN_OVER;
+                    | HollowPlayerLogic.LOOK_MASK_CRACKED | HollowPlayerLogic.LOOK_TAKEN_OVER | HollowMutation.LOOK_MASK;
             if (own.state() == SoulState.ARRANCAR) {
                 fromServer |= HollowPlayerLogic.LOOK_RESURRECCION | HollowPlayerLogic.LOOK_VASTO_LORDE;
             }

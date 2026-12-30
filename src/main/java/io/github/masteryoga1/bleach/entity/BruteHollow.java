@@ -120,7 +120,7 @@ public class BruteHollow extends Hollow {
                 getBoundingBox().inflate(SLAM_REACH, SLAM_HEIGHT, SLAM_REACH), foe -> CeroBeam.mayStrike(this, foe))) {
             Vec3 away = foe.position().subtract(position());
             if (away.horizontalDistance() - foe.getBbWidth() * 0.5 > SLAM_REACH || Math.abs(away.y) > SLAM_HEIGHT
-                    || !foe.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+                    || !hasLineOfSight(foe) || !foe.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))) {
                 continue;
             }
             foe.knockback(0.6, -away.x, -away.z);

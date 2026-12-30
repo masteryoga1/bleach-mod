@@ -4,9 +4,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.netty.buffer.ByteBuf;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.annotation.Nullable;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
@@ -14,9 +19,9 @@ import net.minecraft.util.Mth;
 /**
  * A soul's life as a Hollow: its soul hunger, the souls it has devoured and what they were, whether it
  * sees in the dark, when it last fed, whether the blow that killed it purified it, how far it has come
- * as a Menos Grande, and its road out of the mask as an Arrancar. The last of {@link SoulData}'s sixteen
- * saved fields, so every later Hollow field (mutations, the Arrancar's arts) goes in here or in a record
- * nested in it, as {@link Evolution} and {@link Arrancar} do.
+ * as a Menos Grande, its road out of the mask as an Arrancar, and the parts its body has grown. The last of {@link SoulData}'s sixteen
+ * saved fields, so every later Hollow field goes in here or in a record nested in it, as {@link Evolution},
+ * {@link Arrancar} and {@link Mutations} do.
  * Saved with the soul and sent to its owner's client. The rules are in {@link HollowPlayerLogic}, and
  * what they do to the body in {@link HollowBody}. Times are game times in ticks; {@link #NEVER} means
  * it never happened.
@@ -34,10 +39,11 @@ import net.minecraft.util.Mth;
  * @param evolution       its road through the Menos forms (see {@link MenosEvolution})
  * @param arrancar        its road out of the mask: the tries at tearing it, the blade and the release (see
  *                        {@link ArrancarEvents}), kept whatever the soul becomes
+ * @param mutations       the body parts it has grown from the Hollows it devoured (see {@link HollowMutations})
  */
 public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKind, Integer> hollows, int players,
                              boolean sight, long lastMealAt, boolean purifiedOnDeath, Evolution evolution,
-                             Arrancar arrancar) {
+                             Arrancar arrancar, Mutations mutations) {
     public static final float UNSET = -1.0F;
     public static final float MAX_SATIETY = 100.0F;
     public static final long NEVER = Long.MIN_VALUE / 2;
@@ -49,7 +55,7 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
             SoulData.enumKeyedMap(HollowKind.class, HollowKind.values());
 
     // Every field is read leniently, so one bad value falls back to its default on its own, and a save
-    // from before Hollow players has no "hollow" at all and reads as NONE. Ten of the builder's sixteen fields.
+    // from before Hollow players has no "hollow" at all and reads as NONE. Eleven of the builder's sixteen.
     public static final Codec<HollowProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.lenientOptionalFieldOf("satiety", UNSET).forGetter(HollowProgress::satiety),
             Codec.INT.lenientOptionalFieldOf("souls", 0).forGetter(HollowProgress::souls),
@@ -60,7 +66,8 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
             Codec.LONG.lenientOptionalFieldOf("last_meal_at", NEVER).forGetter(HollowProgress::lastMealAt),
             Codec.BOOL.lenientOptionalFieldOf("purified_on_death", false).forGetter(HollowProgress::purifiedOnDeath),
             Evolution.CODEC.lenientOptionalFieldOf("evolution", Evolution.NONE).forGetter(HollowProgress::evolution),
-            Arrancar.CODEC.lenientOptionalFieldOf("arrancar", Arrancar.NONE).forGetter(HollowProgress::arrancar)
+            Arrancar.CODEC.lenientOptionalFieldOf("arrancar", Arrancar.NONE).forGetter(HollowProgress::arrancar),
+            Mutations.CODEC.lenientOptionalFieldOf("mutations", Mutations.NONE).forGetter(HollowProgress::mutations)
     ).apply(instance, HollowProgress::new));
 
     /** The record on its own, for a payload that needs it; the soul itself travels whole (see SyncSoulPayload). */
@@ -84,6 +91,14 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
         hollows = cleanKinds(hollows);
         evolution = evolution == null ? Evolution.NONE : evolution;
         arrancar = arrancar == null ? Arrancar.NONE : arrancar;
+        mutations = mutations == null ? Mutations.NONE : mutations;
+    }
+
+    /** A soul whose body has grown no part, as every save from before the mutations reads. */
+    public HollowProgress(float satiety, int souls, int pluses, Map<HollowKind, Integer> hollows, int players,
+                          boolean sight, long lastMealAt, boolean purifiedOnDeath, Evolution evolution, Arrancar arrancar) {
+        this(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution, arrancar,
+                Mutations.NONE);
     }
 
     /** A soul with no road as a Menos yet, as every save from before the Menos reads. */
@@ -138,17 +153,17 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
 
     public HollowProgress withSatiety(float value) {
         return new HollowProgress(value, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withSouls(int value) {
         return new HollowProgress(satiety, value, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withPluses(int value) {
         return new HollowProgress(satiety, souls, value, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     /** The count for one kind; zero or less takes the kind off. */
@@ -158,47 +173,52 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
         next.putAll(hollows);
         next.put(kind, count);
         return new HollowProgress(satiety, souls, pluses, next, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withPlayers(int value) {
         return new HollowProgress(satiety, souls, pluses, hollows, value, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withSight(boolean value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, value, lastMealAt, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withLastMealAt(long time) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, time, purifiedOnDeath, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withPurifiedOnDeath(boolean purified) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purified, evolution,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withEvolution(Evolution value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, value,
-                arrancar);
+                arrancar, mutations);
     }
 
     public HollowProgress withArrancar(Arrancar value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                value);
+                value, mutations);
+    }
+
+    public HollowProgress withMutations(Mutations value) {
+        return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
+                arrancar, value);
     }
 
     /**
-     * No longer a Hollow: the hunger unset, the souls within gone, the purified mark cleared and the road
-     * as a Menos begun again. What it devoured, its sight, its last meal, the highest form it ever
+     * No longer a Hollow: the hunger unset, the souls within gone, the purified mark cleared, the parts its body grew
+     * gone and the road as a Menos begun again. What it devoured, its sight, its last meal, the highest form it ever
      * reached and its Arrancar record (so an old blade never counts as current again) stay on the record.
      */
     public HollowProgress restarted() {
         return new HollowProgress(UNSET, 0, pluses, hollows, players, sight, lastMealAt, false, evolution.restarted(),
-                arrancar);
+                arrancar, Mutations.NONE);
     }
 
     /**
@@ -366,6 +386,99 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
 
         public Arrancar withRank(ArrancarRank value) {
             return new Arrancar(perfected, failures, lastTearAt, releaseReadyAt, forging, granReyCeroReadyAt, value);
+        }
+    }
+
+    /**
+     * The body parts grown from the Hollows devoured (see {@link HollowMutation}). Saved with the rest, read leniently
+     * key by key, so a save from before them reads as {@link #NONE}. It keeps itself sound: a part is worn only if it
+     * was earned, and one at a time on each place of the body.
+     *
+     * @param fed         Hollows devoured by kind towards the kinds' parts, since the soul became a Hollow
+     * @param earned      the parts it has grown
+     * @param worn        those it wears
+     * @param tailReadyAt when a cast-off tail is grown back, or {@link #NEVER} while it is whole
+     */
+    public record Mutations(Map<HollowKind, Integer> fed, Set<HollowMutation> earned, Set<HollowMutation> worn,
+                            long tailReadyAt) {
+        public static final Mutations NONE = new Mutations(Map.of(), Set.of(), Set.of(), NEVER);
+
+        private static final Codec<Set<HollowMutation>> PARTS = Codec.STRING.listOf().xmap(
+                names -> Arrays.stream(HollowMutation.values()).filter(part -> names.contains(part.getSerializedName()))
+                        .collect(Collectors.toSet()),
+                parts -> parts.stream().sorted().map(HollowMutation::getSerializedName).toList());
+
+        public static final Codec<Mutations> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                // Lazily: this record is first asked for by HollowProgress.NONE, before KIND_MAP is there.
+                Codec.lazyInitialized(() -> KIND_MAP).lenientOptionalFieldOf("fed", Map.of()).forGetter(Mutations::fed),
+                PARTS.lenientOptionalFieldOf("earned", Set.of()).forGetter(Mutations::earned),
+                PARTS.lenientOptionalFieldOf("worn", Set.of()).forGetter(Mutations::worn),
+                Codec.LONG.lenientOptionalFieldOf("tail_ready_at", NEVER).forGetter(Mutations::tailReadyAt)
+        ).apply(instance, Mutations::new));
+
+        public Mutations {
+            fed = cleanKinds(fed);
+            earned = Set.copyOf(earned);
+            EnumMap<HollowMutation.Place, HollowMutation> places = new EnumMap<>(HollowMutation.Place.class);
+            for (HollowMutation part : HollowMutation.values()) {
+                if (worn.contains(part) && earned.contains(part)) {
+                    places.putIfAbsent(part.place, part);
+                }
+            }
+            worn = Set.copyOf(places.values());
+        }
+
+        /** Hollows of this kind devoured towards its part. */
+        public int fed(HollowKind kind) {
+            return fed.getOrDefault(kind, 0);
+        }
+
+        public boolean has(HollowMutation part) {
+            return earned.contains(part);
+        }
+
+        /** Whether it wears this part, awake or not (see {@link HollowMutations#out}). */
+        public boolean wears(HollowMutation part) {
+            return worn.contains(part);
+        }
+
+        /** The part worn on this place, or null. */
+        @Nullable
+        public HollowMutation worn(HollowMutation.Place place) {
+            return worn.stream().filter(part -> part.place == place).findAny().orElse(null);
+        }
+
+        public Mutations withFed(HollowKind kind, int count) {
+            EnumMap<HollowKind, Integer> next = new EnumMap<>(HollowKind.class);
+            next.putAll(fed);
+            next.put(kind, count);
+            return new Mutations(next, earned, worn, tailReadyAt);
+        }
+
+        /** With this part grown, or lost, and then not worn either. */
+        public Mutations withEarned(HollowMutation part, boolean has) {
+            return new Mutations(fed, changed(earned, part, has), worn, tailReadyAt);
+        }
+
+        /** With this part worn in place of any other there, or put away. */
+        public Mutations withWorn(HollowMutation part, boolean on) {
+            Set<HollowMutation> next = new HashSet<>(worn);
+            next.removeIf(other -> other.place == part.place && (on || other == part));
+            return new Mutations(fed, earned, changed(next, part, on), tailReadyAt);
+        }
+
+        public Mutations withTailReadyAt(long time) {
+            return new Mutations(fed, earned, worn, time);
+        }
+
+        private static Set<HollowMutation> changed(Set<HollowMutation> parts, HollowMutation part, boolean in) {
+            Set<HollowMutation> next = new HashSet<>(parts);
+            if (in) {
+                next.add(part);
+            } else {
+                next.remove(part);
+            }
+            return next;
         }
     }
 }

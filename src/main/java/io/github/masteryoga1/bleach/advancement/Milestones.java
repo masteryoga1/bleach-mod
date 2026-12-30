@@ -156,6 +156,8 @@ public final class Milestones {
     public static final String DEVOURED = "devoured";
     /** Devoured a Hollow, mob or player. */
     public static final String CANNIBAL = "cannibal";
+    /** Has grown a body part from the Hollows it devoured. */
+    public static final String MUTATED = "mutated";
     /** Holds {@link HollowPlayerLogic#SOULS_WITHIN} devoured souls. */
     public static final String SOULS_WITHIN = "souls_within";
     /** A Hollow cleansed back into a soul, by the Academy's instructor or a Shinigami's blade. Granted when it happens. */
@@ -451,6 +453,9 @@ public final class Milestones {
         }
         if (hollow.totalHollows() > 0) {
             trigger.trigger(player, CANNIBAL);
+        }
+        if (!hollow.mutations().earned().isEmpty()) {
+            trigger.trigger(player, MUTATED);
         }
         if (hollow.souls() >= HollowPlayerLogic.SOULS_WITHIN) {
             trigger.trigger(player, SOULS_WITHIN);

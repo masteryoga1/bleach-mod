@@ -225,6 +225,17 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue PURIFICATION_FREES;
     public static final ModConfigSpec.BooleanValue INSTRUCTOR_PURIFIES;
     public static final ModConfigSpec.DoubleValue HOLLOW_PLAYER_MASK_DAMAGE_MULTIPLIER;
+    public static final ModConfigSpec.BooleanValue MUTATIONS;
+    public static final ModConfigSpec.IntValue MUTATION_MEALS;
+    public static final ModConfigSpec.DoubleValue WINGS_SINK;
+    public static final ModConfigSpec.DoubleValue CARAPACE_ARMOR;
+    public static final ModConfigSpec.DoubleValue CARAPACE_THORNS;
+    public static final ModConfigSpec.DoubleValue FISTS_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue FISTS_SLAM_SHARE;
+    public static final ModConfigSpec.DoubleValue HOUND_LEGS_SPEED;
+    public static final ModConfigSpec.IntValue VENOM_TAIL_SECONDS;
+    public static final ModConfigSpec.DoubleValue TAIL_HEALTH;
+    public static final ModConfigSpec.IntValue TAIL_REGROW_SECONDS;
 
     public static final ModConfigSpec.BooleanValue FIRST_HOLLOW;
     public static final ModConfigSpec.IntValue FIRST_HOLLOW_DELAY_MINUTES;
@@ -1852,6 +1863,41 @@ public final class BleachConfig {
         HOLLOW_PLAYER_MASK_DAMAGE_MULTIPLIER = builder
                 .comment("Damage multiplier for a blow that strikes a Hollow player's mask.")
                 .defineInRange("mask_damage_multiplier", 1.5, 1.0, 10.0);
+        builder.comment("The body parts a Hollow player grows from the Hollows it devours.").push("mutations");
+        MUTATIONS = builder
+                .comment("Whether they grow and work at all.")
+                .define("enabled", true);
+        MUTATION_MEALS = builder
+                .comment("Hollows of one kind to devour before its part grows.")
+                .defineInRange("meals", 5, 1, 1_000);
+        WINGS_SINK = builder
+                .comment("Blocks a tick a Hollow sinks as it glides on a Bat's wings.")
+                .defineInRange("wings_sink", 0.12, 0.04, 1.0);
+        CARAPACE_ARMOR = builder
+                .comment("Armour a Scorpion's shell gives.")
+                .defineInRange("carapace_armor", 4.0, 0.0, 30.0);
+        CARAPACE_THORNS = builder
+                .comment("Damage its spines do to whoever strikes it by hand.")
+                .defineInRange("carapace_thorns", 2.0, 0.0, 100.0);
+        FISTS_MULTIPLIER = builder
+                .comment("Multiplier on the claws' damage with a Brute's fists.")
+                .defineInRange("fists_multiplier", 1.15, 1.0, 10.0);
+        FISTS_SLAM_SHARE = builder
+                .comment("Share of a bare-handed blow that a landing on those fists does to everyone about.")
+                .defineInRange("fists_slam_share", 0.75, 0.0, 10.0);
+        HOUND_LEGS_SPEED = builder
+                .comment("Speed a Hound's legs add, as a share.")
+                .defineInRange("hound_legs_speed", 0.15, 0.0, 2.0);
+        VENOM_TAIL_SECONDS = builder
+                .comment("Seconds the claws poison for with a Serpent's tail.")
+                .defineInRange("venom_tail_seconds", 4, 1, 600);
+        TAIL_HEALTH = builder
+                .comment("A Sand Lizard's tail is cast off to halve a blow that would leave this share of health or less.")
+                .defineInRange("cast_tail_health", 0.3, 0.0, 1.0);
+        TAIL_REGROW_SECONDS = builder
+                .comment("Seconds until it has grown back.")
+                .defineInRange("cast_tail_seconds", 180, 1, 86_400);
+        builder.pop();
         builder.pop();
 
         builder.push("first_hollow");

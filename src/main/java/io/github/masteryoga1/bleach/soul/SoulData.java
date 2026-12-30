@@ -302,6 +302,8 @@ public final class SoulData {
     long hollowRegenPausedUntil = NEVER;
     /** This Hollow's mask is drawn cracked until this game time. */
     long hollowCrackedUntil = NEVER;
+    /** No slam on a Brute's fists before this game time (see {@link HollowMutations}). */
+    long hollowSlamReadyAt = NEVER;
     /** Share of maximum health a Visored's mask has taken in blows this wearing; the look carries the crack. */
     float maskDamageShare;
     /** Soul hunger spent and not yet taken off the saved value, so it is not re-sent every tick. */

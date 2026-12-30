@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:cannibal",
+  "display": {
+    "icon": {
+      "id": "minecraft:phantom_membrane"
+    },
+    "title": {
+      "translate": "advancements.bleach.mutated.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.mutated.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "mutated": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "mutated"
+      }
+    }
+  }
+}

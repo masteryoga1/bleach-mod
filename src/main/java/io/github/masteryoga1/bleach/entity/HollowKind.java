@@ -179,6 +179,16 @@ public enum HollowKind implements StringRepresentable {
                 .add(Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_DISTANCE);
     }
 
+    /** Whether this is a small Hollow such as comes by chance, through a Garganta or on Hueco Mundo's dunes. */
+    public boolean isCommon() {
+        return arrivalWeight > 0 || this == SCORPION || isMorsel();
+    }
+
+    /** Whether this is a harmless mouthful, which feeds a Hollow but is no step on the road as a Menos, nor a deed to fell. */
+    public boolean isMorsel() {
+        return this == LIZARD;
+    }
+
     /**
      * Whether this kind is a Menos Grande that the Menos rules take: a Gillian or an Adjuchas. Never the Vasto Lorde, which
      * no Menos arrival builds, no Menos cap or count holds, and no Menos eats ({@link #isVasto}).
