@@ -352,7 +352,9 @@ public final class BleachConfig {
             RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE, TENKEN_GIANT_SHARE,
             TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND, SUZUMUSHI_FAINT_SECONDS,
             SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR,
-            SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE, SAKANADE_MIST_RADIUS, SAKANADE_MIST_BLOW_SHARE, SAKANADE_FLOWER_SHELTER;
+            SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE, SAKANADE_MIST_RADIUS, SAKANADE_MIST_BLOW_SHARE, SAKANADE_FLOWER_SHELTER,
+            KINSHARA_FLOWER_SHARE, KINSHARA_ROSE_SHARE, KINSHARA_ROSE_FULL_SHARE, KINSHARA_WIRE_SHARE, KINSHARA_WIRE_LAST_SHARE,
+            KINSHARA_WIRE_SECONDS;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -366,7 +368,8 @@ public final class BleachConfig {
             KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
             HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
             SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS,
-            SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS, SAKANADE_FLOWER_WAIT_SECONDS;
+            SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS, SAKANADE_FLOWER_WAIT_SECONDS,
+            KINSHARA_WAIT_TICKS, KINSHARA_WIRE_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2578,6 +2581,23 @@ public final class BleachConfig {
                 .defineInRange("flower_shelter", 0.35, 0.0, 1.0);
         SAKANADE_FLOWER_WAIT_SECONDS = builder.comment("Seconds from one call of the flower by the key to the next.")
                 .defineInRange("flower_wait_seconds", 20, 0, 600);
+        builder.pop();
+        builder.comment("Kinshara, the golden whip. Its shares are of a Getsuga Tenshō's damage before its charge.").push("kinshara");
+        KINSHARA_FLOWER_SHARE = builder.comment("Share that the flower at its tip does to whom it takes hold of.")
+                .defineInRange("flower_share", 0.4, 0.0, 10.0);
+        KINSHARA_ROSE_SHARE = builder.comment("Share that Izayoi Bara does to each body near the flower, played at once,")
+                .defineInRange("rose_share", 0.8, 0.0, 10.0);
+        KINSHARA_ROSE_FULL_SHARE = builder.comment("and tuned to the full first.")
+                .defineInRange("rose_full_share", 1.6, 0.0, 10.0);
+        KINSHARA_WAIT_TICKS = builder.comment("Ticks from the end of it to the next throw.")
+                .defineInRange("wait_ticks", 30, 0, 12000);
+        KINSHARA_WIRE_SHARE = builder.comment("Share that each of the first four notes of Arpeggio does,")
+                .defineInRange("wire_share", 0.15, 0.0, 10.0);
+        KINSHARA_WIRE_LAST_SHARE = builder.comment("and the last.").defineInRange("wire_last_share", 0.5, 0.0, 10.0);
+        KINSHARA_WIRE_SECONDS = builder.comment("Seconds for which its wire holds a body fast.")
+                .defineInRange("wire_seconds", 2.5, 0.0, 30.0);
+        KINSHARA_WIRE_WAIT_SECONDS = builder.comment("Seconds from one Arpeggio to the next.")
+                .defineInRange("wire_wait_seconds", 10, 0, 600);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

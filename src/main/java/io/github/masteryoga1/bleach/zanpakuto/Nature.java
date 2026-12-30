@@ -46,7 +46,9 @@ public enum Nature implements StringRepresentable {
     /** It purifies where it can hardly see its foe. */
     GLOOM("gloom", ZanpakutoType.KIDO),
     /** It goes back from its foe, and purifies it all the same. */
-    RETREAT("retreat", ZanpakutoType.KIDO);
+    RETREAT("retreat", ZanpakutoType.KIDO),
+    /** It purifies while there is music in the air. */
+    MELODY("melody", ZanpakutoType.KIDO);
 
     public static final Codec<Nature> CODEC = StringRepresentable.fromEnum(Nature::values);
 

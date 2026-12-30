@@ -75,6 +75,8 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> SUZUMUSHI = ResourceKey.create(REGISTRY, BleachMod.id("suzumushi"));
     /** Shinji Hirako's: a kidō type, whose scent turns the world upside down. */
     public static final ResourceKey<ZanpakutoSpirit> SAKANADE = ResourceKey.create(REGISTRY, BleachMod.id("sakanade"));
+    /** Rōjūrō Ōtoribashi's: a kidō type, a golden whip that is played like a string. */
+    public static final ResourceKey<ZanpakutoSpirit> KINSHARA = ResourceKey.create(REGISTRY, BleachMod.id("kinshara"));
 
     private ZanpakutoSpirits() {
     }

@@ -272,7 +272,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Suzumushi's: a song that fells who hears it, and a rain of blades. */
         SONG("song"),
         /** Sakanade's: a scent that turns the world round for who smells it, and a cut from where they do not look. */
-        SCENT("scent");
+        SCENT("scent"),
+        /** Kinshara's: a golden whip whose flower bursts with sound, and a wire that is played. */
+        WHIP("whip");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

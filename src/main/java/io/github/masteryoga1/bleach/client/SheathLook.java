@@ -56,6 +56,8 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static final SheathLook SUZUMUSHI = new SheathLook(false, 0x2B2440, 0xB4BCC4, 0x9A94C8, 0.70F, 0.09F);
     /** Sakanade, sealed or released: a green saya, pale gold fittings and a hilt of a darker green. */
     public static final SheathLook SAKANADE = new SheathLook(false, 0x3E7A52, 0xD2B45A, 0x2E5C40, 0.72F, 0.09F);
+    /** Kinshara, sealed or released: a dark red saya, gold fittings and an orange hilt. */
+    public static final SheathLook KINSHARA = new SheathLook(false, 0x5A2A1E, 0xD9B04A, 0xD9782A, 0.72F, 0.09F);
     /** Zangetsu in Shikai: the broad cleaver across the back, wrapped in white cloth with the hilt over the shoulder. */
     public static final SheathLook ZANGETSU = new SheathLook(true, 0xECE8DC, 0xBEB8AA, 0xECE8DC, 1.25F, 0.30F);
 
@@ -88,6 +90,7 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
             case 46, 47 -> TENKEN;
             case 49, 50 -> SUZUMUSHI;
             case 52, 53 -> SAKANADE;
+            case 55, 56 -> KINSHARA;
             default -> ASAUCHI;
         };
     }
