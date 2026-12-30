@@ -132,7 +132,7 @@ public final class VisoredEvents {
     /** How far in front of the eyes, along the look, the black reiatsu gathers, in blocks. */
     private static final double MASK_FACE_AHEAD = 0.3;
     /** The sculk's charge as the Hollow's mask forms by itself, lower than a mask called. */
-    private static final float TAKEOVER_PITCH = 0.5F;
+    private static final float TAKEOVER_PITCH = 0.7F;
 
     /** Every fight under way, by its host's UUID. Server thread only. */
     private static final Map<UUID, Duel> DUELS = new HashMap<>();
@@ -902,7 +902,7 @@ public final class VisoredEvents {
             SpiritSenses.particles(level, BLACK_DUST, face.x, face.y, face.z, MASK_ON_DUST, MASK_DUST_SPREAD,
                     MASK_DUST_SPREAD, MASK_DUST_SPREAD, 0.0);
         }
-        SpiritSenses.play(player, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.PLAYERS, 1.0F, 0.7F, false);
+        SpiritSenses.play(player, ModSounds.HOLLOW_MASK.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         return MaskStart.PUT_ON;
     }
 
@@ -1111,7 +1111,7 @@ public final class VisoredEvents {
         Vec3 face = player.getEyePosition().add(player.getLookAngle().scale(MASK_FACE_AHEAD));
         SpiritSenses.particles(level, WHITE_DUST, face.x, face.y, face.z, MASK_ON_DUST, MASK_DUST_SPREAD,
                 MASK_DUST_SPREAD, MASK_DUST_SPREAD, 0.0);
-        SpiritSenses.play(player, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.PLAYERS, 1.0F, TAKEOVER_PITCH, false);
+        SpiritSenses.play(player, ModSounds.HOLLOW_MASK.get(), SoundSource.PLAYERS, 1.0F, TAKEOVER_PITCH, false);
         SpiritSenses.play(player, ModSounds.HOLLOW_AMBIENT.get(), SoundSource.PLAYERS, 0.8F, 1.2F, false);
         chat(player, "takeover.begun", SEIZED, Component.keybind("key.bleach.visored_mask"));
         settleMask(player, data);

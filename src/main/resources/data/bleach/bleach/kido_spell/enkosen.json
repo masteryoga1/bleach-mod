@@ -13,8 +13,8 @@
   "xp": 4,
   "look": {
     "colour": "#D8C46A",
-    "sound": "minecraft:block.amethyst_block.chime",
-    "pitch": 1.2,
+    "sound": "bleach:kido.ward",
+    "pitch": 1.25,
     "particle": "minecraft:end_rod"
   },
   "effect": {

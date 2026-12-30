@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Captain.Person;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Sogyo;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
 import javax.annotation.Nullable;
@@ -118,7 +119,7 @@ public final class CaptainStyle {
             soul.sendSystemMessage(Component.translatable("chat.type.text", captain.getDisplayName(), Component.translatable(words + ".calls")));
             soul.sendSystemMessage(Component.translatable(words + ".tip").withStyle(ChatFormatting.YELLOW));
         }
-        captain.level().playSound(null, captain.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 0.6F);
+        captain.level().playSound(null, captain.blockPosition(), ModSounds.REIATSU_RELEASE.get(), SoundSource.PLAYERS, 2.0F, 1.0F);
     }
 
     /** Its reiatsu rises about it, and at the end of that it is in its Bankai. */
@@ -142,7 +143,8 @@ public final class CaptainStyle {
         add(captain.getAttribute(Attributes.MOVEMENT_SPEED), person.hasBankai() ? FASTER : EARNEST);
         level.sendParticles(aura(), captain.getX(), captain.getY() + 1.0, captain.getZ(), 90, 1.4, 1.0, 1.4, 0.15);
         level.sendParticles(ParticleTypes.EXPLOSION, captain.getX(), captain.getY() + 1.0, captain.getZ(), 3, 0.8, 0.5, 0.8, 0.0);
-        level.playSound(null, captain.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 1.5F, 1.1F);
+        level.playSound(null, captain.blockPosition(), (person.hasBankai() ? ModSounds.BANKAI_RELEASE : ModSounds.ZANPAKUTO_RELEASE).get(),
+                SoundSource.PLAYERS, 1.0F, 1.0F);
         if (person == Person.KOMAMURA) {
             giant = HallGiant.of(level, captain, true);
         } else if (person == Person.MAYURI) {

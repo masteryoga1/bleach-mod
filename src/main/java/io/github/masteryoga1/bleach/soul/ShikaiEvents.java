@@ -369,7 +369,7 @@ public final class ShikaiEvents {
                 }
             }
         }
-        SpiritSenses.play(player, ModSounds.ZANPAKUTO_RELEASE.get(), SoundSource.PLAYERS, 1.0F, BANKAI_PITCH, false);
+        SpiritSenses.play(player, ModSounds.BANKAI_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         player.displayClientMessage(Component.translatable("message.bleach.shikai.released", name), true);
         return Result.BANKAI;
     }

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
@@ -14,7 +15,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -228,7 +228,7 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
         } else if (now - reachedAt >= OUT_OF_REACH_TICKS) {
             reachedAt = now;
             Vec3 from = position(), to = beside(level, foe);
-            level.playSound(null, from.x, from.y, from.z, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.5F, 1.6F);
+            level.playSound(null, from.x, from.y, from.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             FlashStep.effects(level, from);
             FlashStep.effects(level, to);
             teleportTo(to.x, to.y, to.z);

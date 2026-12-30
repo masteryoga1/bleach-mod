@@ -1855,96 +1855,30 @@
   "entity.cero.charge": {
     "subtitle": "subtitles.bleach.entity.cero.charge",
     "sounds": [
-      {
-        "name": "minecraft:mob/warden/sonic_charge1",
-        "pitch": 1.4,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_charge2",
-        "pitch": 1.4,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_charge3",
-        "pitch": 1.4,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_charge4",
-        "pitch": 1.4,
-        "attenuation_distance": 48
-      }
+      {"name": "bleach:cero/charge1", "attenuation_distance": 48},
+      {"name": "bleach:cero/charge2", "attenuation_distance": 48}
     ]
   },
   "entity.cero.fire": {
     "subtitle": "subtitles.bleach.entity.cero.fire",
     "sounds": [
-      {
-        "name": "minecraft:mob/warden/sonic_boom1",
-        "pitch": 0.9,
-        "attenuation_distance": 96
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom2",
-        "pitch": 0.9,
-        "attenuation_distance": 96
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom3",
-        "pitch": 0.9,
-        "attenuation_distance": 96
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom4",
-        "pitch": 0.9,
-        "attenuation_distance": 96
-      }
+      {"name": "bleach:cero/fire1", "attenuation_distance": 96},
+      {"name": "bleach:cero/fire2", "attenuation_distance": 96},
+      {"name": "bleach:cero/fire3", "attenuation_distance": 96}
     ]
   },
   "entity.gran_rey_cero.fire": {
     "subtitle": "subtitles.bleach.entity.gran_rey_cero.fire",
     "sounds": [
-      {
-        "name": "minecraft:mob/warden/sonic_boom1",
-        "pitch": 0.55,
-        "attenuation_distance": 128
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom2",
-        "pitch": 0.55,
-        "attenuation_distance": 128
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom3",
-        "pitch": 0.55,
-        "attenuation_distance": 128
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom4",
-        "pitch": 0.55,
-        "attenuation_distance": 128
-      }
+      {"name": "bleach:cero/gran_rey1", "attenuation_distance": 128},
+      {"name": "bleach:cero/gran_rey2", "attenuation_distance": 128}
     ]
   },
   "entity.garganta.open": {
     "subtitle": "subtitles.bleach.entity.garganta.open",
     "sounds": [
-      {
-        "name": "minecraft:random/glass1",
-        "pitch": 0.5,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "minecraft:random/glass2",
-        "pitch": 0.5,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "minecraft:random/glass3",
-        "pitch": 0.5,
-        "attenuation_distance": 64
-      }
+      {"name": "bleach:hollow/garganta1", "attenuation_distance": 64},
+      {"name": "bleach:hollow/garganta2", "attenuation_distance": 64}
     ]
   },
   "entity.negacion.descend": {
@@ -1990,59 +1924,35 @@
   "item.denreishinki.ping": {
     "subtitle": "subtitles.bleach.item.denreishinki.ping",
     "sounds": [
-      {
-        "name": "minecraft:note/pling",
-        "pitch": 1.6
-      }
+      "bleach:soul/denreishinki1"
     ]
   },
   "item.zanpakuto.whisper": {
     "subtitle": "subtitles.bleach.item.zanpakuto.whisper",
     "sounds": [
-      {
-        "name": "minecraft:block/amethyst/resonate1",
-        "pitch": 0.7
-      },
-      {
-        "name": "minecraft:block/amethyst/resonate2",
-        "pitch": 0.7
-      },
-      {
-        "name": "minecraft:block/amethyst/resonate3",
-        "pitch": 0.7
-      },
-      {
-        "name": "minecraft:block/amethyst/resonate4",
-        "pitch": 0.7
-      }
+      "bleach:zanpakuto/whisper1",
+      "bleach:zanpakuto/whisper2",
+      "bleach:zanpakuto/whisper3"
     ]
   },
   "item.zanpakuto.jinzen": {
     "subtitle": "subtitles.bleach.item.zanpakuto.jinzen",
     "sounds": [
-      {
-        "name": "minecraft:block/amethyst/shimmer",
-        "pitch": 0.5
-      }
+      "bleach:zanpakuto/jinzen1"
     ]
   },
   "item.zanpakuto.release": {
     "subtitle": "subtitles.bleach.item.zanpakuto.release",
     "sounds": [
-      {
-        "name": "minecraft:block/conduit/activate",
-        "pitch": 1.2,
-        "attenuation_distance": 32
-      }
+      {"name": "bleach:zanpakuto/release1", "attenuation_distance": 32},
+      {"name": "bleach:zanpakuto/release2", "attenuation_distance": 32}
     ]
   },
   "item.zanpakuto.seal": {
     "subtitle": "subtitles.bleach.item.zanpakuto.seal",
     "sounds": [
-      {
-        "name": "minecraft:block/beacon/deactivate",
-        "pitch": 1.3
-      }
+      "bleach:zanpakuto/seal1",
+      "bleach:zanpakuto/seal2"
     ]
   },
   "item.zabimaru.lash": {
@@ -2069,49 +1979,23 @@
   "entity.getsuga_tensho.gather": {
     "subtitle": "subtitles.bleach.entity.getsuga_tensho.gather",
     "sounds": [
-      {
-        "name": "minecraft:block/respawn_anchor/charge1",
-        "pitch": 1.4
-      },
-      {
-        "name": "minecraft:block/respawn_anchor/charge2",
-        "pitch": 1.4
-      },
-      {
-        "name": "minecraft:block/respawn_anchor/charge3",
-        "pitch": 1.4
-      }
+      "bleach:getsuga/gather1",
+      "bleach:getsuga/gather2"
     ]
   },
   "entity.getsuga_tensho.fire": {
     "subtitle": "subtitles.bleach.entity.getsuga_tensho.fire",
     "sounds": [
-      {
-        "name": "minecraft:item/trident/riptide1",
-        "pitch": 1.2,
-        "attenuation_distance": 48
-      }
+      {"name": "bleach:getsuga/fire1", "attenuation_distance": 48},
+      {"name": "bleach:getsuga/fire2", "attenuation_distance": 48},
+      {"name": "bleach:getsuga/fire3", "attenuation_distance": 48}
     ]
   },
   "item.quincy_cross.draw": {
     "subtitle": "subtitles.bleach.item.quincy_cross.draw",
     "sounds": [
-      {
-        "name": "minecraft:block/amethyst/resonate1",
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:block/amethyst/resonate2",
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:block/amethyst/resonate3",
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:block/amethyst/resonate4",
-        "pitch": 1.6
-      }
+      "bleach:quincy/draw1",
+      "bleach:quincy/draw2"
     ]
   },
   "item.quincy_cross.awaken": {
@@ -2136,98 +2020,45 @@
   "entity.heilig_pfeil.fire": {
     "subtitle": "subtitles.bleach.entity.heilig_pfeil.fire",
     "sounds": [
-      {
-        "name": "minecraft:random/bow",
-        "pitch": 1.7
-      }
+      "bleach:quincy/pfeil_fire1",
+      "bleach:quincy/pfeil_fire2",
+      "bleach:quincy/pfeil_fire3",
+      "bleach:quincy/pfeil_fire4"
     ]
   },
   "entity.heilig_pfeil.hit": {
     "subtitle": "subtitles.bleach.entity.heilig_pfeil.hit",
     "sounds": [
-      {
-        "name": "minecraft:block/amethyst/step1",
-        "pitch": 1.4
-      },
-      {
-        "name": "minecraft:block/amethyst/step2",
-        "pitch": 1.4
-      },
-      {
-        "name": "minecraft:block/amethyst/step3",
-        "pitch": 1.4
-      },
-      {
-        "name": "minecraft:block/amethyst/step4",
-        "pitch": 1.4
-      }
+      "bleach:quincy/pfeil_hit1",
+      "bleach:quincy/pfeil_hit2",
+      "bleach:quincy/pfeil_hit3",
+      "bleach:quincy/pfeil_hit4"
     ]
   },
   "player.hirenkyaku": {
     "subtitle": "subtitles.bleach.player.hirenkyaku",
     "sounds": [
-      {
-        "name": "minecraft:mob/breeze/slide1",
-        "pitch": 1.5
-      },
-      {
-        "name": "minecraft:mob/breeze/slide2",
-        "pitch": 1.5
-      },
-      {
-        "name": "minecraft:mob/breeze/slide3",
-        "pitch": 1.5
-      },
-      {
-        "name": "minecraft:mob/breeze/slide4",
-        "pitch": 1.5
-      }
+      "bleach:step/hirenkyaku1",
+      "bleach:step/hirenkyaku2",
+      "bleach:step/hirenkyaku3"
     ]
   },
   "player.sonido": {
     "subtitle": "subtitles.bleach.player.sonido",
     "sounds": [
-      {
-        "name": "minecraft:mob/ravager/step1",
-        "pitch": 0.6
-      },
-      {
-        "name": "minecraft:mob/ravager/step2",
-        "pitch": 0.6
-      },
-      {
-        "name": "minecraft:mob/ravager/step3",
-        "pitch": 0.6
-      },
-      {
-        "name": "minecraft:mob/ravager/step4",
-        "pitch": 0.6
-      },
-      {
-        "name": "minecraft:mob/ravager/step5",
-        "pitch": 0.6
-      }
+      "bleach:step/sonido1",
+      "bleach:step/sonido2",
+      "bleach:step/sonido3",
+      "bleach:step/sonido4"
     ]
   },
   "player.hierro": {
     "subtitle": "subtitles.bleach.player.hierro",
     "sounds": [
-      {
-        "name": "minecraft:block/chain/break1",
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:block/chain/break2",
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:block/chain/break3",
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:block/chain/break4",
-        "pitch": 1.6
-      }
+      "bleach:hollow/hierro1",
+      "bleach:hollow/hierro2",
+      "bleach:hollow/hierro3",
+      "bleach:hollow/hierro4"
     ]
   },
   "player.sense": {
@@ -2263,26 +2094,10 @@
   "player.bala": {
     "subtitle": "subtitles.bleach.player.bala",
     "sounds": [
-      {
-        "name": "minecraft:random/explode1",
-        "pitch": 1.9,
-        "volume": 0.4
-      },
-      {
-        "name": "minecraft:random/explode2",
-        "pitch": 1.9,
-        "volume": 0.4
-      },
-      {
-        "name": "minecraft:random/explode3",
-        "pitch": 1.9,
-        "volume": 0.4
-      },
-      {
-        "name": "minecraft:random/explode4",
-        "pitch": 1.9,
-        "volume": 0.4
-      }
+      "bleach:cero/bala1",
+      "bleach:cero/bala2",
+      "bleach:cero/bala3",
+      "bleach:cero/bala4"
     ]
   },
   "player.gran_rey_cero.cut": {
@@ -2313,18 +2128,8 @@
   "player.blut": {
     "subtitle": "subtitles.bleach.player.blut",
     "sounds": [
-      {
-        "name": "minecraft:block/beacon/power1",
-        "pitch": 1.3
-      },
-      {
-        "name": "minecraft:block/beacon/power2",
-        "pitch": 1.3
-      },
-      {
-        "name": "minecraft:block/beacon/power3",
-        "pitch": 1.3
-      }
+      "bleach:quincy/blut1",
+      "bleach:quincy/blut2"
     ]
   },
   "player.hollow_poison": {
@@ -2410,10 +2215,7 @@
   "item.quincy_cross.charged": {
     "subtitle": "subtitles.bleach.item.quincy_cross.charged",
     "sounds": [
-      {
-        "name": "minecraft:block/amethyst/resonate1",
-        "pitch": 2.0
-      }
+      "bleach:quincy/charged1"
     ]
   },
   "item.sanrei_glove.tear": {
@@ -2440,11 +2242,7 @@
   "player.letzt_stil": {
     "subtitle": "subtitles.bleach.player.letzt_stil",
     "sounds": [
-      {
-        "name": "minecraft:block/beacon/activate",
-        "pitch": 0.8,
-        "attenuation_distance": 32
-      }
+      {"name": "bleach:quincy/letzt_stil1", "attenuation_distance": 32}
     ]
   },
   "player.quincy_sealed": {
@@ -2469,10 +2267,8 @@
   "item.seele_schneider.form": {
     "subtitle": "subtitles.bleach.item.seele_schneider.form",
     "sounds": [
-      {
-        "name": "minecraft:block/amethyst/shimmer",
-        "pitch": 1.6
-      }
+      "bleach:quincy/seele_schneider1",
+      "bleach:quincy/seele_schneider2"
     ]
   },
   "entity.seele_schneider.stick": {
@@ -2560,20 +2356,14 @@
   "player.licht_regen": {
     "subtitle": "subtitles.bleach.player.licht_regen",
     "sounds": [
-      {
-        "name": "minecraft:random/bow",
-        "pitch": 1.9
-      }
+      "bleach:quincy/licht_regen1",
+      "bleach:quincy/licht_regen2"
     ]
   },
   "player.vollstandig": {
     "subtitle": "subtitles.bleach.player.vollstandig",
     "sounds": [
-      {
-        "name": "minecraft:block/beacon/power2",
-        "pitch": 1.8,
-        "attenuation_distance": 32
-      }
+      {"name": "bleach:quincy/vollstandig1", "attenuation_distance": 32}
     ]
   },
   "player.sklaverei": {
@@ -2583,6 +2373,110 @@
         "name": "minecraft:block/beacon/ambient",
         "pitch": 1.5
       }
+    ]
+  },
+  "item.zanpakuto.bankai": {
+    "subtitle": "subtitles.bleach.item.zanpakuto.bankai",
+    "sounds": [
+      {"name": "bleach:zanpakuto/bankai1", "attenuation_distance": 64},
+      {"name": "bleach:zanpakuto/bankai2", "attenuation_distance": 64}
+    ]
+  },
+  "player.flash_step": {
+    "subtitle": "subtitles.bleach.player.flash_step",
+    "sounds": [
+      "bleach:step/flash_step1",
+      "bleach:step/flash_step2",
+      "bleach:step/flash_step3",
+      "bleach:step/flash_step4"
+    ]
+  },
+  "player.hollow_mask": {
+    "subtitle": "subtitles.bleach.player.hollow_mask",
+    "sounds": [
+      {"name": "bleach:hollow/mask1", "attenuation_distance": 24},
+      {"name": "bleach:hollow/mask2", "attenuation_distance": 24}
+    ]
+  },
+  "player.resurreccion": {
+    "subtitle": "subtitles.bleach.player.resurreccion",
+    "sounds": [
+      {"name": "bleach:hollow/resurreccion1", "attenuation_distance": 48},
+      {"name": "bleach:hollow/resurreccion2", "attenuation_distance": 48}
+    ]
+  },
+  "player.reiatsu_release": {
+    "subtitle": "subtitles.bleach.player.reiatsu_release",
+    "sounds": [
+      "bleach:soul/reiatsu_release1",
+      "bleach:soul/reiatsu_release2"
+    ]
+  },
+  "kido.gather": {
+    "subtitle": "subtitles.bleach.kido.gather",
+    "sounds": [
+      "bleach:kido/gather1",
+      "bleach:kido/gather2"
+    ]
+  },
+  "kido.sho": {
+    "subtitle": "subtitles.bleach.kido.sho",
+    "sounds": [
+      "bleach:kido/sho1",
+      "bleach:kido/sho2"
+    ]
+  },
+  "kido.byakurai": {
+    "subtitle": "subtitles.bleach.kido.byakurai",
+    "sounds": [
+      "bleach:kido/byakurai1",
+      "bleach:kido/byakurai2",
+      "bleach:kido/byakurai3"
+    ]
+  },
+  "kido.shakkaho": {
+    "subtitle": "subtitles.bleach.kido.shakkaho",
+    "sounds": [
+      "bleach:kido/shakkaho1",
+      "bleach:kido/shakkaho2",
+      "bleach:kido/shakkaho3"
+    ]
+  },
+  "kido.sokatsui": {
+    "subtitle": "subtitles.bleach.kido.sokatsui",
+    "sounds": [
+      "bleach:kido/sokatsui1",
+      "bleach:kido/sokatsui2",
+      "bleach:kido/sokatsui3"
+    ]
+  },
+  "kido.tenran": {
+    "subtitle": "subtitles.bleach.kido.tenran",
+    "sounds": [
+      "bleach:kido/tenran1",
+      "bleach:kido/tenran2"
+    ]
+  },
+  "kido.raikoho": {
+    "subtitle": "subtitles.bleach.kido.raikoho",
+    "sounds": [
+      {"name": "bleach:kido/raikoho1", "attenuation_distance": 48},
+      {"name": "bleach:kido/raikoho2", "attenuation_distance": 48}
+    ]
+  },
+  "kido.bind": {
+    "subtitle": "subtitles.bleach.kido.bind",
+    "sounds": [
+      "bleach:kido/bind1",
+      "bleach:kido/bind2",
+      "bleach:kido/bind3"
+    ]
+  },
+  "kido.ward": {
+    "subtitle": "subtitles.bleach.kido.ward",
+    "sounds": [
+      "bleach:kido/ward1",
+      "bleach:kido/ward2"
     ]
   }
 }

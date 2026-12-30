@@ -13,8 +13,8 @@
   "xp": 1,
   "look": {
     "colour": "#CFE6FF",
-    "sound": "minecraft:entity.wind_charge.wind_burst",
-    "pitch": 1.6,
+    "sound": "bleach:kido.sho",
+    "pitch": 1.0,
     "particle": "minecraft:small_gust"
   },
   "effect": {

@@ -13,8 +13,8 @@
   "xp": 1,
   "look": {
     "colour": "#E6D7A3",
-    "sound": "minecraft:block.chain.place",
-    "pitch": 1.6,
+    "sound": "bleach:kido.bind",
+    "pitch": 1.2,
     "particle": "minecraft:enchant"
   },
   "effect": {

@@ -18,8 +18,8 @@
   "xp": 6,
   "look": {
     "colour": "#FFE23A",
-    "sound": "minecraft:entity.lightning_bolt.impact",
-    "pitch": 0.9,
+    "sound": "bleach:kido.raikoho",
+    "pitch": 1.0,
     "particle": "minecraft:electric_spark"
   },
   "effect": {

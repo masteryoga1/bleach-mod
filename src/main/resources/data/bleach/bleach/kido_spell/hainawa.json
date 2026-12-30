@@ -13,8 +13,8 @@
   "xp": 2,
   "look": {
     "colour": "#F2C230",
-    "sound": "minecraft:entity.leash_knot.place",
-    "pitch": 0.8,
+    "sound": "bleach:kido.bind",
+    "pitch": 1.0,
     "particle": "minecraft:electric_spark"
   },
   "effect": {

@@ -7,7 +7,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The mod's sound events. Their files are vanilla sounds, pitched and spread out in
+ * The mod's sound events. What is heard most (a release, a Getsuga Tenshō, a Cero, the steps, the Quincy's arts, Kidō) has
+ * sounds of our own, made by {@code tools/sound/make_sounds.py}; the rest are vanilla sounds, pitched and spread out in
  * {@code assets/bleach/sounds.json}. A Hollow's howl, a Shrieker's cry and its ringing tongue, the Gate of Hell,
  * Fishbone D's roar, a Menos Grande's cries, a Cero, the tearing sky, a Shikai release, a loosed Getsuga Tenshō, a
  * Quincy's awakening and the great Quincy arts (Letzt Stil, the power's return, Heizen, Sprenger and Vollständig)
@@ -33,9 +34,22 @@ public final class ModSounds {
     /** A soul settling into Jinzen. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ZANPAKUTO_JINZEN = variable("item.zanpakuto.jinzen");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZANPAKUTO_RELEASE = fixed("item.zanpakuto.release", 32.0F);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BANKAI_RELEASE = fixed("item.zanpakuto.bankai", 64.0F);
     public static final DeferredHolder<SoundEvent, SoundEvent> ZANPAKUTO_SEAL = variable("item.zanpakuto.seal");
     /** Zabimaru's segments whipping out and back. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ZABIMARU_LASH = variable("item.zabimaru.lash");
+    /** A Shinigami's flash step, at where it was. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_STEP = variable("player.flash_step");
+    /** A soul's reiatsu let loose, a Visored's mask drawn over its face, and an Arrancar's blade giving back its beast. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> REIATSU_RELEASE = variable("player.reiatsu_release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_MASK = fixed("player.hollow_mask", 24.0F);
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESURRECCION = fixed("player.resurreccion", 48.0F);
+    /** Kidō: a spell gathering on the key, each Hadō, a Bakudō that binds and one that walls off. Spells name their own. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> KIDO_GATHER = variable("kido.gather"),
+            KIDO_SHO = variable("kido.sho"), KIDO_BYAKURAI = variable("kido.byakurai"),
+            KIDO_SHAKKAHO = variable("kido.shakkaho"), KIDO_SOKATSUI = variable("kido.sokatsui"),
+            KIDO_TENRAN = variable("kido.tenran"), KIDO_RAIKOHO = fixed("kido.raikoho", 48.0F),
+            KIDO_BIND = variable("kido.bind"), KIDO_WARD = variable("kido.ward");
     /** Reiatsu gathering in the blade for a Getsuga Tenshō. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GETSUGA_GATHER = variable("entity.getsuga_tensho.gather");
     public static final DeferredHolder<SoundEvent, SoundEvent> GETSUGA_FIRE = fixed("entity.getsuga_tensho.fire", 48.0F);

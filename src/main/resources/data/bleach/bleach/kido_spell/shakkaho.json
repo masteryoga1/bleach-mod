@@ -16,8 +16,8 @@
   "xp": 3,
   "look": {
     "colour": "#E0301E",
-    "sound": "minecraft:entity.blaze.shoot",
-    "pitch": 0.9,
+    "sound": "bleach:kido.shakkaho",
+    "pitch": 1.0,
     "particle": "minecraft:flame"
   },
   "effect": {
