@@ -91,6 +91,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue BOUT_BLOW;
     public static final ModConfigSpec.DoubleValue COMMANDER_HEALTH;
     public static final ModConfigSpec.DoubleValue COMMANDER_BLOW;
+    public static final ModConfigSpec.DoubleValue CAPTAIN_SPAR_HEALTH, CAPTAIN_SPAR_BLOW, CAPTAIN_SPAR_VICTORY_SHARE;
 
     public static final ModConfigSpec.DoubleValue KONSO_GROWTH;
     public static final ModConfigSpec.IntValue KONSO_REWARDED_PER_DAY;
@@ -1543,6 +1544,19 @@ public final class BleachConfig {
         COMMANDER_BLOW = builder
                 .comment("His blow in that test, times what bout_blow makes an officer's.")
                 .defineInRange("commander_blow", 1.5, 0.0, 10.0);
+
+        builder.push("spar");
+        CAPTAIN_SPAR_HEALTH = builder
+                .comment("The health of one who leads a division in a fight in their training hall, times what bout_health makes an",
+                        "officer's. Each of them is a little stronger or weaker than that.")
+                .defineInRange("health", 2.4, 0.1, 10.0);
+        CAPTAIN_SPAR_BLOW = builder
+                .comment("Its blow there, times what bout_blow makes an officer's.")
+                .defineInRange("blow", 0.8, 0.0, 10.0);
+        CAPTAIN_SPAR_VICTORY_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
+                .defineInRange("victory_share", 0.03, 0.0, 10.0);
+        builder.pop();
         builder.pop();
 
         builder.push("konso");

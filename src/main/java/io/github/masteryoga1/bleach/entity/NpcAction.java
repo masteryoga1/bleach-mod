@@ -63,8 +63,8 @@ public enum NpcAction {
     ROYAL_BOUT(DialogueView.ROYAL, DialogueView.ROYAL_TABLE, DialogueView.ROYAL_FORGE, DialogueView.ROYAL_LOOM),
     /** A game of Yukio's against the one of Xcution that is asked. */
     GAME(DialogueView.XCUTION_GAME),
-    /** A Visored's fight with the one of the eight that is asked. */
-    SPAR(DialogueView.VISORED_SPAR);
+    /** A Visored's fight with the one of the eight that is asked, or any soul's with the one who leads a division. */
+    SPAR(DialogueView.VISORED_SPAR, DialogueView.CAPTAIN, DialogueView.COMMANDER, DialogueView.COMMANDER_TEST);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

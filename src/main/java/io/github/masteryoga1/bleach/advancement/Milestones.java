@@ -219,6 +219,9 @@ public final class Milestones {
     public static final String ROYAL_BOUT = "royal_bout", ROYAL_BOUTS = "royal_bouts";
     /** Talked with one who leads a division, in person. Granted when it happens (Captain). */
     public static final String CAPTAIN_MET = "captain_met";
+    /** Beat one of them in their training hall, six, the twelve, and the Captain-Commander. Granted when it happens (CaptainGame). */
+    public static final String CAPTAIN_SPAR = "captain_spar", CAPTAINS_SIX = "captains_six", CAPTAINS_TWELVE = "captains_twelve",
+            CAPTAIN_COMMANDER = "captain_commander";
     /** Talked with one of the Visored in their hideout. Granted when it happens (VisoredMember). */
     public static final String VISORED_MET = "visored_met";
     /** Beat one of them on the stage under it, all seven whom Shinji leads, and him. Granted when it happens (VisoredGame). */

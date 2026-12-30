@@ -11,6 +11,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
@@ -43,6 +44,7 @@ import io.github.masteryoga1.bleach.soul.BankaiTrial;
 import io.github.masteryoga1.bleach.soul.Boss;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Bout;
+import io.github.masteryoga1.bleach.soul.CaptainGame;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
@@ -604,6 +606,11 @@ public final class BleachCommand {
                                                         .executes(BleachCommand::setBankaiMastery))))
                                 .then(Commands.literal("reset")
                                         .executes(BleachCommand::resetZanpakuto))))
+                .then(Commands.literal("captain")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(thirteen("spar", person -> context -> spar(context, person)))
+                                .then(thirteen("beaten", person -> context -> beaten(context, person, true)))
+                                .then(thirteen("unbeaten", person -> context -> beaten(context, person, false)))))
                 .then(Commands.literal("visored")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("train")
@@ -1095,6 +1102,28 @@ public final class BleachCommand {
             literal.then(Commands.literal(person.key()).executes(does.apply(person)));
         }
         return literal;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> thirteen(String word, Function<Captain.Person, Command<CommandSourceStack>> does) {
+        var literal = Commands.literal(word);
+        for (Captain.Person person : Captain.Person.values()) {
+            literal.then(Commands.literal(person.key()).executes(does.apply(person)));
+        }
+        return literal;
+    }
+
+    private static int spar(CommandContext<CommandSourceStack> context, Captain.Person person) throws CommandSyntaxException {
+        return moved(context, "captain.spar", "captain.no_spar",
+                player -> CaptainGame.spar(player, person, player.level().getGameTime()) == Bout.Start.STARTED);
+    }
+
+    private static int beaten(CommandContext<CommandSourceStack> context, Captain.Person person, boolean now) throws CommandSyntaxException {
+        return moved(context, now ? "xcution.beaten" : "xcution.unbeaten", "xcution.failed", player -> {
+            SoulData data = SoulLogic.get(player);
+            CaptainGame.setBeaten(data, person, now);
+            BleachNetwork.syncSoul(player, data);
+            return true;
+        });
     }
 
     private static int spar(CommandContext<CommandSourceStack> context, VisoredMember.Person person) throws CommandSyntaxException {

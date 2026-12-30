@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:captains_twelve",
+  "display": {
+    "icon": {
+      "id": "minecraft:fire_charge"
+    },
+    "title": {
+      "translate": "advancements.bleach.captain_commander.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.captain_commander.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "captain_commander": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "captain_commander"
+      }
+    }
+  }
+}

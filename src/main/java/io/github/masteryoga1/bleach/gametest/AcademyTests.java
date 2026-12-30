@@ -168,17 +168,17 @@ public final class AcademyTests {
                         List.of(NpcAction.TRADE, NpcAction.SENKAIMON, NpcAction.GARGANTA);
                 case OFFICER_JOIN, OFFICER_OTHER -> List.of(NpcAction.JOIN_DIVISION);
                 case OFFICER_OWN -> List.of(NpcAction.LEAVE_DIVISION, NpcAction.RANK_BOUT);
-                case COMMANDER_TEST -> List.of(NpcAction.CAPTAIN_TEST);
+                case COMMANDER_TEST -> List.of(NpcAction.CAPTAIN_TEST, NpcAction.SPAR);
                 case ROYAL -> List.of(NpcAction.ROYAL_BOUT);
                 case XCUTION_GAME -> List.of(NpcAction.GAME);
-                case VISORED_SPAR -> List.of(NpcAction.SPAR);
+                case VISORED_SPAR, CAPTAIN, COMMANDER -> List.of(NpcAction.SPAR);
                 case ROYAL_TABLE -> List.of(NpcAction.FEAST, NpcAction.ROYAL_BOUT);
                 case ROYAL_FORGE -> List.of(NpcAction.REFORGE, NpcAction.ROYAL_BOUT);
                 case ROYAL_LOOM -> List.of(NpcAction.WEAVE, NpcAction.ROYAL_BOUT);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
-                        KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER, COMMANDER,
-                        XCUTION, VISORED, CAPTAIN -> List.of();
+                        KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER,
+                        XCUTION, VISORED -> List.of();
             };
             helper.assertTrue(offered.equals(expected), view + " offers " + offered);
         }

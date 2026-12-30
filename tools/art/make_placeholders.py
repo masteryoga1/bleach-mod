@@ -5710,6 +5710,26 @@ def kubikiri_orochi():
     return c
 
 
+def zarakis_sword():
+    """Zaraki's sword, whose name he does not know: long and thin, its edge chipped all over, with a hilt of rags and no guard."""
+    c = Canvas(32, 32)
+    edge, steel, dark, rag, old = rgb(214, 210, 196), rgb(158, 154, 146), rgb(92, 88, 84), rgb(196, 184, 158), rgb(140, 126, 102)
+    chips = {2, 5, 6, 10, 13, 14, 18}
+    for i in range(22):
+        x, y = 8 + i, 23 - i
+        c.put(x, y, dark)
+        c.put(x + 1, y, steel)
+        if i not in chips and i < 21:
+            c.put(x + 1, y + 1, edge)
+    for px in range(0, 8):
+        c.put(px, 31 - px, rag if px % 3 else old)
+        c.put(px + 1, 31 - px, old if px % 3 else rag)
+    # The end of a rag hangs loose.
+    c.put(3, 30, old)
+    c.put(4, 31, old)
+    return c
+
+
 def tengumaru():
     """Love's Tengumaru: a club of dark iron, thicker towards its end, with thorns all over it."""
     c = Canvas(32, 32)
@@ -10850,6 +10870,7 @@ TEXTURES = {
     "item/dragra.png": dragra,
     "item/cross_of_scaffold.png": cross_of_scaffold,
     "item/kubikiri_orochi.png": kubikiri_orochi,
+    "item/zarakis_sword.png": zarakis_sword,
     "item/tengumaru.png": tengumaru,
     "item/haguro_tonbo.png": haguro_tonbo,
     "item/book_of_the_end.png": book_of_the_end,

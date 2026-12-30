@@ -26,6 +26,19 @@
     {"predicate": {"custom_model_data": 20}, "model": "bleach:item/tachikaze_shikai"},
     {"predicate": {"custom_model_data": 21}, "model": "bleach:item/kubikiri_orochi"},
     {"predicate": {"custom_model_data": 22}, "model": "bleach:item/tengumaru"},
-    {"predicate": {"custom_model_data": 23}, "model": "bleach:item/haguro_tonbo"}
+    {"predicate": {"custom_model_data": 23}, "model": "bleach:item/haguro_tonbo"},
+    {"predicate": {"custom_model_data": 24}, "model": "bleach:item/ryujin_jakka_shikai"},
+    {"predicate": {"custom_model_data": 25}, "model": "bleach:item/suzumebachi_shikai"},
+    {"predicate": {"custom_model_data": 26}, "model": "bleach:item/wabisuke_shikai"},
+    {"predicate": {"custom_model_data": 27}, "model": "bleach:item/asauchi"},
+    {"predicate": {"custom_model_data": 28}, "model": "bleach:item/tobiume_shikai"},
+    {"predicate": {"custom_model_data": 29}, "model": "bleach:item/senbonzakura_shikai"},
+    {"predicate": {"custom_model_data": 30}, "model": "bleach:item/tenken_shikai"},
+    {"predicate": {"custom_model_data": 31}, "model": "bleach:item/katen_kyokotsu_shikai"},
+    {"predicate": {"custom_model_data": 32}, "model": "bleach:item/kazeshini_shikai"},
+    {"predicate": {"custom_model_data": 33}, "model": "bleach:item/hyorinmaru_shikai"},
+    {"predicate": {"custom_model_data": 34}, "model": "bleach:item/zarakis_sword"},
+    {"predicate": {"custom_model_data": 35}, "model": "bleach:item/ashisogi_jizo_shikai"},
+    {"predicate": {"custom_model_data": 36}, "model": "bleach:item/sogyo_no_kotowari_shikai"}
   ]
 }
