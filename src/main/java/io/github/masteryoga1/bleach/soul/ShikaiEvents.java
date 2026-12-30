@@ -809,6 +809,7 @@ public final class ShikaiEvents {
         Noose.mind(level, player, data, now);
         Karamatsu.mind(level, player, data, now);
         Ryumon.mind(level, player, data, now);
+        Tengen.mind(level, player, data, now);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -916,6 +917,7 @@ public final class ShikaiEvents {
 
     /** A release does not outlast the session; the blades are saved sealed. */
     private static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        Tengen.leaves(event.getEntity(), SoulLogic.get(event.getEntity()));
         forceSeal(event.getEntity(), SoulLogic.get(event.getEntity()), null);
     }
 

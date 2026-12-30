@@ -314,7 +314,8 @@ public final class BleachConfig {
             BANKAI_TOTSUGEKI_SHARE, BANKAI_MAKAI_FUKUIN_SHOTAI_SHARE, BANKAI_DAISOJIN_SHARE, BANKAI_TENCHI_KAIJIN_SHARE, BANKAI_KUSARI_ARASHI_SHARE,
             BANKAI_KUSARI_ARASHI_HOLD_SECONDS, BANKAI_KOSHUKEI_SHARE,
             BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
-            BANKAI_RYUMON_KAIKA_SHARE;
+            BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR;
+    public static final ModConfigSpec.IntValue BANKAI_DANGAI_JOE_SECONDS;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
     public static final ModConfigSpec.DoubleValue GETSUGA_BASE_DAMAGE;
@@ -347,7 +348,8 @@ public final class BleachConfig {
             KATEN_TOP_SHARE, KATEN_LEAP_SHARE, KATEN_LEAP_PER_BLOCK, KATEN_LEAP_MOST, KATEN_SHADOW_SHARE, KATEN_HIGH_FACTOR,
             KATEN_LOW_FACTOR, KARAMATSU_WOUND_SHARE, KARAMATSU_SPOTS_SHARE, KARAMATSU_ACT_SHARE,
             HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE, RYUMON_WHIRL_SHARE, RYUMON_CREST_BONUS,
-            RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE;
+            RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE, TENKEN_GIANT_SHARE,
+            TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -2194,6 +2196,12 @@ public final class BleachConfig {
         BANKAI_TSUKI_TSUKI_NO_MAI_SHARE = artShare(builder, "tsuki_tsuki_no_mai",
                 "Tsuki Tsuki no Mai, Ryūmon Hōzukimaru's first art, each of its five times round,", 0.35);
         BANKAI_RYUMON_KAIKA_SHARE = artShare(builder, "ryumon_kaika", "Ryūmon Kaika, Ryūmon Hōzukimaru's last art,", 7.0);
+        BANKAI_NIGIRI_TSUBUSHI_SHARE = artShare(builder, "nigiri_tsubushi",
+                "Nigiri Tsubushi, Kokujō Tengen Myō'ō's first art, as the giant beats the ground with whom it holds,", 1.5);
+        BANKAI_DANGAI_JOE_FACTOR = builder
+                .comment("How many times as hard that giant strikes with its armour off, in Dangai Jōe, its last art,")
+                .defineInRange("dangai_joe_factor", 1.5, 1.0, 10.0);
+        BANKAI_DANGAI_JOE_SECONDS = builder.comment("and for how many seconds.").defineInRange("dangai_joe_seconds", 15, 1, 120);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")
@@ -2513,6 +2521,13 @@ public final class BleachConfig {
                 .defineInRange("wait_ticks", 60, 0, 1_200);
         TENKEN_FIST_WAIT_TICKS = builder.comment("and from one call of the fist to the next.")
                 .defineInRange("fist_wait_ticks", 120, 0, 1_200);
+        TENKEN_GIANT_SHARE = builder
+                .comment("The same share of each blow that the giant of Kokujō Tengen Myō'ō, his Bankai, strikes with him,")
+                .defineInRange("giant_share", 0.5, 0.0, 10.0);
+        TENKEN_SWEEP_SHARE = builder.comment("of its sword's all across,").defineInRange("sweep_share", 1.0, 0.0, 10.0);
+        TENKEN_GIANT_FIST_SHARE = builder.comment("and of its fist's.").defineInRange("giant_fist_share", 1.2, 0.0, 10.0);
+        TENKEN_SHARED_WOUND = builder.comment("Share of a blow on that giant that its wielder bears.")
+                .defineInRange("shared_wound", 0.5, 0.0, 1.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

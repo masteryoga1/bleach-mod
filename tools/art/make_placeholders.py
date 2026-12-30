@@ -1335,11 +1335,12 @@ def ryumon_crest():
     return c
 
 
-def tenken(released=False):
-    """Tenken: a long sword with a grey hilt and a bronze guard; released, the same, its edge aglow."""
-    base = {WRAP: TENKEN_WRAP, DIAMOND: TENKEN_WRAP_DARK, GUARD: BRONZE}
+def tenken(released=False, bankai=False):
+    """Tenken: a long sword with a grey hilt and a bronze guard; released, the same, its edge aglow; in Bankai the edge red
+    and the guard black, as the giant's plate is."""
+    base = {WRAP: TENKEN_WRAP, DIAMOND: TENKEN_WRAP_DARK, GUARD: MYOO_PLATE if bankai else BRONZE}
     if released:
-        base[EDGE] = TENKEN_GLOW
+        base[EDGE] = MYOO_LACE if bankai else TENKEN_GLOW
     return recoloured(asauchi, base)()
 
 
@@ -1400,6 +1401,13 @@ def myoo():
         c.rect(x, 56 + (high if 3 <= x <= 10 else high // 2), x + 1, 56 + min(8, high + 3), BRONZE)
         c.rect(14 + x, 56 + (high if 3 <= x <= 10 else high // 2), 15 + x, 56 + min(8, high + 3), BRONZE)
     return c
+
+
+def myoo_bare():
+    """The giant with its armour cut away: dark red sinew, glowing where the plates were laced."""
+    return recoloured(myoo, {MYOO_PLATE: MYOO_MASK, MYOO_PLATE_LIGHT: MYOO_LACE, MYOO_LACE: TENKEN_GLOW,
+                             MYOO_LACE_DARK: RYUMON_RED, KATEN_BLACK: MYOO_LACE_DARK, MYOO_MASK: KATEN_BONE,
+                             BRONZE: TENKEN_GLOW}, "myoo_bare")()
 
 
 def split_staff():
@@ -7425,6 +7433,31 @@ def hozukimaru_spirit():
     return c
 
 
+def tenken_spirit():
+    """Tenken drawn out, in the player skin layout with wide arms: the giant no larger than a man, in his black plate and mask,
+    his helmet in the hat's place."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 8, 8, 8, KATEN_BLACK)
+    c.rect(8, 10, 16, 16, MYOO_MASK)
+    for x in (9, 13):
+        c.rect(x, 11, x + 2, 12, MYOO_EYE)
+    c.rect(11, 12, 13, 14, MYOO_LACE)
+    c.rect(9, 14, 15, 15, KATEN_BONE)
+    for x in (10, 12, 14):
+        c.put(x, 14, KATEN_BLACK)
+    box(c, 32, 0, 8, 3, 8, MYOO_PLATE)
+    c.rect(32, 10, 64, 11, BRONZE)
+    c.rect(56, 11, 64, 15, MYOO_PLATE)                          # its skirt, down his neck
+    c.rect(56, 14, 64, 15, MYOO_LACE)
+    for u, v, w in ((16, 16, 8), (40, 16, 4), (32, 48, 4), (0, 16, 4), (16, 48, 4)):
+        plated(c, u, v, w, 12, 4, 4)
+    c.rect(22, 21, 26, 25, BRONZE)
+    c.rect(23, 22, 25, 24, MYOO_EYE)
+    for u, v in ((40, 20), (32, 52)):                           # his hands
+        c.rect(u, v + 10, u + 16, v + 12, MYOO_LACE_DARK)
+    return c
+
+
 def kazeshini_spirit():
     """Kazeshini drawn out, in the player skin layout with wide arms: something thin and dark, all sinew, with white hair, a
     grin from ear to ear in a face of bone, and chains across its chest and round its wrists and ankles."""
@@ -8828,6 +8861,7 @@ TEXTURES = {
     "item/ryumon_hozukimaru_left.png": lambda: ryumon_hozukimaru(True),
     "item/tenken.png": tenken,
     "item/tenken_shikai.png": lambda: tenken(True),
+    "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,
     "item/sogyo_no_kotowari_shikai.png": lambda: sogyo_no_kotowari(True),
     "item/kazeshini.png": kazeshini,
@@ -8929,6 +8963,7 @@ TEXTURES = {
     "entity/ryumon_axe.png": ryumon_axe,
     "entity/ryumon_crest.png": ryumon_crest,
     "entity/myoo.png": myoo,
+    "entity/myoo_bare.png": myoo_bare,
     "entity/hihio_zabimaru_segment.png": hihio_zabimaru_segment,
     "entity/ice_dragon_segment.png": ice_dragon_segment,
     "item/denreishinki.png": denreishinki,
@@ -9270,6 +9305,7 @@ TEXTURES = {
     "entity/kazeshini_spirit.png": kazeshini_spirit,
     "entity/katen_kyokotsu_spirit.png": katen_kyokotsu_spirit,
     "entity/hozukimaru_spirit.png": hozukimaru_spirit,
+    "entity/tenken_spirit.png": tenken_spirit,
     "entity/hollow_player_mask.png": hollow_player_mask,
     "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
     "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,

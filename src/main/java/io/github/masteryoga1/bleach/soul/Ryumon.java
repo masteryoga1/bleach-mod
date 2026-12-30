@@ -116,6 +116,12 @@ public final class Ryumon {
 
     /** All round him, for as long as the key is held: a blow on everybody there at each round. */
     record Whirl(long from) implements Swung {
+        /** He swings: the first time as the key goes down, before any tick of this. */
+        static void swings(Player wielder) {
+            wielder.swing(InteractionHand.MAIN_HAND, true);
+            SpiritSenses.play(wielder, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4F, 0.5F, false);
+        }
+
         @Override
         public Vec3 at(Player wielder, long now) {
             return round(wielder, 90.0F - 360.0F * (now - from) / ROUND, WIDE - 1.0);
@@ -128,9 +134,8 @@ public final class Ryumon {
                 Cloud.end(data, now, BleachConfig.get(BleachConfig.HOZUKIMARU_WAIT_TICKS));
                 return;
             }
-            if (into == 0) {
-                wielder.swing(InteractionHand.MAIN_HAND, true);
-                SpiritSenses.play(wielder, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4F, 0.5F, false);
+            if (into == 0 && gone > 0) {
+                swings(wielder);
             } else if (into == ROUND / 2) {
                 wake(wielder, data, WAKES);
                 sweep(level, wielder, data, WIDE, BleachConfig.get(BleachConfig.RYUMON_WHIRL_SHARE), THROWS);

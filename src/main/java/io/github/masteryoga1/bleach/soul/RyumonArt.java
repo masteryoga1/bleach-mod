@@ -61,9 +61,9 @@ record RyumonArt(String id, double cost, int waitSeconds) implements BankaiArt {
                 Cloud.end(data, now, 0);
                 return;
             }
-            Ryumon.wake(wielder, data, WAKES / DANCES);
             Katen.throwOff(level, wielder, wielder.position(), DANCE_WIDE);
             if (gone % CUTS_EACH == CUTS_EACH / 2) {
+                Ryumon.wake(wielder, data, WAKES * CUTS_EACH / DANCES);
                 wielder.swing(InteractionHand.MAIN_HAND, true);
                 Ryumon.sweep(level, wielder, data, DANCE_WIDE, BleachConfig.get(BleachConfig.BANKAI_TSUKI_TSUKI_NO_MAI_SHARE), 0.3);
             }

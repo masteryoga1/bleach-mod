@@ -141,6 +141,9 @@ public final class SoulData {
     float ryumon;
     @Nullable
     RyumonAxe axe;
+    /** The giant of Kokujō Tengen Myō'ō behind this soul, while it holds that Bankai, or null ({@link Tengen}). */
+    @Nullable
+    Tengen.Stance stance;
     /** Fire ticks from just before an unaware player's hit passed through, to undo what the hit set alight. */
     int fireBeforeIgnoredHit = NO_FIRE_RECORDED;
     /** Set on the respawned copy when this death turned a Substitute into a Shinigami. */

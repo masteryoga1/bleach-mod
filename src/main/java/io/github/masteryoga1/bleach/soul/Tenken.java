@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Tenken, Sajin Komamura's: a giant's arm over his own, that does what he does. The Technique key calls its sword arm, which
  * strikes down before him at once, and again at the next two swings of his own blade; sneaking, he calls the other, whose
- * fist goes straight out from him and takes whoever it meets along.
+ * fist goes straight out from him and takes whoever it meets along. In Bankai the whole of it answers ({@link Tengen}).
  */
 public final class Tenken implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("tenken"));
@@ -31,7 +31,7 @@ public final class Tenken implements SpiritArt {
     private static final float SWORD_COST = 0.08F, FIST_COST = 0.06F;
     /** How far before him its blows go, and how far to either side of that line. */
     static final double FAR = 10.0, WIDE = 1.4;
-    /** How many blows it stays for, and at most how long, in ticks. */
+    /** How many blows it stays for, and at most how long after one with none asked for, in ticks. */
     private static final int BLOWS = 3, STAYS = 100;
     /** How hard the fist drives a body before it. */
     private static final double DRIVES = 1.5;
@@ -60,7 +60,12 @@ public final class Tenken implements SpiritArt {
         boolean fist = wielder.isShiftKeyDown();
         if (fist) {
             data.sneakArtReadyAt = now + BleachConfig.get(BleachConfig.TENKEN_FIST_WAIT_TICKS);
-        } else {
+        }
+        if (BankaiForms.followed(wielder, data)) {
+            Tengen.press(wielder, data, fist, now);
+            return;
+        }
+        if (!fist) {
             ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.tenken.sword"));
         }
         data.cast = new Arm(fist, now);
@@ -80,7 +85,6 @@ public final class Tenken implements SpiritArt {
     /** One arm of it, from the call until its blows are done, or nobody has asked it for one in a while. */
     private static final class Arm implements SpiritArt.Cast {
         private final boolean fist;
-        private final long from;
         private long blowAt;
         private int blows = 1;
         @Nullable
@@ -88,7 +92,6 @@ public final class Tenken implements SpiritArt {
 
         private Arm(boolean fist, long from) {
             this.fist = fist;
-            this.from = from;
             blowAt = from;
         }
 
@@ -96,10 +99,10 @@ public final class Tenken implements SpiritArt {
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             if (giant == null) {
                 giant = Myoo.arm(level, wielder);
-                giant.strike(fist);
+                giant.strike(fist ? Myoo.Blow.FIST : Myoo.Blow.SWORD);
             }
             boolean rests = now - blowAt >= Myoo.BLOW;
-            if (giant.isRemoved() || giant.level() != level || rests && (fist || blows == BLOWS || now - from >= STAYS)) {
+            if (giant.isRemoved() || giant.level() != level || rests && (fist || blows == BLOWS || now - blowAt >= STAYS)) {
                 Cloud.end(data, now, BleachConfig.get(BleachConfig.TENKEN_WAIT_TICKS));
                 return;
             }
@@ -109,7 +112,7 @@ public final class Tenken implements SpiritArt {
             } else if (rests && swings(wielder)) {
                 blows++;
                 blowAt = now;
-                giant.strike(false);
+                giant.strike(Myoo.Blow.SWORD);
             }
         }
 
@@ -118,7 +121,7 @@ public final class Tenken implements SpiritArt {
             float harm = ZanpakutoLogic.artDamage(data, BleachConfig.get(fist ? BleachConfig.TENKEN_FIST_SHARE
                     : BleachConfig.TENKEN_SWORD_SHARE), false);
             for (LivingEntity each : along(level, wielder, hand, way, FAR, WIDE)) {
-                if (BankaiArts.strike(level, wielder, each, KIND, hand, harm) && fist) {
+                if (BankaiArts.strikeBeside(level, wielder, each, KIND, hand, harm) && fist) {
                     Kazeshini.pull(each, new Vec3(way.x, Math.max(way.y, 0.0) + 0.25, way.z).scale(DRIVES));
                 }
             }
@@ -132,12 +135,13 @@ public final class Tenken implements SpiritArt {
         }
     }
 
-    /** Everybody he may strike along a line this far from here, and so near to it. */
+    /** Everybody he may strike along a line this far from here, and so near to it, but nobody behind where it starts. */
     static List<LivingEntity> along(ServerLevel level, Player wielder, Vec3 from, Vec3 way, double far, double wide) {
         Vec3 to = from.add(way.scale(far));
         return BankaiArts.within(level, wielder, from, far + wide).stream()
-                .filter(each -> each.getBoundingBox().inflate(wide).contains(from)
-                        || each.getBoundingBox().inflate(wide).clip(from, to).isPresent()).toList();
+                .filter(each -> each.getBoundingBox().getCenter().subtract(from).dot(way) > 0.0
+                        && (each.getBoundingBox().inflate(wide).contains(from)
+                        || each.getBoundingBox().inflate(wide).clip(from, to).isPresent())).toList();
     }
 
     /** What is seen and heard of such a blow: the air bursts along it, and it thunders. */

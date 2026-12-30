@@ -358,7 +358,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Karamatsu Shinjū's: a play in four acts, and whoever is near is in it. */
         PLAY("play"),
         /** Ryūmon Hōzukimaru's: three great blades and a dragon crest that is redder, and they the harder, as the fight goes on. */
-        CREST("crest");
+        CREST("crest"),
+        /** Kokujō Tengen Myō'ō's: a giant behind its wielder that strikes as he does, and whose wounds are his. */
+        GIANT("giant");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

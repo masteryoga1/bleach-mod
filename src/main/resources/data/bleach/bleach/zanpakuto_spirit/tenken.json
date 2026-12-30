@@ -22,5 +22,11 @@
     "reveal": [{"translate": "zanpakuto.bleach.tenken.reveal.1"}],
     "fail": [{"translate": "zanpakuto.bleach.tenken.fail.1"}],
     "visit": [{"translate": "zanpakuto.bleach.tenken.visit.1"}]
+  },
+  "bankai": {
+    "name": {"translate": "zanpakuto.bleach.tenken.bankai"},
+    "model": 48,
+    "ability": "giant",
+    "entity": "bleach:person_spirit"
   }
 }

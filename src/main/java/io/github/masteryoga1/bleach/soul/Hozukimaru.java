@@ -73,9 +73,11 @@ public final class Hozukimaru implements SpiritArt {
         data.setReiryoku(Math.max(ZanpakutoLogic.RESERVE, data.reiryoku() - COST * data.maxReiryoku()));
         if (BankaiForms.crested(wielder, data)) {
             data.cast = new Ryumon.Whirl(now);
+            Ryumon.Whirl.swings(wielder);
             return;
         }
         data.cast = new Split(now);
+        Split.swings(wielder);
         ShikaiEvents.speak(wielder, Component.translatable("speech.bleach.hozukimaru.split"));
     }
 
@@ -110,12 +112,17 @@ public final class Hozukimaru implements SpiritArt {
                 return;
             }
             staff.setPos(end(wielder, blow, into));
-            if (into == 0) {
-                wielder.swing(InteractionHand.MAIN_HAND, true);
-                SpiritSenses.play(wielder, SoundEvents.CHAIN_STEP, SoundSource.PLAYERS, 1.2F, 0.9F, false);
+            if (into == 0 && blow > 0) {
+                swings(wielder);
             } else if (into == SWING / 2) {
                 lands(level, wielder, data, blow == BLOWS - 1);
             }
+        }
+
+        /** He swings: the first time as the key goes down, before any tick of this. */
+        private static void swings(Player wielder) {
+            wielder.swing(InteractionHand.MAIN_HAND, true);
+            SpiritSenses.play(wielder, SoundEvents.CHAIN_STEP, SoundSource.PLAYERS, 1.2F, 0.9F, false);
         }
 
         /** Where the spearhead is so many ticks into this blow: across before him and back, and then once round him. */
