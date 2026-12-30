@@ -355,7 +355,8 @@ public final class BleachConfig {
             SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR,
             SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE, SAKANADE_MIST_RADIUS, SAKANADE_MIST_BLOW_SHARE, SAKANADE_FLOWER_SHELTER,
             KINSHARA_FLOWER_SHARE, KINSHARA_ROSE_SHARE, KINSHARA_ROSE_FULL_SHARE, KINSHARA_WIRE_SHARE, KINSHARA_WIRE_LAST_SHARE,
-            KINSHARA_WIRE_SECONDS, KINSHARA_HEARD, KINSHARA_SEA_SHARE, KINSHARA_LIFE_SECONDS;
+            KINSHARA_WIRE_SECONDS, KINSHARA_HEARD, KINSHARA_SEA_SHARE, KINSHARA_LIFE_SECONDS,
+            TACHIKAZE_CUT_SHARE, TACHIKAZE_BLAST_SHARE, TACHIKAZE_THRUST_SHARE, TACHIKAZE_THRUST_FULL_SHARE, TACHIKAZE_ARMS_LENGTH;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -370,7 +371,8 @@ public final class BleachConfig {
             HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
             SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS,
             SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS, SAKANADE_FLOWER_WAIT_SECONDS,
-            KINSHARA_WAIT_TICKS, KINSHARA_WIRE_WAIT_SECONDS, KINSHARA_SEA_WAIT_SECONDS;
+            KINSHARA_WAIT_TICKS, KINSHARA_WIRE_WAIT_SECONDS, KINSHARA_SEA_WAIT_SECONDS,
+            TACHIKAZE_WAIT_TICKS, TACHIKAZE_THRUST_WAIT_SECONDS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2610,6 +2612,22 @@ public final class BleachConfig {
                 .defineInRange("sea_wait_seconds", 10, 0, 600);
         KINSHARA_LIFE_SECONDS = builder.comment("Seconds for which Ein Heldenleben, its last art, holds whoever hears it.")
                 .defineInRange("life_seconds", 2.5, 0.0, 20.0);
+        builder.pop();
+        builder.comment("Tachikaze, the wind that explodes. Its shares are of a Getsuga Tenshō's damage before its charge.").push("tachikaze");
+        TACHIKAZE_CUT_SHARE = builder.comment("Share that its cut does to each body in its way,")
+                .defineInRange("cut_share", 0.3, 0.0, 10.0);
+        TACHIKAZE_BLAST_SHARE = builder.comment("and the share that this way does as it explodes half a second later.")
+                .defineInRange("blast_share", 0.7, 0.0, 10.0);
+        TACHIKAZE_WAIT_TICKS = builder.comment("Ticks from one cut to the next.")
+                .defineInRange("wait_ticks", 30, 0, 12000);
+        TACHIKAZE_THRUST_SHARE = builder.comment("Share that Bakudantsuki does to each body it bursts on, let go at once,")
+                .defineInRange("thrust_share", 1.0, 0.0, 10.0);
+        TACHIKAZE_THRUST_FULL_SHARE = builder.comment("and charged to the full first.")
+                .defineInRange("thrust_full_share", 2.0, 0.0, 10.0);
+        TACHIKAZE_ARMS_LENGTH = builder.comment("What that is multiplied by when its foe is at arm's length.")
+                .defineInRange("arms_length", 1.4, 1.0, 10.0);
+        TACHIKAZE_THRUST_WAIT_SECONDS = builder.comment("Seconds from one Bakudantsuki to the next.")
+                .defineInRange("thrust_wait_seconds", 10, 0, 600);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

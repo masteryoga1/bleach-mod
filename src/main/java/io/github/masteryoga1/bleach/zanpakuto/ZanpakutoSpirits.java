@@ -77,6 +77,8 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> SAKANADE = ResourceKey.create(REGISTRY, BleachMod.id("sakanade"));
     /** Rōjūrō Ōtoribashi's: a kidō type, a golden whip that is played like a string. */
     public static final ResourceKey<ZanpakutoSpirit> KINSHARA = ResourceKey.create(REGISTRY, BleachMod.id("kinshara"));
+    /** Kensei Muguruma's: a power type, a combat knife whose cuts explode. */
+    public static final ResourceKey<ZanpakutoSpirit> TACHIKAZE = ResourceKey.create(REGISTRY, BleachMod.id("tachikaze"));
 
     private ZanpakutoSpirits() {
     }

@@ -62,6 +62,10 @@ interface SpiritArt {
             return "message.bleach.art.scattered";
         }
 
+        /** It is over, by itself or cut short: what stands in the world only for it goes. */
+        default void ended() {
+        }
+
         /** Whether the key rests for a while after it, however it ended: not if this art's wait ran from the press. */
         default boolean rests() {
             return true;

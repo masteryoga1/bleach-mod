@@ -1,0 +1,26 @@
+{
+  "type": "power",
+  "name": {"translate": "zanpakuto.bleach.tachikaze"},
+  "command": {"translate": "zanpakuto.bleach.tachikaze.command"},
+  "colour": "#CDBBF2",
+  "weights": {"power": 1.0, "kido": 0.2, "constant_release": 0.0, "natures": {"clinch": 1.0}},
+  "sealed": {"model": 58, "damage": 5.5, "speed": 1.8},
+  "shikai": {"model": 59, "damage": 5.0, "speed": 2.1},
+  "ability": "gale",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#8E8AA8"},
+  "tests": [{"kind": "still", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.tachikaze.still"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.tachikaze.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.tachikaze.answer.in"}, {"translate": "zanpakuto.bleach.tachikaze.answer.off"}, {"translate": "zanpakuto.bleach.tachikaze.answer.tire"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.tachikaze.intro.1"}, {"translate": "zanpakuto.bleach.tachikaze.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.tachikaze.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.tachikaze.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.tachikaze.visit.1"}]
+  }
+}

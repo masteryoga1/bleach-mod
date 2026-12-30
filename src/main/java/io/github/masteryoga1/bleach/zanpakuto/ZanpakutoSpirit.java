@@ -274,7 +274,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Sakanade's: a scent that turns the world round for who smells it, and a cut from where they do not look. */
         SCENT("scent"),
         /** Kinshara's: a golden whip whose flower bursts with sound, and a wire that is played. */
-        WHIP("whip");
+        WHIP("whip"),
+        /** Tachikaze's: a cut of wind whose way explodes, and a charged thrust that bursts on what it meets. */
+        GALE("gale");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

@@ -40,6 +40,7 @@ public final class SpiritArts {
             case SONG -> Suzumushi.ART;
             case SCENT -> Sakanade.ART;
             case WHIP -> Kinshara.ART;
+            case GALE -> Tachikaze.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
