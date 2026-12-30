@@ -1009,6 +1009,161 @@ def xcution_house():
     return t
 
 
+def visored_warehouse():
+    """
+    The hideout of the Visored: an old warehouse of rusting sheet iron on a foot of brick, under a green copper roof with holes in
+    it. Its front (low z) has a wide gateway, its two leaves slid aside, under a sign that says to keep out. Within is one great
+    hall: a walking machine and heaped crates to the left, a record player in the middle, more crates to the right, and at the back
+    a kitchen and a barrier of Hachi's under a loft that stairs along the left wall lead up to. Each of the eight stands in it.
+    """
+    t = Template(21, 13, 19)
+    sheet, rust, frame = "minecraft:light_gray_terracotta", "minecraft:brown_terracotta", "minecraft:polished_deepslate"
+    dry = dict(waterlogged="false")
+    hang = dict(block="minecraft:lantern", hanging="true", **dry)
+    crate = dict(facing="up", open="false")
+
+    def pane(x, y, z, along_x):
+        t.set(x, y, z, "minecraft:gray_stained_glass_pane", east=str(along_x).lower(), west=str(along_x).lower(),
+              north=str(not along_x).lower(), south=str(not along_x).lower(), **dry)
+
+    def stairs(x, y, z, block, facing):
+        t.set(x, y, z, block, facing=facing, half="bottom", shape="straight", **dry)
+
+    def crates(x, z, high):
+        for y in range(1, 1 + high):
+            t.set(x, y, z, "minecraft:barrel", **crate)
+
+    # Ground: a slab before the gateway and a cracked floor within. Beside and behind the walls the land is kept.
+    t.fill(0, 0, 0, 20, 0, 18, VOID)
+    t.fill(7, 0, 0, 13, 0, 1, "minecraft:smooth_stone")
+    t.fill(1, 0, 2, 19, 0, 17, "minecraft:stone_bricks")
+    for x in range(2, 19):
+        for z in range(3, 17):
+            patch = scatter(x, z) % 9
+            t.set(x, 0, z, "minecraft:cracked_stone_bricks" if patch == 0 else "minecraft:andesite" if patch < 3 else "minecraft:smooth_stone")
+
+    # The walls: brick to the knee, sheet iron with streaks of rust above, and a frame of dark posts and a band under the roof.
+    for y in range(1, 8):
+        ring(t, y, 1, 2, 19, 17, "minecraft:bricks" if y == 1 else sheet)
+    for x in range(1, 20):
+        for z in range(2, 18):
+            if x in (1, 19) or z in (2, 17):
+                streak = scatter(x * 3 + 1, z * 5) % 7
+                for y in range(7 - streak, 8) if streak < 5 else ():
+                    if y > 1:
+                        t.set(x, y, z, rust)
+    for x in (1, 7, 13, 19):
+        for z in (2, 17):
+            t.fill(x, 1, z, x, 7, z, frame)
+    for z in (7, 12):
+        for x in (1, 19):
+            t.fill(x, 1, z, x, 7, z, frame)
+
+    # The roof: a low gable of slabs from side to side, its ends filled in, with holes the sky looks through.
+    holes = {(5, 8), (6, 8), (6, 9), (7, 9), (13, 5), (14, 5), (14, 6), (15, 11)}
+    for x in range(1, 20):
+        rise = min(x - 1, 19 - x)
+        top = 8 + rise // 2
+        for z in (2, 17):
+            t.fill(x, 8, z, x, top, z, frame if x == 10 else sheet)
+        for z in range(1, 19):
+            if (x, z) not in holes:
+                t.set(x, top, z, "minecraft:waxed_oxidized_cut_copper_slab" if scatter(x, z) % 5 else "minecraft:waxed_weathered_cut_copper_slab",
+                      type="top" if rise % 2 else "bottom", **dry)
+
+    # High windows down both sides and over the gateway, some with a pane gone.
+    for z in (4, 5, 9, 10, 14, 15):
+        for x in (1, 19):
+            for y in (5, 6):
+                if (x, y, z) in ((1, 6, 5), (19, 5, 9)):
+                    t.set(x, y, z, "minecraft:air")
+                else:
+                    pane(x, y, z, False)
+    for x in (9, 10, 11):
+        pane(x, 7, 2, True)
+
+    # The gateway, its two leaves of iron slid aside before the wall, and the sign over it.
+    t.fill(8, 1, 2, 12, 4, 2, "minecraft:air")
+    t.fill(8, 5, 2, 12, 5, 2, frame)
+    for x in (5, 6, 14, 15):
+        for y in range(1, 5):
+            t.set(x, y, 1, "minecraft:iron_trapdoor", facing="north", half="bottom", open="true", powered="false", **dry)
+    t.set(10, 5, 1, "minecraft:spruce_wall_sign", facing="north", **dry)
+    front = sign_lines("", {"translate": "sign.bleach.visored"}, {"translate": "sign.bleach.visored.keep_out"}, "")
+    front.value.update(color=string("white"))
+    t.set_data(10, 5, 1, compound(id=string("minecraft:sign"), is_waxed=byte(1), front_text=front))
+    for x in (7, 13):
+        t.set(x, 4, 1, "minecraft:wall_torch", facing="north")
+
+    # The loft along the back, on a slab, with a rail, and the stairs up to it along the left wall.
+    t.fill(2, 4, 13, 18, 4, 16, "minecraft:smooth_stone_slab", type="top", **dry)
+    for x in range(4, 19):
+        t.set(x, 5, 13, "minecraft:iron_bars", east=str(x < 18).lower(), west=str(x > 4).lower(), north="false", south="false", **dry)
+    for step in range(4):
+        for x in (2, 3):
+            t.fill(x, 1, 9 + step, x, 1 + step, 9 + step, "minecraft:stone_bricks")
+            stairs(x, 1 + step, 9 + step, "minecraft:stone_brick_stairs", "south")
+
+    # On the loft: Lisa's shelves and a chair to the right, mattresses in a row to the left.
+    for x in range(12, 18):
+        for y in (5, 6):
+            t.set(x, y, 16, "minecraft:bookshelf")
+    t.set(18, 5, 16, "minecraft:chiseled_bookshelf", facing="west", **{"slot_%d_occupied" % slot: "false" for slot in range(6)})
+    stairs(16, 5, 14, "minecraft:red_nether_brick_stairs", "east")
+    for x, colour in ((5, "white"), (7, "orange"), (9, "lime")):
+        t.fill(x, 5, 15, x, 5, 16, "minecraft:hay_block", axis="z")
+        t.fill(x, 6, 15, x, 6, 16, f"minecraft:{colour}_carpet")
+
+    # Hiyori's walking machine: a belt between two rails, with its handle and its lights before.
+    t.fill(3, 1, 4, 5, 1, 4, "minecraft:polished_blackstone_slab", type="bottom", **dry)
+    t.set(6, 1, 4, "minecraft:polished_blackstone")
+    t.set(6, 2, 4, "minecraft:lightning_rod", facing="up", powered="false", **dry)
+    for z in (3, 5):
+        for x in (3, 4, 5):
+            t.set(x, 1, z, "minecraft:iron_bars", east=str(x < 5).lower(), west=str(x > 3).lower(), north="false", south="false", **dry)
+
+    # The record player on its crate, and a rug to stand on.
+    crates(12, 8, 1)
+    t.set(12, 2, 8, "minecraft:jukebox", has_record="false")
+    t.fill(9, 1, 7, 11, 1, 9, "minecraft:gray_carpet")
+    t.fill(8, 1, 10, 9, 1, 10, "minecraft:spruce_slab", type="bottom", **dry)
+
+    # Crates: a heap in the corner to the right that Love and Rose sit about on, and a few by the stairs.
+    for x, z, high in ((18, 3, 3), (17, 3, 2), (16, 3, 1), (18, 4, 2), (18, 5, 1), (17, 5, 1), (16, 9, 1), (17, 9, 1), (18, 9, 2), (18, 8, 1),
+                       (2, 7, 2), (3, 7, 1), (2, 6, 1)):
+        crates(x, z, high)
+    t.set(18, 3, 4, "minecraft:lantern", hanging="false", **dry)
+    t.set(18, 3, 9, "minecraft:note_block", instrument="harp", note="0", powered="false")
+    t.set(17, 3, 3, "minecraft:potted_dead_bush")
+    t.set(3, 2, 7, "minecraft:candle", candles="3", lit="true", **dry)
+
+    # Kensei's kitchen, under the loft to the right: a stove, a pot, a chopping table and what goes into it.
+    t.set(18, 1, 14, "minecraft:smoker", facing="west", lit="false")
+    t.set(18, 1, 15, "minecraft:water_cauldron", level="3")
+    t.set(18, 1, 13, "minecraft:crafting_table")
+    t.fill(14, 1, 16, 18, 1, 16, "minecraft:barrel", **crate)
+    t.set(15, 2, 16, "minecraft:cake", bites="0")
+    t.set(17, 2, 16, "minecraft:flower_pot")
+
+    # A barrier of Hachi's, under the loft: a box of orange light, with nothing in it but light.
+    t.fill(6, 1, 15, 8, 3, 16, "minecraft:orange_stained_glass")
+    t.fill(7, 2, 16, 7, 2, 16, "minecraft:shroomlight")
+
+    # Lanterns, from whole blocks in the loft's floor and from the lower of the roof's slabs.
+    for x, z in ((9, 13), (12, 14), (16, 14)):
+        t.set(x, 4, z, "minecraft:smooth_stone")
+        t.set(x, 3, z, **hang)
+    for x, z in ((5, 5), (15, 8), (5, 14), (11, 14)):
+        t.set(x, 7 + min(x - 1, 19 - x) // 2, z, **hang)
+
+    for number, (x, y, z, yaw) in enumerate(((10.5, 1.0625, 8.5, 180.0), (7.5, 1.0, 4.5, -135.0), (17.5, 2.0, 5.5, 115.0),
+                                             (16.5, 2.0, 9.5, 90.0), (14.5, 5.0, 14.5, 180.0), (16.5, 1.0, 14.5, 120.0),
+                                             (13.5, 1.0, 13.5, -120.0), (7.5, 1.0, 13.5, 180.0))):
+        t.add_entity(x, y, z, id=string("bleach:visored"), Rotation=floats(yaw, 0.0), Person=byte(number),
+                     PersistenceRequired=byte(1), Invulnerable=byte(1), Spot=byte(1))
+    return t
+
+
 # The training room under the Urahara Shop, in the shop's own frame before its turn (x across, y up from its floor, z back
 # from its front). Its template's corner lies at ROOM_CORNER, so its box is the shop's 13 by 16 grown alike on each side,
 # and a jigsaw at the shop's corner, in its roof, lays it under whatever shop is laid out at that chunk. Its rock fills
@@ -1158,6 +1313,7 @@ TEMPLATES = {
     "urahara_shop.nbt": urahara_shop,
     "urahara_training_room.nbt": training_room,
     "xcution_house.nbt": xcution_house,
+    "visored_warehouse.nbt": visored_warehouse,
 }
 TEMPLATES.update((f"barracks/{name}.nbt", functools.partial(barracks, number))
                  for number, name in enumerate(DIVISIONS, 1))

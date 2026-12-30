@@ -1,0 +1,16 @@
+{
+  "placement": {
+    "type": "minecraft:concentric_rings",
+    "count": 1,
+    "distance": 18,
+    "preferred_biomes": "#bleach:has_structure/visored_warehouse",
+    "salt": 0,
+    "spread": 1
+  },
+  "structures": [
+    {
+      "structure": "bleach:visored_warehouse",
+      "weight": 1
+    }
+  ]
+}

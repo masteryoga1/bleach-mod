@@ -61,6 +61,26 @@ YUKIO_COAT, YUKIO_COAT_LIT, YUKIO_BUTTON = rgb(40, 46, 70), rgb(62, 70, 100), rg
 CONSOLE, CONSOLE_SCREEN = rgb(52, 54, 60), rgb(110, 236, 196)
 MOE_SKIN, MOE_HAIR, MOE_SHINE = rgb(228, 188, 156), rgb(34, 26, 28), rgb(84, 66, 66)
 MOE_JACKET, MOE_JACKET_LIT, MOE_SHIRT, BRASS, BRASS_LIT = rgb(36, 38, 48), rgb(60, 64, 78), rgb(206, 62, 44), rgb(196, 152, 58), rgb(244, 212, 116)
+# The Visored, the same.
+SHINJI_SKIN, SHINJI_HAIR, SHINJI_SHINE, SHINJI_EYE = rgb(242, 214, 190), rgb(232, 202, 116), rgb(252, 234, 168), rgb(120, 96, 64)
+SHINJI_CAP, SHINJI_CAP_LIT, SHINJI_TIE, SHINJI_TONGUE = rgb(74, 72, 80), rgb(104, 102, 112), rgb(44, 48, 72), rgb(176, 96, 88)
+SHINJI_COAT, SHINJI_COAT_LIT = rgb(108, 84, 62), rgb(136, 110, 84)
+HIYORI_SKIN, HIYORI_HAIR, HIYORI_SHINE, HIYORI_EYE = rgb(244, 208, 178), rgb(230, 190, 92), rgb(196, 148, 58), rgb(140, 96, 48)
+HIYORI_FRECKLE, HIYORI_SANDAL = rgb(212, 154, 120), rgb(240, 206, 70)
+TRACK_RED, TRACK_RED_DARK, TRACK_GREEN, TRACK_GREEN_DARK = rgb(196, 42, 48), rgb(146, 28, 38), rgb(48, 122, 78), rgb(34, 90, 58)
+LOVE_SKIN, LOVE_HAIR, LOVE_SHINE, LOVE_GLASS = rgb(196, 148, 112), rgb(26, 24, 28), rgb(66, 62, 70), rgb(150, 160, 176)
+LOVE_LENS, LOVE_COMIC, LISA_COMIC = rgb(78, 88, 112), rgb(206, 74, 52), rgb(214, 104, 152)
+ROSE_SKIN, ROSE_HAIR, ROSE_SHINE, ROSE_SHADE = rgb(246, 222, 204), rgb(222, 186, 110), rgb(248, 224, 158), rgb(196, 160, 150)
+ROSE_EYE, ROSE_COAT, ROSE_COAT_LIT = rgb(130, 96, 160), rgb(92, 38, 58), rgb(126, 60, 82)
+LISA_SKIN, LISA_HAIR, LISA_SHINE, LISA_EYE = rgb(240, 208, 186), rgb(28, 26, 36), rgb(70, 72, 100), rgb(60, 150, 140)
+GLASSES_RED, SAILOR, SAILOR_DARK = rgb(204, 48, 56), rgb(52, 60, 92), rgb(34, 38, 62)
+KENSEI_SKIN, KENSEI_HAIR, KENSEI_SHINE, KENSEI_SHADE = rgb(222, 178, 144), rgb(206, 210, 218), rgb(240, 242, 248), rgb(140, 138, 146)
+KENSEI_EYE, KENSEI_VEST, KENSEI_GLOVE = rgb(138, 90, 48), rgb(72, 50, 98), rgb(222, 126, 48)
+CARGO, CARGO_FOLD = rgb(88, 98, 62), rgb(68, 76, 46)
+MASHIRO_SKIN, MASHIRO_HAIR, MASHIRO_SHINE, MASHIRO_EYE = rgb(248, 220, 200), rgb(122, 200, 92), rgb(176, 234, 140), rgb(120, 86, 40)
+MASHIRO_ORANGE, MASHIRO_ORANGE_DARK, MASHIRO_LENS = rgb(238, 134, 44), rgb(200, 100, 28), rgb(120, 210, 220)
+HACHI_SKIN, HACHI_HAIR, HACHI_SHINE = rgb(236, 196, 166), rgb(228, 138, 164), rgb(248, 182, 200)
+HACHI_COAT, HACHI_COAT_LIT = rgb(58, 104, 72), rgb(84, 136, 98)
 DENIM, DENIM_FOLD, SHOE = rgb(58, 70, 98), rgb(44, 54, 78), rgb(34, 30, 32)
 SENJUMARU_SKIN, SENJUMARU_LIP = rgb(244, 222, 208), rgb(196, 62, 74)
 ICHIBE_SKIN, ICHIBE_SCALP = rgb(206, 158, 120), rgb(222, 178, 142)
@@ -8093,6 +8113,289 @@ def moe():
     return c
 
 
+def shinji():
+    """Shinji Hirako: straight fair hair cut level at the jaw (at 64, 14) under a flat cap (at 64, 0, its brim at 64, 28), a wide
+    grin, a white shirt with a dark tie, and an open coat (at 0, 64)."""
+    c = street_body(SHINJI_SKIN, SHINJI_HAIR, SHINJI_EYE, HAORI_WHITE, INK_ROBE, INK_FOLD, SHOE)
+    cap = (64, 0, 10, 3, 10)
+    box(c, *cap, SHINJI_CAP)
+    paint_where(c, faces(*cap), SHINJI_CAP_LIT, lambda x, y: (x + y) % 6 == 0 or (x - y) % 6 == 0)
+    box(c, 64, 28, 8, 1, 3, SHINJI_CAP_LIT)
+    hair = (64, 14, 9, 7, 6)
+    hair_net(c, hair, SHINJI_HAIR, SHINJI_SHINE, 3)
+    c.rect(*faces(*hair)[1], CLEAR)
+    c.rect(8, 8, 16, 10, SHINJI_HAIR)
+    c.rect(9, 10, 15, 11, SHINJI_SHINE)
+    # All his teeth.
+    c.rect(10, 14, 15, 15, WHITE)
+    c.put(10, 14, SHINJI_TONGUE)
+    c.put(15, 13, SHINJI_TONGUE)
+    c.rect(23, 20, 25, 28, SHINJI_TIE)
+    c.rect(23, 28, 25, 29, SHOE)
+    coat = (0, 64, 10, 17, 6)
+    box(c, *coat, SHINJI_COAT)
+    paint_where(c, faces(*coat)[2:], SHINJI_COAT_LIT, lambda x, y: x % 5 == 2 and y > 76)
+    x0, y0, x1, y1 = faces(*coat)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, CLEAR)
+    c.rect(*faces(*coat)[1], CLEAR)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, SHINJI_COAT)
+        c.rect(u, v + 4, u + 16, v + 13, SHINJI_COAT)
+        c.rect(u, v + 12, u + 16, v + 13, SHINJI_COAT_LIT)
+    return c
+
+
+def hiyori():
+    """Hiyori Sarugaki: fair hair in two spiky tails (at 64, 14), clips over her brow, freckles and a fang, a red tracksuit with
+    white lines, and flip-flops."""
+    c = street_body(HIYORI_SKIN, HIYORI_HAIR, HIYORI_EYE, TRACK_RED, TRACK_RED, TRACK_RED_DARK, HIYORI_SKIN)
+    for part in ((64, 0, 9, 3, 9), (64, 14, 3, 6, 5)):
+        hair_net(c, part, HIYORI_HAIR, HIYORI_SHINE, 3)
+    c.rect(64, 14, 80, 16, TRACK_RED)
+    c.rect(8, 8, 16, 10, HIYORI_HAIR)
+    for x in (9, 12, 15):
+        c.put(x, 10, HIYORI_HAIR)
+    for x in (10, 11, 14):
+        c.put(x, 9, TRACK_RED)
+    # A scowl, freckles, and one tooth too long.
+    c.rect(9, 11, 11, 12, HIYORI_SHINE)
+    c.rect(13, 11, 15, 12, HIYORI_SHINE)
+    for x, y in ((9, 13), (10, 13), (13, 13), (14, 13)):
+        c.put(x, y, HIYORI_FRECKLE)
+    c.rect(10, 14, 14, 15, rgb(170, 78, 74))
+    c.put(13, 14, WHITE)
+    c.rect(23, 20, 25, 30, HAORI_WHITE)
+    c.rect(24, 21, 25, 30, TRACK_RED_DARK)
+    c.rect(16, 20, 40, 21, HAORI_WHITE)
+    for u, v in ((40, 16), (32, 48), (0, 16), (16, 48)):
+        # A white line down the outside.
+        side = u + 1 if u in (40, 0) else u + 9
+        c.rect(side, v + 4, side + 1, v + 14, HAORI_WHITE)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 13, u + 16, v + 14, HIYORI_SKIN)
+        c.rect(u, v + 15, u + 16, v + 16, HIYORI_SANDAL)
+        c.rect(u + 5, v + 14, u + 7, v + 15, HIYORI_SANDAL)
+        c.rect(u + 8, v, u + 12, v + 4, HIYORI_SANDAL)
+    return c
+
+
+def love():
+    """Love Aikawa: black hair on end all round, like a star (at 64, 0, its points at 64, 22), dark glasses, a green tracksuit with
+    white lines, and a comic book in his hand (at 100, 0)."""
+    c = street_body(LOVE_SKIN, LOVE_HAIR, VOID, TRACK_GREEN, TRACK_GREEN, TRACK_GREEN_DARK, HAORI_WHITE)
+    hair_net(c, (64, 0, 12, 8, 12), LOVE_HAIR, LOVE_SHINE, 3)
+    hair_net(c, (64, 22, 4, 4, 4), LOVE_HAIR, LOVE_SHINE, 3)
+    c.rect(8, 8, 16, 10, LOVE_HAIR)
+    c.rect(8, 11, 12, 14, LOVE_LENS)
+    c.rect(12, 11, 16, 14, LOVE_LENS)
+    c.rect(9, 11, 10, 12, LOVE_GLASS)
+    c.rect(13, 11, 14, 12, LOVE_GLASS)
+    c.rect(11, 12, 13, 14, LOVE_SKIN)
+    c.rect(11, 14, 13, 15, rgb(150, 96, 78))
+    c.rect(22, 20, 26, 22, HAORI_WHITE)
+    c.rect(24, 22, 25, 30, HAORI_WHITE)
+    c.rect(16, 29, 40, 30, TRACK_GREEN_DARK)
+    for u, v in ((40, 16), (32, 48), (0, 16), (16, 48)):
+        side = u + 1 if u in (40, 0) else u + 9
+        c.rect(side, v + 4, side + 2, v + 14, HAORI_WHITE)
+    comic(c, 100, 0, LOVE_COMIC)
+    return c
+
+
+def comic(c, u, v, cover):
+    """An open comic book, 7 by 5 by 1: its cover without, and within two pages of pictures."""
+    book = (u, v, 7, 5, 1)
+    box(c, *book, cover)
+    x0, y0, x1, y1 = faces(*book)[3]
+    c.rect(x0, y0, x1, y1, PAGE)
+    c.rect(x0 + 3, y0, x0 + 4, y1, PAGE_FOLD)
+    for x, y in ((x0, y0 + 1), (x0 + 1, y0 + 1), (x0 + 5, y0 + 1), (x0 + 1, y0 + 3), (x0 + 4, y0 + 3), (x0 + 5, y0 + 3)):
+        c.put(x, y, PAGE_PRINT)
+
+
+def rose():
+    """Rōjūrō Ōtoribashi, called Rose: fair hair in long waves (at 64, 0 and 64, 14), sleepy violet eyes, a shirt all ruffles (at
+    64, 30) under a long wine coat (at 0, 64), and dark trousers."""
+    c = street_body(ROSE_SKIN, ROSE_HAIR, ROSE_EYE, HAORI_WHITE, INK_ROBE, INK_FOLD, SHOE)
+    for part in ((64, 0, 9, 4, 9), (64, 14, 10, 12, 3)):
+        hair_net(c, part, ROSE_HAIR, ROSE_SHINE, 3)
+    c.rect(8, 8, 16, 10, ROSE_HAIR)
+    c.rect(8, 10, 10, 13, ROSE_HAIR)
+    for x in (9, 14):
+        c.put(x, 11, ROSE_SHADE)
+    c.rect(11, 14, 13, 15, rgb(206, 140, 134))
+    ruffle = (64, 30, 4, 7, 1)
+    box(c, *ruffle, HAORI_WHITE)
+    for x0, y0, x1, y1 in faces(*ruffle)[2:]:
+        paint_where(c, [(x0, y0, x1, y1)], HAORI_FOLD, lambda x, y: (y - y0) % 2 == 1 and (x + y) % 3 != 0)
+    coat = (0, 64, 10, 17, 6)
+    box(c, *coat, ROSE_COAT)
+    paint_where(c, faces(*coat)[2:], ROSE_COAT_LIT, lambda x, y: x % 5 == 2 and y > 76)
+    x0, y0, x1, y1 = faces(*coat)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, CLEAR)
+    c.rect(x0 + 2, y0, x0 + 3, y1, ROSE_COAT_LIT)
+    c.rect(x1 - 3, y0, x1 - 2, y1, ROSE_COAT_LIT)
+    c.rect(*faces(*coat)[1], CLEAR)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u + 4, v, u + 8, v + 4, ROSE_COAT)
+        c.rect(u, v + 4, u + 16, v + 12, ROSE_COAT)
+        c.rect(u, v + 12, u + 16, v + 14, HAORI_WHITE)
+        for x in range(u, u + 16, 2):
+            c.put(x, v + 13, HAORI_FOLD)
+    return c
+
+
+def lisa():
+    """Lisa Yadōmaru: black hair to the chin (at 64, 0) and one long plait (at 64, 16), glasses with red rims, a sailor's school
+    uniform, dark, with a red scarf and a short skirt (at 0, 64), long socks, and a magazine (at 100, 0)."""
+    c = street_body(LISA_SKIN, LISA_HAIR, LISA_EYE, SAILOR, LISA_SKIN, LISA_SKIN, SHOE)
+    hair = (64, 0, 9, 7, 9)
+    hair_net(c, hair, LISA_HAIR, LISA_SHINE)
+    c.rect(*faces(*hair)[1], CLEAR)
+    x0, y0, x1, y1 = faces(*hair)[3]
+    for x in range(x0 + 1, x1 - 1):
+        c.rect(x, y0 + (3 if x % 3 else 4), x + 1, y1, CLEAR)
+    plait = (64, 16, 2, 14, 2)
+    box(c, *plait, LISA_HAIR)
+    for x0, y0, x1, y1 in faces(*plait)[2:]:
+        paint_where(c, [(x0, y0, x1, y1)], LISA_SHINE, lambda x, y: (x + y) % 3 == 0)
+        c.rect(x0, y1 - 3, x1, y1 - 2, GLASSES_RED)
+    for x in range(8, 16):
+        c.put(x, 11, GLASSES_RED)
+    for x in (8, 11, 12, 15):
+        c.put(x, 12, GLASSES_RED)
+    for x in (9, 10, 13, 14):
+        c.put(x, 13, GLASSES_RED)
+    c.rect(11, 14, 13, 15, rgb(190, 110, 106))
+    # The collar, with its two white lines, and the scarf.
+    c.rect(16, 20, 40, 23, SAILOR_DARK)
+    c.rect(16, 22, 40, 23, HAORI_WHITE)
+    c.rect(23, 20, 25, 21, LISA_SKIN)
+    c.rect(22, 23, 26, 25, GLASSES_RED)
+    c.put(23, 25, GLASSES_RED)
+    c.put(24, 26, GLASSES_RED)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 11, u + 16, v + 14, SAILOR_DARK)
+        c.rect(u, v + 12, u + 16, v + 13, HAORI_WHITE)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 8, u + 16, v + 14, SAILOR_DARK)
+    skirt = (0, 64, 10, 6, 6)
+    box(c, *skirt, SAILOR_DARK)
+    for x0, y0, x1, y1 in faces(*skirt)[2:]:
+        paint_where(c, [(x0, y0, x1, y1)], SAILOR, lambda x, y: x % 2 == 0)
+    comic(c, 100, 0, LISA_COMIC)
+    return c
+
+
+def kensei():
+    """Kensei Muguruma: short silver hair (at 64, 0), a scowl, rings through his ear and brow, a violet vest edged in white with a
+    69 on the skin under it, bare arms, gloves without fingers, green trousers full of pockets, and black boots."""
+    c = street_body(KENSEI_SKIN, KENSEI_HAIR, KENSEI_EYE, KENSEI_VEST, CARGO, CARGO_FOLD, VOID)
+    hair_net(c, (64, 0, 9, 3, 9), KENSEI_HAIR, KENSEI_SHINE, 2)
+    hair_net(c, (64, 12, 7, 2, 6), KENSEI_HAIR, KENSEI_SHINE, 2)
+    for x in (9, 10, 13, 14):
+        c.put(x, 11, KENSEI_SHADE)
+    c.put(15, 11, HAORI_WHITE)
+    c.put(20, 12, HAORI_WHITE)
+    c.put(20, 13, HAORI_WHITE)
+    c.rect(11, 14, 14, 15, rgb(150, 98, 82))
+    c.rect(20, 20, 28, 21, KENSEI_SKIN)
+    c.rect(22, 21, 26, 23, KENSEI_SKIN)
+    c.rect(20, 21, 22, 22, HAORI_WHITE)
+    c.rect(26, 21, 28, 22, HAORI_WHITE)
+    c.rect(22, 23, 26, 24, HAORI_WHITE)
+    # The number, on his ribs under a cut of the vest.
+    for x, y in ((21, 25), (21, 26), (21, 27), (22, 25), (22, 27), (22, 26), (24, 25), (24, 26), (25, 25), (25, 26), (25, 27)):
+        c.put(x, y, HAORI_WHITE)
+    c.rect(16, 29, 40, 30, SHOE)
+    for u, v in ((40, 16), (32, 48)):
+        box(c, u, v, 4, 12, 4, KENSEI_SKIN)
+        c.rect(u, v + 4, u + 16, v + 5, KENSEI_VEST)
+        c.rect(u + 4, v, u + 8, v + 4, KENSEI_VEST)
+        c.rect(u, v + 12, u + 16, v + 15, KENSEI_GLOVE)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 8, u + 4, v + 11, CARGO_FOLD)
+        c.rect(u + 8, v + 8, u + 12, v + 11, CARGO_FOLD)
+        c.rect(u, v + 13, u + 16, v + 16, VOID)
+    return c
+
+
+def mashiro():
+    """Mashiro Kuna: green hair to her chin (at 64, 0), goggles up on it (at 64, 18), big eyes, a white suit, an orange scarf (at 64,
+    26, its ends at 64, 38), and orange gloves and boots."""
+    c = street_body(MASHIRO_SKIN, MASHIRO_HAIR, MASHIRO_EYE, HAORI_WHITE, HAORI_WHITE, HAORI_FOLD, MASHIRO_ORANGE)
+    hair = (64, 0, 9, 7, 9)
+    hair_net(c, hair, MASHIRO_HAIR, MASHIRO_SHINE)
+    c.rect(*faces(*hair)[1], CLEAR)
+    x0, y0, x1, y1 = faces(*hair)[3]
+    for x in range(x0 + 1, x1 - 1):
+        c.rect(x, y0 + (3 if x % 2 else 2), x + 1, y1, CLEAR)
+    goggles = (64, 18, 10, 2, 1)
+    box(c, *goggles, SHOE)
+    x0, y0, x1, y1 = faces(*goggles)[3]
+    c.rect(x0 + 1, y0, x0 + 4, y1, MASHIRO_LENS)
+    c.rect(x1 - 4, y0, x1 - 1, y1, MASHIRO_LENS)
+    for x in (9, 14):
+        c.put(x, 11, WHITE)
+        c.put(x, 12, WHITE)
+    for x in (10, 13):
+        c.put(x, 11, MASHIRO_EYE)
+    c.rect(11, 14, 13, 15, rgb(214, 110, 104))
+    box(c, 64, 26, 9, 2, 5, MASHIRO_ORANGE)
+    mottle(c, 64, 26, 92, 33, MASHIRO_ORANGE_DARK, 4)
+    box(c, 64, 38, 5, 11, 1, MASHIRO_ORANGE)
+    mottle(c, 64, 38, 76, 50, MASHIRO_ORANGE_DARK, 5)
+    for y in (24, 27):
+        for x in (22, 25):
+            c.put(x, y, MASHIRO_ORANGE)
+    c.rect(16, 29, 40, 30, MASHIRO_ORANGE)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 11, u + 16, v + 16, MASHIRO_ORANGE)
+        c.rect(u + 8, v, u + 12, v + 4, MASHIRO_ORANGE)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 10, u + 16, v + 16, MASHIRO_ORANGE)
+        c.rect(u, v + 10, u + 16, v + 11, MASHIRO_ORANGE_DARK)
+        c.rect(u + 8, v, u + 12, v + 4, MASHIRO_ORANGE_DARK)
+    return c
+
+
+def hachigen():
+    """Hachigen Ushōda: a very big man, with pink hair marked with a black cross (at 64, 0), a pink moustache (at 64, 14), kind eyes,
+    a green tailcoat over his great belly (at 64, 20, its tails at 0, 64), a white shirt front and a bow tie (at 100, 0)."""
+    c = street_body(HACHI_SKIN, HACHI_HAIR, VOID, HACHI_COAT, HACHI_COAT, HACHI_COAT_LIT, SHOE)
+    hair = (64, 0, 9, 4, 9)
+    hair_net(c, hair, HACHI_HAIR, HACHI_SHINE)
+    x0, y0, x1, y1 = faces(*hair)[0]
+    c.rect(x0 + 4, y0 + 1, x0 + 5, y1, VOID)
+    c.rect(x0 + 1, y0 + 6, x1 - 1, y0 + 7, VOID)
+    x0, y0, x1, y1 = faces(*hair)[3]
+    c.rect(x0 + 4, y0, x0 + 5, y1 - 1, VOID)
+    # Eyes that smile.
+    c.rect(9, 12, 11, 13, VOID)
+    c.rect(13, 12, 15, 13, VOID)
+    c.rect(9, 10, 11, 11, HACHI_HAIR)
+    c.rect(13, 10, 15, 11, HACHI_HAIR)
+    hair_net(c, (64, 14, 7, 2, 1), HACHI_HAIR, HACHI_SHINE, 2)
+    belly = (64, 20, 10, 10, 7)
+    box(c, *belly, HACHI_COAT)
+    x0, y0, x1, y1 = faces(*belly)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, HAORI_WHITE)
+    c.rect(x0 + 2, y0, x0 + 3, y1, HACHI_COAT_LIT)
+    c.rect(x1 - 3, y0, x1 - 2, y1, HACHI_COAT_LIT)
+    for y in (y0 + 3, y0 + 6):
+        c.rect(x0 + 5, y, x0 + 6, y + 1, BRASS)
+    box(c, 100, 0, 3, 2, 1, VOID)
+    c.put(102, 1, HACHI_COAT_LIT)
+    tails = (0, 64, 9, 8, 1)
+    box(c, *tails, HACHI_COAT)
+    for face in (faces(*tails)[3], faces(*tails)[5]):
+        c.rect(face[0] + 4, face[1] + 2, face[0] + 5, face[3], CLEAR)
+    c.rect(20, 20, 28, 30, HAORI_WHITE)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 13, u + 16, v + 14, HAORI_WHITE)
+    return c
+
+
 def soul_king(awake=False):
     """The Soul King: a pale face under black hair (its own box at 32, 0), eyes shut or open with four pupils each, a trunk in a
     white wrap (at 0, 18), and the bound ends of his arms (at 24, 18) and legs (at 36, 18)."""
@@ -10746,6 +11049,14 @@ TEXTURES = {
     "entity/jackie.png": jackie,
     "entity/yukio.png": yukio,
     "entity/moe.png": moe,
+    "entity/shinji.png": shinji,
+    "entity/hiyori.png": hiyori,
+    "entity/love.png": love,
+    "entity/rose.png": rose,
+    "entity/lisa.png": lisa,
+    "entity/kensei.png": kensei,
+    "entity/mashiro.png": mashiro,
+    "entity/hachigen.png": hachigen,
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,

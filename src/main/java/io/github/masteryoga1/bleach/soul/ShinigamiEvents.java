@@ -31,6 +31,7 @@ import io.github.masteryoga1.bleach.world.SchattenGarrison;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaRoom;
 import io.github.masteryoga1.bleach.world.UraharaShop;
+import io.github.masteryoga1.bleach.world.VisoredWarehouse;
 import io.github.masteryoga1.bleach.world.XcutionHouse;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -129,6 +130,9 @@ public final class ShinigamiEvents {
         bus.addListener(XcutionHouse.HOUSE::onChunkLoad);
         bus.addListener(XcutionHouse.HOUSE::onServerTick);
         bus.addListener(XcutionHouse.HOUSE::onServerStopped);
+        bus.addListener(VisoredWarehouse.HOUSE::onChunkLoad);
+        bus.addListener(VisoredWarehouse.HOUSE::onServerTick);
+        bus.addListener(VisoredWarehouse.HOUSE::onServerStopped);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
         bus.addListener(UraharaRoom::onChunkLoad);

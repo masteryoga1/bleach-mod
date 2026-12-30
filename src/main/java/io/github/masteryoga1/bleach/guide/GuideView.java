@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.RingHouse;
 import io.github.masteryoga1.bleach.world.UraharaShop;
+import io.github.masteryoga1.bleach.world.VisoredWarehouse;
 import io.github.masteryoga1.bleach.world.XcutionHouse;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -89,6 +90,11 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     /** The way to Xcution's house, or that this world has none. */
     Component xcution() {
         return house(XcutionHouse.HOUSE, "no_house");
+    }
+
+    /** The way to the Visored's hideout, or that this world has none. */
+    Component warehouse() {
+        return house(VisoredWarehouse.HOUSE, "no_warehouse");
     }
 
     private Component house(RingHouse house, String none) {
