@@ -89,6 +89,13 @@ public final class HollowMutationTests {
         helper.assertTrue(HollowMutations.wear(player, data, HollowMutation.HOUND_LEGS, true)
                         && own(player).worn().equals(Set.of(HollowMutation.HOUND_LEGS)), "the chosen legs are not worn alone");
         helper.assertFalse(HollowMutations.wear(player, data, HollowMutation.WINGS, true), "it put on wings it never grew");
+        // The Body page's clicks: on, away, and what no page would send.
+        HollowMutations.pick(player, data, HollowMutation.SPIDER_LEGS.ordinal());
+        helper.assertTrue(own(player).worn().equals(Set.of(HollowMutation.SPIDER_LEGS)), "a click did not change the legs");
+        for (int number : new int[] {HollowMutation.SPIDER_LEGS.ordinal(), HollowMutation.WINGS.ordinal(), -1, 99}) {
+            HollowMutations.pick(player, data, number);
+        }
+        helper.assertTrue(own(player).worn().isEmpty(), "after the clicks it wears " + own(player).worn());
         var tag = HollowProgress.CODEC.encodeStart(NbtOps.INSTANCE, data.hollow()).getOrThrow();
         helper.assertTrue(HollowProgress.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().equals(data.hollow()),
                 "the parts were not saved");
@@ -179,6 +186,8 @@ public final class HollowMutationTests {
             float before = player.getHealth();
             player.hurt(husk.damageSources().mobAttack(husk), 6.0F);
             lost[i] = before - player.getHealth();
+            boolean shown = (HollowPlayerLogic.hollowLook(SoulLogic.get(player), now) & HollowMutation.CAST_TAIL.lookBit()) != 0;
+            helper.assertFalse(shown, "blow " + i + " left its tail on");
         }
         helper.assertTrue(lost[0] > 0.0F && Math.abs(lost[1] - lost[0] * 0.5F) < EPSILON,
                 "a plain Hollow lost " + lost[0] + ", one with a tail " + lost[1]);

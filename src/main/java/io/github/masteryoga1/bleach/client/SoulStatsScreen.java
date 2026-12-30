@@ -101,6 +101,9 @@ public final class SoulStatsScreen extends Screen {
     /** The Kidō page's button, or null for a soul that may not use Kidō. */
     @Nullable
     private Button kido;
+    /** The Body page's button, or null for a soul that is no Hollow or Arrancar. */
+    @Nullable
+    private Button body;
 
     public SoulStatsScreen() {
         super(Component.translatable("screen.bleach.soul"));
@@ -108,10 +111,14 @@ public final class SoulStatsScreen extends Screen {
 
     @Override
     protected void init() {
-        // A soul that may use Kidō has its page beside Done.
-        boolean offered = minecraft != null && minecraft.player != null
-                && KidoLogic.trained(minecraft.player.getData(SoulAttachments.SOUL));
-        kido = offered ? addRenderableWidget(Button.builder(Component.translatable("screen.bleach.kido"),
+        // A soul that may use Kidō has its page beside Done, and a Hollow its body's: no soul has both.
+        SoulData data = minecraft == null || minecraft.player == null ? null : minecraft.player.getData(SoulAttachments.SOUL);
+        boolean spells = data != null && KidoLogic.trained(data);
+        boolean parts = data != null && !spells && HollowBodyScreen.offered(data), offered = spells || parts;
+        body = parts ? addRenderableWidget(Button.builder(Component.translatable("screen.bleach.body"),
+                        button -> minecraft.setScreen(new HollowBodyScreen(this)))
+                .bounds(width / 2 - 100, height - DONE_TOP, 98, 20).build()) : null;
+        kido = spells ? addRenderableWidget(Button.builder(Component.translatable("screen.bleach.kido"),
                         button -> minecraft.setScreen(new KidoScreen(this)))
                 .bounds(width / 2 - 100, height - DONE_TOP, 98, 20).build()) : null;
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
@@ -123,6 +130,12 @@ public final class SoulStatsScreen extends Screen {
     @Nullable
     public Button kidoButton() {
         return kido;
+    }
+
+    /** The Body page's button, or null when this soul is no Hollow or Arrancar (the smoke test presses it). */
+    @Nullable
+    public Button bodyButton() {
+        return body;
     }
 
     @Override

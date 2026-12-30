@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 
 /**
- * What a Hollow (or a Plus, or an Arrancar) does with the Devour and Cero keys. Each key sends one message when
+ * What a Hollow (or a Plus, or an Arrancar) does with the Devour and Cero keys, and on its Body page. Each key sends one message when
  * it goes down and another when it comes up, so a hold, or a Cero gathering, can last as long as the key does.
  * The server checks everything again (see {@link DevourEvents#onKey}). Sent by ordinal, so new keys go
  * last: an old server would read an unknown one as a press of the Devour key.
@@ -29,7 +29,12 @@ public enum HollowKey {
      * The Cero key went down while an Arrancar sneaks: it starts gathering a Gran Rey Cero (see
      * {@link GranReyCero#start}). It is let go or fizzles as a Cero is, by {@link #CERO_RELEASE} and {@link #CERO_CANCEL}.
      */
-    GRAN_REY_CERO;
+    GRAN_REY_CERO,
+    /**
+     * A click on the Body page: puts a grown part on or away (see {@link HollowMutations#pick}). Its number goes in place
+     * of the creature's.
+     */
+    PART;
 
     private static final IntFunction<HollowKey> BY_ID =
             ByIdMap.continuous(HollowKey::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

@@ -8483,6 +8483,63 @@ def captain_haori(name):
     return draw
 
 
+# The parts a Hollow player grows (HollowPartsLayer), each in the colours of the kind it comes from.
+PART_FEELER, PART_FEELER_TIP = (0, 0, 1, 7, 1), (4, 0, 1, 5, 1)
+PART_SPAR, PART_MEMBRANE = (0, 8, 16, 1, 1), (0, 10, 16, 10, 0)
+PART_SHELL, PART_SPINE = (36, 0, 9, 11, 3), (60, 0, 1, 2, 1)
+PART_FIST, PART_FOREARM = (0, 20, 6, 6, 6), (24, 20, 5, 4, 5)
+PART_SPIDER_THIGH, PART_SPIDER_SHIN = (44, 20, 8, 1, 1), (44, 22, 1, 10, 1)
+PART_HOUND_THIGH, PART_HOUND_HOCK, PART_HOUND_PAW = (0, 32, 5, 7, 5), (20, 32, 2, 4, 2), (28, 32, 5, 2, 7)
+PART_VENOM = [(0, 44, 3, 3, 6), (18, 44, 2, 2, 6)]
+PART_VENOM_BULB, PART_VENOM_STING = (34, 44, 3, 3, 3), (46, 44, 1, 1, 3)
+PART_LIZARD = [(0, 53, 3, 2, 6), (18, 53, 2, 2, 6), (34, 53, 1, 1, 6)]
+PART_VENOM_SCALE, PART_VENOM_BAND = rgb(58, 78, 62), rgb(38, 52, 46)
+PART_HOUND_FUR = rgb(66, 62, 74)
+
+
+def hollow_parts():
+    """Bone feelers, a bat's wings, a scorpion's shell, a brute's fists, a spider's and a hound's legs, and two tails."""
+    c = Canvas(64, 64)
+    box(c, *PART_FEELER, HOLLOW_SHADE)
+    box(c, *PART_FEELER_TIP, BONE_SHADE)
+    box(c, *PART_SPAR, BONE_SHADE)
+    box(c, *PART_MEMBRANE, BAT_WING)
+    paint_where(c, faces(*PART_MEMBRANE), HOLLOW_SHADE, lambda x, y: x % 5 == 0)
+    # The lower edge hangs in points between the ribs.
+    for x0, y0, x1, y1 in (faces(*PART_MEMBRANE)[3], faces(*PART_MEMBRANE)[5]):
+        paint_where(c, [(x0, y1 - 3, x1, y1)], CLEAR, lambda x, y: y - (y1 - 3) >= (0, 2, 3, 3, 2)[(x + 2) % 5])
+    box(c, *PART_SHELL, SCORPION_PLATE)
+    paint_where(c, faces(*PART_SHELL), SCORPION_SEAM, lambda x, y: (y - PART_SHELL[4]) % 4 == 3)
+    box(c, *PART_SPINE, BONE)
+    box(c, *PART_FIST, BRUTE_HIDE)
+    box(c, *PART_FOREARM, BRUTE_HIDE)
+    mottle(c, 0, 20, 44, 32, BRUTE_HIDE_SHADE, 5)
+    x0, y0, x1, y1 = faces(*PART_FIST)[3]
+    c.rect(x0, y1 - 3, x1, y1, BONE)
+    paint_where(c, [(x0, y1 - 3, x1, y1)], BONE_SHADE, lambda x, y: (x - x0) % 2 == 1 and y == y1 - 1)
+    for side in (2, 4, 5):
+        x0, y0, x1, y1 = faces(*PART_FIST)[side]
+        c.rect(x0, y1 - 1, x1, y1, BONE_SHADE)
+    box(c, *PART_SPIDER_THIGH, HOLLOW_SHADE)
+    box(c, *PART_SPIDER_SHIN, HOLLOW_SHADE)
+    for x0, _, x1, y1 in faces(*PART_SPIDER_SHIN)[2:]:
+        c.rect(x0, y1 - 3, x1, y1, BONE)
+    for part in (PART_HOUND_THIGH, PART_HOUND_HOCK, PART_HOUND_PAW):
+        box(c, *part, PART_HOUND_FUR)
+    mottle(c, 0, 32, 52, 44, HOLLOW_SHADE, 4)
+    x0, y0, x1, y1 = faces(*PART_HOUND_PAW)[3]
+    paint_where(c, [(x0, y0, x1, y1)], BONE, lambda x, y: (x - x0) % 2 == 0 and y == y1 - 1)
+    for part in PART_VENOM:
+        box(c, *part, PART_VENOM_SCALE)
+        paint_where(c, faces(*part), PART_VENOM_BAND, lambda x, y: y % 3 == 0)
+    box(c, *PART_VENOM_BULB, SCORPION_VENOM)
+    box(c, *PART_VENOM_STING, BONE)
+    for part in PART_LIZARD:
+        box(c, *part, LIZARD_SCALE)
+        paint_where(c, faces(*part)[:1], LIZARD_BAND, lambda x, y: y % 3 == 0)
+    return c
+
+
 TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
@@ -8576,6 +8633,7 @@ TEXTURES = {
     "entity/hollow/adjuchas.png": adjuchas,
     "entity/hollow/adjuchas_mask.png": adjuchas_mask,
     "entity/hollow/adjuchas_mask_cracked.png": cracked(adjuchas_mask, [(63, 6), (64, 9), (66, 10), (65, 12)]),
+    "entity/hollow_parts.png": hollow_parts,
     "entity/hollow/bat.png": bat_hollow,
     "entity/hollow/bat_mask.png": bat_hollow_mask,
     "entity/hollow/bat_mask_cracked.png": cracked(bat_hollow_mask, [(8, 6), (9, 8), (8, 10), (10, 11)]),

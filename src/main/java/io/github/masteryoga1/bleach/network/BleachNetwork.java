@@ -60,8 +60,9 @@ public final class BleachNetwork {
      * 45: the advanced art key.
      * 48: the Royal Guard's ROYAL view.
      * 49: their ROYAL_TABLE, ROYAL_FORGE and ROYAL_LOOM views, and {@code NpcAction.FEAST}, REFORGE, WEAVE and ROYAL_BOUT.
+     * 50: {@code HollowKey.PART}, and the grown parts in a Hollow's look.
      */
-    private static final String VERSION = "49";
+    private static final String VERSION = "50";
 
     private BleachNetwork() {
     }

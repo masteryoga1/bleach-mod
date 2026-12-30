@@ -770,6 +770,13 @@
   "screen.bleach.soul.next.arrancar.gran_rey_cero": "Gran Rey Cero: sneak and hold %1$s with your blade in hand, or released. It spills %2$s hearts of your blood and %3$s reiryoku, and the next waits %4$s seconds.",
   "screen.bleach.soul.next.arrancar.gran_rey_cero.locked": "Gran Rey Cero is the Espada's alone: win a seat by doing one of the Espada of Las Noches the most harm by its fall, with at least %1$s maximum reiryoku (you have %2$s).",
 
+  "screen.bleach.body": "Body",
+  "screen.bleach.body.from": "From the %s",
+  "screen.bleach.body.worn": "Worn. Click to put it away.",
+  "screen.bleach.body.grown": "Grown. Click to wear it.",
+  "screen.bleach.body.needs": "Devour %s more: %s.",
+  "screen.bleach.body.asleep.gillian": "They sleep while you are a Gillian.",
+  "screen.bleach.body.asleep.sealed": "They sleep while your power is sealed.",
   "screen.bleach.kido": "Kidō",
   "screen.bleach.kido.kind": "%s · %s",
   "screen.bleach.kido.levels": "Chanted from Kidō %s · by name from Kidō %s",
