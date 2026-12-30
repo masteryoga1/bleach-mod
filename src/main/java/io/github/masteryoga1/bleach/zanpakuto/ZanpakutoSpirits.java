@@ -73,6 +73,8 @@ public final class ZanpakutoSpirits {
     public static final ResourceKey<ZanpakutoSpirit> TENKEN = ResourceKey.create(REGISTRY, BleachMod.id("tenken"));
     /** Kaname Tōsen's: a kidō type, the cricket whose song fells who hears it. */
     public static final ResourceKey<ZanpakutoSpirit> SUZUMUSHI = ResourceKey.create(REGISTRY, BleachMod.id("suzumushi"));
+    /** Shinji Hirako's: a kidō type, whose scent turns the world upside down. */
+    public static final ResourceKey<ZanpakutoSpirit> SAKANADE = ResourceKey.create(REGISTRY, BleachMod.id("sakanade"));
 
     private ZanpakutoSpirits() {
     }

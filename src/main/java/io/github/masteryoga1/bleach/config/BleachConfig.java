@@ -351,7 +351,8 @@ public final class BleachConfig {
             HOZUKIMARU_SPLIT_SHARE, HOZUKIMARU_LAST_SHARE, HOZUKIMARU_SALVE_SHARE, RYUMON_WHIRL_SHARE, RYUMON_CREST_BONUS,
             RYUMON_CREST_FILL, TENKEN_SWORD_SHARE, TENKEN_FIST_SHARE, TENKEN_GIANT_SHARE,
             TENKEN_SWEEP_SHARE, TENKEN_GIANT_FIST_SHARE, TENKEN_SHARED_WOUND, SUZUMUSHI_FAINT_SECONDS,
-            SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR;
+            SUZUMUSHI_RAIN_SHARE, SUZUMUSHI_DOME_RADIUS, SUZUMUSHI_UNSEEN_FACTOR,
+            SAKANADE_INVERTED_SECONDS, SAKANADE_CUT_SHARE;
     public static final ModConfigSpec.IntValue ZANPAKUTO_ARTS_SCATTERED_SECONDS, HYORINMARU_COAT_SECONDS,
             HYORINMARU_DRAGON_WAIT_TICKS, HYORINMARU_CHAIN_WAIT_SECONDS, SODE_NO_SHIRAYUKI_RING_TICKS,
             SODE_NO_SHIRAYUKI_BEAT_TICKS, SODE_NO_SHIRAYUKI_WAIT_TICKS, SUZUMEBACHI_OPENS_TICKS, SUZUMEBACHI_LASTS_SECONDS,
@@ -364,7 +365,8 @@ public final class BleachConfig {
             KAZESHINI_DRAG_WAIT_TICKS, SOGYO_HOLD_TICKS, SOGYO_WAIT_TICKS, SOGYO_CHARM_SECONDS,
             KATEN_WAIT_TICKS, KATEN_SHADOW_WAIT_TICKS, KARAMATSU_SPOTS_WAIT_TICKS, HOZUKIMARU_WAIT_TICKS,
             HOZUKIMARU_SALVE_WAIT_SECONDS, TENKEN_WAIT_TICKS, TENKEN_FIST_WAIT_TICKS,
-            SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS;
+            SUZUMUSHI_SONG_WAIT_SECONDS, SUZUMUSHI_RAIN_WAIT_SECONDS, SUZUMUSHI_DOME_WAIT_SECONDS,
+            SAKANADE_WAIT_SECONDS, SAKANADE_CUT_WAIT_TICKS;
 
     public static final ModConfigSpec.DoubleValue KIDO_POWER_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_EISHOHAKI_SHARE;
@@ -2552,6 +2554,17 @@ public final class BleachConfig {
         SUZUMUSHI_UNSEEN_FACTOR = builder
                 .comment("What his blow on one in the dome who does not know where he is is multiplied by.")
                 .defineInRange("unseen_factor", 1.5, 1.0, 10.0);
+        builder.pop();
+        builder.comment("Sakanade, whose scent turns the world upside down.").push("sakanade");
+        SAKANADE_INVERTED_SECONDS = builder.comment("Seconds for which whoever smells it is in the inverted world.")
+                .defineInRange("inverted_seconds", 6.0, 0.0, 60.0);
+        SAKANADE_WAIT_SECONDS = builder.comment("Seconds from one spin of it to the next.")
+                .defineInRange("wait_seconds", 16, 0, 600);
+        SAKANADE_CUT_SHARE = builder
+                .comment("Share of a Getsuga Tenshō's damage before its charge that a cut does to each of those in there.")
+                .defineInRange("cut_share", 0.6, 0.0, 10.0);
+        SAKANADE_CUT_WAIT_TICKS = builder.comment("Ticks from one such cut to the next.")
+                .defineInRange("cut_wait_ticks", 60, 0, 12000);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

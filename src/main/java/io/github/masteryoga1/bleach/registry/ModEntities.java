@@ -110,6 +110,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
+import io.github.masteryoga1.bleach.entity.SpunBlade;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.SungSun;
@@ -1215,6 +1216,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(20)
                     .build(BleachMod.id("korogi_dome").toString()));
+
+    /** Sakanade as it spins by its ring in its wielder's hand, for show as Shinsō's blade is. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SpunBlade>> SPUN_BLADE =
+            ENTITY_TYPES.register("spun_blade", () -> EntityType.Builder
+                    .<SpunBlade>of(SpunBlade::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("spun_blade").toString()));
 
     // ---- Quincy techniques ----
 

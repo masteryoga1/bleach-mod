@@ -505,7 +505,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit suzumushi = spirit(helper, ZanpakutoSpirits.SUZUMUSHI);
         helper.assertTrue(suzumushi.type() == ZanpakutoType.KIDO && suzumushi.shikai().equals(new ZanpakutoSpirit.Form(
                 50, 6.5F, 1.6F, 0.0F)) && suzumushi.ability() == ZanpakutoSpirit.Ability.SONG, "it is " + suzumushi);
-        helper.assertTrue(spirits.size() == 19 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit sakanade = spirit(helper, ZanpakutoSpirits.SAKANADE);
+        helper.assertTrue(sakanade.type() == ZanpakutoType.KIDO && sakanade.shikai().equals(new ZanpakutoSpirit.Form(
+                53, 7.0F, 1.6F, 0.0F)) && sakanade.ability() == ZanpakutoSpirit.Ability.SCENT, "it is " + sakanade);
+        helper.assertTrue(spirits.size() == 20 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -556,6 +559,8 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.PYRE, 20), ZanpakutoSpirits.RYUJIN_JAKKA, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.MIRROR, 20), ZanpakutoSpirits.SOGYO_NO_KOTOWARI, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.GLOOM, 20), ZanpakutoSpirits.SUZUMUSHI, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.RETREAT, 20), ZanpakutoSpirits.SAKANADE, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.SAKANADE, 10, 65);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.SUZUMUSHI, 10, 65);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.SOGYO_NO_KOTOWARI, 10, 65);
         // The strongest fire comes to nobody who has not burnt for it, and more than for anything else.

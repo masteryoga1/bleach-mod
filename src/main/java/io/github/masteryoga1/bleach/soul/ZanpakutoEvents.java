@@ -28,6 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -53,7 +54,10 @@ public final class ZanpakutoEvents {
     /** The most light in which a purification counts as one in the dark: a night under the open sky has one more. */
     private static final int DARK = 3;
     private static final int UNTOUCHED_POISE = 2, HURT_BURDEN = 2, AILING_VENOM = 2, BURNING_PYRE = 2, SECOND_REAP = 2,
-            DARK_GLOOM = 2;
+            DARK_GLOOM = 2, BACK_RETREAT = 2;
+    /** How fast it goes away from a Hollow as it purifies it, in blocks a tick, that stirs {@link Nature#RETREAT}: a third
+     * of a walk. */
+    private static final double GOES_BACK = 0.07;
     /** Ticks after one Hollow in which the next stirs {@link Nature#REAP}. */
     private static final int REAPS_WITHIN = 200;
     /** Blocks a blow is struck down from, for {@link Nature#HEIGHT}. */
@@ -297,7 +301,8 @@ public final class ZanpakutoEvents {
     /**
      * A Hollow purified with a nameless Asauchi: a lean to power, or in rain, water, snow or heat twice as much to kidō
      * instead, and to constant release with reiatsu released, poise if nothing has hurt the soul lately, burden at half its
-     * health or less, venom if something ails the Hollow, gloom in the dark, the nature of the place, then bond for the Hollow's reiatsu.
+     * health or less, venom if something ails the Hollow, gloom in the dark, retreat on its way back from it, the nature of the
+     * place, then bond for the Hollow's reiatsu.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
         if (!ZanpakutoLogic.isUnboundAsauchi(weapon)) {
@@ -328,6 +333,10 @@ public final class ZanpakutoEvents {
         }
         if (killer.level().getMaxLocalRawBrightness(killer.blockPosition()) <= DARK) {
             stir(data, Nature.GLOOM, DARK_GLOOM, now);
+        }
+        Vec3 away = killer.position().subtract(hollow.position()).multiply(1.0, 0.0, 1.0).normalize();
+        if (killer.getKnownMovement().dot(away) >= GOES_BACK) {
+            stir(data, Nature.RETREAT, BACK_RETREAT, now);
         }
         if (data.lastReapedAt != SoulData.NEVER && now - data.lastReapedAt <= REAPS_WITHIN) {
             stir(data, Nature.REAP, SECOND_REAP, now);

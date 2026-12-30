@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Cloud;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.Sakasama;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
@@ -528,7 +529,8 @@ public class CeroBeam extends Entity {
     /** The same, but it goes by whom {@code spares} names, shield and all, as if they were not there. */
     public static Shot fire(ServerLevel level, @Nullable LivingEntity shooter, @Nullable Entity direct, Vec3 from,
                             Vec3 dir, Spec spec, Kind kind, Predicate<LivingEntity> spares) {
-        Vec3 heading = dir.normalize();
+        // Out of the inverted world it goes the other way.
+        Vec3 heading = (shooter == null ? dir : Sakasama.steps(shooter, dir)).normalize();
         // A direction of zero (or not a number) goes nowhere and strikes nothing.
         if (!(heading.lengthSqr() >= 0.5)) {
             return new Shot(from, from, false, false, List.of(), 0);

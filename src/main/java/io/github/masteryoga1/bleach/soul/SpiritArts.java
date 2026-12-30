@@ -38,6 +38,7 @@ public final class SpiritArts {
             case SPLITTING -> Hozukimaru.ART;
             case GIANT_ARM -> Tenken.ART;
             case SONG -> Suzumushi.ART;
+            case SCENT -> Sakanade.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }

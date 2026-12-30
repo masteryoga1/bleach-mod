@@ -1,0 +1,26 @@
+{
+  "type": "kido",
+  "name": {"translate": "zanpakuto.bleach.sakanade"},
+  "command": {"translate": "zanpakuto.bleach.sakanade.command"},
+  "colour": "#E79AC6",
+  "weights": {"power": 0.2, "kido": 1.0, "constant_release": 0.0, "natures": {"retreat": 1.0}},
+  "sealed": {"model": 52, "damage": 6.5, "speed": 1.6},
+  "shikai": {"model": 53, "damage": 7.0, "speed": 1.6},
+  "ability": "scent",
+  "release_cost": 0.08,
+  "drain": 0.005,
+  "inner_world": {"backdrop": "void", "tint": "#D88AB8"},
+  "tests": [{"kind": "still", "seconds": 8, "prompt": {"translate": "zanpakuto.bleach.sakanade.still"}}, {
+    "kind": "question",
+    "prompt": {"translate": "zanpakuto.bleach.sakanade.question"},
+    "answers": [
+      {"translate": "zanpakuto.bleach.sakanade.answer.away"}, {"translate": "zanpakuto.bleach.sakanade.answer.wait"}, {"translate": "zanpakuto.bleach.sakanade.answer.after"}
+    ]
+  }],
+  "script": {
+    "intro": [{"translate": "zanpakuto.bleach.sakanade.intro.1"}, {"translate": "zanpakuto.bleach.sakanade.intro.2"}],
+    "reveal": [{"translate": "zanpakuto.bleach.sakanade.reveal.1"}],
+    "fail": [{"translate": "zanpakuto.bleach.sakanade.fail.1"}],
+    "visit": [{"translate": "zanpakuto.bleach.sakanade.visit.1"}]
+  }
+}

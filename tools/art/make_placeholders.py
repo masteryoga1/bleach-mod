@@ -346,6 +346,11 @@ SUZUMUSHI_GLOW = rgb(190, 196, 255)
 SUZUMUSHI_NIGHT = rgb(16, 13, 26)
 SUZUMUSHI_NIGHT_LIGHT = rgb(48, 42, 76)
 SUZUMUSHI_SKIN = rgb(122, 84, 60)
+SAKANADE_WRAP = rgb(62, 122, 82)         # Sakanade, green where it is held, and its scent
+SAKANADE_WRAP_DARK = rgb(38, 82, 56)
+SAKANADE_GOLD = rgb(210, 180, 90)
+SAKANADE_GOLD_DARK = rgb(150, 122, 56)
+SAKANADE_SCENT = rgb(231, 154, 198)
 BENIHIKO_RED = rgb(214, 40, 48)
 TENKEN_WRAP = rgb(110, 112, 122)        # Tenken, the giant's sword
 TENKEN_WRAP_DARK = rgb(70, 72, 82)
@@ -1432,6 +1437,38 @@ def suzumushi(released=False, dome=False):
     if released:
         for x, y in ((7, 6), (6, 5), (7, 4), (8, 5)):
             c.put(x, y, SUZUMUSHI_RING)
+    return c
+
+
+def sakanade(released=False, spun=False):
+    """Sakanade: a sword with a green hilt; released, a slim straight blade cut off at a slant, five holes along it, its guard
+    drawn up over its root, and a great ring at the end of its hilt. As it spins, the hand holds only the ring."""
+    if not released:
+        return recoloured(asauchi, {WRAP: SAKANADE_WRAP, DIAMOND: SAKANADE_WRAP_DARK, GUARD: SAKANADE_GOLD})()
+    c = Canvas(32, 32)
+    for y in range(22, 32):
+        for x in range(10):
+            off = ((x - 4.5) ** 2 + (y - 27.0) ** 2) ** 0.5
+            if 2.6 <= off <= 4.4:
+                c.put(x, y, SAKANADE_GOLD if x + y < 32 else SAKANADE_GOLD_DARK)
+    if spun:
+        return c
+    for i in range(18):                                         # the blade, and the slant it ends in
+        x, y = 12 + i, 19 - i
+        c.put(x, y, STEEL)
+        if i < 17:
+            c.put(x - 1, y, SHADE)
+            c.put(x, y + 1, EDGE)
+    for i in range(4, 17, 3):
+        c.put(12 + i, 19 - i, SAKANADE_SCENT)
+    for i in range(3):                                          # the guard, which goes up over its root
+        for x, y in ((12 + i, 19 - i), (11 + i, 19 - i), (12 + i, 20 - i)):
+            c.put(x, y, SAKANADE_GOLD)
+    for k in range(-3, 4):
+        c.put(11 + k, 20 + k, SAKANADE_GOLD if k % 2 else SAKANADE_GOLD_DARK)
+    for i in range(3):
+        c.put(10 - i, 21 + i, SAKANADE_WRAP if i % 2 else SAKANADE_WRAP_DARK)
+        c.put(11 - i, 21 + i, SAKANADE_WRAP)
     return c
 
 
@@ -8947,6 +8984,9 @@ TEXTURES = {
     "item/tenken_shikai.png": lambda: tenken(True),
     "item/suzumushi.png": suzumushi,
     "item/suzumushi_shikai.png": lambda: suzumushi(True),
+    "item/sakanade.png": sakanade,
+    "item/sakanade_shikai.png": lambda: sakanade(True),
+    "item/sakanade_spun.png": lambda: sakanade(True, True),
     "item/enma_korogi.png": lambda: suzumushi(True, True),
     "item/kokujo_tengen_myoo.png": lambda: tenken(True, True),
     "item/sogyo_no_kotowari.png": sogyo_no_kotowari,

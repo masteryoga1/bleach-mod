@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
+import io.github.masteryoga1.bleach.entity.SpunBlade;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import java.util.Set;
@@ -17,8 +18,8 @@ import net.minecraft.world.item.component.CustomModelData;
 public final class PairedBlades {
     /** Kazeshini, Fushi no Kōjō, Sōgyo no Kotowari, Katen Kyōkotsu, Karamatsu Shinjū and Ryūmon Hōzukimaru. */
     private static final Set<Integer> PAIRS = Set.of(35, 36, 38, 40, 41, 44);
-    /** Hōzukimaru released, a spear, and in Bankai, whose other blade is not the same: it is the next model, and nobody's item. */
-    private static final int HOZUKIMARU = 43, RYUMON = 44;
+    /** Hōzukimaru released, a spear, and in Bankai, whose other blade is not the same: it is the next model, and nobody's item; Sakanade. */
+    private static final int HOZUKIMARU = 43, RYUMON = 44, SAKANADE = 53;
     private static ItemStack left = ItemStack.EMPTY;
 
     private PairedBlades() {
@@ -47,6 +48,13 @@ public final class PairedBlades {
         CustomModelData model = held.get(DataComponents.CUSTOM_MODEL_DATA);
         return model != null && model.value() == HOZUKIMARU && !holder.level().getEntitiesOfClass(SplitStaff.class,
                 holder.getBoundingBox().inflate(16.0), staff -> staff.owner() == holder).isEmpty();
+    }
+
+    /** Whether this is Sakanade, and spins by its ring in its holder's hand. */
+    static boolean isSpun(LivingEntity holder, ItemStack held) {
+        CustomModelData model = held.get(DataComponents.CUSTOM_MODEL_DATA);
+        return model != null && model.value() == SAKANADE && !holder.level().getEntitiesOfClass(SpunBlade.class,
+                holder.getBoundingBox().inflate(4.0), blade -> blade.owner() == holder).isEmpty();
     }
 
     private static boolean paired(ItemStack held) {
