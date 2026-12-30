@@ -50,6 +50,7 @@ public final class BankaiArts {
             case NOOSE -> last ? NooseArt.KOSHUKEI : NooseArt.KUSARI_ARASHI;
             case PLAY -> last ? KaramatsuAct.THREAD : KaramatsuAct.ABYSS;
             case CREST -> last ? RyumonArt.BLOOM : RyumonArt.DANCE;
+            case GIANT -> last ? TengenArt.BARE : TengenArt.GRIP;
             case NONE -> null;
         };
     }

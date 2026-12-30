@@ -809,6 +809,7 @@ public final class ShikaiEvents {
         Noose.mind(level, player, data, now);
         Karamatsu.mind(level, player, data, now);
         Ryumon.mind(level, player, data, now);
+        Tengen.mind(level, player, data, now);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
