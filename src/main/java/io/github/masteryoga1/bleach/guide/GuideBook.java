@@ -356,7 +356,8 @@ public final class GuideBook {
                     .progress(view -> tier == HollowTier.ADJUCHAS ? evolution.tierHollows() : 0,
                             config(BleachConfig.VASTO_HOLLOWS)));
         }
-        steps.add(GuideStep.of("arrancar", view -> false, key("zanpakuto_release")));
+        steps.add(GuideStep.of("arrancar", view -> false, key("zanpakuto_release"),
+                config(BleachConfig.TEAR_RETRY_MINUTES)));
         steps.add(soul);
         return steps;
     }
@@ -401,7 +402,9 @@ public final class GuideBook {
                 foes("higher_espada", HIGHER, 800),
                 GuideStep.of("vasto_lorde", view -> view.has(Milestones.VASTO_LORDE_FALLEN),
                         config(BleachConfig.VASTO_LORDE_MIN_RADIUS)).strength(900),
-                GuideStep.of("hell", view -> view.has("hell")).strength(900).asExtra(),
+                // Only a Shinigami's blade opens it: no Hollow, Arrancar or Quincy will ever hold one of its own.
+                unless(hollow || arrancar || QuincyLogic.blocksShinigamiPower(soul.data()),
+                        GuideStep.of("hell", view -> view.has("hell")).strength(900).asExtra()),
                 GuideStep.of("invasion", view -> view.has(Milestones.INVASION), invasion).strength(1000),
                 GuideStep.of("palace", view -> view.has("reiokyu")),
                 GuideStep.of("royal_guard", view -> view.has(Milestones.ROYAL_BOUTS)).strength(1100),
