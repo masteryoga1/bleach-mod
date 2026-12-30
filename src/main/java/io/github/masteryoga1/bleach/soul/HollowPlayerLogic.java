@@ -70,6 +70,8 @@ public final class HollowPlayerLogic {
     public static final int LOOK_SHAPE_SHIFT = 18;
     /** The four bits that hold it, from {@link #LOOK_SHAPE_SHIFT} up. */
     public static final int LOOK_SHAPE_MASK = 0xF << LOOK_SHAPE_SHIFT;
+    /** An Arrancar's second release, its wings, horns and tail (see {@link SegundaEtapa}); 22 to 29 are the grown parts'. */
+    public static final int LOOK_SEGUNDA = 1 << 30;
     /** How many mask shapes there are: 0 skull, 1 fanged, 2 horned, 3 beaked. */
     public static final int MASK_VARIANTS = 4;
     /** The food level a starving Hollow is held at: exactly the client's own limit for sprinting. */

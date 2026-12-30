@@ -490,7 +490,8 @@ public final class ArrancarRoster extends SavedData {
     /**
      * The same against this roster, for any player (tests pass a fresh roster and a mock): an Arrancar is noted and
      * its rank read; any other soul is taken off. The record is rewritten only when the rank changed, which marks
-     * the soul to be sent to its owner, and the Arrancar is told; a new Espada is granted its milestone.
+     * the soul to be sent to its owner, and the Arrancar is told; a new Espada is granted its milestone. The seat it
+     * holds, or lost last, is noted among those it has held ({@link EspadaRecord}).
      */
     public static ArrancarRank keep(Player player, SoulData data, ArrancarRoster roster, long now) {
         HollowProgress.Arrancar record = data.hollow().arrancar();
@@ -504,10 +505,12 @@ public final class ArrancarRoster extends SavedData {
             roster.note(player.getUUID(), player.getGameProfile().getName(), before.numero(), data.maxReiryoku(), now);
             after = roster.rank(player.getUUID(), now);
         }
+        // Asked each time, as a save from before that record knows its rank alone.
+        SegundaEtapa.write(player, data, record.espada().holding(after));
         if (after.equals(before)) {
             return after;
         }
-        data.setHollow(data.hollow().withArrancar(record.withRank(after)));
+        data.setHollow(data.hollow().withArrancar(data.hollow().arrancar().withRank(after)));
         if (ArrancarLogic.isArrancar(data)) {
             tell(player, before, after, roster.seatHeld);
         }

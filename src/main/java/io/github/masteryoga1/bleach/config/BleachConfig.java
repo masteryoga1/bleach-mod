@@ -970,6 +970,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue RESURRECCION_COOLDOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue RESURRECCION_CERO_MULTIPLIER;
 
+    public static final ModConfigSpec.IntValue SEGUNDA_FOUGHT_MINUTES, SEGUNDA_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.DoubleValue SEGUNDA_BRINK, SEGUNDA_GROWTH, SEGUNDA_EASE, SEGUNDA_MIN_FRACTION,
+            SEGUNDA_COST_FRACTION, SEGUNDA_DRAIN_MULTIPLIER, SEGUNDA_HEALTH_MULTIPLIER, SEGUNDA_SPEED_BONUS,
+            SEGUNDA_DAMAGE_BONUS, SEGUNDA_CERO_MULTIPLIER;
+
     /**
      * The numbers of an Arrancar by the Menos form it rose from, each in its own section of {@code [arrancar]}:
      * what it is worth sealed and in Resurrección, its blade, what becoming one adds, the release's drain, and
@@ -4721,6 +4726,48 @@ public final class BleachConfig {
                 0.006, 8.0, 0.25, 3.5);
         VASTO_LORDE_ARRANCAR = arrancarOrigin(builder, "vasto_lorde", "a Vasto Lorde-born Arrancar", 20.0, 60.0, 0.35, 1.5,
                 8.0, 0.25, 0.005, 9.0, 0.35, 4.0);
+
+        builder.push("segunda");
+        SEGUNDA_FOUGHT_MINUTES = builder
+                .comment("Minutes an Arrancar has to fight in Resurrección, in all, before its second release, the Segunda"
+                        + " Etapa, can wake. A fight goes on for 10 seconds after each blow of it. It must have held an"
+                        + " Espada's seat too.")
+                .defineInRange("fought_minutes", 15, 0, 1440);
+        SEGUNDA_BRINK = builder
+                .comment("The second release first wakes by itself, as a blow would leave no more than this share of maximum"
+                        + " health. That blow does nothing, and health and reiryoku fill.")
+                .defineInRange("brink_health_share", 0.3, 0.0, 1.0);
+        SEGUNDA_GROWTH = builder
+                .comment("Share of maximum reiryoku its waking adds, once.")
+                .defineInRange("reiryoku_growth", 0.1, 0.0, 5.0);
+        SEGUNDA_EASE = builder
+                .comment("Share of its drain a Resurrección loses by the time those minutes are fought, little by little.")
+                .defineInRange("release_ease", 0.3, 0.0, 0.9);
+        SEGUNDA_MIN_FRACTION = builder
+                .comment("Share of maximum reiryoku needed to call the second release out once it has woken.")
+                .defineInRange("min_fraction", 0.3, 0.0, 1.0);
+        SEGUNDA_COST_FRACTION = builder
+                .comment("Share of maximum reiryoku it costs to call out.")
+                .defineInRange("cost_fraction", 0.15, 0.0, 1.0);
+        SEGUNDA_COOLDOWN_SECONDS = builder
+                .comment("Seconds after a second release ends, with its Resurrección, before the next.")
+                .defineInRange("cooldown_seconds", 300, 0, 7200);
+        SEGUNDA_DRAIN_MULTIPLIER = builder
+                .comment("What a Resurrección's drain is multiplied by in its second release.")
+                .defineInRange("drain_multiplier", 2.0, 0.0, 20.0);
+        SEGUNDA_HEALTH_MULTIPLIER = builder
+                .comment("What the maximum health a Resurrección gives is multiplied by in its second release.")
+                .defineInRange("health_multiplier", 1.5, 1.0, 10.0);
+        SEGUNDA_SPEED_BONUS = builder
+                .comment("Share of walking speed the second release adds to the Resurrección's.")
+                .defineInRange("speed_bonus", 0.1, 0.0, 5.0);
+        SEGUNDA_DAMAGE_BONUS = builder
+                .comment("What the second release adds to the Resurrección's melee multiplier: 0.35 takes 1.5 to 1.85.")
+                .defineInRange("damage_bonus", 0.35, 0.0, 10.0);
+        SEGUNDA_CERO_MULTIPLIER = builder
+                .comment("What a Cero's damage is multiplied by in the second release, in release_cero_multiplier's place.")
+                .defineInRange("cero_multiplier", 1.5, 1.0, 5.0);
+        builder.pop();
 
         builder.push("sonido");
         SONIDO_DISTANCE_PER_ROOT = builder

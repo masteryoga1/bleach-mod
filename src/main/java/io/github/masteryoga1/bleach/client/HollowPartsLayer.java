@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
+import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.EntityModel;
@@ -177,7 +178,8 @@ public final class HollowPartsLayer<M extends EntityModel<AbstractClientPlayer>>
             pose(head, "left").zRot -= FEELER_SWAY * Mth.sin(ageInTicks * 0.11F);
             draw(body.head, head, poseStack, skin, packedLight, overlay);
         }
-        if (shows(look, HollowMutation.WINGS)) {
+        // Its second release has wings of its own.
+        if (shows(look, HollowMutation.WINGS) && (look & HollowPlayerLogic.LOOK_SEGUNDA) == 0) {
             float spread = !HollowGlide.aloft(player) ? 0.0F
                     : Mth.clamp((float) (player.yOld - player.getY()) / SPREAD_AT, 0.0F, 1.0F);
             float lift = Mth.lerp(spread, FOLDED + 0.04F * sway, SPREAD_LIFT + BEAT * Mth.sin(ageInTicks * 0.35F));
