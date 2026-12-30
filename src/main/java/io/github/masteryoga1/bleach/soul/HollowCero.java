@@ -241,12 +241,12 @@ public final class HollowCero {
      * multiplier, so a released Cero is the one that can pass the cap. The Hollow mobs' damage multiplier
      * is a mob setting and does not reach it. A Visored's is {@code [visored.arts] cero_damage_share} of a
      * Gillian player's at the same maximum reiryoku, whatever the tier asked for, and more from its whole Hollow's horns
-     * ({@link FullHollowArts}).
+     * ({@link FullHollowArts}), and from one that has learned Shinji's trick ({@link MaskLesson}).
      */
     public static float damage(SoulData data, HollowTier tier) {
         if (VisoredLogic.isVisored(data)) {
             return (float) (baseDamage(data, HollowTier.GILLIAN) * BleachConfig.get(BleachConfig.VISORED_CERO_DAMAGE_SHARE)
-                    * (FullHollow.in(data) ? BleachConfig.get(BleachConfig.FULL_HOLLOW_CERO_DAMAGE) : 1.0));
+                    * (FullHollow.in(data) ? BleachConfig.get(BleachConfig.FULL_HOLLOW_CERO_DAMAGE) : 1.0) * (1.0 + MaskLesson.SHINJI.share(data)));
         }
         return (float) (baseDamage(data, tier) * ArrancarLogic.ceroMultiplier(data));
     }

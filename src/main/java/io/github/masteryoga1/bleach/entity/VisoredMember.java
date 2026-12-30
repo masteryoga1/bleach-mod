@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullHollow;
 import io.github.masteryoga1.bleach.soul.FullHollowRecord;
+import io.github.masteryoga1.bleach.soul.MaskLesson;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -379,7 +380,9 @@ public final class VisoredMember extends SparringShinigami implements StageFight
     protected List<Component> notesFor(Player visitor, SoulData data, DialogueView view, long now) {
         List<Component> notes = new ArrayList<>(List.of(Component.translatable("screen.bleach.dialogue." + dialogueKey() + ".about")));
         if (VisoredGame.hasBeaten(data, person())) {
-            notes.add(Component.translatable(WORDS + "beaten").withStyle(ChatFormatting.GREEN));
+            notes.add(Component.translatable(WORDS + "beaten", MaskLesson.of(person()).does()).withStyle(ChatFormatting.GREEN));
+        } else if (view == DialogueView.VISORED_SPAR) {
+            notes.add(Component.translatable(WORDS + "teaches", MaskLesson.of(person()).does()).withStyle(ChatFormatting.GOLD));
         }
         if (VisoredLogic.enabled() && ShinigamiLogic.hasShinigamiPower(data) && !greeting(data).equals("hollow")) {
             notes.add(standing(data, now).copy().withStyle(ChatFormatting.AQUA));

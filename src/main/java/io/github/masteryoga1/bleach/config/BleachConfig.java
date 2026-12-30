@@ -1249,6 +1249,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue XCUTION_HEALTH, XCUTION_BLOW, XCUTION_VICTORY_SHARE;
     public static final ModConfigSpec.IntValue XCUTION_VICTORY_MASTERY;
     public static final ModConfigSpec.DoubleValue VISORED_SPAR_HEALTH, VISORED_SPAR_BLOW, VISORED_SPAR_VICTORY_SHARE;
+    public static final ModConfigSpec.DoubleValue LESSON_CERO, LESSON_SOONER, LESSON_HARDER, LESSON_CHEAPER, LESSON_FASTER, LESSON_TOUGHER, LESSON_LONGER;
+    public static final ModConfigSpec.BooleanValue LESSON_BARRIER;
     /** The shares of Xcution's Fullbrings: what all of them go by, then each one's own numbers. */
     public static final ModConfigSpec.DoubleValue SHARE_POWER, SHARE_POWER_PER_ROOT, SHARE_MATCH, SHARE_DOLL_SECONDS, SHARE_INVADERS_SECONDS,
             SHARE_FRIEND_SECONDS;
@@ -5329,6 +5331,34 @@ public final class BleachConfig {
         VISORED_SPAR_VICTORY_SHARE = builder
                 .comment("The share of its maximum reiryoku a soul grows by as it beats each of them for the first time.")
                 .defineInRange("victory_share", 0.04, 0.0, 10.0);
+        builder.pop();
+
+        // What a Visored has of each of the eight it has beaten (MaskLesson).
+        builder.push("lessons");
+        LESSON_CERO = builder
+                .comment("Shinji's: how much more harm a Visored's Cero does.")
+                .defineInRange("shinji_cero", 0.25, 0.0, 10.0);
+        LESSON_SOONER = builder
+                .comment("Hiyori's: how much shorter the wait between two masks is, as a share of it.")
+                .defineInRange("hiyori_sooner", 0.25, 0.0, 1.0);
+        LESSON_HARDER = builder
+                .comment("Love's: how much harder a blow in the mask is.")
+                .defineInRange("love_harder", 0.15, 0.0, 10.0);
+        LESSON_CHEAPER = builder
+                .comment("Rose's: how much less reiryoku the mask drains, as a share of it.")
+                .defineInRange("rose_cheaper", 0.25, 0.0, 1.0);
+        LESSON_FASTER = builder
+                .comment("Lisa's: the movement speed the mask adds besides its own, as a share of base speed.")
+                .defineInRange("lisa_faster", 0.10, 0.0, 2.0);
+        LESSON_TOUGHER = builder
+                .comment("Kensei's: how much more the mask takes before it shatters.")
+                .defineInRange("kensei_tougher", 0.5, 0.0, 10.0);
+        LESSON_LONGER = builder
+                .comment("Mashiro's: how much longer the mask lasts, past its longest too.")
+                .defineInRange("mashiro_longer", 0.5, 0.0, 10.0);
+        LESSON_BARRIER = builder
+                .comment("Hachigen's: whether the first blow of a creature's after the mask is put on does nothing.")
+                .define("hachigen_barrier", true);
         builder.pop();
 
         builder.push("mask");

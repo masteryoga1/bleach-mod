@@ -147,19 +147,20 @@ public final class FullHollow {
         return BleachConfig.get(BleachConfig.FULL_HOLLOW_COOLDOWN_SECONDS) * 20L;
     }
 
-    /** The mask's numbers, or the whole form's while it is out. */
+    /** The mask's numbers, or the whole form's while it is out, with what this soul has learned of the other Visored ({@link MaskLesson}). */
     static double speedBonus(SoulData data) {
-        return BleachConfig.get(in(data) ? BleachConfig.FULL_HOLLOW_SPEED_BONUS : BleachConfig.VISORED_MASK_SPEED_BONUS);
+        return BleachConfig.get(in(data) ? BleachConfig.FULL_HOLLOW_SPEED_BONUS : BleachConfig.VISORED_MASK_SPEED_BONUS)
+                + MaskLesson.LISA.share(data);
     }
 
     static double damageMultiplier(SoulData data) {
         return BleachConfig.get(in(data) ? BleachConfig.FULL_HOLLOW_DAMAGE_MULTIPLIER
-                : BleachConfig.VISORED_MASK_DAMAGE_MULTIPLIER);
+                : BleachConfig.VISORED_MASK_DAMAGE_MULTIPLIER) * (1.0 + MaskLesson.LOVE.share(data));
     }
 
     static double shatterShare(SoulData data) {
         return BleachConfig.get(in(data) ? BleachConfig.FULL_HOLLOW_SHATTER_HEALTH_SHARE
-                : BleachConfig.VISORED_MASK_SHATTER_HEALTH_SHARE);
+                : BleachConfig.VISORED_MASK_SHATTER_HEALTH_SHARE) * (1.0 + MaskLesson.KENSEI.share(data));
     }
 
     // ---- It comes by itself ----
@@ -386,10 +387,10 @@ public final class FullHollow {
         data.fullHollowAt = SoulData.NEVER;
         if (!player.isCreative()) {
             // The mask it came over was worn too, and its wait is not forgiven.
-            long all = Math.min(VisoredLogic.maskMaxTicks(), worn + data.fullHollowOver);
+            long all = Math.min(VisoredLogic.maskMaxTicks(VisoredLogic.record(data)), worn + data.fullHollowOver);
             ShinigamiProgress.Visored mask = VisoredLogic.record(data);
             VisoredLogic.setRecord(data, mask.withMaskReadyAt(Math.max(mask.maskReadyAt(),
-                    now + VisoredLogic.maskWaitTicks(end.crumbles(), all))));
+                    now + VisoredLogic.maskWaitTicks(VisoredLogic.record(data), end.crumbles(), all))));
         }
         data.fullHollowOver = 0L;
         HollowBody.setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, 0.0, AttributeModifier.Operation.ADD_VALUE);
