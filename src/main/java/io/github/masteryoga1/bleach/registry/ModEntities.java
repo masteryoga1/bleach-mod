@@ -297,7 +297,7 @@ public final class ModEntities {
     /** Pernida Parnkgjas, Sternritter "C", The Compulsory, of the emperor's own guard. */
     public static final DeferredHolder<EntityType<?>, EntityType<Pernida>> PERNIDA = sternritter("pernida", Pernida::new);
     /** Gerard Valkyrie, Sternritter "M", The Miracle, of the emperor's own guard. */
-    public static final DeferredHolder<EntityType<?>, EntityType<Gerard>> GERARD = sternritter("gerard", Gerard::new);
+    public static final DeferredHolder<EntityType<?>, EntityType<Gerard>> GERARD = sternritter("gerard", Gerard::new, 2.0F);
 
     /** Where a nerve of Pernida's holds someone. It is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<NerveKnot>> NERVE_KNOT = thrall("nerve_knot", NerveKnot::new, 0.7F, 0.7F);
@@ -357,8 +357,14 @@ public final class ModEntities {
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
                                                                                                  EntityType.EntityFactory<T> factory) {
+        return sternritter(name, factory, 1.8F);
+    }
+
+    /** So high: a giant is struck at his head too. */
+    private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
+                                                                                                 EntityType.EntityFactory<T> factory, float high) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(factory, MobCategory.MONSTER)
-                .sized(0.6F, 1.8F)
+                .sized(0.6F, high)
                 .eyeHeight(1.62F)
                 .fireImmune()
                 .clientTrackingRange(10)

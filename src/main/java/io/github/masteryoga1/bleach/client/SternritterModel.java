@@ -159,18 +159,15 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 hold(leftArm, share, -0.6F, 0.3F, 0.0F);
             }
             case SPREAD -> {
-                hold(rightArm, share, 0.1F, 0.0F, 1.35F);
-                hold(leftArm, share, 0.1F, 0.0F, -1.35F);
+                // Gerard's rush is behind his shield instead.
+                boolean rush = art == Gerard.RUSH;
+                hold(rightArm, share, rush ? 0.5F : 0.1F, 0.0F, rush ? 0.2F : 1.35F);
+                hold(leftArm, share, rush ? -1.5F : 0.1F, rush ? 0.9F : 0.0F, rush ? 0.0F : -1.35F);
             }
             case LIFT -> {
                 hold(rightArm, share, Mth.lerp(done, -1.3F, -2.9F), 0.0F, 0.1F);
                 hold(leftArm, share, 0.0F, 0.0F, -0.15F);
             }
-        }
-        if (art == Gerard.RUSH) {
-            // Behind his shield.
-            hold(leftArm, share, -1.5F, 0.9F, 0.0F);
-            hold(rightArm, share, 0.5F, 0.0F, 0.2F);
         }
         rightSleeve.copyFrom(rightArm);
         leftSleeve.copyFrom(leftArm);

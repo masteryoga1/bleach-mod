@@ -400,6 +400,18 @@ public class Gerard extends Schutzstaffel {
         super.die(source);
     }
 
+    /** He cries out so but once, the last time. */
+    @Override
+    protected SoundEvent getDeathSound() {
+        return risen < LIVES ? ModSounds.STERNRITTER_HURT.get() : super.getDeathSound();
+    }
+
+    /** His sword and his wings reach far past his body. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(getBbHeight() * 0.5, getBbHeight() * 0.2, getBbHeight() * 0.5);
+    }
+
     /** Neither as he gets up, nor by the walls he grows into. */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {

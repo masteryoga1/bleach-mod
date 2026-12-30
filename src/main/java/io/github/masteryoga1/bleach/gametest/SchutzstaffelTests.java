@@ -459,16 +459,37 @@ public final class SchutzstaffelTests {
         ServerLevel shadow = helper.getLevel().getServer().getLevel(BleachWorlds.SCHATTEN_BEREICH);
         SternritterKeeper keeper = SternritterKeeper.all().stream().filter(each -> each.id().equals("gerard")).findFirst().orElseThrow();
         Vec3 post = keeper.post();
-        for (int x = -1; x <= 0; x++) {
-            ShakonmakuTests.hold(helper, shadow, x, -1);
-            ShakonmakuTests.hold(helper, shadow, x, -2);
+        for (int x = -2; x <= 1; x++) {
+            for (int z = -2; z <= 1; z++) {
+                ShakonmakuTests.hold(helper, shadow, x, z);
+            }
         }
-        helper.succeedWhen(() -> {
-            GateTests.patiently(helper, shadow.getBlockState(BlockPos.containing(post.x - 0.5, post.y - 1.0, post.z - 0.5)).isSolid(), "there is no floor yet");
-            helper.assertTrue(shadow.noCollision(ModEntities.GERARD.get().getDimensions().scale(5.0F).makeBoundingBox(post.add(0.0, 0.1, 0.0))),
-                    "the hall is too small for him");
-            helper.assertTrue(keeper.home().holds(post) && !keeper.home().holds(post.add(0.0, 0.0, -18.0)), "his room is not the hall");
-        });
+        ServerPlayer soul = ShakonmakuTests.soulAt(helper, shadow, GameType.SURVIVAL, post.add(0.0, 0.0, -8.0));
+        soul.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2000, 4));
+        Gerard[] body = {null};
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    body[0] = body[0] == null ? (Gerard) keeper.keep(shadow) : body[0];
+                    GateTests.patiently(helper, body[0] != null, "nobody was set down before the throne");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(keeper.home() == SilbernPlan.THRONE_HALL && keeper.home().holds(post)
+                            && shadow.getBlockState(BlockPos.containing(post.x - 0.5, post.y - 1.0, post.z - 0.5)).isSolid(), "he stands on nothing");
+                    helper.assertTrue(shadow.noCollision(ModEntities.GERARD.get().getDimensions().scale(5.0F).makeBoundingBox(post.add(0.0, 0.1, 0.0))),
+                            "the hall is too small for him");
+                    // Felled a step outside of it, he gets up there no less.
+                    body[0].teleportTo(0.0, post.y, -28.0);
+                    helper.assertFalse(keeper.home().holds(body[0].position()), "behind the pillars is still his room");
+                    falls(helper, body[0], soul, 1);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(keeper.home().holds(body[0].position()), "he did not come back"))
+                .thenExecute(() -> helper.assertTrue(body[0].art() == Gerard.MIRACLE, "on his way back he forgot to get up"))
+                .thenWaitUntil(() -> helper.assertTrue(body[0].art() != Gerard.MIRACLE, "he is not up yet"))
+                .thenExecute(() -> {
+                    helper.assertTrue(body[0].getHealth() >= body[0].getMaxHealth() * 0.69F, "he got up with " + body[0].getHealth());
+                    body[0].discard();
+                })
+                .thenSucceed();
     }
 
     /** Turned this way, its head too. */
