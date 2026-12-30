@@ -35,23 +35,20 @@ import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiMastery;
 import io.github.masteryoga1.bleach.soul.BankaiRecord;
 import io.github.masteryoga1.bleach.soul.BankaiTrial;
-import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.Boss;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
+import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
-import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.GrimmjowRaid;
 import io.github.masteryoga1.bleach.soul.HellTravel;
-import io.github.masteryoga1.bleach.soul.NelBond;
-import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
-import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
@@ -65,6 +62,7 @@ import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
+import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -78,8 +76,10 @@ import io.github.masteryoga1.bleach.soul.QuincyNpcLogic;
 import io.github.masteryoga1.bleach.soul.QuincyProgress;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.QuincyTeaching;
+import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
+import io.github.masteryoga1.bleach.soul.SchattenTravel;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -93,6 +93,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
+import io.github.masteryoga1.bleach.soul.WahrweltTravel;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
@@ -176,6 +177,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                    each came in)
  * /bleach palace &lt;players&gt; &lt;enter|leave&gt;   (up to the Soul King Palace from any world, or down from it to where
  *                                    each came up)
+ * /bleach wahrwelt &lt;players&gt; &lt;enter|leave&gt;   (into Wahrwelt from any world, or out of it to where each came in)
  * /bleach wandenreich &lt;players&gt; &lt;invade|patrol|end&gt;   (an invasion or a patrol of the Wandenreich
  *     on each now, or the end of the invasion about it)
  * /bleach firsthollow &lt;players&gt; &lt;reset|skip|start&gt;   (the Fishbone D encounter)
@@ -391,6 +393,10 @@ public final class BleachCommand {
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("enter").executes(context -> palace(context, true)))
                                 .then(Commands.literal("leave").executes(context -> palace(context, false)))))
+                .then(Commands.literal("wahrwelt")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("enter").executes(context -> wahrwelt(context, true)))
+                                .then(Commands.literal("leave").executes(context -> wahrwelt(context, false)))))
                 .then(Commands.literal("wandenreich")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",
@@ -939,6 +945,12 @@ public final class BleachCommand {
     private static int palace(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
         return moved(context, enter ? "palace.enter" : "palace.leave", "palace.failed",
                 enter ? ReiokyuTravel::enter : ReiokyuTravel::leave);
+    }
+
+    /** Sets each player down in Wahrwelt, or one that is in it down where it came in. */
+    private static int wahrwelt(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
+        return moved(context, enter ? "wahrwelt.enter" : "wahrwelt.leave", "wahrwelt.failed",
+                enter ? WahrweltTravel::enter : WahrweltTravel::leave);
     }
 
     /** From now on little Nel thinks this of these players. */

@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
 import io.github.masteryoga1.bleach.world.gen.ReiokyuFeature;
 import io.github.masteryoga1.bleach.world.gen.SchattenCityFeature;
+import io.github.masteryoga1.bleach.world.gen.WahrweltFeature;
 import io.github.masteryoga1.bleach.world.gen.SeireihekiFeature;
 import io.github.masteryoga1.bleach.world.gen.SeireiteiStreetsFeature;
 import io.github.masteryoga1.bleach.world.gen.SitePiece;
@@ -65,6 +66,8 @@ public final class ModWorldgen {
             FEATURES.register("schatten_city", SchattenCityFeature::new);
     /** {@code bleach:reiokyu}, which the Soul King Palace's biome places. */
     public static final DeferredHolder<Feature<?>, ReiokyuFeature> REIOKYU = FEATURES.register("reiokyu", ReiokyuFeature::new);
+    /** {@code bleach:wahrwelt}, which Wahrwelt's biome places. */
+    public static final DeferredHolder<Feature<?>, WahrweltFeature> WAHRWELT = FEATURES.register("wahrwelt", WahrweltFeature::new);
     /** {@code bleach:site}, where Soul Society's planned sites start. Saved in no chunk; registered for good all the same. */
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<SitePlacement>> SITE_PLACEMENT =
             STRUCTURE_PLACEMENTS.register("site", () -> (StructurePlacementType<SitePlacement>) () -> SitePlacement.CODEC);

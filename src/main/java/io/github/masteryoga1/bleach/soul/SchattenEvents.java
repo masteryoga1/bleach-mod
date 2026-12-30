@@ -9,7 +9,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-/** What the Schatten Bereich does to those in it. */
+/** What the Schatten Bereich, and Wahrwelt, built like it, do to those in them. */
 @EventBusSubscriber(modid = BleachMod.MODID)
 public final class SchattenEvents {
     private SchattenEvents() {
@@ -18,7 +18,7 @@ public final class SchattenEvents {
     /** The city is full of beds, and a bed used where none works bursts: there it only cannot be slept in. */
     @SubscribeEvent
     static void onBed(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getLevel().dimension() == BleachWorlds.SCHATTEN_BEREICH
+        if ((event.getLevel().dimension() == BleachWorlds.SCHATTEN_BEREICH || event.getLevel().dimension() == BleachWorlds.WAHRWELT)
                 && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BedBlock) {
             event.setUseBlock(TriState.FALSE);
             if (!event.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND) {

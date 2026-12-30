@@ -1,0 +1,12 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.0,
+  "downfall": 0.0,
+  "effects": {"sky_color": 1313316, "fog_color": 3811918, "water_color": 4020182, "water_fog_color": 329011,
+    "particle": {"options": {"type": "minecraft:snowflake"}, "probability": 0.004},
+    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}},
+  "carvers": {},
+  "features": [[], [], [], [], [], [], [], [], [], ["bleach:wahrwelt"]],
+  "spawners": {},
+  "spawn_costs": {}
+}

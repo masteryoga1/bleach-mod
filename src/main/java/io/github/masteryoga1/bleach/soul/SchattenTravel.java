@@ -104,8 +104,11 @@ public final class SchattenTravel {
         return SoulForm.gigaiShuts(player);
     }
 
-    /** This soul has sunk in a pool of shadow: it comes into the city, or out of it from there; whether it did, else told why not. */
-    public static boolean sink(ServerPlayer soul) {
+    /**
+     * This soul has sunk in a pool of shadow: it comes into the city, or out of it from there, or, in the one before the
+     * emperor's empty throne, after him; whether it did, else told why not.
+     */
+    public static boolean sink(ServerPlayer soul, boolean onward) {
         if (!SoulLogic.seesSpirits(soul)) {
             tell(soul, "only_shadow");
         } else if (stuck(soul)) {
@@ -114,7 +117,9 @@ public final class SchattenTravel {
             Negacion.refused(soul);
         } else if (VisoredLogic.takenOver(SoulLogic.get(soul))) {
             soul.displayClientMessage(Component.translatable("message.bleach.visored.takeover.sealed").withStyle(ChatFormatting.GRAY), true);
-        } else if (soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH ? leave(soul) : enter(soul)) {
+        } else if (onward && !WahrweltTravel.mayFollow(soul)) {
+            WahrweltTravel.tell(soul, "guarded");
+        } else if (onward ? WahrweltTravel.enter(soul) : soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH ? leave(soul) : enter(soul)) {
             return true;
         } else {
             tell(soul, "refused");
@@ -164,7 +169,9 @@ public final class SchattenTravel {
 
     /** This soul's body is in the light of a Gate of the Sun: it is let out, or told once a second that it cannot be. */
     public static void step(ServerPlayer soul) {
-        if (soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH && soul.isAlive() && !MenosBody.onPortalCooldown(soul) && !leave(soul)) {
+        boolean beyond = soul.level().dimension() == BleachWorlds.WAHRWELT;
+        if ((beyond || soul.level().dimension() == BleachWorlds.SCHATTEN_BEREICH) && soul.isAlive() && !MenosBody.onPortalCooldown(soul)
+                && !(beyond ? WahrweltTravel.leave(soul) : leave(soul))) {
             soul.setPortalCooldown(20);
             tell(soul, "shut");
         }

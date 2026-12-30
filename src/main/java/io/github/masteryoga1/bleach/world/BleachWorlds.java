@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
-/** The mod's six worlds, and the one place travel code looks a world up, which a game test can point elsewhere. */
+/** The mod's seven worlds, and the one place travel code looks a world up, which a game test can point elsewhere. */
 public final class BleachWorlds {
     public static final ResourceKey<Level> SOUL_SOCIETY = world("soul_society");
     /** Hueco Mundo's key: white dunes under an endless midnight, over the Forest of Menos. */
@@ -25,6 +25,8 @@ public final class BleachWorlds {
     public static final ResourceKey<Level> SCHATTEN_BEREICH = world("schatten_bereich");
     /** The Soul King Palace's key: islands in the sky over Soul Society, where the Royal Guard keeps the Soul King. */
     public static final ResourceKey<Level> REIOKYU = world("reiokyu");
+    /** Wahrwelt's key: what Yhwach made of that palace, a star of rock in a dark sky with his castle on it. */
+    public static final ResourceKey<Level> WAHRWELT = world("wahrwelt");
     public static final ResourceKey<DimensionType> SOUL_SOCIETY_TYPE =
             ResourceKey.create(Registries.DIMENSION_TYPE, BleachMod.id("soul_society"));
     public static final ResourceKey<NoiseGeneratorSettings> SOUL_SOCIETY_NOISE =
@@ -46,6 +48,11 @@ public final class BleachWorlds {
     public static final ResourceKey<NoiseGeneratorSettings> REIOKYU_NOISE =
             ResourceKey.create(Registries.NOISE_SETTINGS, BleachMod.id("reiokyu"));
 
+    public static final ResourceKey<DimensionType> WAHRWELT_TYPE =
+            ResourceKey.create(Registries.DIMENSION_TYPE, BleachMod.id("wahrwelt"));
+    public static final ResourceKey<NoiseGeneratorSettings> WAHRWELT_NOISE =
+            ResourceKey.create(Registries.NOISE_SETTINGS, BleachMod.id("wahrwelt"));
+
     private static final Map<ResourceKey<Level>, ResourceKey<Level>> STAND_INS = new ConcurrentHashMap<>();
 
     private BleachWorlds() {
@@ -66,10 +73,10 @@ public final class BleachWorlds {
         }
     }
 
-    /** Whether this is one of the mod's spirit worlds: Soul Society and its palace, Hueco Mundo, the Dangai, Hell or the Schatten Bereich. */
+    /** Whether this is one of the mod's spirit worlds: Soul Society and its palace, Hueco Mundo, the Dangai, Hell, the Schatten Bereich or Wahrwelt. */
     public static boolean isSpiritWorld(ResourceKey<Level> world) {
         return world == SOUL_SOCIETY || world == HUECO_MUNDO || world == DANGAI || world == HELL
-                || world == SCHATTEN_BEREICH || world == REIOKYU;
+                || world == SCHATTEN_BEREICH || world == REIOKYU || world == WAHRWELT;
     }
 
     private static ResourceKey<Level> world(String name) {

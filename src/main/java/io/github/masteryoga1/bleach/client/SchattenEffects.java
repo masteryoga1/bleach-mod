@@ -29,12 +29,11 @@ import org.joml.Vector3f;
  * The Schatten Bereich's sky: a blue dark that deepens to black overhead, and in it a sun with the shadow before it, only
  * its cold rim to be seen. All light there is cold: what no lamp reaches lies in a pale blue dusk.
  */
-public final class SchattenEffects extends DimensionSpecialEffects {
+public class SchattenEffects extends DimensionSpecialEffects {
     /** The id the Schatten Bereich's dimension type names as its effects. */
     public static final ResourceLocation ID = BleachMod.id("schatten_bereich");
-    private static final ResourceLocation SUN = BleachMod.id("textures/environment/shadow_sun.png");
-    /** The sun's half-width, how far off it is drawn, and how high it stands over the north, in degrees. */
-    private static final float SUN_HALF = 26.0F, DISTANCE = 100.0F, SUN_HEIGHT = 52.0F;
+    /** How far off the sky and its sun are drawn. */
+    private static final float DISTANCE = 100.0F;
     /** The sky's colours from its foot to overhead, each with its height in degrees: the first is the biome's fog. */
     private static final float[][] SKY = {{-12.0F, 0.141F, 0.216F, 0.322F}, {6.0F, 0.141F, 0.216F, 0.322F},
             {28.0F, 0.075F, 0.125F, 0.216F}, {60.0F, 0.031F, 0.055F, 0.114F}, {90.0F, 0.016F, 0.027F, 0.067F}};
@@ -43,8 +42,22 @@ public final class SchattenEffects extends DimensionSpecialEffects {
     private static final Vector3f COLD = new Vector3f(0.84F, 0.95F, 1.12F);
     private static final float BRIGHTER = 1.75F;
 
+    private final ResourceLocation sunTexture;
+    /** The sun's half-width, and how high it stands over the north, in degrees. */
+    private final float sunHalf, sunHeight;
+    private final float[][] sky;
+
     public SchattenEffects() {
+        this(BleachMod.id("textures/environment/shadow_sun.png"), 26.0F, 52.0F, SKY);
+    }
+
+    /** One with this sun, so large and so high, in a sky of these colours from its foot to overhead. */
+    protected SchattenEffects(ResourceLocation sunTexture, float sunHalf, float sunHeight, float[][] sky) {
         super(Float.NaN, true, SkyType.NONE, false, false);
+        this.sunTexture = sunTexture;
+        this.sunHalf = sunHalf;
+        this.sunHeight = sunHeight;
+        this.sky = sky;
     }
 
     /** Registers its sky; on the mod bus, on the client only. */
@@ -89,27 +102,27 @@ public final class SchattenEffects extends DimensionSpecialEffects {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.disableCull();
-        for (int i = 1; i < SKY.length; i++) {
+        for (int i = 1; i < sky.length; i++) {
             BufferBuilder band = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
             for (int side = 0; side <= SIDES; side++) {
-                point(band, pose.last().pose(), SKY[i - 1], side);
-                point(band, pose.last().pose(), SKY[i], side);
+                point(band, pose.last().pose(), sky[i - 1], side);
+                point(band, pose.last().pose(), sky[i], side);
             }
             BufferUploader.drawWithShader(band.buildOrThrow());
         }
         RenderSystem.enableCull();
         // Straight ahead of a soul that looks north, and up.
-        pose.mulPose(Axis.XP.rotationDegrees(SUN_HEIGHT));
+        pose.mulPose(Axis.XP.rotationDegrees(sunHeight));
         Matrix4f matrix = pose.last().pose();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, SUN);
+        RenderSystem.setShaderTexture(0, sunTexture);
         BufferBuilder sun = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        sun.addVertex(matrix, -SUN_HALF, -SUN_HALF, -DISTANCE).setUv(0.0F, 1.0F);
-        sun.addVertex(matrix, SUN_HALF, -SUN_HALF, -DISTANCE).setUv(1.0F, 1.0F);
-        sun.addVertex(matrix, SUN_HALF, SUN_HALF, -DISTANCE).setUv(1.0F, 0.0F);
-        sun.addVertex(matrix, -SUN_HALF, SUN_HALF, -DISTANCE).setUv(0.0F, 0.0F);
+        sun.addVertex(matrix, -sunHalf, -sunHalf, -DISTANCE).setUv(0.0F, 1.0F);
+        sun.addVertex(matrix, sunHalf, -sunHalf, -DISTANCE).setUv(1.0F, 1.0F);
+        sun.addVertex(matrix, sunHalf, sunHalf, -DISTANCE).setUv(1.0F, 0.0F);
+        sun.addVertex(matrix, -sunHalf, sunHalf, -DISTANCE).setUv(0.0F, 0.0F);
         BufferUploader.drawWithShader(sun.buildOrThrow());
         RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();

@@ -204,12 +204,13 @@ public final class ChainEvents {
      *
      * @return false, leaving them at their respawn point, if that spot is unsafe (see {@link SafeLanding#tryMoveTo})
      *         or in the Dangai, where a soul with no crossing to follow would only be put out again, or in Hell, the
-     *         Schatten Bereich or the Soul King Palace, which keep no soul that dies there
+     *         Schatten Bereich, the Soul King Palace or Wahrwelt, which keep no soul that dies there
      */
     public static boolean returnToDeathPoint(ServerPlayer player, GlobalPos location, @Nullable Vec3 exact) {
         ServerLevel level = player.server.getLevel(location.dimension());
         if (level == null || location.dimension() == BleachWorlds.DANGAI || location.dimension() == BleachWorlds.HELL
-                || location.dimension() == BleachWorlds.SCHATTEN_BEREICH || location.dimension() == BleachWorlds.REIOKYU) {
+                || location.dimension() == BleachWorlds.SCHATTEN_BEREICH || location.dimension() == BleachWorlds.REIOKYU
+                || location.dimension() == BleachWorlds.WAHRWELT) {
             return false;
         }
         return SafeLanding.tryMoveTo(player, level, exact != null ? exact : Vec3.atBottomCenterOf(location.pos()));

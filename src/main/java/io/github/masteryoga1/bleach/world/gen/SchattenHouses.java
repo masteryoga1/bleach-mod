@@ -41,10 +41,13 @@ public final class SchattenHouses {
 
     /** Draws what stands on this plot. */
     static void draw(Brush brush, SchattenPlan.Plot plot) {
-        Brush lot = brush.at(plot.lotX(), plot.lotZ(), SchattenPlan.LOT, plot.rotation());
-        RandomSource random = plot.random();
+        draw(brush.at(plot.lotX(), plot.lotZ(), SchattenPlan.LOT, plot.rotation()), plot.kind(), plot.random());
+    }
+
+    /** Draws one of these on this lot. */
+    static void draw(Brush lot, SchattenPlan.Kind kind, RandomSource random) {
         random.nextInt();
-        switch (plot.kind()) {
+        switch (kind) {
             case HOUSES -> {
                 house(lot, random, EDGE, 7 + random.nextInt(3), 2 + random.nextInt(2));
                 house(lot, random, EDGE + 11, 7 + random.nextInt(3), 2 + random.nextInt(2));

@@ -409,7 +409,7 @@ public final class QuincyLogic {
     /**
      * How rich in reishi a world is: the Nether and the End less so than the Overworld, Soul Society, made of it, more,
      * and Hueco Mundo more again, as is the Schatten Bereich, which the Quincy made of reishi; the Soul King
-     * Palace is the richest of all.
+     * Palace is the richest of all, and so is Wahrwelt, made of it.
      */
     public static double dimensionDensity(ResourceKey<Level> dimension) {
         if (dimension == Level.NETHER) {
@@ -424,7 +424,7 @@ public final class QuincyLogic {
         if (dimension == BleachWorlds.SCHATTEN_BEREICH) {
             return SCHATTEN_BEREICH_DENSITY;
         }
-        if (dimension == BleachWorlds.REIOKYU) {
+        if (dimension == BleachWorlds.REIOKYU || dimension == BleachWorlds.WAHRWELT) {
             return REIOKYU_DENSITY;
         }
         return dimension == Level.END ? END_DENSITY : 1.0;

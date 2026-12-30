@@ -168,11 +168,11 @@ public final class ReiokyuTravel {
                 && TravelEvents.letBack(soul, soul.getData(SoulAttachments.TRAVEL).palace());
     }
 
-    /** This soul fell off the palace: it comes out of the clouds high over Seireitei, and falls softly from there. */
-    public static boolean fall(ServerPlayer soul) {
+    /** This soul fell off the palace, or Wahrwelt, and is told so: it comes out of the clouds high over Seireitei, and falls softly from there. */
+    public static boolean fall(ServerPlayer soul, String told) {
         ServerLevel below = BleachWorlds.level(soul.server, BleachWorlds.SOUL_SOCIETY);
         if (below == null) {
-            return leave(soul);
+            return leave(soul) || WahrweltTravel.leave(soul);
         }
         Vec3 at = TravelLogic.COURT.add(0.0, FALL_FROM, 0.0);
         below.getChunk(BlockPos.containing(at));
@@ -180,7 +180,7 @@ public final class ReiokyuTravel {
             return false;
         }
         soul.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SOFT_TICKS, 0, true, false, true));
-        tell(soul, Component.translatable("message.bleach.reiokyu.fell"));
+        tell(soul, Component.translatable("message.bleach." + told));
         return true;
     }
 
@@ -192,7 +192,7 @@ public final class ReiokyuTravel {
             return;
         }
         if (soul.getY() < ReiokyuPlan.FALL_Y && !soul.getAbilities().flying && !soul.isPassenger()) {
-            fall(soul);
+            fall(soul, "reiokyu.fell");
             return;
         }
         ReiokyuPlan.Dais dais = soul.onGround() && !soul.isPassenger() ? ReiokyuPlan.dais(soul.blockPosition().below()) : null;
@@ -241,7 +241,7 @@ public final class ReiokyuTravel {
 
     private static void down(ServerPlayer soul) {
         if (!leave(soul)) {
-            fall(soul);
+            fall(soul, "reiokyu.fell");
         }
     }
 
