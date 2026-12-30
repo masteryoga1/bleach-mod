@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.HashMap;
 import java.util.List;
@@ -69,6 +70,9 @@ public final class FullbringEvents {
     private static final int MOTES_TICKS = 5;
     private static final List<DustParticleOptions> MOTES = List.of(new DustParticleOptions(new Vector3f(0.05F, 0.05F, 0.08F), 1.0F),
             new DustParticleOptions(new Vector3f(0.95F, 0.97F, 1.0F), 0.8F));
+    /** What a Fullbring's power looks like, black in white, and how strong as an object is drawn out before it is whole. */
+    private static final PowerTint LIGHT = PowerTint.black(0xE6EEFF);
+    private static final float DRAWN_OUT_LOOK = 0.7F;
     private static final int TITLE_FADE_IN = 10;
     private static final int TITLE_STAY = 50;
     private static final int TITLE_FADE_OUT = 20;
@@ -190,6 +194,7 @@ public final class FullbringEvents {
         data.setTier(PowerPath.FULLBRING, FullbringLogic.AWAKENED);
         SoulLogic.grow(data, BleachConfig.get(BleachConfig.FULLBRING_AWAKEN_GROWTH));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.6F, false);
+        PowerLooks.release(player, LIGHT, PowerLooks.SHIKAI);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(TITLE_FADE_IN, TITLE_STAY, TITLE_FADE_OUT));
         player.connection.send(new ClientboundSetSubtitleTextPacket(
                 Component.translatable("title.bleach.fullbring.subtitle")));
@@ -222,6 +227,7 @@ public final class FullbringEvents {
         data.setTier(PowerPath.FULLBRING, FullbringLogic.COMPLETE);
         SoulLogic.grow(data, BleachConfig.get(BleachConfig.FULLBRING_COMPLETE_GROWTH));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.9F, false);
+        PowerLooks.release(player, LIGHT, PowerLooks.BANKAI);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(TITLE_FADE_IN, TITLE_STAY, TITLE_FADE_OUT));
         player.connection.send(new ClientboundSetSubtitleTextPacket(
                 Component.translatable("title.bleach.complete_fullbring.subtitle")));
@@ -350,6 +356,7 @@ public final class FullbringEvents {
                 .ifPresent(bond -> DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, bond.id(), 0)));
         giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F, false);
+        PowerLooks.release(player, LIGHT, FullbringLogic.isComplete(data) ? PowerLooks.SHIKAI : DRAWN_OUT_LOOK);
         player.displayClientMessage(
                 Component.translatable("message.bleach.fullbring.released", held.getHoverName())
                         .withStyle(ChatFormatting.AQUA), true);

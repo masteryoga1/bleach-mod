@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.KidoKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoType;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -100,9 +102,7 @@ public final class KidoEvents {
     public static final int CHANT_SPACING_TICKS = 20;
     /** Ticks an orb outlasts its gather, so Kidō, which ticks after the level, always looses it first. */
     public static final int ORB_SLACK_TICKS = 2;
-    private static final int HAND_PARTICLES = 6;
     private static final int IMPACT_PARTICLES = 10;
-    private static final double HAND_SPREAD = 0.08;
     private static final double IMPACT_SPREAD = 0.25;
     private static final double PARTICLE_SPEED = 0.02;
     private static final float TICKS_PER_SECOND = 20.0F;
@@ -112,10 +112,20 @@ public final class KidoEvents {
     private static final double MISFIRE_SMOKE_SPREAD = 0.15;
     private static final int MISFIRE_PARTICLES = 8;
     private static final double MISFIRE_SPREAD = 0.2;
+    /** How wide the burst of a misfire is, and the flash of a spell that leaves the hand, in blocks. */
+    private static final float MISFIRE_BURST = 0.6F;
+    private static final float HAND_FLASH = 0.35F;
+    /** How wide the burst is where a spell without a blast strikes, in blocks. */
+    private static final float IMPACT_BURST = 0.6F;
+    /** At how many of the creatures a beam strikes a burst is seen, at the most. */
+    private static final int MOST_IMPACTS = 4;
     private static final int GUST_RINGS = 4;
+    /** The widest of a gust's rings, in blocks. */
+    private static final double MOST_RING = 3.5;
     private static final double GUST_RING_SPREAD = 0.5;
-    private static final int GATHER_SPARK_TICKS = 2;
-    private static final int GATHER_SPARKS = 2;
+    /** How often the light drawn in to a gathering hand is thrown anew, in ticks, and how strong it looks. */
+    private static final int GATHER_SPARK_TICKS = 4;
+    private static final float GATHER_LOOK = 0.35F;
     private static final float GATHER_PITCH = 1.0F;
     private static final float GATHER_VOLUME = 0.9F;
     /** A hundredth of a block, squared: a creature closer to its caster than that is pushed the way the caster faces. */
@@ -466,11 +476,9 @@ public final class KidoEvents {
         }
         if (now < gather.firesAt()) {
             // The caster cannot see its own orb in first person, so the sparks tell it the spell is gathering.
-            SimpleParticleType particle = particleOf(gather.spell().look());
-            if (now % GATHER_SPARK_TICKS == 0 && particle != null && player.level() instanceof ServerLevel level) {
-                Vec3 hand = CeroBeam.muzzleOf(player, 1.0F);
-                SpiritSenses.particles(level, particle, hand.x, hand.y, hand.z, GATHER_SPARKS, HAND_SPREAD, HAND_SPREAD,
-                        HAND_SPREAD, PARTICLE_SPEED);
+            if (now % GATHER_SPARK_TICKS == 0 && player.level() instanceof ServerLevel level) {
+                PowerLooks.gatherAt(level, CeroBeam.muzzleOf(player, 1.0F), PowerTint.of(gather.spell().look().colour()), GATHER_LOOK,
+                        GATHER_SPARK_TICKS);
             }
             return;
         }
@@ -707,8 +715,8 @@ public final class KidoEvents {
      * The BEAM shape: struck at once from just ahead of the eyes where the caster looks, at the form's share of its
      * damage and push (not of its reach, width or blast), stopping after the spell's pierce, breaking no blocks,
      * bursting about the last creature it strikes, and setting what it strikes alight for a spell that burns. Its
-     * trace is drawn, the main hand thrusts, and the spell's sound and particles go off at the hand, and its particles
-     * again where it struck or met a wall, unless it came undone there (see {@link CeroBeam#fire}). Returns the shot.
+     * trace is drawn, the main hand thrusts, the spell's sound and a flash go off at the hand, and a burst and its particles
+     * at whom it struck and where it met a wall, unless it came undone there (see {@link CeroBeam#fire}). Returns the shot.
      */
     private static CeroBeam.Shot beam(ServerLevel level, Player player, SoulData data, KidoSpell spell, float share) {
         KidoSpell.Effect effect = spell.effect();
@@ -736,17 +744,36 @@ public final class KidoEvents {
         player.swing(InteractionHand.MAIN_HAND, true);
         look.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> SpiritSenses.play(level,
                 from.x, from.y, from.z, sound, SoundSource.PLAYERS, 1.0F, look.pitch(), false));
+        flash(level, from, look);
         SimpleParticleType particle = particleOf(look);
-        if (particle != null) {
-            SpiritSenses.particles(level, particle, from.x, from.y, from.z, HAND_PARTICLES, HAND_SPREAD, HAND_SPREAD,
-                    HAND_SPREAD, PARTICLE_SPEED);
-            if ((!shot.struck().isEmpty() || shot.hitBlock()) && !shot.negated()) {
-                Vec3 to = shot.to();
-                SpiritSenses.particles(level, particle, to.x, to.y, to.z, IMPACT_PARTICLES, IMPACT_SPREAD, IMPACT_SPREAD,
+        for (Vec3 at : met(shot)) {
+            if (effect.blastRadius() <= 0.0F) {
+                // One with a blast bursts by itself, where it stops.
+                PowerLooks.blast(level, at, PowerTint.of(look.colour()), IMPACT_BURST);
+            }
+            if (particle != null) {
+                SpiritSenses.particles(level, particle, at.x, at.y, at.z, IMPACT_PARTICLES, IMPACT_SPREAD, IMPACT_SPREAD,
                         IMPACT_SPREAD, PARTICLE_SPEED);
             }
         }
         return shot;
+    }
+
+    /**
+     * Where a shot met something: on its way beside each creature it struck, for the first few, and at the wall that stopped
+     * it, unless it came undone there. A shield or a Dankū has a look of its own.
+     */
+    private static List<Vec3> met(CeroBeam.Shot shot) {
+        List<Vec3> met = new ArrayList<>();
+        Vec3 way = shot.to().subtract(shot.from());
+        for (LivingEntity struck : shot.struck().subList(0, Math.min(MOST_IMPACTS, shot.struck().size()))) {
+            double along = struck.getBoundingBox().getCenter().subtract(shot.from()).dot(way) / Math.max(1.0E-4, way.lengthSqr());
+            met.add(shot.from().add(way.scale(Mth.clamp(along, 0.0, 1.0))));
+        }
+        if (shot.hitBlock() && !shot.negated()) {
+            met.add(shot.to());
+        }
+        return met;
     }
 
     /**
@@ -772,7 +799,7 @@ public final class KidoEvents {
      * blindness (not of its reach or width). Every creature the caster may strike that stands in it, in the open from
      * the hand, takes its blow ({@link #gustBlow}), nearest first; a wall stops it, and it breaks no blocks. A pale
      * streak is drawn down its middle to the first block, where one that undoes reiryoku ({@link SpiritClip}) shows
-     * it come undone, rings of the spell's particle widen along it, the main hand swings and the spell's sound goes off
+     * it come undone, rings of light and the spell's particle widen along it, the main hand swings and the spell's sound goes off
      * at the hand. Returns the creatures it hurt, nearest first.
      */
     private static List<LivingEntity> gust(ServerLevel level, Player player, SoulData data, KidoSpell spell,
@@ -803,14 +830,17 @@ public final class KidoEvents {
         if (wall.negated()) {
             SpiritClip.fizzle(level, end, SoundSource.PLAYERS);
         }
+        flash(level, apex, look);
         SimpleParticleType particle = particleOf(look);
-        if (particle != null) {
-            // Capped, so a data pack's half-circle gust does not throw its puffs off to the horizon.
-            double widening = Math.min(1.0, Math.tan(Math.toRadians(effect.angle() / 2.0)) * GUST_RING_SPREAD);
-            for (int ring = 1; ring <= GUST_RINGS; ring++) {
-                double out = range * ring / GUST_RINGS;
-                Vec3 at = apex.add(axis.scale(out));
-                double spread = out * widening;
+        PowerTint tint = PowerTint.of(look.colour());
+        // Capped, so a data pack's half-circle gust does not throw its puffs off to the horizon.
+        double widening = Math.min(1.0, Math.tan(Math.toRadians(effect.angle() / 2.0)) * GUST_RING_SPREAD);
+        for (int ring = 1; ring <= GUST_RINGS; ring++) {
+            double out = range * ring / GUST_RINGS;
+            Vec3 at = apex.add(axis.scale(out));
+            double spread = out * widening;
+            PowerLooks.one(level, tint.ring((float) Math.min(MOST_RING, 0.5 + 1.6 * spread), 5 + 2 * ring), at, axis);
+            if (particle != null) {
                 SpiritSenses.particles(level, particle, at.x, at.y, at.z, 1 + ring, spread, spread, spread,
                         PARTICLE_SPEED);
             }
@@ -1009,7 +1039,7 @@ public final class KidoEvents {
 
     /**
      * A bind's cast, seen and heard by those who see spirits: a thin trace from the hand to where its ray ended, in the
-     * spell's colour and as wide as its margin, the main hand thrown out, and the spell's particle and sound at the
+     * spell's colour and as wide as its margin, the main hand thrown out, and a flash and the spell's sound at the
      * hand.
      */
     private static void drawBind(ServerLevel level, Player player, KidoSpell spell, Vec3 end) {
@@ -1019,13 +1049,14 @@ public final class KidoEvents {
         CeroBeam.trace(level, player, new CeroBeam.Shot(muzzle, end, false, false, List.of(), 0), spell.effect().radius(),
                 look.colour(), TRACE_TICKS);
         player.swing(InteractionHand.MAIN_HAND, true);
-        SimpleParticleType particle = particleOf(look);
-        if (particle != null) {
-            SpiritSenses.particles(level, particle, muzzle.x, muzzle.y, muzzle.z, HAND_PARTICLES, HAND_SPREAD,
-                    HAND_SPREAD, HAND_SPREAD, PARTICLE_SPEED);
-        }
+        flash(level, muzzle, look);
         look.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> SpiritSenses.play(level,
                 muzzle.x, muzzle.y, muzzle.z, sound, SoundSource.PLAYERS, 1.0F, look.pitch(), false));
+    }
+
+    /** What bursts from the hand in a spell's own colour as it leaves it. */
+    private static void flash(ServerLevel level, Vec3 hand, KidoSpell.Look look) {
+        PowerLooks.blast(level, hand, PowerTint.of(look.colour()), HAND_FLASH);
     }
 
     /**
@@ -1054,6 +1085,7 @@ public final class KidoEvents {
                 MISFIRE_PITCH, false);
         SpiritSenses.particles(level, ParticleTypes.SMOKE, hand.x, hand.y, hand.z, MISFIRE_SMOKE, MISFIRE_SMOKE_SPREAD,
                 MISFIRE_SMOKE_SPREAD, MISFIRE_SMOKE_SPREAD, PARTICLE_SPEED);
+        PowerLooks.blast(level, hand, PowerTint.of(spell.look().colour()), MISFIRE_BURST);
         SimpleParticleType particle = particleOf(spell.look());
         if (particle != null) {
             SpiritSenses.particles(level, particle, hand.x, hand.y, hand.z, MISFIRE_PARTICLES, MISFIRE_SPREAD,

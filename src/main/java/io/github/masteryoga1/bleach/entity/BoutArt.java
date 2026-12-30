@@ -1,5 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.registry.PowerTint;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.function.Consumer;
@@ -10,6 +12,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -76,6 +79,10 @@ public interface BoutArt<F extends SparringShinigami> {
                   SoundEvent sound) {
         /** How far above or below its ground an art reaches a soul, so that a jump alone clears none. */
         private static final double TALL = 3.0;
+        /** About how far apart the bursts along a line are, in blocks, how many there are at the most, and how wide any burst is. */
+        private static final double LINE_GAP = 3.0;
+        private static final int MOST_BURSTS = 6;
+        private static final double WIDEST = 4.0;
 
         Ground(Shape shape, double reach, double width, int tell, int times, double harm, int colour, ParticleOptions burst, SoundEvent sound) {
             this(shape, reach, width, tell, times, harm, new DustParticleOptions(Vec3.fromRGB24(colour).toVector3f(), 1.3F), burst, sound);
@@ -96,12 +103,33 @@ public interface BoutArt<F extends SparringShinigami> {
             edge(from, way, mark, at -> level.sendParticles(drawn, at.x, at.y + 0.15, at.z, 1, 0.05, 0.0, 0.05, 0.0));
         }
 
-        /** What is seen as the art lands. */
+        /** The colour its edge is drawn in, as a power's. */
+        PowerTint tint() {
+            return drawn instanceof DustParticleOptions dust ? PowerTint.of(FastColor.ARGB32.colorFromFloat(0.0F, dust.getColor().x, dust.getColor().y,
+                    dust.getColor().z)) : PowerTint.REISHI;
+        }
+
+        /** What is seen as the art lands: along a line power bursts out of the ground one place after another, a fan is cut across. */
         void burst(ServerLevel level, Vec3 from, Vec3 way, Vec3 mark) {
             edge(from, way, mark, at -> level.sendParticles(burst, at.x, at.y + 0.5, at.z, 1, 0.1, 0.3, 0.1, 0.02));
             Vec3 middle = shape == Shape.SPOT ? mark : shape == Shape.ABOUT ? from : from.add(way.scale(reach * 0.5));
             double spread = shape == Shape.SPOT ? width * 0.4 : reach * 0.25;
             level.sendParticles(burst, middle.x, middle.y + 0.8, middle.z, 24, spread, 0.6, spread, 0.05);
+            PowerTint tint = tint();
+            switch (shape) {
+                case LINE -> {
+                    int bursts = Math.clamp(Math.round(reach / LINE_GAP), 1, MOST_BURSTS);
+                    for (int i = 0; i < bursts; i++) {
+                        PowerLooks.blast(level, from.add(way.scale(reach * (i + 0.7) / bursts)).add(0.0, 0.7, 0.0), tint,
+                                (float) Math.clamp(width, 0.7, 1.4));
+                    }
+                }
+                case FAN -> {
+                    PowerLooks.one(level, tint.slash((float) Math.min(reach * 0.5, WIDEST), 8), from.add(way.scale(reach * 0.45)).add(0.0, 1.1, 0.0), Vec3.ZERO);
+                    PowerLooks.blast(level, from.add(way.scale(reach * 0.6)).add(0.0, 0.9, 0.0), tint, (float) Math.min(reach * 0.3, WIDEST));
+                }
+                case SPOT, ABOUT -> PowerLooks.blast(level, middle.add(0.0, 0.6, 0.0), tint, (float) Math.min(width * 0.8, WIDEST));
+            }
         }
 
         private void edge(Vec3 from, Vec3 way, Vec3 mark, Consumer<Vec3> point) {

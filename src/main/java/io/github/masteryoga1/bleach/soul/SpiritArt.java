@@ -43,6 +43,11 @@ interface SpiritArt {
         default void loose(Player wielder, SoulData data, long now) {
         }
 
+        /** Whether it is only being gathered yet, and goes out, if at all, as the key comes up. */
+        default boolean gathers() {
+            return false;
+        }
+
         /**
          * What a blast leaves of it, null for nothing: itself, unless the blast met ({@link Cloud#blownBy}) the box that
          * it must pass through to scatter this, or, of an art in two places, one of theirs.

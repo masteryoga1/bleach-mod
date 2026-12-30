@@ -62,6 +62,11 @@ public final class Whirl implements SpiritArt {
      * for nothing if the key is let go too soon or held too long, or the gather is called off. No blast undoes it.
      */
     record Held(boolean thrust, long begunAt) implements SpiritArt.Cast {
+        @Override
+        public boolean gathers() {
+            return true;
+        }
+
         private int ready() {
             return thrust ? THRUST_TICKS : WAVE_TICKS;
         }

@@ -4,6 +4,8 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Captain.Person;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.Sogyo;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
 import javax.annotation.Nullable;
@@ -43,6 +45,9 @@ public final class CaptainStyle {
     /** The share of its health at which it calls on all it has, and the ticks that takes. */
     public static final float RELEASES_AT = 0.5F;
     public static final int ROUSES = 36;
+    /** How strong its reiatsu looks while it calls on that, as it comes, and as it burns on after, so many ticks at a time. */
+    private static final float ROUSING = 1.6F, RELEASE = 2.4F, BURNING = 0.4F;
+    private static final int BURNS_FOR = 10;
     /** What a blow does to it while it is off balance. */
     public static final float OPEN = 1.5F;
     /** What its Bankai adds to its blow and to its pace, and what fighting in earnest does, for one that has none. */
@@ -120,6 +125,7 @@ public final class CaptainStyle {
             soul.sendSystemMessage(Component.translatable(words + ".tip").withStyle(ChatFormatting.YELLOW));
         }
         captain.level().playSound(null, captain.blockPosition(), ModSounds.REIATSU_RELEASE.get(), SoundSource.PLAYERS, 2.0F, 1.0F);
+        PowerLooks.aura(captain, tint(), ROUSING, ROUSES);
     }
 
     /** Its reiatsu rises about it, and at the end of that it is in its Bankai. */
@@ -141,8 +147,8 @@ public final class CaptainStyle {
         captain.setReleased(true);
         add(captain.getAttribute(Attributes.ATTACK_DAMAGE), person.hasBankai() ? STRONGER : EARNEST);
         add(captain.getAttribute(Attributes.MOVEMENT_SPEED), person.hasBankai() ? FASTER : EARNEST);
-        level.sendParticles(aura(), captain.getX(), captain.getY() + 1.0, captain.getZ(), 90, 1.4, 1.0, 1.4, 0.15);
-        level.sendParticles(ParticleTypes.EXPLOSION, captain.getX(), captain.getY() + 1.0, captain.getZ(), 3, 0.8, 0.5, 0.8, 0.0);
+        level.sendParticles(aura(), captain.getX(), captain.getY() + 1.0, captain.getZ(), 60, 1.4, 1.0, 1.4, 0.15);
+        PowerLooks.release(captain, tint(), RELEASE);
         level.playSound(null, captain.blockPosition(), (person.hasBankai() ? ModSounds.BANKAI_RELEASE : ModSounds.ZANPAKUTO_RELEASE).get(),
                 SoundSource.PLAYERS, 1.0F, 1.0F);
         if (person == Person.KOMAMURA) {
@@ -174,8 +180,30 @@ public final class CaptainStyle {
         };
     }
 
+    /** What its reiatsu looks like. */
+    private PowerTint tint() {
+        return switch (captain.person()) {
+            case YAMAMOTO -> PowerTint.of(0xFF8A2A);
+            case SOI_FON -> PowerTint.of(0xE8C84A);
+            case KIRA -> PowerTint.of(0x9AA8B8);
+            case UNOHANA -> PowerTint.of(PowerTint.BLOOD);
+            case HINAMORI -> PowerTint.of(0xFF9A5A);
+            case BYAKUYA -> PowerTint.of(0xFFA6C9);
+            case KOMAMURA -> PowerTint.of(0xC87A3A);
+            case KYORAKU -> PowerTint.black(0x7A4AA8);
+            case HISAGI -> PowerTint.black(0x8A92A0);
+            case HITSUGAYA -> PowerTint.of(0x8FE0FF);
+            case ZARAKI -> PowerTint.of(0xF6E04A);
+            case MAYURI -> PowerTint.of(0x9A5AD0);
+            case UKITAKE -> PowerTint.of(0x7AD0E8);
+        };
+    }
+
     /** What its Bankai does by itself, each tick. */
     private void itsBankai(ServerLevel level, Player foe) {
+        if (captain.tickCount % BURNS_FOR == 0) {
+            PowerLooks.aura(captain, tint(), BURNING, BURNS_FOR);
+        }
         if (captain.tickCount % 3 == 0) {
             level.sendParticles(aura(), captain.getX(), captain.getY() + 1.0, captain.getZ(), 3, 0.5, 0.7, 0.5, 0.01);
         }

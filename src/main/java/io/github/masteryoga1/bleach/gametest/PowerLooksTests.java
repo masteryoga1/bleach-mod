@@ -9,13 +9,17 @@ import io.github.masteryoga1.bleach.registry.PowerParticle;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.PowerLooks;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Whirl;
+import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,6 +32,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -88,6 +93,47 @@ public final class PowerLooksTests {
         helper.assertTrue(TestPlayers.takeEffects(soul).size() == 1 && TestPlayers.takeEffects(blind).isEmpty(),
                 "a spirit's step was hidden from its like, or shown to the unaware");
         helper.succeed();
+    }
+
+    /** An art of a sword's spirit bursts from the blade in its colour as it goes out, once, and not when it does not. */
+    @GameTest(template = "field")
+    public static void anArtBurstsFromTheBlade(GameTestHelper helper) {
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(3.5, 2.0, 3.5));
+        SoulLogic.changeState(SoulLogic.get(soul), SoulState.SHINIGAMI);
+        Player gin = WhirlTests.wielder(helper, ZanpakutoSpirits.SHINSO, 1.5);
+        SoulLogic.get(gin).setReiryoku(SoulLogic.get(gin).maxReiryoku());
+        TestPlayers.watchEffects(soul);
+        List<Object> log = new ArrayList<>();
+        for (int press = 0; press < 2; press++) {
+            log.add(ShikaiEvents.gather(gin));
+            ShikaiEvents.fire(gin);
+            log.add(bursts(soul, gin));
+        }
+        // Water that is gathered first bursts as it goes out, and not when it is let go too soon.
+        Player early = WhirlTests.wielder(helper, ZanpakutoSpirits.NEJIBANA, 6.5), late = WhirlTests.wielder(helper, ZanpakutoSpirits.NEJIBANA, 6.5);
+        TestPlayers.takeEffects(soul);
+        for (Player kaien : List.of(early, late)) {
+            SoulLogic.get(kaien).setReiryoku(SoulLogic.get(kaien).maxReiryoku());
+            log.add(ShikaiEvents.gather(kaien));
+        }
+        ShikaiEvents.fire(early);
+        log.add(bursts(soul, early));
+        helper.startSequence().thenExecuteAfter(Whirl.WAVE_TICKS, () -> {
+            TestPlayers.takeEffects(soul);
+            ShikaiEvents.fire(late);
+            log.add(bursts(soul, late));
+            var yes = ShikaiEvents.GatherResult.GATHERING;
+            helper.assertTrue(log.equals(List.of(yes, 1L, ShikaiEvents.GatherResult.COOLDOWN, 0L, yes, yes, 0L, 1L)),
+                    "the presses gave " + log);
+        }).thenSucceed();
+    }
+
+    /** How many bursts in the colour of this one's blade the soul was shown since it was last asked. */
+    private static long bursts(ServerPlayer soul, Player wielder) {
+        int colour = PowerTint.blade(wielder.getMainHandItem()).colour();
+        return TestPlayers.takeEffects(soul).stream().filter(packet -> packet instanceof ClientboundLevelParticlesPacket one
+                && one.getParticle() instanceof PowerParticle burst && burst.kind() == ModParticles.BLAST.get()
+                && burst.colour() == colour).count();
     }
 
     /** The game tests' server has the client's files too, but never reads them: a picture that is not there would show pink. */

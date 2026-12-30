@@ -10,6 +10,7 @@ public final class BleachClientConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue REISHI_FOOTING_ON_JUMP;
     public static final ModConfigSpec.BooleanValue HOLLOW_MASK_OVERLAY;
+    public static final ModConfigSpec.DoubleValue CAMERA_SHAKE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -20,6 +21,10 @@ public final class BleachClientConfig {
         HOLLOW_MASK_OVERLAY = builder
                 .comment("Whether a Hollow sees the edge of its mask around the screen in first person.")
                 .define("hollow_mask_overlay", true);
+        CAMERA_SHAKE = builder
+                .comment("How much the screen shakes when a great power goes off nearby: 0 is not at all.",
+                        "The game's own setting for distortion effects lessens it too.")
+                .defineInRange("camera_shake", 1.0, 0.0, 1.0);
         SPEC = builder.build();
     }
 
@@ -34,5 +39,10 @@ public final class BleachClientConfig {
     /** Whether to draw the mask's edge in first person, or the default before the config has loaded. */
     public static boolean maskOverlay() {
         return SPEC.isLoaded() ? HOLLOW_MASK_OVERLAY.get() : HOLLOW_MASK_OVERLAY.getDefault();
+    }
+
+    /** How much great powers shake the screen, from 0 to 1, or the default before the config has loaded. */
+    public static float cameraShake() {
+        return (SPEC.isLoaded() ? CAMERA_SHAKE.get() : CAMERA_SHAKE.getDefault()).floatValue();
     }
 }

@@ -4,15 +4,14 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.quincy.Schrift;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 
@@ -88,7 +87,7 @@ public final class SchriftEvents {
         }
         QuincyLogic.trySpendReishi(data, SchriftLogic.cost(data, letter));
         SchriftLogic.set(data, SchriftLogic.record(data).withReadyAt(now + SchriftLogic.rest(data, letter)));
-        shine(level, player, letter);
+        shine(player, letter);
         if (player instanceof ServerPlayer soul) {
             Milestones.grant(soul, Milestones.SCHRIFT_CALLED);
         }
@@ -116,9 +115,8 @@ public final class SchriftEvents {
     }
 
     /** The letter's light about its bearer. */
-    static void shine(ServerLevel level, Player player, Schrift letter) {
-        SpiritSenses.particles(level, new DustParticleOptions(Vec3.fromRGB24(letter.colour()).toVector3f(), 1.2F),
-                player.getX(), player.getY(0.6), player.getZ(), 24, 0.45, 0.6, 0.45, 0.0);
+    static void shine(Player player, Schrift letter) {
+        PowerLooks.release(player, PowerTint.of(letter.colour()), PowerLooks.ART);
     }
 
     /** Puts what was saved back in reach of the world's time, as the soul comes into it. */

@@ -5,9 +5,11 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.Medallion;
+import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
@@ -426,6 +428,7 @@ public abstract class Sternritter extends WandenreichQuincy {
             bar.tick();
         } else if (released() && isAlive() && random.nextInt(3) == 0) {
             level().addParticle(aura(), getRandomX(0.8), getRandomY(), getRandomZ(0.8), 0.0, 0.05, 0.0);
+            level().addParticle(PowerTint.REISHI.wisp(0.3F, 12), getRandomX(0.7), getRandomY(), getRandomZ(0.7), 0.0, 0.08, 0.0);
         }
     }
 
@@ -535,6 +538,7 @@ public abstract class Sternritter extends WandenreichQuincy {
     private void release(ServerLevel server) {
         setReleased(true);
         BluePillar.flare(server, position(), this, false);
+        PowerLooks.release(this, PowerTint.REISHI, PowerLooks.BANKAI);
         for (LivingEntity near : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5.0),
                 near -> near != this && canAttack(near))) {
             near.knockback(1.4, getX() - near.getX(), getZ() - near.getZ());

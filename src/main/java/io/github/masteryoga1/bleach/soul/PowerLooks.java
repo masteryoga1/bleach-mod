@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.registry.PowerParticle;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -16,7 +17,8 @@ import net.minecraft.world.phys.Vec3;
  * flames and the sparks itself ({@link ModParticles}). Does nothing on the client.
  */
 public final class PowerLooks {
-    /** How strong a Shikai's release looks, and a Bankai's or a Resurrección's. */
+    /** How strong an art looks that a soul calls on, a Shikai's release, and a Bankai's or a Resurrección's. */
+    public static final float ART = 0.6F;
     public static final float SHIKAI = 1.0F;
     public static final float BANKAI = 2.1F;
 
@@ -38,9 +40,23 @@ public final class PowerLooks {
         about(body, tint.of(ModParticles.GATHER.get(), strength, ticks));
     }
 
+    /** Reiatsu drawn in to this place for so many ticks. */
+    public static void gatherAt(ServerLevel level, Vec3 at, PowerTint tint, float strength, int ticks) {
+        SpiritSenses.particles(level, tint.of(ModParticles.GATHER.get(), strength, ticks), at.x, at.y, at.z, 0, 0.0, 0.0, 0.0, 0.0);
+    }
+
     /** What bursts where a power strikes, about this many blocks round. */
     public static void blast(ServerLevel level, Vec3 at, PowerTint tint, float radius) {
         SpiritSenses.particles(level, tint.of(ModParticles.BLAST.get(), radius, 6), at.x, at.y, at.z, 0, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    /** A burst this wide from the blade in this body's hand, as it swings an art out. */
+    public static void flourish(LivingEntity body, PowerTint tint, float radius) {
+        if (body.level() instanceof ServerLevel level) {
+            double side = body.getMainArm() == HumanoidArm.RIGHT ? 0.45 : -0.45;
+            Vec3 right = Vec3.directionFromRotation(0.0F, body.getYRot() + 90.0F);
+            blast(level, body.getEyePosition().add(body.getLookAngle().scale(1.3)).add(right.scale(side)).subtract(0.0, 0.35, 0.0), tint, radius);
+        }
     }
 
     /** One of the drawn ones here, sent this way. */

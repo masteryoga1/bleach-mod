@@ -4,10 +4,10 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
-import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.MaterialisedSpirit;
 import io.github.masteryoga1.bleach.entity.SealEngine;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.Comparator;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -314,6 +314,7 @@ public final class FullHollow {
             SpiritSenses.particles(level, WHITE, x, y, z, BURST, 0.6, 0.9, 0.6, 0.1);
             SpiritSenses.particles(level, CRIMSON, x, y, z, BURST, 1.0, 1.0, 1.0, 0.1);
             SpiritSenses.particles(level, ParticleTypes.SQUID_INK, x, y, z, SHREDS, 0.7, 0.8, 0.7, 0.12);
+            PowerLooks.release(player, PowerTint.BLACK, PowerLooks.BANKAI);
         }
     }
 
