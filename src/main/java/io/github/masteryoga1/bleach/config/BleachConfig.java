@@ -1235,8 +1235,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue XCUTION_HEALTH, XCUTION_BLOW, XCUTION_VICTORY_SHARE;
     public static final ModConfigSpec.IntValue XCUTION_VICTORY_MASTERY;
     /** The shares of Xcution's Fullbrings: what all of them go by, then each one's own numbers. */
-    public static final ModConfigSpec.DoubleValue SHARE_POWER, SHARE_POWER_PER_ROOT, SHARE_MATCH, SHARE_DOLL_SECONDS, SHARE_INVADERS_SECONDS;
-    public static final AspectNumbers SHARE_TIME, SHARE_DOLLHOUSE, SHARE_BOOTS, SHARE_INVADERS, SHARE_JACKPOT;
+    public static final ModConfigSpec.DoubleValue SHARE_POWER, SHARE_POWER_PER_ROOT, SHARE_MATCH, SHARE_DOLL_SECONDS, SHARE_INVADERS_SECONDS,
+            SHARE_FRIEND_SECONDS;
+    public static final AspectNumbers SHARE_TIME, SHARE_DOLLHOUSE, SHARE_BOOTS, SHARE_INVADERS, SHARE_JACKPOT, SHARE_BOOK;
     public static final ModConfigSpec.IntValue FEASTS, REFORGE_LEVELS;
     public static final ModConfigSpec.IntValue STERNRITTER_RETURN_DAYS;
     public static final ModConfigSpec.DoubleValue PATROL_MINUTES;
@@ -5690,7 +5691,7 @@ public final class BleachConfig {
                 .comment("What each square root of maximum reiryoku adds to that.")
                 .defineInRange("power_per_root_reiryoku", 0.55, 0.0, 100.0);
         SHARE_MATCH = builder
-                .comment("How many times as strong one is with a cherished object of its owner's kind: Jackie's with boots, Moe's with a weapon,",
+                .comment("How many times as strong one is with a cherished object of its owner's kind: Jackie's with boots, Moe's and Tsukishima's with a weapon,",
                         "the others' with a keepsake.")
                 .defineInRange("matching_object", 1.25, 1.0, 10.0);
         SHARE_DOLL_SECONDS = builder
@@ -5699,11 +5700,15 @@ public final class BleachConfig {
         SHARE_INVADERS_SECONDS = builder
                 .comment("Invaders Must Die: the seconds invaders go round their player at most.")
                 .defineInRange("invaders_seconds", 20.0, 0.0, 600.0);
+        SHARE_FRIEND_SECONDS = builder
+                .comment("Book of the End: the seconds a foe as strong as its bearer takes it for a friend; half as long again in Complete Fullbring.")
+                .defineInRange("friend_seconds", 12.0, 0.0, 600.0);
         SHARE_TIME = share(builder, "time_tells_no_lies", "Giriko's", 0.14, 14, 1.3, 1.9, "time takes as its contract ends");
         SHARE_DOLLHOUSE = share(builder, "dollhouse", "Riruka's", 0.14, 18, 0.4, 0.6, "the heart does");
         SHARE_BOOTS = share(builder, "dirty_boots", "Jackie's", 0.1, 9, 0.9, 1.4, "the stomp does to each about it");
         SHARE_INVADERS = share(builder, "invaders_must_die", "Yukio's", 0.16, 30, 0.7, 1.0, "an invader does as it bursts; it takes half as much again of a blow");
         SHARE_JACKPOT = share(builder, "jackpot_knuckle", "Moe's", 0.1, 8, 1.0, 1.5, "the punch does with two reels alike, or nearly");
+        SHARE_BOOK = share(builder, "book_of_the_end", "Tsukishima's", 0.18, 26, 0.6, 0.9, "the cut does; each blow of the friend it makes does half of it, or up to all");
         builder.pop();
         builder.pop();
 

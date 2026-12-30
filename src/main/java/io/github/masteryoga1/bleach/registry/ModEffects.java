@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BrittleEffect;
 import io.github.masteryoga1.bleach.soul.DollEffect;
+import io.github.masteryoga1.bleach.soul.OldFriendEffect;
 import io.github.masteryoga1.bleach.soul.DoseEffect;
 import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
@@ -76,6 +77,9 @@ public final class ModEffects {
 
     /** A body Riruka has stamped as cute, shown to whose it is. See {@link DollEffect}. */
     public static final DeferredHolder<MobEffect, DollEffect> DOLL = EFFECTS.register("doll", DollEffect::new);
+
+    /** A soul that remembers Tsukishima as an old friend, shown to whose it is. See {@link OldFriendEffect}. */
+    public static final DeferredHolder<MobEffect, OldFriendEffect> OLD_FRIEND = EFFECTS.register("old_friend", OldFriendEffect::new);
 
     private ModEffects() {
     }

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.BookOfTheEnd;
 import io.github.masteryoga1.bleach.entity.DirtyBoots;
 import io.github.masteryoga1.bleach.entity.Dollhouse;
 import io.github.masteryoga1.bleach.entity.Invader;
@@ -400,5 +401,60 @@ public final class XcutionGameTests {
         helper.assertTrue(moe.style().open() && Math.abs(loses(helper, moe, soul) - 15.0F) < 0.1F, "on tails he is not open");
         moe.discard();
         helper.succeed();
+    }
+
+    /** The two who lead them play last: once the other five are beaten, and with a Fullbringer once its Fullbring is complete. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void whoLeadsThemPlaysLast(GameTestHelper helper) {
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.5, 2.0, 4.5));
+        soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(1));
+        XcutionRecord five = XcutionRecord.NONE.withBeaten(Person.JACKIE, true).withBeaten(Person.GIRIKO, true).withBeaten(Person.YUKIO, true)
+                .withBeaten(Person.MOE, true);
+        soul.setData(SoulAttachments.XCUTION, five.withBeaten(Person.TSUKISHIMA, true));
+        helper.assertTrue("five".equals(XcutionGame.lacks(soul, Person.TSUKISHIMA)) && XcutionGame.lacks(soul, Person.RIRUKA) == null
+                && soul.getData(SoulAttachments.XCUTION).ofTheFive() == 4, "with four he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
+        soul.setData(SoulAttachments.XCUTION, five.withBeaten(Person.RIRUKA, true));
+        helper.assertTrue("complete".equals(XcutionGame.lacks(soul, Person.TSUKISHIMA)), "with five he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
+        soul.setData(SoulAttachments.SOUL, XcutionTests.fullbringer(FullbringLogic.COMPLETE));
+        helper.assertTrue(XcutionGame.lacks(soul, Person.TSUKISHIMA) == null, "complete, he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
+        soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F));
+        helper.assertTrue(XcutionGame.lacks(soul, Person.TSUKISHIMA) == null, "to a Shinigami he says " + XcutionGame.lacks(soul, Person.TSUKISHIMA));
+        helper.succeed();
+    }
+
+    /** The fourth blow of a kind in a row Tsukishima knows, and only another kind surprises him. Whom his bookmark cuts does him no harm, until it knows better. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void anOldFriendNobodyEverMet(GameTestHelper helper) {
+        Player soul = RoyalBoutTests.soul(helper, new Vec3(12.5, 2.0, 7.5));
+        XcutionMember tsukishima = against(helper, Person.TSUKISHIMA, new Vec3(4.5, 2.0, 7.5), soul);
+        BookOfTheEnd book = (BookOfTheEnd) tsukishima.style();
+        for (int i = 0; i < BookOfTheEnd.KNOWS_AFTER; i++) {
+            helper.assertTrue(!book.knows() && Math.abs(loses(helper, tsukishima, soul) - 10.0F) < 0.1F, "he knows blow " + i);
+        }
+        helper.assertTrue(book.knows() && Math.abs(loses(helper, tsukishima, soul) - 4.0F) < 0.1F && !tsukishima.barName().equals(tsukishima.getDisplayName()),
+                "he does not know the next");
+        soul.setSprinting(true);
+        helper.assertTrue(Math.abs(loses(helper, tsukishima, soul) - 10.0F) < 0.1F && !book.knows(), "he knows one of another kind");
+        soul.setSprinting(false);
+        tsukishima.begin(XcutionArt.BOOKMARK);
+        helper.startSequence().thenExecuteAfter(XcutionArt.BOOKMARK.tell() + 4, () -> {
+            helper.assertTrue(soul.hasEffect(ModEffects.OLD_FRIEND) && book.friend(), "it does not know him");
+            for (int i = 0; i < BookOfTheEnd.DOUBTS; i++) {
+                tsukishima.hurt(helper.getLevel().damageSources().thorns(soul), 1.0F);
+                helper.assertTrue(book.friend() && loses(helper, tsukishima, soul) == 0.0F, "it harms its friend with blow " + i);
+            }
+            helper.assertTrue(!book.friend() && !soul.hasEffect(ModEffects.OLD_FRIEND) && Math.abs(loses(helper, tsukishima, soul) - 15.0F) < 0.1F, "it knows no better");
+            tsukishima.begin(XcutionArt.CUT_LONG_AGO);
+        }).thenWaitUntil(() -> helper.assertTrue(book.cuts().size() == 4, "in the ground lie " + book.cuts())).thenExecuteAfter(20, () -> {
+            tsukishima.setNoAi(true);
+            soul.setHealth(soul.getMaxHealth());
+            soul.invulnerableTime = 0;
+            soul.setPos(book.cuts().getFirst());
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth() && book.cuts().size() == 3, "a cut does nothing; left are " + book.cuts());
+            tsukishima.standDown();
+            helper.assertTrue(book.cuts().isEmpty(), "they outlast the game");
+            tsukishima.discard();
+        }).thenSucceed();
     }
 }

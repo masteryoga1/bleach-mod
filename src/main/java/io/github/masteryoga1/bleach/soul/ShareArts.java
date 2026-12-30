@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.BoutArt;
+import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.Invader;
 import io.github.masteryoga1.bleach.entity.JackpotKnuckle;
@@ -11,6 +12,7 @@ import io.github.masteryoga1.bleach.entity.XcutionStyle;
 import io.github.masteryoga1.bleach.mixin.LivingEntityAccessor;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -35,7 +37,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** What the shares of Xcution's Fullbrings do ({@link FullbringShare}), each larger in Complete Fullbring. */
 public final class ShareArts {
-    private static final CeroBeam.Kind KIND = new CeroBeam.Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("fullbring_share")), true, 1);
+    static final CeroBeam.Kind KIND = new CeroBeam.Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("fullbring_share")), true, 1);
     private static final double LOOKS = 24.0;
 
     private ShareArts() {
@@ -52,6 +54,7 @@ public final class ShareArts {
             case DIRTY_BOOTS -> ShareArts::leap;
             case INVADERS_MUST_DIE -> ShareArts::invaders;
             case JACKPOT_KNUCKLE -> ShareArts::reels;
+            case BOOK_OF_THE_END -> ShareArts::bookmark;
         };
     }
 
@@ -308,6 +311,36 @@ public final class ShareArts {
             SpiritSenses.particles(level, ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 24, 0.3, 0.4, 0.3, 0.3);
             BankaiArts.strikeBeside(level, bearer, foe, KIND, bearer.getEyePosition(), harm);
         }
+    }
+
+    // ---- Book of the End ----
+
+    /** Whom the blade cuts, a foe before any other and the nearest first, was its bearer's friend all along, and fights for it ({@link TheLove}). */
+    private static Component bookmark(ServerLevel level, Player bearer, SoulData data, boolean full, long now) {
+        double reach = full ? 7.0 : 5.0;
+        int most = full ? 3 : 1;
+        Vec3 from = bearer.getEyePosition().add(0.0, -0.3, 0.0), way = bearer.getLookAngle();
+        List<LivingEntity> met = CeroBeam.inCone(level, bearer, from, way, reach, 80.0F).stream()
+                .sorted(Comparator.<LivingEntity>comparingInt(each -> BurntDead.isFoe(bearer, each) ? 0 : 1).thenComparingDouble(bearer::distanceToSqr)).limit(most).toList();
+        if (met.isEmpty()) {
+            return Component.translatable("message.bleach.aspect.nobody");
+        }
+        for (LivingEntity each : met) {
+            if (!BankaiArts.strikeBeside(level, bearer, each, KIND, from, harm(bearer, data, FullbringShare.BOOK_OF_THE_END))) {
+                continue;
+            }
+            TheLove.falls(level, bearer, data, each, TheLove.Spell.FRIEND, most, now);
+            Vec3 at = each.getBoundingBox().getCenter();
+            SpiritSenses.particles(level, AspectEvents.dust(FullbringShare.BOOK_OF_THE_END.colour(), 1.0F), at.x, at.y, at.z, 24, 0.3, 0.6, 0.3, 0.0);
+        }
+        for (double far = 1.0; far <= reach; far++) {
+            Vec3 at = from.add(way.scale(far));
+            SpiritSenses.particles(level, ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.1 * far, 0.05, 0.1 * far, 0.0);
+        }
+        bearer.swing(InteractionHand.MAIN_HAND, true);
+        SpiritSenses.play(bearer, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2F, 0.8F, false);
+        SpiritSenses.play(bearer, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.5F, 0.8F, false);
+        return null;
     }
 
     // ---- Jackpot Knuckle ----

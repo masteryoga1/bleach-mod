@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.TheLove;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
 import java.util.Optional;
@@ -223,5 +224,27 @@ public final class ShareTests {
                     helper.assertTrue(Stream.of(0, 1, 2, 3).anyMatch(i -> Math.abs(JackpotKnuckle.WORTH[i] - worth) < 0.02), "it is worth " + worth);
                     helper.assertTrue(lost(behind) == 0.0F, "it struck one behind");
                 }).thenSucceed();
+    }
+
+    /** Whom the blade cuts was its bearer's friend all along: it does it no harm and strikes its foes, until the bearer strikes it. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void aFoeThatWasAFriendAllAlong(GameTestHelper helper) {
+        ServerPlayer soul = fullbringer(helper, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND, 1);
+        Mob near = foe(helper, new Vec3(8.5, 2.0, 6.0)), other = foe(helper, new Vec3(8.5, 2.0, 7.4));
+        float[] cut = {0.0F};
+        calls(helper, soul, Person.TSUKISHIMA).thenExecute(() -> {
+            cut[0] = lost(near);
+            // It has learned a little by the call itself.
+            float now = ShareLogic.harm(soul, SoulLogic.get(soul), FullbringShare.BOOK_OF_THE_END, false);
+            helper.assertTrue(cut[0] <= now && cut[0] > now * 0.98F, "the cut did " + cut[0] + ", not " + now);
+            helper.assertTrue(TheLove.his(soul).equals(List.of(near)) && lost(other) == 0.0F, "friends with it are " + TheLove.his(soul));
+            SchriftTests.wound(near, soul, 5.0F);
+            helper.assertTrue(soul.getHealth() == soul.getMaxHealth(), "its friend harms it");
+        }).thenWaitUntil(() -> helper.assertTrue(lost(other) > 0.0F, "its friend strikes nobody")).thenExecute(() -> {
+            helper.assertTrue(lost(other) >= cut[0] * 0.5F && lost(other) <= cut[0] * 1.05F && lost(near) == cut[0], "its friend does " + lost(other));
+            near.invulnerableTime = 0;
+            soul.attack(near);
+            helper.assertTrue(TheLove.his(soul).isEmpty(), "struck, it is a friend still");
+        }).thenSucceed();
     }
 }

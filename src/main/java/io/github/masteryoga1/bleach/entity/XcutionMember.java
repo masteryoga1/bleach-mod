@@ -102,6 +102,11 @@ public final class XcutionMember extends SparringShinigami {
             return blow;
         }
 
+        /** Whether it is one of the two at the heart of Xcution, who play only with one that has beaten the rest. */
+        public boolean leads() {
+            return this == GINJO || this == TSUKISHIMA;
+        }
+
         /** Its name in keys and files. */
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -260,7 +265,7 @@ public final class XcutionMember extends SparringShinigami {
         if (style != null && style.hidden() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
-        boolean struck = super.hurt(source, his == null ? amount : his.taken(amount));
+        boolean struck = super.hurt(source, his == null ? amount : his.taken(source, amount));
         if (struck && his != null) {
             his.struck();
         }
@@ -281,10 +286,12 @@ public final class XcutionMember extends SparringShinigami {
     /** Has Yukio load the stage of this one's for this visitor, or says in its dialogue why not. */
     void play(ServerPlayer visitor, SoulData data) {
         long now = level().getGameTime();
-        Bout.Start start = XcutionGame.play(visitor, person(), now);
+        String lacks = XcutionGame.lacks(visitor, person());
+        Bout.Start start = lacks == null ? XcutionGame.play(visitor, person(), now) : null;
         if (start != Bout.Start.STARTED) {
             BleachNetwork.openDialogue(visitor, this, viewFor(visitor, data, now), List.of(), unreadyFor(visitor, data, now),
-                    List.of(Component.translatable("screen.bleach.dialogue.xcution." + start.said()).withStyle(ChatFormatting.YELLOW)));
+                    List.of(Component.translatable("screen.bleach.dialogue.xcution." + (start == null ? "lacks." + lacks : start.said()))
+                            .withStyle(ChatFormatting.YELLOW)));
         }
     }
 
