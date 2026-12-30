@@ -137,7 +137,7 @@ final class BoutArts<F extends SparringShinigami> extends Goal {
             } else if (age > tell && left == BoutArt.EVERY - 1) {
                 mark();
             }
-            art.told(level, guard, mark, until);
+            art.told(level, guard, mark, age <= tell ? until : left);
             if (age % DRAWN_EVERY == 0) {
                 art.ground().draw(level, guard.position(), way, mark);
             }
@@ -171,7 +171,7 @@ final class BoutArts<F extends SparringShinigami> extends Goal {
         Vec3 heard = art.shape() == BoutArt.Shape.SPOT ? mark : from;
         level.playSound(null, heard.x, heard.y, heard.z, art.ground().sound(), SoundSource.PLAYERS, 1.2F, 0.9F);
         boolean struck = art.strikes(from, way, mark, foe) && (art.shape() == BoutArt.Shape.SPOT || guard.hasLineOfSight(foe))
-                && foe.hurt(source(guard, art == RoyalArt.SAYAFUSHI ? CUT : ART), (float) (guard.getAttributeValue(Attributes.ATTACK_DAMAGE) * art.ground().harm()));
+                && foe.hurt(source(guard, art == RoyalArt.SAYAFUSHI ? CUT : ART), (float) (guard.getAttributeValue(Attributes.ATTACK_DAMAGE) * art.harm(guard)));
         if (guard.fights(foe)) {
             art.landed(level, guard, way, struck ? foe : null);
             guard.artLanded();

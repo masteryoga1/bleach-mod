@@ -26,6 +26,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -149,6 +150,7 @@ public final class XcutionMember extends SparringShinigami {
         arts = new BoutArts<>(this, () -> XcutionArt.of(person()));
         pact = new TimePact(this);
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new StandsStill(this));
         goalSelector.addGoal(1, pact);
         goalSelector.addGoal(1, arts);
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
@@ -202,7 +204,23 @@ public final class XcutionMember extends SparringShinigami {
     @Override
     public void standDown() {
         super.standDown();
+        if (style != null) {
+            style.end();
+        }
         style = null;
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (style != null && !level().isClientSide()) {
+            style.end();
+        }
+    }
+
+    @Override
+    protected boolean busy() {
+        return super.busy() || style != null && style.still();
     }
 
     /** What its Fullbring does in the game it is in, or null in none. */
@@ -239,6 +257,9 @@ public final class XcutionMember extends SparringShinigami {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         XcutionStyle his = fights(source.getEntity()) ? style : null;
+        if (style != null && style.hidden() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         boolean struck = super.hurt(source, his == null ? amount : his.taken(amount));
         if (struck && his != null) {
             his.struck();

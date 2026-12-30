@@ -66,6 +66,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.HoundHollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.Invader;
 import io.github.masteryoga1.bleach.entity.James;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.Konjiki;
@@ -254,6 +255,18 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("xcution").toString()));
+
+    /** One of the invaders of Yukio's game. Never saved and never summoned: it comes only from him, and lives while his game does. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Invader>> INVADER =
+            ENTITY_TYPES.register("invader", () -> EntityType.Builder
+                    .<Invader>of(Invader::new, MobCategory.MISC)
+                    .sized(1.1F, 0.9F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .build(BleachMod.id("invader").toString()));
 
     // ---- Living Quincy (see QuincyNpc): seen by everyone, and seeing spirits themselves ----
 
@@ -1703,6 +1716,7 @@ public final class ModEntities {
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
         event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
         event.put(XCUTION.get(), XcutionMember.createAttributes().build());
+        event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());
         event.put(SOLDAT.get(), Soldat.createAttributes().build());

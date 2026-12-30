@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.SafeLanding;
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +14,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,14 +24,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public enum XcutionArt implements BoutArt<XcutionMember> {
     /** Both boots into the ground at once, and it jumps. */
-    STOMP(Person.JACKIE, Shape.ABOUT, 5.0, 5.0, 18, 1, 1.0, 0x7A5530, mud(), SoundEvents.MACE_SMASH_GROUND) {
+    STOMP(Person.JACKIE, Shape.ABOUT, 5.0, 5.0, 18, 1, 1.0, 0x7A5530, chips(Blocks.MUD), SoundEvents.MACE_SMASH_GROUND) {
         @Override
         public void landed(ServerLevel level, XcutionMember jackie, Vec3 way, @Nullable LivingEntity struck) {
             BoutArt.push(struck, new Vec3(0.0, 0.7, 0.0));
         }
     },
     /** Up, and down on the spot where her foe stood, whatever that is: she may well come down in her own pool. */
-    LEAP(Person.JACKIE, Shape.SPOT, 20.0, 3.0, 26, 1, 1.4, 0x7A5530, mud(), SoundEvents.MACE_SMASH_GROUND_HEAVY) {
+    LEAP(Person.JACKIE, Shape.SPOT, 20.0, 3.0, 26, 1, 1.4, 0x7A5530, chips(Blocks.MUD), SoundEvents.MACE_SMASH_GROUND_HEAVY) {
         private static final double HIGH = 7.0;
 
         /** Each tick she is so much nearer to it, and on the way up or down between. */
@@ -48,7 +50,7 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
         }
     },
     /** A boot's worth of mud in the face. */
-    MUD_KICK(Person.JACKIE, Shape.FAN, 8.0, 32.0, 14, 1, 0.7, 0x7A5530, mud(), SoundEvents.MUD_BREAK) {
+    MUD_KICK(Person.JACKIE, Shape.FAN, 8.0, 32.0, 14, 1, 0.7, 0x7A5530, chips(Blocks.MUD), SoundEvents.MUD_BREAK) {
         @Override
         public void landed(ServerLevel level, XcutionMember jackie, Vec3 way, @Nullable LivingEntity struck) {
             BoutArt.weigh(jackie, struck, MobEffects.BLINDNESS, 40, 0);
@@ -70,7 +72,72 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
         public void landed(ServerLevel level, XcutionMember giriko, Vec3 way, @Nullable LivingEntity struck) {
             BoutArt.push(struck, way.scale(1.2).add(0.0, 0.5, 0.0));
         }
-    };
+    },
+    /** A heart stamped on a soul: it is cute now, and as small as a doll. */
+    LOVE_GUN(Person.RIRUKA, Shape.LINE, 20.0, 0.9, 16, 1, 0.5, 0xFF7FB6, ParticleTypes.HEART, SoundEvents.NOTE_BLOCK_CHIME.value()) {
+        @Override
+        public void landed(ServerLevel level, XcutionMember riruka, Vec3 way, @Nullable LivingEntity struck) {
+            BoutArt.weigh(riruka, struck, ModEffects.DOLL, 100, 0);
+        }
+    },
+    /** Everything out of the toy chest at once, three times over, on where a soul stands. */
+    TOY_RAIN(Person.RIRUKA, Shape.SPOT, 20.0, 2.4, 20, 3, 0.65, 0xFF7FB6, chips(Blocks.PINK_WOOL), SoundEvents.WOOL_BREAK) {
+        @Override
+        public void told(ServerLevel level, XcutionMember riruka, Vec3 mark, int left) {
+            BoutArt.fall(level, chips(left % 2 == 0 ? Blocks.PINK_WOOL : Blocks.YELLOW_WOOL), mark, left);
+        }
+    },
+    /** The paw of a plush as big as a house, all about her. */
+    PLUSH_PAW(Person.RIRUKA, Shape.ABOUT, 5.0, 5.0, 20, 1, 1.0, 0xFFB7D5, ParticleTypes.POOF, SoundEvents.WOOL_FALL) {
+        @Override
+        public void landed(ServerLevel level, XcutionMember riruka, Vec3 way, @Nullable LivingEntity struck) {
+            BoutArt.push(struck, way.scale(1.6).add(0.0, 0.45, 0.0));
+        }
+    },
+    /** The beam of a ship at the bottom of the screen. */
+    LASER(Person.YUKIO, Shape.LINE, 26.0, 1.0, 18, 1, 1.1, 0x5CF29A, ParticleTypes.ELECTRIC_SPARK, SoundEvents.BEACON_POWER_SELECT),
+    /** Blocks that fall into their places, whoever stands there. */
+    BLOCK_DROP(Person.YUKIO, Shape.SPOT, 24.0, 2.2, 18, 3, 0.7, 0x54C8F0, chips(Blocks.LIGHT_BLUE_CONCRETE), SoundEvents.NOTE_BLOCK_BIT.value()) {
+        @Override
+        public void told(ServerLevel level, XcutionMember yukio, Vec3 mark, int left) {
+            BoutArt.fall(level, chips(Blocks.LIGHT_BLUE_CONCRETE), mark, left);
+        }
+    },
+    /** He presses the button, and a soul stands there as he left it. */
+    PAUSE(Person.YUKIO, Shape.FAN, 11.0, 38.0, 18, 1, 0.4, 0xE8E8F0, ParticleTypes.END_ROD, SoundEvents.NOTE_BLOCK_BIT.value()) {
+        @Override
+        public void landed(ServerLevel level, XcutionMember yukio, Vec3 way, @Nullable LivingEntity struck) {
+            BoutArt.weigh(yukio, struck, MobEffects.MOVEMENT_SLOWDOWN, 35, 9);
+        }
+    },
+    /** A punch worth what three reels say ({@link JackpotKnuckle}). */
+    JACKPOT(Person.MOE, Shape.FAN, 6.0, 45.0, 22, 1, 1.0, 0xF2C14E, chips(Blocks.GOLD_BLOCK), SoundEvents.PLAYER_ATTACK_CRIT) {
+        @Override
+        public void told(ServerLevel level, XcutionMember moe, Vec3 mark, int left) {
+            if (left == tell() - 1 && moe.style() instanceof JackpotKnuckle luck) {
+                luck.spin();
+            }
+        }
+
+        @Override
+        public double harm(XcutionMember moe) {
+            return moe.style() instanceof JackpotKnuckle luck ? luck.worth() : super.harm(moe);
+        }
+
+        @Override
+        public void landed(ServerLevel level, XcutionMember moe, Vec3 way, @Nullable LivingEntity struck) {
+            BoutArt.push(struck, way.scale(harm(moe)).add(0.0, 0.35, 0.0));
+        }
+    },
+    /** All that the machine holds, on a soul's head. */
+    COIN_SHOWER(Person.MOE, Shape.SPOT, 20.0, 2.4, 20, 3, 0.6, 0xF2C14E, chips(Blocks.GOLD_BLOCK), SoundEvents.CHAIN_PLACE) {
+        @Override
+        public void told(ServerLevel level, XcutionMember moe, Vec3 mark, int left) {
+            BoutArt.fall(level, chips(Blocks.GOLD_BLOCK), mark, left);
+        }
+    },
+    /** A die as high as he is, bowled down the table. */
+    DICE_ROLL(Person.MOE, Shape.LINE, 16.0, 1.5, 20, 1, 1.0, 0xF4F4F4, chips(Blocks.WHITE_CONCRETE), SoundEvents.STONE_FALL);
 
     private final Person person;
     private final Ground ground;
@@ -80,8 +147,8 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
         this.ground = new Ground(shape, reach, width, tell, times, harm, colour, burst, sound);
     }
 
-    private static ParticleOptions mud() {
-        return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MUD.defaultBlockState());
+    private static ParticleOptions chips(Block of) {
+        return new BlockParticleOption(ParticleTypes.BLOCK, of.defaultBlockState());
     }
 
     public static List<XcutionArt> of(Person person) {

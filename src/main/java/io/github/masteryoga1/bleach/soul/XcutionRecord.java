@@ -22,6 +22,11 @@ public record XcutionRecord(int beaten) {
         return new XcutionRecord(now ? beaten | 1 << person.ordinal() : beaten & ~(1 << person.ordinal()));
     }
 
+    /** Whether it has beaten all but the two who lead them. */
+    public boolean hasBeatenTheFive() {
+        return Arrays.stream(Person.values()).allMatch(person -> person == Person.GINJO || person == Person.TSUKISHIMA || hasBeaten(person));
+    }
+
     /** How many of the seven it has beaten. */
     public int victories() {
         return (int) Arrays.stream(Person.values()).filter(this::hasBeaten).count();

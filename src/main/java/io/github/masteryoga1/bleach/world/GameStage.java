@@ -74,12 +74,116 @@ public enum GameStage {
             }
             return ax == 20 && az == 20 && y <= 5 ? (y == 5 ? Blocks.LANTERN : Blocks.POLISHED_BLACKSTONE_WALL).defaultBlockState() : AIR;
         }
+    },
+    /** A room of a dollhouse, as large as it is to a doll: toys, a doughnut as high as a house, and four boxes with ribbons on. */
+    RIRUKA(Person.RIRUKA) {
+        private static final Block[] TOYS = {Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.LIME_CONCRETE};
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int ax = Math.abs(x), az = Math.abs(z);
+            if (y == 0) {
+                // A round rug on a checked floor.
+                double out = Math.sqrt(x * x + z * z);
+                return (out < 8.5 ? out < 7.0 ? heart(x, z) ? Blocks.RED_WOOL : Blocks.PINK_WOOL : Blocks.WHITE_WOOL
+                        : (Math.floorDiv(x, 3) + Math.floorDiv(z, 3) & 1) == 0 ? Blocks.PINK_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState();
+            }
+            if (y < 0) {
+                return AIR;
+            }
+            if (Math.max(ax, az) == HALF) {
+                // The wall is papered as high as a doll's room is, but for the doughnut on the north one.
+                double ring = Math.sqrt(x * x + (y - 7) * (y - 7));
+                if (z == -HALF && ring < 6.5) {
+                    return ring < 2.4 ? AIR : (y - 7 + (grain(x, 0) & 1) > -1 ? grain(x, y) % 5 == 0 ? TOYS[grain(x, y) % 4] : Blocks.PINK_TERRACOTTA : Blocks.BIRCH_PLANKS)
+                            .defaultBlockState();
+                }
+                return y <= 5 ? (y == 1 || y == 5 ? Blocks.WHITE_CONCRETE : (x + z & 3) == 0 ? Blocks.MAGENTA_WOOL : Blocks.PINK_WOOL).defaultBlockState() : AIR;
+            }
+            if (boxAt(new BlockPos(x, y, z)) >= 0) {
+                BlockPos box = box(boxAt(new BlockPos(x, y, z)));
+                return (x == box.getX() || z == box.getZ() ? Blocks.WHITE_WOOL : Blocks.MAGENTA_CONCRETE).defaultBlockState();
+            }
+            // Building blocks somebody has left lying about, one on two.
+            for (int side : new int[] {-1, 1}) {
+                int bx = side * 18, on = y <= 2 ? 0 : 1;
+                if (y <= 4 && Math.abs(x - bx) <= (y <= 2 ? 0 : 1) && Math.abs(z) <= 3 - on * 2) {
+                    return TOYS[(Math.floorDiv(z + 4, 2) + on + side + 1) & 3].defaultBlockState();
+                }
+            }
+            return AIR;
+        }
+    },
+    /** The inside of a machine: a black floor with lines of light, and invaders on its walls. */
+    YUKIO(Person.YUKIO) {
+        private static final String[] INVADER = {"...##.##...", "#.#.....#.#", "#.#######.#", "###########", ".##.###.##.", "..#######..", "...#...#...", "..#.....#.."};
+        private static final Block[] LIGHTS = {Blocks.LIME_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.MAGENTA_CONCRETE, Blocks.YELLOW_CONCRETE};
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int ax = Math.abs(x), az = Math.abs(z);
+            if (y == 0) {
+                return (x % 6 == 0 && z % 6 == 0 ? Blocks.SEA_LANTERN : x % 6 == 0 || z % 6 == 0 ? Blocks.CYAN_CONCRETE : Blocks.BLACK_CONCRETE).defaultBlockState();
+            }
+            if (y > 0 && Math.max(ax, az) == HALF) {
+                int along = az == HALF ? x : z, wall = z == -HALF ? 0 : x == HALF ? 1 : z == HALF ? 2 : 3;
+                for (int middle : new int[] {-14, 0, 14}) {
+                    int column = along - middle + 5, row = y - 3;
+                    if (row >= 0 && row < INVADER.length && column >= 0 && column < 11 && INVADER[row].charAt(column) == '#') {
+                        return LIGHTS[wall].defaultBlockState();
+                    }
+                }
+                return y == 1 ? Blocks.CYAN_CONCRETE.defaultBlockState() : AIR;
+            }
+            return AIR;
+        }
+    },
+    /** A casino: the wheel in the middle of it, dice about it, and a machine that shows three sevens. */
+    MOE(Person.MOE) {
+        private static final String[] SEVEN = {".#.", ".#.", "..#", "###"};
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            int ax = Math.abs(x), az = Math.abs(z);
+            if (y == 0) {
+                double out = Math.sqrt(x * x + z * z);
+                if (out < 8.5) {
+                    int slot = (int) Math.floor((Math.toDegrees(Math.atan2(x, -z)) + 360.0) % 360.0 / 20.0);
+                    return (out < 1.5 || out > 7.4 ? Blocks.GOLD_BLOCK : out < 3.0 ? Blocks.SPRUCE_PLANKS : slot == 0 ? Blocks.GREEN_CONCRETE
+                            : slot % 2 == 0 ? Blocks.BLACK_CONCRETE : Blocks.RED_CONCRETE).defaultBlockState();
+                }
+                return (Math.floorMod(x + z, 8) == 0 || Math.floorMod(x - z, 8) == 0 ? Blocks.YELLOW_WOOL : Blocks.RED_WOOL).defaultBlockState();
+            }
+            if (y < 0) {
+                return AIR;
+            }
+            if (z <= -HALF + 1 && ax <= 9 && y <= 10) {
+                // The machine: a frame of gold, three windows, and in each a seven.
+                int column = Math.floorMod(x + 9, 6), row = y - 4;
+                boolean window = y >= 3 && y <= 8 && column >= 1 && column <= 5 && ax <= 8;
+                if (window && z == -HALF + 1) {
+                    return AIR;
+                }
+                boolean seven = window && row >= 0 && row < 4 && column >= 2 && column <= 4 && SEVEN[row].charAt(column - 2) == '#';
+                return (window ? seven ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE : y == 10 || y == 1 ? Blocks.RED_CONCRETE : Blocks.GOLD_BLOCK).defaultBlockState();
+            }
+            // Four dice, each with one pip to a side.
+            int dx = ax - 15, dz = az - 12;
+            if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && y <= 3) {
+                int out = (dx == 0 ? 0 : 1) + (dz == 0 ? 0 : 1) + (y == 2 ? 0 : 1);
+                return (out == 1 ? Blocks.BLACK_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState();
+            }
+            return ax == 21 && az == 21 && y <= 5 ? (y == 5 ? Blocks.LANTERN : Blocks.GOLD_BLOCK).defaultBlockState() : AIR;
+        }
     };
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
     public static final int HALF = 24, TOP = 14, POOL = 3;
     /** The lowest that anything of one lies, from its floor. */
     private static final int DEEP = -1;
+    /** How many toy boxes there are on Riruka's, how far out each stands, and half its width: it is as high as it is wide. */
+    public static final int BOXES = 4;
+    private static final int BOX_OUT = 13, BOX_HALF = 1;
     /** How high every floor lies, and how far one stage lies from the next. */
     static final int FLOOR = 64, APART = 512;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), WALL = Blocks.BARRIER.defaultBlockState();
@@ -140,6 +244,28 @@ public enum GameStage {
             }
         }
         level.getEntities((Entity) null, room(), entity -> !(entity instanceof Player)).forEach(Entity::discard);
+    }
+
+    /** The middle of the foot of this box of Riruka's, from 0, on her floor. */
+    public static BlockPos box(int number) {
+        return new BlockPos((number & 1) == 0 ? -BOX_OUT : BOX_OUT, 0, (number & 2) == 0 ? -BOX_OUT : BOX_OUT);
+    }
+
+    /** Which box of Riruka's this block is one of, or -1; from the middle of her floor. */
+    public static int boxAt(BlockPos at) {
+        for (int box = 0; box < BOXES; box++) {
+            BlockPos off = at.subtract(box(box));
+            if (Math.abs(off.getX()) <= BOX_HALF && Math.abs(off.getZ()) <= BOX_HALF && off.getY() >= 1 && off.getY() <= 2 * BOX_HALF + 1) {
+                return box;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether a heart that points south lies here, in the middle of a rug. */
+    private static boolean heart(int x, int z) {
+        int ax = Math.abs(x);
+        return z >= -3 && z <= 4 && (z < -1 ? ax >= (z == -3 ? 1 : 0) && ax <= (z == -3 ? 3 : 4) : ax <= 4 - Math.max(0, z));
     }
 
     /** From 0 to 15, always the same for the same column. */

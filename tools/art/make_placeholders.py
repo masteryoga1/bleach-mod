@@ -9456,6 +9456,32 @@ def digital_invader():
     return c
 
 
+def invader():
+    """One small invader in white, for its row's colour: two frames side by side, its arms down and up."""
+    c = Canvas(32, 16)
+    for frame in range(2):
+        rows = list(INVADER_ROWS)
+        if frame:
+            rows[4], rows[5], rows[6], rows[7] = "###########", "..#######..", "..#.....#..", ".#.......#."
+            rows[2], rows[3] = "#.#######.#", "###.###.###"
+        for y, cells in enumerate(rows):
+            for x, cell in enumerate(cells):
+                if cell == "#":
+                    c.put(frame * 16 + 2 + x, 4 + y, rgb(255, 255, 255) if (x + y) % 5 else rgb(214, 214, 224))
+    return c
+
+
+def doll_icon():
+    """The icon of a body made as small as a doll: a pink heart with a small one in it."""
+    c = Canvas(18, 18)
+    pink, light = rgb(255, 127, 182), rgb(255, 214, 232)
+    for x, y, w in ((3, 3, 4), (10, 3, 4), (2, 4, 13), (2, 5, 13), (2, 6, 13), (2, 7, 13), (3, 8, 11), (4, 9, 9), (5, 10, 7), (6, 11, 5), (7, 12, 3), (8, 13, 1)):
+        c.rect(x, y, x + w, y + 1, pink)
+    for x, y, w in ((6, 5, 2), (9, 5, 2), (6, 6, 5), (7, 7, 3), (8, 8, 1)):
+        c.rect(x, y, x + w, y + 1, light)
+    return c
+
+
 def shadow_pool():
     """A pool of shadow from above: black, a blue swirl in it, its edge frayed and thin, the Quincy's blue on its rim."""
     c = Canvas(64, 64)
@@ -10650,6 +10676,8 @@ TEXTURES = {
     "environment/shadow_sun.png": shadow_sun,
     "environment/wahrwelt_sun.png": wahrwelt_sun,
     "environment/digital_invader.png": digital_invader,
+    "entity/invader.png": invader,
+    "mob_effect/doll.png": doll_icon,
     "block/reiokyu_stone.png": reiokyu_stone,
     "block/reiokyu_tiles.png": reiokyu_tiles,
     "block/reiokyu_pillar.png": reiokyu_pillar,

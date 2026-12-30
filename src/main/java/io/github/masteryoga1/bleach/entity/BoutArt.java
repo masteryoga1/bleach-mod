@@ -45,7 +45,12 @@ public interface BoutArt<F extends SparringShinigami> {
         return far <= ground().reach * (shape() == Shape.FAN ? 0.85 : 1.0);
     }
 
-    /** Each tick it is told, this many of them before it lands. */
+    /** What it does to whom it strikes, of a plain blow. */
+    default double harm(F fighter) {
+        return ground().harm;
+    }
+
+    /** Each tick it is told, this many of them before it lands; or lands again, if it does so more than once. */
     default void told(ServerLevel level, F fighter, Vec3 mark, int left) {
     }
 
@@ -123,6 +128,11 @@ public interface BoutArt<F extends SparringShinigami> {
                 point.accept(middle.add(way.yRot(turn).scale(radius)));
             }
         }
+    }
+
+    /** Something of this falls on the spot marked, and is there as the art lands. */
+    static void fall(ServerLevel level, ParticleOptions of, Vec3 mark, int left) {
+        level.sendParticles(of, mark.x, mark.y + 0.3 + left * 0.45, mark.z, 6, 0.25, 0.25, 0.25, 0.0);
     }
 
     /** Throws the soul it struck so. */

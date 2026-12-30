@@ -328,13 +328,15 @@ public final class GuideBook {
         boolean housed = XcutionHouse.HOUSE.whereabouts(soul.player().server) != null;
         GuideStep house = GuideStep.of("house", view -> view.has(Milestones.XCUTION)).way(GuideView::xcution);
         GuideStep game = GuideStep.of("game", view -> view.has(Milestones.XCUTION_GAME));
+        GuideStep five = GuideStep.of("five", view -> view.has(Milestones.XCUTION_FIVE))
+                .progress(view -> view.player().getData(SoulAttachments.XCUTION).victories(), 5);
         return List.of(
                 GuideStep.of("bond", view -> FullbringLogic.isAwakened(view.data()), minutes)
                         .progress(GuideBook::bondMinutes, minutes),
                 GuideStep.of("use", view -> view.data().fullbring().mastery() > 0
                                 || FullbringLogic.isComplete(view.data()), key("zanpakuto_release"),
                         key("zanpakuto_seal"), key("flash_step")),
-                housed ? house : house.asExtra(), housed ? game : game.asExtra(),
+                housed ? house : house.asExtra(), housed ? game : game.asExtra(), housed ? five : five.asExtra(),
                 GuideStep.of("complete", view -> FullbringLogic.isComplete(view.data()))
                         .progress(view -> view.data().fullbring().mastery(), mastery));
     }
