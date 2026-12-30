@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
+import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -41,6 +42,7 @@ import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.DivisionPosts;
+import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.Exequias;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
@@ -80,6 +82,8 @@ import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
 import io.github.masteryoga1.bleach.soul.ResurreccionEvents;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
 import io.github.masteryoga1.bleach.soul.SchattenTravel;
+import io.github.masteryoga1.bleach.soul.SchriftLogic;
+import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -266,6 +270,7 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> TOGGLES = suggest(Toggle.values());
     private static final SuggestionProvider<CommandSourceStack> GINTO_SPELLS = suggest(GintoSpell.values());
     private static final SuggestionProvider<CommandSourceStack> BAIT_ACTIONS = suggest(BaitAction.values());
+    private static final SuggestionProvider<CommandSourceStack> LETTERS = suggest(Schrift.values());
     private static final SuggestionProvider<CommandSourceStack> RANSOTENGAI_ACTIONS = suggest(RansotengaiAction.values());
     /** The great gates, by the names a command takes. */
     private static final SuggestionProvider<CommandSourceStack> GATES = (context, builder) ->
@@ -601,6 +606,14 @@ public final class BleachCommand {
                                                 .suggests(RANSOTENGAI_ACTIONS)
                                                 .executes(context -> ransotengai(context,
                                                         StringArgumentType.getString(context, "action")))))
+                                .then(Commands.literal("schrift")
+                                        .then(Commands.literal("none").executes(BleachCommand::takeSchrift))
+                                        .then(Commands.argument("letter", StringArgumentType.word())
+                                                .suggests(LETTERS)
+                                                .executes(context -> setSchrift(context, -1))
+                                                .then(Commands.argument("mastery", IntegerArgumentType.integer(0, SchriftRecord.FULL))
+                                                        .executes(context -> setSchrift(context,
+                                                                IntegerArgumentType.getInteger(context, "mastery"))))))
                                 .then(Commands.literal("lessons")
                                         .then(Commands.literal("reset")
                                                 .executes(BleachCommand::resetLessons)))
@@ -2686,6 +2699,52 @@ public final class BleachCommand {
         }
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.quincy.ginto",
                 spell.displayName(), players.size()), true);
+        return players.size();
+    }
+
+    /** Carves a letter into the soul as the emperor's cup would, and, unless {@code mastery} is below 0, says how well it is mastered. */
+    private static int setSchrift(CommandContext<CommandSourceStack> context, int mastery) throws CommandSyntaxException {
+        String name = StringArgumentType.getString(context, "letter");
+        Schrift letter = byName(Schrift.values(), name);
+        if (letter == null) {
+            context.getSource().sendFailure(Component.translatable("argument.enum.invalid", name));
+            return 0;
+        }
+        int count = 0, mastered = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (!QuincyLogic.isAwakened(data)) {
+                refuseArts(context.getSource(), player, Component.translatable("message.bleach.emperors_cup.no_quincy"));
+                continue;
+            }
+            EmperorsCup.carve(player, data, letter);
+            if (mastery >= 0) {
+                SchriftLogic.set(data, SchriftLogic.record(data).withMastered(mastery));
+                BleachNetwork.syncSoul(player, data);
+            }
+            if (SchriftLogic.record(data).mastered() >= SchriftRecord.FULL) {
+                Milestones.grant(player, Milestones.SCHRIFT_MASTERED);
+            }
+            mastered = SchriftLogic.record(data).mastered();
+            count++;
+        }
+        if (count > 0) {
+            int carved = count, known = mastered;
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.quincy.schrift",
+                    EmperorsCup.name(letter), carved, known), true);
+        }
+        return count;
+    }
+
+    /** Takes the letter out of the soul, and with it all that was mastered. */
+    private static int takeSchrift(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
+        for (ServerPlayer player : players) {
+            SoulData data = SoulLogic.get(player);
+            SchriftLogic.set(data, SchriftRecord.NONE);
+            BleachNetwork.syncSoul(player, data);
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.quincy.schrift.none", players.size()), true);
         return players.size();
     }
 

@@ -30,6 +30,9 @@ public final class SilbernPlan {
     /** Where the dais begins, north of the middle, and how far each of its steps lies behind the last. */
     public static final int DAIS = 18, DAIS_STEP = 3, DAIS_STEPS = 3;
 
+    /** The cup of the emperor's blood, on a stand on the dais east of the throne's foot. */
+    public static final BlockPos CUP = new BlockPos(4, SchattenPlan.GROUND_Y + DAIS_STEPS + 1, -DAIS - DAIS_STEP * DAIS_STEPS);
+
     /** A room, in Silbern but for those of Wahrwelt's castle, that one of the emperor's knights is at home in. */
     public interface Home {
         /** The world it is in. */

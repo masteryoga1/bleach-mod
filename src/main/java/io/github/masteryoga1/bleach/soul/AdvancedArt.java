@@ -32,15 +32,18 @@ public enum AdvancedArt {
         this.asks = asks;
     }
 
-    /** The advanced art key: what the hand holds says which art it asks for. */
+    /** The advanced art key: a Quincy's letter, or else what the hand holds says which art it asks for. */
     public static void onKey(ServerPlayer player) {
         if (!SoulLogic.hasSoul(player)) {
             return;
         }
-        if (Senka.armed(player)) {
-            Senka.perform(player, SoulLogic.get(player));
+        SoulData data = SoulLogic.get(player);
+        if (SchriftEvents.claimsKey(player, data)) {
+            SchriftEvents.onKey(player, data);
+        } else if (Senka.armed(player)) {
+            Senka.perform(player, data);
         } else if (player.getMainHandItem().isEmpty()) {
-            Shunko.toggle(player, SoulLogic.get(player));
+            Shunko.toggle(player, data);
         } else {
             FlashStep.refuse(player, "message.bleach.advanced_art.hands");
         }

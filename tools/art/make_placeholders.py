@@ -52,6 +52,9 @@ INK_ROBE, INK_FOLD = rgb(30, 30, 36), rgb(52, 52, 62)
 STRAW = rgb(196, 160, 100)
 STRAW_DARK = rgb(150, 118, 66)
 
+# The emperor's cup: the shade of its gold, the star on it, and the blood in it.
+CUP_SHADE, CUP_CREST, CUP_BLOOD, CUP_BLOOD_LIT = rgb(150, 108, 34), rgb(232, 240, 250), rgb(136, 10, 24), rgb(196, 32, 44)
+
 # The Shin'o Academy's uniform: a white kosode trimmed in blue or red over a hakama of the trim's colour.
 ACADEMY_WHITE = rgb(242, 242, 238)
 ACADEMY_FOLD = rgb(212, 212, 206)
@@ -8992,6 +8995,25 @@ def reiokyu_dais():
     return c
 
 
+def emperors_cup():
+    """The emperor's cup: its golden bowl with the Wandenreich's star on it, the blood in it, its foot, its stem, its inside."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 8, 8, REIOKYU_GOLD)
+    c.rect(0, 0, 8, 1, REIOKYU_GOLD_LIT)
+    c.rect(0, 5, 8, 6, CUP_SHADE)
+    for x, y in ((3, 1), (4, 1), (2, 2), (3, 2), (4, 2), (5, 2), (3, 3), (4, 3), (2, 4), (5, 4)):
+        c.put(x, y, CUP_CREST)
+    c.rect(0, 8, 6, 14, REIOKYU_GOLD)
+    c.rect(1, 9, 5, 13, REIOKYU_GOLD_LIT)
+    c.rect(0, 14, 6, 16, CUP_SHADE)
+    c.rect(6, 8, 7, 14, REIOKYU_GOLD_LIT)
+    c.rect(7, 8, 8, 14, REIOKYU_GOLD)
+    c.rect(8, 0, 16, 8, CUP_BLOOD)
+    mottle(c, 8, 0, 16, 8, CUP_BLOOD_LIT, 9, seed=2)
+    c.rect(8, 8, 16, 16, CUP_SHADE)
+    return c
+
+
 def palace_sun():
     """The Soul King Palace's sun: a white disc, a soft golden glow, and two thin rings of gold about it."""
     c = Canvas(128, 128)
@@ -10272,6 +10294,7 @@ TEXTURES = {
     "block/reiokyu_pillar_top.png": reiokyu_pillar_top,
     "block/reiokyu_crest.png": reiokyu_crest,
     "block/reiokyu_dais.png": reiokyu_dais,
+    "block/emperors_cup.png": emperors_cup,
     "environment/palace_sun.png": palace_sun,
     "entity/tenchuren.png": tenchuren,
     "entity/soul_king.png": soul_king,

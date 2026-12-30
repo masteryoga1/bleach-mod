@@ -138,6 +138,8 @@ public final class Milestones {
     public static final String VOLLSTANDIG = "vollstandig";
     /** Bent the reishi around them to their will with Sklaverei. */
     public static final String SKLAVEREI = "sklaverei";
+    /** Drank of the emperor's cup, and had a letter carved into the soul; called on it; and mastered one. */
+    public static final String SCHRIFT = "schrift", SCHRIFT_CALLED = "schrift_called", SCHRIFT_MASTERED = "schrift_mastered";
     /** Crushed a Hollow Bait, or had a site opened by command. Granted when it happens, as are the three below. */
     public static final String HOLLOW_BAIT = "hollow_bait";
     /** Was hunted at a bait when the sky above it cracked, and saw it through. */

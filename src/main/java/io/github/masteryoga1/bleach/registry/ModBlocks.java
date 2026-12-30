@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
+import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
@@ -157,6 +158,11 @@ public final class ModBlocks {
             () -> new SunGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).noCollission().forceSolidOn()
                     .strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK).noOcclusion()
                     .lightLevel(state -> 15).emissiveRendering((state, level, pos) -> true)
+                    .isValidSpawn((state, level, pos, type) -> false)));
+    /** The golden cup of the emperor's blood, beside his throne in Silbern: unbreakable, and no item. */
+    public static final DeferredBlock<EmperorsCupBlock> EMPERORS_CUP = BLOCKS.register("emperors_cup",
+            () -> new EmperorsCupBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F)
+                    .noLootTable().pushReaction(PushReaction.BLOCK).noOcclusion().lightLevel(state -> 7).sound(SoundType.METAL)
                     .isValidSpawn((state, level, pos, type) -> false)));
     /** Reiōkyū stone, white with a vein of gold, that the Soul King Palace is built of; its paving, red pillars and crest. */
     public static final DeferredBlock<Block> REIOKYU_STONE = BLOCKS.registerSimpleBlock("reiokyu_stone", reiokyu(MapColor.QUARTZ));

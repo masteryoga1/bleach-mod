@@ -545,6 +545,11 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue VOLL_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue VOLL_FLIGHT_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue VOLL_HALO_BREAK_FRACTION;
+    public static final ModConfigSpec.IntValue SCHRIFT_CHANGE_DAYS;
+    public static final ModConfigSpec.DoubleValue ANTITHESIS_COST;
+    public static final ModConfigSpec.IntValue ANTITHESIS_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue ANTITHESIS_REMEMBERS_SECONDS;
+    public static final ModConfigSpec.DoubleValue ANTITHESIS_MOST_SHARE;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_RADIUS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_HOLLOW_DAMAGE;
@@ -3167,6 +3172,24 @@ public final class BleachConfig {
         VOLL_HALO_BREAK_FRACTION = builder
                 .comment("Share of maximum health one hit must take to shatter the halo, ending Sklaverei for the rest of the form; a hit from above the brow shatters it too.")
                 .defineInRange("halo_break_fraction", 0.3, 0.0, 1.0);
+        builder.pop();
+
+        builder.push("schrift");
+        SCHRIFT_CHANGE_DAYS = builder
+                .comment("Days a letter must settle in a soul before the emperor's cup gives it another.")
+                .defineInRange("change_days", 3, 0, 1_000);
+        ANTITHESIS_COST = builder
+                .comment("The Antithesis: the share of all the reishi a soul can hold that a call takes.")
+                .defineInRange("antithesis_cost", 0.2, 0.0, 1.0);
+        ANTITHESIS_REST_SECONDS = builder
+                .comment("Seconds The Antithesis rests after a call; a quarter less once it is mastered, as every letter.")
+                .defineInRange("antithesis_rest_seconds", 35, 0, 3_600);
+        ANTITHESIS_REMEMBERS_SECONDS = builder
+                .comment("How many seconds back The Antithesis turns wounds round; half as long again in Vollständig.")
+                .defineInRange("antithesis_remembers_seconds", 8.0, 0.5, 60.0);
+        ANTITHESIS_MOST_SHARE = builder
+                .comment("The most The Antithesis does to a foe with far more health than its bearer, for a whole life's wounds, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("antithesis_most_share", 6.0, 0.0, 1_000.0);
         builder.pop();
 
         builder.push("sklaverei");

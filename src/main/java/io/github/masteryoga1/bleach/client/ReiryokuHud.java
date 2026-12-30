@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -14,6 +15,7 @@ import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.QuincyProgress;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
+import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -25,6 +27,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -54,7 +57,7 @@ import net.minecraft.world.item.ItemStack;
  * day's training in the Sanrei Glove (gold once mastered), the time Letzt Stil has left, the wait
  * while the power is sealed (white once the power can return), Vollständig (dimmed once the halo
  * breaks) or its cooldown, and while Ransōtengai is woven, in pale blue, the reiryoku left to pay for
- * the threads. While the power is sealed, the reishi gauge stands empty in a grey outline, and
+ * the threads. Beside it stands the letter a Quincy bears, grey while it rests. While the power is sealed, the reishi gauge stands empty in a grey outline, and
  * holding the Cross through the rite fills the bar above it. Quincy blood not yet awakened shows only
  * the draw bar, in grey. Placeholder look until real art exists.
  */
@@ -92,6 +95,9 @@ public final class ReiryokuHud {
     /** The art bar, just right of the reishi gauge's outline. */
     private static final int ART_WIDTH = 2;
     private static final int ART_GAP = 2;
+    /** How high a letter stands, and its colour while it rests. */
+    private static final int LETTER_HEIGHT = 8;
+    private static final int LETTER_RESTS = 0xFF6A6A72;
     private static final int ART_GLOVE = 0xFFFFFFFF;
     private static final int ART_GLOVE_MASTERED = 0xFFE0B040;
     private static final int ART_LETZT = 0xFFFFC890;
@@ -271,6 +277,9 @@ public final class ReiryokuHud {
 
         drawArtBar(graphics, data, x + WIDTH + ART_GAP, y, gameTime, player.level().getDayTime());
 
+        SchriftLogic.letter(data).ifPresent(letter -> drawLetter(graphics, data, letter, x + WIDTH + ART_GAP + ART_WIDTH + 3,
+                y + HEIGHT - LETTER_HEIGHT, gameTime));
+
         int drawY = y - GATHER_GAP - GATHER_HEIGHT;
         if (QuincyClient.lichtGathering(player)) {
             drawGather(graphics, x, drawY, QuincyClient.lichtGatherProgress(player), LICHT_GATHER_DRAW);
@@ -342,6 +351,22 @@ public final class ReiryokuHud {
             int bottom = y + HEIGHT - 1;
             graphics.fill(x, bottom - filled, x + ART_WIDTH, bottom, colour);
         }
+    }
+
+    /** A Quincy's letter at the gauge's foot: grey while it rests, its own colour rising in it, and whole once it answers again. */
+    private static void drawLetter(GuiGraphics graphics, SoulData data, Schrift letter, int x, int y, long now) {
+        String shown = String.valueOf(letter.letter());
+        Font font = Minecraft.getInstance().font;
+        long left = SchriftLogic.record(data).readyAt() - now;
+        if (left <= 0L) {
+            graphics.drawString(font, shown, x, y, letter.colour() | 0xFF000000);
+            return;
+        }
+        graphics.drawString(font, shown, x, y, LETTER_RESTS);
+        int risen = Mth.floor(LETTER_HEIGHT * (1.0F - share(left, SchriftLogic.rest(data, letter))));
+        graphics.enableScissor(x, y + LETTER_HEIGHT - risen, x + font.width(shown) + 1, y + LETTER_HEIGHT);
+        graphics.drawString(font, shown, x, y, letter.colour() | 0xFF000000);
+        graphics.disableScissor();
     }
 
     /** {@code part} of {@code whole}, from 0 to 1; all of it when the whole is nothing. */

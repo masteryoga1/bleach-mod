@@ -248,6 +248,7 @@ public final class QuincyArtsEvents {
             QuincyArtsLogic.setArts(d, normal);
         }
         QuincyRansotengai.normaliseTrial(d, now);
+        SchriftEvents.onRefresh(d, now);
         if (p.isAlive() && owedGlove(d)) {
             giveGlove(p, d);
         }
