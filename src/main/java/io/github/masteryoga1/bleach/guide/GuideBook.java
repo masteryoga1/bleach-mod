@@ -435,10 +435,12 @@ public final class GuideBook {
                 .progress(view -> tier == HollowTier.GILLIAN ? evolution.tierHollows() : 0, climb));
         steps.add(GuideStep.of("pounce", view -> view.has(Milestones.POUNCE), key("flash_step")));
         steps.add(GuideStep.of("regrow", view -> view.has(Milestones.REGROWTH), key("zanpakuto_seal")));
-        int kind = HollowGifts.needed();
-        steps.add(GuideStep.of("gift", view -> view.has(Milestones.GIFT), kind, key("advanced_art"))
-                .progress(view -> Arrays.stream(HollowGift.values()).mapToInt(gift -> view.data().hollow().mutations().fed(gift.part.source))
-                        .max().orElse(0), kind));
+        if (HollowGifts.on()) {
+            int kind = HollowGifts.needed();
+            steps.add(GuideStep.of("gift", view -> view.has(Milestones.GIFT), kind, key("advanced_art"))
+                    .progress(view -> Arrays.stream(HollowGift.values()).mapToInt(gift -> view.data().hollow().mutations().fed(gift.part.source))
+                            .max().orElse(0), kind));
+        }
         // One that will never be, or has no room to be, a Vasto Lorde tears off its mask as it is.
         if (evolution.stall() == HollowProgress.Evolution.STALL_NONE || tier == HollowTier.VASTO_LORDE) {
             steps.add(GuideStep.of("vasto_lorde", view -> tier == HollowTier.VASTO_LORDE,

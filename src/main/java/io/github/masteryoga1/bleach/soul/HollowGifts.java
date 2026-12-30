@@ -37,9 +37,14 @@ public final class HollowGifts {
         return Math.max(BleachConfig.get(BleachConfig.GIFT_MEALS), HollowMutations.needed() + 1);
     }
 
+    /** Whether there are any: they are counted with the body's parts, and gone with them. */
+    public static boolean on() {
+        return BleachConfig.get(BleachConfig.MUTATIONS);
+    }
+
     /** Whether this soul has eaten enough of its kind for this gift, asleep or not. */
     public static boolean has(SoulData data, HollowGift gift) {
-        return BleachConfig.get(BleachConfig.MUTATIONS) && data.hollow().mutations().fed(gift.part.source) >= needed();
+        return on() && data.hollow().mutations().fed(gift.part.source) >= needed();
     }
 
     /** The gifts this soul has. */
@@ -77,11 +82,12 @@ public final class HollowGifts {
 
     // ---- Winning ----
 
-    /** Another Hollow of this kind was devoured, so many by now: on the way to its gift that is told, and so is the gift. */
+    /** Another Hollow of this kind was devoured, so many by now: on the way to its gift that is told, and so is the gift. Not to an
+     * Arrancar, which gave them up. */
     static void afterMeal(Player devourer, SoulData data, HollowKind kind, int fed) {
         HollowGift gift = HollowGift.from(kind);
         int needed = needed();
-        if (gift == null || fed > needed) {
+        if (gift == null || fed > needed || !HollowPlayerLogic.isHollow(data)) {
             return;
         }
         if (fed < needed) {

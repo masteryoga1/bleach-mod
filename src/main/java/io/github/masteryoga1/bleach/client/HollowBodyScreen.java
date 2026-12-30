@@ -132,8 +132,11 @@ public final class HollowBodyScreen extends Screen {
                 graphics.fill(left + 6, y, right, y + ROW - 1, HOVER_FILL);
             }
             graphics.drawString(font, part.title(), left + 9, y + 1, own.has(part) ? WHITE : FAINT);
-            if (!own.has(part)) {
-                String count = Math.min(own.fed(part.source), needed) + " / " + needed;
+            // How far it is from the part, and after that from the kind's power.
+            boolean grown = own.has(part);
+            int next = grown ? HollowGifts.needed() : needed;
+            if (!grown || own.fed(part.source) < next && HollowGift.from(part.source) != null && HollowPlayerLogic.isHollow(data)) {
+                String count = Math.min(own.fed(part.source), next) + " / " + next;
                 graphics.drawString(font, count, right - 4 - font.width(count), y + 1, GREY);
             }
             y += ROW;

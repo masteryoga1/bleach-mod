@@ -182,6 +182,17 @@ public final class HollowGiftTests {
         helper.succeed();
     }
 
+    /** One that nothing can harm, as behind a shield, is not dazed or thrown either. */
+    @GameTest(template = "field")
+    public static void aScreechThatHurtsNobodyThrowsNobody(GameTestHelper helper) {
+        Player player = bearer(helper, HollowGift.SCREECH);
+        Husk foe = WhirlTests.husk(helper, 8.5, 9.5);
+        foe.setInvulnerable(true);
+        helper.assertTrue(press(helper, player), "no screech");
+        helper.assertTrue(!foe.hasEffect(MobEffects.WEAKNESS) && foe.getDeltaMovement().horizontalDistance() < 0.1, "it was thrown back unhurt");
+        helper.succeed();
+    }
+
     /** One foe is struck hard and poisoned, and the more of its kind were eaten the harder; one out of reach is not. */
     @GameTest(template = "field")
     public static void aStingGoesDeep(GameTestHelper helper) {
@@ -226,6 +237,17 @@ public final class HollowGiftTests {
         HollowPlayerTests.assertClose(helper, 100.0 - near.getHealth(), harm, "the near one's harm");
         HollowPlayerTests.assertClose(helper, 100.0 - far.getHealth(), harm, "the far one's harm");
         helper.assertTrue(aside.getHealth() == 100.0F, "it struck one aside");
+        // One on the floor below is not on the ground that breaks.
+        player.moveTo(player.getX(), player.getY() + 4.0, player.getZ());
+        player.setOnGround(true);
+        HollowGifts.give(player, data, HollowGift.QUAKE, 10);
+        far.setHealth(100.0F);
+        helper.assertTrue(press(helper, player), "no second quake");
+        for (int i = 0; i < 30; i++) {
+            player.tickCount = 1;
+            HollowBody.tickBody(player, data, HollowPlayerTests.now(helper) + i);
+        }
+        helper.assertTrue(far.getHealth() == 100.0F, "it struck one on the floor below");
         helper.succeed();
     }
 }

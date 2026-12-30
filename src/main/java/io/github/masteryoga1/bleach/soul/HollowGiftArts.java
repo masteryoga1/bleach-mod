@@ -82,8 +82,7 @@ final class HollowGiftArts {
         List<LivingEntity> caught = Stream.concat(looked.stream(), BankaiArts.within(level, bearer, middle, WEB_SPREADS).stream())
                 .distinct().limit(WEB_MOST).toList();
         for (LivingEntity each : caught) {
-            BankaiArts.strikeBeside(level, bearer, each, WEB, from, harm);
-            if (each.isAlive()) {
+            if (BankaiArts.strikeBeside(level, bearer, each, WEB, bearer.getEyePosition(), harm) && each.isAlive()) {
                 SpiritArts.hold(bearer, each, "hollow_web", WEB_SECONDS * HollowGifts.strength(data, gift), gift.colour());
             }
             Vec3 body = each.getBoundingBox().getCenter();
@@ -113,11 +112,10 @@ final class HollowGiftArts {
     @Nullable
     private static Component screech(ServerLevel level, Player bearer, SoulData data, long now) {
         HollowGift gift = HollowGift.SCREECH;
-        Vec3 from = mouth(bearer), way = bearer.getLookAngle();
+        Vec3 eyes = bearer.getEyePosition(), from = mouth(bearer), way = bearer.getLookAngle();
         float harm = HollowGifts.harm(data, gift);
-        for (LivingEntity each : CeroBeam.inCone(level, bearer, from, way, SCREECH_REACH, SCREECH_ARC)) {
-            BankaiArts.strikeBeside(level, bearer, each, SCREECH, from, harm);
-            if (!each.isAlive()) {
+        for (LivingEntity each : CeroBeam.inCone(level, bearer, eyes, way, SCREECH_REACH, SCREECH_ARC)) {
+            if (!BankaiArts.strikeBeside(level, bearer, each, SCREECH, eyes, harm) || !each.isAlive()) {
                 continue;
             }
             each.knockback(SCREECH_PUSH, bearer.getX() - each.getX(), bearer.getZ() - each.getZ());
@@ -155,8 +153,7 @@ final class HollowGiftArts {
         LivingEntity foe = looked.getFirst();
         Vec3 back = Vec3.directionFromRotation(0.0F, bearer.getYRot()).scale(-0.35 * bearer.getScale());
         Vec3 root = bearer.position().add(back).add(0.0, 0.9 * bearer.getScale(), 0.0), body = foe.getBoundingBox().getCenter();
-        BankaiArts.strikeBeside(level, bearer, foe, STING, bearer.getEyePosition(), HollowGifts.harm(data, gift));
-        if (foe.isAlive()) {
+        if (BankaiArts.strikeBeside(level, bearer, foe, STING, bearer.getEyePosition(), HollowGifts.harm(data, gift)) && foe.isAlive()) {
             foe.addEffect(new MobEffectInstance(MobEffects.POISON, VENOM_TICKS, 1), bearer);
             foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, VENOM_TICKS), bearer);
         }
@@ -212,10 +209,12 @@ final class HollowGiftArts {
             // A little over the ground, so no pebble hides who stands beyond it.
             Vec3 apex = from.add(0.0, 0.8, 0.0);
             for (LivingEntity each : CeroBeam.inCone(level, bearer, apex, way, out, QUAKE_ARC)) {
-                if (each.getY() - from.y > QUAKE_HIGH || !each.onGround() && !each.isNoGravity() && each.getY() - from.y > 1.0 || !struck.add(each)) {
+                // Only who stands about where it breaks: no flier, and nobody on the floor below or above.
+                double up = each.getY() - from.y;
+                if (Math.abs(up) > QUAKE_HIGH || up > 1.0 && !each.onGround() && !each.isNoGravity() || !struck.add(each)
+                        || !BankaiArts.strikeBeside(level, bearer, each, QUAKE, from, harm)) {
                     continue;
                 }
-                BankaiArts.strikeBeside(level, bearer, each, QUAKE, from, harm);
                 each.push(way.x * 0.2, QUAKE_THROW * (1.0 - each.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), way.z * 0.2);
                 each.hurtMarked = true;
             }
