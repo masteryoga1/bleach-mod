@@ -1,9 +1,10 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.EnumSet;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -56,10 +57,15 @@ public class PernidaFinger extends PernidaThrall {
         strikeIn = Math.max(0, strikeIn - 1);
         if (foe != null && foe.isAlive() && strikeIn == 0 && distanceToSqr(foe) < REACH * REACH && hasLineOfSight(foe)) {
             strikeIn = STRIKES_EACH;
-            // It is Pernida's own strength it strikes with.
-            foe.hurt(new DamageSource(level.damageSources().mobAttack(this).typeHolder(), this, master), master.harm(BLOW));
+            // It is Pernida's own strength it strikes with, small as its soul is.
+            foe.hurt(level.damageSources().mobAttack(this), (float) (master.harm(BLOW) * weighs(master, foe) / weighs(this, foe)));
             playSound(ModSounds.COMPULSORY_TWITCHES.get(), 1.0F, 1.4F);
         }
+    }
+
+    /** What of a blow of this one's its reiatsu lets through to that one. */
+    private static double weighs(LivingEntity by, LivingEntity to) {
+        return SoulLogic.reiatsuDamageMultiplier(SoulLogic.reiatsu(by) * QuincyLogic.reiatsuFactor(by), SoulLogic.reiatsu(to));
     }
 
     /** At whom Pernida fights, and else by Pernida. */
