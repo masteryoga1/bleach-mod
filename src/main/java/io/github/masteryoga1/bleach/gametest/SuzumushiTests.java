@@ -108,11 +108,11 @@ public final class SuzumushiTests {
             }
         }
         IntSupplier light = () -> helper.getLevel().getMaxLocalRawBrightness(soul.blockPosition()); // Worked out on another thread.
-        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(light.getAsInt() == 0, "it is not dark")).thenExecute(() -> {
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> GateTests.patiently(helper, light.getAsInt() == 0, "it is not dark")).thenExecute(() -> {
             HollowEvents.onPurified(soul, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 3, 3), soul.getMainHandItem());
             log.add(data.zanpakuto().affinity(Nature.GLOOM));
             helper.setBlock(8, 4, 8, Blocks.GLOWSTONE);
-        }).thenWaitUntil(() -> helper.assertTrue(light.getAsInt() > 10, "it is not light")).thenExecute(() -> {
+        }).thenWaitUntil(() -> GateTests.patiently(helper, light.getAsInt() > 10, "it is not light")).thenExecute(() -> {
             HollowEvents.onPurified(soul, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 3, 3), soul.getMainHandItem());
             log.add(data.zanpakuto().affinity(Nature.GLOOM));
             helper.assertTrue(log.equals(List.of(2, 2)), "the dark gave " + log);

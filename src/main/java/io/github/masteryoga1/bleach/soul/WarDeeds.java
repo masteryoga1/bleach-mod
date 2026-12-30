@@ -1,8 +1,13 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.PernidaThrall;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
+import net.minecraft.ChatFormatting;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -24,5 +29,24 @@ public final class WarDeeds {
         if (killer instanceof ServerPlayer player && !(fallen instanceof PernidaThrall)) {
             Milestones.grant(player, fallen.milestone());
         }
+    }
+
+    /** One of those who fought Yhwach to his end: what he had taken from every soul flows back, and the first time some of it stays. */
+    public static void onKingFelled(ServerPlayer soul) {
+        AdvancementHolder deed = soul.server.getAdvancements().get(BleachMod.id(Milestones.YHWACH));
+        boolean first = deed != null && !soul.getAdvancements().getOrStartProgress(deed).isDone();
+        Milestones.grant(soul, Milestones.YHWACH);
+        if (!SoulLogic.hasSoul(soul)) {
+            return;
+        }
+        SoulData data = SoulLogic.get(soul);
+        float before = data.maxReiryoku();
+        if (first) {
+            SoulLogic.grow(data, before * BleachConfig.get(BleachConfig.EMPERORS_SHARE));
+            soul.sendSystemMessage(Component.translatable("message.bleach.almighty.gives_back", Math.round(data.maxReiryoku() - before))
+                    .withStyle(ChatFormatting.AQUA));
+        }
+        data.setReiryoku(data.maxReiryoku());
+        soul.heal(soul.getMaxHealth());
     }
 }

@@ -203,6 +203,10 @@ public final class Milestones {
     public static final String GERARD = "gerard";
     /** Felled Jugram Haschwalth, the emperor's right hand. Granted when it happens (WarDeeds). */
     public static final String HASCHWALTH = "haschwalth";
+    /** Shut the eyes of The Almighty with still silver. Granted when it happens (Yhwach). */
+    public static final String STILL_SILVER = "still_silver";
+    /** Fought Yhwach, the emperor, to his end. Granted when it happens (WarDeeds). */
+    public static final String YHWACH = "yhwach";
     /** Ate at Kirio Hikifune's table in the Soul King Palace. Granted when it happens (RoyalGifts), as are the two below. */
     public static final String FEAST = "feast";
     /** Had its zanpakutō reforged by Ōetsu Nimaiya. */

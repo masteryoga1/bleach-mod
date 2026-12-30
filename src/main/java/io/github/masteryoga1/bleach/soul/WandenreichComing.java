@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ public final class WandenreichComing {
 
     private static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        if (server.getTickCount() % LOOK_TICKS != 0 || server instanceof GameTestServer) {
+        if (server.getTickCount() % LOOK_TICKS != 0 || server instanceof GameTestServer || leaderless(server)) {
             return;
         }
         for (ServerPlayer soul : server.getPlayerList().getPlayers()) {
@@ -68,6 +69,11 @@ public final class WandenreichComing {
                 RESTS.put(soul.getUUID(), now + PATROL_REST);
             }
         }
+    }
+
+    /** Whether the empire has no emperor now: from Yhwach's fall till he is on his throne again it marches on nobody. */
+    public static boolean leaderless(MinecraftServer server) {
+        return !SternritterKeeper.stands(server, "yhwach");
     }
 
     /** Whether this soul has a fight like theirs about it already: an invasion, Grimmjow's raid, or the Exequias after it. */

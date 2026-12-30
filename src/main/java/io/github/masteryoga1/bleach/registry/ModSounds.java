@@ -342,7 +342,15 @@ public final class ModSounds {
             /** Haschwalth: his cut, the one in passing, what befalls the lucky; his shield, and the scales as they come out and come to rest. */
             BALANCE_CUTS = variable("entity.haschwalth.cuts"), BALANCE_PASSES = variable("entity.haschwalth.passes"),
             BALANCE_BEFALLS = variable("entity.haschwalth.befalls"), BALANCE_SHIELDS = variable("entity.haschwalth.shields"),
-            BALANCE_WEIGHS = variable("entity.haschwalth.weighs"), BALANCE_WEIGHS_OUT = variable("entity.haschwalth.weighs_out");
+            BALANCE_WEIGHS = variable("entity.haschwalth.weighs"), BALANCE_WEIGHS_OUT = variable("entity.haschwalth.weighs_out"),
+            /** Yhwach: he wakes, sees a blow before it comes, darkens the floor; his arts; what he breaks, drowns and rewrites; and the silver in him. */
+            ALMIGHTY_WAKES = variable("entity.yhwach.wakes"), ALMIGHTY_FORESEES = variable("entity.yhwach.foresees"),
+            ALMIGHTY_DARKENS = variable("entity.yhwach.darkens"), ALMIGHTY_CUTS = variable("entity.yhwach.cuts"),
+            ALMIGHTY_SHOOTS = variable("entity.yhwach.shoots"), ALMIGHTY_RAISES = variable("entity.yhwach.raises"),
+            ALMIGHTY_BURNS = variable("entity.yhwach.burns"), ALMIGHTY_BLEEDS = variable("entity.yhwach.bleeds"),
+            ALMIGHTY_TAKES = variable("entity.yhwach.takes"), ALMIGHTY_BREAKS = variable("entity.yhwach.breaks"),
+            ALMIGHTY_DROWNS = variable("entity.yhwach.drowns"), ALMIGHTY_REWRITES = variable("entity.yhwach.rewrites"),
+            STILL_SILVER_PIERCES = variable("entity.still_silver.pierces");
 
     /** A sinner of Hell: its moan, its cry, its fall; its art told by the rattle of its chains; the chain; the fists. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOGABITO_AMBIENT = variable("entity.togabito.ambient"),

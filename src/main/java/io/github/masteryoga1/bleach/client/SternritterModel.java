@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.Gerard;
 import io.github.masteryoga1.bleach.entity.Haschwalth;
 import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.Sternritter;
+import io.github.masteryoga1.bleach.entity.Yhwach;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -25,6 +26,9 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
     /** Gerard's sword, as it is and as it shines; null on the others. */
     @Nullable
     private final ModelPart sword, shining;
+    /** Yhwach's eyes as The Almighty opens them, and shut; null on the others. */
+    @Nullable
+    private final ModelPart almighty, lids;
 
     public SternritterModel(ModelPart root) {
         super(root, false);
@@ -32,6 +36,8 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         openEye = head.hasChild("open_eye") ? head.getChild("open_eye") : null;
         sword = rightArm.hasChild("sword") ? rightArm.getChild("sword") : null;
         shining = rightArm.hasChild("shining") ? rightArm.getChild("shining") : null;
+        almighty = head.hasChild("almighty") ? head.getChild("almighty") : null;
+        lids = head.hasChild("lids") ? head.getChild("lids") : null;
     }
 
     /** Bazz-B's mohawk, from the brow to the nape. */
@@ -134,6 +140,24 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         return LayerDefinition.create(mesh, 64, 128);
     }
 
+    /** Yhwach's long black hair and his moustache, his eyes open and shut, the dark cloak with its collar, and his broadsword. */
+    public static LayerDefinition yhwach() {
+        MeshDefinition mesh = mesh(CubeListBuilder.create().texOffs(0, 64).addBox(-4.5F, -8.5F, 2.5F, 9.0F, 18.0F, 2.0F)
+                .texOffs(24, 64).addBox(-5.0F, -8.0F, -2.5F, 1.0F, 13.0F, 5.0F).addBox(4.0F, -8.0F, -2.5F, 1.0F, 13.0F, 5.0F)
+                .texOffs(0, 88).addBox(-2.5F, -3.0F, -4.8F, 5.0F, 1.0F, 1.0F));
+        PartDefinition head = mesh.getRoot().getChild("head"), body = mesh.getRoot().getChild("body");
+        head.addOrReplaceChild("almighty", CubeListBuilder.create().texOffs(0, 92).addBox(-4.0F, -5.0F, -4.06F, 8.0F, 2.0F, 0.0F), PartPose.ZERO);
+        head.addOrReplaceChild("lids", CubeListBuilder.create().texOffs(0, 96).addBox(-4.0F, -5.0F, -4.05F, 8.0F, 2.0F, 0.0F), PartPose.ZERO);
+        body.addOrReplaceChild("cloak", CubeListBuilder.create().texOffs(40, 96)
+                .addBox(-5.5F, 0.0F, 0.0F, 11.0F, 23.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.2F, 2.4F, 0.09F, 0.0F, 0.0F));
+        body.addOrReplaceChild("collar", CubeListBuilder.create().texOffs(0, 118).addBox(-5.0F, -1.0F, -2.8F, 10.0F, 3.0F, 6.0F), PartPose.ZERO);
+        mesh.getRoot().getChild("right_arm").addOrReplaceChild("broadsword", CubeListBuilder.create()
+                .texOffs(24, 96).addBox(-1.0F, 1.0F, -0.5F, 2.0F, 20.0F, 1.0F)
+                .texOffs(24, 88).addBox(-3.0F, 0.0F, -1.0F, 6.0F, 1.0F, 2.0F)
+                .texOffs(24, 92).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(-1.0F, 9.0F, 0.0F, -1.25F, 0.0F, 0.0F));
+        return LayerDefinition.create(mesh, 64, 128);
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         return LayerDefinition.create(mesh(hair), 64, 96);
@@ -149,7 +173,13 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
 
     @Override
     public void setupAnim(T knight, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        boolean asleep = knight instanceof Yhwach king && king.asleep();
+        riding |= asleep;
         super.setupAnim(knight, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        if (asleep) {
+            head.xRot = 0.4F + 0.03F * Mth.sin(ageInTicks * 0.05F);
+            hat.copyFrom(head);
+        }
         Sternritter.Art art = knight.art();
         medallion.visible = art == Sternritter.MEDALLION || art == Sternritter.STOLEN;
         if (openEye != null) {
@@ -158,6 +188,10 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         if (sword != null && shining != null) {
             shining.visible = knight instanceof Gerard gerard && gerard.shining();
             sword.visible = !shining.visible;
+        }
+        if (almighty != null && lids != null && knight instanceof Yhwach king) {
+            almighty.visible = king.sees();
+            lids.visible = king.asleep() || king.silvered();
         }
         if (art == null) {
             return;

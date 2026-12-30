@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Sphere;
+import io.github.masteryoga1.bleach.entity.Yhwach;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -14,13 +15,16 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** A {@link Sphere}: two skins of poison, one within the other, that turn against each other; or one skin of space or rock; or a spike of ice. */
+/** A {@link Sphere}: two skins of poison, one within the other, that turn against each other; or one skin of space or rock; or a spike of ice; or wedges of dark floor. */
 public final class SphereRenderer extends EntityRenderer<Sphere> {
     private static final ResourceLocation GIFT = BleachMod.id("textures/entity/gift_sphere.png"),
             SPACE = BleachMod.id("textures/entity/space_sphere.png"), METEOR = BleachMod.id("textures/entity/meteor.png"),
-            ICICLE = BleachMod.id("textures/entity/icicle.png");
+            ICICLE = BleachMod.id("textures/entity/icicle.png"), DARKNESS = BleachMod.id("textures/entity/darkness.png");
     /** Its slices from top to bottom and round about, and how often its picture goes round. */
     private static final int HIGH = 12, ROUND = 24, TILES = 4;
+    /** In how many parts a wedge of floor is drawn, and how high over it. */
+    private static final int PARTS = 6;
+    private static final float FLOOR = 0.06F;
     /** How many times one has been drawn since the game started, for the smoke test. */
     static int drawn;
 
@@ -32,7 +36,11 @@ public final class SphereRenderer extends EntityRenderer<Sphere> {
     @Override
     public void render(Sphere sphere, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float grown = sphere.grown(partialTick), age = sphere.age(partialTick);
-        if (grown > 0.0F) {
+        if (sphere.look() == Sphere.Look.WEDGES) {
+            wedges(buffer.getBuffer(RenderType.entityTranslucent(DARKNESS)), poseStack.last(), sphere.radius(), sphere.height(),
+                    0.35F + 0.6F * sphere.gone(partialTick));
+            drawn++;
+        } else if (grown > 0.0F) {
             boolean gift = sphere.look() == Sphere.Look.GIFT, meteor = sphere.look() == Sphere.Look.METEOR;
             VertexConsumer consumer = buffer.getBuffer(gift ? RenderType.entityTranslucent(getTextureLocation(sphere))
                     : RenderType.entityCutoutNoCull(getTextureLocation(sphere)));
@@ -68,6 +76,21 @@ public final class SphereRenderer extends EntityRenderer<Sphere> {
         }
     }
 
+    /** Every other wedge of a round, the first from this angle on, just over the floor. */
+    private static void wedges(VertexConsumer consumer, PoseStack.Pose pose, float radius, float from, float alpha) {
+        float wide = Mth.TWO_PI / Yhwach.WEDGES;
+        for (int wedge = 0; wedge < Yhwach.WEDGES; wedge += 2) {
+            for (int part = 0; part < PARTS; part++) {
+                float start = from + wide * (wedge + part / (float) PARTS), end = start + wide / PARTS;
+                for (int[] corner : new int[][] {{0, 0}, {0, 1}, {1, 1}, {1, 0}}) {
+                    float angle = corner[1] == 0 ? start : end, out = corner[0] == 0 ? 0.8F : radius, x = Mth.cos(angle) * out, z = Mth.sin(angle) * out;
+                    consumer.addVertex(pose, x, FLOOR, z).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(x / 4.0F, z / 4.0F).setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
+                }
+            }
+        }
+    }
+
     /** A six-sided spike that stands on its point, 1 wide and 1 high. */
     private static void spike(VertexConsumer consumer, PoseStack.Pose pose) {
         for (int side = 0; side < 6; side++) {
@@ -96,6 +119,7 @@ public final class SphereRenderer extends EntityRenderer<Sphere> {
             case SPACE -> SPACE;
             case METEOR -> METEOR;
             case ICICLE -> ICICLE;
+            case WEDGES -> DARKNESS;
         };
     }
 }

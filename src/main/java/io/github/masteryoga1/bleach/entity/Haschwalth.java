@@ -204,7 +204,7 @@ public class Haschwalth extends Schutzstaffel {
         }
         float had = getHealth();
         boolean hurt = super.hurt(source, amount);
-        if (hurt && had > getHealth()) {
+        if (hurt && isAlive() && had > getHealth()) {
             count(by, (had - getHealth()) / (getMaxHealth() * FULL_AT));
         }
         return hurt;
@@ -440,7 +440,9 @@ public class Haschwalth extends Schutzstaffel {
         if (!wasDead && dead && level() instanceof ServerLevel server) {
             falling.clear();
             BluePillar.flare(server, position(), this, false);
-            BossBar.viewers(server, position()).forEach(each -> tell(each, Component.translatable("message.bleach.balance.ends")));
+            // At home he leaves the emperor awake, which is too much to go by in a line over one's hand.
+            BossBar.viewers(server, position()).forEach(each -> each.displayClientMessage(Component.translatable(atHome()
+                    ? "message.bleach.balance.ends_home" : "message.bleach.balance.ends").withStyle(ChatFormatting.GOLD), !atHome()));
         }
     }
 

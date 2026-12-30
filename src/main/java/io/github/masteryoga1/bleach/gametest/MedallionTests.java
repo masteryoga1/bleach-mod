@@ -39,7 +39,7 @@ public final class MedallionTests {
     }
 
     /** A soul hard to kill, that has reached Senbonzakura Kageyoshi and has it out once it can be harmed. */
-    private static ServerPlayer inBankai(GameTestHelper helper) {
+    static ServerPlayer inBankai(GameTestHelper helper) {
         ServerPlayer soul = BankaiReleaseTests.joined(helper, ZanpakutoSpirits.SENBONZAKURA, THERE);
         soul.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
         soul.setHealth(400.0F);

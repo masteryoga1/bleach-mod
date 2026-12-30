@@ -302,6 +302,7 @@ public final class BleachClient {
                 BleachMod.id("textures/entity/gerard.png"), 0xFF8C5A));
         event.registerEntityRenderer(ModEntities.HASCHWALTH.get(), context -> new SternritterRenderer<>(context, BleachModelLayers.HASCHWALTH,
                 BleachMod.id("textures/entity/haschwalth.png"), SternritterRenderer.NO_WINGS));
+        event.registerEntityRenderer(ModEntities.YHWACH.get(), YhwachRenderer::new);
         event.registerEntityRenderer(ModEntities.PERNIDA_FINGER.get(), PernidaThrallRenderer::new);
         event.registerEntityRenderer(ModEntities.NERVE_KNOT.get(), PernidaThrallRenderer::new);
         event.registerEntityRenderer(ModEntities.STONE_HAND.get(), PernidaThrallRenderer::new);

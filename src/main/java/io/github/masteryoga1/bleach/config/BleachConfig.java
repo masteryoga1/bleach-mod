@@ -1189,6 +1189,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue GARRISON;
     public static final ModConfigSpec.IntValue GARRISON_SECONDS;
     public static final ModConfigSpec.IntValue WANDENREICH_LEAST_REIRYOKU;
+    public static final ModConfigSpec.DoubleValue EMPERORS_SHARE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -5325,7 +5326,7 @@ public final class BleachConfig {
                 .defineInRange("sternritter_damage", 1.0, 0.0, 20.0);
         STERNRITTER_RETURN_DAYS = builder
                 .comment("Game days, of twenty minutes whether anyone sleeps or not, before one of the Sternritter felled at home",
-                        "in Silbern stands in its chamber again. 0 sets it there again at once.")
+                        "in Silbern or Wahrwelt stands in its chamber again. 0 sets it there again at once; Yhwach then never sleeps.")
                 .defineInRange("sternritter_return_days", 3, 0, 365);
         INVASION_DAYS = builder
                 .comment("About how many days (of 20 minutes) pass between the invasions that come by themselves for one soul.",
@@ -5347,6 +5348,9 @@ public final class BleachConfig {
         WANDENREICH_LEAST_REIRYOKU = builder
                 .comment("The most reiryoku a soul must be able to hold before the empire comes for it by itself.")
                 .defineInRange("least_reiryoku", 500, 0, 1000000);
+        EMPERORS_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by the first time it has fought Yhwach to his end.")
+                .defineInRange("emperors_share", 0.2, 0.0, 10.0);
         GARRISON = builder
                 .comment("How many Soldaten may be within 64 blocks of a soul in the Schatten Bereich before no more patrols come",
                         "about it (0 for none). They never come in Peaceful or with mob spawning off.")

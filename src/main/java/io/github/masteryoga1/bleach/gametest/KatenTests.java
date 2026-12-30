@@ -16,12 +16,14 @@ import io.github.masteryoga1.bleach.zanpakuto.Nature;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
@@ -219,10 +221,14 @@ public final class KatenTests {
         Husk foe = WhirlTests.husk(helper, 7.0, 8.0);
         Player his = WhirlTests.wielder(helper, ZanpakutoSpirits.KATEN_KYOKOTSU, 3.0);
         List<Object> log = new ArrayList<>();
-        helper.startSequence().thenExecuteAfter(20, () -> {
+        ToIntFunction<LivingEntity> light = body -> // Worked out on another thread.
+                helper.getLevel().getMaxLocalRawBrightness(BlockPos.containing(body.getEyePosition()));
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> GateTests.patiently(helper,
+                light.applyAsInt(his) == 0 && light.applyAsInt(foe) == 0, "it is not dark")).thenExecute(() -> {
             log.add(press(his, true).getFirst());
             helper.setBlock(5, 2, 10, Blocks.GLOWSTONE);
-        }).thenExecuteAfter(20, () -> {
+        }).thenIdle(20).thenWaitUntil(() -> GateTests.patiently(helper,
+                light.applyAsInt(his) > 5 && light.applyAsInt(foe) > 5, "it is not light")).thenExecute(() -> {
             log.addAll(List.of(press(his, true).getFirst(), foe.getHealth() < 100.0F));
             helper.assertTrue(log.equals(List.of(GatherResult.NO_SHADOW, GatherResult.GATHERING, true)), "the dark gave " + log);
         }).thenSucceed();

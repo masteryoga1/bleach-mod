@@ -17,11 +17,12 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A ball of something about a place, for show alone: what is done to who stands in it is its maker's, one of the
  * Sternritter. It swells up, stands there and shrinks away, may be as flat as a pool, or comes down on the place, and goes
- * with its maker. Never saved.
+ * with its maker. Never saved. One look is no ball: {@link Look#WEDGES}, every other wedge of a round of floor gone dark, whose
+ * height is the angle its first wedge begins at.
  */
 public class Sphere extends Entity {
     /** What it is a ball of. */
-    public enum Look { GIFT, SPACE, METEOR, ICICLE }
+    public enum Look { GIFT, SPACE, METEOR, ICICLE, WEDGES }
 
     /** The ticks in which it swells up, and those in which it shrinks away. */
     public static final int SWELLS = 8, SHRINKS = 6;
@@ -77,7 +78,7 @@ public class Sphere extends Entity {
 
     /** How far over its place it is now: a meteor comes down on it as its time runs out, and an icicle, ever faster. Both sides. */
     public float drop(float partialTick) {
-        float gone = Mth.clamp(age(partialTick) / entityData.get(DATA_LIFE), 0.0F, 1.0F);
+        float gone = gone(partialTick);
         return switch (look()) {
             case METEOR -> FALLS_FROM * (1.0F - gone);
             case ICICLE -> HANGS_AT * (1.0F - gone * gone);
@@ -87,11 +88,16 @@ public class Sphere extends Entity {
 
     /** How much of its size it has now, from 0 to 1. Both sides. */
     public float grown(float partialTick) {
-        if (look() == Look.METEOR || look() == Look.ICICLE) {
+        if (look().ordinal() >= Look.METEOR.ordinal()) {
             return 1.0F;
         }
         float age = age(partialTick), part = Mth.clamp(Math.min(age / SWELLS, (entityData.get(DATA_LIFE) - age) / SHRINKS), 0.0F, 1.0F);
         return part * (2.0F - part);
+    }
+
+    /** How much of its time is gone, from 0 to 1. Both sides. */
+    public float gone(float partialTick) {
+        return Mth.clamp(age(partialTick) / entityData.get(DATA_LIFE), 0.0F, 1.0F);
     }
 
     public float radius() {
@@ -117,7 +123,7 @@ public class Sphere extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return new AABB(position(), position()).inflate(radius(), height(), radius()).expandTowards(0.0, drop(0.0F), 0.0);
+        return new AABB(position(), position()).inflate(radius(), look() == Look.WEDGES ? 1.0 : height(), radius()).expandTowards(0.0, drop(0.0F), 0.0);
     }
 
     @Override
