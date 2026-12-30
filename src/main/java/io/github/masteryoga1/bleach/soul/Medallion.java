@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -46,6 +47,7 @@ public final class Medallion {
 
     public static void register(IEventBus bus) {
         bus.addListener(Medallion::onPlayerTick);
+        bus.addListener(Medallion::onLoggedIn);
         bus.addListener(ServerStoppedEvent.class, event -> FELLED.clear());
     }
 
@@ -165,18 +167,36 @@ public final class Medallion {
         }
     }
 
+    /** A soul comes back into the game with its Bankai stolen: it is told so, for the thief may be gone with the world it was in. */
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer soul) || !SoulLogic.hasSoul(soul)) {
+            return;
+        }
+        BankaiRecord bankai = SoulLogic.get(soul).zanpakuto().bankai();
+        if (bankai.theft().stolen() && letsGo(soul, bankai.theft()) == null) {
+            long left = Math.ceilDiv(bankai.theft().until() - soul.level().getGameTime(), DAY);
+            soul.sendSystemMessage(Component.translatable("message.bleach.medallion.still", bankai.name(), left).withStyle(ChatFormatting.AQUA));
+        }
+    }
+
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer soul && soul.tickCount % 20 == 0 && SoulLogic.hasSoul(soul)) {
             BankaiTheft theft = SoulLogic.get(soul).zanpakuto().bankai().theft();
-            if (!theft.stolen()) {
-                return;
-            }
-            if (FELLED.contains(new Felled(theft.by().orElseThrow(), soul.getUUID()))) {
-                giveBack(soul, "message.bleach.medallion.back");
-            } else if (!enabled() || soul.level().getDifficulty() == Difficulty.PEACEFUL || soul.level().getGameTime() >= theft.until()) {
-                giveBack(soul, "message.bleach.medallion.slipped");
+            String key = theft.stolen() ? letsGo(soul, theft) : null;
+            if (key != null) {
+                giveBack(soul, key);
             }
         }
+    }
+
+    /** The line that tells why this theft from this soul is over by now, or null while it is not. */
+    @Nullable
+    private static String letsGo(ServerPlayer soul, BankaiTheft theft) {
+        if (FELLED.contains(new Felled(theft.by().orElseThrow(), soul.getUUID()))) {
+            return "message.bleach.medallion.back";
+        }
+        return !enabled() || soul.level().getDifficulty() == Difficulty.PEACEFUL || soul.level().getGameTime() >= theft.until()
+                ? "message.bleach.medallion.slipped" : null;
     }
 
     private static void set(SoulData data, BankaiTheft theft) {

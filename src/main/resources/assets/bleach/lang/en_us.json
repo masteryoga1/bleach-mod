@@ -405,6 +405,7 @@
   "message.bleach.medallion.taken": "Your Bankai, %s, has been stolen by %s! Fell the thief to have it back, or take Shin'eiyaku, which Kisuke Urahara sells.",
   "message.bleach.medallion.back": "The thief has fallen. Your Bankai, %s, is back.",
   "message.bleach.medallion.gone": "%s is gone, and your Bankai too. Shin'eiyaku from Kisuke Urahara brings it back from anywhere. If not, it slips out of the medallion by itself after %s days.",
+  "message.bleach.medallion.still": "Your Bankai, %s, is still stolen. Fell the thief, if it is still about, or take Shin'eiyaku, which Kisuke Urahara sells. If not, it comes back by itself in about %s days.",
   "message.bleach.medallion.cured": "Hollow power runs through your stolen Bankai, and the medallion spits it out. %s is back.",
   "message.bleach.medallion.slipped": "Your Bankai, %s, has slipped out of the medallion and is back.",
   "message.bleach.shineiyaku.no_bankai": "You have no Bankai for it to work on",

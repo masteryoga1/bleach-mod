@@ -20,9 +20,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -169,5 +171,33 @@ public final class MedallionTests {
             helper.assertTrue(!theft(soul).stolen(), "it did not slip out of the medallion in time");
             helper.succeed();
         });
+    }
+
+    /** A thief whose chunk went from under it goes for good: the soul is told what is left to do, and again each time it comes back into the game. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void whoIsRobbedAndLeftIsToldSo(GameTestHelper helper) {
+        BazzB thief = SternritterTests.knight(helper, ModEntities.BAZZ_B.get(), HERE);
+        ServerPlayer soul = inBankai(helper);
+        helper.runAtTickTime(TogabitoTests.HURTABLE + 1, () -> {
+            Medallion.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(soul));
+            helper.assertTrue(!heard(soul, "still"), "one that was not robbed is told that it was");
+            thief.setTarget(soul);
+            thief.setNoAi(false);
+        });
+        helper.runAtTickTime(TAKEN + 1, () -> {
+            helper.assertTrue(thief.holdsBankaiOf(soul), "the Bankai was not taken");
+            thief.setVisiting();
+            thief.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            helper.assertTrue(!heard(soul, "gone"), "it is told that the thief is gone for good before it is");
+            thief.withdraw();
+            helper.assertTrue(heard(soul, "gone") && theft(soul).stolen(), "it is not told that the thief is gone with its Bankai");
+            Medallion.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(soul));
+            helper.assertTrue(heard(soul, "still"), "one that comes back into the game is not told that its Bankai is stolen yet");
+            helper.succeed();
+        });
+    }
+
+    private static boolean heard(ServerPlayer soul, String line) {
+        return TestPlayers.chat(soul).stream().anyMatch(each -> each.toString().contains("message.bleach.medallion." + line));
     }
 }
