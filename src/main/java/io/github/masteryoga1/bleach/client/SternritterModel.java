@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.Sternritter;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,10 +16,14 @@ import net.minecraft.util.Mth;
 public final class SternritterModel<T extends Sternritter> extends PlayerModel<T> {
     /** Its medallion, in the hand it holds out with it. */
     private final ModelPart medallion;
+    /** Lille Barro's left eye, open; null on the others. */
+    @Nullable
+    private final ModelPart openEye;
 
     public SternritterModel(ModelPart root) {
         super(root, false);
         medallion = rightArm.getChild("medallion");
+        openEye = head.hasChild("open_eye") ? head.getChild("open_eye") : null;
     }
 
     /** Bazz-B's mohawk, from the brow to the nape. */
@@ -70,13 +76,31 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 .texOffs(0, 76).addBox(-5.0F, -1.5F, 1.0F, 10.0F, 3.0F, 5.0F));
     }
 
+    /** Lille Barro's bicorn, his left eye open, the fur on his right shoulder, and his rifle Diagramm along his right arm. */
+    public static LayerDefinition lilleBarro() {
+        MeshDefinition mesh = mesh(CubeListBuilder.create().texOffs(0, 64).addBox(-5.0F, -9.0F, -5.0F, 10.0F, 2.0F, 10.0F)
+                .texOffs(0, 76).addBox(-7.0F, -14.0F, -1.0F, 14.0F, 5.0F, 2.0F));
+        mesh.getRoot().getChild("head").addOrReplaceChild("open_eye", CubeListBuilder.create().texOffs(12, 84)
+                .addBox(0.0F, -6.0F, -4.05F, 4.0F, 4.0F, 0.0F), PartPose.ZERO);
+        mesh.getRoot().getChild("right_arm").addOrReplaceChild("rifle", CubeListBuilder.create()
+                .texOffs(40, 64).addBox(-4.0F, -3.5F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.7F))
+                .texOffs(0, 84).addBox(-2.0F, 2.0F, -4.0F, 2.0F, 8.0F, 2.0F)
+                .texOffs(32, 76).addBox(-1.5F, 10.0F, -3.5F, 1.0F, 13.0F, 1.0F)
+                .texOffs(8, 84).addBox(-1.5F, 5.0F, -5.0F, 1.0F, 5.0F, 1.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 96);
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
+        return LayerDefinition.create(mesh(hair), 64, 96);
+    }
+
+    private static MeshDefinition mesh(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
         mesh.getRoot().getChild("head").addOrReplaceChild("hair", hair, PartPose.ZERO);
         mesh.getRoot().getChild("right_arm").addOrReplaceChild("medallion", CubeListBuilder.create().texOffs(40, 80)
                 .addBox(-3.5F, 10.0F, -2.5F, 5.0F, 1.0F, 5.0F), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 96);
+        return mesh;
     }
 
     @Override
@@ -84,6 +108,9 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
         super.setupAnim(knight, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         Sternritter.Art art = knight.art();
         medallion.visible = art == Sternritter.MEDALLION || art == Sternritter.STOLEN;
+        if (openEye != null) {
+            openEye.visible = knight instanceof LilleBarro lille && lille.eyeOpen();
+        }
         if (art == null) {
             return;
         }

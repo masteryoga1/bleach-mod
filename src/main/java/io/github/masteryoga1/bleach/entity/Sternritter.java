@@ -71,6 +71,7 @@ import net.minecraft.world.phys.Vec3;
  * health, once, puts on its Vollständig ({@link #RELEASE}), wings and halo, after which its arts come faster and harder.
  * Its medallion can take the Bankai of a player that has one out ({@link Medallion}); while it holds one it fights with
  * that too ({@link #STOLEN}), and has no Vollständig.
+ * The emperor's own guard has no need of one ({@link Schutzstaffel}).
  * <p>
  * At home in Silbern ({@link SternritterKeeper}) it goes only for who comes into its chamber, and for who has struck it
  * as far as {@link #LEASH} from its seat; further off, or with no foe, it goes back there.
@@ -188,6 +189,26 @@ public abstract class Sternritter extends WandenreichQuincy {
     /** What rises off it in its Vollständig. */
     protected abstract ParticleOptions aura();
 
+    /** The ticks before this art's first strike in which it aims no more. */
+    protected int lock(Art art) {
+        return LOCK_TICKS;
+    }
+
+    /** Whether it knows where this foe is and may strike at it from here. */
+    protected boolean finds(LivingEntity foe) {
+        return hasLineOfSight(foe);
+    }
+
+    /** Whether at home it never leaves its room, whoever it fights. */
+    protected boolean staysIn() {
+        return false;
+    }
+
+    /** Whether it carries a medallion for the Bankai of others. */
+    protected boolean robs() {
+        return true;
+    }
+
     private String nameKey() {
         return getType().getDescriptionId();
     }
@@ -247,7 +268,7 @@ public abstract class Sternritter extends WandenreichQuincy {
 
     @Override
     public boolean hunts(LivingEntity target) {
-        return super.hunts(target) && (home == null || home.chamber().holds(target.position()) || isFoe(target) && withinLeash(target));
+        return super.hunts(target) && (home == null || home.home().holds(target.position()) || isFoe(target) && withinLeash(target));
     }
 
     private boolean withinLeash(LivingEntity foe) {
@@ -257,18 +278,21 @@ public abstract class Sternritter extends WandenreichQuincy {
     /** Out of its chamber it goes with its chunk, unwritten, so that no other is met by an old one of its own there. */
     @Override
     public boolean saveAsPassenger(CompoundTag tag) {
-        return (home == null || home.chamber().holds(position())) && super.saveAsPassenger(tag);
+        return (home == null || home.home().holds(position())) && super.saveAsPassenger(tag);
     }
 
     /** Whether it is too far from its seat for what it does; it then steps back there out of the shadows. */
     private boolean goesHome(ServerLevel server) {
         double far = position().distanceTo(home.post());
-        if (far <= LEASH && (idle < HOME_AFTER || far <= STROLLS * 2.0)) {
+        boolean strayed = staysIn() && !home.home().holds(position());
+        if (!strayed && far <= LEASH && (idle < HOME_AFTER || far <= STROLLS * 2.0)) {
             return false;
         }
         shadow(server);
         begin(null);
-        setTarget(null);
+        if (!strayed) {
+            setTarget(null);
+        }
         teleportTo(home.post().x, home.post().y, home.post().z);
         shadow(server);
         return true;
@@ -326,7 +350,7 @@ public abstract class Sternritter extends WandenreichQuincy {
                 released ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
     }
 
-    private void aim(@Nullable LivingEntity foe) {
+    protected final void aim(@Nullable LivingEntity foe) {
         if (foe != null) {
             Vec3 to = foe.getBoundingBox().getCenter().subtract(chest());
             if (to.lengthSqr() > 1.0E-4) {
@@ -407,7 +431,7 @@ public abstract class Sternritter extends WandenreichQuincy {
         }
         idle = 0;
         double far = distanceTo(foe);
-        if (!hasLineOfSight(foe) || BakudoEffect.bound(this)) {
+        if (!finds(foe) || BakudoEffect.bound(this)) {
             return;
         }
         if (server.getGameTime() >= artAt) {
@@ -435,8 +459,10 @@ public abstract class Sternritter extends WandenreichQuincy {
             return;
         }
         int struck = age - art.tell;
-        // Aimed until shortly before its first strike, and again between strikes far enough apart to step out of.
-        if (struck < -LOCK_TICKS || struck > 0 && art.every > LOCK_TICKS && struck % art.every < art.every - LOCK_TICKS) {
+        // Aimed until shortly before its first strike, and again between strikes far enough apart to step out of; as it strikes,
+        // only once it has.
+        boolean between = struck >= 0 && art.every > lock(art) && struck % art.every < art.every - lock(art), strikes = struck % art.every == 0;
+        if (struck < -lock(art) || between && !strikes) {
             aim(foe);
         }
         face();
@@ -457,6 +483,9 @@ public abstract class Sternritter extends WandenreichQuincy {
                 loose(server);
             } else {
                 strike(server, art, struck / art.every, foe);
+            }
+            if (between && art() == art) {
+                aim(foe);
             }
         }
         if (age >= art.ticks() && art() == art) {
@@ -512,7 +541,7 @@ public abstract class Sternritter extends WandenreichQuincy {
         if (held != null) {
             return now >= stolenAt && far < MEDALLION_REACH ? STOLEN : null;
         }
-        if (released() || now < medallionAt || !Medallion.enabled()) {
+        if (released() || !robs() || now < medallionAt || !Medallion.enabled()) {
             return null;
         }
         robbing = level.getPlayers(each -> !poisonous.contains(each.getUUID()) && inReach(each)).stream()

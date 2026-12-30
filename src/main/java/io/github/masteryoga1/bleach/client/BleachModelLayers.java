@@ -137,6 +137,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation CANDICE = layer("candice");
     public static final ModelLayerLocation ASKIN = layer("askin");
     public static final ModelLayerLocation GREMMY = layer("gremmy");
+    public static final ModelLayerLocation LILLE_BARRO = layer("lille_barro");
     /** Blut Vene's veins over armour: the outer armour layer, a little larger, on the skin's layout. */
     public static final ModelLayerLocation VEIN_SHELL = layer("vein_shell");
     private static final CubeDeformation VEIN_SHELL_SIZE = new CubeDeformation(1.25F);
@@ -249,6 +250,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(CANDICE, SternritterModel::candice);
         event.registerLayerDefinition(ASKIN, SternritterModel::askin);
         event.registerLayerDefinition(GREMMY, SternritterModel::gremmy);
+        event.registerLayerDefinition(LILLE_BARRO, SternritterModel::lilleBarro);
         ROYAL_GUARD.forEach((person, layer) -> event.registerLayerDefinition(layer, () -> RoyalGuardModel.layer(person)));
         event.registerLayerDefinition(VEIN_SHELL,
                 () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(VEIN_SHELL_SIZE), 64, 64));

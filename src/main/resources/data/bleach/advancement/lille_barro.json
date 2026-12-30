@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:silbern",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancements.bleach.lille_barro.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.lille_barro.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "lille_barro": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "lille_barro"
+      }
+    }
+  }
+}

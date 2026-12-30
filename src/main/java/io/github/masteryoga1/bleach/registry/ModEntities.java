@@ -71,6 +71,7 @@ import io.github.masteryoga1.bleach.entity.Kototsu;
 import io.github.masteryoga1.bleach.entity.Kushanada;
 import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
+import io.github.masteryoga1.bleach.entity.LilleBarro;
 import io.github.masteryoga1.bleach.entity.Lilynette;
 import io.github.masteryoga1.bleach.entity.Loly;
 import io.github.masteryoga1.bleach.entity.LongBlade;
@@ -143,6 +144,7 @@ import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -284,6 +286,9 @@ public final class ModEntities {
     /** Gremmy Thoumeaux, Sternritter "V", The Visionary. */
     public static final DeferredHolder<EntityType<?>, EntityType<Gremmy>> GREMMY = sternritter("gremmy", Gremmy::new);
 
+    /** Lille Barro, Sternritter "X", The X-Axis, of the emperor's own guard. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LilleBarro>> LILLE_BARRO = sternritter("lille_barro", LilleBarro::new);
+
     /** The second Gremmy that Gremmy imagines. He comes with him and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<GremmyDouble>> GREMMY_DOUBLE =
             ENTITY_TYPES.register("gremmy_double", () -> EntityType.Builder
@@ -306,9 +311,21 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(BleachMod.id("james").toString()));
 
-    /** Every one of the Sternritter there is. */
+    /** Every one of the Sternritter there is, but for the emperor's own guard ({@link #schutzstaffel}). */
     public static List<EntityType<? extends Sternritter>> sternritter() {
         return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get(), ASKIN.get(), GREMMY.get());
+    }
+
+    /** The emperor's own guard, the Schutzstaffel: at home in Silbern alone, and with no invasion. */
+    public static List<EntityType<? extends Sternritter>> schutzstaffel() {
+        return List.of(LILLE_BARRO.get());
+    }
+
+    /** All of the emperor's knights, his guard after the others. */
+    public static List<EntityType<? extends Sternritter>> allSternritter() {
+        List<EntityType<? extends Sternritter>> all = new ArrayList<>(sternritter());
+        all.addAll(schutzstaffel());
+        return all;
     }
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
@@ -1598,6 +1615,7 @@ public final class ModEntities {
         event.put(CANDICE.get(), Sternritter.createAttributes().build());
         event.put(ASKIN.get(), Sternritter.createAttributes().build());
         event.put(GREMMY.get(), Sternritter.createAttributes().build());
+        event.put(LILLE_BARRO.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

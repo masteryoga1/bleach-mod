@@ -2954,7 +2954,7 @@ public final class ClientSmokeTest {
             }
             case KNIGHTS_AT -> {
                 command(minecraft, "kill @e[type=bleach:soldat]");
-                List<EntityType<? extends Sternritter>> knights = ModEntities.sternritter();
+                List<EntityType<? extends Sternritter>> knights = ModEntities.allSternritter();
                 for (int i = 0; i < knights.size(); i++) {
                     command(minecraft, "summon " + EntityType.getKey(knights.get(i)) + " ^" + (knights.size() - 1 - 2 * i)
                             + " ^ ^" + Math.max(4, knights.size()) + " {Released:1b,NoAI:1b,Rotation:[" + (player.getYRot() + 180.0F) + "f,0f]}");
@@ -5778,7 +5778,7 @@ public final class ClientSmokeTest {
 
     /** Whether every one of the Sternritter has been drawn in its Vollständig. */
     private static boolean knightsDrawn() {
-        return SternritterRenderer.WINGED.size() == ModEntities.sternritter().size();
+        return SternritterRenderer.WINGED.size() == ModEntities.allSternritter().size();
     }
 
     /** Whether both kinds of soldier and a pillar of blue flame have been drawn. */

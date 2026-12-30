@@ -32,12 +32,12 @@ public final class SilbernKnightTests {
     /** Each of them has a chamber of its own and is a boss of the ledger's by its own name. */
     @GameTest(template = "empty")
     public static void everySternritterHasAChamber(GameTestHelper helper) {
-        Set<SilbernPlan.Chamber> chambers = new HashSet<>();
+        Set<SilbernPlan.Home> chambers = new HashSet<>();
         for (SternritterKeeper keeper : SternritterKeeper.all()) {
-            helper.assertTrue(BossLedger.boss(keeper.id()) == keeper && chambers.add(keeper.chamber())
-                    && keeper.chamber().holds(keeper.post()), keeper.id() + " is no boss listed, or has no chamber of its own");
+            helper.assertTrue(BossLedger.boss(keeper.id()) == keeper && chambers.add(keeper.home())
+                    && keeper.home().holds(keeper.post()), keeper.id() + " is no boss listed, or has no chamber of its own");
         }
-        helper.assertTrue(chambers.size() == ModEntities.sternritter().size(), "only " + chambers.size() + " have a chamber");
+        helper.assertTrue(chambers.size() == ModEntities.allSternritter().size(), "only " + chambers.size() + " have a chamber");
         helper.succeed();
     }
 
@@ -50,8 +50,8 @@ public final class SilbernKnightTests {
         ServerLevel shadow = helper.getLevel().getServer().getLevel(BleachWorlds.SCHATTEN_BEREICH);
         SternritterKeeper keeper = SternritterKeeper.all().get(0);
         BossLedger ledger = BossLedger.get(shadow.getServer());
-        Vec3 middle = Vec3.atBottomCenterOf(keeper.chamber().middle());
-        Direction door = keeper.chamber().door();
+        Vec3 middle = Vec3.atBottomCenterOf(keeper.home().middle());
+        Direction door = keeper.home().door();
         Vec3 outside = middle.add(door.getStepX() * 22.0, 0.0, door.getStepZ() * 22.0);
         ShakonmakuTests.hold(helper, shadow, (int) middle.x >> 4, 3);
         ShakonmakuTests.hold(helper, shadow, (int) middle.x >> 4, 4);

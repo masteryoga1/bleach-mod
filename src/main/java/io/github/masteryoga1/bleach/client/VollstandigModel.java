@@ -78,6 +78,14 @@ public final class VollstandigModel extends Model {
         brokenHalo.visible = haloBroken;
     }
 
+    /** Turns the wings just set up into the {@code pair}th of so many pairs, from the lowest up; the halo goes with the first. */
+    void fan(int pair, int pairs) {
+        float up = Mth.lerp((float) pair / (pairs - 1), -0.35F, 1.55F);
+        rightWing.zRot = up;
+        leftWing.zRot = -up;
+        halo.visible &= pair == 0;
+    }
+
     @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay,
                                int colour) {

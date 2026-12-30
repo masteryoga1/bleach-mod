@@ -1208,6 +1208,30 @@
     "subtitle": "subtitles.bleach.entity.gremmy.twice",
     "sounds": [{"name": "minecraft:entity.illusioner.mirror_move", "type": "event", "pitch": 0.7, "volume": 1.0}]
   },
+  "entity.lille_barro.locks": {
+    "subtitle": "subtitles.bleach.entity.lille_barro.locks",
+    "sounds": [{"name": "minecraft:block.note_block.pling", "type": "event", "pitch": 2.0, "volume": 1.0}]
+  },
+  "entity.lille_barro.shot": {
+    "subtitle": "subtitles.bleach.entity.lille_barro.shot",
+    "sounds": [{"name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "pitch": 2.0, "volume": 1.0}]
+  },
+  "entity.lille_barro.trompete": {
+    "subtitle": "subtitles.bleach.entity.lille_barro.trompete",
+    "sounds": [{"name": "minecraft:entity.warden.sonic_boom", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
+  "entity.lille_barro.eye": {
+    "subtitle": "subtitles.bleach.entity.lille_barro.eye",
+    "sounds": [{"name": "minecraft:block.beacon.power_select", "type": "event", "pitch": 0.7, "volume": 1.0}]
+  },
+  "entity.lille_barro.passes": {
+    "subtitle": "subtitles.bleach.entity.lille_barro.passes",
+    "sounds": [{"name": "minecraft:block.amethyst_block.chime", "type": "event", "pitch": 1.6, "volume": 1.0}]
+  },
+  "entity.lille_barro.thrown_back": {
+    "subtitle": "subtitles.bleach.entity.lille_barro.thrown_back",
+    "sounds": [{"name": "minecraft:item.shield.block", "type": "event", "pitch": 1.6, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]
