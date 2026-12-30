@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.world.UraharaShop;
+import io.github.masteryoga1.bleach.world.VisoredWarehouse;
 import io.github.masteryoga1.bleach.world.XcutionHouse;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import java.util.ArrayList;
@@ -193,7 +194,7 @@ public final class GuideBook {
         }
         if (VisoredLogic.enabled() && ShinigamiLogic.hasShinigamiPower(data) && data.zanpakuto().named()
                 && !QuincyLogic.isAwakened(data)) {
-            chapters.add(new Chapter("visored", visored(data), true));
+            chapters.add(new Chapter("visored", visored(view), true));
         }
         chapters.add(new Chapter(WORLD, world(view), false));
         return chapters;
@@ -269,8 +270,8 @@ public final class GuideBook {
         return steps;
     }
 
-    private static List<GuideStep> visored(SoulData data) {
-        int wounds = VisoredLogic.woundsToRoot(data);
+    private static List<GuideStep> visored(GuideView soul) {
+        int wounds = VisoredLogic.woundsToRoot(soul.data());
         List<GuideStep> steps = new ArrayList<>(List.of(strong("strong", config(BleachConfig.VISORED_MIN_MAX_REIRYOKU),
                         view -> VisoredLogic.isRooted(view.data()) || VisoredLogic.isVisored(view.data())),
                 GuideStep.of("wounds", view -> VisoredLogic.isRooted(view.data()) || VisoredLogic.isVisored(view.data()),
@@ -279,6 +280,8 @@ public final class GuideBook {
                         .progress(view -> view.data().shinigami().visored().wounds(), wounds),
                 GuideStep.of("beat", view -> VisoredLogic.isVisored(view.data()), config(BleachConfig.VISORED_STIR_MINUTES)),
                 GuideStep.of("mask", view -> view.has(Milestones.MASKED), key("visored_mask"))));
+        GuideStep hideout = GuideStep.of("hideout", view -> view.has(Milestones.VISORED_MET)).way(GuideView::warehouse);
+        steps.add(VisoredWarehouse.HOUSE.whereabouts(soul.player().server) == null ? hideout.asExtra() : hideout);
         if (FullHollow.enabled()) {
             int minutes = config(BleachConfig.FULL_HOLLOW_MASKS_WORN_MINUTES);
             steps.add(GuideStep.of("wear", view -> view.data().shinigami().visored().maskTrainedTicks() >= FullHollow.ticksNeeded()

@@ -217,6 +217,8 @@ public final class Milestones {
     public static final String WOVEN = "woven";
     /** Beat one of the Royal Guard in a bout, and all five of them. */
     public static final String ROYAL_BOUT = "royal_bout", ROYAL_BOUTS = "royal_bouts";
+    /** Talked with one of the Visored in their hideout. Granted when it happens (VisoredMember). */
+    public static final String VISORED_MET = "visored_met";
     /** Talked with one of Xcution. Granted when it happens (XcutionMember). */
     public static final String XCUTION = "xcution";
     /** Beat one of Xcution in Yukio's game. Granted when it happens (XcutionGame). */

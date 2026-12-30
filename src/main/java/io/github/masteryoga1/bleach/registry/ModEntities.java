@@ -149,6 +149,7 @@ import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
+import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.Yhwach;
@@ -245,6 +246,16 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("royal_guard").toString()));
+
+    /** One of the eight Visored, in a body the living can see: set down in their hideout by its template, or by {@code /summon}. */
+    public static final DeferredHolder<EntityType<?>, EntityType<VisoredMember>> VISORED =
+            ENTITY_TYPES.register("visored", () -> EntityType.Builder
+                    .<VisoredMember>of(VisoredMember::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("visored").toString()));
 
     /** One of the seven of Xcution, a living Human: set down in their house by its template, or brought by {@code /summon}. */
     public static final DeferredHolder<EntityType<?>, EntityType<XcutionMember>> XCUTION =
@@ -1716,6 +1727,7 @@ public final class ModEntities {
         event.put(DIVISION_OFFICER.get(), DivisionOfficer.createAttributes().build());
         event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
         event.put(XCUTION.get(), XcutionMember.createAttributes().build());
+        event.put(VISORED.get(), VisoredMember.createAttributes().build());
         event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
         event.put(QUINCY_HUNTER.get(), QuincyHunter.createHunterAttributes().build());

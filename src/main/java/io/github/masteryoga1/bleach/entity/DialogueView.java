@@ -119,7 +119,9 @@ public enum DialogueView {
     /** One of Xcution greets a soul, in words chosen by its kind ({@link XcutionMember#speechKey}). */
     XCUTION,
     /** The same, with a button for a game of Yukio's against it. */
-    XCUTION_GAME;
+    XCUTION_GAME,
+    /** One of the Visored greets a soul, in words chosen by its kind ({@link VisoredMember#speechKey}). */
+    VISORED;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

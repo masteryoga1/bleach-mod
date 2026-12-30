@@ -264,6 +264,7 @@ public final class BleachClient {
         });
         event.registerEntityRenderer(ModEntities.ROYAL_GUARD.get(), RoyalGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.XCUTION.get(), XcutionRenderer::new);
+        event.registerEntityRenderer(ModEntities.VISORED.get(), VisoredRenderer::new);
         event.registerEntityRenderer(ModEntities.INVADER.get(), InvaderRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
         // Kisuke Urahara in his gigai: a player's model in the placeholder skin, his striped hat on its hat layer.

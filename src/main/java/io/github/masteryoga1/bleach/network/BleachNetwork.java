@@ -64,8 +64,9 @@ public final class BleachNetwork {
      * 50: {@code HollowKey.PART}, and the grown parts in a Hollow's look.
      * 52: Xcution's XCUTION view.
      * 53: their XCUTION_GAME view, and {@code NpcAction.GAME}.
+     * 55: the Visored's VISORED view.
      */
-    private static final String VERSION = "54";
+    private static final String VERSION = "55";
 
     private BleachNetwork() {
     }
