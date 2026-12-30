@@ -131,7 +131,7 @@ public final class TengenTests {
      * The grip asks for somebody looked at; it squeezes them, has them up, and beats the ground with them for three times
      * as much, half on whoever is beside. Bare, the giant strikes twice as fast and half as hard again, and no blow on it
      * is his; and after fifteen seconds he is worn out, or at once if he leaves the game before. Kills: a grip on nobody;
-     * armour off for ever, or for nothing.
+     * armour off for ever, or for nothing; a blow that lands once more as the armour comes back in the middle of it.
      */
     @GameTest(template = "field")
     public static void theGripAndTheArmourOff(GameTestHelper helper) {
@@ -155,7 +155,7 @@ public final class TengenTests {
         Myoo giant = giants(helper, his).getFirst();
         giant.hurt(foes.getFirst().damageSources().mobAttack(foes.getFirst()), 40.0F);
         log.addAll(List.of(giant.form(), his.getHealth(), his.hasEffect(MobEffects.WEAKNESS)));
-        run(helper, his, 299, 301, false, foes);
+        log.add(run(helper, his, 293, 312, true, foes));
         log.addAll(List.of(giants(helper, his).getFirst().form(), his.hasEffect(MobEffects.WEAKNESS),
                 data.reiryoku() <= 0.1F * data.maxReiryoku()));
         his.removeAllEffects();
@@ -169,9 +169,23 @@ public final class TengenTests {
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(his));
         log.addAll(List.of(his.hasEffect(MobEffects.WEAKNESS), data.reiryoku() <= 0.1F * data.maxReiryoku()));
         helper.assertTrue(log.equals(List.of(List.of("10=[195, 0]"), true, List.of(), true, List.of("32=[586, 293]"),
-                List.of("65=[293, 293]"), List.of("75=[293, 293]"), Myoo.Form.BARE, 200.0F, false, Myoo.Form.WHOLE, true, true,
+                List.of("65=[293, 293]"), List.of("75=[293, 293]"), Myoo.Form.BARE, 200.0F, false,
+                List.of("298=[293, 293]"), Myoo.Form.WHOLE, true, true,
                 Myoo.Form.BARE, false, true, true)),
                 "the arts gave " + log);
+        helper.succeed();
+    }
+
+    /** Whom the squeeze cannot hurt, the hand lets be where he is. Kills: a grip that drags one off out of another's fight. */
+    @GameTest(template = "field")
+    public static void whomItCannotHurtItDoesNotLift(GameTestHelper helper) {
+        Husk foe = BankaiArtsTests.stout(helper, 9, 8);
+        Player his = komamura(helper, 3);
+        BankaiArtsTests.face(his, foe);
+        BankaiArtsTests.comesTo(helper, his, Result.ART, "the grip");
+        foe.setInvulnerable(true);
+        run(helper, his, 1, 20, false, List.of(foe));
+        helper.assertTrue(foe.getDeltaMovement().y <= 0.0, "it went up at " + foe.getDeltaMovement());
         helper.succeed();
     }
 }

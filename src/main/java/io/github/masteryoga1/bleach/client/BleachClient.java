@@ -472,6 +472,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.SPLIT_STAFF.get(), SplitStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.RYUMON_AXE.get(), RyumonAxeRenderer::new);
         event.registerEntityRenderer(ModEntities.MYOO.get(), MyooRenderer::new);
+        event.registerEntityRenderer(ModEntities.BENIHIKO.get(), BenihikoRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);
         event.registerEntityRenderer(ModEntities.BURNT_DEAD.get(), BurntDeadRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_SUN.get(), BlackSunRenderer::new);

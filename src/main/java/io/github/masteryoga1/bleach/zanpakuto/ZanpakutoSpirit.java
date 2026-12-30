@@ -268,7 +268,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Hōzukimaru's: a spear that splits into three staves on chains, and a salve in the end of its hilt. */
         SPLITTING("splitting"),
         /** Tenken's: a giant's arm over its wielder's own that does as his does. */
-        GIANT_ARM("giant_arm");
+        GIANT_ARM("giant_arm"),
+        /** Suzumushi's: a song that fells who hears it, and a rain of blades. */
+        SONG("song");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 

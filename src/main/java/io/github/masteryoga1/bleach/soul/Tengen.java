@@ -34,11 +34,12 @@ public final class Tengen {
     private Tengen() {
     }
 
-    /** What he has behind him while he holds the Bankai, when it last struck for him, and until when it is bare. */
+    /** What he has behind him while he holds the Bankai, when the blow it is in lands and is over, and until when it is bare. */
     static final class Stance {
         @Nullable
         private Myoo giant;
-        private long blowAt = SoulData.NEVER;
+        private long landsAt = SoulData.NEVER;
+        private long overAt = SoulData.NEVER;
         private long bareUntil = SoulData.NEVER;
 
         private boolean isBare() {
@@ -73,17 +74,20 @@ public final class Tengen {
         Myoo giant = stance.giant;
         giant.wear(stance.isBare());
         giant.stand(wielder);
-        long since = now - stance.blowAt;
         if (data.cast != null) {
+            stance.landsAt = SoulData.NEVER; // What he has called takes the place of the blow it was in.
             return;
         }
-        if (since == giant.lands()) {
+        // Once a blow, and as it began: its armour may come off or on in the middle of one.
+        if (stance.landsAt != SoulData.NEVER && now >= stance.landsAt) {
+            stance.landsAt = SoulData.NEVER;
             falls(level, wielder, data, giant);
-        } else if (since >= giant.blowTicks() && Tenken.swings(wielder)
+        } else if (now >= stance.overAt && Tenken.swings(wielder)
                 && data.reiryoku() - COST * data.maxReiryoku() >= ZanpakutoLogic.RESERVE) {
             data.setReiryoku(data.reiryoku() - COST * data.maxReiryoku());
-            stance.blowAt = now;
             giant.strike(Myoo.Blow.SWORD);
+            stance.landsAt = now + giant.lands();
+            stance.overAt = now + giant.blowTicks();
         }
     }
 
@@ -105,19 +109,20 @@ public final class Tengen {
     /** The key in Bankai: the sword all across, or the fist. */
     static void press(Player wielder, SoulData data, boolean fist, long now) {
         if (data.stance != null && data.stance.giant != null) {
-            data.cast = new Called(fist, now);
-            data.stance.giant.strike(fist ? Myoo.Blow.FIST : Myoo.Blow.SWEEP);
+            Myoo giant = data.stance.giant;
+            giant.strike(fist ? Myoo.Blow.FIST : Myoo.Blow.SWEEP);
+            data.cast = new Called(fist, now + giant.lands(), now + giant.blowTicks());
             wielder.swing(InteractionHand.MAIN_HAND, true);
         }
     }
 
-    private record Called(boolean fist, long from) implements SpiritArt.Cast {
+    private record Called(boolean fist, long landsAt, long overAt) implements SpiritArt.Cast {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             Myoo giant = data.stance == null ? null : data.stance.giant;
-            if (giant == null || now - from >= giant.blowTicks()) {
+            if (giant == null || now >= overAt) {
                 Cloud.end(data, now, BleachConfig.get(BleachConfig.TENKEN_WAIT_TICKS));
-            } else if (now - from == giant.lands()) {
+            } else if (now == landsAt) {
                 lands(level, wielder, data, giant);
             }
         }

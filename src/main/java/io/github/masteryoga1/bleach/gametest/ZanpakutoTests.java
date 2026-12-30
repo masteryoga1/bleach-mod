@@ -502,7 +502,10 @@ public final class ZanpakutoTests {
         ZanpakutoSpirit tenken = spirit(helper, ZanpakutoSpirits.TENKEN);
         helper.assertTrue(tenken.type() == ZanpakutoType.POWER && tenken.shikai().equals(new ZanpakutoSpirit.Form(
                 47, 8.5F, 1.2F, 0.5F)) && tenken.ability() == ZanpakutoSpirit.Ability.GIANT_ARM, "it is " + tenken);
-        helper.assertTrue(spirits.size() == 18 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
+        ZanpakutoSpirit suzumushi = spirit(helper, ZanpakutoSpirits.SUZUMUSHI);
+        helper.assertTrue(suzumushi.type() == ZanpakutoType.KIDO && suzumushi.shikai().equals(new ZanpakutoSpirit.Form(
+                50, 6.5F, 1.6F, 0.0F)) && suzumushi.ability() == ZanpakutoSpirit.Ability.SONG, "it is " + suzumushi);
+        helper.assertTrue(spirits.size() == 19 && spirit(helper, ZanpakutoSpirits.SENBONZAKURA).type() == ZanpakutoType.POWER
                 && hyorinmaru.type() == ZanpakutoType.KIDO && hyorinmaru.tests().getFirst().kind() == JinzenStepKind.FANGS
                 && hyorinmaru.innerWorld().backdrop() == JinzenBackdrop.SNOWFIELD
                 && spirit(helper, ZanpakutoSpirits.SODE_NO_SHIRAYUKI).tests().getFirst().kind() == JinzenStepKind.RIBBONS
@@ -552,6 +555,8 @@ public final class ZanpakutoTests {
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.VENOM, 20), ZanpakutoSpirits.ASHISOGI_JIZO, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.PYRE, 20), ZanpakutoSpirits.RYUJIN_JAKKA, 200, 200);
         assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.MIRROR, 20), ZanpakutoSpirits.SOGYO_NO_KOTOWARI, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, Nature.GLOOM, 20), ZanpakutoSpirits.SUZUMUSHI, 200, 200);
+        assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.SUZUMUSHI, 10, 65);
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.SOGYO_NO_KOTOWARI, 10, 65);
         // The strongest fire comes to nobody who has not burnt for it, and more than for anything else.
         assertMeet(helper, spirits, past(data, 0, 40, 0, 0, 0), ZanpakutoSpirits.RYUJIN_JAKKA, 0, 0);
