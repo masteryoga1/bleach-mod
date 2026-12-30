@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit.BankaiAbility;
 import java.util.Comparator;
@@ -56,9 +57,11 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -825,6 +828,14 @@ public abstract class Sternritter extends WandenreichQuincy {
             Vec3 spot = from.lerp(to, at / length);
             level.sendParticles(what, spot.x, spot.y, spot.z, 1, 0.02, 0.02, 0.02, 0.0);
         }
+    }
+
+    /** The ground under this place, at most so far down, or null for none. */
+    @Nullable
+    protected final Vec3 ground(ServerLevel level, Vec3 over, double down) {
+        HitResult hit = SpiritClip.clip(level, new ClipContext(over, over.subtract(0.0, down, 0.0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this)).block();
+        return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation();
     }
 
     protected final ParticleOptions spark() {

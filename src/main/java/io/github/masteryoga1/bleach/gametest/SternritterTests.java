@@ -309,14 +309,14 @@ public final class SternritterTests {
     }
 
     /** A joined soul with more health than any of them takes in a test. */
-    private static ServerPlayer hardy(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer hardy(GameTestHelper helper, Vec3 at) {
         ServerPlayer soul = TogabitoTests.soul(helper, at);
         soul.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
         soul.setHealth(400.0F);
         return soul;
     }
 
-    private static void heal(ServerPlayer soul) {
+    static void heal(ServerPlayer soul) {
         soul.setHealth(soul.getMaxHealth());
         soul.invulnerableTime = 0;
         soul.clearFire();

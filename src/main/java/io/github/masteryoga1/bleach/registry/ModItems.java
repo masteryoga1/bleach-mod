@@ -368,6 +368,9 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> MASK_DE_MASCULINE_SPAWN_EGG = ITEMS.register(
             "mask_de_masculine_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.MASK_DE_MASCULINE, 0xF0F0EC, 0xFFD23C, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> CANDICE_SPAWN_EGG = ITEMS.register(
+            "candice_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.CANDICE, 0xF0F0EC, 0xA8E86A, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> TOGABITO_SPAWN_EGG = ITEMS.register(
             "togabito_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOGABITO, 0x4A4246, 0x8C1E14, new Item.Properties()));

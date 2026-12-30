@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.entity.BruteHollow;
 import io.github.masteryoga1.bleach.entity.BurntDead;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.Calavera;
+import io.github.masteryoga1.bleach.entity.Candice;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.Charlotte;
@@ -272,6 +273,8 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<AsNodt>> AS_NODT = sternritter("as_nodt", AsNodt::new);
     /** Mask De Masculine, Sternritter "S", The Superstar. */
     public static final DeferredHolder<EntityType<?>, EntityType<MaskDeMasculine>> MASK_DE_MASCULINE = sternritter("mask_de_masculine", MaskDeMasculine::new);
+    /** Candice Catnipp, Sternritter "T", The Thunderbolt. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Candice>> CANDICE = sternritter("candice", Candice::new);
 
     /** James, who cheers for Mask De Masculine. He comes with him and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<James>> JAMES =
@@ -286,7 +289,7 @@ public final class ModEntities {
 
     /** Every one of the Sternritter there is. */
     public static List<EntityType<? extends Sternritter>> sternritter() {
-        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get());
+        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get());
     }
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
@@ -1560,6 +1563,7 @@ public final class ModEntities {
         event.put(BAMBIETTA.get(), Sternritter.createAttributes().build());
         event.put(AS_NODT.get(), Sternritter.createAttributes().build());
         event.put(MASK_DE_MASCULINE.get(), Sternritter.createAttributes().build());
+        event.put(CANDICE.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

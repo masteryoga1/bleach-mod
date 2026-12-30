@@ -230,13 +230,6 @@ public class Bambietta extends Sternritter {
         fallDistance = 0.0F;
     }
 
-    @Nullable
-    private Vec3 ground(ServerLevel level, Vec3 over, double down) {
-        HitResult hit = SpiritClip.clip(level, new ClipContext(over, over.subtract(0.0, down, 0.0), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, this)).block();
-        return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation();
-    }
-
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();

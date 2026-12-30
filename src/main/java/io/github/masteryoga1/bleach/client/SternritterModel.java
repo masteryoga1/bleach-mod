@@ -48,6 +48,14 @@ public final class SternritterModel<T extends Sternritter> extends PlayerModel<T
                 .texOffs(0, 72).addBox(-1.0F, -4.0F, 4.0F, 2.0F, 8.0F, 1.0F));
     }
 
+    /** Candice's hair, long and wild down her back and before her shoulders, and the two crooked locks that stand on her head. */
+    public static LayerDefinition candice() {
+        return body(CubeListBuilder.create().texOffs(0, 64).addBox(-5.0F, -8.0F, 2.5F, 10.0F, 17.0F, 2.0F)
+                .texOffs(24, 64).addBox(-5.0F, -7.5F, -3.0F, 1.0F, 13.0F, 5.0F).addBox(4.0F, -7.5F, -3.0F, 1.0F, 13.0F, 5.0F)
+                .texOffs(0, 84).addBox(-3.0F, -10.0F, -2.0F, 1.0F, 2.0F, 1.0F).addBox(2.0F, -10.0F, -2.0F, 1.0F, 2.0F, 1.0F)
+                .texOffs(4, 84).addBox(-5.0F, -11.0F, -2.0F, 3.0F, 1.0F, 1.0F).addBox(2.0F, -11.0F, -2.0F, 3.0F, 1.0F, 1.0F));
+    }
+
     /** A player's mesh on a sheet half as tall again, this hair on its head. */
     private static LayerDefinition body(CubeListBuilder hair) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);

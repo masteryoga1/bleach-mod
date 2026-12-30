@@ -250,6 +250,10 @@ STAR_SKIN, STAR_SKIN_SHADE = rgb(214, 160, 120), rgb(186, 132, 96)
 STAR_WHITE, STAR_BLUE = rgb(244, 244, 248), rgb(40, 70, 170)
 STAR_GOLD = rgb(255, 208, 60)
 JAMES_CHEEK = rgb(236, 150, 140)
+# Candice's hair, its dark, her eyes, and her lightning's heart and rim.
+CANDICE_HAIR, CANDICE_SHADE = rgb(176, 226, 120), rgb(134, 188, 88)
+CANDICE_EYE = rgb(60, 130, 214)
+BOLT_HEART, BOLT_RIM = rgb(255, 255, 232), rgb(246, 230, 84)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
@@ -6845,6 +6849,35 @@ def mask_de_masculine():
     return c
 
 
+def candice():
+    """Candice Catnipp: long light green hair in jagged strands over the crown, the sides and in a fringe (its own boxes at 0, 64
+    and 24, 64, the two locks at 0, 84), brows like bolts, a bare waist, white shorts on a black belt and high black boots."""
+    c = sternritter(CANDICE_HAIR, CANDICE_SHADE, CANDICE_EYE)
+    c.rect(0, 8, 6, 16, CANDICE_HAIR)
+    c.rect(18, 8, 24, 16, CANDICE_HAIR)
+    for x in range(8, 16):
+        c.rect(x, 8, x + 1, (11, 10, 9, 10, 9, 10, 9, 11)[x - 8], CANDICE_HAIR)
+    for x in (9, 14):
+        c.put(x, 10, CANDICE_SHADE)
+    c.rect(16, 27, 40, 30, DUTY_SKIN)
+    c.rect(16, 30, 40, 31, WANDENREICH_BLACK)
+    c.put(24, 30, WANDENREICH_SILVER)
+    for u, v in ((0, 16), (16, 48)):
+        box(c, u, v, 4, 12, 4, DUTY_SKIN)
+        c.rect(u, v + 4, u + 16, v + 7, WANDENREICH_WHITE)
+        c.rect(u, v + 6, u + 16, v + 7, WANDENREICH_FOLD)
+        c.rect(u, v + 11, u + 16, v + 16, WANDENREICH_BLACK)
+        c.rect(u + 8, v, u + 12, v + 4, WANDENREICH_BLACK)
+    box(c, 0, 64, 10, 17, 2, CANDICE_HAIR)
+    box(c, 24, 64, 1, 13, 5, CANDICE_HAIR)
+    paint_where(c, [(0, 66, 24, 83), (24, 69, 36, 82)], CANDICE_SHADE, lambda x, y: (x + (y // 3) % 2) % 4 == 1)
+    # The ends hang in points.
+    for x in range(2, 24):
+        c.rect(x, 83 - (x * 5) % 3, x + 1, 83, CLEAR)
+    c.rect(0, 84, 12, 88, CANDICE_HAIR)
+    return c
+
+
 def james():
     """James: a bald round head with big round glasses, red cheeks and an open mouth, a white shirt with a gold star on it."""
     c = Canvas(64, 64)
@@ -6869,7 +6902,8 @@ def james():
 
 
 def sternritter_darts():
-    """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, and Äs Nödt's thorn at 8, 0."""
+    """What the Sternritter throw: Bambietta's sphere at 0, 0, bright at heart in a blue rim, Äs Nödt's thorn at 8, 0, and
+    Candice's crooked javelin at 10, 0."""
     c = Canvas(16, 16)
     for y in range(8):
         for x in range(8):
@@ -6877,6 +6911,9 @@ def sternritter_darts():
             c.put(x, y, EXPLODE_HEART if d2 <= 7 else EXPLODE_RIM)
     c.rect(8, 0, 10, 14, THORN_RIM)
     c.rect(8, 2, 9, 11, THORN_HEART)
+    for y in range(16):
+        c.rect(10, y, 13, y + 1, BOLT_RIM)
+        c.put(10 + (1, 1, 2, 2, 1, 0, 0, 1)[y % 8], y, BOLT_HEART)
     return c
 
 
@@ -9330,6 +9367,7 @@ TEXTURES = {
     "entity/bambietta.png": bambietta,
     "entity/as_nodt.png": as_nodt,
     "entity/mask_de_masculine.png": mask_de_masculine,
+    "entity/candice.png": candice,
     "entity/james.png": james,
     "entity/sternritter_darts.png": sternritter_darts,
     "entity/togabito/wretch.png": togabito(rgb(122, 112, 108), rgb(98, 88, 86), rgb(74, 62, 52), rgb(58, 48, 41),

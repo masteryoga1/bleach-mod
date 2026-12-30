@@ -1136,6 +1136,22 @@
     "subtitle": "subtitles.bleach.entity.mask_de_masculine.rises",
     "sounds": [{"name": "minecraft:item.totem.use", "type": "event", "pitch": 1.0, "volume": 1.0}]
   },
+  "entity.candice.throw": {
+    "subtitle": "subtitles.bleach.entity.candice.throw",
+    "sounds": [{"name": "minecraft:item.trident.throw", "type": "event", "pitch": 1.5, "volume": 1.0}]
+  },
+  "entity.candice.arc": {
+    "subtitle": "subtitles.bleach.entity.candice.arc",
+    "sounds": [{"name": "minecraft:entity.bee.sting", "type": "event", "pitch": 0.5, "volume": 1.0}]
+  },
+  "entity.candice.ride": {
+    "subtitle": "subtitles.bleach.entity.candice.ride",
+    "sounds": [{"name": "minecraft:item.trident.riptide_3", "type": "event", "pitch": 1.4, "volume": 1.0}]
+  },
+  "entity.candice.strikes": {
+    "subtitle": "subtitles.bleach.entity.candice.strikes",
+    "sounds": [{"name": "minecraft:entity.lightning_bolt.impact", "type": "event", "pitch": 0.8, "volume": 1.0}]
+  },
   "entity.james.cheers": {
     "subtitle": "subtitles.bleach.entity.james.cheers",
     "sounds": [{"name": "minecraft:entity.villager.celebrate", "type": "event", "pitch": 1.5, "volume": 1.0}]
