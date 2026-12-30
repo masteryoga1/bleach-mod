@@ -52,6 +52,9 @@ public final class Captain extends SparringShinigami implements StageFighter {
     /** Which of the thirteen, by its place in {@link Person}. */
     private static final EntityDataAccessor<Byte> PERSON =
             SynchedEntityData.defineId(Captain.class, EntityDataSerializers.BYTE);
+    /** Whether it is in its Bankai, or fights with all it has. */
+    private static final EntityDataAccessor<Boolean> RELEASED =
+            SynchedEntityData.defineId(Captain.class, EntityDataSerializers.BOOLEAN);
     private static final double HEALTH = 80.0;
     private static final String WORDS = "screen.bleach.dialogue.captain.";
 
@@ -65,49 +68,56 @@ public final class Captain extends SparringShinigami implements StageFighter {
 
     /**
      * The thirteen, in the order of the divisions they lead, with how big each is next to a player, its reiryoku, how much
-     * stronger than the rest it is in a fight, in health and in blow, the look of its sword, and whether that is two. Sent and
-     * saved by its place, which is its division's too.
+     * stronger than the rest it is in a fight, in health and in blow, the look of its sword and what that is once it has called
+     * on all it has, whether it is two, and whether that was a Bankai. Sent and saved by its place, which is its division's too.
      */
     public enum Person {
         /** Genryūsai Shigekuni Yamamoto, the Captain-Commander. */
-        YAMAMOTO(0.94, 9000.0F, 1.5, 1.25, 24, false),
+        YAMAMOTO(0.94, 9000.0F, 1.5, 1.15, 24, 37, false, true),
         /** Soi Fon, who leads the Onmitsukidō too. */
-        SOI_FON(0.84, 5000.0F, 0.9, 1.0, 25, false),
+        SOI_FON(0.84, 5000.0F, 0.9, 1.0, 25, 38, false, true),
         /** Izuru Kira, lieutenant of the Third, whose captain left with Aizen. */
-        KIRA(0.97, 2800.0F, 0.85, 0.9, 26, false),
+        KIRA(0.97, 2800.0F, 0.85, 0.9, 26, 26, false, false),
         /** Retsu Unohana, who heals. */
-        UNOHANA(0.9, 6500.0F, 1.15, 1.0, 27, false),
+        UNOHANA(0.9, 6500.0F, 1.15, 1.0, 27, 39, false, true),
         /** Momo Hinamori, lieutenant of the Fifth, whose captain was Aizen. */
-        HINAMORI(0.84, 2600.0F, 0.8, 0.9, 28, false),
+        HINAMORI(0.84, 2600.0F, 0.8, 0.9, 28, 28, false, false),
         /** Byakuya Kuchiki, head of his house. */
-        BYAKUYA(1.0, 5600.0F, 1.1, 1.05, 29, false),
+        BYAKUYA(1.0, 5600.0F, 1.1, 1.05, 29, 40, false, true),
         /** Sajin Komamura, a wolf that stands like a man. */
-        KOMAMURA(1.45, 5400.0F, 1.3, 1.1, 30, false),
+        KOMAMURA(1.45, 5400.0F, 1.3, 1.1, 30, 41, false, true),
         /** Shunsui Kyōraku, who would sooner nap. */
-        KYORAKU(1.07, 6400.0F, 1.15, 1.05, 31, true),
+        KYORAKU(1.07, 6400.0F, 1.15, 1.05, 31, 42, true, true),
         /** Shūhei Hisagi, lieutenant of the Ninth, whose captain left with Aizen. */
-        HISAGI(1.01, 3000.0F, 0.9, 0.95, 32, true),
+        HISAGI(1.01, 3000.0F, 0.9, 0.95, 32, 43, true, true),
         /** Tōshirō Hitsugaya, the youngest of them. */
-        HITSUGAYA(0.74, 5000.0F, 1.0, 1.0, 33, false),
+        HITSUGAYA(0.74, 5000.0F, 1.0, 1.0, 33, 44, false, true),
         /** Kenpachi Zaraki, who never learned his sword's name. */
-        ZARAKI(1.12, 7600.0F, 1.35, 1.2, 34, false),
+        ZARAKI(1.12, 7600.0F, 1.35, 1.2, 34, 34, false, false),
         /** Mayuri Kurotsuchi, who heads the research institute. */
-        MAYURI(0.97, 4800.0F, 0.95, 0.9, 35, false),
+        MAYURI(0.97, 4800.0F, 0.95, 0.9, 35, 45, false, true),
         /** Jūshirō Ukitake, who is ill, and kind. */
-        UKITAKE(1.04, 6200.0F, 1.05, 0.95, 36, true);
+        UKITAKE(1.04, 6200.0F, 1.05, 0.95, 36, 36, true, false);
 
         private final double size, health, blow;
         private final float reiryoku;
-        private final int sword;
-        private final boolean two;
+        private final int sword, last;
+        private final boolean two, bankai;
 
-        Person(double size, float reiryoku, double health, double blow, int sword, boolean two) {
+        Person(double size, float reiryoku, double health, double blow, int sword, int last, boolean two, boolean bankai) {
             this.size = size;
             this.reiryoku = reiryoku;
             this.health = health;
             this.blow = blow;
             this.sword = sword;
+            this.last = last;
             this.two = two;
+            this.bankai = bankai;
+        }
+
+        /** Whether it has a Bankai to call on. Zaraki, who has none, takes his eyepatch off, and the rest fight in earnest. */
+        public boolean hasBankai() {
+            return bankai;
         }
 
         /** Whether it is the Captain-Commander, who fights only with one that has beaten the rest. */
@@ -159,6 +169,7 @@ public final class Captain extends SparringShinigami implements StageFighter {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(PERSON, (byte) 0);
+        builder.define(RELEASED, false);
     }
 
     public Person person() {
@@ -184,8 +195,9 @@ public final class Captain extends SparringShinigami implements StageFighter {
     /** It turns to a player near it, with no idle glance about. */
     @Override
     protected void registerGoals() {
-        arts = new BoutArts<>(this, () -> CaptainArt.of(person()));
+        arts = new BoutArts<>(this, () -> CaptainArt.now(this));
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new StandsStill(this, () -> style != null && style.still()));
         goalSelector.addGoal(1, arts);
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F, 1.0F));
@@ -238,13 +250,34 @@ public final class Captain extends SparringShinigami implements StageFighter {
     public void takeUp(Player soul, double health, double blow) {
         super.takeUp(soul, health, blow);
         style = new CaptainStyle(this);
-        setItemSlot(EquipmentSlot.MAINHAND, XcutionMember.sword(person().sword));
-        setItemSlot(EquipmentSlot.OFFHAND, person().two ? XcutionMember.sword(person().sword) : ItemStack.EMPTY);
+        draw(person().sword);
+    }
+
+    /** It has this in its hand, or in both if it has two. */
+    void draw(int look) {
+        setItemSlot(EquipmentSlot.MAINHAND, XcutionMember.sword(look));
+        setItemSlot(EquipmentSlot.OFFHAND, person().two ? XcutionMember.sword(look) : ItemStack.EMPTY);
+    }
+
+    /** Whether it is in its Bankai, or fights with all it has. Both sides. */
+    public boolean released() {
+        return entityData.get(RELEASED);
+    }
+
+    /** It is so from now on, or no more. */
+    void setReleased(boolean released) {
+        entityData.set(RELEASED, released);
+        if (released) {
+            draw(person().last);
+        }
     }
 
     @Override
     public void standDown() {
         super.standDown();
+        if (style != null) {
+            style.end();
+        }
         style = null;
         setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
@@ -270,9 +303,44 @@ public final class Captain extends SparringShinigami implements StageFighter {
     }
 
     @Override
+    protected boolean busy() {
+        return super.busy() || style != null && style.still();
+    }
+
+    /** No blow takes it past the point at which it calls on all it has before it has done so. */
+    @Override
+    public float floor() {
+        return style != null && !released() ? getMaxHealth() * CaptainStyle.RELEASES_AT : super.floor();
+    }
+
+    @Override
+    public void atFloor(DamageSource source) {
+        if (style != null && !released()) {
+            style.releases();
+        } else {
+            super.atFloor(source);
+        }
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
-        boolean its = style != null && fights(source.getEntity()) && invulnerableTime <= 10 && level() instanceof ServerLevel;
-        return super.hurt(source, its ? style.taken((ServerLevel) level(), source, amount) : amount);
+        if (style == null || !fights(source.getEntity()) || invulnerableTime > 10 || !(level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
+        if (style.rousing()) {
+            return false;
+        }
+        float before = getHealth();
+        boolean struck = super.hurt(source, style.taken(level, source, amount));
+        if (struck && style != null) {
+            style.struck(source, before - getHealth());
+        }
+        return struck;
+    }
+
+    @Override
+    public Component barName() {
+        return style == null ? super.barName() : style.named(super.barName());
     }
 
     /** One that fights, or fought, on a stage has no time for talk. */

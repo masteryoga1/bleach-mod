@@ -59,14 +59,18 @@ final class IceWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
             return;
         }
         drawn++;
+        // As it lies down to swim or glide, they stand up from it as much: a model is drawn turned over, so the same angle
+        // undoes itself.
+        draw(poseStack, buffer, packedLight, getParentModel().body, laidDown(player, partialTick), limbSwingAmount, ageInTicks);
+    }
+
+    /** Draws them on this body, which its renderer has laid down by this angle, at its place and turn, and not its lean. */
+    static void draw(PoseStack poseStack, MultiBufferSource buffer, int packedLight, ModelPart body, float laidDown, float limbSwingAmount, float ageInTicks) {
         VertexConsumer ice = buffer.getBuffer(IceDragonRenderer.ICE);
-        ModelPart body = getParentModel().body;
         float slow = ageInTicks * 0.08F, back = SWAY * Mth.sin(slow) + SWEEP * Math.min(1.0F, limbSwingAmount);
         poseStack.pushPose();
-        // The body's place and turn, and not its lean; and as it lies down to swim or glide, they stand up from it as much:
-        // a model is drawn turned over, so the same angle undoes itself.
         poseStack.translate(body.x / 16.0F, body.y / 16.0F, body.z / 16.0F);
-        poseStack.mulPose(Axis.XP.rotationDegrees(laidDown(player, partialTick)));
+        poseStack.mulPose(Axis.XP.rotationDegrees(laidDown));
         poseStack.mulPose(Axis.YP.rotation(body.yRot));
         for (int side = -1; side <= 1; side += 2) {
             poseStack.pushPose();

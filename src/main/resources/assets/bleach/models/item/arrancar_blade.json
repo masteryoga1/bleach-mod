@@ -39,6 +39,16 @@
     {"predicate": {"custom_model_data": 33}, "model": "bleach:item/hyorinmaru_shikai"},
     {"predicate": {"custom_model_data": 34}, "model": "bleach:item/zarakis_sword"},
     {"predicate": {"custom_model_data": 35}, "model": "bleach:item/ashisogi_jizo_shikai"},
-    {"predicate": {"custom_model_data": 36}, "model": "bleach:item/sogyo_no_kotowari_shikai"}
+    {"predicate": {"custom_model_data": 36}, "model": "bleach:item/sogyo_no_kotowari_shikai"},
+    {"predicate": {"custom_model_data": 37}, "model": "bleach:item/zanka_no_tachi"},
+    {"predicate": {"custom_model_data": 38}, "model": "bleach:item/raikoben"},
+    {"predicate": {"custom_model_data": 39}, "model": "bleach:item/minazuki_blood"},
+    {"predicate": {"custom_model_data": 40}, "model": "bleach:item/senbonzakura_kageyoshi"},
+    {"predicate": {"custom_model_data": 41}, "model": "bleach:item/kokujo_tengen_myoo"},
+    {"predicate": {"custom_model_data": 42}, "model": "bleach:item/karamatsu_shinju"},
+    {"predicate": {"custom_model_data": 43}, "model": "bleach:item/fushi_no_kojo"},
+    {"predicate": {"custom_model_data": 44}, "model": "bleach:item/daiguren_hyorinmaru"},
+    {"predicate": {"custom_model_data": 45}, "model": "bleach:item/konjiki_ashisogi_jizo"},
+    {"predicate": {"custom_model_data": 46}, "model": "bleach:item/hakuteiken"}
   ]
 }

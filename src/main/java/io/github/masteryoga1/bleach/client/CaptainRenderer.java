@@ -21,6 +21,9 @@ public final class CaptainRenderer extends HumanoidMobRenderer<Captain, CaptainM
     private final Map<Captain.Person, CaptainModel> bodies = new EnumMap<>(Captain.Person.class);
     private final Map<Captain.Person, ResourceLocation> skins = new EnumMap<>(Captain.Person.class);
 
+    /** Zaraki's, with his eyepatch off. */
+    private static final ResourceLocation UNPATCHED = BleachMod.id("textures/entity/captain/zaraki_unpatched.png");
+
     public CaptainRenderer(EntityRendererProvider.Context context) {
         super(context, new CaptainModel(context.bakeLayer(BleachModelLayers.CAPTAINS.get(Captain.Person.YAMAMOTO)),
                 Captain.Person.YAMAMOTO), 0.5F);
@@ -34,6 +37,7 @@ public final class CaptainRenderer extends HumanoidMobRenderer<Captain, CaptainM
                 context.getModelManager()));
         addLayer(new SayaLayer<>(this, captain -> captain.getMainHandItem().isEmpty() ? SheathLook.ASAUCHI : null));
         addLayer(new GoteiLayer<>(this, context.getModelSet(), Captain::goteiLook));
+        addLayer(new CaptainWingsLayer(this));
     }
 
     @Override
@@ -44,6 +48,6 @@ public final class CaptainRenderer extends HumanoidMobRenderer<Captain, CaptainM
 
     @Override
     public ResourceLocation getTextureLocation(Captain captain) {
-        return skins.get(captain.person());
+        return captain.person() == Captain.Person.ZARAKI && captain.released() ? UNPATCHED : skins.get(captain.person());
     }
 }

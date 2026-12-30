@@ -5730,6 +5730,54 @@ def zarakis_sword():
     return c
 
 
+def raikoben():
+    """Soi Fon's Jakuhō Raikōben: a missile of gold as long as she is, with a black band, fins, and a guard for her arm."""
+    c = Canvas(32, 32)
+    light, gold, dark, black, white = rgb(255, 232, 140), rgb(226, 178, 52), rgb(150, 104, 22), rgb(34, 30, 34), rgb(240, 238, 232)
+    for i in range(24):
+        x, y = 4 + i, 27 - i
+        # Thick, and drawn to a point over its last six.
+        half = 3 if i < 18 else max(0, 3 - (i - 17) // 2)
+        for w in range(-half, half + 1):
+            tone = black if i in (5, 6, 15) else white if i >= 18 else light if w <= -half + 1 else dark if w == half else gold
+            c.put(x + w, y + w, tone)
+            c.put(x + w + 1, y + w, tone)
+    for far in range(4, 7):
+        # Two fins at its end.
+        for i in range(0, 8 - far):
+            c.put(4 + i - far, 27 - i - far, dark if far == 6 else gold)
+            c.put(4 + i + far, 27 - i + far, dark if far == 6 else gold)
+    return c
+
+
+def minazuki_blood():
+    """Unohana's Bankai: a blade of blood, that drips."""
+    c = recoloured(zarakis_sword, {rgb(214, 210, 196): rgb(196, 24, 36), rgb(158, 154, 146): rgb(150, 12, 26), rgb(92, 88, 84): rgb(88, 4, 16),
+                                   rgb(196, 184, 158): rgb(60, 70, 58), rgb(140, 126, 102): rgb(36, 42, 36)})()
+    for x, y, long in ((12, 21, 3), (17, 16, 4), (22, 11, 2), (26, 7, 3)):
+        for i in range(long):
+            c.put(x, y + i, rgb(150, 12, 26) if i < long - 1 else rgb(196, 24, 36))
+    return c
+
+
+def hakuteiken():
+    """Byakuya's last: every petal in one white blade, with a light round it."""
+    c = Canvas(32, 32)
+    for i in range(23):
+        x, y = 8 + i, 23 - i
+        c.put(x, y, rgb(222, 228, 255))
+        c.put(x + 1, y, rgb(255, 255, 255))
+        if i < 22:
+            c.put(x + 1, y + 1, rgb(255, 255, 255))
+        if i % 3 == 0:
+            c.put(x - 1, y - 1, rgb(250, 214, 232))
+    line(c, 6, 20, 11, 25, rgb(230, 232, 244))
+    for px in range(8):
+        c.put(px, 31 - px, rgb(236, 236, 246))
+        c.put(px + 1, 31 - px, rgb(196, 200, 220))
+    return c
+
+
 def tengumaru():
     """Love's Tengumaru: a club of dark iron, thicker towards its end, with thorns all over it."""
     c = Canvas(32, 32)
@@ -7941,16 +7989,21 @@ def hitsugaya():
     return c
 
 
-def zaraki():
-    """Kenpachi Zaraki: black spikes of hair (at 64, 14) with a bell on each (at 74, 14), a patch over his right eye, a long scar
-    down the left of his face, and a grin."""
+def zaraki(patch=True):
+    """Kenpachi Zaraki: black spikes of hair (at 64, 14) with a bell on each (at 74, 14), a patch over his right eye unless he has
+    taken it off, a long scar down the left of his face, and a grin."""
     c = captain_body(ZARAKI_LOOK, 3)
     hair_net(c, (64, 14, 2, 7, 2), ZARAKI_LOOK[1], ZARAKI_LOOK[2], 2)
     box(c, 74, 14, 2, 2, 2, CAPTAIN_GOLD)
     c.rect(8, 8, 16, 9, ZARAKI_LOOK[1])
     c.rect(8, 9, 16, 10, ZARAKI_LOOK[0])
-    c.rect(8, 11, 11, 14, VOID)
-    c.rect(11, 10, 16, 11, VOID)
+    if patch:
+        c.rect(8, 11, 11, 14, VOID)
+        c.rect(11, 10, 16, 11, VOID)
+    else:
+        # Both eyes, and they shine.
+        c.rect(9, 12, 11, 13, rgb(246, 224, 74))
+        c.rect(13, 12, 15, 13, rgb(246, 224, 74))
     for y in range(9, 16):
         c.put(14 if y < 13 else 15, y, SCAR) if y != 12 else None
     c.rect(10, 14, 14, 15, WHITE)
@@ -10871,6 +10924,9 @@ TEXTURES = {
     "item/cross_of_scaffold.png": cross_of_scaffold,
     "item/kubikiri_orochi.png": kubikiri_orochi,
     "item/zarakis_sword.png": zarakis_sword,
+    "item/raikoben.png": raikoben,
+    "item/minazuki_blood.png": minazuki_blood,
+    "item/hakuteiken.png": hakuteiken,
     "item/tengumaru.png": tengumaru,
     "item/haguro_tonbo.png": haguro_tonbo,
     "item/book_of_the_end.png": book_of_the_end,
@@ -11415,6 +11471,7 @@ TEXTURES = {
     "entity/captain/hisagi.png": hisagi,
     "entity/captain/hitsugaya.png": hitsugaya,
     "entity/captain/zaraki.png": zaraki,
+    "entity/captain/zaraki_unpatched.png": lambda: zaraki(False),
     "entity/captain/mayuri.png": mayuri,
     "entity/captain/ukitake.png": captain_ukitake,
     "entity/kisuke_urahara.png": kisuke_urahara,
