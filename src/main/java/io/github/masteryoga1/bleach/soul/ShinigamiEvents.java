@@ -235,7 +235,8 @@ public final class ShinigamiEvents {
         ShinigamiLogic.enroll(data);
         giveAsauchi(player, data);
         playSound(player, SoundEvents.BOOK_PAGE_TURN);
-        player.sendSystemMessage(Component.translatable("message.bleach.enrolled"));
+        player.sendSystemMessage(Component.translatable("message.bleach.enrolled",
+                Component.keybind("key.bleach.kido")));
         giveUniform(player);
         if (player instanceof ServerPlayer serverPlayer) {
             Milestones.check(serverPlayer, data);

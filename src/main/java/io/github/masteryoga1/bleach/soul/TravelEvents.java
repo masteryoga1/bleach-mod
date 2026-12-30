@@ -525,7 +525,7 @@ public final class TravelEvents {
     public static void butterflyAtGraduation(Player player) {
         if (!HellButterflyItem.carries(player)) {
             HellButterflyItem.give(player);
-            player.sendSystemMessage(Component.translatable(RECEIVED_KEY)
+            player.sendSystemMessage(Component.translatable(RECEIVED_KEY, Component.keybind("key.bleach.gate"))
                     .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
         Level level = player.level();

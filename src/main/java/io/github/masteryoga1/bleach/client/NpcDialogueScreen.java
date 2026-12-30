@@ -74,7 +74,7 @@ public final class NpcDialogueScreen extends Screen {
     protected void init() {
         int textWidth = PANEL_WIDTH - 2 * PADDING;
         said = Component.translatable(dialogue.speechKey(view, minecraft.player.getData(SoulAttachments.SOUL)),
-                npc.getDisplayName());
+                npc.getDisplayName(), KidoKeys.CAST.getTranslatedKeyMessage());
         speech = font.split(said, textWidth);
         noteLines.clear();
         for (Component note : notes) {

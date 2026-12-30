@@ -21,7 +21,8 @@ public final class HellButterflyItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.bleach.hell_butterfly").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.bleach.hell_butterfly",
+                Component.keybind("key.bleach.gate")).withStyle(ChatFormatting.GRAY));
     }
 
     /** Whether one is anywhere in the player's own inventory, the off hand and armour included. */

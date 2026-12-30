@@ -659,7 +659,9 @@ public final class SoulStatsScreen extends Screen {
             return Component.translatable("screen.bleach.soul.next.hollow", devour);
         }
         if (key.equals("hollow.fed")) {
-            return Component.translatable("screen.bleach.soul.next.hollow.fed", devour, data.hollow().souls());
+            return Component.translatable("screen.bleach.soul.next.hollow.fed", devour, data.hollow().souls(),
+                    BleachConfig.get(BleachConfig.GILLIAN_SOULS), data.hollow().totalHollows(),
+                    BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS));
         }
         Component menos = menosStep(key, data, devour);
         if (menos != null) {
@@ -683,7 +685,7 @@ public final class SoulStatsScreen extends Screen {
         }
         if (!key.equals("plus")) {
             // A soul that may enrol, or is training, is shown the way to the Academy too (see withWay).
-            Component step = Component.translatable("screen.bleach.soul.next." + key);
+            Component step = Component.translatable("screen.bleach.soul.next." + key, keysOf(key));
             // Kept to soul form, a Substitute can take no other step before it has its badge.
             boolean strict = SoulForm.strict() && key.startsWith("substitute");
             Component badge = strict || key.equals("substitute.named") ? SubstituteBadgeItem.whence(player, data) : null;
@@ -715,6 +717,18 @@ public final class SoulStatsScreen extends Screen {
             return plus.copy().append(" ").append(Component.translatable("screen.bleach.soul.next.plus.gnaw", devour));
         }
         return plus;
+    }
+
+    /** The keys the words of this step name, in their order. */
+    private static Object[] keysOf(String step) {
+        return switch (step) {
+            case "shinigami.named", "substitute.named" -> new Object[] {Component.keybind("key.bleach.zanpakuto_release")};
+            case "quincy.2" -> new Object[] {Component.keybind("key.bleach.flash_step"), Component.keybind("key.bleach.blut")};
+            case "quincy.glove_mastered", "quincy.vollstandig" ->
+                    new Object[] {Component.keybind("key.bleach.quincy_form")};
+            case "visored" -> new Object[] {Component.keybind("key.bleach.visored_mask")};
+            default -> new Object[0];
+        };
     }
 
     /**
