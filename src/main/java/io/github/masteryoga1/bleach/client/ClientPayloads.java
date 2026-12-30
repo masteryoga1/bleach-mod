@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
+import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
@@ -49,6 +50,13 @@ public final class ClientPayloads {
     public static void openBloodline() {
         if (!(Minecraft.getInstance().screen instanceof BloodlineScreen)) {
             QuincyClient.bloodlinePending = true;
+        }
+    }
+
+    /** Gives the guide's page what it asked for, if it is still open. */
+    public static void guide(GuidePayload payload) {
+        if (Minecraft.getInstance().screen instanceof GuideScreen screen) {
+            screen.update(payload.rows());
         }
     }
 

@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
+import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -92,6 +93,7 @@ public final class SoulEvents {
         bus.addListener(RunugangaComing::onServerStopped);
         bus.addListener(RunugangaWater::onInteract);
         PlusEvents.register(bus);
+        GuideEvents.register(bus);
         Orders.register(bus);
         ZanpakutoEvents.register(bus);
         ShikaiEvents.register(bus);

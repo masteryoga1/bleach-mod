@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
@@ -136,12 +137,12 @@ public final class HollowPlayerEvents {
 
     /**
      * Villagers and wandering traders shy away from a Hollow they cannot see (see
-     * {@link HollowPlayerLogic#shunnedByVillagers}). A mindless Gillian deals with no creature but a
-     * Shinigami, so the Academy's instructor can still purify it.
+     * {@link HollowPlayerLogic#shunnedByVillagers}). A mindless Gillian deals with no creature but those
+     * who can make it a soul again.
      */
     private static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
-        if (!(event.getTarget() instanceof ShinigamiNpc) && refusedMindless(player)) {
+        if (!mayDealWith(event.getTarget()) && refusedMindless(player)) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
             return;
@@ -157,9 +158,14 @@ public final class HollowPlayerEvents {
         }
     }
 
+    /** Whether even a mindless Gillian may deal with this one: those who can make it a soul again. */
+    private static boolean mayDealWith(Entity target) {
+        return target instanceof ShinigamiNpc || target instanceof KisukeUrahara;
+    }
+
     /** A click on a particular part of a creature (an armour stand's slots, for one): as {@link #onEntityInteract}. */
     private static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (!(event.getTarget() instanceof ShinigamiNpc) && refusedMindless(event.getEntity())) {
+        if (!mayDealWith(event.getTarget()) && refusedMindless(event.getEntity())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }

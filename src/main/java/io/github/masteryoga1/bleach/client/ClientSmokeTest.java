@@ -84,6 +84,7 @@ import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
+import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
@@ -1241,8 +1242,19 @@ public final class ClientSmokeTest {
                 expect(minecraft, soul.state() == SoulState.HOLLOW, "the client never saw the Hollow");
                 minecraft.setScreen(new SoulStatsScreen());
             }
-            case 240 -> expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.kidoButton() == null,
-                    "the soul screen offered a Hollow the Kidō page");
+            case 240 -> {
+                expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.kidoButton() == null
+                        && stats.guideButton() != null, "the soul screen offered a Hollow the Kidō page, or not the guide");
+                if (minecraft.screen instanceof SoulStatsScreen stats && stats.guideButton() != null) {
+                    stats.guideButton().onPress();
+                }
+            }
+            case 256 -> {
+                expect(minecraft, minecraft.screen instanceof GuideScreen guide && guide.rows().size() > 10
+                        && guide.rows().stream().anyMatch(row -> row.mark() == GuideRow.Mark.NOW),
+                        "the guide's page never came");
+                shot(minecraft, "guide");
+            }
             case 260 -> {
                 // Now a Shinigami, with a full reserve and nothing slowing them down.
                 minecraft.setScreen(null);

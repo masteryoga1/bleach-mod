@@ -4,6 +4,8 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
+import io.github.masteryoga1.bleach.guide.GuideEvents;
+import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.network.GateKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -161,16 +163,22 @@ public final class TravelEvents {
         }
         if (gate == TravelLogic.Gate.GARGANTA) {
             float cost = TravelLogic.gargantaCost(data);
-            if (openPassage(level, player, data, now) != null && !player.isCreative()) {
-                SoulLogic.trySpend(player, data, cost);
-                TravelLogic.startGargantaCooldown(data, now);
+            if (openPassage(level, player, data, now) != null) {
+                GuideEvents.mark(player, GuideRecord.GATE);
+                if (!player.isCreative()) {
+                    SoulLogic.trySpend(player, data, cost);
+                    TravelLogic.startGargantaCooldown(data, now);
+                }
             }
             return null;
         }
         float cost = TravelLogic.openCost(data);
-        if (Senkaimon.open(level, player, now) != null && !player.isCreative()) {
-            SoulLogic.trySpend(player, data, cost);
-            TravelLogic.startCooldown(data, now);
+        if (Senkaimon.open(level, player, now) != null) {
+            GuideEvents.mark(player, GuideRecord.GATE);
+            if (!player.isCreative()) {
+                SoulLogic.trySpend(player, data, cost);
+                TravelLogic.startCooldown(data, now);
+            }
         }
         return null;
     }

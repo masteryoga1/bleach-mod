@@ -1,0 +1,110 @@
+package io.github.masteryoga1.bleach.guide;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Runuganga;
+import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.world.AcademyLocator;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import io.github.masteryoga1.bleach.world.UraharaShop;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** A player as the guide looks at it, once, on the server: its soul, what it has done, and the ways from where it stands. */
+record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long now) {
+    /** Within this many blocks a way is told to the nearest 10 blocks, further off to the nearest 50. */
+    private static final double NEAR = 200.0;
+    /** How far above or below, in blocks, a way says so. */
+    private static final double STOREY = 8.0;
+
+    static GuideView of(ServerPlayer player) {
+        return new GuideView(player, SoulLogic.get(player), player.getData(SoulAttachments.GUIDE),
+                player.level().getGameTime());
+    }
+
+    /** Whether this player has this advancement of the mod's. */
+    boolean has(String advancement) {
+        AdvancementHolder holder = player.server.getAdvancements().get(BleachMod.id(advancement));
+        return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
+    }
+
+    /** How many of these advancements it has. */
+    int count(List<String> advancements) {
+        return (int) advancements.stream().filter(this::has).count();
+    }
+
+    int reiryoku() {
+        return Math.round(data.maxReiryoku());
+    }
+
+    boolean in(ResourceKey<Level> world) {
+        return player.level().dimension() == world;
+    }
+
+    /** "It lies to the north-east, about 350 blocks away." from here to there, in the same world. */
+    Component way(Vec3 to) {
+        double dx = to.x - player.getX(), dz = to.z - player.getZ(), dy = to.y - player.getY();
+        double far = Math.sqrt(dx * dx + dz * dz);
+        Component way = Component.translatable("guide.bleach.way",
+                Component.translatable(ShinigamiLogic.compassKey(dx, dz)),
+                ShinigamiLogic.roundedDistance(far, far < NEAR ? 10L : 50L));
+        if (far >= NEAR || Math.abs(dy) < STOREY) {
+            return way;
+        }
+        return way.copy().append(" ").append(Component.translatable("guide.bleach.way." + (dy > 0 ? "up" : "down")));
+    }
+
+    /** The way to there in that world, or the name of the world it is in. */
+    Component way(ResourceKey<Level> world, Vec3 to) {
+        return in(world) ? way(to) : Component.translatable("guide.bleach.way.world",
+                Component.translatable("guide.bleach.place." + world.location().getPath()));
+    }
+
+    /** The way to the Academy, in Soul Society and not at it already. */
+    @Nullable
+    Component academy() {
+        BlockPos at = player.blockPosition();
+        return in(BleachWorlds.SOUL_SOCIETY) && !AcademyLocator.atAcademy(at) ? AcademyLocator.wayLine(at) : null;
+    }
+
+    /** The way to the Urahara Shop, or that this world has none. */
+    Component shop() {
+        BlockPos shop = UraharaShop.whereabouts(player.server);
+        return shop == null ? Component.translatable("guide.bleach.way.no_shop")
+                // Only its chunk is known, not how high it stands, so it is taken to be level with the player.
+                : way(Level.OVERWORLD, new Vec3(shop.getX() + 0.5, player.getY(), shop.getZ() + 0.5));
+    }
+
+    /** The way to the level sand around Las Noches, which Runuganga guards; none for one on it already. */
+    @Nullable
+    Component sand() {
+        if (in(BleachWorlds.HUECO_MUNDO) && Runuganga.onTheSand(player.getBlockX(), player.getBlockZ())) {
+            return null;
+        }
+        Vec3 out = new Vec3(player.getX(), 0.0, player.getZ());
+        Vec3 middle = (out.lengthSqr() < 1.0 ? new Vec3(0.0, 0.0, 1.0) : out.normalize())
+                .scale((HuecoMundoPlan.WALL_OUTER_RADIUS + HuecoMundoPlan.LEVEL_RADIUS) / 2.0);
+        return way(BleachWorlds.HUECO_MUNDO, middle.add(0.0, HuecoMundoPlan.LEVEL_Y, 0.0));
+    }
+
+    /** The way to a boss kept at a post, by its name, and when it comes back if it is away. */
+    Component boss(String id, ResourceKey<Level> world, Vec3 post) {
+        Component name = Component.translatable("entity.bleach." + id).withStyle(ChatFormatting.WHITE);
+        long left = BossLedger.get(player.server).waitLeft(id, BossLedger.now(player.server));
+        Component there = Component.translatable("guide.bleach.next_foe", name).append(" ").append(way(world, post));
+        return left <= 0L ? there : there.copy().append(" ").append(
+                Component.translatable("guide.bleach.away", (left + Level.TICKS_PER_DAY - 1) / Level.TICKS_PER_DAY));
+    }
+}

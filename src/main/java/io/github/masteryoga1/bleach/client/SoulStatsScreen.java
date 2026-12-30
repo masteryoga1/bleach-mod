@@ -50,6 +50,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -71,7 +72,7 @@ import net.minecraft.world.level.Level;
  * a Hollow has devoured and what they were, Quincy blood (its reishi and Blut, the Hollow poison in it,
  * souls destroyed and how rich the reishi is here, how far its arts have come, and the Quincy Elder's
  * lessons), stats with training progress, awakened powers (an Arrancar's with the form it rose from and its
- * rank) and what comes next, and a button to the Kidō page for a soul that may use Kidō.
+ * rank) and what comes next, and buttons to the guide ({@link GuideScreen}) and, for a soul that may use Kidō, to its page.
  */
 public final class SoulStatsScreen extends Screen {
     private static final int PANEL_WIDTH = 240;
@@ -86,6 +87,8 @@ public final class SoulStatsScreen extends Screen {
     private static final int GAP = 6;
     /** How far above the bottom the Done button's top edge is. */
     private static final int DONE_TOP = 28;
+    /** The space between the buttons along the bottom. */
+    private static final int BUTTON_GAP = 4;
     private static final int WHITE = 0xFFFFFF;
     private static final int GREY = 0xA0A0A0;
     private static final int GOLD = 0xFFD27F;
@@ -98,6 +101,9 @@ public final class SoulStatsScreen extends Screen {
     private static final float TICKS_PER_SECOND = 20.0F;
     private static final int XP_BACKGROUND = 0xFF303030;
     private static final int XP_FILL = 0xFF6FBF4F;
+    /** The guide's button. */
+    @Nullable
+    private Button guide;
     /** The Kidō page's button, or null for a soul that may not use Kidō. */
     @Nullable
     private Button kido;
@@ -111,19 +117,31 @@ public final class SoulStatsScreen extends Screen {
 
     @Override
     protected void init() {
-        // A soul that may use Kidō has its page beside Done, and a Hollow its body's: no soul has both.
+        // Every soul has the guide's page. One that may use Kidō has its page too, and a Hollow its body's: none has both.
         SoulData data = minecraft == null || minecraft.player == null ? null : minecraft.player.getData(SoulAttachments.SOUL);
         boolean spells = data != null && KidoLogic.trained(data);
-        boolean parts = data != null && !spells && HollowBodyScreen.offered(data), offered = spells || parts;
-        body = parts ? addRenderableWidget(Button.builder(Component.translatable("screen.bleach.body"),
-                        button -> minecraft.setScreen(new HollowBodyScreen(this)))
-                .bounds(width / 2 - 100, height - DONE_TOP, 98, 20).build()) : null;
-        kido = spells ? addRenderableWidget(Button.builder(Component.translatable("screen.bleach.kido"),
-                        button -> minecraft.setScreen(new KidoScreen(this)))
-                .bounds(width / 2 - 100, height - DONE_TOP, 98, 20).build()) : null;
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(offered ? width / 2 + 2 : width / 2 - 100, height - DONE_TOP, offered ? 98 : 200, 20)
-                .build());
+        boolean parts = data != null && !spells && HollowBodyScreen.offered(data);
+        // The buttons share the panel's width, the guide's first and Done last.
+        int count = spells || parts ? 3 : 2, wide = (PANEL_WIDTH - BUTTON_GAP * (count - 1)) / count;
+        guide = button(Component.translatable("screen.bleach.guide").withStyle(ChatFormatting.GOLD), 0, wide,
+                pressed -> minecraft.setScreen(new GuideScreen(this)));
+        body = parts ? button(Component.translatable("screen.bleach.body"), 1, wide,
+                pressed -> minecraft.setScreen(new HollowBodyScreen(this))) : null;
+        kido = spells ? button(Component.translatable("screen.bleach.kido"), 1, wide,
+                pressed -> minecraft.setScreen(new KidoScreen(this))) : null;
+        button(CommonComponents.GUI_DONE, count - 1, wide, pressed -> onClose());
+    }
+
+    /** One of the buttons along the bottom, in this place from the left. */
+    private Button button(Component label, int place, int wide, Button.OnPress press) {
+        return addRenderableWidget(Button.builder(label, press).bounds(width / 2 - PANEL_WIDTH / 2
+                + place * (wide + BUTTON_GAP), height - DONE_TOP, wide, 20).build());
+    }
+
+    /** The guide's button, or null before the screen is shown (the smoke test presses it). */
+    @Nullable
+    public Button guideButton() {
+        return guide;
     }
 
     /** The Kidō page's button, or null when this soul may not use Kidō (the smoke test presses it). */

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.network;
 
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
+import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.soul.HollowKey;
@@ -62,7 +63,7 @@ public final class BleachNetwork {
      * 49: their ROYAL_TABLE, ROYAL_FORGE and ROYAL_LOOM views, and {@code NpcAction.FEAST}, REFORGE, WEAVE and ROYAL_BOUT.
      * 50: {@code HollowKey.PART}, and the grown parts in a Hollow's look.
      */
-    private static final String VERSION = "50";
+    private static final String VERSION = "51";
 
     private BleachNetwork() {
     }
@@ -92,7 +93,9 @@ public final class BleachNetwork {
                 .playToServer(GateKeyPayload.TYPE, GateKeyPayload.STREAM_CODEC, GateKeyPayload::handle)
                 .playToServer(SenseKeyPayload.TYPE, SenseKeyPayload.STREAM_CODEC, SenseKeyPayload::handle)
                 .playToServer(AdvancedArtPayload.TYPE, AdvancedArtPayload.STREAM_CODEC, AdvancedArtPayload::handle)
-                .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle);
+                .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle)
+                .playToServer(GuideRequestPayload.TYPE, GuideRequestPayload.STREAM_CODEC, GuideRequestPayload::handle)
+                .playToClient(GuidePayload.TYPE, GuidePayload.STREAM_CODEC, GuidePayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -141,6 +144,16 @@ public final class BleachNetwork {
      */
     public static void sendSensed(ServerPlayer player, List<SensedPayload.Mark> marks, int ticks) {
         PacketDistributor.sendToPlayer(player, new SensedPayload(first(marks, Pesquisa.MAX_MARKS), ticks));
+    }
+
+    /** Sends a player the guide's page as it stands for them, cut short past what the payload carries. */
+    public static void sendGuide(ServerPlayer player, List<GuideRow> rows) {
+        PacketDistributor.sendToPlayer(player, new GuidePayload(first(rows, GuidePayload.MAX_ROWS)));
+    }
+
+    /** Asks the server what the guide's page says now. */
+    public static void requestGuide() {
+        PacketDistributor.sendToServer(GuideRequestPayload.INSTANCE);
     }
 
     /** Tells the server the advanced art key was pressed. */

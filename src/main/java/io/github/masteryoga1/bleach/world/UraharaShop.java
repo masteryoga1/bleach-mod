@@ -84,6 +84,21 @@ public final class UraharaShop {
     }
 
     /**
+     * About where this server's shop stands or will stand, for the guide: its chunk's middle, which its floor covers. Null
+     * where there is none: with structures off, in a default flat world, or once it has been given up.
+     */
+    @Nullable
+    public static BlockPos whereabouts(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        Mark mark = Mark.get(overworld);
+        if (mark.decided() ? !mark.built() : !server.getWorldData().worldGenOptions().generateStructures()) {
+            return null;
+        }
+        ChunkPos spot = spot(overworld, overworld.getChunkSource().getGeneratorState());
+        return spot == null ? null : spot.getMiddleBlockPosition(overworld.getSeaLevel());
+    }
+
+    /**
      * The shop's site at this spot, as worldgen lays it out there: at the chunk's corner, turned and set at its height;
      * null if none lays out.
      */

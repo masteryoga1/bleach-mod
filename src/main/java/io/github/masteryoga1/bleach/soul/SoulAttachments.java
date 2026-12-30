@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.guide.GuideRecord;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +63,14 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<DummyDrill>> DUMMY_DRILL = ATTACHMENT_TYPES.register("dummy_drill",
             () -> AttachmentType.builder(() -> DummyDrill.NONE)
                     .serialize(DummyDrill.CODEC, drill -> !drill.equals(DummyDrill.NONE)).copyOnDeath().build());
+
+    /**
+     * What the guide remembers of a player (see {@link GuideRecord}). Saved once it holds anything; kept through death;
+     * never sent.
+     */
+    public static final Supplier<AttachmentType<GuideRecord>> GUIDE = ATTACHMENT_TYPES.register("guide",
+            () -> AttachmentType.builder(() -> GuideRecord.NONE)
+                    .serialize(GuideRecord.CODEC, record -> !record.marks().isEmpty()).copyOnDeath().build());
 
     /**
      * Whether the Academy has handed this soul its uniform, at enrolment or at the instructor's next talk (see {@link
