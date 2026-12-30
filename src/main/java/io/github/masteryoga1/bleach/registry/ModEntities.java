@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.Apacci;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.AsNodt;
+import io.github.masteryoga1.bleach.entity.Askin;
 import io.github.masteryoga1.bleach.entity.Ayon;
 import io.github.masteryoga1.bleach.entity.Bambietta;
 import io.github.masteryoga1.bleach.entity.Baraggan;
@@ -111,6 +112,7 @@ import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SoulKing;
+import io.github.masteryoga1.bleach.entity.Sphere;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.entity.SpunBlade;
@@ -275,6 +277,8 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MaskDeMasculine>> MASK_DE_MASCULINE = sternritter("mask_de_masculine", MaskDeMasculine::new);
     /** Candice Catnipp, Sternritter "T", The Thunderbolt. */
     public static final DeferredHolder<EntityType<?>, EntityType<Candice>> CANDICE = sternritter("candice", Candice::new);
+    /** Askin Nakk Le Vaar, Sternritter "D", The Deathdealing. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Askin>> ASKIN = sternritter("askin", Askin::new);
 
     /** James, who cheers for Mask De Masculine. He comes with him and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<James>> JAMES =
@@ -289,7 +293,7 @@ public final class ModEntities {
 
     /** Every one of the Sternritter there is. */
     public static List<EntityType<? extends Sternritter>> sternritter() {
-        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get());
+        return List.of(BAZZ_B.get(), BAMBIETTA.get(), AS_NODT.get(), MASK_DE_MASCULINE.get(), CANDICE.get(), ASKIN.get());
     }
 
     private static <T extends Sternritter> DeferredHolder<EntityType<?>, EntityType<T>> sternritter(String name,
@@ -502,6 +506,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("hell_gate").toString()));
+
+    /** A ball of poison about a place, or whatever else one of the Sternritter makes one of, for show. Never saved or summoned. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Sphere>> SPHERE =
+            ENTITY_TYPES.register("sphere", () -> EntityType.Builder
+                    .<Sphere>of(Sphere::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("sphere").toString()));
 
     /** A pillar of the Wandenreich's blue flame, that sets down whom it brings. Never saved or summoned; it never moves. */
     public static final DeferredHolder<EntityType<?>, EntityType<BluePillar>> BLUE_PILLAR =
@@ -1564,6 +1580,7 @@ public final class ModEntities {
         event.put(AS_NODT.get(), Sternritter.createAttributes().build());
         event.put(MASK_DE_MASCULINE.get(), Sternritter.createAttributes().build());
         event.put(CANDICE.get(), Sternritter.createAttributes().build());
+        event.put(ASKIN.get(), Sternritter.createAttributes().build());
         event.put(SPIDER_HOLLOW.get(), SpiderHollow.createAttributes().build());
         event.put(HEXAPODUS.get(), Hexapodus.createAttributes().build());
         event.put(HOUND_HOLLOW.get(), HoundHollow.createAttributes().build());

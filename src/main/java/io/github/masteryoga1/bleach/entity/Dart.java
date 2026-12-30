@@ -106,8 +106,12 @@ public class Dart extends Projectile {
         public static final Kind GALVANO_JAVELIN = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("galvano_javelin")),
                 BleachMod.id("textures/entity/sternritter_darts.png"), 16, 10, 0, 3, 16,
                 new Flight(2.2F, 13, 0.2, DankuWall.Art.BALA));
+        /** Askin's Gift Ball: slow, and wide, and full of poison, which does the harm where it bursts. */
+        public static final Kind GIFT_BALL = new Kind(ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("the_deathdealing")),
+                BleachMod.id("textures/entity/sternritter_darts.png"), 16, 0, 8, 8, 8,
+                new Flight(0.55F, 55, 0.3, DankuWall.Art.BALA));
         /** Every kind, by the place a dart sends, Garra de la Pantera's first. */
-        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN);
+        public static final List<Kind> ALL = List.of(GARRA, OLA_AZUL, LA_GOTA, ICE_DRAGON, THE_EXPLODE, THE_FEAR, GALVANO_JAVELIN, GIFT_BALL);
 
         public Kind(ResourceKey<DamageType> damage, ResourceLocation texture, int sheet, int u, int v, int across,
                     int along) {

@@ -838,6 +838,13 @@ public abstract class Sternritter extends WandenreichQuincy {
         return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation();
     }
 
+    /** Whoever it may strike within this far of a place, with neither a wall nor a Dankū between. */
+    protected final List<LivingEntity> openTo(ServerLevel level, Vec3 at, double reach) {
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(reach), one -> SpiritProjectiles.mayStrike(this, one)
+                && one.getBoundingBox().distanceToSqr(at) <= reach * reach && CeroBeam.inTheOpen(level, at, one.getBoundingBox())
+                && !DankuWall.shelters(level, at, one.getBoundingBox().getCenter(), this, DankuWall.Art.BALA));
+    }
+
     protected final ParticleOptions spark() {
         return ParticleTypes.END_ROD;
     }

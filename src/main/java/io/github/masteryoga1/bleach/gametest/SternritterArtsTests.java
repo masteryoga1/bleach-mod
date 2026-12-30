@@ -1,12 +1,15 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Askin;
 import io.github.masteryoga1.bleach.entity.Candice;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.DoseEffect;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.Cow;
@@ -16,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The letters of the Sternritter who came last: Candice's lightning. What all of them share is {@link SternritterTests}'. */
+/** The letters of the Sternritter who came last: Candice's lightning and Askin's poison. What all of them share is {@link SternritterTests}'. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class SternritterArtsTests {
@@ -106,5 +109,119 @@ public final class SternritterArtsTests {
                     + soul.getHealth());
             helper.succeed();
         });
+    }
+
+    /** Each touch of Askin's Gift is a step of the dose: less and less heals, and at the last healing harms. Milk cures it. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void askinsDoseMakesHealingPoison(GameTestHelper helper) {
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        helper.runAtTickTime(THEN, () -> {
+            soul.setHealth(300.0F);
+            helper.assertTrue(DoseEffect.lay(soul) == 1 && DoseEffect.lay(soul) == 2, "two steps are " + DoseEffect.of(soul));
+            soul.heal(20.0F);
+            helper.assertTrue(soul.getHealth() == 310.0F, "at two steps 20 healed " + (soul.getHealth() - 300.0F));
+            for (int i = 0; i < 4; i++) {
+                DoseEffect.lay(soul);
+            }
+            float had = soul.getHealth();
+            soul.heal(20.0F);
+            helper.assertTrue(DoseEffect.of(soul) == DoseEffect.MOST && soul.getHealth() == had - 10.0F, "at " + DoseEffect.of(soul)
+                    + " steps healing left " + soul.getHealth() + " of " + had);
+        });
+        // The steps wear off one by one, and take a little of its health as long as they last.
+        helper.runAtTickTime(THEN + DoseEffect.STEP_LASTS + 5, () -> {
+            helper.assertTrue(DoseEffect.of(soul) == DoseEffect.MOST - 1 && soul.getHealth() < 290.0F, DoseEffect.of(soul)
+                    + " steps are left, and " + soul.getHealth() + " health");
+            Items.MILK_BUCKET.finishUsingItem(new ItemStack(Items.MILK_BUCKET), helper.getLevel(), soul);
+            helper.assertTrue(DoseEffect.of(soul) == 0, "milk left " + DoseEffect.of(soul) + " steps");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void askinsGiftReachesOnlyWhoIsThere(GameTestHelper helper) {
+        Askin knight = SternritterTests.knight(helper, ModEntities.ASKIN.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 9.5));
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(9.0, 2.0, 9.5));
+        var level = helper.getLevel();
+        helper.runAtTickTime(THEN, () -> {
+            knight.setTarget(soul);
+            knight.begin(Askin.BALL);
+            helper.assertTrue(knight.ball(level) != null, "no ball flew");
+        });
+        helper.runAtTickTime(THEN + 20, () -> {
+            helper.assertTrue(soul.getHealth() < soul.getMaxHealth() && DoseEffect.of(soul) == 1 && cow.getHealth() == cow.getMaxHealth()
+                    && DoseEffect.of(cow) == 0, "the ball left its foe " + soul.getHealth() + " health and " + DoseEffect.of(soul) + " steps");
+            SternritterTests.heal(soul);
+            soul.removeAllEffects();
+            // The ring kills one point: whoever has left it is safe.
+            Vec3 eyes = soul.getEyePosition();
+            helper.assertTrue(knight.close(level, eyes.add(2.5, 0.0, 0.0)).isEmpty() && !soul.hasEffect(MobEffects.BLINDNESS)
+                    && knight.close(level, eyes).contains(soul) && soul.hasEffect(MobEffects.BLINDNESS), "the ring did not close on one point alone");
+            helper.assertTrue(knight.cloud(level).isEmpty(), "the cloud reached six blocks");
+            SternritterTests.heal(soul);
+            soul.removeAllEffects();
+            knight.pool(level, soul.position());
+            helper.assertTrue(knight.pools() == 1, "no pool lies there");
+            knight.setNoAi(false);
+            knight.setTarget(null);
+        });
+        helper.runAtTickTime(THEN + 20 + 50, () -> {
+            helper.assertTrue(DoseEffect.of(soul) >= 2 && DoseEffect.of(cow) == 0, "the pool laid " + DoseEffect.of(soul) + " steps on who stands in it, "
+                    + DoseEffect.of(cow) + " on a cow");
+            helper.succeed();
+        });
+    }
+
+    /** The same blow does less and less to him, and at last nothing; another weapon, or a rest, is as good as ever. */
+    @GameTest(template = "field", timeoutTicks = 500)
+    public static void askinGetsUsedToAWeapon(GameTestHelper helper) {
+        Askin knight = SternritterTests.knight(helper, ModEntities.ASKIN.get(), HERE);
+        ServerPlayer soul = SternritterTests.hardy(helper, new Vec3(7.5, 2.0, 6.5));
+        var level = helper.getLevel();
+        ServerPlayer other = SternritterTests.hardy(helper, new Vec3(9.5, 2.0, 6.5));
+        var blow = soul.damageSources().playerAttack(soul);
+        float[] did = new float[Askin.USED_TO_IT];
+        helper.runAtTickTime(THEN - 1, () -> soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD)));
+        for (int i = 0; i < did.length; i++) {
+            int now = i;
+            // Two at once count for one.
+            helper.runAtTickTime(THEN + 5L * i, () -> did[now] = struck(knight, soul) + 0.0F * struck(knight, soul));
+        }
+        helper.runAtTickTime(THEN + 50, () -> {
+            float first = did[0];
+            helper.assertTrue(first > did[1] && did[1] > did[8] && did[8] > 0.0F, "the first blow did " + first + ", the second " + did[1]
+                    + ", the ninth " + did[8]);
+            other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            helper.assertTrue(knight.usedTo(blow) == Askin.USED_TO_IT && struck(knight, soul) == 0.0F, "after ten blows he is used to "
+                    + knight.usedTo(blow));
+            helper.assertTrue(struck(knight, other) == first, "he was used to another's sword as well");
+            helper.assertTrue(knight.usedTo(blow) == Askin.USED_TO_IT, "another's blow made him forget the first's");
+            soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            helper.assertTrue(struck(knight, soul) == first, "another weapon did less to him");
+            soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            helper.assertTrue(knight.usedTo(blow) == Askin.USED_TO_IT - 3, "another weapon left him used to " + knight.usedTo(blow));
+            // The great ball breaks once enough of his health is gone, not before.
+            knight.setHealth(knight.getMaxHealth());
+            knight.deluxe(level);
+            knight.setNoAi(false);
+        });
+        helper.runAtTickTime(THEN + 55, () -> {
+            helper.assertTrue(knight.inDeluxe(), "the great ball broke of itself");
+            knight.setHealth(knight.getMaxHealth() * 0.91F);
+        });
+        helper.runAtTickTime(THEN + 58, () -> helper.assertTrue(!knight.inDeluxe(), "nothing broke the great ball"));
+        helper.runAtTickTime(THEN + 280, () -> {
+            helper.assertTrue(knight.usedTo(soul.damageSources().playerAttack(soul)) == 0, "a rest left him used to the sword");
+            helper.succeed();
+        });
+    }
+
+    /** What one blow of ten, with what the soul has in hand, takes off him. */
+    private static float struck(Askin knight, ServerPlayer soul) {
+        float had = knight.getHealth();
+        knight.invulnerableTime = 0;
+        knight.hurt(soul.damageSources().playerAttack(soul), 10.0F);
+        return had - knight.getHealth();
     }
 }

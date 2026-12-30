@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:invasion",
+  "display": {
+    "icon": {
+      "id": "minecraft:poisonous_potato"
+    },
+    "title": {
+      "translate": "advancements.bleach.askin.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.askin.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "askin": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "askin"
+      }
+    }
+  }
+}
