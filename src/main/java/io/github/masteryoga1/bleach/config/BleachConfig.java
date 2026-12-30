@@ -550,6 +550,19 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue ANTITHESIS_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue ANTITHESIS_REMEMBERS_SECONDS;
     public static final ModConfigSpec.DoubleValue ANTITHESIS_MOST_SHARE;
+    public static final ModConfigSpec.DoubleValue WIND_COST;
+    public static final ModConfigSpec.IntValue WIND_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue WIND_SECONDS;
+    public static final ModConfigSpec.DoubleValue WIND_MOST_SHARE;
+    public static final ModConfigSpec.DoubleValue POWER_COST;
+    public static final ModConfigSpec.IntValue POWER_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue POWER_SHARE;
+    public static final ModConfigSpec.DoubleValue POWER_BLOWS;
+    public static final ModConfigSpec.DoubleValue GLUTTON_COST;
+    public static final ModConfigSpec.IntValue GLUTTON_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue GLUTTON_SHARE;
+    public static final ModConfigSpec.DoubleValue GLUTTON_MENDS;
+    public static final ModConfigSpec.DoubleValue GLUTTON_POWER_SECONDS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_RADIUS;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_UPKEEP_PER_SECOND;
     public static final ModConfigSpec.DoubleValue SKLAVEREI_HOLLOW_DAMAGE;
@@ -3190,6 +3203,45 @@ public final class BleachConfig {
         ANTITHESIS_MOST_SHARE = builder
                 .comment("The most The Antithesis does to a foe with far more health than its bearer, for a whole life's wounds, as a multiple of a full-draw Heilig Pfeil.")
                 .defineInRange("antithesis_most_share", 6.0, 0.0, 1_000.0);
+        WIND_COST = builder
+                .comment("The Wind: the share of all the reishi a soul can hold that a call takes.")
+                .defineInRange("wind_cost", 0.25, 0.0, 1.0);
+        WIND_REST_SECONDS = builder
+                .comment("Seconds The Wind rests, from the call on.")
+                .defineInRange("wind_rest_seconds", 45, 0, 3_600);
+        WIND_SECONDS = builder
+                .comment("Seconds whatever is meant for its bearer winds away from it; half as long again once it is mastered.")
+                .defineInRange("wind_seconds", 5.0, 0.5, 60.0);
+        WIND_MOST_SHARE = builder
+                .comment("The most a blow that The Wind sends back in Vollständig does, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("wind_most_share", 1.5, 0.0, 1_000.0);
+        POWER_COST = builder
+                .comment("The Power: the share of all the reishi a soul can hold that tearing out a boulder takes.")
+                .defineInRange("power_cost", 0.15, 0.0, 1.0);
+        POWER_REST_SECONDS = builder
+                .comment("Seconds The Power rests after a boulder.")
+                .defineInRange("power_rest_seconds", 20, 0, 3_600);
+        POWER_SHARE = builder
+                .comment("What a boulder does where it lands, as a multiple of a full-draw Heilig Pfeil. In Vollständig there are three.")
+                .defineInRange("power_share", 2.5, 0.0, 1_000.0);
+        POWER_BLOWS = builder
+                .comment("How much harder the own blows of The Power's bearer land at all times: 0.3 is 30%, and 45% once it is mastered.")
+                .defineInRange("power_blows", 0.3, 0.0, 100.0);
+        GLUTTON_COST = builder
+                .comment("The Glutton: the share of all the reishi a soul can hold that a bite takes.")
+                .defineInRange("glutton_cost", 0.15, 0.0, 1.0);
+        GLUTTON_REST_SECONDS = builder
+                .comment("Seconds The Glutton rests after a bite; half of that once it has eaten someone whole.")
+                .defineInRange("glutton_rest_seconds", 24, 0, 3_600);
+        GLUTTON_SHARE = builder
+                .comment("What its bite does, as a multiple of a full-draw Heilig Pfeil.")
+                .defineInRange("glutton_share", 2.5, 0.0, 1_000.0);
+        GLUTTON_MENDS = builder
+                .comment("The share of the health it bites off that mends its bearer.")
+                .defineInRange("glutton_mends", 0.2, 0.0, 1.0);
+        GLUTTON_POWER_SECONDS = builder
+                .comment("Seconds that whoever it eats whole gives its bearer strength, speed and a few more hearts.")
+                .defineInRange("glutton_power_seconds", 30.0, 0.0, 3_600.0);
         builder.pop();
 
         builder.push("sklaverei");

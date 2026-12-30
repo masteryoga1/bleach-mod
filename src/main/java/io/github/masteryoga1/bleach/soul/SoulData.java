@@ -252,6 +252,8 @@ public final class SoulData {
     Ryujin.Ring ring;
     /** Game time until which Zanka no Tachi's heat is about this soul as a robe ({@link Zanka}). */
     long robedUntil = NEVER;
+    /** Game time until which The Wind is about this soul ({@link TheWind}). */
+    long windUntil = NEVER;
     /** The harm Sōgyo no Kotowari's charms hold for his next full blow, and until when, in game time ({@link Sogyo}). */
     float charms;
     long charmsUntil = NEVER;

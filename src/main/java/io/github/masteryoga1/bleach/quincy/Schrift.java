@@ -13,7 +13,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public enum Schrift implements StringRepresentable {
     /** The Antithesis, Uryū Ishida's: what has passed between two is turned round. */
-    ANTITHESIS("antithesis", 'A', 0x9FD8FF, BleachConfig.ANTITHESIS_COST, BleachConfig.ANTITHESIS_REST_SECONDS);
+    ANTITHESIS("antithesis", 'A', 0x9FD8FF, BleachConfig.ANTITHESIS_COST, BleachConfig.ANTITHESIS_REST_SECONDS),
+    /** The Wind, Nianzol Weizol's: what is meant for its bearer winds away from him. */
+    WIND("wind", 'W', 0xB4F0C4, BleachConfig.WIND_COST, BleachConfig.WIND_REST_SECONDS),
+    /** The Power, Meninas McAllon's: strength past any body's. */
+    POWER("power", 'P', 0xFF9448, BleachConfig.POWER_COST, BleachConfig.POWER_REST_SECONDS),
+    /** The Glutton, Liltotto Lamperd's: a mouth that stretches out and eats whatever it meets. */
+    GLUTTON("glutton", 'G', 0xE8D24A, BleachConfig.GLUTTON_COST, BleachConfig.GLUTTON_REST_SECONDS);
 
     public static final Codec<Schrift> CODEC = StringRepresentable.fromEnum(Schrift::values);
 

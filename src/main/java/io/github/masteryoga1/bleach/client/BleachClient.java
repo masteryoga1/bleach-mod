@@ -495,6 +495,8 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.ZABIMARU_LASH.get(), ZabimaruLashRenderer::new);
         event.registerEntityRenderer(ModEntities.LONG_BLADE.get(), LongBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.CHAINED_SICKLE.get(), ChainedSickleRenderer::new);
+        event.registerEntityRenderer(ModEntities.BOULDER.get(), BoulderRenderer::new);
+        event.registerEntityRenderer(ModEntities.MAW.get(), MawRenderer::new);
         event.registerEntityRenderer(ModEntities.SPLIT_STAFF.get(), SplitStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.RYUMON_AXE.get(), RyumonAxeRenderer::new);
         event.registerEntityRenderer(ModEntities.MYOO.get(), MyooRenderer::new);

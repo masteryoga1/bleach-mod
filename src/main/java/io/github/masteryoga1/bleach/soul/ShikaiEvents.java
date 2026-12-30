@@ -807,6 +807,7 @@ public final class ShikaiEvents {
         Tobiume.mind(level, player, data, now);
         Ryujin.mind(level, player, data, now);
         Zanka.mind(level, player, data, now);
+        TheWind.mind(level, player, data, now);
         Ashisogi.mind(level, player, data);
         Noose.mind(level, player, data, now);
         Karamatsu.mind(level, player, data, now);

@@ -64,6 +64,9 @@ Step 2 is done, step 3, the Shinigami path, is playable from the Academy to Shik
 - Won back, the power becomes Ginrei Kojaku, which streams arrows and rains Licht Regen, with Seele Schneider blades to swing, fire from the bow and plant, and later Vollständig, with wings, a halo, flight and Sklaverei.
 - With Vollständig won, a Quincy can bear a letter (Schrift) of its own. The emperor's golden cup stands beside the empty throne in Silbern: use it to see a letter, use it again for the next, and sneak and use it to drink the one you see. **X** calls on it; it costs reishi, rests, and grows stronger the more you use it, and strongest with your wings on. After three days you may drink another.
   - "A", The Antithesis: right after a foe hurts you, look at it and call. Your wounds close and it has them instead. With wings, every foe that hurt you has them.
+  - "W", The Wind: for five seconds every blow, shot and beam bends away from you, and your own arrows bend towards your foes. With wings, what comes at you turns back on whoever sent it.
+  - "P", The Power: your own blows always hit 30% harder. Call, and you tear a boulder out of the ground and throw it where you look. With wings, you throw three big ones. The ground stays whole.
+  - "G", The Glutton: your mouth stretches out, eleven blocks far, and bites. It heals and feeds you. Eat a foe whole and you are strong and quick for 30 seconds, and the letter is ready sooner. With wings, the mouth is huge and bites all in its way.
 - From tier 2, fill Gintō tubes with reishi and cast four spells from them: Gritz binds, Wolke cushions falls, Heizen (from tier 3) raises a pillar of light and Sprenger (once restored) sets off five Seele Schneider standing in a pentagon. Filled tubes work even while your power is sealed.
 - **H** is the Quincy Form key: it takes off or tears the glove, calls Licht Regen mid-draw, and starts or ends Vollständig (sneak and press it for Sklaverei).
 - Hollow attacks poison a Quincy, and at 100 the soul tears apart. A soul with Quincy blood, or born a Fullbringer, comes back alive rather than as a Plus. An awakened Quincy cannot take a Shinigami's power or enroll at the Academy.
@@ -188,7 +191,7 @@ Admin commands (permission level 2):
 /bleach quincy <players> glove <none|worn|mastered>
 /bleach quincy <players> letzt <start|seal|ready|restore|reset>
 /bleach quincy <players> vollstandig <on|off>
-/bleach quincy <players> schrift <none|antithesis> [0..100]
+/bleach quincy <players> schrift <none|antithesis|wind|power|glutton> [0..100]
 /bleach quincy <players> ginto <gritz|wolke|heizen|sprenger>
 /bleach quincy <players> ransotengai <learn|forget|start|stop>
 /bleach quincy <players> lessons reset
