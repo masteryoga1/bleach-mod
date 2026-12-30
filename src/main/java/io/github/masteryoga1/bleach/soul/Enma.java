@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -45,6 +46,7 @@ public final class Enma {
     }
 
     static void register(IEventBus bus) {
+        bus.addListener(Enma::onChangeTarget);
         bus.addListener(Enma::onIncomingDamage);
         bus.addListener(Enma::onDamaged);
     }
@@ -74,6 +76,9 @@ public final class Enma {
         if (!data.isBankaiActive()) {
             data.dome = null; // The dome goes by itself.
             return;
+        }
+        if (data.dome != null && data.dome.shell != null) {
+            data.dome.shell.hum(data.cast instanceof EnmaArt.Tone);
         }
         if (!BankaiForms.domed(wielder, data)) {
             return; // The blade is out of his hand for a moment: the dome stands so long.
@@ -174,11 +179,22 @@ public final class Enma {
 
     // ---- Touch ----
 
+    /** A creature without its senses goes for nobody it does not touch, but for whom it has just struck, or who it. */
+    private static void onChangeTarget(LivingChangeTargetEvent event) {
+        LivingEntity next = event.getNewAboutToBeSetTarget();
+        if (next != null && event.getEntity() instanceof Mob mob && mob.hasEffect(ModEffects.SENSELESS) && !feels(mob, next)
+                && !(mob.getLastHurtByMob() == next && mob.tickCount - mob.getLastHurtByMobTimestamp() < KNOWS)
+                && !(mob.getLastHurtMob() == next && mob.tickCount - mob.getLastHurtMobTimestamp() < KNOWS)) {
+            event.setCanceled(true);
+        }
+    }
+
     /** His blow on one that does not know where he is, and so cannot brace itself, goes deeper. */
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         Dome dome = domeOf(event.getSource().getEntity());
         LivingEntity struck = event.getEntity();
-        if (dome != null && BakudoEffect.ownBlow(event.getSource()) && dome.in.contains(struck) && !dome.touched.containsKey(struck)) {
+        if (dome != null && BakudoEffect.ownBlow(event.getSource()) && dome.in.contains(struck) && !dome.touched.containsKey(struck)
+                && !feels(struck, (LivingEntity) event.getSource().getEntity())) {
             event.setAmount(event.getAmount() * (float) BleachConfig.get(BleachConfig.SUZUMUSHI_UNSEEN_FACTOR));
         }
     }
@@ -215,12 +231,5 @@ public final class Enma {
         falls(wielder, data, null);
         raise(level, wielder, data);
         wielder.swing(InteractionHand.MAIN_HAND, true);
-    }
-
-    /** What a client is to see of the dome: whether it hums. */
-    static void hums(SoulData data, boolean hums) {
-        if (data.dome != null && data.dome.shell != null) {
-            data.dome.shell.hum(hums);
-        }
     }
 }

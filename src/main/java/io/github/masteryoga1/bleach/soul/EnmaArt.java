@@ -35,7 +35,6 @@ record EnmaArt(String id, double cost, int waitSeconds) implements BankaiArt {
             return;
         }
         data.cast = new Tone(now);
-        Enma.hums(data, true);
         SpiritSenses.play(wielder, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 3.0F, 0.6F, false);
     }
 
@@ -64,7 +63,8 @@ record EnmaArt(String id, double cost, int waitSeconds) implements BankaiArt {
         }
     }
 
-    private record Tone(long from) implements SpiritArt.Cast {
+    /** The dome hums for as long as this lasts. */
+    record Tone(long from) implements SpiritArt.Cast {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
             if (now - from < HUMS) {

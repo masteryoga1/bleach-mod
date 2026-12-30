@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -63,14 +64,23 @@ public final class EnmaTests {
         return lost(foe);
     }
 
-    private static int domes(GameTestHelper helper, Player his) {
+    private static List<KorogiDome> all(GameTestHelper helper, Player his) {
         return helper.getLevel().getEntities(ModEntities.KOROGI_DOME.get(), his.getBoundingBox().inflate(40.0),
-                (KorogiDome dome) -> dome.owner() == his && !dome.isRemoved()).size();
+                (KorogiDome dome) -> dome.owner() == his && !dome.isRemoved()).stream().map(KorogiDome.class::cast).toList();
+    }
+
+    private static int domes(GameTestHelper helper, Player his) {
+        return all(helper, his).size();
+    }
+
+    private static KorogiDome dome(GameTestHelper helper, Player his) {
+        return all(helper, his).getFirst();
     }
 
     /**
      * Whoever is in the dome has no senses left, and loses whom it is after, him or another, unless it can touch him; one
-     * outside of it has all, and keeps him. Kills: a dome that ends at nobody; one that takes the feel of him, too.
+     * outside of it has all, and keeps him. It cannot go for that one again, but for the one who strikes it. Kills: a dome
+     * that ends at nobody; one that takes the feel of him, too; a creature that finds in the dark whom it has just lost.
      */
     @GameTest(template = "field")
     public static void onlyTouchIsLeft(GameTestHelper helper) {
@@ -84,27 +94,35 @@ public final class EnmaTests {
                 foes.stream().map(foe -> foe.getTarget() != null).toList()));
         foes.get(1).setTarget(his);
         log.add(foes.get(1).getTarget() == his);
-        helper.assertTrue(log.equals(List.of(1, List.of(true, true, true, false), List.of(true, false, false, true), false)),
+        foes.get(2).setTarget(foes.get(3));
+        log.add(foes.get(2).getTarget() == null);
+        foes.get(2).hurt(foes.get(3).damageSources().mobAttack(foes.get(3)), 1.0F);
+        foes.get(2).setTarget(foes.get(3));
+        log.add(foes.get(2).getTarget() == foes.get(3));
+        helper.assertTrue(log.equals(List.of(1, List.of(true, true, true, false), List.of(true, false, false, true), false, true, true)),
                 "the dark gave " + log);
         helper.succeed();
     }
 
     /**
      * His blow on one that does not know where he is does half as much again, and the next not, until that one has lost him
-     * once more; no blow on one outside does. Struck, it is after him. Kills: a bonus for each blow; one for any foe.
+     * once more; no blow on one outside does, nor on one against him. Struck, it is after him. Kills: a bonus for each
+     * blow; one for any foe.
      */
     @GameTest(template = "field")
     public static void theUnseenBlowGoesDeeper(GameTestHelper helper) {
-        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 8, 4), BankaiArtsTests.stout(helper, 14, 14));
+        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 8, 4), BankaiArtsTests.stout(helper, 14, 14),
+                BankaiArtsTests.stout(helper, 3, 2));
         Player his = kaname(helper, 1);
         run(helper, his, 0, 5, foes);
-        List<Object> log = new ArrayList<>(List.of(cut(his, foes.get(0)), cut(his, foes.get(0)), cut(his, foes.get(1))));
+        List<Object> log = new ArrayList<>(List.of(cut(his, foes.get(0)), cut(his, foes.get(0)), cut(his, foes.get(1)),
+                cut(his, foes.get(2))));
         run(helper, his, 6, 10, foes);
         foes.get(0).setTarget(his);
         log.add(foes.get(0).getTarget() == his);
         run(helper, his, 11, 30, foes);
         log.addAll(List.of(foes.get(0).getTarget() == null, cut(his, foes.get(0))));
-        helper.assertTrue(log.equals(List.of(150, 100, 100, true, true, 150)), "his blows gave " + log);
+        helper.assertTrue(log.equals(List.of(150, 100, 100, 100, true, true, 150)), "his blows gave " + log);
         helper.succeed();
     }
 
@@ -151,8 +169,9 @@ public final class EnmaTests {
 
     /**
      * Neither art comes with nobody in the dome. The first cuts everybody in it three times out of the dark, and they know
-     * no more than before; the last rings after a second and a half, fells them all, and breaks the dome. Kills: an art
-     * that reaches out of the dome; a tone at once, or one that leaves the dome.
+     * no more than before; the last hums, rings after a second and a half, fells them all, and breaks the dome. Bound in the
+     * middle of it he hums no more. Kills: an art that reaches out of the dome; a tone at once, or one that leaves the dome;
+     * a hum that goes on for ever.
      */
     @GameTest(template = "field")
     public static void theCutsAndTheLastTone(GameTestHelper helper) {
@@ -167,13 +186,22 @@ public final class EnmaTests {
         List<Object> log = new ArrayList<>(List.of(run(helper, his, 1, 40, foes), cut(his, foes.getFirst())));
         data.setReiryoku(data.maxReiryoku());
         his.setShiftKeyDown(true);
+        BankaiArtsTests.comesTo(helper, his, Result.ART, "the tone, cut short");
+        run(helper, his, 1, 10, foes);
+        log.add(dome(helper, his).hums());
+        his.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
+        run(helper, his, 11, 12, foes);
+        log.add(dome(helper, his).hums());
+        his.removeAllEffects();
+        ShikaiEvents.forgetWaits(data);
+        data.setReiryoku(data.maxReiryoku());
         BankaiArtsTests.comesTo(helper, his, Result.ART, "the tone");
         his.setShiftKeyDown(false);
         log.addAll(List.of(run(helper, his, 1, 40, foes), foes.stream().map(foe -> foe.hasEffect(ModEffects.BAKUDO_HELD)
                 && foe.hasEffect(ModEffects.BAKUDO_BOUND)).toList()));
         helper.runAfterDelay(2, () -> {
             log.add(domes(helper, his));
-            helper.assertTrue(log.equals(List.of(List.of("6=[195, 195, 0]", "14=[195, 195, 0]", "22=[195, 195, 0]"), 150,
+            helper.assertTrue(log.equals(List.of(List.of("6=[195, 195, 0]", "14=[195, 195, 0]", "22=[195, 195, 0]"), 150, true, false,
                     List.of("30=[977, 977, 0]"), List.of(true, true, false), 0)), "the arts gave " + log);
             helper.succeed();
         });
