@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.Tesla;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -255,7 +256,7 @@ public final class Negacion {
      * hold now, a named Espada, whom only his own fall's light lifts, or Tesla); and not an ally. A player is an ally when
      * it sees spirits and is a Hollow or an Arrancar or on the caster's team; a Hollow mob always is, and an
      * Arrancar NPC is an ally unless it is someone's Fracción; no other creature is. The PvP rule is not asked: the
-     * light never harms, and a player must step into it.
+     * light never harms, and a player must step into it. A friend's Hollow is its friend's to send away.
      */
     @Nullable
     public static Refusal targetRefusal(Player caster, @Nullable LivingEntity target) {
@@ -266,7 +267,7 @@ public final class Negacion {
                 || target instanceof Player giant && MenosBody.isGiant(giant)) {
             return Refusal.TOO_BIG;
         }
-        if (held(target) || offeredNear(target) || !(target instanceof Player) && !mayHold(target)
+        if (held(target) || offeredNear(target) || !(target instanceof Player) && (!mayHold(target) || Friends.spares(caster, target))
                 || target instanceof NamedEspada || target instanceof Tesla) {
             return Refusal.BUSY;
         }

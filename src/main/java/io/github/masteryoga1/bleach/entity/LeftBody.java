@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
@@ -179,10 +180,10 @@ public class LeftBody extends PathfinderMob {
         return healthShare() >= 0.5F && kicks(foe);
     }
 
-    /** Whom Kon takes on: a Hollow no bigger than himself, wild, and neither leaving nor a student's practice one. */
+    /** Whom Kon takes on: a Hollow no bigger than himself, wild and of no soul's pack, and neither leaving nor a student's practice one. */
     private static boolean kicks(LivingEntity foe) {
         return foe instanceof Hollow hollow && hollow.isAlive() && switch (hollow.kind()) {
-            case SPIDER, HEXAPODUS, HOUND, SERPENT, FISHBONE_D -> !hollow.isPractice() && !hollow.isBaitHeld()
+            case SPIDER, HEXAPODUS, HOUND, SERPENT, FISHBONE_D -> hollow.packOf() == null && !hollow.isPractice() && !hollow.isBaitHeld()
                     && !hollow.isPurifying() && !hollow.isDeparting();
             default -> false;
         };
@@ -382,7 +383,8 @@ public class LeftBody extends PathfinderMob {
         return !BleachConfig.get(BleachConfig.SOUL_FORM_BODY_CAN_DIE) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CRAMMING) || owner != null && (owner.getAbilities().invulnerable
-                || source.getEntity() instanceof Player striker && (striker == owner || !striker.canHarmPlayer(owner)));
+                || source.getEntity() instanceof Player striker && (striker == owner || !striker.canHarmPlayer(owner))
+                || Friends.spares(source.getEntity(), owner));
     }
 
     /** Hurt, its soul feels it and its record knows. */

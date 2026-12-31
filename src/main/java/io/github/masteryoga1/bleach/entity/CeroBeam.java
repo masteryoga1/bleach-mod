@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.registry.PowerTint;
@@ -787,9 +788,12 @@ public class CeroBeam extends Entity {
      * a player in creative or spectator mode; a player's pledged Fracción has no prey of its own and spares what its
      * Espada may not harm ({@link ArrancarNpc#mayHarmForEspada}). Nel's brothers' strikes who fights her friend, and an inner
      * Hollow's only its host. Anyone else's Cero keeps the rules of every soul's
-     * projectiles ({@link SpiritProjectiles#mayStrike}).
+     * projectiles ({@link SpiritProjectiles#mayStrike}). Friends, and their companions, spare each other ({@link Friends}).
      */
     public static boolean mayStrike(@Nullable Entity owner, LivingEntity target) {
+        if (Friends.spares(owner, target)) {
+            return false;
+        }
         if (owner instanceof ArrancarNpc npc) {
             if (!target.isAlive() || target instanceof ArrancarNpc || target instanceof PlusSpirit
                     || target instanceof ShinigamiNpc || target instanceof QuincyNpc

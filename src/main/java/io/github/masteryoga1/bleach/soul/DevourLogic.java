@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SandLizard;
+import io.github.masteryoga1.bleach.friends.Friends;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -172,10 +173,10 @@ public final class DevourLogic {
      * Whether this prey is beyond the devourer's jaws for now: either of them held in a Negación light, a Plus
      * or a Hollow leaving for good (or a Hollow dissolving, or a student's practice Hollow), or a player in creative
      * or spectator mode, unaware, kept safe by the server's PvP setting or a shared team, or on a server where players
-     * cannot be devoured.
+     * cannot be devoured; or a friend, or one of a friend's pack.
      */
     public static boolean protectedPrey(Player devourer, LivingEntity prey) {
-        if (Negacion.held(devourer) || Negacion.held(prey)) {
+        if (Negacion.held(devourer) || Negacion.held(prey) || Friends.spares(devourer, prey)) {
             return true;
         }
         if (prey instanceof PlusSpirit plus) {

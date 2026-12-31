@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import java.util.Comparator;
 import javax.annotation.Nullable;
@@ -107,11 +108,11 @@ public final class TheWind implements SchriftArt {
         }
     }
 
-    /** What another shot or threw goes round him, and in his full form back the way it came, as his own. */
+    /** What another, but no friend, shot or threw goes round him, and in his full form back the way it came, as his own. */
     static void onShot(ProjectileImpactEvent event) {
         Projectile shot = event.getProjectile();
         if (shot.level().isClientSide() || !(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player bearer)
-                || shot.getOwner() == bearer || !SoulLogic.hasSoul(bearer)) {
+                || shot.getOwner() == bearer || Friends.spares(bearer, shot.getOwner()) || !SoulLogic.hasSoul(bearer)) {
             return;
         }
         SoulData data = SoulLogic.get(bearer);

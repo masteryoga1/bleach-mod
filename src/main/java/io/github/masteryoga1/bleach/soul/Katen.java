@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
@@ -295,10 +296,10 @@ public final class Katen implements SpiritArt {
         }
     }
 
-    /** Throws off all that is shot at what whirls here, on this floor and so wide, but not what its wielder shoots himself. */
+    /** Throws off all that is shot at what whirls here, on this floor and so wide, but not what its wielder or a friend shoots. */
     static void throwOff(ServerLevel level, Player wielder, Vec3 at, double wide) {
         for (Projectile shot : level.getEntitiesOfClass(Projectile.class, new AABB(at, at).inflate(wide, 0.0, wide)
-                .expandTowards(0.0, 3.0, 0.0), shot -> shot.getOwner() != wielder)) {
+                .expandTowards(0.0, 3.0, 0.0), shot -> shot.getOwner() != wielder && !Friends.spares(wielder, shot.getOwner()))) {
             Vec3 out = shot.position().subtract(at).multiply(1.0, 0.0, 1.0).normalize();
             shot.setDeltaMovement(out.scale(0.6).add(0.0, 0.3, 0.0));
             shot.hurtMarked = true;

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import java.util.List;
 import java.util.Locale;
@@ -200,12 +201,12 @@ public final class FullHollowArts {
     }
 
     /**
-     * Arrows and the like in the air about it, not its host's own, fly back the way they came. Not a Getsuga Tenshō, which is
+     * Arrows and the like in the air about it, not its host's own or a friend's, fly back the way they came. Not a Getsuga Tenshō, which is
      * no thing thrown: it cuts on, and only forward of where it was swung.
      */
     private static void turnShots(ServerLevel level, Player player, Vec3 from, double radius) {
         List<Projectile> shots = level.getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(radius),
-                shot -> !(shot instanceof GetsugaTensho) && shot.getOwner() != player && shot.getDeltaMovement().lengthSqr() > FLAT_EPSILON
+                shot -> !(shot instanceof GetsugaTensho) && shot.getOwner() != player && !Friends.spares(player, shot.getOwner()) && shot.getDeltaMovement().lengthSqr() > FLAT_EPSILON
                         && shot.position().distanceToSqr(from) <= radius * radius);
         for (Projectile shot : shots) {
             shot.setDeltaMovement(shot.getDeltaMovement().scale(-1.0));

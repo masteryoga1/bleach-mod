@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -666,7 +667,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
 
     /**
      * Whether a pledged Fracción may harm this creature for its Espada: never the Espada itself, a creature it owns
-     * (a tamed wolf, another of its Fracción), another Arrancar NPC, or a player in creative or spectator mode; and
+     * (a tamed wolf, another of its Fracción), another Arrancar NPC, a friend of its Espada's or that one's companion, or a player in creative or spectator mode; and
      * no player at all while the server forbids PvP, nor one its Espada, when online, may not harm (a team-mate).
      * True when it is not pledged.
      */
@@ -674,7 +675,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         if (!pledged) {
             return true;
         }
-        if (target == this || target instanceof ArrancarNpc) {
+        if (target == this || target instanceof ArrancarNpc || Friends.spares(this, target)) {
             return false;
         }
         if (leaderId != null && (leaderId.equals(target.getUUID())

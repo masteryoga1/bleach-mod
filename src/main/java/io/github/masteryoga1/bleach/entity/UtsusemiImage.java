@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.KidoSmoke;
@@ -96,7 +97,7 @@ public class UtsusemiImage extends LivingEntity {
         }
     }
 
-    /** Any harm somebody does it bursts it, but its own soul's, or one's that could not touch that soul either. */
+    /** Any harm somebody does it bursts it, but its own soul's, a friend's, or one's that could not touch that soul either. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!(level() instanceof ServerLevel server) || isRemoved()) {
@@ -105,7 +106,7 @@ public class UtsusemiImage extends LivingEntity {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             Player soul = owner();
             Entity striker = source.getEntity();
-            if (soul == null || striker == null || striker == soul
+            if (soul == null || striker == null || striker == soul || Friends.spares(soul, striker)
                     || striker instanceof LivingEntity living && SpiritEvents.cannotTouch(living, soul)) {
                 return false;
             }

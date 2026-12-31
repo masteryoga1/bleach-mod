@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -245,7 +246,7 @@ public class CajaNegacion extends Entity implements Negacion.HoldingVehicle {
                 || !Negacion.mayHold(target) || target instanceof NamedEspada || target instanceof Tesla) {
             return Refusal.BUSY;
         }
-        if (target instanceof Player player && !mayShutAway(user, player)) {
+        if (target instanceof Player player && !mayShutAway(user, player) || Friends.spares(user, target)) {
             return Refusal.PROTECTED;
         }
         if (BleachConfig.get(BleachConfig.CAJA_FROM_BEHIND) && !ownFraccion(user, target) && sees(target, user)) {
