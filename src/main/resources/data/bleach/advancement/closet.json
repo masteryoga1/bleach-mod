@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:closet"
+    },
+    "title": {
+      "translate": "advancements.bleach.closet.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.closet.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "closet": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "closet"
+      }
+    }
+  }
+}

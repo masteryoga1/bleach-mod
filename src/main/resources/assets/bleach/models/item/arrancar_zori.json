@@ -2,5 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "bleach:item/arrancar_zori"
-  }
+  },
+  "overrides": [{"predicate": {"bleach:dressed": 1}, "model": "bleach:item/closet/arrancar_zori"}]
 }

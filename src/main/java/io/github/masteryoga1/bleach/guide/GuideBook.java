@@ -536,6 +536,8 @@ public final class GuideBook {
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
                 unless(!soul.onMissions(), GuideStep.of("mission", view -> view.has(Milestones.MISSION)).asExtra()),
                 unless(!BleachConfig.get(BleachConfig.ARENA), GuideStep.of("arena", view -> view.has(Milestones.ARENA)).asExtra()),
+                // A Hollow's hide bears no clothes.
+                unless(hollow, GuideStep.of("closet", view -> view.has(Milestones.CLOSET)).asExtra()),
                 GuideStep.of("friends", view -> view.has(Milestones.FRIENDS), key("soul_screen")).asExtra(),
                 GuideStep.of("trophy", view -> view.has(Milestones.TROPHY), Trophy.values().length, key("soul_screen")).asExtra(),
                 // Those who never come for a Hollow or an Arrancar are no step on its way. They come only by luck, a Shrieker

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "bleach:block/closet_side_top", "side": "bleach:block/closet_side_top", "front": "bleach:block/closet_front_top", "top": "bleach:block/closet_top"},
+  "elements": [
+    {"from": [0, 0, 1], "to": [16, 14, 16], "faces": {"north": {"uv": [0, 2, 16, 16], "texture": "#front"}, "east": {"uv": [0, 2, 15, 16], "texture": "#side", "cullface": "east"}, "west": {"uv": [1, 2, 16, 16], "texture": "#side", "cullface": "west"}, "south": {"uv": [0, 2, 16, 16], "texture": "#side", "cullface": "south"}}},
+    {"from": [0, 14, 0], "to": [16, 16, 16], "faces": {"north": {"uv": [0, 0, 16, 2], "texture": "#side", "cullface": "north"}, "east": {"uv": [0, 0, 16, 2], "texture": "#side", "cullface": "east"}, "west": {"uv": [0, 0, 16, 2], "texture": "#side", "cullface": "west"}, "south": {"uv": [0, 0, 16, 2], "texture": "#side", "cullface": "south"}, "up": {"uv": [0, 0, 16, 16], "texture": "#top", "cullface": "up"}, "down": {"uv": [0, 0, 16, 1], "texture": "#top"}}}
+  ]
+}

@@ -128,6 +128,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SWORD_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.SWORD_RACK);
     public static final DeferredItem<DoubleHighBlockItem> ARCADE_MACHINE = ITEMS.register("arcade_machine",
             () -> new DoubleHighBlockItem(ModBlocks.ARCADE_MACHINE.get(), new Item.Properties()));
+    public static final DeferredItem<DoubleHighBlockItem> CLOSET = ITEMS.register("closet", () -> new DoubleHighBlockItem(ModBlocks.CLOSET.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> TROPHY_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.TROPHY_SHELF);
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {"P": {"tag": "minecraft:planks"}, "G": {"item": "minecraft:glass_pane"}, "W": {"tag": "minecraft:wool"}},
+  "pattern": ["PPP", "GWP", "PPP"],
+  "result": {"count": 1, "id": "bleach:closet"}
+}

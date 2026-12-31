@@ -78,52 +78,60 @@ def side(box, across, trousers):
     return (PLEATS if box == LEG and trousers else NONE), across % 8
 
 
+def lights(flat, trousers=False):
+    """The light on every pixel of a layer of clothes drawn from flat with twice the pixels: ((x, y), light) each."""
+    for box in (HEAD, BODY, ARM, LEG):
+        u, v, w, h, d = (2 * n for n in box)
+        for y in range(v, v + d + h):
+            for x in range(u, u + 2 * (w + d)):
+                down = y - v - d
+                if down < 0:                         # the top, and the underside
+                    yield (x, y), 0.05 if x < u + d + w else -0.2
+                    continue
+                map_, at = side(box, x - u, trousers)
+                light = map_[down][at] if box != HEAD else 0.0
+                light += (cloud(x, y, 8, 3, 64, 32) - 0.5) * 0.2 + 0.07 - 0.14 * down / h
+                if y % 2 == 0 and down > 0 and flat.get(x // 2, y // 2) != flat.get(x // 2, y // 2 - 1) != CLEAR:
+                    light -= 0.16
+                yield (x, y), light
+
+
 def worn(draw, trousers=False, smooth=True):
     """A layer of clothes with folds, light from above, and a shadow under whatever lies over the cloth."""
     def finished():
         flat = draw()
         c = doubled(flat, smooth)
-        for box in (HEAD, BODY, ARM, LEG):
-            u, v, w, h, d = (2 * n for n in box)
-            for y in range(v, v + d + h):
-                for x in range(u, u + 2 * (w + d)):
-                    colour = c.get(x, y)
-                    if colour == CLEAR:
-                        continue
-                    down = y - v - d
-                    if down < 0:                         # the top, and the underside
-                        light = 0.05 if x < u + d + w else -0.2
-                    else:
-                        map_, at = side(box, x - u, trousers)
-                        light = map_[down][at] if box != HEAD else 0.0
-                        light += (cloud(x, y, 8, 3, 64, 32) - 0.5) * 0.2 + 0.07 - 0.14 * down / h
-                        if y % 2 == 0 and down > 0 and flat.get(x // 2, y // 2) != flat.get(x // 2, y // 2 - 1) != CLEAR:
-                            light -= 0.16
-                    c.put(x, y, lit(colour, light))
+        for at, light in lights(flat, trousers):
+            if c.get(*at) != CLEAR:
+                c.put(*at, lit(c.get(*at), light))
         return c
     finished.__name__ = draw.__name__
     return finished
 
 
+def held_light(flat, x, y):
+    """The light on a pixel of a thing in the bag: from the upper left, with its lower right edge in shade."""
+    colour = flat.get(x, y)
+    light = (cloud(x, y, 4, 5) - 0.5) * 0.18
+    if CLEAR in (flat.get(x + 1, y), flat.get(x, y + 1)):
+        light -= 0.3
+    elif CLEAR in (flat.get(x - 1, y), flat.get(x, y - 1)):
+        light += 0.22
+    elif flat.get(x, y - 1) != colour or flat.get(x - 1, y) != colour:
+        light -= 0.14
+    return light
+
+
 def item(draw, smooth=None):
-    """The picture of a thing in the bag, lit from the upper left, with its lower right edge in shade; drawn with twice
-    the pixels if smooth is given, which is doubled()'s."""
+    """The picture of a thing in the bag, lit (held_light); drawn with twice the pixels if smooth is given, which is
+    doubled()'s."""
     def finished():
         flat = draw() if smooth is None else doubled(draw(), smooth)
         c = Canvas(flat.width, flat.height)
         for y in range(flat.height):
             for x in range(flat.width):
-                colour = flat.get(x, y)
-                if colour == CLEAR:
-                    continue
-                light = (cloud(x, y, 4, 5) - 0.5) * 0.18
-                if CLEAR in (flat.get(x + 1, y), flat.get(x, y + 1)):
-                    light -= 0.3
-                elif CLEAR in (flat.get(x - 1, y), flat.get(x, y - 1)):
-                    light += 0.22
-                elif flat.get(x, y - 1) != colour or flat.get(x - 1, y) != colour:
-                    light -= 0.14
-                c.put(x, y, lit(colour, light))
+                if flat.get(x, y) != CLEAR:
+                    c.put(x, y, lit(flat.get(x, y), held_light(flat, x, y)))
         return c
     finished.__name__ = draw.__name__
     return finished

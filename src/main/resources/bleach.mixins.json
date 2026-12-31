@@ -25,6 +25,7 @@
   "client": [
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",
+    "client.HumanoidArmorLayerMixin",
     "client.ItemInHandLayerMixin",
     "client.ItemInHandRendererMixin",
     "client.LevelRendererMixin",

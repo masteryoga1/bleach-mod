@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {"layer0": "bleach:item/closet/wandenreich_cap_cloth", "layer1": "bleach:item/closet/wandenreich_cap_edge", "layer2": "bleach:item/closet/wandenreich_cap_rest"}
+}

@@ -106,6 +106,8 @@ public final class SeireiteiBlocksTests {
                 Items.STICK, Items.AIR, Items.STICK, Items.OAK_SLAB, Items.OAK_SLAB, Items.OAK_SLAB), 2, 0));
         PALETTE.put("arcade_machine", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(Items.OAK_PLANKS, Items.TORCH, Items.BIRCH_PLANKS,
                 Items.OAK_PLANKS, Items.GLASS_PANE, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.REDSTONE, Items.OAK_PLANKS), 1, 0));
+        PALETTE.put("closet", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(Items.OAK_PLANKS, Items.OAK_PLANKS, Items.BIRCH_PLANKS,
+                Items.GLASS_PANE, Items.RED_WOOL, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS), 1, 0));
         Map.of("white_plaster", ModItems.WHITE_PLASTER, "black_plaster", ModItems.BLACK_PLASTER, "roof_tile", ModItems.ROOF_TILES).forEach((name, of) -> {
             PALETTE.put(name + "_stairs", new Kin(Set.of("mineable/pickaxe", "stairs"), 0, 0, "building_blocks", 3,
                     List.of(of, Items.AIR, Items.AIR, of, of, Items.AIR, of, of, of), 4, 1));

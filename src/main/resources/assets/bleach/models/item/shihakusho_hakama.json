@@ -2,5 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "bleach:item/shihakusho_hakama"
-  }
+  },
+  "overrides": [{"predicate": {"bleach:dressed": 1}, "model": "bleach:item/closet/shihakusho_hakama"}]
 }
