@@ -82,8 +82,9 @@ public final class BleachNetwork {
      * 64: who asks whom for a duel on it, and {@code Act.DUEL}, DUEL_YES and DUEL_NO.
      * 65: the Trophies page.
      * 66: the Missions page.
+     * 67: the way to where a mission is done, on its card.
      */
-    private static final String VERSION = "66";
+    private static final String VERSION = "67";
 
     private BleachNetwork() {
     }

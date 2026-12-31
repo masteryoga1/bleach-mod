@@ -242,7 +242,7 @@ public final class MissionScreen extends Screen {
         graphics.fill(x, at, x + 2, at + thumb, THUMB);
     }
 
-    /** The chosen one's name, how to do it and what it gives; more than fits is scrolled to. */
+    /** The chosen one's name, how to do it, the way there and what it gives; more than fits is scrolled to. */
     private void details(GuiGraphics graphics, MissionPage.Card card, int x, int wide) {
         int y = LIST_TOP;
         for (FormattedCharSequence line : font.split(card.mission().title(), wide)) {
@@ -252,6 +252,8 @@ public final class MissionScreen extends Screen {
         y += GAP;
         List<FormattedCharSequence> lines = new ArrayList<>(font.split(card.mission().how(), wide));
         int how = lines.size();
+        card.way().ifPresent(way -> lines.addAll(font.split(way, wide)));
+        int way = lines.size();
         lines.add(FormattedCharSequence.EMPTY);
         lines.addAll(font.split(Component.translatable("screen.bleach.missions.pays"), wide));
         card.pays().forEach(pay -> lines.addAll(font.split(Component.literal("• ").append(pay), wide)));
@@ -261,7 +263,7 @@ public final class MissionScreen extends Screen {
             scrollBar(graphics, x + wide + 2, y, y + fit * LINE, fit / (float) lines.size(), firstLine / (float) (lines.size() - fit));
         }
         for (int index : IntStream.range(firstLine, Math.min(lines.size(), firstLine + fit)).toArray()) {
-            graphics.drawString(font, lines.get(index), x, y, index < how ? TEXT : PAY);
+            graphics.drawString(font, lines.get(index), x, y, index < how ? TEXT : index < way ? GOLD : PAY);
             y += LINE;
         }
     }

@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.soul.HollowGift;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.AspectLogic;
@@ -71,7 +72,7 @@ public final class GuideBook {
     /** The chapter of places and foes, the same for every soul. */
     private static final String WORLD = "world";
     /** The centre of Las Noches, and of Silbern in the Schatten Bereich. */
-    private static final Vec3 CENTRE = new Vec3(0.5, 96.0, 0.5);
+    static final Vec3 CENTRE = new Vec3(0.5, 96.0, 0.5);
     private static final int TICKS_PER_DAY = Level.TICKS_PER_DAY;
 
     private GuideBook() {
@@ -114,6 +115,12 @@ public final class GuideBook {
     }
 
     // ---- What is asked of it ----
+
+    /** The way from this player to where this mission is done ({@link GuideView#mission}), or null. */
+    @Nullable
+    public static Component wayTo(ServerPlayer player, Mission mission) {
+        return GuideView.of(player).mission(mission);
+    }
 
     /** The whole page for this player. */
     public static List<GuideRow> page(ServerPlayer player) {

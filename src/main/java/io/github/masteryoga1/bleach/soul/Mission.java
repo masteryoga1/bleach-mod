@@ -66,7 +66,7 @@ public enum Mission implements StringRepresentable {
 
     public static final StreamCodec<ByteBuf, Mission> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Mission::ordinal);
     /** How far off, in blocks, a shot from far away is. */
-    public static final double FAR = 20.0;
+    public static final double FAR = 15.0;
 
     /** What a mission can count. */
     public enum Deed {

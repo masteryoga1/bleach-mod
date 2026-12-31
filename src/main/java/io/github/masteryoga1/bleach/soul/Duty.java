@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.soul.Orders.Deed;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -167,7 +168,7 @@ public enum Duty implements Orders.Task {
         boolean guards() {
             return !hollow.level().getEntitiesOfClass(LivingEntity.class, hollow.getBoundingBox().inflate(GUARDED),
                     near -> near != member && near.isAlive() && near.closerThan(hollow, GUARDED)
-                            && (near instanceof AbstractVillager || near instanceof Citizen || near instanceof PlusSpirit plus && !plus.isDeparting()
+                            && (near instanceof AbstractVillager || near instanceof Citizen || near instanceof TownFolk || near instanceof PlusSpirit plus && !plus.isDeparting()
                             || near instanceof Player player && !player.isSpectator())).isEmpty();
         }
     }

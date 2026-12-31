@@ -51,10 +51,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -73,8 +76,8 @@ public final class MissionTests {
     private static final Vec3 HERE = new Vec3(4.5, 1.0, 4.5);
     /** So far below none, no mission is done in a test that asks only whether its deed counts. */
     static final int LONG_WAY = -100;
-    /** How long after what a mission brought the next may come, by the config's 45 seconds. */
-    private static final long WAIT = 900L;
+    /** How long after what a mission brought the next may come, by the config's 45 seconds, and its 20 once none is left. */
+    private static final long WAIT = 900L, NEXT = 400L;
 
     private MissionTests() {
     }
@@ -325,6 +328,12 @@ public final class MissionTests {
         HollowEvents.onDrivenOff(away, player);
         helper.assertTrue(record(player).offer(Mission.MENOS).finished(), "a Gillian driven off counts for nothing");
         fells(helper, player, Mission.GUARD, HollowKind.SPIDER, near, hand, false);
+        // Each of Karakura's people is somebody, those with a name too.
+        for (EntityType<? extends LivingEntity> somebody : List.of(ModEntities.KARAKURA_FOLK.get(), ModEntities.KARAKURA_CITIZEN.get())) {
+            LivingEntity saved = helper.spawn(somebody, HERE.add(3.0, 0.0, 0.0));
+            fells(helper, player, Mission.GUARD, HollowKind.SPIDER, near, hand, true);
+            saved.discard();
+        }
         fells(helper, player, Mission.SAND, HollowKind.SPIDER, near, hand, false);
 
         SoulData visored = turn(player, Side.VISORED, 900.0F);
@@ -508,13 +517,21 @@ public final class MissionTests {
             List<GargantaRift> tears = BossLedgerTests.riftsFor(player.server, player);
             helper.assertTrue(tears.size() == 1 && !tears.getFirst().pending().isEmpty(), "a hunt brought " + tears);
             OrderTests.clearAway(player);
+            // Its Hollow still about: the next takes its time. None left: it comes soon.
+            Hollow about = ModEntities.hollowType(HollowKind.SPIDER).create(level);
+            about.setPos(player.position().add(3.0, 0.0, 0.0));
+            level.addFreshEntity(about);
             brings(helper, player, now + WAIT - 1L, false);
+            about.discard();
+            brings(helper, player, now + NEXT - 1L, false);
+            brings(helper, player, now + NEXT, true);
+            OrderTests.clearAway(player);
             Missions.give(player, soul, Mission.SEND_ON);
-            brings(helper, player, now + WAIT, true);
+            brings(helper, player, now + NEXT + WAIT, true);
             helper.assertTrue(level.getEntitiesOfClass(PlusSpirit.class, player.getBoundingBox().inflate(44.0), PlusSpirit::isAmbient).size() == 1, "no ghost came");
             OrderTests.clearAway(player);
             Missions.give(player, soul, Mission.TOWN);
-            brings(helper, player, now + 2L * WAIT, false);
+            brings(helper, player, now + 3L * WAIT, false);
 
             // A Visored on a mission still sees what its division's order brings, when that is due.
             SoulData member = turn(player, Side.VISORED, 60.0F);
@@ -605,6 +622,31 @@ public final class MissionTests {
         MissionPage.Card card = board.cards().getFirst();
         helper.assertTrue(card.mission() == mission && card.stand() == stand && card.done() == 2 && card.pays().size() == 4 && board.none().isEmpty() && board.total() == 9
                 && board.cards().stream().anyMatch(other -> other.mission() == Mission.MASKS && other.stand() == MissionPage.Stand.FINISHED), "the page shows " + board);
+    }
+
+    /** One that is done in a single place tells the way there on its card; the others tell none. */
+    @GameTest(template = "empty")
+    public static void itsCardTellsTheWay(GameTestHelper helper) {
+        ServerPlayer player = joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
+        turn(player, Side.FULLBRINGER, 600.0F);
+        assertWay(helper, player, Mission.GAME, "guide.bleach.way.no_house");
+        assertWay(helper, player, Mission.DRAWN, "");
+        assertWay(helper, player, Mission.NUMEROS, "");
+        ServerLevel level = helper.getLevel();
+        player.setServerLevel(LasNochesTests.hueco(helper));
+        assertWay(helper, player, Mission.NUMEROS, "guide.bleach.way");
+        player.setServerLevel(level);
+        turn(player, Side.VISORED, 600.0F);
+        assertWay(helper, player, Mission.SPAR, "guide.bleach.way.no_warehouse");
+        helper.succeed();
+    }
+
+    private static void assertWay(GameTestHelper helper, ServerPlayer player, Mission mission, String way) {
+        player.setData(SoulAttachments.MISSIONS, new MissionRecord(Missions.day(player), List.of(new Offer(mission.getSerializedName(), 0, false, false)), "", 0));
+        MissionPage.act(player, MissionPage.Act.START, mission);
+        MissionPage.Card card = MissionPage.of(player).cards().getFirst();
+        String told = card.way().map(line -> line.getContents() instanceof TranslatableContents words ? words.getKey() : "?").orElse("");
+        helper.assertTrue(card.stand() == MissionPage.Stand.RUNNING && told.equals(way), "the way to " + mission + " is " + card);
     }
 
     /** The operator's command sends a soul on a mission, ends it as done and makes a new board. */
