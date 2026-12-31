@@ -18,6 +18,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue DUELS;
     public static final ModConfigSpec.IntValue DUEL_SECONDS;
     public static final ModConfigSpec.DoubleValue DUEL_BODY;
+    public static final ModConfigSpec.DoubleValue DUEL_MOST;
     public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
     public static final ModConfigSpec.BooleanValue FRIENDS_SHARED_DEEDS;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
@@ -1338,9 +1339,12 @@ public final class BleachConfig {
                 .comment("Seconds a duel lasts at most. Nobody has won one that goes on so long.")
                 .defineInRange("seconds", 300, 10, 3_600);
         DUEL_BODY = builder
-                .comment("How much health each of the two counts as having against the other's blows, whatever its own is (20 for most, 80 for"
-                        + " a released Arrancar): a blow takes the share of its bar that it would take of this. Higher makes duels longer.")
-                .defineInRange("body", 100.0, 1.0, 10_000.0);
+                .comment("How much health each of the two counts as having against the other's small blows, whatever its own is (20 for most, 80"
+                        + " for a released Arrancar): a small blow takes the share of its bar that it would take of this. Higher makes duels longer.")
+                .defineInRange("body", 60.0, 1.0, 10_000.0);
+        DUEL_MOST = builder
+                .comment("The share of a bar that no single blow in a duel goes beyond, however strong: the stronger it is, the nearer it comes.")
+                .defineInRange("most", 0.125, 0.01, 1.0);
         DUEL_LESSON_XP = builder
                 .comment("Hakuda and Hohō xp, of each so much, that both learn from a duel fought to its end, once a day.")
                 .defineInRange("lesson_xp", 60, 0, 10_000);

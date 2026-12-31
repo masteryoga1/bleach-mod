@@ -471,15 +471,23 @@ public final class Duel {
     }
 
     /**
-     * What one's blow leaves of the other, once armour and all else have had their say: the share of its bar that it would take of
-     * a body of {@code [duel] body} health. So two strong souls are not done with each other in two blows, and neither kind of soul
-     * outlasts another by its health alone. Before {@link XcutionGame} asks whether it is the last.
+     * What one's blow leaves of the other, once armour and all else have had their say: a share of its bar ({@link #share}), so
+     * that two strong souls are not done with each other in two blows, neither kind of soul outlasts another by its health alone,
+     * and a young one still has time to do something against an old one. Before {@link XcutionGame} asks whether it is the last.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onDamage(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer struck && opposed(event.getSource().getEntity(), struck)) {
-            event.setNewDamage((float) (event.getNewDamage() * struck.getMaxHealth() / BleachConfig.get(BleachConfig.DUEL_BODY)));
+            event.setNewDamage(struck.getMaxHealth() * share(event.getNewDamage()));
         }
+    }
+
+    /**
+     * The share of a bar that a blow of this much takes: of a small one what it would take of {@code [duel] body} health, of a
+     * greater one ever less than that, and never as much as {@code most}.
+     */
+    public static float share(float blow) {
+        return blow <= 0.0F ? 0.0F : (float) (blow / (BleachConfig.get(BleachConfig.DUEL_BODY) + blow / BleachConfig.get(BleachConfig.DUEL_MOST)));
     }
 
     /** Nor does a harmful effect of anybody else's take hold of either. */

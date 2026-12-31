@@ -118,7 +118,7 @@ public final class DuelTests {
             helper.assertTrue(one.canHarmPlayer(two) && !one.canHarmPlayer(other) && !other.canHarmPlayer(one) && !Friends.spares(one, two), "who harms whom?");
             strike(one, two, 6.0F);
             strike(other, one, 6.0F);
-            float left = two.getMaxHealth() * (float) (1.0 - 6.0 / BleachConfig.DUEL_BODY.get());
+            float left = two.getMaxHealth() * (1.0F - Duel.share(6.0F));
             helper.assertTrue(two.getHealth() < two.getMaxHealth() && two.getHealth() >= left - 0.01F && one.getHealth() == one.getMaxHealth(), "struck they have " + two.getHealth() + " and " + one.getHealth());
             // What they do with their things there does not count.
             one.getInventory().clearContent();
@@ -126,6 +126,11 @@ public final class DuelTests {
             two.drop(new ItemStack(Items.APPLE, 7), false);
             one.giveExperiencePoints(500);
             SoulLogic.addStatXp(one, SoulLogic.get(one), Stat.KIDO, 500);
+            two.setHealth(two.getMaxHealth());
+            strike(one, two, 1000.0F);
+            helper.assertTrue(two.getHealth() < two.getMaxHealth() && two.getHealth() >= two.getMaxHealth() * (1.0 - BleachConfig.DUEL_MOST.get())
+                    && Duel.of(one) != null, "a mighty blow left " + two.getHealth());
+            two.setHealth(1.0F);
             strike(one, two, 1000.0F);
             helper.assertTrue(two.isAlive() && Duel.of(one) == null && Duel.isGuest(two), "the last blow");
             helper.assertTrue(one.serverLevel().getEntitiesOfClass(ItemEntity.class, one.getBoundingBox().inflate(40.0)).isEmpty(), "what it threw down lies there still");
