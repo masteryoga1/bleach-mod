@@ -1,7 +1,7 @@
-"""What furnishes a house: the sliding door, the paper lantern, the cushion, the low table, the sword rack, the trophy shelf; in
-the tones of blocks.py."""
+"""What furnishes a house: the sliding door, the paper lantern, the cushion, the low table, the sword rack, the trophy shelf, and the
+arcade machine; in the tones of blocks.py."""
 from blocks import GOLD, PAPER, WOOD, lattice, timber
-from paint import Canvas, cloud, grain, mix, pick, scatter, tones
+from paint import Canvas, art, cloud, grain, mix, pick, scatter, tones
 
 LACQUER = tones("0e0c0d", "181415", "231d1d", "302827", "443835", "5f504a")
 GLOW = tones("d98a3a", "eaa850", "f5c56c", "fbd98c", "ffe8ac", "fff4cd")
@@ -129,7 +129,106 @@ def trophy_shelf_back():
     return c
 
 
+# ---- The arcade machine ----
+
+CABINET = tones("171026", "221838", "2d214a", "3a2b5e", "4a3875", "624c96")
+ARCADE = {letter: tones(code)[0] for letter, code in {
+    "w": "f3efe2", "s": "c9c2b4", "k": "120d1c", "r": "d23a34", "o": "e98632", "y": "ffd94f", "b": "4a8fe0", "c": "8fe3ff", "n": "57c46a",
+    "g": "9aa0b0", "d": "555a6a", "v": "7c56c8", "f": "f2c9a0"}.items()}
+MASK = ("..wwwww..", ".wwwwwww.", "wwwwwwwww", "wkkwwwkkw", "wkykwkykw", "wwkwwwkww", ".wwrwrww.", ".wkwkwkw.", "..wkwkw..")
+
+
+def cabinet(c, x, y, seed):
+    c.put(x, y, pick(CABINET, 0.42 + 0.22 * (cloud(x, y, 4, seed) - 0.5)))
+
+
+def arcade_side(lower):
+    """A half of the machine's side, its front to the left: a Hollow's mask above, and under it three stripes that run down to the back."""
+    def draw():
+        c = Canvas(16, 16)
+        for y in range(16):
+            for x in range(16):
+                cabinet(c, x, y, 81)
+                band = (y + (16 if lower else 0) - x // 2) - 15
+                if 0 <= band < 9 and band % 3 != 2:
+                    c.put(x, y, mix(ARCADE["royo"[band // 3]], CABINET[1], 0.10 if band % 3 else 0.0))
+                if x in (0, 15) or y == (15 if lower else 0):
+                    c.put(x, y, CABINET[5 if x == 0 or y == 0 else 0])
+        if not lower:
+            art(c, 5, 3, MASK, ARCADE)
+        return c
+    draw.__name__ = "arcade_side_" + ("bottom" if lower else "top")
+    return draw
+
+
+def arcade_front():
+    """Under the machine's buttons: a steel door with two slots for coins, and a kick plate."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            cabinet(c, x, y, 83)
+    c.rect(0, 14, 16, 16, CABINET[0])
+    c.rect(4, 5, 12, 13, ARCADE["d"])
+    c.rect(4, 5, 12, 6, ARCADE["g"])
+    c.rect(4, 5, 5, 13, ARCADE["g"])
+    for x in (5, 9):
+        c.rect(x, 7, x + 2, 9, ARCADE["r"])
+        c.put(x, 7, ARCADE["o"])
+        c.put(x + 1, 8, ARCADE["k"])
+        c.rect(x, 10, x + 2, 12, ARCADE["k"])
+    return c
+
+
+def arcade_deck():
+    """The panel under the player's hands, from above, its front edge at the bottom; the last row are the tones of stick and buttons."""
+    c = Canvas(16, 16)
+    for y in range(15):
+        for x in range(16):
+            c.put(x, y, pick(CABINET, 0.15 + 0.15 * (scatter(x, y, 85) - 0.5)))
+    for x in range(16):
+        c.put(x, 14, ARCADE["o"])
+        c.put(x, 13, ARCADE["y"])
+    c.rect(2, 6, 7, 11, CABINET[3])
+    c.rect(3, 7, 6, 10, CABINET[0])
+    for x, letter in enumerate("rybgwkond"):
+        c.put(x, 15, ARCADE[letter])
+    return c
+
+
+def arcade_sign():
+    """The lit sign over the screen: the eyes and teeth of a mask between two rows of lamps."""
+    c = Canvas(16, 16)
+    c.rect(0, 0, 16, 16, CABINET[1])
+    art(c, 1, 0, ("oyoyoyoyoyoyoy", "vvwwwwwwwwwwvv", "rvwkkwwwwkkwvr", "vvwwkykykykwvv", "yoyoyoyoyoyoyo"), ARCADE)
+    art(c, 1, 0, ("", "", "", "...wrwkwkwrw"), ARCADE)
+    return c
+
+
+def arcade_screen():
+    """The game on its screen, four pictures that follow each other: two masks that go to and fro, and a little soul that shoots at them."""
+    c = Canvas(16, 64)
+    for frame, aside in enumerate((0, 1, 2, 1)):
+        top = 16 * frame
+        for y in range(16):
+            for x in range(16):
+                glow = 0.10 if (y + frame) % 4 == 0 else 0.0
+                c.put(x, top + y, mix((14, 12, 38, 255), ARCADE["v"], glow + (0.30 if scatter(x, y, 87) > 0.94 else 0.0)))
+        for each in range(2):
+            hit = frame == 3 and each == 1
+            art(c, 1 + 7 * each + aside, top + 1, ("y.o.y", ".yyy.", ".yyy.", "y.o.y") if hit else ("wwwww", "wkwkw", "wwwww", ".r.r."), ARCADE)
+        if frame < 3:
+            c.put(11, top + 7 - frame, ARCADE["y"])
+        art(c, 8 + aside % 2, top + 8, ("..f.c", ".bbbc", ".b.b."), ARCADE)
+    return c
+
+
 TEXTURES = {
+    "block/arcade_machine_side_top.png": arcade_side(False),
+    "block/arcade_machine_side_bottom.png": arcade_side(True),
+    "block/arcade_machine_front.png": arcade_front,
+    "block/arcade_machine_deck.png": arcade_deck,
+    "block/arcade_machine_sign.png": arcade_sign,
+    "block/arcade_machine_screen.png": arcade_screen,
     "block/sliding_door_top.png": sliding_door(False),
     "block/sliding_door_bottom.png": sliding_door(True),
     "item/sliding_door.png": sliding_door_icon,

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.ArcadeMachineBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DisplayBlock;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
@@ -59,7 +60,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** What furnishes a house, in use: the sliding door, the cushion, the paper lantern, the low table, the sword rack and the trophy shelf. How each is made is {@link SeireiteiBlocksTests}'. */
+/** What furnishes a house, in use: the sliding door, the cushion, the paper lantern, the low table, the sword rack, the trophy shelf and the arcade machine. How each is made is {@link SeireiteiBlocksTests}'. */
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class FurnitureTests {
@@ -327,6 +328,32 @@ public final class FurnitureTests {
         for (Block each : List.of(ModBlocks.LOW_TABLE.get(), ModBlocks.SWORD_RACK.get(), ModBlocks.TROPHY_SHELF.get())) {
             BlockState state = each.defaultBlockState();
             helper.assertTrue(!state.isFlammable(helper.getLevel(), at, Direction.UP) && !state.ignitedByLava() && !state.canBeReplaced(Fluids.LAVA), "lava takes " + each);
+        }
+        helper.succeed();
+    }
+
+    /** The arcade machine stands two high, its screen towards who set it down; a hand on either half is taken; and either half gone, the other goes too, with one machine to show for it. */
+    @GameTest(template = "field")
+    public static void theArcadeMachine(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        player.setYRot(0.0F);
+        BlockPos spot = new BlockPos(4, 2, 4);
+        for (BlockPos broken : List.of(spot, spot.above())) {
+            ItemStack machine = ModItems.ARCADE_MACHINE.toStack();
+            BlockPos floor = helper.absolutePos(spot.below());
+            helper.setBlock(spot.below(), Blocks.STONE);
+            player.setItemInHand(InteractionHand.MAIN_HAND, machine);
+            machine.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false)));
+            BlockState lower = helper.getBlockState(spot), upper = helper.getBlockState(spot.above());
+            helper.assertTrue(machine.isEmpty() && lower.is(ModBlocks.ARCADE_MACHINE.get()) && upper.is(ModBlocks.ARCADE_MACHINE.get()) && lower.getValue(ArcadeMachineBlock.HALF) == DoubleBlockHalf.LOWER
+                    && upper.getValue(ArcadeMachineBlock.HALF) == DoubleBlockHalf.UPPER && lower.getValue(ArcadeMachineBlock.FACING) == Direction.NORTH
+                    && upper.getValue(ArcadeMachineBlock.FACING) == Direction.NORTH && upper.getLightEmission() > 0, "set down as " + lower + " under " + upper);
+            helper.assertTrue(use(helper, player, spot).consumesAction() && use(helper, player, spot.above()).consumesAction(), "a hand on it does nothing");
+            helper.getLevel().destroyBlock(helper.absolutePos(broken), true, player);
+            helper.assertTrue(helper.getBlockState(spot).isAir() && helper.getBlockState(spot.above()).isAir(), "a half is left");
+            List<ItemEntity> left = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(spot)).inflate(2.0), item -> item.getItem().is(ModItems.ARCADE_MACHINE.get()));
+            helper.assertTrue(left.size() == 1 && left.getFirst().getItem().getCount() == 1, "it leaves " + left);
+            left.forEach(Entity::discard);
         }
         helper.succeed();
     }

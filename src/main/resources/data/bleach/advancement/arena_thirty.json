@@ -2,7 +2,7 @@
   "parent": "bleach:arena_twenty",
   "display": {
     "icon": {
-      "id": "minecraft:nether_star"
+      "id": "bleach:trophy_arena_thirty"
     },
     "title": {
       "translate": "advancements.bleach.arena_thirty.title"

@@ -206,7 +206,7 @@ public final class MissionTests {
         ServerPlayer player = joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
         ShriekerComingTests.inPlay(helper.getLevel(), () -> {
             SoulData quincy = turn(player, Side.QUINCY, 60.0F);
-            helper.assertTrue(Missions.open(player, quincy).equals(List.of(Mission.ARROWS, Mission.FAR_SHOT, Mission.MASKS, Mission.NIGHT, Mission.UNHURT, Mission.GUARD)),
+            helper.assertTrue(Missions.open(player, quincy).equals(List.of(Mission.ARROWS, Mission.FAR_SHOT, Mission.MASKS, Mission.NIGHT, Mission.UNHURT, Mission.GUARD, Mission.ARENA)),
                     "a young Quincy is given one of " + Missions.open(player, quincy));
             SoulData hollow = turn(player, Side.HOLLOW, 600.0F);
             helper.assertTrue(!Missions.open(player, hollow).contains(Mission.BIG_GAME) && !Missions.open(player, hollow).contains(Mission.SAND_MEAL),
@@ -217,7 +217,7 @@ public final class MissionTests {
             helper.assertTrue(!Missions.open(player, visored).contains(Mission.CERO), "a Cero is asked of a Visored that has none yet");
             KidoTests.withConfig(BleachConfig.GARGANTA_ARRIVALS, false, () -> {
                 SoulData without = turn(player, Side.SUBSTITUTE, 600.0F);
-                helper.assertTrue(Missions.open(player, without).equals(List.of(Mission.SEND_ON)) && Missions.board(player, without, 5L).offers().size() == 1,
+                helper.assertTrue(Missions.open(player, without).equals(List.of(Mission.SEND_ON, Mission.ARENA)) && Missions.board(player, without, 5L).offers().size() == 2,
                         "with no tears a Substitute is given one of " + Missions.open(player, without));
             });
             KidoTests.withConfig(BleachConfig.MISSIONS, false, () ->
@@ -628,16 +628,19 @@ public final class MissionTests {
     @GameTest(template = "empty")
     public static void itsCardTellsTheWay(GameTestHelper helper) {
         ServerPlayer player = joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
-        turn(player, Side.FULLBRINGER, 600.0F);
-        assertWay(helper, player, Mission.GAME, "guide.bleach.way.no_house");
-        assertWay(helper, player, Mission.DRAWN, "");
-        assertWay(helper, player, Mission.NUMEROS, "");
-        ServerLevel level = helper.getLevel();
-        player.setServerLevel(LasNochesTests.hueco(helper));
-        assertWay(helper, player, Mission.NUMEROS, "guide.bleach.way");
-        player.setServerLevel(level);
-        turn(player, Side.VISORED, 600.0F);
-        assertWay(helper, player, Mission.SPAR, "guide.bleach.way.no_warehouse");
+        // Nothing else can be done here, so that the board has the one mission alone.
+        KidoTests.withConfig(BleachConfig.ARENA, false, () -> {
+            turn(player, Side.FULLBRINGER, 600.0F);
+            assertWay(helper, player, Mission.GAME, "guide.bleach.way.no_house");
+            assertWay(helper, player, Mission.DRAWN, "");
+            assertWay(helper, player, Mission.NUMEROS, "");
+            ServerLevel level = helper.getLevel();
+            player.setServerLevel(LasNochesTests.hueco(helper));
+            assertWay(helper, player, Mission.NUMEROS, "guide.bleach.way");
+            player.setServerLevel(level);
+            turn(player, Side.VISORED, 600.0F);
+            assertWay(helper, player, Mission.SPAR, "guide.bleach.way.no_warehouse");
+        });
         helper.succeed();
     }
 

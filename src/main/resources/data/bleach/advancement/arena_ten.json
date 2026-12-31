@@ -2,7 +2,7 @@
   "parent": "bleach:arena",
   "display": {
     "icon": {
-      "id": "minecraft:diamond"
+      "id": "bleach:trophy_arena_ten"
     },
     "title": {
       "translate": "advancements.bleach.arena_ten.title"

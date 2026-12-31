@@ -1315,6 +1315,12 @@ public final class ClientSmokeTest {
                 command(minecraft, "summon bleach:academy_instructor ~-2 ~ ~");
                 command(minecraft, "summon bleach:wounded_shinigami ~-2 ~ ~3");
             }
+            case 270 -> command(minecraft, "arena");
+            case 280 -> {
+                expect(minecraft, minecraft.screen instanceof ArenaScreen page && page.board().beginnings().size() == 1 && page.startButton().visible, "the Hollow arena's page never came");
+                shot(minecraft, "arena");
+                minecraft.setScreen(null);
+            }
             case 300 -> {
                 expect(minecraft, soul.state() == SoulState.SHINIGAMI && soul.tier(PowerPath.SHINIGAMI) >= 1,
                         "the client never saw the Shinigami");

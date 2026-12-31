@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
+import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.MissionPage;
@@ -19,6 +20,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
 import java.util.UUID;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,8 +85,9 @@ public final class BleachNetwork {
      * 65: the Trophies page.
      * 66: the Missions page.
      * 67: the way to where a mission is done, on its card.
+     * 68: the Hollow arena's page, and three more trophies and a mission.
      */
-    private static final String VERSION = "67";
+    private static final String VERSION = "68";
 
     private BleachNetwork() {
     }
@@ -123,6 +126,8 @@ public final class BleachNetwork {
                 .playToClient(TrophyPagePayload.TYPE, TrophyPagePayload.STREAM_CODEC, TrophyPagePayload::handle)
                 .playToServer(MissionActPayload.TYPE, MissionActPayload.STREAM_CODEC, MissionActPayload::handle)
                 .playToClient(MissionPagePayload.TYPE, MissionPagePayload.STREAM_CODEC, MissionPagePayload::handle)
+                .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
+                .playToClient(ArenaPagePayload.TYPE, ArenaPagePayload.STREAM_CODEC, ArenaPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
     }
 
@@ -207,6 +212,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Trophies page, and about which. */
     public static void requestTrophyAct(TrophyPage.Act act, Trophy about) {
         PacketDistributor.sendToServer(new TrophyActPayload(act, about));
+    }
+
+    /** Sends a player the Hollow arena's page as it stands for it, to open or to put right, and why what it last asked for was not done. */
+    public static void sendArena(ServerPlayer player, ArenaPage.Board board, boolean open, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new ArenaPagePayload(board, open, Optional.ofNullable(answer)));
+    }
+
+    /** Tells the server what was pressed on the Hollow arena's page, with the wave to begin with or the friend to join. */
+    public static void requestArenaAct(ArenaPage.Act act, int wave, UUID friend) {
+        PacketDistributor.sendToServer(new ArenaActPayload(act, wave, friend));
     }
 
     /** Sends a player the Missions page as it stands for it. */

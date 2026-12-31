@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.block.ArcadeMachineBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -157,6 +159,10 @@ public final class ModBlocks {
     public static final DeferredBlock<SwordRackBlock> SWORD_RACK = BLOCKS.register("sword_rack", () -> new SwordRackBlock(display(MapColor.COLOR_BLACK)));
     /** A shelf for four trophies, or anything else. */
     public static final DeferredBlock<TrophyShelfBlock> TROPHY_SHELF = BLOCKS.register("trophy_shelf", () -> new TrophyShelfBlock(display(MapColor.COLOR_BROWN)));
+    /** Yukio's arcade machine, two blocks high, by which one goes to the Hollow arena. */
+    public static final DeferredBlock<ArcadeMachineBlock> ARCADE_MACHINE = BLOCKS.register("arcade_machine",
+            () -> new ArcadeMachineBlock(display(MapColor.COLOR_PURPLE).lightLevel(state -> state.getValue(ArcadeMachineBlock.HALF) == DoubleBlockHalf.UPPER ? 9 : 0)
+                    .pushReaction(PushReaction.BLOCK)));
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()

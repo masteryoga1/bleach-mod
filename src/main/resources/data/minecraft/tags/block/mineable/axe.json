@@ -6,6 +6,7 @@
     "bleach:paper_lantern",
     "bleach:low_table",
     "bleach:sword_rack",
-    "bleach:trophy_shelf"
+    "bleach:trophy_shelf",
+    "bleach:arcade_machine"
   ]
 }

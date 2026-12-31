@@ -60,7 +60,7 @@ public final class ArenaWaves {
 
     /** How many come in this wave in all, for so many souls, beside the great ones. */
     public static int many(int wave, int souls) {
-        int one = Math.min(MOST, isGreat(wave) ? 1 + wave / 5 : 1 + wave);
+        int one = Math.min(MOST, isGreat(wave) ? 1 + wave / 5 : wave);
         return Mth.ceil(one * (1.0 + MORE_EACH * (souls - 1)));
     }
 
@@ -103,7 +103,7 @@ public final class ArenaWaves {
     private static Foe foe(HollowKind kind, int wave, int own) {
         int after = Math.max(0, wave - own);
         float young = (float) Math.max(0.5, 1.0 - YOUNG_LESS * Math.max(0, own - wave));
-        return new Foe(kind, young, (float) (Math.pow(BODY_MORE, after) * BleachConfig.get(BleachConfig.ARENA_BODY)),
+        return new Foe(kind, young, (float) (young * Math.pow(BODY_MORE, after) * BleachConfig.get(BleachConfig.ARENA_BODY)),
                 (float) (young * Math.pow(HARM_MORE, after) * BleachConfig.get(BleachConfig.ARENA_HARM)),
                 (float) (kind.reiatsu * young * Math.pow(REIATSU_MORE, after)), false);
     }

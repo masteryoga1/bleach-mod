@@ -2,7 +2,7 @@
   "parent": "bleach:arena_ten",
   "display": {
     "icon": {
-      "id": "minecraft:netherite_ingot"
+      "id": "bleach:trophy_arena_twenty"
     },
     "title": {
       "translate": "advancements.bleach.arena_twenty.title"

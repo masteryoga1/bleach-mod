@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
+import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.MatesPayload;
@@ -82,6 +83,15 @@ public final class ClientPayloads {
     public static void missions(MissionPagePayload payload) {
         if (Minecraft.getInstance().screen instanceof MissionScreen screen) {
             screen.update(payload.board());
+        }
+    }
+
+    /** Opens the Hollow arena's page, or gives it how it stands, if it is still open. */
+    public static void arena(ArenaPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof ArenaScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        } else if (payload.open()) {
+            Minecraft.getInstance().setScreen(new ArenaScreen(payload.board()));
         }
     }
 
