@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.ReiatsuEvents;
 import io.github.masteryoga1.bleach.soul.ReiatsuFleeGoal;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -111,6 +112,9 @@ public final class HollowPackTests {
         HollowPack.tick(hound);
         helper.assertTrue(hound.getTarget() == foe, "it goes for " + hound.getTarget());
         helper.assertTrue(hound.doHurtTarget(foe) && foe.getHealth() < 100.0F && foe.getLastHurtByMob() == player, "it did not bite as its leader's");
+        float heavy = SoulLogic.reiatsu(hound) * 8.0F;
+        data.setMaxReiryoku(Math.max(data.maxReiryoku(), heavy));
+        helper.assertTrue(SoulLogic.applyPressure(hound, heavy) == 0, "its leader's reiatsu does not shelter it");
         ReiatsuEvents.frighten(hound, foe, helper.getLevel().getGameTime() + 100L);
         helper.assertFalse(ReiatsuFleeGoal.isFleeing(hound), "it runs from its leader's foe");
         other.hurt(player.damageSources().playerAttack(player), 1.0F);

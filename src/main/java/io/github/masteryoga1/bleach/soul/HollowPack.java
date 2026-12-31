@@ -107,6 +107,12 @@ public final class HollowPack {
         return hollow.packOf() == null || hollow.getServer() == null ? null : hollow.getServer().getPlayerList().getPlayer(hollow.packOf());
     }
 
+    /** The reiatsu one of a pack stands in when another's bears down on it: its leader's, near by; 0 for any other creature. */
+    static float shelter(LivingEntity one) {
+        ServerPlayer leader = one instanceof Hollow hollow ? leader(hollow) : null;
+        return leader != null && leader.level() == one.level() && leader.distanceToSqr(one) <= FIGHTS * FIGHTS ? SoulLogic.reiatsu(leader) : 0.0F;
+    }
+
     // ---- The key ----
 
     /** The Technique key of an Adjuchas or a Vasto Lorde: see the class. */
