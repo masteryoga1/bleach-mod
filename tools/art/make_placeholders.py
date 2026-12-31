@@ -8,8 +8,8 @@ Run from the repository root:
 The check compares decoded pixels, not bytes, so a different zlib build does not trip it. A texture drawn by hand
 belongs in no table here, so the check leaves it alone.
 
-This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks, with
-the tools of paint.py.
+This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks and
+hollows.py the beasts among the Hollows, with the tools of paint.py.
 
 Uses only the standard library.
 """
@@ -22,7 +22,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
-from paint import CLEAR, Canvas  # noqa: E402
+import hollows  # noqa: E402
+from paint import CLEAR, Canvas, faces  # noqa: E402
 
 ASSETS = Path("src/main/resources/assets/bleach/textures")
 
@@ -140,8 +141,6 @@ HAIR_BROWN = rgb(110, 70, 40)
 PURPLE = rgb(130, 60, 160)
 
 # The Serpent Hollow's scales and Fishbone D's fish-grey hide.
-SCALE_DARK = rgb(40, 52, 44)
-SCALE_LIGHT = rgb(70, 88, 72)
 FISH_GREY = rgb(70, 78, 90)
 FISH_STRIPE = rgb(50, 56, 66)
 
@@ -748,20 +747,6 @@ GATE_STUD = rgb(98, 98, 106)
 # The wickets, dark oak boards strapped in the gates' iron.
 WICKET_WOOD = rgb(68, 48, 32)
 WICKET_JOINT = rgb(48, 34, 24)
-
-
-# Entity models wrap each box in a net laid out from its texture offset (u, v), for a box w wide,
-# h high and d deep. Seen from in front of the creature, "right" is the creature's own right.
-def faces(u, v, w, h, d):
-    """The six faces of a model box's net as (x0, y0, x1, y1) rectangles, ends exclusive."""
-    return [
-        (u + d, v, u + d + w, v + d),                    # top: the row nearest v + d is the front edge
-        (u + d + w, v, u + d + 2 * w, v + d),            # bottom
-        (u, v + d, u + d, v + d + h),                    # right: the column nearest u + d is the front edge
-        (u + d, v + d, u + d + w, v + d + h),            # front
-        (u + d + w, v + d, u + 2 * d + w, v + d + h),    # left: the column nearest u + d + w is the front edge
-        (u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h),  # back
-    ]
 
 
 def box(c, u, v, w, h, d, colour):
@@ -2136,32 +2121,6 @@ SPIDER_HEAD = (32, 4, 8, 8, 8)
 SPIDER_LEG = (18, 0, 16, 2, 2)
 
 
-def spider():
-    c = Canvas(64, 32)
-    box(c, *SPIDER_WAIST, HOLLOW_BLACK)
-    box(c, *SPIDER_ABDOMEN, HOLLOW_BLACK)
-    mottle(c, 0, 0, 64, 32, HOLLOW_SHADE, 5)
-    box(c, *SPIDER_HEAD, HOLLOW_SHADE)
-    box(c, *SPIDER_LEG, BONE_SHADE)
-    paint_where(c, faces(*SPIDER_LEG), HOLLOW_BLACK, lambda x, y: x % 4 == 0)  # the joints
-    c.rect(15, 16, 19, 20, VOID)  # the Hollow's hole, through the top of the abdomen
-    return c
-
-
-def spider_mask():
-    """Over the face and the front of the head, wrapping a little round the sides."""
-    c = Canvas(64, 32)
-    c.rect(40, 12, 48, 20, BONE)
-    c.rect(40, 8, 48, 12, BONE)
-    c.rect(38, 12, 40, 20, BONE_SHADE)
-    c.rect(48, 12, 50, 20, BONE_SHADE)
-    c.rect(41, 14, 43, 16, VOID)  # eye holes
-    c.rect(45, 14, 47, 16, VOID)
-    for x in (41, 43, 45):        # gaps between the teeth
-        c.put(x, 19, VOID)
-    return c
-
-
 def hexapodus():
     c = Canvas(64, 32)
     for part in (SPIDER_WAIST, SPIDER_ABDOMEN, SPIDER_HEAD, SPIDER_LEG):
@@ -2205,50 +2164,8 @@ def hound():
     return c
 
 
-def hound_mask():
-    """Over the face and brow, wrapping round the sides, and down over the muzzle."""
-    c = Canvas(64, 32)
-    c.rect(4, 4, 10, 10, BONE)
-    c.rect(4, 2, 10, 4, BONE)
-    c.rect(2, 4, 4, 10, BONE_SHADE)
-    c.rect(10, 4, 12, 10, BONE_SHADE)
-    c.rect(4, 6, 6, 7, VOID)      # eye holes, out at the edges of the face
-    c.rect(8, 6, 10, 7, VOID)
-    c.rect(4, 10, 7, 14, BONE_SHADE)  # muzzle top
-    c.rect(4, 14, 7, 17, BONE)        # muzzle front, with the corners of the mouth
-    c.put(4, 16, VOID)
-    c.put(6, 16, VOID)
-    return c
-
-
 # The Serpent Hollow's boxes (SerpentHollowModel): two coils, the thick base of the neck, the net the
 # three thinner neck segments share, the head and the hood behind it.
-SERPENT_PARTS = [(0, 0, 14, 3, 14), (0, 17, 10, 3, 10), (40, 17, 5, 6, 5), (40, 28, 4, 6, 4),
-                 (0, 30, 7, 5, 8), (30, 40, 12, 9, 1)]
-
-
-def serpent():
-    c = Canvas(64, 64)
-    for part in SERPENT_PARTS:
-        box(c, *part, SCALE_DARK)
-    for part in SERPENT_PARTS:
-        paint_where(c, faces(*part), SCALE_LIGHT, lambda x, y: (x + y) % 4 == 0)
-    c.rect(46, 24, 49, 27, VOID)  # the hole, through the front of the neck
-    return c
-
-
-def serpent_mask():
-    """Over the whole top of the head and the face, with slit eyes."""
-    c = Canvas(64, 64)
-    c.rect(8, 30, 15, 38, BONE)
-    c.rect(8, 38, 15, 43, BONE)
-    c.rect(6, 38, 8, 43, BONE_SHADE)
-    c.rect(15, 38, 17, 43, BONE_SHADE)
-    c.put(9, 39, VOID)
-    c.put(13, 39, VOID)
-    for x in (9, 11, 13):
-        c.put(x, 42, VOID)
-    return c
 
 
 # Fishbone D's boxes (FishboneDModel).
@@ -2429,191 +2346,16 @@ def shrieker_mask():
 
 
 # The Bat Hollow (BatHollowModel): each ear, wing and leg is drawn once, the left one mirrored.
-BAT_HEAD = (0, 0, 8, 7, 6)
-BAT_EAR = (28, 0, 4, 7, 1)
-BAT_JAW = (38, 0, 4, 1, 3)
-BAT_BODY = (0, 13, 6, 7, 5)
-BAT_LEG = (22, 13, 2, 3, 2)
-BAT_SPAR = (0, 26, 14, 1, 1)
-BAT_MEMBRANE = (0, 28, 14, 0, 11)
-BAT_FUR = rgb(58, 48, 64)
-BAT_WING = rgb(104, 62, 78)
-BAT_EAR_INNER = rgb(150, 98, 104)
-
-
-def bat_hollow():
-    """Dusky fur, wide ears rosy inside, thin wings of wine-red membrane with darker ribs on spars of bone, claws of bone,
-    and the hole through the chest."""
-    c = Canvas(64, 64)
-    for part in (BAT_HEAD, BAT_EAR, BAT_BODY, BAT_LEG):
-        box(c, *part, BAT_FUR)
-    mottle(c, 0, 0, 38, 26, HOLLOW_SHADE, 6)
-    x0, y0, x1, y1 = faces(*BAT_EAR)[3]
-    c.rect(x0 + 1, y0 + 1, x1 - 1, y1, BAT_EAR_INNER)
-    box(c, *BAT_JAW, BONE_SHADE)
-    box(c, *BAT_SPAR, BONE_SHADE)
-    box(c, *BAT_MEMBRANE, BAT_WING)
-    paint_where(c, faces(*BAT_MEMBRANE), HOLLOW_SHADE, lambda x, y: x % 4 == 0)
-    lx0, ly0, lx1, ly1 = BAT_LEG[0], BAT_LEG[1] + BAT_LEG[4] + BAT_LEG[3] - 1, BAT_LEG[0] + 8, BAT_LEG[1] + 5
-    c.rect(lx0, ly0, lx1, ly1, BONE_SHADE)
-    bx0, by0, _, _ = faces(*BAT_BODY)[3]
-    c.rect(bx0 + 2, by0 + 2, bx0 + 4, by0 + 4, VOID)
-    return c
-
-
-def bat_hollow_mask():
-    """A short, wide bone face: big round eyes, a snub nose, and two long fangs over a dark grin."""
-    c = Canvas(64, 64)
-    x0, y0, x1, y1 = faces(*BAT_HEAD)[3]   # the front: (6, 6) to (14, 13)
-    c.rect(x0, y0, x1, y1, BONE)
-    c.rect(x0 + 1, y0 + 1, x0 + 3, y0 + 3, VOID)
-    c.rect(x1 - 3, y0 + 1, x1 - 1, y0 + 3, VOID)
-    c.rect(x0 + 3, y0 + 3, x1 - 3, y0 + 4, BONE_SHADE)
-    c.rect(x0 + 1, y1 - 2, x1 - 1, y1, VOID)
-    for x in (x0 + 1, x1 - 2):
-        c.rect(x, y1 - 2, x + 1, y1, BONE)
-    c.put(x0 + 3, y1 - 2, BONE)
-    c.put(x0 + 4, y1 - 2, BONE)
-    tx0, _, tx1, ty1 = faces(*BAT_HEAD)[0]
-    c.rect(tx0, ty1 - 2, tx1, ty1, BONE)
-    return c
 
 
 # The Brute Hollow (BruteHollowModel): each horn, arm, fist and leg is drawn once, the left one mirrored.
-BRUTE_BODY = (0, 0, 20, 20, 12)
-BRUTE_HEAD = (64, 0, 10, 10, 9)
-BRUTE_HORN = (102, 0, 3, 8, 3)
-BRUTE_ARM = (0, 32, 8, 24, 8)
-BRUTE_FIST = (62, 32, 10, 8, 10)
-BRUTE_LEG = (32, 32, 7, 10, 8)
-BRUTE_HIDE = rgb(74, 58, 52)
-BRUTE_HIDE_SHADE = rgb(54, 42, 40)
-BRUTE_BELLY = rgb(98, 80, 70)
-
-
-def brute_hollow():
-    """A thick brown hide, paler over the chest, ridged along the arms, with the hole through the chest, bone horns and
-    bone over the knuckles."""
-    c = Canvas(128, 64)
-    for part in (BRUTE_BODY, BRUTE_HEAD, BRUTE_ARM, BRUTE_FIST, BRUTE_LEG):
-        box(c, *part, BRUTE_HIDE)
-    x0, y0, x1, y1 = faces(*BRUTE_BODY)[3]
-    c.rect(x0 + 3, y0 + 3, x1 - 3, y1 - 1, BRUTE_BELLY)
-    paint_where(c, [(x0 + 3, y0 + 3, x1 - 3, y1 - 1)], BRUTE_HIDE, lambda x, y: y % 5 == 0)
-    mottle(c, 0, 0, 128, 64, BRUTE_HIDE_SHADE, 7)
-    paint_where(c, faces(*BRUTE_ARM)[2:], BRUTE_HIDE_SHADE, lambda x, y: y % 6 == 0)
-    c.rect(x0 + 8, y0 + 5, x1 - 8, y0 + 9, VOID)
-    box(c, *BRUTE_HORN, BONE_SHADE)
-    fx0, fy0, fx1, fy1 = faces(*BRUTE_FIST)[3]
-    c.rect(fx0, fy1 - 3, fx1, fy1, BONE_SHADE)   # knuckles, with gaps
-    for x in range(fx0 + 2, fx1, 3):
-        c.rect(x, fy1 - 3, x + 1, fy1, BRUTE_HIDE_SHADE)
-    return c
-
-
-def brute_hollow_mask():
-    """A square, heavy bone face with a brow over small eyes and a jaw of blunt tusks."""
-    c = Canvas(128, 64)
-    x0, y0, x1, y1 = faces(*BRUTE_HEAD)[3]   # the front: (73, 9) to (83, 19)
-    c.rect(x0, y0, x1, y1, BONE)
-    c.rect(x0, y0 + 2, x1, y0 + 3, BONE_SHADE)
-    c.rect(x0 + 1, y0 + 3, x0 + 4, y0 + 5, VOID)
-    c.rect(x1 - 4, y0 + 3, x1 - 1, y0 + 5, VOID)
-    c.rect(x0 + 1, y1 - 4, x1 - 1, y1 - 1, VOID)
-    for x in (x0 + 1, x0 + 4, x0 + 5, x1 - 2):
-        c.rect(x, y1 - 3, x + 1, y1 - 1, BONE)
-    for side in (2, 4):
-        sx0, sy0, sx1, sy1 = faces(*BRUTE_HEAD)[side]
-        edge = (sx1 - 3, sx1) if side == 2 else (sx0, sx0 + 3)
-        c.rect(edge[0], sy0, edge[1], sy1, BONE_SHADE)
-    tx0, _, tx1, ty1 = faces(*BRUTE_HEAD)[0]
-    c.rect(tx0, ty1 - 4, tx1, ty1, BONE)
-    return c
 
 
 # The Scorpion Hollow (ScorpionHollowModel): two joints of the tail share a net, as do all six legs, both pincers and all
 # four of their fingers.
-SCORPION_BODY = (0, 0, 10, 5, 14)
-SCORPION_HEAD = (48, 0, 8, 5, 4)
-SCORPION_PARTS = [SCORPION_BODY, SCORPION_HEAD, (0, 19, 5, 4, 7), (24, 19, 4, 4, 6), (0, 30, 3, 3, 7), (20, 30, 5, 4, 6),
-                  (0, 40, 9, 2, 2)]
-SCORPION_BULB = (44, 19, 3, 3, 4)
-SCORPION_STING = (58, 19, 1, 1, 4)
-SCORPION_FINGER = (42, 30, 2, 2, 4)
-SCORPION_PLATE = rgb(150, 132, 100)
-SCORPION_SEAM = rgb(98, 82, 62)
-SCORPION_VENOM = rgb(120, 70, 130)
-
-
-def scorpion_hollow():
-    """Plates the colour of old sand with dark seams between them, the hole through its back, and a dark venom bulb with a
-    sting of bone at the end of its tail."""
-    c = Canvas(128, 64)
-    for part in SCORPION_PARTS:
-        box(c, *part, SCORPION_PLATE)
-    for part in SCORPION_PARTS:
-        paint_where(c, faces(*part), SCORPION_SEAM, lambda x, y: y % 4 == 3)
-    mottle(c, 0, 0, 128, 64, BONE_SHADE, 11)
-    tx0, ty0, tx1, ty1 = faces(*SCORPION_BODY)[0]
-    c.rect(tx0 + 3, ty0 + 5, tx1 - 3, ty0 + 9, VOID)
-    box(c, *SCORPION_BULB, SCORPION_VENOM)
-    box(c, *SCORPION_STING, BONE)
-    box(c, *SCORPION_FINGER, BONE_SHADE)
-    return c
-
-
-def scorpion_hollow_mask():
-    """A flat bone plate over the face: a row of four eyes and two curved fangs, and bone over the front of the brow."""
-    c = Canvas(128, 64)
-    x0, y0, x1, y1 = faces(*SCORPION_HEAD)[3]   # the front: (52, 4) to (60, 9)
-    c.rect(x0, y0, x1, y1, BONE)
-    for x in (x0 + 1, x1 - 2):
-        c.rect(x, y0 + 1, x + 1, y0 + 3, VOID)
-    c.put(x0 + 3, y0 + 1, VOID)
-    c.put(x1 - 4, y0 + 1, VOID)
-    c.rect(x0 + 1, y1 - 1, x1 - 1, y1, VOID)
-    c.put(x0 + 2, y1 - 1, BONE)
-    c.put(x1 - 3, y1 - 1, BONE)
-    tx0, ty0, tx1, ty1 = faces(*SCORPION_HEAD)[0]
-    c.rect(tx0, ty0, tx1, ty1, BONE)
-    c.rect(tx0 + 3, ty0, tx1 - 3, ty1, BONE_SHADE)
-    for side in (2, 4):
-        sx0, sy0, sx1, sy1 = faces(*SCORPION_HEAD)[side]
-        c.rect(sx0, sy0, sx1, sy1 - 2, BONE_SHADE)
-    return c
 
 
 # The Sand Lizard Hollow (SandLizardModel): all four legs share a net.
-LIZARD_BODY = (0, 0, 4, 2, 7)
-LIZARD_HEAD = (0, 9, 3, 2, 4)
-LIZARD_PARTS = [LIZARD_BODY, LIZARD_HEAD, (0, 15, 2, 2, 5), (14, 15, 1, 1, 5), (22, 0, 3, 1, 1)]
-LIZARD_SCALE = rgb(212, 200, 170)
-LIZARD_BAND = rgb(150, 134, 108)
-
-
-def sand_lizard():
-    """The colour of white sand, banded across the back and tail, with a tiny hole in the back."""
-    c = Canvas(32, 32)
-    for part in LIZARD_PARTS:
-        box(c, *part, LIZARD_SCALE)
-    for part in LIZARD_PARTS:
-        paint_where(c, faces(*part)[:1], LIZARD_BAND, lambda x, y: y % 3 == 0)
-    x0, y0, x1, _ = faces(*LIZARD_BODY)[0]
-    c.rect(x0 + 1, y0 + 3, x1 - 1, y0 + 4, VOID)
-    return c
-
-
-def sand_lizard_mask():
-    """A scrap of bone over the face and the top of the head, with two dots of eyes."""
-    c = Canvas(32, 32)
-    x0, y0, x1, y1 = faces(*LIZARD_HEAD)[3]   # the front: (4, 13) to (7, 15)
-    c.rect(x0, y0, x1, y1, BONE)
-    c.put(x0, y0, VOID)
-    c.put(x1 - 1, y0, VOID)
-    tx0, ty0, tx1, ty1 = faces(*LIZARD_HEAD)[0]
-    c.rect(tx0, ty0 + 1, tx1, ty1, BONE)
-    c.put(tx0 + 1, ty0 + 2, BONE_SHADE)
-    return c
 
 
 # The Gate of Hell (HellGateModel), as (u, v, w, h, d): a post (both share it), the lintel, a door (the right one
@@ -10612,60 +10354,6 @@ def captain_haori(name):
 
 
 # The parts a Hollow player grows (HollowPartsLayer), each in the colours of the kind it comes from.
-PART_FEELER, PART_FEELER_TIP = (0, 0, 1, 7, 1), (4, 0, 1, 5, 1)
-PART_SPAR, PART_MEMBRANE = (0, 8, 16, 1, 1), (0, 10, 16, 10, 0)
-PART_SHELL, PART_SPINE = (36, 0, 9, 11, 3), (60, 0, 1, 2, 1)
-PART_FIST, PART_FOREARM = (0, 20, 6, 6, 6), (24, 20, 5, 4, 5)
-PART_SPIDER_THIGH, PART_SPIDER_SHIN = (44, 20, 8, 1, 1), (44, 22, 1, 10, 1)
-PART_HOUND_THIGH, PART_HOUND_HOCK, PART_HOUND_PAW = (0, 32, 5, 7, 5), (20, 32, 2, 4, 2), (28, 32, 5, 2, 7)
-PART_VENOM = [(0, 44, 3, 3, 6), (18, 44, 2, 2, 6)]
-PART_VENOM_BULB, PART_VENOM_STING = (34, 44, 3, 3, 3), (46, 44, 1, 1, 3)
-PART_LIZARD = [(0, 53, 3, 2, 6), (18, 53, 2, 2, 6), (34, 53, 1, 1, 6)]
-PART_VENOM_SCALE, PART_VENOM_BAND = rgb(58, 78, 62), rgb(38, 52, 46)
-PART_HOUND_FUR = rgb(66, 62, 74)
-
-
-def hollow_parts():
-    """Bone feelers, a bat's wings, a scorpion's shell, a brute's fists, a spider's and a hound's legs, and two tails."""
-    c = Canvas(64, 64)
-    box(c, *PART_FEELER, HOLLOW_SHADE)
-    box(c, *PART_FEELER_TIP, BONE_SHADE)
-    box(c, *PART_SPAR, BONE_SHADE)
-    box(c, *PART_MEMBRANE, BAT_WING)
-    paint_where(c, faces(*PART_MEMBRANE), HOLLOW_SHADE, lambda x, y: x % 5 == 0)
-    # The lower edge hangs in points between the ribs.
-    for x0, y0, x1, y1 in (faces(*PART_MEMBRANE)[3], faces(*PART_MEMBRANE)[5]):
-        paint_where(c, [(x0, y1 - 3, x1, y1)], CLEAR, lambda x, y: y - (y1 - 3) >= (0, 2, 3, 3, 2)[(x + 2) % 5])
-    box(c, *PART_SHELL, SCORPION_PLATE)
-    paint_where(c, faces(*PART_SHELL), SCORPION_SEAM, lambda x, y: (y - PART_SHELL[4]) % 4 == 3)
-    box(c, *PART_SPINE, BONE)
-    box(c, *PART_FIST, BRUTE_HIDE)
-    box(c, *PART_FOREARM, BRUTE_HIDE)
-    mottle(c, 0, 20, 44, 32, BRUTE_HIDE_SHADE, 5)
-    x0, y0, x1, y1 = faces(*PART_FIST)[3]
-    c.rect(x0, y1 - 3, x1, y1, BONE)
-    paint_where(c, [(x0, y1 - 3, x1, y1)], BONE_SHADE, lambda x, y: (x - x0) % 2 == 1 and y == y1 - 1)
-    for side in (2, 4, 5):
-        x0, y0, x1, y1 = faces(*PART_FIST)[side]
-        c.rect(x0, y1 - 1, x1, y1, BONE_SHADE)
-    box(c, *PART_SPIDER_THIGH, HOLLOW_SHADE)
-    box(c, *PART_SPIDER_SHIN, HOLLOW_SHADE)
-    for x0, _, x1, y1 in faces(*PART_SPIDER_SHIN)[2:]:
-        c.rect(x0, y1 - 3, x1, y1, BONE)
-    for part in (PART_HOUND_THIGH, PART_HOUND_HOCK, PART_HOUND_PAW):
-        box(c, *part, PART_HOUND_FUR)
-    mottle(c, 0, 32, 52, 44, HOLLOW_SHADE, 4)
-    x0, y0, x1, y1 = faces(*PART_HOUND_PAW)[3]
-    paint_where(c, [(x0, y0, x1, y1)], BONE, lambda x, y: (x - x0) % 2 == 0 and y == y1 - 1)
-    for part in PART_VENOM:
-        box(c, *part, PART_VENOM_SCALE)
-        paint_where(c, faces(*part), PART_VENOM_BAND, lambda x, y: y % 3 == 0)
-    box(c, *PART_VENOM_BULB, SCORPION_VENOM)
-    box(c, *PART_VENOM_STING, BONE)
-    for part in PART_LIZARD:
-        box(c, *part, LIZARD_SCALE)
-        paint_where(c, faces(*part)[:1], LIZARD_BAND, lambda x, y: y % 3 == 0)
-    return c
 
 
 # The sparkles, flames, slashes and rings of power (textures/particle): grey, as the game tints them. Each has an outer
@@ -11302,18 +10990,9 @@ TEXTURES = {
                                                             "academy_red_layer_1"),
     "models/armor/academy_uniform_red_layer_2.png": academy(armor_layer_2, ACADEMY_RED, ACADEMY_RED_FOLD,
                                                             "academy_red_layer_2"),
-    "entity/hollow/spider.png": spider,
-    "entity/hollow/spider_mask.png": spider_mask,
-    "entity/hollow/spider_mask_cracked.png": cracked(spider_mask, [(40, 9), (43, 13), (44, 17), (46, 19)]),
     "entity/hollow/hexapodus.png": hexapodus,
     "entity/hollow/hexapodus_mask.png": hexapodus_mask,
     "entity/hollow/hexapodus_mask_cracked.png": cracked(hexapodus_mask, [(41, 12), (44, 16), (43, 19)]),
-    "entity/hollow/hound.png": hound,
-    "entity/hollow/hound_mask.png": hound_mask,
-    "entity/hollow/hound_mask_cracked.png": cracked(hound_mask, [(4, 4), (6, 7), (5, 9)]),
-    "entity/hollow/serpent.png": serpent,
-    "entity/hollow/serpent_mask.png": serpent_mask,
-    "entity/hollow/serpent_mask_cracked.png": cracked(serpent_mask, [(9, 32), (11, 36), (10, 41)]),
     "entity/hollow/fishbone_d.png": fishbone_d,
     "entity/hollow/fishbone_d_mask.png": fishbone_d_mask,
     "entity/hollow/fishbone_d_mask_cracked.png": cracked(fishbone_d_mask, [(63, 2), (66, 8), (65, 13), (67, 17)]),
@@ -11323,19 +11002,6 @@ TEXTURES = {
     "entity/hollow/adjuchas.png": adjuchas,
     "entity/hollow/adjuchas_mask.png": adjuchas_mask,
     "entity/hollow/adjuchas_mask_cracked.png": cracked(adjuchas_mask, [(63, 6), (64, 9), (66, 10), (65, 12)]),
-    "entity/hollow_parts.png": hollow_parts,
-    "entity/hollow/bat.png": bat_hollow,
-    "entity/hollow/bat_mask.png": bat_hollow_mask,
-    "entity/hollow/bat_mask_cracked.png": cracked(bat_hollow_mask, [(8, 6), (9, 8), (8, 10), (10, 11)]),
-    "entity/hollow/brute.png": brute_hollow,
-    "entity/hollow/brute_mask.png": brute_hollow_mask,
-    "entity/hollow/brute_mask_cracked.png": cracked(brute_hollow_mask, [(80, 9), (78, 12), (80, 14), (78, 17)]),
-    "entity/hollow/scorpion.png": scorpion_hollow,
-    "entity/hollow/scorpion_mask.png": scorpion_hollow_mask,
-    "entity/hollow/scorpion_mask_cracked.png": cracked(scorpion_hollow_mask, [(57, 4), (56, 6), (55, 8)]),
-    "entity/hollow/lizard.png": sand_lizard,
-    "entity/hollow/lizard_mask.png": sand_lizard_mask,
-    "entity/hollow/lizard_mask_cracked.png": cracked(sand_lizard_mask, [(5, 11), (5, 14)]),
     "entity/hollow/shrieker.png": shrieker,
     "entity/hollow/shrieker_mask.png": shrieker_mask,
     "entity/hollow/shrieker_mask_cracked.png": cracked(shrieker_mask, [(57, 7), (58, 10), (57, 13), (59, 15)]),
@@ -11888,6 +11554,7 @@ def decode(data):
 
 # What has a sheet of its own.
 TEXTURES.update(blocks.TEXTURES)
+TEXTURES.update(hollows.TEXTURES)
 
 
 def main(argv):
