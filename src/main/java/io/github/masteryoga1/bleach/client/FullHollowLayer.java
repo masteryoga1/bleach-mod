@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
@@ -90,7 +91,7 @@ final class FullHollowLayer<T extends LivingEntity> extends RenderLayer<T, Playe
             return;
         }
         drawn++;
-        boolean bareHead = body.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        boolean bareHead = Closet.seen(body, EquipmentSlot.HEAD).isEmpty();
         int overlay = LivingEntityRenderer.getOverlayCoords(body, 0.0F);
         model.setup(getParentModel(), bareHead, slim);
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, overlay, -1);

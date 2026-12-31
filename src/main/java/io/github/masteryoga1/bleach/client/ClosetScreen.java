@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
+import io.github.masteryoga1.bleach.closet.Cover;
+import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -26,23 +29,31 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
  * A closet's page: on the left the player as it stands before the mirror, which can be turned around, on the right what it has on of the
- * mod's clothes and the colours, pictures and cuts to choose for them. A click is seen at once, here and by everyone else.
+ * mod's clothes, or armour, and the colours, pictures and cuts to choose for them, or the clothes to show over it. A click is seen at once,
+ * here and by everyone else.
  */
 public final class ClosetScreen extends Screen {
     /** The page is as large as the smallest screen, and in the middle of a larger one. */
     private static final int WIDE = 304, HIGH = 240, TITLE_Y = 8, TOP = 24, BOTTOM = 206, DONE_TOP = 212, BUTTON = 20;
     private static final int MIRROR = 92, CHOICES_X = 100, CHOICES = WIDE - CHOICES_X;
-    private static final int MIRROR_BOTTOM = BOTTOM - 2 * BUTTON - 5;
+    private static final int MIRROR_BOTTOM = BOTTOM - 2 * BUTTON - 5, TURN = 30;
+    /** How wide the tabs are, and the buttons of the cuts. */
+    private static final int[] TAB_WIDE = {42, 42, 44, 70}, CUT_WIDE = {44, 44, 66, 44};
     private static final int PIECE = 20, TABS_Y = TOP + 24, PALETTE_Y = TABS_Y + 24, CUTS_Y = BOTTOM - BUTTON;
     /** So many colours in a row, and how far one is from the next. */
     private static final int COLUMNS = 13, PITCH = 15, ROWS = 4, TALL = 21, LOW = 14;
     private static final int PICTURES = 8, PICTURE = 25, PICTURE_HIGH = 20, INKS_Y = PALETTE_Y + 2 * PICTURE_HIGH + 4;
+    /** What can be seen over armour, under three lines of words. */
+    private static final int CHOICES_Y = PALETTE_Y + 34, CHOICE_COLUMNS = 9, CHOICES_MOST = 3 * CHOICE_COLUMNS;
     /** The back of a worn sheet, whose upper part shows a picture best. */
     private static final int BACK_U = 64, BACK_V = 43, BACK = 16, SHEET_WIDE = 128, SHEET_HIGH = 64;
     private static final int WHITE = 0xFFFFFF, TEXT = 0xD8D8D8, FRAME = 0xFF09090E, CELL = 0xFF5C5C78, CHOSEN = 0xFFFFD27F, OVER = 0xFFFFFFFF, OWN_MARK = 0xFFC9A45C;
@@ -53,9 +64,13 @@ public final class ClosetScreen extends Screen {
             0x6E6E78, 0x4A4A54, 0xA81E28, 0xB85418, 0xA87C1C, 0xB4A024, 0x3E8A2C, 0x187870, 0x2274AC, 0x2344A0, 0x5C2CA0, 0xB02C74, 0x74502C,
             0x2E2E36, 0x16161A, 0x5C1018, 0x683010, 0x5C4410, 0x64580F, 0x1C4A1C, 0x0C403E, 0x103E60, 0x121F5C, 0x301458, 0x5E143E, 0x3E2814};
 
-    /** What the colours, or pictures, below are for. */
+    /** What the colours, pictures or clothes below are for. */
     private enum Tab {
-        CLOTH, EDGE, PICTURE
+        CLOTH, EDGE, PICTURE, OVER
+    }
+
+    /** Something to be seen over armour, from this place of the bag, or {@link Closet#ARMOUR} or {@link Closet#NOTHING}. */
+    private record Choice(ItemStack icon, int from, Component name) {
     }
 
     private final BlockPos closet;
@@ -69,11 +84,20 @@ public final class ClosetScreen extends Screen {
     private boolean dragging;
     private final Map<Tab, Button> tabs = new EnumMap<>(Tab.class);
     private final Map<ClothesLook.Cut, Button> cuts = new EnumMap<>(ClothesLook.Cut.class);
-    private Button sewn, surprise;
+    private Button sewn, surprise, keep;
+    private Outfits outfits;
+    /** Whether the next click on a place for a look keeps the one there is now, though the place is taken. */
+    private boolean keeping;
 
-    public ClosetScreen(BlockPos closet) {
+    public ClosetScreen(BlockPos closet, Outfits outfits) {
         super(Component.translatable("block.bleach.closet"));
         this.closet = closet;
+        this.outfits = outfits;
+    }
+
+    /** The looks as the server has kept them. */
+    public void update(Outfits fresh) {
+        outfits = fresh;
     }
 
     // ---- What the player has on ----
@@ -82,9 +106,17 @@ public final class ClosetScreen extends Screen {
         return minecraft.player;
     }
 
-    /** Where the player has some of the mod's clothes on. */
+    /** Where the player has something on that a closet can change. */
     private List<EquipmentSlot> worn() {
-        return Closet.SLOTS.stream().filter(slot -> Closet.dresses(player().getItemBySlot(slot))).toList();
+        return Closet.SLOTS.stream().filter(slot -> dresses(slot) || isArmour(slot)).toList();
+    }
+
+    private boolean dresses(EquipmentSlot slot) {
+        return Closet.dresses(player().getItemBySlot(slot));
+    }
+
+    private boolean isArmour(EquipmentSlot slot) {
+        return Closet.isArmour(player().getItemBySlot(slot), slot);
     }
 
     /** What a click changes now. */
@@ -93,24 +125,109 @@ public final class ClosetScreen extends Screen {
         return chosen == null || !worn.contains(chosen) ? worn : List.of(chosen);
     }
 
-    /** The piece whose colours and cut the page shows as chosen: with all of them, the top, else the trousers, which can be cut too, else the first there is. */
+    /** What of that shows clothes, to be given colours and cuts. */
+    private List<EquipmentSlot> dressing() {
+        return changing().stream().filter(this::dresses).toList();
+    }
+
+    /** What of that is armour, to have clothes over it. */
+    private List<EquipmentSlot> covering() {
+        return changing().stream().filter(this::isArmour).toList();
+    }
+
+    /** The garment whose colours and cut the page shows as chosen: with all of them, the top, else the trousers, which can be cut too, else the first there is. */
     private ItemStack shown() {
-        List<EquipmentSlot> changing = changing();
-        return changing.isEmpty() ? ItemStack.EMPTY : player().getItemBySlot(changing.contains(EquipmentSlot.CHEST) ? EquipmentSlot.CHEST
-                : changing.contains(EquipmentSlot.LEGS) ? EquipmentSlot.LEGS : changing.getFirst());
+        List<EquipmentSlot> dressing = dressing();
+        return dressing.isEmpty() ? ItemStack.EMPTY : Closet.seen(player(), dressing.contains(EquipmentSlot.CHEST) ? EquipmentSlot.CHEST
+                : dressing.contains(EquipmentSlot.LEGS) ? EquipmentSlot.LEGS : dressing.getFirst());
     }
 
     /** Changes the looks of what is chosen, here at once and then for everyone. */
     private void change(UnaryOperator<ClothesLook> how) {
         List<Closet.Piece> pieces = new ArrayList<>();
-        for (EquipmentSlot slot : changing()) {
+        for (EquipmentSlot slot : dressing()) {
             ItemStack stack = player().getItemBySlot(slot);
             if (Closet.dress(stack, slot, how.apply(Closet.look(stack)))) {
                 pieces.add(new Closet.Piece(slot, Closet.look(stack)));
             }
         }
         if (!pieces.isEmpty()) {
-            BleachNetwork.requestClosetAct(closet, pieces);
+            BleachNetwork.requestClosetAct(closet, Closet.Act.looks(pieces));
+        }
+        buttons();
+    }
+
+    /** What there is to show over the armour that is chosen: itself, nothing, and the clothes in the bag; for more than one piece one garment of each set, which stands for it. */
+    private List<Choice> choices() {
+        List<EquipmentSlot> covering = covering();
+        List<Choice> choices = new ArrayList<>();
+        if (covering.isEmpty()) {
+            return choices;
+        }
+        boolean all = covering.size() > 1;
+        ItemStack armour = player().getItemBySlot(covering.contains(EquipmentSlot.CHEST) ? EquipmentSlot.CHEST : covering.getFirst());
+        choices.add(new Choice(armour, Closet.ARMOUR, Component.translatable("screen.bleach.closet.armour")));
+        choices.add(new Choice(new ItemStack(Items.BARRIER), Closet.NOTHING, Component.translatable("screen.bleach.closet.nothing")));
+        for (EquipmentSlot slot : covering.contains(EquipmentSlot.CHEST) ? List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HEAD) : covering) {
+            for (int from = 0; from < Inventory.INVENTORY_SIZE && choices.size() < CHOICES_MOST; from++) {
+                ItemStack garment = player().getInventory().getItem(from);
+                if (covering.contains(slot) && Closet.isClothes(garment) && Closet.goesOn(garment, slot)
+                        && choices.stream().noneMatch(each -> all ? isOfOneSet(each.icon(), garment) : ItemStack.isSameItemSameComponents(each.icon(), garment))) {
+                    choices.add(new Choice(garment, from, garment.getHoverName()));
+                }
+            }
+        }
+        return choices;
+    }
+
+    private static boolean isOfOneSet(ItemStack one, ItemStack other) {
+        return one.getItem() instanceof ArmorItem first && other.getItem() instanceof ArmorItem second ? first.getMaterial().equals(second.getMaterial()) : one.is(other.getItem());
+    }
+
+    /** Shows this over the armour that is chosen; of a set, each piece there is in the bag, and with it no helmet that has none. */
+    private void cover(Choice choice) {
+        List<Closet.Over> covers = new ArrayList<>();
+        for (EquipmentSlot slot : covering()) {
+            int from = choice.from();
+            if (from >= 0 && !Closet.goesOn(choice.icon(), slot)) {
+                // The set may lack a piece: then a helmet is hidden, and other armour stays as it is.
+                from = slot == EquipmentSlot.HEAD ? Closet.NOTHING : Integer.MIN_VALUE;
+                for (int each = 0; each < Inventory.INVENTORY_SIZE; each++) {
+                    ItemStack garment = player().getInventory().getItem(each);
+                    if (Closet.isClothes(garment) && Closet.goesOn(garment, slot) && isOfOneSet(garment, choice.icon())) {
+                        from = each;
+                        break;
+                    }
+                }
+            }
+            Closet.Over over = new Closet.Over(slot, from);
+            if (from >= Closet.NOTHING && Closet.cover(player(), over)) {
+                covers.add(over);
+            }
+        }
+        if (!covers.isEmpty()) {
+            BleachNetwork.requestClosetAct(closet, Closet.Act.covers(covers));
+        }
+        buttons();
+    }
+
+    /** Whether this is what is seen now. */
+    private boolean isSeen(Choice choice) {
+        return covering().stream().filter(slot -> choice.from() < 0 || Closet.goesOn(choice.icon(), slot)).allMatch(slot -> {
+            ItemStack worn = player().getItemBySlot(slot), seen = Closet.seen(worn);
+            return choice.from() == Closet.ARMOUR ? seen == worn : choice.from() == Closet.NOTHING ? seen.isEmpty() : seen.is(choice.icon().getItem());
+        });
+    }
+
+    /** Puts on the look kept in this place; or keeps the one there is now in it, if there is none or that was asked for. */
+    private void outfit(int place) {
+        Outfits.Outfit kept = outfits.kept().get(place);
+        if (keeping || kept.parts().isEmpty()) {
+            keeping = false;
+            BleachNetwork.requestClosetAct(closet, Closet.Act.keep(place));
+        } else {
+            Closet.wear(player(), kept);
+            BleachNetwork.requestClosetAct(closet, Closet.Act.wear(place));
         }
         buttons();
     }
@@ -149,19 +266,20 @@ public final class ClosetScreen extends Screen {
     @Override
     protected void init() {
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).bounds(width / 2 - 100, top() + DONE_TOP, 200, BUTTON).build(PageLook.Plate::new));
-        plate(Component.translatable("screen.bleach.closet.turn"), 0, MIRROR_BOTTOM + 3, MIRROR, () -> turning += 180.0F);
-        surprise = plate(Component.translatable("screen.bleach.closet.surprise"), 0, BOTTOM - BUTTON, MIRROR, this::surprise);
+        plate(Component.translatable("screen.bleach.closet.turn"), 0, MIRROR_BOTTOM + 3, TURN, () -> turning += 180.0F);
+        surprise = plate(Component.translatable("screen.bleach.closet.surprise"), TURN + 2, MIRROR_BOTTOM + 3, MIRROR - TURN - 2, this::surprise);
+        int places = Outfits.PLACES * (PIECE + 1);
+        keep = plate(Component.translatable("screen.bleach.closet.keep"), places, BOTTOM - BUTTON, MIRROR - places, () -> keeping = !keeping);
         sewn = plate(Component.translatable("screen.bleach.closet.sewn"), CHOICES_X + 5 * (PIECE + 2) + 2, TOP, CHOICES - 5 * (PIECE + 2) - 2, () -> change(old -> ClothesLook.PLAIN));
-        int wide = (CHOICES - 4) / 3, x = CHOICES_X;
+        int x = CHOICES_X;
         for (Tab each : Tab.values()) {
-            tabs.put(each, plate(Component.translatable("screen.bleach.closet.tab." + name(each)), x, TABS_Y, wide, () -> open(each)));
-            x += wide + 2;
+            tabs.put(each, plate(Component.translatable("screen.bleach.closet.tab." + name(each)), x, TABS_Y, TAB_WIDE[each.ordinal()], () -> open(each)));
+            x += TAB_WIDE[each.ordinal()] + 2;
         }
-        int[] room = {44, 44, 66, 44};
         x = CHOICES_X;
         for (ClothesLook.Cut each : ClothesLook.Cut.values()) {
-            cuts.put(each, plate(Component.translatable("screen.bleach.closet.cut." + each.getSerializedName()), x, CUTS_Y, room[each.ordinal()], () -> change(old -> old.withCut(each))));
-            x += room[each.ordinal()] + 2;
+            cuts.put(each, plate(Component.translatable("screen.bleach.closet.cut." + each.getSerializedName()), x, CUTS_Y, CUT_WIDE[each.ordinal()], () -> change(old -> old.withCut(each))));
+            x += CUT_WIDE[each.ordinal()] + 2;
         }
         buttons();
     }
@@ -183,21 +301,25 @@ public final class ClosetScreen extends Screen {
         buttons();
     }
 
-    /** A tab or a cut that is chosen already is a dead button; and there is none for what the chosen piece cannot have. */
+    /** A tab or a cut that is chosen already is a dead button; and there is none for what the chosen piece cannot have, armour no colours and clothes nothing over them. */
     private void buttons() {
-        List<EquipmentSlot> changing = changing();
-        boolean any = !changing.isEmpty();
+        List<EquipmentSlot> dressing = dressing();
+        boolean any = !dressing.isEmpty(), armour = !covering().isEmpty();
+        if (tab == Tab.OVER ? !armour : !any) {
+            tab = armour ? Tab.OVER : Tab.CLOTH;
+        }
         tabs.forEach((each, button) -> {
-            button.visible = any;
+            button.visible = each == Tab.OVER ? armour : any;
             button.active = each != tab;
         });
         ClothesLook look = Closet.look(shown());
         cuts.forEach((each, button) -> {
-            button.visible = any && changing.stream().anyMatch(slot -> slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS) && changing.stream().anyMatch(each::fits);
+            button.visible = dressing.stream().anyMatch(slot -> slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS) && dressing.stream().anyMatch(each::fits);
             button.active = each != look.cut();
         });
         sewn.visible = surprise.visible = any;
-        sewn.active = changing.stream().anyMatch(slot -> !Closet.look(player().getItemBySlot(slot)).isPlain());
+        keep.visible = !worn().isEmpty();
+        sewn.active = dressing.stream().anyMatch(slot -> !Closet.look(player().getItemBySlot(slot)).isPlain());
     }
 
     @Override
@@ -220,6 +342,11 @@ public final class ClosetScreen extends Screen {
         return tab == Tab.PICTURE;
     }
 
+    /** Whether there are colours to choose now: not over armour, nor for no picture. */
+    private boolean coloured() {
+        return !dressing().isEmpty() && tab != Tab.OVER && (!inks() || Closet.look(shown()).picture() != ClothesLook.Picture.NONE);
+    }
+
     private int coloursY() {
         return top() + (inks() ? INKS_Y : PALETTE_Y);
     }
@@ -230,15 +357,27 @@ public final class ClosetScreen extends Screen {
 
     /** The place in {@link #COLOURS} of the one here, or -1. */
     private int colourAt(double x, double y) {
-        if (inks() && Closet.look(shown()).picture() == ClothesLook.Picture.NONE) {
+        if (!coloured()) {
             return -1;
         }
         return cell(x, y, coloursY(), COLUMNS, PITCH, ROWS, colourHigh());
     }
 
     private int pictureAt(double x, double y) {
-        int cell = inks() ? cell(x, y, top() + PALETTE_Y, PICTURES, PICTURE, 2, PICTURE_HIGH) : -1;
+        int cell = inks() && !dressing().isEmpty() ? cell(x, y, top() + PALETTE_Y, PICTURES, PICTURE, 2, PICTURE_HIGH) : -1;
         return cell < ClothesLook.Picture.values().length ? cell : -1;
+    }
+
+    /** The place among {@link #choices()} of the one here, or -1. */
+    private int choiceAt(double x, double y) {
+        int cell = tab == Tab.OVER ? cell(x, y, top() + CHOICES_Y, CHOICE_COLUMNS, PIECE + 2, CHOICES_MOST / CHOICE_COLUMNS, PIECE + 2) : -1;
+        return cell < choices().size() ? cell : -1;
+    }
+
+    /** The place for a look kept that is here, or -1. */
+    private int outfitAt(double x, double y) {
+        int place = Mth.floor((x - left()) / (PIECE + 1));
+        return worn().isEmpty() || y < top() + BOTTOM - PIECE || y >= top() + BOTTOM || place < 0 || place >= Outfits.PLACES ? -1 : place;
     }
 
     private int cell(double x, double y, int from, int columns, int pitch, int rows, int high) {
@@ -263,6 +402,7 @@ public final class ClosetScreen extends Screen {
             case CLOTH -> old.withCloth(picked);
             case EDGE -> old.withEdge(picked);
             case PICTURE -> old.withInk(picked);
+            case OVER -> old;
         });
     }
 
@@ -277,11 +417,15 @@ public final class ClosetScreen extends Screen {
         if (super.mouseClicked(x, y, button)) {
             return true;
         }
-        int colour = colourAt(x, y), picture = pictureAt(x, y), piece = pieceAt(x, y);
+        int colour = colourAt(x, y), picture = pictureAt(x, y), piece = pieceAt(x, y), choice = choiceAt(x, y), place = outfitAt(x, y);
         if (colour >= 0) {
             pick(colour);
         } else if (picture >= 0) {
             pick(ClothesLook.Picture.values()[picture]);
+        } else if (choice >= 0) {
+            cover(choices().get(choice));
+        } else if (place >= 0) {
+            outfit(place);
         } else if (piece >= 0) {
             chosen = piece == 0 ? null : Closet.SLOTS.get(piece - 1);
             buttons();
@@ -335,10 +479,13 @@ public final class ClosetScreen extends Screen {
             return;
         }
         pieces(graphics, mouseX, mouseY);
+        outfits(graphics, mouseX, mouseY);
         if (inks()) {
             pictures(graphics, mouseX, mouseY);
+        } else if (tab == Tab.OVER) {
+            choices(graphics, mouseX, mouseY);
         }
-        if (!inks() || Closet.look(shown()).picture() != ClothesLook.Picture.NONE) {
+        if (coloured()) {
             colours(graphics, mouseX, mouseY);
         }
     }
@@ -369,23 +516,73 @@ public final class ClosetScreen extends Screen {
 
     private void pieces(GuiGraphics graphics, int mouseX, int mouseY) {
         int over = pieceAt(mouseX, mouseY), y = top() + TOP;
-        List<EquipmentSlot> worn = worn();
+        List<EquipmentSlot> all = worn();
         for (int each = 0; each <= Closet.SLOTS.size(); each++) {
             int x = left() + CHOICES_X + each * (PIECE + 2);
             EquipmentSlot slot = each == 0 ? null : Closet.SLOTS.get(each - 1);
-            boolean there = slot == null || worn.contains(slot);
-            frame(graphics, x, y, PIECE, PIECE, there ? CELL : 0x60000000, there && (slot == null ? changing().size() == worn.size() && (chosen == null || worn.size() > 1) : slot == chosen), over == each);
+            boolean there = slot == null || all.contains(slot);
+            frame(graphics, x, y, PIECE, PIECE, there ? CELL : 0x60000000, there && (slot == null ? changing().size() == all.size() && (chosen == null || all.size() > 1) : slot == chosen), over == each);
             if (slot == null) {
-                Component all = Component.translatable("screen.bleach.closet.all");
-                graphics.drawCenteredString(font, all, x + PIECE / 2, y + 6, WHITE);
+                graphics.drawCenteredString(font, Component.translatable("screen.bleach.closet.all"), x + PIECE / 2, y + 6, WHITE);
             } else if (there) {
-                graphics.renderItem(player().getItemBySlot(slot), x + 2, y + 2);
+                ItemStack worn = player().getItemBySlot(slot), seen = Closet.seen(worn);
+                graphics.renderItem(seen.isEmpty() ? worn : seen, x + 2, y + 2);
             }
         }
         if (over > 0) {
             setTooltipForNextRenderPass(player().getItemBySlot(Closet.SLOTS.get(over - 1)).getHoverName());
         } else if (over == 0) {
             setTooltipForNextRenderPass(Component.translatable("screen.bleach.closet.all.tip"));
+        }
+    }
+
+    /** The looks kept, each as the first garment of it that there is. */
+    private void outfits(GuiGraphics graphics, int mouseX, int mouseY) {
+        int over = outfitAt(mouseX, mouseY), y = top() + BOTTOM - PIECE;
+        for (int each = 0; each < Outfits.PLACES; each++) {
+            int x = left() + each * (PIECE + 1);
+            ItemStack icon = icon(outfits.kept().get(each));
+            frame(graphics, x, y, PIECE, PIECE, CELL, keeping, over == each);
+            if (icon.isEmpty()) {
+                graphics.drawCenteredString(font, "+", x + PIECE / 2, y + 6, TEXT);
+            } else {
+                graphics.renderItem(icon, x + 2, y + 2);
+            }
+        }
+        if (over >= 0) {
+            boolean wears = !keeping && !outfits.kept().get(over).parts().isEmpty();
+            setTooltipForNextRenderPass(Component.translatable(wears ? "screen.bleach.closet.wear.tip" : "screen.bleach.closet.keep.tip"));
+        }
+    }
+
+    private static ItemStack icon(Outfits.Outfit outfit) {
+        for (EquipmentSlot slot : List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HEAD)) {
+            Outfits.Part part = outfit.parts().get(slot);
+            if (part != null) {
+                ItemStack icon = part.garment().equals(Cover.HIDDEN) ? new ItemStack(Items.BARRIER) : new ItemStack(BuiltInRegistries.ITEM.get(part.garment().garment()));
+                Closet.dress(icon, slot, part.look());
+                return icon;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** What can be seen over the armour, under a word on it. */
+    private void choices(GuiGraphics graphics, int mouseX, int mouseY) {
+        List<Choice> choices = choices();
+        int y = top() + PALETTE_Y + 2, over = choiceAt(mouseX, mouseY);
+        for (FormattedCharSequence line : font.split(Component.translatable("screen.bleach.closet.over" + (choices.size() > 2 ? "" : ".none")), CHOICES)) {
+            graphics.drawString(font, line, left() + CHOICES_X, y, TEXT);
+            y += 10;
+        }
+        for (int each = 0; each < choices.size(); each++) {
+            int x = left() + CHOICES_X + each % CHOICE_COLUMNS * (PIECE + 2);
+            y = top() + CHOICES_Y + each / CHOICE_COLUMNS * (PIECE + 2);
+            frame(graphics, x, y, PIECE, PIECE, CELL, isSeen(choices.get(each)), over == each);
+            graphics.renderItem(choices.get(each).icon(), x + 2, y + 2);
+        }
+        if (over >= 0) {
+            setTooltipForNextRenderPass(choices.get(over).name());
         }
     }
 
@@ -413,13 +610,13 @@ public final class ClosetScreen extends Screen {
         int now = switch (tab) {
             case CLOTH -> look.cloth();
             case EDGE -> look.edge();
-            case PICTURE -> look.ink();
+            case PICTURE, OVER -> look.ink();
         };
         // The first shows the colour it would bring back.
         int own = switch (tab) {
             case CLOTH -> ClothesTextures.cloth(shown, look.withCloth(ClothesLook.OWN));
             case EDGE -> ClothesTextures.edge(shown, look.withEdge(ClothesLook.OWN));
-            case PICTURE -> ClothesTextures.ink(shown, look.withInk(ClothesLook.OWN));
+            case PICTURE, OVER -> ClothesTextures.ink(shown, look.withInk(ClothesLook.OWN));
         };
         int over = colourAt(mouseX, mouseY), high = colourHigh();
         for (int each = 0; each < COLOURS.length; each++) {

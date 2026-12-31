@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.network;
 
 import io.github.masteryoga1.bleach.closet.Closet;
+import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
@@ -89,8 +90,9 @@ public final class BleachNetwork {
      * 67: the way to where a mission is done, on its card.
      * 68: the Hollow arena's page, and three more trophies and a mission.
      * 69: the closet's page, and the look of clothes on the item.
+     * 70: clothes over armour, and looks kept at the closet.
      */
-    private static final String VERSION = "69";
+    private static final String VERSION = "70";
 
     private BleachNetwork() {
     }
@@ -229,14 +231,14 @@ public final class BleachNetwork {
         PacketDistributor.sendToServer(new ArenaActPayload(act, wave, friend));
     }
 
-    /** Opens the page of the closet here for a player. */
-    public static void sendCloset(ServerPlayer player, BlockPos closet) {
-        PacketDistributor.sendToPlayer(player, new ClosetPagePayload(closet));
+    /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */
+    public static void sendCloset(ServerPlayer player, BlockPos closet, Outfits outfits, boolean open) {
+        PacketDistributor.sendToPlayer(player, new ClosetPagePayload(closet, outfits, open));
     }
 
-    /** Tells the server what looks were chosen at the closet here for what the player has on. */
-    public static void requestClosetAct(BlockPos closet, List<Closet.Piece> pieces) {
-        PacketDistributor.sendToServer(new ClosetActPayload(closet, pieces));
+    /** Tells the server what was chosen at the closet here. */
+    public static void requestClosetAct(BlockPos closet, Closet.Act act) {
+        PacketDistributor.sendToServer(new ClosetActPayload(closet, act));
     }
 
     /** Sends a player the Missions page as it stands for it. */

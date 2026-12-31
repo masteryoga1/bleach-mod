@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.PlayerModel;
@@ -48,18 +49,18 @@ public final class ShihakushoLayer extends RenderLayer<AbstractClientPlayer, Pla
             return;
         }
         // In the order the game draws armour, so a piece hides what it hides as an item.
-        if (player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+        if (Closet.seen(player, EquipmentSlot.CHEST).isEmpty()) {
             drawn++;
             HumanoidArmorModel<AbstractClientPlayer> kosode = posed(outer);
             kosode.body.visible = kosode.rightArm.visible = kosode.leftArm.visible = true;
             draw(kosode, OUTER, poseStack, buffer, packedLight);
         }
-        if (player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()) {
+        if (Closet.seen(player, EquipmentSlot.LEGS).isEmpty()) {
             HumanoidArmorModel<AbstractClientPlayer> hakama = posed(inner);
             hakama.body.visible = hakama.rightLeg.visible = hakama.leftLeg.visible = true;
             draw(hakama, INNER, poseStack, buffer, packedLight);
         }
-        if (player.getItemBySlot(EquipmentSlot.FEET).isEmpty()) {
+        if (Closet.seen(player, EquipmentSlot.FEET).isEmpty()) {
             HumanoidArmorModel<AbstractClientPlayer> waraji = posed(outer);
             waraji.rightLeg.visible = waraji.leftLeg.visible = true;
             draw(waraji, OUTER, poseStack, buffer, packedLight);

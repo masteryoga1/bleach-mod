@@ -96,9 +96,13 @@ public final class ClientPayloads {
         }
     }
 
-    /** Opens the page of the closet this player stands by. */
+    /** Opens the page of the closet this player stands by, or gives it the looks it has kept, if it is still open. */
     public static void closet(ClosetPagePayload payload) {
-        Minecraft.getInstance().setScreen(new ClosetScreen(payload.closet()));
+        if (payload.open()) {
+            Minecraft.getInstance().setScreen(new ClosetScreen(payload.closet(), payload.outfits()));
+        } else if (Minecraft.getInstance().screen instanceof ClosetScreen screen) {
+            screen.update(payload.outfits());
+        }
     }
 
     /** How this player's friends are, for the corner of the screen. */

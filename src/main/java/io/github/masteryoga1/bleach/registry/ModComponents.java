@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.registry;
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
+import io.github.masteryoga1.bleach.closet.Cover;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.trophy.WonBy;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -57,6 +58,10 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClothesLook>> CLOTHES_LOOK =
             COMPONENTS.registerComponentType("clothes_look",
                     builder -> builder.persistent(ClothesLook.CODEC).networkSynchronized(ClothesLook.STREAM_CODEC));
+
+    /** On a piece of armour: what is seen in its place, one of the mod's garments or nothing (see {@link Cover}). Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Cover>> COVER =
+            COMPONENTS.registerComponentType("cover", builder -> builder.persistent(Cover.CODEC).networkSynchronized(Cover.STREAM_CODEC));
 
     private ModComponents() {
     }

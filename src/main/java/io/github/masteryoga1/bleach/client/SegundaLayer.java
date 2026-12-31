@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -56,7 +57,7 @@ public final class SegundaLayer extends RenderLayer<AbstractClientPlayer, Player
         }
         boolean ownTail = (look & (HollowMutation.VENOM_TAIL.lookBit() | HollowMutation.CAST_TAIL.lookBit())) == 0;
         model.setup(getParentModel(), ageInTicks, open(player, ageInTicks),
-                player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), ownTail);
+                Closet.seen(player, EquipmentSlot.HEAD).isEmpty(), ownTail);
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight,
                 LivingEntityRenderer.getOverlayCoords(player, 0.0F), -1);
         int colour = FastColor.ARGB32.lerp(PALE,
