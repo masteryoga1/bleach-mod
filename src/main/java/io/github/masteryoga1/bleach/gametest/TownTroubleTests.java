@@ -12,10 +12,13 @@ import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownFavours;
 import io.github.masteryoga1.bleach.soul.TownRecord;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
+import io.github.masteryoga1.bleach.soul.VisoredEvents;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import java.util.ArrayList;
 import java.util.List;
@@ -153,6 +156,12 @@ public final class TownTroubleTests {
         for (SoulState state : List.of(SoulState.HUMAN, SoulState.PLUS, SoulState.HOLLOW, SoulState.ARRANCAR)) {
             helper.assertTrue(Person.ZENNOSUKE.viewFor(ShinigamiTests.soul(state, 200.0F)) == DialogueView.TOWN, "he gives it to a " + state);
         }
+        // A Visored stays who it is behind its mask, or one that wears it for long would lose the town, or its story, by that.
+        ServerPlayer visored = VisoredMaskTests.joined(helper, true);
+        SoulData masked = SoulLogic.get(visored);
+        helper.assertTrue(TownTrouble.fights(visored), "a Visored does not stand up to them");
+        VisoredEvents.putOnMask(visored, masked, HollowPlayerTests.now(helper), true);
+        helper.assertTrue(VisoredLogic.isMasked(masked) && TownTrouble.fights(visored), "a mask makes it another");
         Citizen citizen = helper.spawnWithNoFreeWill(ModEntities.KARAKURA_CITIZEN.get(), HERE);
         Hollow wild = helper.spawnWithNoFreeWill(ModEntities.HOUND_HOLLOW.get(), new Vec3(2.5, 1.0, 2.5));
         helper.assertFalse(HollowLogic.isPreyFor(wild, citizen), "a wild Hollow hunts the people");

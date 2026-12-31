@@ -40,6 +40,8 @@ import net.minecraft.world.entity.player.Player;
 public final class KidoLogic {
     /** Below this much reiryoku left, a cast is refused, so Kidō never exhausts its caster (Bala's rule). */
     public static final float MIN_LEFT = 0.5F;
+    /** The longest a great spell keeps the hands from every other spell (ticks). */
+    public static final int GREAT_HANDS_TICKS = 100;
     /** The least health a misfire leaves its caster: one heart. */
     public static final float MISFIRE_FLOOR = 2.0F;
     private static final float TICKS_PER_SECOND = 20.0F;
@@ -76,7 +78,10 @@ public final class KidoLogic {
         NEEDS_NAME_LEVEL("message.bleach.kido.needs_level.by_name"),
         /** One of the great spells, which Tessai has not taught it. */
         UNTAUGHT("message.bleach.kido.untaught"),
-        /** The hands are still busy from the last cast. Told nothing, as a line every half second would bury the rest. */
+        /**
+         * The hands are still busy from the last cast, or the spell still rests. Told only when the wait is long
+         * ({@link KidoEvents#tell}), as a line every half second would bury the rest.
+         */
         COOLDOWN(null),
         /**
          * A Getsuga Tenshō, a Cero or a spell held on the Kidō key is gathering, or the soul sits in Jinzen as a spell
@@ -392,6 +397,24 @@ public final class KidoLogic {
     /** Whether the hands are free to cast again: the last cast's cooldown is over. Server only (the time is transient). */
     public static boolean ready(SoulData data, long now) {
         return now >= data.kidoReadyAt;
+    }
+
+    /** When this spell can be cast again: once the hands are free and its own rest, if it is a great one, is over. */
+    static long readyAt(SoulData data, KidoSpell spell) {
+        return Math.max(data.kidoReadyAt, data.kidoRests.getOrDefault(spell, SoulData.NEVER));
+    }
+
+    /**
+     * Keeps the hands busy after a cast now, for the spell's cooldown. A spell that is taught ({@link KidoLessons})
+     * rests that long alone: the hands are free for every other after {@link #GREAT_HANDS_TICKS} at the most.
+     */
+    static void busy(SoulData data, KidoSpell spell, long now) {
+        int ticks = spell.cooldownTicks();
+        if (spell.lesson().isPresent()) {
+            data.kidoRests.put(spell, now + ticks);
+            ticks = Math.min(ticks, GREAT_HANDS_TICKS);
+        }
+        data.kidoReadyAt = now + ticks;
     }
 
     /** As {@link #xp(KidoSpell, Form, boolean)} for a cast by name. */

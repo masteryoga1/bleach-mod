@@ -98,12 +98,15 @@ public final class GuideEvents {
             return List.of();
         }
         GuideRecord before = player.getData(SoulAttachments.GUIDE);
-        if (!before.has(GuideRecord.WELCOMED) && !before.has(GuideRecord.GATE)
-                && (Milestones.has(player, "senkaimon") || Milestones.has(player, Milestones.GARGANTA))) {
-            // One that has been between the worlds before chat first told it anything is from an older build, which noted no gate.
+        boolean first = !before.has(GuideRecord.WELCOMED) && !before.has(GuideRecord.QUIET);
+        if (first && !before.has(GuideRecord.GATE) && (Milestones.has(player, "senkaimon") || Milestones.has(player, Milestones.GARGANTA))) {
+            // One that has been between the worlds before the guide first looked at it is from an older build, which noted no gate.
             mark(player, GuideRecord.GATE);
         }
         if (!BleachConfig.get(BleachConfig.GUIDE_CHAT)) {
+            if (first) {
+                mark(player, GuideRecord.QUIET);
+            }
             return List.of();
         }
         List<Component> said = new ArrayList<>();

@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public enum XcutionArt implements BoutArt<XcutionMember> {
     /** Both boots into the ground at once, and it jumps. */
-    STOMP(Person.JACKIE, Shape.ABOUT, 5.0, 5.0, 18, 1, 1.0, 0x7A5530, chips(Blocks.MUD), SoundEvents.MACE_SMASH_GROUND) {
+    STOMP(Person.JACKIE, Shape.ABOUT, 5.0, 5.0, 20, 1, 1.0, 0x7A5530, chips(Blocks.MUD), SoundEvents.MACE_SMASH_GROUND) {
         @Override
         public void landed(ServerLevel level, XcutionMember jackie, Vec3 way, @Nullable LivingEntity struck) {
             BoutArt.push(struck, new Vec3(0.0, 0.7, 0.0));
@@ -160,14 +160,14 @@ public enum XcutionArt implements BoutArt<XcutionMember> {
         }
     },
     /** The great sword the cross has become, from one side to the other. */
-    GREAT_SWORD(Person.GINJO, Shape.FAN, 7.0, 55.0, 16, 1, 1.0, 0xD8E27A, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_SWEEP) {
+    GREAT_SWORD(Person.GINJO, Shape.FAN, 7.0, 55.0, 18, 1, 1.0, 0xD8E27A, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_SWEEP) {
         @Override
         public void landed(ServerLevel level, XcutionMember ginjo, Vec3 way, @Nullable LivingEntity struck) {
             BoutArt.push(struck, way.scale(1.0).add(0.0, 0.35, 0.0));
         }
     },
     /** Round and round with it, at arm's length. */
-    SCAFFOLD_SPIN(Person.GINJO, Shape.ABOUT, 5.5, 5.0, 18, 2, 0.75, 0xD8E27A, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_STRONG),
+    SCAFFOLD_SPIN(Person.GINJO, Shape.ABOUT, 5.5, 5.0, 20, 2, 0.75, 0xD8E27A, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_STRONG),
     /** Thrown, and it comes back to him. */
     THROWN_CROSS(Person.GINJO, Shape.LINE, 18.0, 1.2, 18, 2, 0.7, 0xD8E27A, ParticleTypes.CRIT, SoundEvents.TRIDENT_THROW.value()),
     /** The Hollow in him, out of the hilt of his sword: a Cero on where a soul stands, three times over. */

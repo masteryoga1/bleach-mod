@@ -248,7 +248,13 @@ public final class GuideTests {
         SoulData human = ShinigamiTests.soul(SoulState.HUMAN, 40.0F);
         human.setQuincy(human.quincy().withDecided(true));
         player.setData(SoulAttachments.SOUL, human);
-        KidoTests.withConfig(BleachConfig.GUIDE_CHAT, false, () -> says(helper, player, "one on a quiet server"));
+        KidoTests.withConfig(BleachConfig.GUIDE_CHAT, false, () -> {
+            says(helper, player, "one on a quiet server");
+            // Who only sees one open has opened none, though chat never told it anything.
+            Milestones.grant(player, Milestones.GARGANTA);
+            says(helper, player, "one that has seen a Garganta there");
+            helper.assertFalse(player.getData(SoulAttachments.GUIDE).has(GuideRecord.GATE), "one that saw a gate has a mark for opening it");
+        });
         KidoTests.withConfig(BleachConfig.GUIDE_CHAT, true, () -> {
             says(helper, player, "a new Human", STEP + "welcome", STEP + "human.first_hollow");
             says(helper, player, "the same Human again");

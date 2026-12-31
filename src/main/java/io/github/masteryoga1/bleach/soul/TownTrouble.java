@@ -109,13 +109,17 @@ public final class TownTrouble {
 
     // ---- Its beginning ----
 
-    /** Whether this soul can stand up to Hollows here: aware, with a power of its own, and no Hollow to look at. */
+    /**
+     * Whether this soul can stand up to Hollows here: aware, with a power of its own, and no Hollow. A Visored's mask changes
+     * nothing of that, as long as it is itself behind it.
+     */
     public static boolean fights(Player soul) {
         if (!soul.isAlive() || !HollowPlayerLogic.survivalRules(soul) || !SoulLogic.hasSoul(soul) || !SoulLogic.seesSpirits(soul)) {
             return false;
         }
         SoulData data = SoulLogic.get(soul);
-        return !HollowPlayerLogic.seenAsHollow(data) && fights(data);
+        return !HollowPlayerLogic.isHollowOrArrancar(data) && !VisoredLogic.takenOver(data) && !FullHollow.wild(data)
+                && (VisoredLogic.isMasked(data) && ShinigamiLogic.hasShinigamiPower(data) || fights(data));
     }
 
     /** The same of a soul by itself. */

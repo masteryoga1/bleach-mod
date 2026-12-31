@@ -188,7 +188,7 @@ public enum CaptainArt implements BoutArt<Captain> {
     /** Kazeshini, thrown on its chain, and back again. */
     KAZESHINI(Person.HISAGI, Shape.LINE, 18.0, 1.0, 16, 2, 0.65, 0x70787C, ParticleTypes.SWEEP_ATTACK, SoundEvents.TRIDENT_THROW.value()),
     /** Both blades whirled round his head until it sounds like wind. */
-    REAPING(Person.HISAGI, Shape.ABOUT, 6.0, 6.0, 20, 2, 0.6, 0x70787C, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_SWEEP),
+    REAPING(Person.HISAGI, Shape.ABOUT, 6.0, 6.0, 24, 2, 0.6, 0x70787C, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_SWEEP),
     /** Hyōrinmaru: the dragon goes where the sword points, and what it touches freezes. */
     HYORINMARU(Person.HITSUGAYA, Shape.LINE, 22.0, 1.6, 22, 1, 1.05, 0xA9D8EE, ParticleTypes.SNOWFLAKE, SoundEvents.PLAYER_HURT_FREEZE) {
         @Override
@@ -211,7 +211,7 @@ public enum CaptainArt implements BoutArt<Captain> {
         }
     },
     /** He laughs, and comes on. */
-    HACKING(Person.ZARAKI, Shape.FAN, 6.5, 50.0, 14, 3, 0.55, 0xF6E04A, ParticleTypes.CRIT, SoundEvents.PLAYER_ATTACK_SWEEP) {
+    HACKING(Person.ZARAKI, Shape.FAN, 6.5, 50.0, 17, 3, 0.55, 0xF6E04A, ParticleTypes.CRIT, SoundEvents.PLAYER_ATTACK_SWEEP) {
         @Override
         public double harm(Captain fighter) {
             return super.harm(fighter) * fun(fighter);

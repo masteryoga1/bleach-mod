@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.DialogueView;
@@ -184,6 +185,55 @@ public final class GreatKidoTests {
         KidoLessons.forget(data);
         helper.assertTrue(data.shinigami().kido().great().equals(ShinigamiProgress.GreatLessons.NONE), "something stayed taught");
         helper.succeed();
+    }
+
+    /** The task that wants the words said counts none cast without them; and where the server lets nobody cast by words, every one. */
+    @GameTest(template = "field")
+    public static void wordsAreAskedForOnlyWhereTheyAreHeard(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        FormerEspadaTests.onShownField(helper, () -> {
+            Player player = master(helper);
+            onTask(helper, player, KidoSpell.SENJU_KOTEN_TAIHO);
+            KidoTests.withConfig(BleachConfig.KIDO_CHAT_CASTING, true, () -> cast(helper, player, KidoSpell.SOKATSUI, KidoLogic.Form.NAME, weak(helper, 6)));
+            helper.assertTrue(done(player) == 0, "one felled without a word counted");
+            KidoTests.withConfig(BleachConfig.KIDO_CHAT_CASTING, false, () -> cast(helper, player, KidoSpell.SOKATSUI, KidoLogic.Form.NAME, weak(helper, 6)));
+            helper.assertTrue(done(player) == 1, "nobody can ever finish the task on a server without words");
+            helper.succeed();
+        });
+    }
+
+    /** A great spell rests for its whole time, but the hands are free for every other a few seconds after it. */
+    @GameTest(template = "field")
+    public static void aGreatSpellRestsAlone(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        FormerEspadaTests.onShownField(helper, () -> {
+            Player player = master(helper);
+            SoulData data = SoulLogic.get(player);
+            KidoLessons.teach(player, KidoTests.spell(helper, KidoSpell.SENJU_KOTEN_TAIHO));
+            cast(helper, player, KidoSpell.SENJU_KOTEN_TAIHO, KidoLogic.Form.NAME, weak(helper, 6));
+            long cast = HollowPlayerTests.now(helper) + 1_200L * casts;
+            KidoSpell lances = spell(helper, KidoSpell.SENJU_KOTEN_TAIHO), small = spell(helper, KidoSpell.SHO);
+            data.setReiryoku(data.maxReiryoku());
+            refused(helper, player, small, cast + KidoLogic.GREAT_HANDS_TICKS - 1L, "another spell before the hands were free");
+            KidoLogic.Refusal free = KidoEvents.cast(player, small, KidoLogic.Form.NAME, cast + KidoLogic.GREAT_HANDS_TICKS, 1.0);
+            helper.assertTrue(free == null, "once the hands were free another spell gave " + free);
+            long rested = cast + lances.cooldownTicks();
+            refused(helper, player, lances, rested - 1L, "the same spell before it had rested");
+            KidoTests.withConfig(BleachConfig.KIDO_CHAT_CASTING, true, () -> {
+                KidoEvents.Heard heard = KidoEvents.chant(player, lances.incantations().getFirst(),
+                        cast + KidoLogic.GREAT_HANDS_TICKS + 20L);
+                helper.assertTrue(heard.refusal() == KidoLogic.Refusal.COOLDOWN, "its words long before it had rested gave " + heard);
+            });
+            data.setReiryoku(data.maxReiryoku());
+            KidoLogic.Refusal again = KidoEvents.cast(player, lances, KidoLogic.Form.NAME, rested, 1.0);
+            helper.assertTrue(again == null, "once rested it gave " + again);
+            helper.succeed();
+        });
+    }
+
+    private static void refused(GameTestHelper helper, Player player, KidoSpell spell, long now, String what) {
+        KidoLogic.Refusal refusal = KidoEvents.cast(player, spell, KidoLogic.Form.NAME, now, 1.0);
+        helper.assertTrue(refusal == KidoLogic.Refusal.COOLDOWN, what + " gave " + refusal);
     }
 
     /** Test GK2. The first task: Hollows felled with Sōkatsui count, and with nothing else; then he teaches the spell. */

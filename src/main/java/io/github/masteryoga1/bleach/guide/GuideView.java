@@ -96,10 +96,10 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
         return house(VisoredWarehouse.HOUSE, "no_warehouse");
     }
 
-    /** The way to the middle of Karakura Town, or that this world has none. */
+    /** The way to the middle of Karakura Town, or that this world has none, or none yet: an old one still looks for a place. */
     Component karakura() {
         BlockPos at = KarakuraTown.middle(player.server);
-        return at == null ? Component.translatable("guide.bleach.way.no_town") : way(Level.OVERWORLD, Vec3.atBottomCenterOf(at));
+        return at == null ? Component.translatable("guide.bleach.way." + (KarakuraTown.seeking() ? "town_soon" : "no_town")) : way(Level.OVERWORLD, Vec3.atBottomCenterOf(at));
     }
 
     private Component house(RingHouse house, String none) {

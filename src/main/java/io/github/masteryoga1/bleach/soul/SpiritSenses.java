@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,11 +62,20 @@ public final class SpiritSenses {
      */
     public static void play(ServerLevel level, double x, double y, double z, SoundEvent sound, SoundSource category,
                             float volume, float pitch, boolean scream) {
+        play(level, x, y, z, sound, category, volume, pitch, scream, null);
+    }
+
+    /** The same, but for this one, whose own client plays it. */
+    static void play(ServerLevel level, double x, double y, double z, SoundEvent sound, SoundSource category,
+                     float volume, float pitch, boolean scream, @Nullable ServerPlayer but) {
         Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound);
         long seed = level.getRandom().nextLong();
         double range = sound.getRange(volume);
         Vec3 at = new Vec3(x, y, z);
         for (ServerPlayer player : level.players()) {
+            if (player == but) {
+                continue;
+            }
             double distanceSqr = player.distanceToSqr(at);
             if (SoulLogic.seesSpirits(player)) {
                 if (distanceSqr <= range * range) {

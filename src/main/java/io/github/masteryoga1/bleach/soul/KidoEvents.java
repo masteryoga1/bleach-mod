@@ -101,6 +101,8 @@ public final class KidoEvents {
     public static final int TRACE_TICKS = 6;
     /** Ticks after one spoken chant before another is spoken: a matched line sooner is hushed. */
     public static final int CHANT_SPACING_TICKS = 20;
+    /** A wait for a spell longer than this is told; a shorter one is over before it is read (ticks). */
+    private static final int TOLD_WAIT_TICKS = 40;
     /** Ticks an orb outlasts its gather, so Kidō, which ticks after the level, always looses it first. */
     public static final int ORB_SLACK_TICKS = 2;
     private static final int IMPACT_PARTICLES = 10;
@@ -367,6 +369,11 @@ public final class KidoEvents {
         if (refusal == null && !KidoLessons.taught(data, heard.get())) {
             refusal = KidoLogic.Refusal.UNTAUGHT;
         }
+        // The hands come free soon enough; a great spell's own rest is longer than anyone keeps up a chant.
+        if (refusal == null && !player.isCreative()
+                && data.kidoRests.getOrDefault(spell, SoulData.NEVER) > now + spell.chantTicks()) {
+            refusal = KidoLogic.Refusal.COOLDOWN;
+        }
         if (refusal != null) {
             tell(player, refusal, spell);
             return new Heard(Heard.Outcome.REFUSED, Optional.of(id), refusal);
@@ -591,7 +598,7 @@ public final class KidoEvents {
      * ({@link KidoLogic#gate}), the cooldown, a Getsuga Tenshō or a Cero gathering (creative too), and enough reiryoku
      * to leave {@link KidoLogic#MIN_LEFT}. Its strength is the form's share, and less for a spell that wants a
      * zanpakutō at hand when there is none ({@link KidoLogic#handShare}). Then it is paid for and the hands are busy
-     * for the spell's cooldown. Cast by name, a spell with an incantation misfires when the roll falls below
+     * for the spell's cooldown ({@link KidoLogic#busy}). Cast by name, a spell with an incantation misfires when the roll falls below
      * {@link KidoLogic#misfireChance}: it bursts in the hand, hurting its caster, and nothing more happens. Otherwise
      * its shape strikes (a beam, a gust, or a bind) or wards (a smoke, a shield or a wall, which strike nothing), the
      * call goes on the caster's action bar (for a bind shrugged off, that it was), and Kidō trains, with the strike
@@ -619,7 +626,7 @@ public final class KidoEvents {
             if (!SoulLogic.trySpend(player, data, KidoLogic.cost(spell, data))) {
                 return KidoLogic.Refusal.TOO_WEAK;
             }
-            data.kidoReadyAt = now + spell.cooldownTicks();
+            KidoLogic.busy(data, spell, now);
             if (form == KidoLogic.Form.NAME && roll < KidoLogic.misfireChance(spell, kido)) {
                 misfire(level, player, data, spell, share);
                 return KidoLogic.Refusal.MISFIRED;
@@ -727,7 +734,7 @@ public final class KidoEvents {
             return refusal;
         }
         boolean creative = player.isCreative();
-        if (mindCooldown && !creative && !KidoLogic.ready(data, now)) {
+        if (mindCooldown && !creative && now < KidoLogic.readyAt(data, spell)) {
             return KidoLogic.Refusal.COOLDOWN;
         }
         // One art at a time, as Bala and the Getsuga Tenshō keep it: the reiatsu is already gathering elsewhere.
@@ -1347,10 +1354,19 @@ public final class KidoEvents {
     }
 
     /**
-     * Tells the player a refusal on the action bar, in grey, unless it is a silent one: the spell's title and the level
-     * it needs for a level, and its title for reiryoku, for a misfire, for a gather scattered and for one never taught.
+     * Tells the player a refusal on the action bar, in grey, unless it is a silent one or a short wait: the spell's
+     * title and the level it needs for a level, the seconds left for a long wait, and its title for reiryoku, for a
+     * misfire, for a gather scattered and for one never taught.
      */
     static void tell(Player player, KidoLogic.Refusal refusal, @Nullable KidoSpell spell) {
+        if (refusal == KidoLogic.Refusal.COOLDOWN && spell != null) {
+            long left = KidoLogic.readyAt(SoulLogic.get(player), spell) - player.level().getGameTime();
+            if (left > TOLD_WAIT_TICKS) {
+                player.displayClientMessage(Component.translatable("message.bleach.kido.resting", spell.title(),
+                        (left + 19) / 20).withStyle(ChatFormatting.GRAY), true);
+            }
+            return;
+        }
         String key = refusal.messageKey();
         if (key == null) {
             return;

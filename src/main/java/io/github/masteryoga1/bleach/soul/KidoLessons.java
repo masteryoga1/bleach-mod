@@ -100,8 +100,13 @@ public final class KidoLessons {
         boolean bind = lesson.deed() == KidoSpell.Deed.BIND;
         Component with = lesson.with().flatMap(spells::getOptional).map(KidoSpell::title).orElseGet(() ->
                 Component.translatable(bind ? "kido_lesson.bleach.any_bakudo" : "kido_lesson.bleach.any_hado"));
-        String key = bind ? "bind" : lesson.held() ? "fell.held" : lesson.chanted() ? "fell.chanted" : "fell";
+        String key = bind ? "bind" : lesson.held() ? "fell.held" : saysWords(lesson) ? "fell.chanted" : "fell";
         return Component.translatable("kido_lesson.bleach." + key, lesson.count(), with);
+    }
+
+    /** Whether the task wants the words said: never where the server lets nobody cast by them, or none could finish it. */
+    private static boolean saysWords(KidoSpell.Lesson lesson) {
+        return lesson.chanted() && BleachConfig.get(BleachConfig.KIDO_CHAT_CASTING);
     }
 
     // ---- What he does ----
@@ -233,7 +238,7 @@ public final class KidoLessons {
         }
         KidoSpell next = next(data, spells).orElseThrow().value();
         KidoSpell.Lesson lesson = next.lesson().orElseThrow();
-        if (lesson.deed() != deed || lesson.held() && !held || lesson.chanted() && casting.form() != KidoLogic.Form.CHANT
+        if (lesson.deed() != deed || lesson.held() && !held || saysWords(lesson) && casting.form() != KidoLogic.Form.CHANT
                 || lesson.with().isPresent() && !lesson.with().equals(casting.spell())) {
             return;
         }

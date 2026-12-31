@@ -91,10 +91,10 @@ public final class HollowPack {
         return data.hollow().powers().pack().size();
     }
 
-    /** Whether such a Hollow may be in a pack at all: a common one that fights, is nobody's yet, whole, and here to stay. */
+    /** Whether such a Hollow may be in a pack at all: a common one that fights, is nobody's yet, whole, and here to stay, as a town's raider is not. */
     private static boolean mayJoin(Hollow hollow) {
         return hollow.kind().isCommon() && !hollow.kind().isMorsel() && hollow.packOf() == null && hollow.isAlive() && !hollow.isPractice() && !hollow.isDeparting()
-                && !hollow.isPurifying() && !hollow.isHellbound() && !hollow.isMaskForming() && !hollow.isBaitHeld() && !hollow.isMarked();
+                && !hollow.isPurifying() && !hollow.isHellbound() && !hollow.isMaskForming() && !hollow.isBaitHeld() && !hollow.isMarked() && !hollow.isRaider();
     }
 
     /** Whether it would kneel to this soul: beaten down enough, or to a king at once. */

@@ -105,7 +105,7 @@ public final class Senka {
         data.lastFlashStepAt = now;
         Vec3 start = player.position();
         FlashStep.effects(level, player, start, path.end().subtract(start));
-        level.playSound(player, start.x, start.y, start.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        FlashStep.heard(level, player, player, start);
         FlashStep.land(player, data, path, ReishiFooting.isActive(player), player.onGround());
         player.playNotifySound(ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
         player.lookAt(EntityAnchorArgument.Anchor.EYES,

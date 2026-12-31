@@ -28,7 +28,7 @@ public interface BoutArt<F extends SparringShinigami> {
     /** The ground an art takes: a line ahead, a fan ahead, a round spot where its foe stood, or a round about the fighter. */
     enum Shape { LINE, FAN, SPOT, ABOUT }
 
-    /** The ticks between one blow of an art that strikes more than once and the next. */
+    /** The least ticks between one blow of an art that strikes more than once and the next ({@link Ground#every}). */
     int EVERY = 14;
 
     Ground ground();
@@ -83,6 +83,9 @@ public interface BoutArt<F extends SparringShinigami> {
         private static final double LINE_GAP = 3.0;
         private static final int MOST_BURSTS = 6;
         private static final double WIDEST = 4.0;
+        /** The ticks a person takes to see a ground and begin to run, how far a soul runs in a tick, and how far from the fighter it mostly is. */
+        private static final int SEES = 6;
+        private static final double RUNS = 0.27, NEAR = 2.3;
 
         Ground(Shape shape, double reach, double width, int tell, int times, double harm, int colour, ParticleOptions burst, SoundEvent sound) {
             this(shape, reach, width, tell, times, harm, new DustParticleOptions(Vec3.fromRGB24(colour).toVector3f(), 1.3F), burst, sound);
@@ -96,6 +99,25 @@ public interface BoutArt<F extends SparringShinigami> {
                 case FAN -> flat <= half * 2.0 || flat <= reach + half && ahead >= flat * Math.cos(Math.toRadians(width));
                 case SPOT, ABOUT -> flat <= width + half;
             };
+        }
+
+        /**
+         * The ticks a soul on this ground needs to see it and run off it: from the middle of a spot or a line, and from a sword's
+         * length away off a fan or a round about the fighter. For so long before it lands an art stays where it is ({@link BoutArts}),
+         * and none is told for less.
+         */
+        public int toLeave() {
+            double way = switch (shape) {
+                case LINE, SPOT -> width;
+                case FAN -> Math.min(NEAR * Math.toRadians(width), reach - NEAR);
+                case ABOUT -> width - NEAR;
+            };
+            return SEES + Mth.ceil((way + 0.3) / RUNS);
+        }
+
+        /** The ticks between one of its blows and the next: a spot is marked anew for each, and can be left in time as the first can. */
+        public int every() {
+            return shape == Shape.SPOT ? Math.max(EVERY, toLeave() + 1) : EVERY;
         }
 
         /** Draws its edge. */

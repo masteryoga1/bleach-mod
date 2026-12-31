@@ -56,10 +56,10 @@ public abstract class SandHollow extends Hollow {
         return onGround() && (ground.is(ModBlocks.WHITE_SAND.get()) || ground.is(BlockTags.SAND));
     }
 
-    /** Whether it may go down now: alive, on sand, its rest from the last time over, and nothing holding it. */
+    /** Whether it may go down now: alive, on sand, its rest from the last time over, nothing holding it, and no pack to keep up with. */
     protected boolean mayBury() {
         return isAlive() && !isBuried() && level().getGameTime() >= digReadyAt && onSand() && !isPassenger()
-                && !isSeized() && !isBaitHeld() && !isPractice() && !isDeparting();
+                && !isSeized() && !isBaitHeld() && !isPractice() && !isDeparting() && packOf() == null;
     }
 
     /** Goes down into the sand. */
