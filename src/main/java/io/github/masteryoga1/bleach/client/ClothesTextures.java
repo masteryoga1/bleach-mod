@@ -14,10 +14,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -26,6 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * The textures of clothes that were given a look of their own at a closet ({@link ClothesLook}), made as they are first seen: from the
@@ -139,6 +142,15 @@ public final class ClothesTextures {
                 ClothesLook look = Closet.look(stack);
                 return look.cloth() != ClothesLook.OWN || look.edge() != ClothesLook.OWN ? 1.0F : 0.0F;
             });
+        }
+    }
+
+    /** Says of armour what is seen in its place. */
+    static void onTooltip(ItemTooltipEvent event) {
+        ItemStack armour = event.getItemStack(), seen = Closet.seen(armour);
+        if (seen != armour) {
+            event.getToolTip().add(1, (seen.isEmpty() ? Component.translatable("tooltip.bleach.closet.hidden") : Component.translatable("tooltip.bleach.closet.over", seen.getHoverName()))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
     }
 

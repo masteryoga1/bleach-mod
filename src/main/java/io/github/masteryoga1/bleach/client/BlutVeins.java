@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.masteryoga1.bleach.closet.Closet;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.LightTexture;
@@ -47,6 +48,6 @@ final class BlutVeins<T extends LivingEntity> {
 
     /** Whether armour the game draws over the chest and arms would hide veins on the skin. */
     private static boolean covered(LivingEntity entity) {
-        return entity.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ArmorItem;
+        return Closet.seen(entity, EquipmentSlot.CHEST).getItem() instanceof ArmorItem;
     }
 }

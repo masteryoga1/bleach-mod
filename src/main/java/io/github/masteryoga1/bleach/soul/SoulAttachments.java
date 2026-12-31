@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
@@ -154,6 +155,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<ArenaRecord>> ARENA = ATTACHMENT_TYPES.register("arena",
             () -> AttachmentType.builder(() -> ArenaRecord.NONE)
                     .serialize(ArenaRecord.CODEC, record -> !record.equals(ArenaRecord.NONE)).copyOnDeath().build());
+
+    /** The looks a player has kept at a closet. Kept through death; only its closet's page is told. */
+    public static final Supplier<AttachmentType<Outfits>> OUTFITS = ATTACHMENT_TYPES.register("outfits",
+            () -> AttachmentType.builder(() -> Outfits.NONE)
+                    .serialize(Outfits.CODEC, outfits -> !outfits.equals(Outfits.NONE)).copyOnDeath().build());
 
     /** Which trophies a player has been handed ({@code Trophies}). Kept through death; never sent. */
     public static final Supplier<AttachmentType<TrophyRecord>> TROPHIES = ATTACHMENT_TYPES.register("trophies",

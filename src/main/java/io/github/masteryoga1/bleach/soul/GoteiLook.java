@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import javax.annotation.Nullable;
@@ -51,10 +52,10 @@ public final class GoteiLook {
         return chest.is(ModItems.SHIHAKUSHO_KOSODE.get()) && !bankai.coat() ? post(number) : null;
     }
 
-    /** The same for this wearer, by what it has on its chest and, a player, by the blade in its hand. */
+    /** The same for this wearer, by what is seen on its chest and, a player, by the blade in its hand. */
     @Nullable
     public static DivisionPosts.Post token(int number, LivingEntity wearer) {
-        return token(number, wearer.getItemBySlot(EquipmentSlot.CHEST),
+        return token(number, Closet.seen(wearer, EquipmentSlot.CHEST),
                 wearer instanceof Player player ? BankaiLook.worn(player) : BankaiLook.NONE);
     }
 

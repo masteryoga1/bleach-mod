@@ -142,6 +142,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ClothesTextures::onTooltip);
         NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);
         NeoForge.EVENT_BUS.addListener(ShunkoLayer::onRenderArm);
         NeoForge.EVENT_BUS.addListener(LiquidLook::onRenderPlayer);

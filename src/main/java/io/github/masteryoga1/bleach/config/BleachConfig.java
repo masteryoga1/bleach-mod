@@ -21,6 +21,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue DUEL_MOST;
     public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
     public static final ModConfigSpec.BooleanValue ARENA;
+    public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
     public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
     public static final ModConfigSpec.BooleanValue FRIENDS_SHARED_DEEDS;
@@ -1356,6 +1357,13 @@ public final class BleachConfig {
         DUEL_LESSON_XP = builder
                 .comment("Hakuda and Hohō xp, of each so much, that both learn from a duel fought to its end, once a day.")
                 .defineInRange("lesson_xp", 60, 0, 10_000);
+        builder.pop();
+
+        builder.push("closet");
+        OVER_ARMOUR = builder
+                .comment("Whether the mod's clothes can be shown over armour at a closet, or armour hidden. The armour protects as ever. Off, all armour is"
+                        + " seen as it is, also what was covered before: for a server where players fight and are to see what the other has on.")
+                .define("over_armour", true);
         builder.pop();
 
         builder.push("arena");

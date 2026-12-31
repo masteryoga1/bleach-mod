@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
@@ -97,7 +98,7 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         }
         SoulAppearance look = ClientSouls.appearance(player);
         // Anything worn on the head (a helmet in creative, a skull, a carved pumpkin) sits where the mask is.
-        boolean bareHead = player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        boolean bareHead = Closet.seen(player, EquipmentSlot.HEAD).isEmpty();
         if ((look.state() == SoulState.PLUS || look.state() == SoulState.HUMAN && look.isSpirit())
                 && look.chainFraction() > 0.0F) {
             renderChain(poseStack, buffer, packedLight, player, look.chainFraction());
@@ -130,7 +131,7 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         poseStack.pushPose();
         getParentModel().body.translateAndRotate(poseStack);
         // In front of the chest, or of the chestplate when one is worn.
-        float front = player.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? -0.17F : -0.21F;
+        float front = Closet.seen(player, EquipmentSlot.CHEST).isEmpty() ? -0.17F : -0.21F;
         poseStack.translate(0.0F, 0.3F, front);
         // Model space is upside down; turn it back so the sprites hang the right way up.
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));

@@ -8,10 +8,13 @@ import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.ClothesLook.Cut;
 import io.github.masteryoga1.bleach.closet.ClothesLook.Picture;
+import io.github.masteryoga1.bleach.closet.Cover;
+import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -82,6 +85,69 @@ public final class ClosetTests {
         helper.succeed();
     }
 
+    /** Clothes out of the bag are seen over armour, which stays what it was, and take colours there; and it can be seen again, with nothing left on it. */
+    @GameTest(template = "field")
+    public static void clothesGoOverArmour(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        BlockPos spot = new BlockPos(4, 2, 4), at = helper.absolutePos(spot);
+        helper.setBlock(spot, ModBlocks.CLOSET.get());
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET), plate = new ItemStack(Items.IRON_CHESTPLATE), wings = new ItemStack(Items.ELYTRA);
+        plate.setDamageValue(7);
+        ItemStack kosode = ModItems.SHIHAKUSHO_KOSODE.toStack(), plateBefore = plate.copy();
+        Closet.dress(kosode, EquipmentSlot.CHEST, LOOK);
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        player.setItemSlot(EquipmentSlot.CHEST, plate);
+        player.getInventory().setItem(20, kosode);
+        player.getInventory().setItem(21, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        helper.assertTrue(Closet.seen(player, EquipmentSlot.CHEST) == plate && !Closet.dress(plate, EquipmentSlot.CHEST, LOOK), "bare armour is no clothes");
+        Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, 21), new Closet.Over(EquipmentSlot.HEAD, 20), new Closet.Over(EquipmentSlot.CHEST, 999), new Closet.Over(EquipmentSlot.LEGS, 20))));
+        helper.assertTrue(ItemStack.matches(plate, plateBefore) && Closet.seen(helmet) == helmet, "it was covered with what is no garment for it");
+        Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, 20), new Closet.Over(EquipmentSlot.HEAD, Closet.NOTHING))));
+        helper.assertTrue(ItemStack.matches(Closet.seen(player, EquipmentSlot.CHEST), kosode) && Closet.seen(player, EquipmentSlot.HEAD).isEmpty(), "seen over it is " + Closet.seen(player, EquipmentSlot.CHEST));
+        helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE) && plate.getDamageValue() == 7 && player.getInventory().getItem(20) == kosode && Milestones.has(player, Milestones.CLOSET),
+                "the armour, or the garment in the bag, is not what it was");
+        CompoundTag saved = (CompoundTag) plate.save(helper.getLevel().registryAccess());
+        helper.assertTrue(ItemStack.matches(ItemStack.parseOptional(helper.getLevel().registryAccess(), saved), plate), "it comes back otherwise");
+        Closet.act(player, at, Closet.Act.looks(List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN.withCloth(0x2344A0)))));
+        helper.assertTrue(Closet.look(Closet.seen(plate)).cloth() == 0x2344A0 && Closet.look(kosode).equals(LOOK), "the look over the armour did not change, or that in the bag did");
+        plate.set(ModComponents.COVER, new Cover(BleachMod.id("of_tomorrow")));
+        helper.assertTrue(Closet.seen(plate) == plate, "an unknown garment hides the armour");
+        Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, Closet.ARMOUR), new Closet.Over(EquipmentSlot.HEAD, Closet.ARMOUR))));
+        helper.assertTrue(ItemStack.matches(plate, plateBefore) && ItemStack.matches(helmet, new ItemStack(Items.IRON_HELMET)), "something is left on the armour");
+        player.setItemSlot(EquipmentSlot.CHEST, wings);
+        Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, 20))));
+        helper.assertTrue(Closet.seen(wings).is(ModItems.SHIHAKUSHO_KOSODE.get()) && Closet.wings(wings) == wings, "wings bear no clothes, or clothes hide them");
+        Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, Closet.NOTHING))));
+        helper.assertTrue(Closet.wings(wings).isEmpty(), "hidden wings are seen");
+        helper.succeed();
+    }
+
+    /** A look kept in one of the places is put on again, over armour as on clothes, and is saved. */
+    @GameTest(template = "field")
+    public static void looksAreKept(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        BlockPos spot = new BlockPos(4, 2, 4), at = helper.absolutePos(spot);
+        helper.setBlock(spot, ModBlocks.CLOSET.get());
+        ItemStack kosode = ModItems.SHIHAKUSHO_KOSODE.toStack(), legs = new ItemStack(Items.IRON_LEGGINGS), boots = new ItemStack(Items.IRON_BOOTS), helmet = new ItemStack(Items.IRON_HELMET);
+        player.setItemSlot(EquipmentSlot.CHEST, kosode);
+        player.setItemSlot(EquipmentSlot.LEGS, legs);
+        player.setItemSlot(EquipmentSlot.FEET, boots);
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        player.getInventory().setItem(20, ModItems.WARAJI.toStack());
+        Closet.act(player, at, new Closet.Act(List.of(new Closet.Over(EquipmentSlot.FEET, 20), new Closet.Over(EquipmentSlot.HEAD, Closet.NOTHING)), List.of(new Closet.Piece(EquipmentSlot.CHEST, LOOK)), 1, -1));
+        Outfits kept = player.getData(SoulAttachments.OUTFITS);
+        helper.assertTrue(kept.kept().size() == Outfits.PLACES && kept.kept().get(0).parts().isEmpty() && kept.kept().get(1).parts().size() == 4, "kept is " + kept);
+        helper.assertTrue(Outfits.CODEC.parse(JsonOps.INSTANCE, Outfits.CODEC.encodeStart(JsonOps.INSTANCE, kept).getOrThrow()).getOrThrow().equals(kept), "it comes back otherwise");
+        Closet.act(player, at, new Closet.Act(List.of(new Closet.Over(EquipmentSlot.FEET, Closet.ARMOUR), new Closet.Over(EquipmentSlot.HEAD, Closet.ARMOUR), new Closet.Over(EquipmentSlot.LEGS, Closet.NOTHING)),
+                List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN)), 7, -1));
+        Closet.act(player, at, Closet.Act.wear(0));
+        helper.assertTrue(player.getData(SoulAttachments.OUTFITS).equals(kept) && Closet.look(kosode).isPlain() && Closet.seen(boots) == boots, "a place that is none, or empty, did something");
+        player.getInventory().setItem(20, ItemStack.EMPTY);
+        Closet.act(player, at, Closet.Act.wear(1));
+        helper.assertTrue(Closet.look(kosode).equals(LOOK) && Closet.seen(boots).is(ModItems.WARAJI.get()) && Closet.seen(helmet).isEmpty() && Closet.seen(legs) == legs, "the look kept was not put on");
+        helper.succeed();
+    }
+
     /** The closet obeys whoever stands by it, and only about what it asks for; it leaves armour alone; and it is marked once the clothes are the player's own. */
     @GameTest(template = "field")
     public static void itObeysWhoStandsByIt(GameTestHelper helper) {
@@ -91,19 +157,19 @@ public final class ClosetTests {
         player.setItemSlot(EquipmentSlot.LEGS, ModItems.SHIHAKUSHO_HAKAMA.toStack());
         BlockPos spot = new BlockPos(4, 2, 4), at = helper.absolutePos(spot);
         List<Closet.Piece> pieces = List.of(new Closet.Piece(EquipmentSlot.HEAD, LOOK), new Closet.Piece(EquipmentSlot.CHEST, LOOK), new Closet.Piece(EquipmentSlot.FEET, LOOK));
-        Closet.act(player, at, pieces);
+        Closet.act(player, at, Closet.Act.looks(pieces));
         helper.assertTrue(Closet.look(player.getItemBySlot(EquipmentSlot.CHEST)).isPlain(), "there is no closet, and it was dressed");
         helper.setBlock(spot, ModBlocks.CLOSET.get());
-        Closet.act(player, at, List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN)));
+        Closet.act(player, at, Closet.Act.looks(List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN))));
         helper.assertFalse(Milestones.has(player, Milestones.CLOSET), "it was marked with nothing changed");
-        Closet.act(player, at, pieces);
+        Closet.act(player, at, Closet.Act.looks(pieces));
         helper.assertTrue(Closet.look(player.getItemBySlot(EquipmentSlot.CHEST)).equals(LOOK), "the kosode was not dressed");
         helper.assertTrue(ItemStack.matches(player.getItemBySlot(EquipmentSlot.HEAD), new ItemStack(Items.IRON_HELMET)) && player.getItemBySlot(EquipmentSlot.FEET).isEmpty()
                 && Closet.look(player.getItemBySlot(EquipmentSlot.LEGS)).isPlain(), "it changed what it was not asked to, or cannot");
         helper.assertTrue(Milestones.has(player, Milestones.CLOSET), "it was not marked");
         player.setPos(player.position().add(0.0, 0.0, -30.0));
         helper.assertFalse(Closet.isBy(player, at), "it is by the closet from afar");
-        Closet.act(player, at, List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN)));
+        Closet.act(player, at, Closet.Act.looks(List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN))));
         helper.assertTrue(Closet.look(player.getItemBySlot(EquipmentSlot.CHEST)).equals(LOOK), "it was changed from afar");
         helper.succeed();
     }
