@@ -9,8 +9,8 @@ import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server settings, saved per world in {@code serverconfig/bleach-server.toml} and sent to every
- * client that joins.
+ * Server settings, saved in {@code config/bleach-server.toml} for every world of a game or server, unless a world has a
+ * {@code serverconfig/bleach-server.toml} of its own, and sent to every client that joins. {@link SettingsFile} reads them.
  */
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
@@ -1293,6 +1293,8 @@ public final class BleachConfig {
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
+        builder.comment("Written by the mod, which reads by it whether it has seen this file before. Leave it as it is.")
+                .defineInRange(SettingsFile.VERSION, SettingsFile.NOW, SettingsFile.NOW, SettingsFile.NOW);
         builder.push("guide");
         GUIDE_CHAT = builder
                 .comment("Whether chat tells each player, once each, how to open the guide's page and what its next step is"

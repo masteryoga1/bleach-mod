@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.guide;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -92,8 +93,17 @@ public final class GuideEvents {
      * two paths repeats nothing. Public for the tests, as is what it answers: the lines it said.
      */
     public static List<Component> look(ServerPlayer player) {
-        if (!BleachConfig.get(BleachConfig.GUIDE_CHAT) || !player.isAlive() || player.isSpectator()
+        if (!player.isAlive() || player.isSpectator()
                 || !SoulLogic.hasSoul(player) || QuincyLogic.needsBloodlineChoice(SoulLogic.get(player))) {
+            return List.of();
+        }
+        GuideRecord before = player.getData(SoulAttachments.GUIDE);
+        if (!before.has(GuideRecord.WELCOMED) && !before.has(GuideRecord.GATE)
+                && (Milestones.has(player, "senkaimon") || Milestones.has(player, Milestones.GARGANTA))) {
+            // One that has been between the worlds before chat first told it anything is from an older build, which noted no gate.
+            mark(player, GuideRecord.GATE);
+        }
+        if (!BleachConfig.get(BleachConfig.GUIDE_CHAT)) {
             return List.of();
         }
         List<Component> said = new ArrayList<>();

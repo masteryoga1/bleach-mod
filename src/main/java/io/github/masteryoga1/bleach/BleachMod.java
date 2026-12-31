@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import io.github.masteryoga1.bleach.advancement.BleachTriggers;
 import io.github.masteryoga1.bleach.command.BleachCommand;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.config.SettingsFile;
 import io.github.masteryoga1.bleach.entity.BossBar;
 import io.github.masteryoga1.bleach.entity.BossFloor;
 import io.github.masteryoga1.bleach.entity.Harribel;
@@ -60,7 +61,7 @@ public final class BleachMod {
         ModCreativeTabs.TABS.register(modEventBus);
         SoulAttachments.ATTACHMENT_TYPES.register(modEventBus);
         BleachTriggers.TRIGGERS.register(modEventBus);
-        modContainer.registerConfig(ModConfig.Type.SERVER, BleachConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, new SettingsFile(BleachConfig.SPEC));
         modEventBus.addListener(BleachNetwork::register);
         modEventBus.addListener(ModEntities::onAttributes);
         modEventBus.addListener(HuecoMundoSpawns::registerPlacements);

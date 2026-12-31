@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -102,6 +103,17 @@ public final class HollowMutationTests {
         var tag = HollowProgress.CODEC.encodeStart(NbtOps.INSTANCE, data.hollow()).getOrThrow();
         helper.assertTrue(HollowProgress.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().equals(data.hollow()),
                 "the parts were not saved");
+        // A save from before the parts: what it ate counts, but for the last bite, and one more grows the part. One since is kept as it is.
+        CompoundTag old = ((CompoundTag) tag).copy();
+        old.remove("mutations");
+        HollowProgress before = HollowProgress.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow();
+        int eaten = data.hollow().hollows(HollowKind.SPIDER);
+        helper.assertTrue(eaten >= 5 && before.mutations().fed(HollowKind.SPIDER) == 4 && before.mutations().earned().isEmpty()
+                && before.withMutations(data.hollow().mutations()).equals(data.hollow()), "of " + eaten
+                + " spiders eaten before there were parts " + before.mutations() + " count");
+        HollowProgress none = data.hollow().withMutations(HollowProgress.Mutations.NONE);
+        helper.assertTrue(HollowProgress.CODEC.parse(NbtOps.INSTANCE, HollowProgress.CODEC.encodeStart(NbtOps.INSTANCE, none)
+                .getOrThrow()).getOrThrow().equals(none), "a soul with no parts was given meals");
         HollowProgress.Mutations unsound = new HollowProgress.Mutations(Map.of(), Set.of(HollowMutation.SPIDER_LEGS,
                 HollowMutation.HOUND_LEGS), Set.of(HollowMutation.values()), HollowProgress.NEVER);
         helper.assertTrue(unsound.worn().equals(Set.of(HollowMutation.SPIDER_LEGS)), "it wears " + unsound.worn());
