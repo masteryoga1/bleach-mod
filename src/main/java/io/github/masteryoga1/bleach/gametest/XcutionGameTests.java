@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullbringProgress;
+import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -130,6 +131,7 @@ public final class XcutionGameTests {
             each.setData(SoulAttachments.SOUL, data);
         }
         Vec3[] stood = {null};
+        MissionTests.setOut(soul, Mission.GAME);
         GameTestSequence steps = helper.startSequence().thenExecuteAfter(5, () -> stood[0] = soul.position());
         for (Bout.End end : List.of(Bout.End.LOST, Bout.End.WON, Bout.End.WON)) {
             steps = steps.thenExecute(() -> {
@@ -155,7 +157,7 @@ public final class XcutionGameTests {
                     soul.hurt(level.damageSources().starve(), 1000.0F);
                     helper.assertTrue(soul.isAlive() && Bout.of(soul) == null, "it starved, or plays on");
                 }
-                Bout.end(soul, end);
+                MissionTests.assertCounts(helper, soul, end == Bout.End.WON, () -> Bout.end(soul, end));
                 double grown = data.maxReiryoku() / before;
                 int learned = data.fullbring().mastery() - mastery;
                 helper.assertTrue(Math.abs(grown - (first ? 1.0 + BleachConfig.get(BleachConfig.XCUTION_VICTORY_SHARE) : 1.0)) < 1.0E-3

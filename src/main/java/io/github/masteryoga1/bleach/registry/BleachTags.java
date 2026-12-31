@@ -71,6 +71,9 @@ public final class BleachTags {
      */
     public static final TagKey<DamageType> DESTROYS_SOULS = TagKey.create(Registries.DAMAGE_TYPE, BleachMod.id("destroys_souls"));
 
+    /** Every kind of Cero, a Visored's and an Arrancar's, but not a Bala. */
+    public static final TagKey<DamageType> CEROS = TagKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ceros"));
+
     /**
      * Damage no Kidō ward before its victim stops, as an art that rises about it rather than comes from one side:
      * Sprenger.

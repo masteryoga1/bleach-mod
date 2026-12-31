@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.WornMask;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.MaskLesson;
+import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -81,6 +82,7 @@ public final class VisoredGameTests {
         helper.assertTrue("seven".equals(VisoredGame.lacks(before, Person.SHINJI)) && VisoredGame.lacks(before, Person.HIYORI) == null, "whom it may ask");
         Arrays.stream(Person.values()).filter(person -> !person.leads() && person != Person.HIYORI).forEach(person -> VisoredGame.setBeaten(before, person, true));
         Vec3[] stood = {null};
+        MissionTests.setOut(soul, Mission.SPAR);
         GameTestSequence steps = helper.startSequence().thenExecuteAfter(5, () -> stood[0] = soul.position());
         for (Bout.End end : List.of(Bout.End.LOST, Bout.End.WON, Bout.End.WON)) {
             steps = steps.thenExecute(() -> {
@@ -96,7 +98,7 @@ public final class VisoredGameTests {
                 SoulData data = soul.getData(SoulAttachments.SOUL);
                 float was = data.maxReiryoku();
                 boolean first = end == Bout.End.WON && !VisoredGame.hasBeaten(data, Person.HIYORI);
-                Bout.end(soul, end);
+                MissionTests.assertCounts(helper, soul, end == Bout.End.WON, () -> Bout.end(soul, end));
                 double grown = data.maxReiryoku() / was;
                 helper.assertTrue(Math.abs(grown - (first ? 1.0 + BleachConfig.get(BleachConfig.VISORED_SPAR_VICTORY_SHARE) : 1.0)) < 1.0E-3, end + " had it grow by " + grown);
                 boolean won = end == Bout.End.WON;

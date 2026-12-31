@@ -444,6 +444,7 @@ public final class ShinigamiEvents {
             Milestones.check(serverPlayer, data);
         }
         Orders.deed(performer, Orders.Deed.SENT_ON, 1);
+        Missions.deed(performer, Mission.Deed.SENT_ON);
     }
 
     /**

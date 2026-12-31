@@ -85,6 +85,8 @@ import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
 import io.github.masteryoga1.bleach.soul.NelBond;
+import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -222,6 +224,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach karakura calm   (and leave it)
  * /bleach karakura story &lt;players&gt; girl|boy|parakeet|show|menos|leave   (one of the town's little stories, or out of it)
  * /bleach karakura forget &lt;players&gt;   (all they had and did there: favours, parcels)
+ * /bleach mission &lt;players&gt; give &lt;mission&gt;|done|new   (sends each on a mission, ends the one it is on as done, or
+ *                                    makes a new board for today)
  * /bleach xcution &lt;players&gt; play|beaten|unbeaten &lt;member&gt;   (a game of Yukio's against this one of Xcution, from
  *                                    anywhere; or whether it has been beaten, and nothing else)
  * /bleach xcution &lt;players&gt; leave   (out of his world, to where each was taken from)
@@ -350,6 +354,7 @@ public final class BleachCommand {
     }
 
     public static void register(RegisterCommandsEvent event) {
+        MissionsCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("info")
@@ -466,6 +471,7 @@ public final class BleachCommand {
                                 .then(Commands.literal("enter").executes(context -> wahrwelt(context, true)))
                                 .then(Commands.literal("leave").executes(context -> wahrwelt(context, false)))))
                 .then(xcution())
+                .then(Commands.literal("mission").then(missions()))
                 .then(Commands.literal("karakura")
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
                         .then(Commands.literal("build").executes(context -> buildKarakura(context.getSource())))
@@ -1833,6 +1839,19 @@ public final class BleachCommand {
     }
 
     /** What follows {@code /bleach gotei order}: the players, then a kind of order, a duty, or a way to end what is out. */
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> missions() {
+        LiteralArgumentBuilder<CommandSourceStack> give = Commands.literal("give");
+        for (Mission mission : Mission.values()) {
+            give.then(Commands.literal(mission.getSerializedName()).executes(context -> moved(context, "mission.give", "mission.give.failed",
+                    player -> Missions.give(player, SoulLogic.get(player), mission))));
+        }
+        return Commands.argument("players", EntityArgument.players()).then(give)
+                .then(Commands.literal("done").executes(context -> moved(context, "mission.done", "mission.done.failed",
+                        player -> Missions.finish(player, SoulLogic.get(player)))))
+                .then(Commands.literal("new").executes(context -> moved(context, "mission.anew", "mission.anew.failed",
+                        player -> Missions.anew(player, SoulLogic.get(player)))));
+    }
+
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> goteiOrders() {
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> players =
                 Commands.argument("players", EntityArgument.players());

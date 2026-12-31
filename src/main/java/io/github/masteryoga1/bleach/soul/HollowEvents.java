@@ -227,6 +227,7 @@ public final class HollowEvents {
             if (SoulLogic.hasSoul(killer)) {
                 // Last, as it writes over what the Hollow's end put on the action bar.
                 Orders.felled(killer, hollow, source);
+                Missions.felled(killer, hollow, source);
             }
             for (ServerPlayer helper : TookPart.others(hollow, killer)) {
                 TookPart.tell(helper, hollow);
@@ -237,6 +238,7 @@ public final class HollowEvents {
                     onSlain(helper, hollow);
                 }
                 Orders.helpedFell(helper, hollow);
+                Missions.felled(helper, hollow, source);
             }
         } else if (DevourLogic.isDevoured(source) && source.getEntity() instanceof Player devourer && !hollow.isPurifying() && !hollow.isHellbound()) {
             // The meal is the devourer's alone, but whoever had worn it down has slain it as far as it goes.
@@ -312,6 +314,7 @@ public final class HollowEvents {
         for (ServerPlayer soul : souls) {
             onSlain(soul, giant);
             Orders.helpedFell(soul, giant);
+            Missions.felled(soul, giant, giant.getLastDamageSource());
         }
     }
 

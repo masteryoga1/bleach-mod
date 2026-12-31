@@ -30,6 +30,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue TOWN_TROUBLE_MINUTES;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_REST;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_PAY;
+    public static final ModConfigSpec.BooleanValue MISSIONS, MISSION_GIFTS;
+    public static final ModConfigSpec.IntValue MISSIONS_A_DAY, MISSION_XP, MISSION_PAY, MISSION_TEAR_SECONDS;
+    public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -6106,6 +6109,40 @@ public final class BleachConfig {
         TOWN_TROUBLE_PAY = builder
                 .comment("Emeralds each soul that beat them gets for each of the people still alive.")
                 .defineInRange("trouble_pay", 1, 0, 64);
+        builder.pop();
+
+        builder.push("missions");
+        MISSIONS = builder
+                .comment("Whether Hollows, Arrancar, Quincy, Fullbringers, Visored and Substitutes are given missions, seen with"
+                        + " /missions. A Shinigami in a division has its orders instead ([gotei]).")
+                .define("enabled", true);
+        MISSIONS_A_DAY = builder
+                .comment("How many missions there are for a soul each day (a new day comes each morning, or every 20 minutes of"
+                        + " play). 0 gives none.")
+                .defineInRange("a_day", 3, 0, 9);
+        MISSION_GROWTH_SHARE = builder
+                .comment("The share of its maximum reiryoku a soul grows by for an easy mission; twice and three times that for"
+                        + " harder ones, and twice that again once all of a day's are done.")
+                .defineInRange("growth_share", 0.01, 0.0, 1.0);
+        MISSION_GROWTH_LEAST = builder
+                .comment("The least maximum reiryoku that share comes to.")
+                .defineInRange("growth_least", 4.0, 0.0, 1_000.0);
+        MISSION_XP = builder
+                .comment("Xp an easy mission gives in the art it trains; twice and three times that for harder ones.")
+                .defineInRange("xp", 40, 0, 1_000);
+        MISSION_PAY = builder
+                .comment("Emeralds an easy mission pays; twice and three times that for harder ones. A Hollow gets none.")
+                .defineInRange("pay", 2, 0, 20);
+        MISSION_GIFTS = builder
+                .comment("Whether a mission also gives what only that kind of soul needs: souls and food for a Hollow, training for"
+                        + " a Quincy's, a Fullbringer's or a Substitute's power, for a Visored's mask or for an Arrancar's second"
+                        + " release.")
+                .define("gifts", true);
+        MISSION_TEAR_SECONDS = builder
+                .comment("Seconds at least between two times the mission under way brings Hollows, a Menos or a Plus near its soul,"
+                        + " or an order did, looked at every 10 seconds. Only in the Human World, and where and while [garganta],"
+                        + " [menos] and [pluses] let them come at all, their chances and cooldown aside. 0: none brings any.")
+                .defineInRange("tear_seconds", 45, 0, 3_600);
         builder.pop();
 
         builder.push("xcution");

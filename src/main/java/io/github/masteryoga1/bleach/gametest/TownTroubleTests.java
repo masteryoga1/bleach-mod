@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -65,7 +66,8 @@ public final class TownTroubleTests {
         ServerLevel level = helper.getLevel();
         List<ChunkPos> forced = HollowBaitTests.forceAround(level, helper.absoluteVec(HERE), 56.0);
         ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, HERE);
-        soul.setData(SoulAttachments.SOUL, shinigami());
+        soul.setData(SoulAttachments.SOUL, ShinigamiTests.substitute(300.0F));
+        MissionTests.setOut(soul, Mission.TOWN);
         soul.setInvulnerable(true);
         TownTrouble[] begun = new TownTrouble[1];
         Citizen[] first = new Citizen[1];
@@ -93,6 +95,7 @@ public final class TownTroubleTests {
             helper.assertTrue(seen[0] >= 9 && record.guarded() == 1 && record.saved() >= 6, seen[0] + " came, " + record);
             helper.assertTrue(soul.getInventory().countItem(Items.EMERALD) == record.saved() * BleachConfig.get(BleachConfig.TOWN_TROUBLE_PAY)
                     && Milestones.has(soul, Milestones.KARAKURA_GUARD), "no thanks: " + soul.getInventory().countItem(Items.EMERALD));
+            helper.assertTrue(MissionTests.done(soul, Mission.TOWN) == MissionTests.LONG_WAY + 1, "it is no deed for a mission");
             level.getEntitiesOfClass(Citizen.class, soul.getBoundingBox().inflate(90.0)).forEach(Citizen::discard);
             free(level, forced);
         });

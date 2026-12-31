@@ -72,6 +72,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> DummyDrill.NONE)
                     .serialize(DummyDrill.CODEC, drill -> !drill.equals(DummyDrill.NONE)).copyOnDeath().build());
 
+    /** A soul's missions, today's and how many it has done (see {@link Missions}). Saved once it has looked at them; kept through death; never sent. */
+    public static final Supplier<AttachmentType<MissionRecord>> MISSIONS = ATTACHMENT_TYPES.register("missions",
+            () -> AttachmentType.builder(() -> MissionRecord.NONE)
+                    .serialize(MissionRecord.CODEC, record -> !record.equals(MissionRecord.NONE)).copyOnDeath().build());
+
     /** What this soul has done in Karakura Town (see {@link TownFavours}). Saved once anything was; kept through death; never sent. */
     public static final Supplier<AttachmentType<TownRecord>> TOWN = ATTACHMENT_TYPES.register("town",
             () -> AttachmentType.builder(() -> TownRecord.NONE)

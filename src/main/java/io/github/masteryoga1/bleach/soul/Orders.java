@@ -432,7 +432,7 @@ public final class Orders {
     }
 
     /** A Plus wanders in for this member, whose Denreishinki says where: no tear announces it. Whether one came. */
-    private static boolean bringPlus(ServerPlayer player) {
+    static boolean bringPlus(ServerPlayer player) {
         PlusSpirit plus = PlusEvents.wanderIn(player);
         if (plus != null) {
             GargantaEvents.pingPager(player, plus.position(), "message.bleach.denreishinki.plus");

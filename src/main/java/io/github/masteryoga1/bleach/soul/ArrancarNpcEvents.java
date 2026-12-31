@@ -204,7 +204,7 @@ public final class ArrancarNpcEvents {
      * behind, whoever kills it, and a Quincy's arrow counts the same. A fake player's kill, such as a machine's,
      * counts for nothing, and so does an Espada's kill of its own Fracción. A named Espada's death counts for nothing
      * here, whoever brings it about: his fall is his own. Nor does Tesla's, who may be let alone. But a division's order
-     * that sends its member to Hueco Mundo counts them all ({@link Orders#felledThere}).
+     * or a mission for Hueco Mundo counts them all ({@link Orders#felledThere}).
      */
     public static void onSlain(ArrancarNpc npc, DamageSource source) {
         if (!(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer || !SoulLogic.hasSoul(killer)) {
@@ -221,6 +221,7 @@ public final class ArrancarNpcEvents {
     /** What the one whose blow slew it has of it, and all who had a part in it alike; whether that is anything. */
     private static boolean credit(ArrancarNpc npc, Player killer) {
         Orders.felledThere(killer, npc);
+        Missions.felledThere(killer, npc);
         if (npc instanceof NamedEspada || npc instanceof Tesla) {
             return false;
         }
