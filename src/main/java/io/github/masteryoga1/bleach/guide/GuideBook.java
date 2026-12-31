@@ -144,6 +144,9 @@ public final class GuideBook {
                     : Component.translatable("guide.bleach.strength.weak", view.reiryoku(), step.strength())
                             .withStyle(ChatFormatting.GOLD));
         }
+        if (next && (step.strength() > view.reiryoku() || step.growing())) {
+            notes.add(view.grow());
+        }
         int[] progress = done || step.progress() == null ? new int[2] : step.progress().apply(view);
         GuideRow.Mark mark = done ? GuideRow.Mark.DONE : next ? GuideRow.Mark.NOW
                 : step.extra() || chapter.extra() ? GuideRow.Mark.EXTRA : GuideRow.Mark.LATER;
@@ -259,6 +262,10 @@ public final class GuideBook {
         }
         steps.add(GuideStep.of("cleanse", view -> view.data().hunt().purified() > 0 || view.has(Milestones.PURIFIED)));
         steps.add(GuideStep.of("send", view -> view.data().hunt().sentOn() > 0 || view.has(Milestones.KONSO)));
+        // Its jobs bring Hollows, which a young Shinigami else waits long for.
+        if (!substitute && Gotei.enabled()) {
+            steps.add(GuideStep.of("division", view -> view.has(Milestones.SEATED)));
+        }
         steps.add(GuideStep.of("bond", view -> view.data().zanpakuto().isFull() || view.data().zanpakuto().named())
                 .progress(view -> Math.round(100.0F * view.data().zanpakuto().bond() / ZanpakutoBond.FULL), 100));
         steps.add(strong("strong", (int) Math.ceil(BleachConfig.get(BleachConfig.NAME_MIN_REIRYOKU)),
@@ -272,7 +279,6 @@ public final class GuideBook {
             steps.add(GuideStep.of("badge", view -> view.has(Milestones.SUBSTITUTE_BADGE), hollows, key("gate"))
                     .progress(view -> view.data().hunt().purified(), hollows));
         } else if (Gotei.enabled()) {
-            steps.add(GuideStep.of("division", view -> view.has(Milestones.SEATED)));
             steps.add(GuideStep.of("captain", view -> view.has(Milestones.CAPTAIN)).asExtra());
         }
         if (Gotei.enabled()) {
@@ -352,11 +358,14 @@ public final class GuideBook {
         steps.add(GuideStep.of("glove", view -> arts(view).glove().mastered() || arts(view).stage() != QuincyStage.UNTOUCHED,
                 days).progress(view -> arts(view).glove().days(), days));
         steps.add(GuideStep.of("letzt_stil", view -> arts(view).stage() != QuincyStage.UNTOUCHED, key("quincy_form")));
-        steps.add(GuideStep.of("restore", view -> arts(view).stage() == QuincyStage.RESTORED,
+        // The old Quincy comes for it in half the time the rite alone takes.
+        steps.add(GuideStep.of(BleachConfig.get(BleachConfig.ELDER_VISITS) ? "restore" : "restore.alone",
+                view -> arts(view).stage() == QuincyStage.RESTORED,
                 Math.round((double) config(BleachConfig.RESTORE_SEALED_TICKS) / TICKS_PER_DAY),
                 hearts(BleachConfig.get(BleachConfig.RESTORE_MAX_HEALTH_FRACTION)),
                 config(BleachConfig.RESTORE_MAX_FOOD) / 2,
-                Math.ceilDiv(config(BleachConfig.RESTORE_RITE_TICKS), 20)));
+                Math.ceilDiv(config(BleachConfig.RESTORE_RITE_TICKS), 20),
+                Math.ceilDiv(config(BleachConfig.ELDER_RESTORE_AFTER_TICKS), TICKS_PER_DAY)));
         int more = BleachConfig.get(BleachConfig.VOLL_TRAINING_AFTER_RESTORE);
         steps.add(GuideStep.of("vollstandig", view -> view.has(Milestones.VOLLSTANDIG), key("quincy_form"))
                 .progress(view -> arts(view).stage() != QuincyStage.RESTORED ? 0
@@ -511,16 +520,17 @@ public final class GuideBook {
         GuideStep stories = GuideStep.of("karakura_stories", view -> view.has(Milestones.KARAKURA_STORIES)).strength(120).way(GuideView::karakura);
         GuideStep hueco = hollow || arrancar
                 ? GuideStep.of("hueco_mundo.tear", view -> view.has("hueco_mundo"), key("gate"))
-                : GuideStep.of("hueco_mundo", view -> view.has("hueco_mundo")).way(GuideView::shop).strength(200);
+                : GuideStep.of("hueco_mundo", view -> view.has("hueco_mundo")).way(GuideView::shop).strength(250);
         return Stream.of(
                 noShop ? shop.asExtra() : shop,
                 KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
                 GuideStep.of("friends", view -> view.has(Milestones.FRIENDS), key("soul_screen")).asExtra(),
-                // Those who never come for a Hollow or an Arrancar are no step on its way.
-                unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120)),
-                unless(hollow || arrancar, GuideStep.of("shrieker", view -> view.has(Milestones.SHRIEKER)).strength(200)),
+                // Those who never come for a Hollow or an Arrancar are no step on its way. They come only by luck, a Shrieker
+                // in some two hours, so nobody is told to wait for them.
+                unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120).asExtra()),
+                unless(hollow || arrancar, GuideStep.of("shrieker", view -> view.has(Milestones.SHRIEKER)).strength(200).asExtra()),
                 noShop && !hollow && !arrancar ? hueco.asExtra() : hueco,
                 GuideStep.of("menos", view -> view.has(Milestones.MENOS_GRANDE)).strength(250),
                 foes("fallen", FALLEN, 400),
@@ -577,7 +587,7 @@ public final class GuideBook {
     /** Growing to this much maximum reiryoku, done too once what it was for is. */
     private static GuideStep strong(String id, int reiryoku, Predicate<GuideView> past) {
         return GuideStep.of(id, view -> view.reiryoku() >= reiryoku || past.test(view), reiryoku)
-                .progress(GuideView::reiryoku, reiryoku);
+                .progress(GuideView::reiryoku, reiryoku).ofGrowing();
     }
 
     /** The key a player has bound to this of the mod's actions, as their own client names it. */

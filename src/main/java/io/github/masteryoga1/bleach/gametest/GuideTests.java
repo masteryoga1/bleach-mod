@@ -225,6 +225,42 @@ public final class GuideTests {
         helper.succeed();
     }
 
+    /**
+     * A soul too weak for its next step is told where one of its kind and strength grows fastest, and only there: a small
+     * Hollow opens no tear and lays no bait, a Quincy makes its own, a Shinigami has its division's jobs.
+     */
+    @GameTest(template = "empty")
+    public static void itTellsWhereToGrow(GameTestHelper helper) {
+        ServerPlayer player = joined(helper);
+        for (AdvancementHolder each : helper.getLevel().getServer().getAdvancements().getAllAdvancements()) {
+            if (each.id().getNamespace().equals(BleachMod.MODID) && !each.id().getPath().equals("yhwach")) {
+                each.value().criteria().keySet().forEach(criterion -> player.getAdvancements().award(each, criterion));
+            }
+        }
+        GuideEvents.mark(player, GuideRecord.SHOP);
+        SoulData small = ShinigamiTests.soul(SoulState.HOLLOW, 300.0F), gillian = ShinigamiTests.soul(SoulState.HOLLOW, 200.0F);
+        small.setTier(PowerPath.HOLLOW, 1);
+        gillian.setTier(PowerPath.HOLLOW, 2);
+        Map<SoulData, String> tips = new LinkedHashMap<>();
+        tips.put(small, "release");
+        tips.put(gillian, "sand");
+        tips.put(ShinigamiTests.soul(SoulState.ARRANCAR, 100.0F), "sand");
+        tips.put(ShinigamiTests.soul(SoulState.ARRANCAR, 300.0F), "menos");
+        tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 100.0F), "jobs");
+        tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 300.0F), "menos.bait");
+        tips.put(QuincyTests.quincy(Bloodline.ECHT, 2, 100.0F), "bait.quincy");
+        tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 1000.0F), "espada");
+        tips.forEach((soul, tip) -> {
+            player.setData(SoulAttachments.SOUL, soul);
+            List<GuideRow> rows = GuideBook.page(player).stream().filter(row -> key(row.title()).startsWith(STEP + "world.")
+                    && row.notes().stream().anyMatch(note -> key(note).startsWith(STEP + "grow."))).toList();
+            helper.assertTrue(rows.size() == 1 && rows.getFirst().mark() == GuideRow.Mark.NOW
+                            && key(rows.getFirst().notes().getLast()).equals(STEP + "grow." + tip),
+                    "one who is " + soul.state() + " with " + soul.maxReiryoku() + " is told " + rows);
+        });
+        helper.succeed();
+    }
+
     private static Set<String> steps(ServerPlayer player) {
         return new HashSet<>(marked(GuideBook.page(player), GuideRow.Mark.values()));
     }
@@ -263,9 +299,11 @@ public final class GuideTests {
             player.setData(SoulAttachments.SOUL, substitute);
             // The test world may have a shop or none, and with one the shop would be next.
             GuideEvents.mark(player, GuideRecord.SHOP);
-            says(helper, player, "a new Substitute, too weak for Grand Fisher", STEP + "substitute.cleanse");
-            substitute.setMaxReiryoku(150.0F);
-            says(helper, player, "a stronger Substitute", STEP + "world.grand_fisher");
+            Milestones.grant(player, "hueco_mundo");
+            says(helper, player, "a new Substitute, too weak for a Menos", STEP + "substitute.cleanse");
+            substitute.setMaxReiryoku(300.0F);
+            // Grand Fisher and a Shrieker come before it on the page, but only by luck.
+            says(helper, player, "a stronger Substitute", STEP + "world.menos");
             player.setData(SoulAttachments.SOUL, human);
             says(helper, player, "one who is Human again");
             helper.assertFalse(player.getData(SoulAttachments.GUIDE).has(GuideRecord.GATE), "one that opened no gate has a mark for it");
