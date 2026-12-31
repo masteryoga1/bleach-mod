@@ -1,0 +1,23 @@
+package io.github.masteryoga1.bleach.registry;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.block.TrophyBlock;
+import io.github.masteryoga1.bleach.block.TrophyBlockEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, BleachMod.MODID);
+
+    /** Every trophy that stands somewhere. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrophyBlockEntity>> TROPHY = BLOCK_ENTITIES.register("trophy",
+            () -> BlockEntityType.Builder.of(TrophyBlockEntity::new,
+                    ModBlocks.TROPHIES.values().stream().map(DeferredBlock::get).toArray(TrophyBlock[]::new)).build(null));
+
+    private ModBlockEntities() {
+    }
+}

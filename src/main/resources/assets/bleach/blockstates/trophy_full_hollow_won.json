@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/full_hollow_won"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/full_hollow_won",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/full_hollow_won",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/full_hollow_won",
+      "y": 270
+    }
+  }
+}

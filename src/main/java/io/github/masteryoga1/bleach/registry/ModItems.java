@@ -27,7 +27,10 @@ import io.github.masteryoga1.bleach.item.OkenItem;
 import io.github.masteryoga1.bleach.item.SunKeyItem;
 import io.github.masteryoga1.bleach.item.WarDeclarationItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.trophy.Trophy;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -403,6 +406,14 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> KUSHANADA_SPAWN_EGG = ITEMS.register(
             "kushanada_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.KUSHANADA, 0xC9BFA8, 0x26242A, new Item.Properties()));
+
+    /** The trophies, which no fire burns. */
+    public static final Map<Trophy, DeferredItem<BlockItem>> TROPHIES = new EnumMap<>(Trophy.class);
+
+    static {
+        ModBlocks.TROPHIES.forEach((trophy, block) -> TROPHIES.put(trophy,
+                ITEMS.registerSimpleBlockItem(block, new Item.Properties().rarity(trophy.rarity()).fireResistant())));
+    }
 
     private ModItems() {
     }

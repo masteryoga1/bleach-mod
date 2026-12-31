@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/vasto_lorde"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/vasto_lorde",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/vasto_lorde",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/vasto_lorde",
+      "y": 270
+    }
+  }
+}

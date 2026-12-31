@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/captains_twelve"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/captains_twelve",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/captains_twelve",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/captains_twelve",
+      "y": 270
+    }
+  }
+}

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.registry;
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.trophy.WonBy;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -45,6 +46,11 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ARRANCAR_FORGING =
             COMPONENTS.registerComponentType("arrancar_forging",
                     builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Who won a trophy, and when. Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<WonBy>> WON_BY =
+            COMPONENTS.registerComponentType("won_by",
+                    builder -> builder.persistent(WonBy.CODEC).networkSynchronized(WonBy.STREAM_CODEC));
 
     private ModComponents() {
     }

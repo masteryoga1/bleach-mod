@@ -242,6 +242,8 @@ public final class Milestones {
     public static final String VISORED_SPAR = "visored_spar", VISORED_SEVEN = "visored_seven", VISORED_SHINJI = "visored_shinji";
     /** Came onto a team with a friend. Granted when it happens (FriendsEvents). */
     public static final String FRIENDS = "friends";
+    /** A trophy put up somewhere. */
+    public static final String TROPHY = "trophy";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */
     public static final String DUEL = "duel", DUEL_WON = "duel_won";
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */

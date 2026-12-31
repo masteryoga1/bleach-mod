@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
+import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
@@ -143,6 +144,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<DuelRecord>> DUELS = ATTACHMENT_TYPES.register("duels",
             () -> AttachmentType.builder(() -> DuelRecord.NONE)
                     .serialize(DuelRecord.CODEC, record -> !record.equals(DuelRecord.NONE)).copyOnDeath().build());
+
+    /** Which trophies a player has been handed ({@code Trophies}). Kept through death; never sent. */
+    public static final Supplier<AttachmentType<TrophyRecord>> TROPHIES = ATTACHMENT_TYPES.register("trophies",
+            () -> AttachmentType.builder(() -> TrophyRecord.NONE)
+                    .serialize(TrophyRecord.CODEC, record -> !record.equals(TrophyRecord.NONE)).copyOnDeath().build());
 
     /** All that a player had and was before the duel it is in, to be put back after it ({@link Duel#noteDown}). Only a player in one has it. */
     public static final Supplier<AttachmentType<CompoundTag>> BEFORE_DUEL = ATTACHMENT_TYPES.register("before_duel",

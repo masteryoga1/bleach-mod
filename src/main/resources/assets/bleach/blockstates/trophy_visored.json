@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/visored"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/visored",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/visored",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/visored",
+      "y": 270
+    }
+  }
+}

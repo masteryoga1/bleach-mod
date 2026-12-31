@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/as_nodt"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/as_nodt",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/as_nodt",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/as_nodt",
+      "y": 270
+    }
+  }
+}

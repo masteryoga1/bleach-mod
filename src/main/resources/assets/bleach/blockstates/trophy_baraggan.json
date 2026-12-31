@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/baraggan"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/baraggan",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/baraggan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/baraggan",
+      "y": 270
+    }
+  }
+}

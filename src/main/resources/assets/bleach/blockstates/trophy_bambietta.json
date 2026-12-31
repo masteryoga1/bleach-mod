@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/bambietta"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/bambietta",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/bambietta",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/bambietta",
+      "y": 270
+    }
+  }
+}

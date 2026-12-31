@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/pernida"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/pernida",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/pernida",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/pernida",
+      "y": 270
+    }
+  }
+}

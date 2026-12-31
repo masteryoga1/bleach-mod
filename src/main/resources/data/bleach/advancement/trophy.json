@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:trophy_crown"
+    },
+    "title": {
+      "translate": "advancements.bleach.trophy.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.trophy.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "trophy": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "trophy"
+      }
+    }
+  }
+}
