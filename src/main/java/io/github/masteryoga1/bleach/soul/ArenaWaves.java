@@ -32,6 +32,8 @@ public final class ArenaWaves {
     private static final float COMMON_REIATSU = 60.0F;
     /** What a wave may always be worth, however small the soul. */
     private static final double GROWTH_FREE = 6.0;
+    /** What a wave is worth at least before the share is taken, however strong the soul: with the share as it comes, one. */
+    private static final double GROWTH_LEAST = 1.25;
 
     /**
      * One that comes.
@@ -118,7 +120,7 @@ public final class ArenaWaves {
     public static double worth(int wave, float reiryoku) {
         int after = Math.max(0, wave - COMMON_WAVE);
         float reiatsu = (float) (COMMON_REIATSU * Math.max(0.5, 1.0 - YOUNG_LESS * Math.max(0, COMMON_WAVE - wave)) * Math.pow(REIATSU_MORE, after));
-        double hunted = (many(wave, 1) + (isGreat(wave) ? 4 : 0)) * HollowLogic.killGrowth(reiatsu, reiryoku, false);
+        double hunted = Math.max(GROWTH_LEAST, (many(wave, 1) + (isGreat(wave) ? 4 : 0)) * HollowLogic.killGrowth(reiatsu, reiryoku, false));
         return Math.min(hunted * BleachConfig.get(BleachConfig.ARENA_GROWTH), Math.max(GROWTH_FREE, reiryoku * BleachConfig.get(BleachConfig.ARENA_GROWTH_MOST)));
     }
 
