@@ -2890,7 +2890,7 @@
   "message.bleach.arena.score": "You beat wave %s in the Hollow arena. Your best is wave %s.",
   "message.bleach.arena.score.new": "A new best! You beat wave %s in the Hollow arena.",
   "message.bleach.arena.won": "You get: %s",
-  "message.bleach.arena.treasure": "A prize for coming as far as wave %s for the first time: %s",
+  "message.bleach.arena.treasure": "A treasure for beating wave %s for the first time: %s",
   "message.bleach.arena.none": "You are not in the Hollow arena.",
   "message.bleach.arena.no_stage": "There is no room in the Hollow arena right now. Try again in a moment.",
   "message.bleach.arena.not_yet": "Beat wave %s first, then you can start there.",

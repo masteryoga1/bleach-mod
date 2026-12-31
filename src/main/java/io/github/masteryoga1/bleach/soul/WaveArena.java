@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -53,6 +54,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * The Hollow arena: a stage of Yukio's world ({@link GameStage#ARENAS}) where Hollows come in waves ({@link ArenaWaves}), each
@@ -88,7 +90,7 @@ public final class WaveArena {
     /** How long nothing harms one that is up again. */
     private static final int UP_AGAIN_TICKS = 3 * SECOND_TICKS;
     /** What the note of a prize holds. */
-    private static final String GROWTH = "growth", WAVES = "waves", BEST = "best", NEW = "new", XP = "xp";
+    private static final String GROWTH = "growth", WAVES = "waves", BEST = "best", NEW = "new", XP = "xp", GREAT = "great";
     /** Those that go on now. Server thread only. */
     private static final List<WaveArena> GAMES = new ArrayList<>();
 
@@ -518,6 +520,9 @@ public final class WaveArena {
         prize.putInt(XP, prize.getInt(XP) + ArenaWaves.experience(beaten));
         prize.putInt(WAVES, prize.getInt(WAVES) + 1);
         prize.putInt(BEST, beaten);
+        if (ArenaWaves.isGreat(beaten)) {
+            prize.putIntArray(GREAT, ArrayUtils.add(prize.getIntArray(GREAT), beaten));
+        }
         if (after.best() > before.best()) {
             prize.putBoolean(NEW, true);
         }
@@ -665,24 +670,22 @@ public final class WaveArena {
         if (!gifts.isEmpty()) {
             tell(soul, ChatFormatting.AQUA, "won", ComponentUtils.formatList(gifts, Component.literal(", ")));
         }
-        treasure(soul, best);
+        treasure(soul, Arrays.stream(prize.getIntArray(GREAT)).boxed().toList());
         ShareEvents.heed(soul, data);
         Milestones.check(soul, data);
         SoulEvents.refresh(soul);
     }
 
-    /** What lay ready for the great waves up to this one that it had not beaten before. */
-    private static void treasure(ServerPlayer soul, int best) {
+    /** What lay ready for those of these great waves that it had not beaten before. */
+    private static void treasure(ServerPlayer soul, List<Integer> beaten) {
         ArenaRecord record = record(soul);
-        List<ItemStack> found = new ArrayList<>();
-        for (int wave = record.prized() + 1; wave <= best; wave++) {
-            found.addAll(ArenaWaves.treasure(wave));
-        }
+        List<Integer> fresh = beaten.stream().filter(wave -> !record.prized().contains(wave)).toList();
+        List<ItemStack> found = fresh.stream().flatMap(wave -> ArenaWaves.treasure(wave).stream()).toList();
         if (found.isEmpty()) {
             return;
         }
-        soul.setData(SoulAttachments.ARENA, record.withPrized(best));
-        tell(soul, ChatFormatting.LIGHT_PURPLE, "treasure", best, ComponentUtils.formatList(found, stack -> Component.literal(stack.getCount() + " ").append(stack.getHoverName())));
+        soul.setData(SoulAttachments.ARENA, record.withPrized(fresh));
+        tell(soul, ChatFormatting.LIGHT_PURPLE, "treasure", fresh.getLast(), ComponentUtils.formatList(found, stack -> Component.literal(stack.getCount() + " ").append(stack.getHoverName())));
         found.forEach(stack -> ItemHandlerHelper.giveItemToPlayer(soul, stack));
         soul.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.0F);
     }

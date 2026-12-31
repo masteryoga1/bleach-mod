@@ -125,7 +125,7 @@ public final class ArenaTests {
         saved.getList("scores", 10).add(new CompoundTag());
         List<ArenaScores.Score> read = ArenaScores.load(saved, helper.getLevel().registryAccess()).best();
         helper.assertTrue(read.equals(scores.best()) && read.size() == ArenaScores.KEPT && read.getFirst().wave() == 39 && scores.enter(List.of(b), List.of("B"), 6) == 0, "saved as " + read);
-        ArenaRecord record = new ArenaRecord(3, 11, 2, 10);
+        ArenaRecord record = new ArenaRecord(3, 11, 2, List.of(5, 10));
         helper.assertTrue(record.best() == 11 && ArenaRecord.CODEC.parse(NbtOps.INSTANCE, ArenaRecord.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow()).getOrThrow().equals(record)
                 && ArenaRecord.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).getOrThrow().equals(ArenaRecord.NONE), "the record is not kept");
         helper.succeed();
@@ -181,7 +181,7 @@ public final class ArenaTests {
                     && one.getInventory().countItem(Items.APPLE) == 7, "it is not as it was: " + one.getInventory().save(new ListTag()));
             double worth = ArenaWaves.worth(1, before) + ArenaWaves.worth(2, before) + ArenaWaves.worth(5, before);
             helper.assertTrue(Math.abs(data.maxReiryoku() - before - worth) < 0.5, "it grew by " + (data.maxReiryoku() - before) + ", not " + worth);
-            helper.assertTrue(record.equals(new ArenaRecord(5, 0, 1, 5)) && one.getInventory().countItem(Items.GOLDEN_APPLE) == 3 && one.getInventory().countItem(Items.EMERALD) == 1
+            helper.assertTrue(record.equals(new ArenaRecord(5, 0, 1, List.of(5))) && one.getInventory().countItem(Items.GOLDEN_APPLE) == 3 && one.getInventory().countItem(Items.EMERALD) == 1
                     && one.totalExperience > points && one.totalExperience < points + 200, "it has " + record + " and " + one.getInventory().save(new ListTag()) + ", " + one.totalExperience);
             helper.assertTrue(ArenaScores.get(one.server).best().stream().anyMatch(score -> score.wave() == 5 && score.souls().equals(List.of(one.getUUID()))), "it is on no list");
         }).thenSucceed();
