@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "bleach:white_plaster_slab",
+    "bleach:black_plaster_slab",
     "bleach:roof_tile_slab",
     "bleach:silbern_stone_slab",
     "bleach:reiokyu_stone_slab"

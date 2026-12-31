@@ -105,9 +105,16 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> LAS_NOCHES_SCREEN = ITEMS.registerSimpleBlockItem(ModBlocks.LAS_NOCHES_SCREEN);
     public static final DeferredItem<BlockItem> WHITE_PLASTER = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_PLASTER);
     public static final DeferredItem<BlockItem> BLACK_PLASTER = ITEMS.registerSimpleBlockItem(ModBlocks.BLACK_PLASTER);
+    public static final DeferredItem<BlockItem> WHITE_PLASTER_STAIRS = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_PLASTER_STAIRS);
+    public static final DeferredItem<BlockItem> WHITE_PLASTER_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_PLASTER_SLAB);
+    public static final DeferredItem<BlockItem> WHITE_PLASTER_WALL = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_PLASTER_WALL);
+    public static final DeferredItem<BlockItem> BLACK_PLASTER_STAIRS = ITEMS.registerSimpleBlockItem(ModBlocks.BLACK_PLASTER_STAIRS);
+    public static final DeferredItem<BlockItem> BLACK_PLASTER_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.BLACK_PLASTER_SLAB);
+    public static final DeferredItem<BlockItem> BLACK_PLASTER_WALL = ITEMS.registerSimpleBlockItem(ModBlocks.BLACK_PLASTER_WALL);
     public static final DeferredItem<BlockItem> ROOF_TILES = ITEMS.registerSimpleBlockItem(ModBlocks.ROOF_TILES);
     public static final DeferredItem<BlockItem> ROOF_TILE_STAIRS = ITEMS.registerSimpleBlockItem(ModBlocks.ROOF_TILE_STAIRS);
     public static final DeferredItem<BlockItem> ROOF_TILE_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.ROOF_TILE_SLAB);
+    public static final DeferredItem<BlockItem> ROOF_TILE_WALL = ITEMS.registerSimpleBlockItem(ModBlocks.ROOF_TILE_WALL);
     public static final DeferredItem<BlockItem> SHOJI = ITEMS.registerSimpleBlockItem(ModBlocks.SHOJI);
     /** The shōji door's item, which sets both halves down, as a door's does. */
     public static final DeferredItem<DoubleHighBlockItem> SHOJI_DOOR = ITEMS.register("shoji_door",

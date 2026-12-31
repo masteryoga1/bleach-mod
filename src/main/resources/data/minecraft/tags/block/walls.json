@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "bleach:white_plaster_wall",
+    "bleach:black_plaster_wall",
+    "bleach:roof_tile_wall"
+  ]
+}

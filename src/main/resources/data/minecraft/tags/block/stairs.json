@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "bleach:white_plaster_stairs",
+    "bleach:black_plaster_stairs",
     "bleach:roof_tile_stairs",
     "bleach:silbern_stone_stairs",
     "bleach:reiokyu_stone_stairs"
