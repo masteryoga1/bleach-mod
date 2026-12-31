@@ -11,9 +11,12 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.trophy.Trophies;
 import io.github.masteryoga1.bleach.trophy.Trophy;
+import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import io.github.masteryoga1.bleach.trophy.WonBy;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -69,6 +72,16 @@ public final class TrophyTests {
                 helper.assertTrue(words.has(((TranslatableContents) said.getContents()).getKey()), "no words for " + said);
             }
             helper.assertTrue(trophy.item().components().has(DataComponents.FIRE_RESISTANT), trophy.id() + " burns");
+        }
+        // A command may name any second at all.
+        for (long at : new long[] {Long.MIN_VALUE, Long.MAX_VALUE}) {
+            helper.assertTrue(!new WonBy("Nova", at).line().getString().isEmpty(), "no day for " + at);
+        }
+        for (TrophyPage.Stand stand : TrophyPage.Stand.values()) {
+            helper.assertTrue(words.has("screen.bleach.trophies.is." + stand.name().toLowerCase(Locale.ROOT)), "no words for " + stand);
+        }
+        for (TrophyPage.Answer answer : TrophyPage.Answer.values()) {
+            helper.assertTrue(answer == TrophyPage.Answer.NONE || words.has("screen.bleach.trophies." + answer.name().toLowerCase(Locale.ROOT)), "no words for " + answer);
         }
         helper.succeed();
     }
@@ -155,6 +168,70 @@ public final class TrophyTests {
         } finally {
             one.level().removeBlock(at, false);
         }
+        helper.succeed();
+    }
+
+    /** Fills what is empty in the bag, but for the hand and this many places. */
+    private static void fill(ServerPlayer player, int free) {
+        List<ItemStack> items = player.getInventory().items;
+        for (int slot = items.size() - 1; slot >= 0; slot--) {
+            if (slot != player.getInventory().selected && items.get(slot).isEmpty() && free-- <= 0) {
+                items.set(slot, new ItemStack(Items.DIRT));
+            }
+        }
+    }
+
+    /**
+     * What was won in a build that knew no trophies waits: the player is told of it once as it comes into the game, and may
+     * take it from the page, for as long as there is room. Nothing else is there to be taken.
+     */
+    @GameTest(template = "field")
+    public static void anOlderWorldHasItsOwn(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5);
+        Milestones.grant(one, Milestones.GRAND_FISHER);
+        Milestones.grant(one, Milestones.SHRIEKER);
+        Milestones.grant(one, Milestones.BANKAI);
+        one.getInventory().clearContent();
+        one.removeData(SoulAttachments.TROPHIES);
+        Trophies.tell(one);
+        Trophies.tell(one);
+        helper.assertTrue(told(one, "waiting") == 1, "told " + told(one, "waiting") + " times");
+        List<TrophyPage.Stand> stands = TrophyPage.stands(one);
+        for (Trophy trophy : Trophy.values()) {
+            boolean won = trophy == Trophy.GRAND_FISHER || trophy == Trophy.SHRIEKER || trophy == Trophy.BANKAI;
+            helper.assertTrue(stands.get(trophy.ordinal()) == (won ? TrophyPage.Stand.WAITS : TrophyPage.Stand.LEFT), trophy + " is " + stands.get(trophy.ordinal()));
+        }
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE, Trophy.CROWN) == TrophyPage.Answer.NONE && held(one, Trophy.CROWN) == 0, "it took one it has not won");
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE, Trophy.BANKAI) == TrophyPage.Answer.TAKEN && held(one, Trophy.BANKAI) == 1
+                && TrophyPage.stand(one, Trophy.BANKAI) == TrophyPage.Stand.HANDED, "it did not have its own");
+        fill(one, 1);
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE_ALL, Trophy.BANKAI) == TrophyPage.Answer.FULL
+                && held(one, Trophy.GRAND_FISHER) + held(one, Trophy.SHRIEKER) == 1, "one place, and it took " + one.getInventory().items);
+        one.getInventory().clearContent();
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE_ALL, Trophy.BANKAI) == TrophyPage.Answer.TAKEN && held(one, Trophy.GRAND_FISHER) + held(one, Trophy.SHRIEKER) == 1
+                && held(one, Trophy.BANKAI) == 0 && !TrophyPage.stands(one).contains(TrophyPage.Stand.WAITS), "all, and it took " + one.getInventory().items);
+        helper.succeed();
+    }
+
+    /** One that was lost may be had again, but not the same day; and none in a duel. */
+    @GameTest(template = "field")
+    public static void aLostOneComesAgain(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5);
+        Milestones.grant(one, Milestones.BANKAI);
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE, Trophy.BANKAI) == TrophyPage.Answer.NONE && held(one, Trophy.BANKAI) == 1, "a second one at once");
+        long now = one.level().getGameTime();
+        for (long at : new long[] {now - TrophyPage.AGAIN_TICKS, now + 1000L}) {
+            one.setData(SoulAttachments.TROPHIES, new TrophyRecord(Map.of(Trophy.BANKAI.id(), at), 0));
+            helper.assertTrue(TrophyPage.stand(one, Trophy.BANKAI) == TrophyPage.Stand.AGAIN, "handed at " + at + ", now " + now);
+        }
+        CompoundTag note = new CompoundTag();
+        note.putBoolean("note", true);
+        one.setData(SoulAttachments.BEFORE_DUEL, note);
+        TrophyPage.Answer guest = TrophyPage.act(one, TrophyPage.Act.TAKE, Trophy.BANKAI);
+        one.removeData(SoulAttachments.BEFORE_DUEL);
+        helper.assertTrue(guest == TrophyPage.Answer.NOT_NOW && held(one, Trophy.BANKAI) == 1, "in a duel: " + guest);
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE_ALL, Trophy.BANKAI) == TrophyPage.Answer.NONE && held(one, Trophy.BANKAI) == 1, "all that wait is not all there are");
+        helper.assertTrue(TrophyPage.act(one, TrophyPage.Act.TAKE, Trophy.BANKAI) == TrophyPage.Answer.TAKEN && held(one, Trophy.BANKAI) == 2, "a day on, and no other one");
         helper.succeed();
     }
 }

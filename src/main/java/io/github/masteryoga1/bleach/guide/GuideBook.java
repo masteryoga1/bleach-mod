@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
+import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
@@ -527,6 +528,7 @@ public final class GuideBook {
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
                 GuideStep.of("friends", view -> view.has(Milestones.FRIENDS), key("soul_screen")).asExtra(),
+                GuideStep.of("trophy", view -> view.has(Milestones.TROPHY), Trophy.values().length, key("soul_screen")).asExtra(),
                 // Those who never come for a Hollow or an Arrancar are no step on its way. They come only by luck, a Shrieker
                 // in some two hours, so nobody is told to wait for them.
                 unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120).asExtra()),

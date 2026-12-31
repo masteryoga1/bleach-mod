@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.network.MatesPayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
+import io.github.masteryoga1.bleach.network.TrophyPagePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,6 +67,13 @@ public final class ClientPayloads {
     public static void friends(FriendsPagePayload payload) {
         if (Minecraft.getInstance().screen instanceof FriendsScreen screen) {
             screen.update(payload.rows(), payload.leads());
+        }
+    }
+
+    /** Gives the Trophies page how it stands, if it is still open. */
+    public static void trophies(TrophyPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof TrophyScreen screen) {
+            screen.update(payload.stands(), payload.answer());
         }
     }
 

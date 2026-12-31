@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.trophy;
 
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
@@ -8,6 +9,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Rarity;
@@ -49,6 +53,7 @@ public enum Trophy implements StringRepresentable {
         }
     }
 
+    public static final StreamCodec<ByteBuf, Trophy> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Trophy::ordinal);
     private static final Map<String, Trophy> BY_ID = Arrays.stream(values()).collect(Collectors.toMap(Trophy::id, Function.identity()));
 
     private final Group group;
