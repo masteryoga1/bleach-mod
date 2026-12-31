@@ -9,7 +9,8 @@ The check compares decoded pixels, not bytes, so a different zlib build does not
 belongs in no table here, so the check leaves it alone.
 
 This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks and
-hollows.py the beasts among the Hollows, with the tools of paint.py.
+hollows.py the beasts among the Hollows, gui.py the pages' frames and people.py those without a name, with the tools of
+paint.py; finish.py goes over plain clothes and sealed swords last, whatever draws them.
 
 Uses only the standard library.
 """
@@ -22,8 +23,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
+import finish  # noqa: E402
 import gui  # noqa: E402
 import hollows  # noqa: E402
+import people  # noqa: E402
 from paint import CLEAR, Canvas, faces  # noqa: E402
 
 ASSETS = Path("src/main/resources/assets/bleach/textures")
@@ -633,9 +636,6 @@ LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(15
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
-# The four faces of the divisions' officers: fair skin and black hair, brown and brown, tan and grey, pale and auburn.
-OFFICER_SKINS = [rgb(236, 204, 176), rgb(164, 118, 84), rgb(204, 160, 122), rgb(240, 214, 194)]
-OFFICER_HAIR = [rgb(26, 24, 30), rgb(58, 38, 26), rgb(136, 136, 140), rgb(118, 58, 36)]
 # Yamamoto: an old man's weathered skin and paler scars, and his white beard and brows with their grey strands.
 YAMAMOTO_SKIN, YAMAMOTO_SCAR = rgb(206, 164, 132), rgb(232, 200, 178)
 YAMAMOTO_BEARD, YAMAMOTO_STRAND = rgb(238, 236, 230), rgb(200, 198, 194)
@@ -6765,7 +6765,7 @@ def arrancar_digits():
 
 
 def arrancar_npc():
-    """The skin every Arrancar NPC wears under its uniform, in the player skin layout with wide arms: pale skin on the
+    """An Arrancar's skin that others here start from, in the player skin layout with wide arms: pale skin on the
     head, body, arms and legs, black hair over the top, back and sides of the head and down the face to its third row,
     and two dark eyes beneath, with no mouth. Every overlay layer (hat, jacket, sleeves, trousers) stays clear. The
     hole, the mask remnant and the tattoo are drawn over it by the renderer, so a bare chest shows them."""
@@ -7449,8 +7449,8 @@ def sternritter_darts():
 
 
 def duty_shinigami():
-    """The skin a Shinigami on duty wears under its Shihakushō, in the player skin layout with wide arms: warm skin on
-    the head, body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
+    """A Shinigami's skin that others here start from, in the player skin layout with wide arms: warm skin on the head,
+    body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
     and two dark eyes beneath. Every overlay layer (hat, jacket, sleeves, trousers) stays clear: the renderer draws the
     Shihakushō and the blade at the hip over it."""
     c = Canvas(64, 64)
@@ -7465,20 +7465,6 @@ def duty_shinigami():
     c.rect(9, 12, 11, 13, VOID)           # the eyes, two pixels wide, either side of the middle
     c.rect(13, 12, 15, 13, VOID)
     return c
-
-
-def division_officer(face, *hair):
-    """A skin a division's officer wears under his Shihakushō, one of four: the Shinigami on duty's in another skin and hair
-    colour, with this more hair on its face, each a rectangle in its hair's colour."""
-    base = recoloured(duty_shinigami, {DUTY_SKIN: OFFICER_SKINS[face], DUTY_HAIR: OFFICER_HAIR[face]})
-
-    def draw():
-        c = base()
-        for rect in hair:
-            c.rect(*rect, OFFICER_HAIR[face])
-        return c
-    draw.__name__ = "division_officer(%d)" % face
-    return draw
 
 
 def yamamoto():
@@ -11299,7 +11285,6 @@ TEXTURES = {
     "entity/hollow_vasto_lorde.png": hollow_vasto_lorde,
     "entity/arrancar_hole.png": arrancar_hole,
     "entity/arrancar_digits.png": arrancar_digits,
-    "entity/arrancar.png": arrancar_npc,
     "entity/grimmjow.png": recoloured(arrancar_npc, {HOLLOW_BLACK: GRIMMJOW_HAIR}, "grimmjow"),
     "entity/grimmjow_look.png": grimmjow_look,
     "entity/aaroniero.png": aaroniero,
@@ -11394,11 +11379,6 @@ TEXTURES = {
     # A wolf of his pack: the hound without its hole, in grey-blue light half seen through.
     "entity/pack_wolf.png": recoloured(hound, {HOLLOW_BLACK: (108, 134, 176, 130), HOLLOW_SHADE: (164, 188, 222, 160),
                                                VOID: (108, 134, 176, 130)}, "pack_wolf"),
-    "entity/duty_shinigami.png": duty_shinigami,
-    "entity/division_officer_1.png": division_officer(0),
-    "entity/division_officer_2.png": division_officer(1, (8, 10, 9, 14), (15, 10, 16, 14)),  # a lock down each cheek
-    "entity/division_officer_3.png": division_officer(2, (8, 14, 16, 16)),                   # a beard
-    "entity/division_officer_4.png": division_officer(3, (12, 10, 16, 12), (15, 12, 16, 15)),  # a fringe swept to one side
     "entity/kirinji.png": kirinji,
     "entity/hikifune.png": hikifune,
     "entity/nimaiya.png": nimaiya,
@@ -11497,6 +11477,10 @@ for fx_part in ("outer", "core"):
                 lambda draw=fx_draw, frame=fx_frame, core=fx_part == "core": draw(frame, core))
     for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt)):
         TEXTURES["particle/%s_%s.png" % (fx_name, fx_part)] = lambda draw=fx_draw, core=fx_part == "core": draw(core)
+
+# Last, over what is drawn above.
+TEXTURES.update(finish.finish(TEXTURES, asauchi, (SHADE, STEEL, EDGE)))
+TEXTURES.update(people.finish(TEXTURES))
 
 
 def encode(canvas):
