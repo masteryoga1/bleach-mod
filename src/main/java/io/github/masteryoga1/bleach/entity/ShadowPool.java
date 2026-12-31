@@ -69,6 +69,7 @@ public class ShadowPool extends Entity {
             return null;
         }
         pool.playSound(SoundEvents.SCULK_CATALYST_BLOOM, 2.0F, 0.6F);
+        SchattenTravel.makeAhead(level, at, false);
         return pool;
     }
 
@@ -78,6 +79,7 @@ public class ShadowPool extends Entity {
         ShadowPool pool = open(level, at, stay);
         if (pool != null) {
             pool.onward = true;
+            SchattenTravel.makeAhead(level, at, true);
         }
         return pool;
     }
@@ -136,6 +138,10 @@ public class ShadowPool extends Entity {
                 SchattenTravel.tell(soul, "sneak");
             }
         } else if (sunk + 1 < SINK_TICKS) {
+            if (sunk == 0) {
+                // Again: it may have lain open for longer than the land is kept.
+                SchattenTravel.makeAhead(server, position(), onward);
+            }
             sinking.put(id, sunk + 1);
             server.sendParticles(ParticleTypes.SQUID_INK, soul.getX(), getY() + 0.1, soul.getZ(), 2, 0.3, 0.05, 0.3, 0.01);
         } else {

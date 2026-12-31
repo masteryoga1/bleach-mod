@@ -51,6 +51,8 @@ public final class DangaiEvents {
             new KidoSpell.Look(KORYU_COLOUR, Optional.empty(), 1.0F, Optional.empty(), KidoSpell.BindStyle.GLOW);
     private static final float KORYU_VOLUME = 0.8F;
     private static final float HOLD_PITCH = 0.6F;
+    /** How far before the lane's end, and how often in ticks, the land beyond it is asked for. */
+    private static final int MAKE_AHEAD_FROM = 64, MAKE_AHEAD_EVERY = 20;
 
     private DangaiEvents() {
     }
@@ -162,6 +164,10 @@ public final class DangaiEvents {
         if (now == crossing.kototsuAt()) {
             player.displayClientMessage(Component.translatable(KOTOTSU_KEY).withStyle(ChatFormatting.GRAY), true);
         }
+        if (now % MAKE_AHEAD_EVERY == 0 && player.getZ() >= DangaiPlan.EXIT_Z - MAKE_AHEAD_FROM
+                && crossing.to() == BleachWorlds.SOUL_SOCIETY) {
+            TravelEvents.makeAhead(BleachWorlds.level(player.server, crossing.to()), overDistrict(player, crossing, 0));
+        }
         if (player.getZ() >= DangaiPlan.EXIT_Z) {
             out(player, crossing, false, now);
         } else if (!player.isCreative()
@@ -233,15 +239,24 @@ public final class DangaiEvents {
             Vec3 home = TravelEvents.homeward(player, target);
             return home == null ? null : SafeLanding.risen(player, target, home, rise);
         }
-        int first = player.getRandom().nextInt(DangaiLogic.EXIT_DISTRICTS);
         for (int i = 0; i < DangaiLogic.EXIT_DISTRICTS; i++) {
-            Vec3 over = DangaiLogic.overDistrict(1 + (first + i) % DangaiLogic.EXIT_DISTRICTS, crossing.bearing());
+            Vec3 over = overDistrict(player, crossing, i);
             Vec3 spot = SafeLanding.skySpot(player, target, over.x, over.z, rise);
             if (spot != null) {
                 return spot;
             }
         }
         return null;
+    }
+
+    /**
+     * The sky a crossing to Soul Society may come out in, the {@code n}th try: over a district picked at random, but for the
+     * whole of this soul's crossing, so that its land can be made ahead, then over the others in turn. Public for tests.
+     */
+    public static Vec3 overDistrict(ServerPlayer player, TravelRecord.Crossing crossing, int n) {
+        int first = RandomSource.create(crossing.kototsuAt() ^ player.getUUID().getLeastSignificantBits())
+                .nextInt(DangaiLogic.EXIT_DISTRICTS);
+        return DangaiLogic.overDistrict(1 + (first + n) % DangaiLogic.EXIT_DISTRICTS, crossing.bearing());
     }
 
     /** A soul in the Dangai with no crossing to follow, or nowhere to come out, is put out at the Human World's spawn. */

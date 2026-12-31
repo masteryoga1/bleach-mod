@@ -148,9 +148,12 @@ public final class KarakuraFolk {
         return "karakura@" + person.key() + "@" + post.place();
     }
 
-    /** How thick a carpet or mat lies in this block, whose chunk need not be loaded. */
+    /**
+     * How thick a carpet or mat lies in this block, or 0 while its chunk is not made. {@code isLoaded} would not do: it is
+     * true of a chunk only asked for, and to read a block there holds the whole server until that chunk is made.
+     */
     private static double carpet(ServerLevel level, BlockPos at) {
-        if (!level.isLoaded(at)) {
+        if (level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4) == null) {
             return 0.0;
         }
         VoxelShape shape = level.getBlockState(at).getCollisionShape(level, at);
