@@ -659,6 +659,51 @@ yyyyyyyy.bb...
 ...yy...bbbb..
 ...yy....bb..."""),
     # ---- Deeds ----
+    "arena_ten": ("match", "X", """|
+..aaaaa
+..aokoo
+..avvvv
+..avkkk
+..avwkw
+..avkwk
+..avkkk
+..avvvv
+.aaaaaa
+.agrgyb
+.aaaaaa
+..avvvv
+..avvdd
+..aaaaa"""),
+    "arena_twenty": ("match", "XX", """|
+..s.s.s
+..sssss
+..svvvv
+..svkkk
+..svwkw
+..svkwk
+..svkkk
+..svvvv
+.ssssss
+.sgrgyb
+.ssssss
+..svvvv
+..svvdd
+..sssss"""),
+    "arena_thirty": ("match", "XXX", """|
+y..y..y
+yy.y.yy
+yyyyyyy
+.yrykyr
+.yvkkkk
+.yvwwkw
+.yvkwww
+.yvkkkk
+.yyyyyy
+yygrgyb
+.yyyyyy
+..yvvvv
+..yvvdd
+.yyyyyy"""),
     "bankai": ("deed", "", """|
 ......r
 .....rk

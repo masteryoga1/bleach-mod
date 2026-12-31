@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/arena_twenty"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/arena_twenty",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/arena_twenty",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/arena_twenty",
+      "y": 270
+    }
+  }
+}

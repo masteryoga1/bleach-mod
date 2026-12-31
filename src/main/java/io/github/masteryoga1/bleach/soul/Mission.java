@@ -58,6 +58,7 @@ public enum Mission implements StringRepresentable {
             Side.SUBSTITUTE, Side.QUINCY, Side.FULLBRINGER),
     UNHURT("unhurt", 3, 2, 0, Stat.HOHO, Duty.Fall::unhurt, Side.QUINCY, Side.FULLBRINGER, Side.VISORED, Side.SUBSTITUTE, Side.ARRANCAR),
     GUARD("guard", 2, 2, 0, Stat.HOHO, Duty.Fall::guards, Side.SUBSTITUTE, Side.QUINCY, Side.FULLBRINGER),
+    ARENA("arena", Deed.ARENA, 5, 2, 0, Stat.HAKUDA, Brings.NOTHING, Side.values()),
     TOWN("town", Deed.TOWN, 1, 3, 120, Stat.HOHO, Brings.NOTHING, Side.SUBSTITUTE, Side.QUINCY, Side.FULLBRINGER, Side.VISORED),
     SAND("sand", Deed.FELLED, 6, 2, 250, Stat.ZANJUTSU, Brings.NOTHING, fall -> fall.hollow().level().dimension() == BleachWorlds.HUECO_MUNDO,
             Side.ARRANCAR, Side.QUINCY, Side.FULLBRINGER, Side.VISORED, Side.SUBSTITUTE),
@@ -93,7 +94,9 @@ public enum Mission implements StringRepresentable {
         /** One of the Visored beaten in the hideout's room. */
         SPAR,
         /** Karakura Town kept safe from a raid ({@link TownTrouble}). */
-        TOWN
+        TOWN,
+        /** A wave beaten in the Hollow arena ({@link WaveArena}). */
+        ARENA
     }
 
     /** What comes to a soul for its mission, in the Human World. */

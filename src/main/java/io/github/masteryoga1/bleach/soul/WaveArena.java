@@ -25,8 +25,10 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -245,7 +247,7 @@ public final class WaveArena {
         List<ServerPlayer> mates = Friends.mates(soul).stream().filter(mate -> of(mate) == null).toList();
         if (!mates.isEmpty()) {
             game.comesAt = level.getGameTime() + COUNT_FRIENDS_SECONDS * SECOND_TICKS;
-            mates.forEach(mate -> mate.sendSystemMessage(words("calls", soul.getDisplayName()).withStyle(ChatFormatting.GOLD).append(" ").append(ArenaCommand.joins(soul))));
+            mates.forEach(mate -> mate.sendSystemMessage(words("calls", soul.getDisplayName()).withStyle(ChatFormatting.GOLD).append(" ").append(joins(soul))));
             tell(soul, ChatFormatting.GRAY, "called");
         }
         return true;
@@ -531,15 +533,6 @@ public final class WaveArena {
         if (friends) {
             Milestones.grant(soul, Milestones.ARENA_FRIENDS);
         }
-        if (beaten >= 10) {
-            Milestones.grant(soul, Milestones.ARENA_TEN);
-        }
-        if (beaten >= 20) {
-            Milestones.grant(soul, Milestones.ARENA_TWENTY);
-        }
-        if (beaten >= 30) {
-            Milestones.grant(soul, Milestones.ARENA_THIRTY);
-        }
     }
 
     // ---- Down, and up again ----
@@ -670,7 +663,13 @@ public final class WaveArena {
         if (!gifts.isEmpty()) {
             tell(soul, ChatFormatting.AQUA, "won", ComponentUtils.formatList(gifts, Component.literal(", ")));
         }
-        treasure(soul, Arrays.stream(prize.getIntArray(GREAT)).boxed().toList());
+        List<Integer> great = Arrays.stream(prize.getIntArray(GREAT)).boxed().toList();
+        // Only now, as each has a trophy to it, which what it carries in there would not keep; and for the great ones alone, or a friend's late game would give all of them for one wave.
+        for (int each = 0; each < Milestones.ARENA_TENS.size() && !great.isEmpty() && great.getLast() >= (each + 1) * ArenaWaves.STEP; each++) {
+            Milestones.grant(soul, Milestones.ARENA_TENS.get(each));
+        }
+        Missions.deeds(soul, Mission.Deed.ARENA, waves);
+        treasure(soul, great);
         ShareEvents.heed(soul, data);
         Milestones.check(soul, data);
         SoulEvents.refresh(soul);
@@ -770,6 +769,14 @@ public final class WaveArena {
             XcutionGame.title(soul, title, under, ticks);
             soul.playNotifySound(sound, SoundSource.PLAYERS, 0.8F, pitch);
         });
+    }
+
+    /** The words to click that take a friend into this one's game. */
+    private static Component joins(ServerPlayer soul) {
+        String typed = "/" + ArenaCommand.NAME + " join " + soul.getGameProfile().getName();
+        return ComponentUtils.wrapInSquareBrackets(words("click.join", soul.getDisplayName())).withStyle(style -> style.withColor(ChatFormatting.GREEN).withBold(true)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, typed))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("message.bleach.friends.click", typed))));
     }
 
     private static MutableComponent words(String last, Object... about) {

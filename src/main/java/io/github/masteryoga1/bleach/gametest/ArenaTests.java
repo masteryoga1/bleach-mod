@@ -2,9 +2,9 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
-import io.github.masteryoga1.bleach.command.ArenaCommand;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.ArenaScores;
 import io.github.masteryoga1.bleach.soul.ArenaWaves;
@@ -12,6 +12,8 @@ import io.github.masteryoga1.bleach.soul.ArenaWaves.Foe;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
+import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.ReiatsuEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -19,6 +21,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.WaveArena;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.List;
@@ -62,6 +65,14 @@ public final class ArenaTests {
         soul.setData(SoulAttachments.SOUL, data);
         data.setReiryoku(data.maxReiryoku());
         return soul;
+    }
+
+    private static boolean start(ServerPlayer soul, int wave) {
+        return ArenaPage.start(soul, wave) == null;
+    }
+
+    private static boolean join(ServerPlayer soul, ServerPlayer friend) {
+        return ArenaPage.join(soul, friend) == null;
     }
 
     private static void strike(ServerPlayer by, LivingEntity of) {
@@ -137,14 +148,15 @@ public final class ArenaTests {
         ServerPlayer one = soul(helper, 4.5, SoulState.SHINIGAMI, 300.0F), other = FriendsTests.soul(helper, 8.5, 4.5);
         one.getInventory().clearContent();
         one.getInventory().add(new ItemStack(Items.APPLE, 7));
-        one.setHealth(7.0F);
         one.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 9000));
         float before = SoulLogic.get(one).maxReiryoku();
         int points = one.totalExperience;
         Vec3 from = one.position();
         GameTestSequence sequence = helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> {
-            helper.assertTrue(!ArenaCommand.start(one, 11) && !ArenaCommand.start(one, 2) && !ArenaCommand.join(one, other) && !Duel.isGuest(one), "it begins where it may not");
-            helper.assertTrue(ArenaCommand.start(one, 1) && WaveArena.of(one) != null && one.level().dimension() == BleachWorlds.DIGITAL_SPACE
+            helper.assertTrue(!start(one, 11) && !start(one, 2) && !join(one, other) && !Duel.isGuest(one), "it begins where it may not");
+            // Only now, as it heals while it waits for a stage.
+            one.setHealth(7.0F);
+            helper.assertTrue(start(one, 1) && WaveArena.of(one) != null && one.level().dimension() == BleachWorlds.DIGITAL_SPACE
                     && GameStage.ARENAS.contains(WaveArena.of(one).stage()) && XcutionGame.taken(one.server, WaveArena.of(one).stage()), "no game: " + WaveArena.refusal(one));
             helper.assertTrue(one.getHealth() == one.getMaxHealth() && !one.hasEffect(MobEffects.NIGHT_VISION) && "busy".equals(WaveArena.refusal(one)) && "busy".equals(Duel.refusal(one)), "it does not begin whole");
         }).thenWaitUntil(() -> helper.assertTrue(!WaveArena.of(one).foes().isEmpty(), "nobody comes")).thenExecute(() -> {
@@ -193,14 +205,17 @@ public final class ArenaTests {
         ServerPlayer one = soul(helper, 4.5, SoulState.SHINIGAMI, 300.0F), two = soul(helper, 6.5, SoulState.HOLLOW, 200.0F), late = soul(helper, 8.5, SoulState.ARRANCAR, 700.0F);
         FriendsTests.team(helper, one, two, late);
         GameTestSequence sequence = helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> {
-            helper.assertTrue(ArenaCommand.start(one, 1) && ArenaCommand.join(two, one) && WaveArena.of(two) == WaveArena.of(one) && !WaveArena.of(one).isDown(two), "they are not in one game");
+            helper.assertTrue(start(one, 1) && join(two, one) && WaveArena.of(two) == WaveArena.of(one) && !WaveArena.of(one).isDown(two), "they are not in one game");
         }).thenWaitUntil(() -> helper.assertTrue(!WaveArena.of(one).foes().isEmpty(), "nobody comes")).thenExecute(() -> {
             WaveArena game = WaveArena.of(one);
             Hollow foe = game.foes().getFirst();
             helper.assertTrue(foe.canAttack(one) && foe.canAttack(two), "a Hollow is not hunted there");
             two.hurt(one.damageSources().playerAttack(one), 5.0F);
             helper.assertTrue(two.getHealth() == two.getMaxHealth(), "friends harm each other");
-            helper.assertTrue(ArenaCommand.join(late, one) && game.isDown(late), "who comes late does not look on");
+            ArenaPage.Board page = ArenaPage.of(late);
+            helper.assertTrue(page.mates().size() == 1 && page.mates().getFirst().wave() == 1 && page.not().isEmpty() && !page.own().playing() && page.own().treasure() == 5
+                    && page.beginnings().equals(List.of(1)) && ArenaPage.of(one).own().playing() && ArenaPage.of(one).mates().isEmpty(), "its page says " + page);
+            helper.assertTrue(join(late, one) && game.isDown(late), "who comes late does not look on");
             two.setHealth(1.0F);
             two.hurt(foe.damageSources().mobAttack(foe), 1000.0F);
         }).thenExecuteAfter(3, () -> {
@@ -230,11 +245,31 @@ public final class ArenaTests {
         }).thenWaitUntil(() -> helper.assertTrue(WaveArena.of(late) == null && !Duel.isGuest(late) && !Duel.isGuest(two), "they are kept")).thenSucceed();
     }
 
+    /** What a tenth wave is worth beside the rest comes once it is home: the trophy in its bag, not among what it carried in there, and the mission's count. */
+    @GameTest(template = "field", timeoutTicks = 1200)
+    public static void theTenthWaveHasATrophy(GameTestHelper helper) {
+        ServerPlayer one = soul(helper, 4.5, SoulState.HOLLOW, 400.0F);
+        one.getInventory().clearContent();
+        GameTestSequence sequence = helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> {
+            helper.assertTrue(Missions.give(one, SoulLogic.get(one), Mission.ARENA), "no mission for a Hollow");
+            helper.assertTrue(start(one, 1) && WaveArena.skipTo(one, 10), "no game");
+        });
+        beaten(sequence, helper, one, 10).thenExecute(() -> {
+            helper.assertTrue(!DangaiTests.earned(one, "arena_ten") && Missions.record(one).offer(Mission.ARENA).done() == 0, "it has it too soon");
+            helper.assertTrue(ArenaPage.stop(one) == null && ArenaPage.stop(one) != null && !Duel.isGuest(one), "it may not go");
+            helper.assertTrue(DangaiTests.earned(one, "arena_ten") && !DangaiTests.earned(one, "arena_twenty") && one.getInventory().countItem(Trophy.ARENA_TEN.item()) == 1
+                    && one.getInventory().countItem(Items.DIAMOND) == 4 && Missions.record(one).offer(Mission.ARENA).done() == 1, "it has " + one.getInventory().save(new ListTag()));
+            ArenaPage.Board page = ArenaPage.of(one);
+            helper.assertTrue(page.own().alone() == 10 && page.beginnings().equals(List.of(1, 11)) && page.own().treasure() == 5 && page.best().stream().anyMatch(line -> line.own() && line.wave() == 10),
+                    "its page says " + page);
+        }).thenSucceed();
+    }
+
     /** One that stays up in the air has those come that fly. */
     @GameTest(template = "field", timeoutTicks = 900)
     public static void whoStaysUpDrawsBats(GameTestHelper helper) {
         ServerPlayer one = soul(helper, 4.5, SoulState.SHINIGAMI, 300.0F);
-        helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> helper.assertTrue(ArenaCommand.start(one, 1), "no game"))
+        helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> helper.assertTrue(start(one, 1), "no game"))
                 .thenWaitUntil(() -> helper.assertTrue(WaveArena.of(one).fights(), "nobody comes")).thenWaitUntil(() -> {
                     Vec3 high = Vec3.atBottomCenterOf(WaveArena.of(one).stage().middle().above(12));
                     one.teleportTo(high.x, high.y, high.z);

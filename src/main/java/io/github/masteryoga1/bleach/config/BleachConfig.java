@@ -1376,8 +1376,8 @@ public final class BleachConfig {
                 .comment("What the damage of all that come there is multiplied by.")
                 .defineInRange("foe_damage", 1.0, 0.0, 100.0);
         ARENA_GROWTH = builder
-                .comment("The share of the reiryoku that as many Hollows would have brought in the wild that a beaten wave brings.")
-                .defineInRange("growth", 0.5, 0.0, 100.0);
+                .comment("The share of the reiryoku that as many Hollows would have brought in the wild that a beaten wave brings; never less than one at this share.")
+                .defineInRange("growth", 0.8, 0.0, 100.0);
         ARENA_GROWTH_MOST = builder
                 .comment("The most a beaten wave brings, as a share of a soul's maximum reiryoku (but never less than 6 for a strong enough wave).")
                 .defineInRange("growth_most", 0.03, 0.0, 10.0);

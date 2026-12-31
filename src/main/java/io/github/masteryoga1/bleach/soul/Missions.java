@@ -190,6 +190,7 @@ public final class Missions {
             case SENT_ON, EATEN_PLUS -> spawning && BleachConfig.get(BleachConfig.AMBIENT_PLUSES);
             case GAME -> XcutionHouse.HOUSE.whereabouts(player.server) != null;
             case SPAR -> VisoredWarehouse.HOUSE.whereabouts(player.server) != null;
+            case ARENA -> !peaceful && BleachConfig.get(BleachConfig.ARENA) && BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE) != null;
             case TOWN -> !peaceful && KarakuraTown.middle(player.server) != null;
         };
     }
@@ -429,6 +430,11 @@ public final class Missions {
 
     /** Counts one such deed of this soul towards the mission under way, if that asks for it. The last one finishes it. */
     public static void deed(Player soul, Deed deed) {
+        deeds(soul, deed, 1);
+    }
+
+    /** Counts so many of them at once. */
+    static void deeds(Player soul, Deed deed, int times) {
         if (!(soul instanceof ServerPlayer player)) {
             return;
         }
@@ -438,7 +444,7 @@ public final class Missions {
             return;
         }
         MissionRecord record = record(player);
-        int done = record.offer(mission).done() + 1;
+        int done = Math.min(mission.need(), record.offer(mission).done() + times);
         player.setData(SoulAttachments.MISSIONS, record.with(mission, offer -> offer.withDone(done)));
         if (done >= mission.need()) {
             finish(player, data);

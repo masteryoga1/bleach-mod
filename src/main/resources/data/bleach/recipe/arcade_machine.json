@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {"P": {"tag": "minecraft:planks"}, "T": {"item": "minecraft:torch"}, "G": {"item": "minecraft:glass_pane"}, "R": {"item": "minecraft:redstone"}},
+  "pattern": ["PTP", "PGP", "PRP"],
+  "result": {"count": 1, "id": "bleach:arcade_machine"}
+}

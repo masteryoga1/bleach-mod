@@ -2,7 +2,7 @@
   "parent": "bleach:root",
   "display": {
     "icon": {
-      "id": "minecraft:bone_block"
+      "id": "bleach:arcade_machine"
     },
     "title": {
       "translate": "advancements.bleach.arena.title"
