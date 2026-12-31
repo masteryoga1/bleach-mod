@@ -1,7 +1,13 @@
 {
   "variants": {
-    "": {
-      "model": "bleach:block/sekkiseki"
-    }
+    "": [
+      {
+        "model": "bleach:block/sekkiseki_whole",
+        "weight": 4
+      },
+      {
+        "model": "bleach:block/sekkiseki"
+      }
+    ]
   }
 }

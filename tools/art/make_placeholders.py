@@ -1,12 +1,15 @@
-"""Draws the mod's placeholder textures, so they can be rebuilt and reviewed as code.
+"""Draws the mod's textures, so they can be rebuilt and reviewed as code.
 
 Run from the repository root:
 
     python3 tools/art/make_placeholders.py          # write every texture
     python3 tools/art/make_placeholders.py --check  # fail if a committed texture differs
 
-The check compares decoded pixels, not bytes, so a different zlib build does not trip it. When a
-texture gets real art, drop it from TEXTURES below so the check stops covering it.
+The check compares decoded pixels, not bytes, so a different zlib build does not trip it. A texture drawn by hand
+belongs in no table here, so the check leaves it alone.
+
+This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks, with
+the tools of paint.py.
 
 Uses only the standard library.
 """
@@ -16,9 +19,12 @@ import sys
 import zlib
 from pathlib import Path
 
-ASSETS = Path("src/main/resources/assets/bleach/textures")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-CLEAR = (0, 0, 0, 0)
+import blocks  # noqa: E402
+from paint import CLEAR, Canvas  # noqa: E402
+
+ASSETS = Path("src/main/resources/assets/bleach/textures")
 
 
 def rgb(r, g, b):
@@ -225,17 +231,7 @@ COAT = rgb(12, 12, 14)
 COAT_FOLD = rgb(36, 34, 40)
 COAT_LINING = rgb(58, 54, 62)
 
-# The Schatten Bereich: stone pale with frost, slate-blue paving, the Quincy's blue, and the Gate of the Sun's light.
-SILBERN = rgb(214, 224, 236)
-SILBERN_LIT = rgb(236, 243, 250)
-SILBERN_GRAIN = rgb(202, 213, 228)
-SILBERN_SEAM = rgb(168, 184, 206)
-SILBERN_TILE = rgb(128, 146, 172)
-SILBERN_TILE_GRAIN = rgb(118, 136, 163)
-SILBERN_TILE_LIT = rgb(156, 173, 197)
-SILBERN_TILE_SEAM = rgb(92, 108, 134)
-QUINCY_CREST = rgb(44, 92, 190)
-QUINCY_CREST_LIT = rgb(120, 180, 250)
+# The Gate of the Sun's light.
 SHADOW_POOL_DARK = (6, 8, 18, 235)
 SHADOW_POOL_SWIRL = (38, 74, 138, 220)
 SHADOW_POOL_RIM = (70, 128, 214, 150)
@@ -251,7 +247,6 @@ SUN_LIGHT_PALE = (255, 246, 205, 215)
 
 # The Soul King Palace: white stone with a vein of gold, red lacquer, and the sky's noon sun.
 REIOKYU = rgb(243, 240, 232)
-REIOKYU_LIT = rgb(253, 251, 246)
 REIOKYU_GRAIN = rgb(233, 229, 219)
 REIOKYU_SEAM = rgb(206, 199, 184)
 REIOKYU_GOLD = rgb(226, 184, 82)
@@ -726,65 +721,17 @@ ZANGETSU_SHIRT = rgb(84, 80, 88)
 # Zabimaru drawn out: the baboon's bare face, and its dark hands and feet; its fur is Hihiō Zabimaru's mane.
 ZABIMARU_FACE = rgb(196, 110, 100)
 ZABIMARU_PAW = rgb(70, 30, 30)
-# Sekkiseki, the Seireiheki's stone: pale grey, faintly flecked, with darker joints.
-SEKKISEKI = rgb(222, 222, 214)
-SEKKISEKI_FLECK = rgb(204, 204, 197)
-SEKKISEKI_SEAM = rgb(176, 176, 170)
-# The Kōryū, the Dangai's current: translucent violet with brighter streaks wavering up it, flecked with light.
-KORYU = (112, 64, 196, 120)
-KORYU_STREAK = (176, 132, 255, 170)
-KORYU_GLINT = (226, 208, 255, 200)
-# Hueco Mundo's white sand, its sandstone and Hueco quartz: bone white, the sand a shade warm and the quartz a shade
-# cold, so the two read apart.
-WHITE_SAND = rgb(236, 234, 226)
-WHITE_SAND_GRAIN = rgb(218, 215, 204)
-WHITE_SAND_GLINT = rgb(248, 247, 243)
-WHITE_SANDSTONE = rgb(226, 223, 212)
-WHITE_SANDSTONE_BAND = rgb(208, 204, 191)
-HUECO_QUARTZ = rgb(240, 241, 238)
-HUECO_QUARTZ_GRAIN = rgb(218, 220, 218)
-HUECO_QUARTZ_SEAM = rgb(196, 198, 196)
-# Las Noches' stone and tiles, a cold white brighter than the sand, the sandstone, Hueco quartz and plaster, so the
-# fortress reads apart from the ground it stands on; and its dark band.
-LAS_NOCHES = rgb(246, 247, 250)
-LAS_NOCHES_GRAIN = rgb(234, 236, 241)
-LAS_NOCHES_LIT = rgb(253, 253, 254)
-LAS_NOCHES_SEAM = rgb(210, 213, 221)
-# Hell's rock, its shade, its red grain and its cracks; and the black iron of its chains.
-HELL_ROCK = rgb(38, 28, 30)
-HELL_ROCK_SHADE = rgb(30, 21, 24)
-HELL_ROCK_GRAIN = rgb(58, 30, 31)
-HELL_ROCK_CRACK = rgb(76, 28, 26)
+# The black iron of Hell's chains.
 BLACK_IRON = rgb(34, 33, 38)
-BLACK_IRON_GRAIN = rgb(42, 41, 47)
 BLACK_IRON_LIT = rgb(64, 62, 70)
 BLACK_IRON_RUST = rgb(72, 40, 32)
 CHAIN_IRON = rgb(50, 48, 55)
-LAS_NOCHES_TRIM = rgb(38, 38, 44)
-LAS_NOCHES_TRIM_GRAIN = rgb(48, 48, 55)
-# Las Noches' sky, the clear day blue that lines the dome, with a paler haze and a near-white wisp.
-LAS_NOCHES_SKY = rgb(122, 172, 230)
-LAS_NOCHES_SKY_HAZE = rgb(136, 184, 236)
-LAS_NOCHES_SKY_WISP = rgb(176, 208, 244)
-# Seireitei's building blocks: white plaster; black plaster, a dark grey; and blue-grey fired roof tiles.
-PLASTER = rgb(240, 238, 230)
-PLASTER_GRAIN = rgb(230, 228, 219)
-BLACK_PLASTER = rgb(58, 58, 63)
-BLACK_PLASTER_GRAIN = rgb(67, 67, 72)
-ROOF_TILE = rgb(80, 87, 99)
-ROOF_TILE_RIDGE = rgb(106, 113, 126)
-ROOF_TILE_SHADOW = rgb(48, 52, 62)
 # Shōji, see-through paper on a dark wooden lattice; and tatami, woven straw with a dark cloth edge.
 SHOJI_PAPER = (238, 234, 220, 214)
 SHOJI_FRAME = rgb(74, 56, 40)
 SHOJI_PANEL = rgb(98, 76, 56)
-TATAMI = rgb(198, 192, 124)
-TATAMI_WEAVE = rgb(178, 172, 106)
-TATAMI_EDGE = rgb(40, 44, 42)
 # The division banner: white cloth hung from a dark wooden rod, its division's glyph in black ink.
-BANNER_CLOTH = rgb(242, 240, 234)
 BANNER_INK = rgb(26, 24, 28)
-BANNER_ROD = rgb(62, 46, 34)
 # A lieutenant's badge: a plate of pale wood, its number in the banners' ink, on a band of undyed cloth.
 BADGE_WOOD = rgb(226, 202, 156)
 BADGE_GRAIN = rgb(212, 184, 134)
@@ -801,26 +748,6 @@ GATE_STUD = rgb(98, 98, 106)
 # The wickets, dark oak boards strapped in the gates' iron.
 WICKET_WOOD = rgb(68, 48, 32)
 WICKET_JOINT = rgb(48, 34, 24)
-
-
-class Canvas:
-    def __init__(self, width, height):
-        self.width = width
-        self.height = height
-        self.rows = [[CLEAR] * width for _ in range(height)]
-
-    def put(self, x, y, colour):
-        if 0 <= x < self.width and 0 <= y < self.height:
-            self.rows[y][x] = colour
-
-    def rect(self, x0, y0, x1, y1, colour):
-        """Fills x0 <= x < x1, y0 <= y < y1."""
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                self.put(x, y, colour)
-
-    def get(self, x, y):
-        return self.rows[y][x] if 0 <= x < self.width and 0 <= y < self.height else CLEAR
 
 
 # Entity models wrap each box in a net laid out from its texture offset (u, v), for a box w wide,
@@ -10055,210 +9982,6 @@ def hollow_mask_edge_cracked():
     return c
 
 
-def sekkiseki():
-    """Sekkiseki: pale grey cut stone in two courses, the lower one's joint offset half a block, faintly flecked."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SEKKISEKI)
-    mottle(c, 0, 0, 16, 16, SEKKISEKI_FLECK, 5, seed=3)
-    c.rect(0, 7, 16, 8, SEKKISEKI_SEAM)    # the joint between the courses
-    c.rect(0, 15, 16, 16, SEKKISEKI_SEAM)  # the bottom joint, which meets the next block's top course
-    c.rect(7, 0, 8, 7, SEKKISEKI_SEAM)     # the upper course's upright joint
-    c.rect(15, 8, 16, 15, SEKKISEKI_SEAM)  # the lower course's, half a block along
-    return c
-
-
-def koryu():
-    """The Kōryū: a see-through violet current, three brighter streaks wavering up the block, flecked with light."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, KORYU)
-    for x0 in (2, 7, 12):
-        for y in range(16):
-            c.put(x0 + (1 if (y // 3 + x0) % 2 else 0), y, KORYU_STREAK)
-    mottle(c, 0, 0, 16, 16, KORYU_GLINT, 11, seed=5)
-    return c
-
-
-def white_sand():
-    """White sand: bone-pale grains, flecked darker and lighter in a fixed scatter."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, WHITE_SAND)
-    mottle(c, 0, 0, 16, 16, WHITE_SAND_GRAIN, 11, seed=1)
-    mottle(c, 0, 0, 16, 16, WHITE_SAND_GLINT, 17, seed=4)
-    return c
-
-
-def pressed_white_sand():
-    """White sand pressed level: the sandstone's ground, faintly flecked."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, WHITE_SANDSTONE)
-    mottle(c, 0, 0, 16, 16, WHITE_SAND_GRAIN, 11, seed=2)
-    return c
-
-
-def white_sandstone():
-    """White sandstone's side: pressed sand in three layers, a darker band under each, its top rim smooth."""
-    c = pressed_white_sand()
-    for y in (3, 9, 15):
-        c.rect(0, y, 16, y + 1, WHITE_SANDSTONE_BAND)
-    c.rect(0, 0, 16, 2, WHITE_SAND)
-    return c
-
-
-def white_sandstone_top():
-    """White sandstone's ends, and smooth white sandstone all over: level pressed sand with a rim on two edges."""
-    c = pressed_white_sand()
-    c.rect(0, 0, 16, 1, WHITE_SANDSTONE_BAND)
-    c.rect(0, 0, 1, 16, WHITE_SANDSTONE_BAND)
-    return c
-
-
-def hueco_quartz():
-    """Hueco quartz's side: a white mineral grained lengthways like wood, darker at its two edges."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, HUECO_QUARTZ)
-    for x in (3, 7, 12):
-        for y in range(16):
-            if (y + x) % 7 != 0:
-                c.put(x + (1 if (y // 4 + x) % 3 == 0 else 0), y, HUECO_QUARTZ_GRAIN)
-    c.rect(0, 0, 1, 16, HUECO_QUARTZ_SEAM)
-    c.rect(15, 0, 16, 16, HUECO_QUARTZ_SEAM)
-    return c
-
-
-def hueco_quartz_top():
-    """Hueco quartz's ends: rings of growth like a cut trunk's, white on white."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, HUECO_QUARTZ)
-    for inset, colour in ((0, HUECO_QUARTZ_SEAM), (3, HUECO_QUARTZ_GRAIN), (6, HUECO_QUARTZ_GRAIN)):
-        c.rect(inset, inset, 16 - inset, inset + 1, colour)
-        c.rect(inset, 15 - inset, 16 - inset, 16 - inset, colour)
-        c.rect(inset, inset, inset + 1, 16 - inset, colour)
-        c.rect(15 - inset, inset, 16 - inset, 16 - inset, colour)
-    return c
-
-
-def hueco_quartz_bricks():
-    """Hueco quartz bricks: four courses of white bricks, each course's joints half a brick from the last's."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, HUECO_QUARTZ)
-    mottle(c, 0, 0, 16, 16, HUECO_QUARTZ_GRAIN, 11, seed=6)
-    for y in (3, 7, 11, 15):
-        c.rect(0, y, 16, y + 1, HUECO_QUARTZ_SEAM)
-        x = 7 if y % 8 == 3 else 15
-        c.rect(x, y - 3, x + 1, y, HUECO_QUARTZ_SEAM)
-    return c
-
-
-def las_noches_stone():
-    """Las Noches stone: long white blocks in two courses, the lower one's joint a quarter along, with a faint grain."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, LAS_NOCHES)
-    mottle(c, 0, 0, 16, 16, LAS_NOCHES_GRAIN, 9, seed=4)
-    c.rect(0, 7, 16, 8, LAS_NOCHES_SEAM)    # the joint between the courses
-    c.rect(0, 15, 16, 16, LAS_NOCHES_SEAM)  # the bottom joint, which meets the next block's top course
-    c.rect(11, 0, 12, 7, LAS_NOCHES_SEAM)   # the upper course's upright joint
-    c.rect(3, 8, 4, 15, LAS_NOCHES_SEAM)    # the lower course's, a quarter along
-    return c
-
-
-def las_noches_tiles():
-    """Las Noches tiles: four by four square white tiles, each lit along its top edge, with pale joints between."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, LAS_NOCHES)
-    for i in (0, 4, 8, 12):
-        c.rect(0, i, 16, i + 1, LAS_NOCHES_LIT)
-    for i in (3, 7, 11, 15):
-        c.rect(0, i, 16, i + 1, LAS_NOCHES_SEAM)
-        c.rect(i, 0, i + 1, 16, LAS_NOCHES_SEAM)
-    return c
-
-
-def las_noches_trim():
-    """Las Noches trim: a near-black stone with a faint grain and no joint, so two courses read as one band."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, LAS_NOCHES_TRIM)
-    mottle(c, 0, 0, 16, 16, LAS_NOCHES_TRIM_GRAIN, 7, seed=2)
-    return c
-
-
-def hell_stone():
-    """Hell stone: near-black rock, a dark red grain through it, and a few thin cracks a little redder."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, HELL_ROCK)
-    mottle(c, 0, 0, 16, 16, HELL_ROCK_SHADE, 5, seed=1)
-    mottle(c, 0, 0, 16, 16, HELL_ROCK_GRAIN, 11, seed=4)
-    for x0, y0, x1, y1 in ((1, 3, 5, 5), (5, 5, 6, 9), (10, 1, 12, 4), (9, 12, 14, 10), (2, 13, 4, 15)):
-        line(c, x0, y0, x1, y1, HELL_ROCK_CRACK)
-    return c
-
-
-def silbern_stone():
-    """Silbern stone: pale blue-white ashlar in two courses, each block lit along its top, with frost in its corners."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SILBERN)
-    mottle(c, 0, 0, 16, 16, SILBERN_GRAIN, 9, seed=3)
-    for top, joint in ((0, 11), (8, 4)):
-        c.rect(0, top, 16, top + 1, SILBERN_LIT)
-        c.rect(0, top + 7, 16, top + 8, SILBERN_SEAM)
-        c.rect(joint, top, joint + 1, top + 8, SILBERN_SEAM)
-        c.rect(joint + 1, top, joint + 2, top + 7, SILBERN_LIT)
-    return c
-
-
-def silbern_tiles():
-    """Silbern tiles: one great slab of slate blue to a block, bevelled, with a fine inlaid square turned on its corner."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SILBERN_TILE)
-    mottle(c, 0, 0, 16, 16, SILBERN_TILE_GRAIN, 7, seed=5)
-    c.rect(0, 0, 16, 1, SILBERN_TILE_LIT)
-    c.rect(0, 0, 1, 16, SILBERN_TILE_LIT)
-    c.rect(0, 15, 16, 16, SILBERN_TILE_SEAM)
-    c.rect(15, 0, 16, 16, SILBERN_TILE_SEAM)
-    for x0, y0, x1, y1 in ((8, 3, 12, 7), (12, 8, 8, 12), (7, 12, 3, 8), (3, 7, 7, 3)):
-        line(c, x0, y0, x1, y1, SILBERN_TILE_LIT)
-    return c
-
-
-def silbern_pillar():
-    """A Silbern pillar's side: five flutes, each shaded to its right."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SILBERN)
-    for x in range(0, 16, 4):
-        c.rect(x, 0, x + 1, 16, SILBERN_LIT)
-        c.rect(x + 2, 0, x + 3, 16, SILBERN_GRAIN)
-        c.rect(x + 3, 0, x + 4, 16, SILBERN_SEAM)
-    return c
-
-
-def silbern_pillar_top():
-    """A Silbern pillar's end: a square within a square."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SILBERN_SEAM)
-    c.rect(1, 1, 15, 15, SILBERN)
-    c.rect(3, 3, 13, 13, SILBERN_SEAM)
-    c.rect(4, 4, 12, 12, SILBERN_LIT)
-    return c
-
-
-def silbern_crest():
-    """The Silbern crest: the Quincy's five-armed cross in blue on a framed stone."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SILBERN_SEAM)
-    c.rect(1, 1, 15, 15, SILBERN)
-    c.rect(1, 1, 15, 2, SILBERN_LIT)
-    # Up, to both sides, and two arms down and out.
-    c.rect(7, 2, 9, 9, QUINCY_CREST)
-    c.rect(3, 6, 13, 8, QUINCY_CREST)
-    for x, y in ((6, 9), (5, 10), (5, 11), (4, 12), (4, 13)):
-        c.rect(x, y, x + 2, y + 1, QUINCY_CREST)
-        c.rect(14 - x, y, 16 - x, y + 1, QUINCY_CREST)
-    c.rect(7, 7, 9, 9, QUINCY_CREST_LIT)
-    c.put(7, 2, QUINCY_CREST_LIT)
-    c.put(3, 6, QUINCY_CREST_LIT)
-    c.put(12, 6, QUINCY_CREST_LIT)
-    return c
-
-
 def sun_gate():
     """The Gate of the Sun: a sheet of golden light, seen through, with slow bands of a paler gold rising in it."""
     c = Canvas(16, 16)
@@ -10266,72 +9989,6 @@ def sun_gate():
         for x in range(16):
             band = (x + 2 * y + (x * y) // 5) % 16
             c.put(x, y, SUN_LIGHT_PALE if band < 3 else SUN_LIGHT_MID if band < 8 else SUN_LIGHT)
-    return c
-
-
-def reiokyu_stone():
-    """Reiokyu stone: one great white block, lit along its top and left, with a thin vein of gold wandering through it."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, REIOKYU)
-    mottle(c, 0, 0, 16, 16, REIOKYU_GRAIN, 11, seed=2)
-    c.rect(0, 0, 16, 1, REIOKYU_LIT)
-    c.rect(0, 15, 16, 16, REIOKYU_SEAM)
-    for x, y in ((3, 4), (4, 4), (5, 5), (11, 10), (12, 11), (13, 11)):
-        c.put(x, y, REIOKYU_GOLD_LIT)
-    return c
-
-
-def reiokyu_tiles():
-    """Reiokyu tiles: four white slabs to a block, a small golden square set where they meet."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, REIOKYU)
-    mottle(c, 0, 0, 16, 16, REIOKYU_GRAIN, 9, seed=4)
-    for at in (0, 8):
-        c.rect(at, 0, at + 1, 16, REIOKYU_SEAM)
-        c.rect(0, at, 16, at + 1, REIOKYU_SEAM)
-    for x, y in ((8, 8), (0, 0), (0, 8), (8, 0)):
-        c.rect(x, y, x + 1, y + 1, REIOKYU_GOLD)
-    for x, y in ((7, 8), (9, 8), (8, 7), (8, 9)):
-        c.put(x, y, REIOKYU_GOLD_LIT)
-    return c
-
-
-def reiokyu_pillar():
-    """A Reiokyu pillar's side: red lacquer, rounded by its light, with a golden band at its foot."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, REIOKYU_RED)
-    c.rect(3, 0, 6, 16, REIOKYU_RED_LIT)
-    c.rect(0, 0, 1, 16, REIOKYU_RED_SHADE)
-    c.rect(12, 0, 16, 16, REIOKYU_RED_SHADE)
-    c.rect(0, 14, 16, 15, REIOKYU_GOLD)
-    c.rect(3, 14, 6, 15, REIOKYU_GOLD_LIT)
-    return c
-
-
-def reiokyu_pillar_top():
-    """A Reiokyu pillar's end: a golden plate in a red rim."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, REIOKYU_RED_SHADE)
-    c.rect(1, 1, 15, 15, REIOKYU_RED)
-    c.rect(3, 3, 13, 13, REIOKYU_GOLD_SHADE)
-    c.rect(4, 4, 12, 12, REIOKYU_GOLD)
-    c.rect(4, 4, 12, 5, REIOKYU_GOLD_LIT)
-    return c
-
-
-def reiokyu_crest():
-    """The palace's crest: a golden ring open to a white heart, eight short rays about it, on a framed white stone."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, REIOKYU_GOLD_SHADE)
-    c.rect(1, 1, 15, 15, REIOKYU)
-    for y in range(16):
-        for x in range(16):
-            dx, dy = 2 * x - 15, 2 * y - 15
-            out = dx * dx + dy * dy
-            if 20 <= out < 66:
-                c.put(x, y, REIOKYU_GOLD_LIT if dx + dy < 0 else REIOKYU_GOLD)
-    for x, y in ((7, 2), (8, 2), (7, 13), (8, 13), (2, 7), (2, 8), (13, 7), (13, 8), (3, 3), (12, 3), (3, 12), (12, 12)):
-        c.put(x, y, REIOKYU_GOLD)
     return c
 
 
@@ -10607,19 +10264,6 @@ def oken():
     return c
 
 
-def black_iron():
-    """Black iron: dark metal with a lit upper left edge, a dark lower right one, and a few flecks of old rust."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, BLACK_IRON)
-    mottle(c, 0, 0, 16, 16, BLACK_IRON_GRAIN, 6, seed=3)
-    mottle(c, 2, 2, 14, 14, BLACK_IRON_RUST, 23, seed=7)
-    c.rect(0, 0, 16, 1, BLACK_IRON_LIT)
-    c.rect(0, 0, 1, 16, BLACK_IRON_LIT)
-    c.rect(0, 15, 16, 16, VOID)
-    c.rect(15, 0, 16, 16, VOID)
-    return c
-
-
 def chain_strip(c, u, v, faces_wide, h):
     """Links of black iron down a strip of one-pixel faces: a link seen flat, then the next one's edge, by turns."""
     for face in range(faces_wide):
@@ -10835,86 +10479,6 @@ def hell_chain():
     return c
 
 
-def las_noches_sky():
-    """Las Noches sky: a clear day blue crossed by fine diagonal stripes of haze, every fourth fleck a pale wisp."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, LAS_NOCHES_SKY)
-    mottle(c, 0, 0, 16, 16, LAS_NOCHES_SKY_HAZE, 4, seed=1)
-    mottle(c, 0, 0, 16, 16, LAS_NOCHES_SKY_WISP, 16, seed=5)
-    return c
-
-
-def las_noches_screen():
-    """A screen of Las Noches' control rooms: in a dark frame, a hall in violet light seen from above, lined as a picture sent."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, LAS_NOCHES_TRIM)
-    c.rect(1, 1, 15, 15, rgb(52, 40, 84))
-    c.rect(1, 9, 15, 15, rgb(120, 98, 176))
-    paint_where(c, [(1, 9, 15, 15)], rgb(154, 132, 206), lambda x, y: (x - 8) * (15 - y) % 5 == 0)
-    for x in (3, 7, 11):
-        c.rect(x, 3, x + 2, 10, rgb(172, 154, 218))
-        c.rect(x, 3, x + 1, 10, rgb(212, 200, 240))
-    paint_where(c, [(1, 1, 15, 15)], rgb(38, 30, 64), lambda x, y: y % 4 == 2 and x % 2 == 0)
-    return c
-
-
-def white_plaster():
-    """White plaster: one flat white with a faint grain in a fixed scatter."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, PLASTER)
-    mottle(c, 0, 0, 16, 16, PLASTER_GRAIN, 11, seed=3)
-    return c
-
-
-def roof_tiles():
-    """Roof tiles: rounded tiles in columns, each with a lit ridge and a dark channel, laid in four courses, each
-    course's lower edge throwing a shadow on the next."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, ROOF_TILE)
-    for x in (0, 4, 8, 12):
-        c.rect(x + 1, 0, x + 2, 16, ROOF_TILE_RIDGE)
-        c.rect(x + 3, 0, x + 4, 16, ROOF_TILE_SHADOW)
-    for y in (3, 7, 11, 15):
-        c.rect(0, y, 16, y + 1, ROOF_TILE_SHADOW)
-    return c
-
-
-def shoji():
-    """Shōji: see-through paper on a dark wooden lattice of three by three panes, its frame on every edge, so shōji in a
-    row read as one screen through the pane's cut-out."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SHOJI_PAPER)
-    for i in (0, 5, 10, 15):
-        c.rect(i, 0, i + 1, 16, SHOJI_FRAME)
-        c.rect(0, i, 16, i + 1, SHOJI_FRAME)
-    return c
-
-
-def shoji_top():
-    """The top and bottom edge of a shōji pane, and its post: the frame's bare wood."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SHOJI_FRAME)
-    return c
-
-
-def shoji_door(lower):
-    """A half of the shōji door: a shōji panel in a frame two pixels wide, its lattice running on from half to half;
-    the lower half ends in a wooden kick panel, with the pull above it."""
-    def draw():
-        c = shoji()
-        c.rect(0, 0, 2, 16, SHOJI_FRAME)
-        c.rect(14, 0, 16, 16, SHOJI_FRAME)
-        if lower:
-            c.rect(0, 10, 16, 16, SHOJI_PANEL)
-            c.rect(0, 15, 16, 16, SHOJI_FRAME)
-            c.rect(12, 6, 13, 8, SHOJI_FRAME)
-        else:
-            c.rect(0, 0, 16, 2, SHOJI_FRAME)
-        return c
-    draw.__name__ = "shoji_door_" + ("bottom" if lower else "top")
-    return draw
-
-
 def shoji_door_icon():
     """The shōji door's item: a narrow shōji panel with its kick panel."""
     c = Canvas(16, 16)
@@ -10928,39 +10492,6 @@ def shoji_door_icon():
     return c
 
 
-def great_gate():
-    """A great gate's face: pale Sekkiseki slabs, a joint down the middle, crossed by an iron band with two studs, so a
-    gate ten blocks across reads as boards banded at every block."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, SEKKISEKI)
-    mottle(c, 0, 0, 16, 16, SEKKISEKI_FLECK, 7, seed=2)
-    c.rect(7, 0, 8, 16, SEKKISEKI_SEAM)
-    c.rect(0, 6, 16, 9, GATE_IRON)
-    for x in (3, 11):
-        c.put(x, 7, GATE_STUD)
-    return c
-
-
-def wicket(lower):
-    """A half of the wicket: dark oak boards with joints between them and a darker frame at the sides, an iron strap
-    across each half; the lower one has a ring to pull it by."""
-    def draw():
-        c = Canvas(16, 16)
-        c.rect(0, 0, 16, 16, WICKET_WOOD)
-        for x in (0, 5, 10, 15):
-            c.rect(x, 0, x + 1, 16, WICKET_JOINT)
-        if lower:
-            c.rect(0, 11, 16, 13, GATE_IRON)
-            c.rect(0, 15, 16, 16, WICKET_JOINT)
-            c.rect(11, 3, 13, 5, GATE_STUD)
-        else:
-            c.rect(0, 3, 16, 5, GATE_IRON)
-            c.rect(0, 0, 16, 1, WICKET_JOINT)
-        return c
-    draw.__name__ = "wicket_" + ("bottom" if lower else "top")
-    return draw
-
-
 def wicket_icon():
     """The wicket's item: a narrow door of dark boards with two iron straps and the ring."""
     c = Canvas(16, 16)
@@ -10969,26 +10500,6 @@ def wicket_icon():
     for y in (3, 12):
         c.rect(4, y, 12, y + 1, GATE_IRON)
     c.put(10, 8, GATE_STUD)
-    return c
-
-
-def tatami():
-    """Tatami's face: straw woven in rows across the mat, with a dark cloth edge down its two long sides."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, TATAMI)
-    for y in range(0, 16, 2):
-        c.rect(2, y, 14, y + 1, TATAMI_WEAVE)
-    c.rect(0, 0, 2, 16, TATAMI_EDGE)
-    c.rect(14, 0, 16, 16, TATAMI_EDGE)
-    return c
-
-
-def tatami_side():
-    """Tatami's sides: the pressed straw of its core, in layers."""
-    c = Canvas(16, 16)
-    c.rect(0, 0, 16, 16, TATAMI_WEAVE)
-    for y in (1, 5, 9, 13):
-        c.rect(0, y, 16, y + 2, TATAMI)
     return c
 
 
@@ -11027,8 +10538,7 @@ def division_banner(name):
     behind shows."""
     def draw():
         c = Canvas(16, 16)
-        c.rect(1, 0, 14, 2, BANNER_ROD)
-        c.rect(2, 2, 13, 16, BANNER_CLOTH)
+        blocks.banner_cloth(c)
         for x0, y0, x1, y1 in DIVISION_GLYPHS[name]:
             line(c, 3 + x0, 3 + y0, 3 + x1, 3 + y1, BANNER_INK)
         return c
@@ -12295,25 +11805,6 @@ TEXTURES = {
     **{"entity/visored_mask/%s_half.png" % name: visored_half(*mask) for name, mask in VISORED_MASKS.items()},
     "misc/hollow_mask_edge.png": hollow_mask_edge,
     "misc/hollow_mask_edge_cracked.png": hollow_mask_edge_cracked,
-    "block/sekkiseki.png": sekkiseki,
-    "block/koryu.png": koryu,
-    "block/white_sand.png": white_sand,
-    "block/white_sandstone.png": white_sandstone,
-    "block/white_sandstone_top.png": white_sandstone_top,
-    "block/hueco_quartz.png": hueco_quartz,
-    "block/hueco_quartz_top.png": hueco_quartz_top,
-    "block/hueco_quartz_bricks.png": hueco_quartz_bricks,
-    "block/las_noches_stone.png": las_noches_stone,
-    "block/las_noches_tiles.png": las_noches_tiles,
-    "block/las_noches_trim.png": las_noches_trim,
-    "block/las_noches_sky.png": las_noches_sky,
-    "block/las_noches_screen.png": las_noches_screen,
-    "block/hell_stone.png": hell_stone,
-    "block/silbern_stone.png": silbern_stone,
-    "block/silbern_tiles.png": silbern_tiles,
-    "block/silbern_pillar.png": silbern_pillar,
-    "block/silbern_pillar_top.png": silbern_pillar_top,
-    "block/silbern_crest.png": silbern_crest,
     "block/sun_gate.png": sun_gate,
     "environment/shadow_sun.png": shadow_sun,
     "environment/wahrwelt_sun.png": wahrwelt_sun,
@@ -12321,33 +11812,14 @@ TEXTURES = {
     "entity/invader.png": invader,
     "mob_effect/doll.png": doll_icon,
     "mob_effect/old_friend.png": old_friend_icon,
-    "block/reiokyu_stone.png": reiokyu_stone,
-    "block/reiokyu_tiles.png": reiokyu_tiles,
-    "block/reiokyu_pillar.png": reiokyu_pillar,
-    "block/reiokyu_pillar_top.png": reiokyu_pillar_top,
-    "block/reiokyu_crest.png": reiokyu_crest,
     "block/reiokyu_dais.png": reiokyu_dais,
     "block/emperors_cup.png": emperors_cup,
     "environment/palace_sun.png": palace_sun,
     "entity/tenchuren.png": tenchuren,
     "entity/soul_king.png": soul_king,
     "entity/soul_king_awake.png": lambda: soul_king(True),
-    "block/black_iron.png": black_iron,
-    "block/white_plaster.png": white_plaster,
-    "block/black_plaster.png": recoloured(white_plaster, {PLASTER: BLACK_PLASTER, PLASTER_GRAIN: BLACK_PLASTER_GRAIN},
-                                          "black_plaster"),
-    "block/roof_tiles.png": roof_tiles,
-    "block/shoji.png": shoji,
-    "block/shoji_top.png": shoji_top,
-    "block/shoji_door_top.png": shoji_door(False),
-    "block/shoji_door_bottom.png": shoji_door(True),
     "item/shoji_door.png": shoji_door_icon,
-    "block/tatami.png": tatami,
-    "block/tatami_side.png": tatami_side,
     **{"block/division_banner_%s.png" % name: division_banner(name) for name in DIVISION_GLYPHS},
-    "block/great_gate.png": great_gate,
-    "block/wicket_top.png": wicket(False),
-    "block/wicket_bottom.png": wicket(True),
     "item/wicket.png": wicket_icon,
 }
 TEXTURES.update({"entity/town/%s.png" % name: draw for name, draw in TOWN_LOOKS.items()})
@@ -12412,6 +11884,10 @@ def decode(data):
         rows.append([tuple(line[x * 4:x * 4 + 4]) for x in range(width)])
         previous = line
     return width, height, rows
+
+
+# What has a sheet of its own.
+TEXTURES.update(blocks.TEXTURES)
 
 
 def main(argv):

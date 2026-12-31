@@ -1,1 +1,13 @@
-{"variants": {"": {"model": "bleach:block/hell_stone"}}}
+{
+  "variants": {
+    "": [
+      {
+        "model": "bleach:block/hell_stone_whole",
+        "weight": 2
+      },
+      {
+        "model": "bleach:block/hell_stone"
+      }
+    ]
+  }
+}

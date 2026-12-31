@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "bleach:block/white_sand"
-    }
+    "": [
+      {
+        "model": "bleach:block/white_sand"
+      },
+      {
+        "model": "bleach:block/white_sand",
+        "y": 90
+      },
+      {
+        "model": "bleach:block/white_sand",
+        "y": 180
+      },
+      {
+        "model": "bleach:block/white_sand",
+        "y": 270
+      }
+    ]
   }
 }
