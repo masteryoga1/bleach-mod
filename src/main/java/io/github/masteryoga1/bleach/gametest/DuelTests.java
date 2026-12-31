@@ -110,6 +110,8 @@ public final class DuelTests {
         helper.startSequence().thenExecuteAfter(62, () -> {
             helper.assertTrue(Friends.spares(one, two) && !one.canHarmPlayer(two), "friends harm each other as it is");
         }).thenWaitUntil(() -> free(helper)).thenExecute(() -> {
+            // It filled by itself while they waited for a stage.
+            SoulLogic.get(one).setReiryoku(123.0F);
             helper.assertTrue(DuelCommand.challenge(one, two) && DuelCommand.answer(two, null, true), "no duel came of a yes: " + Duel.refusal(one) + ", " + Duel.refusal(two));
             helper.assertTrue(Duel.of(one) != null && Duel.of(one) == Duel.of(two) && Duel.opposed(one, two) && !Duel.opposed(one, other)
                     && one.level().dimension() == BleachWorlds.DIGITAL_SPACE && two.level() == one.level(), "they are not on one stage");
