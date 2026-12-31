@@ -71,6 +71,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -133,6 +134,8 @@ public final class BleachClient {
         QuincyClient.register(modEventBus);
         HollowPlayerClient.register(NeoForge.EVENT_BUS);
         HollowGlide.register(NeoForge.EVENT_BUS);
+        // Friends of one world are none of the next.
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);
@@ -157,6 +160,7 @@ public final class BleachClient {
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.HOTBAR, ReiryokuHud.ID, ReiryokuHud::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, MatesHud.ID, MatesHud::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, QuincyClient.POISON_LAYER_ID, QuincyClient::renderPoison);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, YearsOverlay.ID, YearsOverlay::render);

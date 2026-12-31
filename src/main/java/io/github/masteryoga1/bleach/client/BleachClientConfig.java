@@ -11,6 +11,7 @@ public final class BleachClientConfig {
     public static final ModConfigSpec.BooleanValue REISHI_FOOTING_ON_JUMP;
     public static final ModConfigSpec.BooleanValue HOLLOW_MASK_OVERLAY;
     public static final ModConfigSpec.DoubleValue CAMERA_SHAKE;
+    public static final ModConfigSpec.BooleanValue SHOW_FRIENDS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -25,6 +26,9 @@ public final class BleachClientConfig {
                 .comment("How much the screen shakes when a great power goes off nearby: 0 is not at all.",
                         "The game's own setting for distortion effects lessens it too.")
                 .defineInRange("camera_shake", 1.0, 0.0, 1.0);
+        SHOW_FRIENDS = builder
+                .comment("Whether the top left corner shows how the friends on your team are, and where.")
+                .define("show_friends", true);
         SPEC = builder.build();
     }
 
@@ -39,6 +43,11 @@ public final class BleachClientConfig {
     /** Whether to draw the mask's edge in first person, or the default before the config has loaded. */
     public static boolean maskOverlay() {
         return SPEC.isLoaded() ? HOLLOW_MASK_OVERLAY.get() : HOLLOW_MASK_OVERLAY.getDefault();
+    }
+
+    /** Whether to show how the friends are, or the default before the config has loaded. */
+    public static boolean matesShown() {
+        return SPEC.isLoaded() ? SHOW_FRIENDS.get() : SHOW_FRIENDS.getDefault();
     }
 
     /** How much great powers shake the screen, from 0 to 1, or the default before the config has loaded. */

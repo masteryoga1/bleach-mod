@@ -240,6 +240,8 @@ public final class Milestones {
     public static final String VISORED_MET = "visored_met";
     /** Beat one of them on the stage under it, all seven whom Shinji leads, and him. Granted when it happens (VisoredGame). */
     public static final String VISORED_SPAR = "visored_spar", VISORED_SEVEN = "visored_seven", VISORED_SHINJI = "visored_shinji";
+    /** Came onto a team with a friend. Granted when it happens (FriendsEvents). */
+    public static final String FRIENDS = "friends";
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
     public static final String KARAKURA = "karakura", KARAKURA_GUARD = "karakura_guard", KARAKURA_STORIES = "karakura_stories";
     /** Talked with one of Xcution. Granted when it happens (XcutionMember). */

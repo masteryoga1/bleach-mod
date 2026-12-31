@@ -1,7 +1,9 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
+import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
+import io.github.masteryoga1.bleach.network.MatesPayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
@@ -58,6 +60,18 @@ public final class ClientPayloads {
         if (Minecraft.getInstance().screen instanceof GuideScreen screen) {
             screen.update(payload.rows());
         }
+    }
+
+    /** Gives the Friends page how it stands, if it is still open. */
+    public static void friends(FriendsPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof FriendsScreen screen) {
+            screen.update(payload.rows(), payload.leads());
+        }
+    }
+
+    /** How this player's friends are, for the corner of the screen. */
+    public static void mates(MatesPayload payload) {
+        MatesHud.set(payload.mates());
     }
 
     /** Outlines the souls this player just felt, in place of the last (see {@link SenseKeys#marked}). */

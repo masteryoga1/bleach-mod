@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.network;
 
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
+import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
@@ -12,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
+import java.util.UUID;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -72,8 +74,9 @@ public final class BleachNetwork {
      * 60: Karakura Town's TOWN views and {@code NpcAction.TOWN_TREAT} and the rest.
      * 61: {@code DialogueView.TOWN_GUARD} and {@code NpcAction.TOWN_WATCH}.
      * 62: {@code DialogueView.TOWN_HELPER} and {@code NpcAction.TOWN_STORY}.
+     * 63: the Friends page and how the friends are.
      */
-    private static final String VERSION = "62";
+    private static final String VERSION = "63";
 
     private BleachNetwork() {
     }
@@ -105,7 +108,10 @@ public final class BleachNetwork {
                 .playToServer(AdvancedArtPayload.TYPE, AdvancedArtPayload.STREAM_CODEC, AdvancedArtPayload::handle)
                 .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle)
                 .playToServer(GuideRequestPayload.TYPE, GuideRequestPayload.STREAM_CODEC, GuideRequestPayload::handle)
-                .playToClient(GuidePayload.TYPE, GuidePayload.STREAM_CODEC, GuidePayload::handle);
+                .playToClient(GuidePayload.TYPE, GuidePayload.STREAM_CODEC, GuidePayload::handle)
+                .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
+                .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
+                .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -164,6 +170,21 @@ public final class BleachNetwork {
     /** Asks the server what the guide's page says now. */
     public static void requestGuide() {
         PacketDistributor.sendToServer(GuideRequestPayload.INSTANCE);
+    }
+
+    /** Sends a player the Friends page as it stands for it, cut short past what the payload carries. */
+    public static void sendFriendsPage(ServerPlayer player, List<FriendsPage.Row> rows, boolean leads) {
+        PacketDistributor.sendToPlayer(player, new FriendsPagePayload(first(rows, FriendsPage.MAX_ROWS), leads));
+    }
+
+    /** Tells a player how its friends in the game are. */
+    public static void sendMates(ServerPlayer player, List<FriendsPage.Mate> mates) {
+        PacketDistributor.sendToPlayer(player, new MatesPayload(first(mates, FriendsPage.MAX_ROWS)));
+    }
+
+    /** Tells the server what was pressed on the Friends page, and about whom. */
+    public static void requestFriendsAct(FriendsPage.Act act, UUID about) {
+        PacketDistributor.sendToServer(new FriendsActPayload(act, about));
     }
 
     /** Tells the server the advanced art key was pressed. */

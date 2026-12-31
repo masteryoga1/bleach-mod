@@ -84,7 +84,8 @@ import net.minecraft.world.level.Level;
  * a Hollow has devoured and what they were, Quincy blood (its reishi and Blut, the Hollow poison in it,
  * souls destroyed and how rich the reishi is here, how far its arts have come, and the Quincy Elder's
  * lessons), stats with training progress, awakened powers (an Arrancar's with the form it rose from and its
- * rank) and what comes next, and buttons to the guide ({@link GuideScreen}) and, for a soul that may use Kidō, to its page.
+ * rank) and what comes next, and buttons to the guide ({@link GuideScreen}) and, for a soul that may use Kidō, to its page, and,
+ * when others are in the game, to the friends' ({@link FriendsScreen}).
  */
 public final class SoulStatsScreen extends Screen {
     private static final int PANEL_WIDTH = 240;
@@ -133,21 +134,31 @@ public final class SoulStatsScreen extends Screen {
         SoulData data = minecraft == null || minecraft.player == null ? null : minecraft.player.getData(SoulAttachments.SOUL);
         boolean spells = data != null && KidoLogic.trained(data);
         boolean parts = data != null && !spells && HollowBodyScreen.offered(data);
+        boolean others = minecraft != null && FriendsScreen.offered(minecraft);
         // The buttons share the panel's width, the guide's first and Done last.
-        int count = spells || parts ? 3 : 2, wide = (PANEL_WIDTH - BUTTON_GAP * (count - 1)) / count;
-        guide = button(Component.translatable("screen.bleach.guide").withStyle(ChatFormatting.GOLD), 0, wide,
+        int count = (spells || parts ? 3 : 2) + (others ? 1 : 0), wide = (rowWidth(count) - BUTTON_GAP * (count - 1)) / count;
+        guide = button(Component.translatable("screen.bleach.guide").withStyle(ChatFormatting.GOLD), 0, count, wide,
                 pressed -> minecraft.setScreen(new GuideScreen(this)));
-        body = parts ? button(Component.translatable("screen.bleach.body"), 1, wide,
+        body = parts ? button(Component.translatable("screen.bleach.body"), 1, count, wide,
                 pressed -> minecraft.setScreen(new HollowBodyScreen(this))) : null;
-        kido = spells ? button(Component.translatable("screen.bleach.kido"), 1, wide,
+        kido = spells ? button(Component.translatable("screen.bleach.kido"), 1, count, wide,
                 pressed -> minecraft.setScreen(new KidoScreen(this))) : null;
-        button(CommonComponents.GUI_DONE, count - 1, wide, pressed -> onClose());
+        if (others) {
+            button(Component.translatable("screen.bleach.friends").withStyle(ChatFormatting.GREEN), count - 2, count, wide,
+                    pressed -> minecraft.setScreen(new FriendsScreen(this)));
+        }
+        button(CommonComponents.GUI_DONE, count - 1, count, wide, pressed -> onClose());
     }
 
     /** One of the buttons along the bottom, in this place from the left. */
-    private Button button(Component label, int place, int wide, Button.OnPress press) {
-        return addRenderableWidget(Button.builder(label, press).bounds(width / 2 - PANEL_WIDTH / 2
+    private Button button(Component label, int place, int count, int wide, Button.OnPress press) {
+        return addRenderableWidget(Button.builder(label, press).bounds(width / 2 - rowWidth(count) / 2
                 + place * (wide + BUTTON_GAP), height - DONE_TOP, wide, 20).build());
+    }
+
+    /** How wide the row of this many buttons is: four of them reach as far out as the sheet, for their words to fit. */
+    private static int rowWidth(int count) {
+        return PANEL_WIDTH + (count > 3 ? 12 : 0);
     }
 
     /** The guide's button, or null before the screen is shown (the smoke test presses it). */
