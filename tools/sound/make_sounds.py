@@ -590,6 +590,52 @@ def regrow(b):
     return echoed(b, mix(s, *layers), 0.9, 0.2, 2200.0)
 
 
+def gift_web(b):
+    """Threads spat out and drawn tight about a body: a wet hiss, then many small creaks as they hold."""
+    s = 1.2
+    spit = even(band(b.noise(0.35), [(0.0, 3600.0), (0.35, 1100.0)], 0.7)) * line(0.35, (0.0, 0.0), (0.03, 1.0), (0.35, 0.0))
+    wet = even(under(crackle(b, 0.7, 260.0, 0.005, 700.0), 1900.0)) * line(0.7, (0.0, 0.0), (0.1, 1.0), (0.7, 0.0))
+    layers = [(0.8, spit), (0.55, wet, 0.12), (0.5, thump(b, 0.3, b.about(210.0), 80.0, 0.05), 0.2)]
+    for i in range(5):
+        pull = sine(glide(0.12, (0.0, b.about(420.0 + 90.0 * i, 0.15)), (0.12, 760.0 + 120.0 * i))) * fall(0.12, 0.03, 0.01)
+        layers.append((0.22, pull, 0.24 + 0.08 * i + b.chance.uniform(0.0, 0.03)))
+    return echoed(b, mix(s, *layers), 0.6, 0.15, 3200.0)
+
+
+def gift_screech(b):
+    """A bat's cry out of a throat as big as a door: it climbs until it tears."""
+    s = 1.5
+    pitch = ((0.0, b.about(780.0)), (0.12, 1900.0), (0.7, 2350.0), (1.1, 1250.0))
+    shake = 1.0 + 0.05 * sine(np.full(int(1.1 * RATE), b.about(33.0))) + 0.03 * even(under(b.noise(1.1), 120.0))
+    cry = saw(glide(1.1, *pitch) * shake, 0.8) + 0.6 * saw(glide(1.1, *((at, value * 1.483) for at, value in pitch)) * shake, 0.7)
+    cry = warm(even(cry), 2.0) * line(1.1, (0.0, 0.0), (0.05, 1.0), (0.75, 0.85), (1.1, 0.0))
+    air = even(band(b.noise(1.1), [(0.0, 2200.0), (0.6, 5200.0), (1.1, 2000.0)], 0.6)) * line(1.1, (0.0, 0.0), (0.06, 1.0), (1.1, 0.0))
+    throat = growl(b, 0.9, (0.0, 160.0), (0.2, 260.0), (0.9, 110.0), rough=0.12) * line(0.9, (0.0, 0.0), (0.05, 1.0), (0.9, 0.0))
+    return echoed(b, mix(s, (0.55, under(cry, 5200.0)), (0.35, air), (0.6, throat)), 1.4, 0.35, 4200.0)
+
+
+def gift_sting(b):
+    """A tail of plates whips over, and its point goes in."""
+    s = 0.8
+    layers = [(0.6, even(band(b.noise(0.22), [(0.0, 700.0), (0.16, 3800.0), (0.22, 1500.0)], 0.5)) * line(0.22, (0.0, 0.0), (0.15, 1.0), (0.22, 0.0)))]
+    for i in range(5):
+        layers.append((0.3, crack(b, 0.04, b.about(2100.0 + 260.0 * i, 0.1), 0.005), 0.02 + 0.03 * i))
+    layers += [(0.9, thump(b, 0.35, b.about(240.0), 60.0, 0.05), 0.2), (0.55, crack(b, 0.08, 1300.0, 0.012), 0.2),
+               (0.4, even(under(crackle(b, 0.4, 300.0, 0.004, 1200.0), 2600.0)) * fall(0.4, 0.1), 0.22)]
+    return echoed(b, mix(s, *layers), 0.6, 0.16, 2800.0)
+
+
+def gift_quake(b):
+    """Two fists into the ground, and the ground breaking open and running away from them."""
+    s = 2.0
+    layers = [(1.0, thump(b, 0.9, b.about(140.0), 30.0, 0.16)), (0.6, crack(b, 0.12, 900.0, 0.02))]
+    run = even(under(crackle(b, 1.2, 180.0, 0.01, 420.0), [(0.0, 1500.0), (1.2, 500.0)])) * line(1.2, (0.0, 0.3), (0.2, 1.0), (1.2, 0.0))
+    roll = even(under(b.noise(1.4), [(0.0, 420.0), (1.4, 110.0)])) * line(1.4, (0.0, 0.0), (0.1, 1.0), (1.4, 0.0))
+    for i in range(4):
+        layers.append((0.5 - 0.09 * i, thump(b, 0.4, b.about(120.0, 0.15), 42.0, 0.07), 0.16 + 0.13 * i))
+    return echoed(b, mix(s, (0.7, run, 0.05), (0.7, roll, 0.03), *layers), 1.3, 0.25, 1500.0)
+
+
 def garganta(b):
     """The sky torn like cloth, and the cold that lies behind it."""
     s = 2.3
@@ -742,6 +788,10 @@ SOUNDS = {
     "hollow/garganta": (garganta, 2, -18.0),
     "hollow/pounce": (pounce, 3, -20.0),
     "hollow/regrow": (regrow, 2, -21.0),
+    "gift/web": (gift_web, 2, -23.0),
+    "gift/screech": (gift_screech, 2, -18.0),
+    "gift/sting": (gift_sting, 2, -21.0),
+    "gift/quake": (gift_quake, 2, -17.5),
     "soul/reiatsu_release": (reiatsu_release, 2, -21.0),
     "soul/denreishinki": (denreishinki, 1, -21.0),
     "kido/gather": (kido_gather, 2, -27.0),

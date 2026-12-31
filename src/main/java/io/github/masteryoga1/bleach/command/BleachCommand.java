@@ -66,6 +66,8 @@ import io.github.masteryoga1.bleach.soul.GrimmjowRaid;
 import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
+import io.github.masteryoga1.bleach.soul.HollowGift;
+import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -213,6 +215,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach hollow &lt;players&gt; satiety &lt;0..100&gt;   (soul hunger, started if it had not; Hollow players only)
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
  * /bleach hollow &lt;players&gt; part &lt;part&gt; &lt;grow|wear|off|lose&gt;   (the body parts of devoured Hollows)
+ * /bleach hollow &lt;players&gt; gift &lt;gift&gt; [0..1000]   (as if so many Hollows of its kind were eaten: ten give their power)
  * /bleach hollow &lt;players&gt; seat &lt;1..10&gt;   (that Espada's seat counts as once held, for an Arrancar; no rank changes)
  * /bleach hollow &lt;players&gt; aspect &lt;aspect&gt; [0..100]   (the power of an Espada's
  *     seat is won and taken up by an Arrancar, and how well it is mastered; it need not wait for the last call)
@@ -306,6 +309,7 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> BAIT_ACTIONS = suggest(BaitAction.values());
     private static final SuggestionProvider<CommandSourceStack> LETTERS = suggest(Schrift.values());
     private static final SuggestionProvider<CommandSourceStack> ASPECTS = suggest(DeathAspect.values());
+    private static final SuggestionProvider<CommandSourceStack> GIFTS = suggest(HollowGift.values());
     private static final SuggestionProvider<CommandSourceStack> RANSOTENGAI_ACTIONS = suggest(RansotengaiAction.values());
     /** The great gates, by the names a command takes. */
     private static final SuggestionProvider<CommandSourceStack> GATES = (context, builder) ->
@@ -490,6 +494,13 @@ public final class BleachCommand {
                                                 .then(Commands.literal("lose")
                                                         .executes(context -> changePart(context, "lose",
                                                                 HollowMutations::lose)))))
+                                .then(Commands.literal("gift")
+                                        .then(Commands.argument("gift", StringArgumentType.word())
+                                                .suggests(GIFTS)
+                                                .executes(context -> giveGift(context, HollowGifts.needed()))
+                                                .then(Commands.argument("eaten", IntegerArgumentType.integer(0, 1_000))
+                                                        .executes(context -> giveGift(context,
+                                                                IntegerArgumentType.getInteger(context, "eaten"))))))
                                 .then(Commands.literal("seat")
                                         .then(Commands.argument("seat", IntegerArgumentType.integer(1, ArrancarRank.SEATS))
                                                 .executes(context -> {
@@ -1354,6 +1365,25 @@ public final class BleachCommand {
         }
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow.part." + key + ".success",
                 part.title(), players.size()), true);
+        return players.size();
+    }
+
+    /** Counts so many Hollows of this gift's kind as eaten by each soul, which takes the gift up if they are enough (see {@link HollowGifts}). */
+    private static int giveGift(CommandContext<CommandSourceStack> context, int eaten) throws CommandSyntaxException {
+        String name = StringArgumentType.getString(context, "gift");
+        HollowGift gift = byName(HollowGift.values(), name);
+        if (gift == null) {
+            context.getSource().sendFailure(Component.translatable("argument.enum.invalid", name));
+            return 0;
+        }
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
+        for (ServerPlayer player : players) {
+            SoulData data = SoulLogic.get(player);
+            HollowGifts.give(player, data, gift, eaten);
+            BleachNetwork.syncSoul(player, data);
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow.gift.success",
+                players.size(), eaten, gift.part.sourceTitle()), true);
         return players.size();
     }
 

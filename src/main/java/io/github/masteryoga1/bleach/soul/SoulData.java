@@ -441,7 +441,7 @@ public final class SoulData {
     int segundaTicks;
     /** Whether Ginjō has its Fullbring for now, on his stage ({@link FullbringEvents#rob}); never saved nor sent. */
     boolean robbed;
-    /** The art of its aspect of death that goes on, or null; never saved nor sent ({@link AspectEvents}). */
+    /** The art of its aspect of death, or of a power it has eaten ({@link HollowGifts}), that goes on, or null; never saved nor sent ({@link AspectEvents}). */
     @Nullable
     AspectArt.Going going;
     /** Ticks this Arrancar has gone without its own blade, until a new one forms from its mask. */

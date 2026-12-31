@@ -100,6 +100,11 @@ public final class ModSounds {
     /** An Adjuchas or a Vasto Lorde player leaping at its foe, and its flesh growing back at once. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_POUNCE = variable("player.hollow.pounce");
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_REGROW = variable("player.hollow.regrow");
+    /** A Hollow player calling on the power of a kind it has eaten ({@link io.github.masteryoga1.bleach.soul.HollowGift}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_WEB = variable("player.gift.web");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_SCREECH = variable("player.gift.screech");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_STING = variable("player.gift.sting");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_QUAKE = variable("player.gift.quake");
     /** The heartbeat of soul hunger, played to the hungry Hollow alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_PANG = variable("player.hollow.pang");
     /** A hungry Hollow smelling a soul, played to it alone. */

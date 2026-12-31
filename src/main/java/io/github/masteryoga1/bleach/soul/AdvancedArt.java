@@ -32,7 +32,7 @@ public enum AdvancedArt {
         this.asks = asks;
     }
 
-    /** The advanced art key: the power of an Arrancar's seat, a share of another's Fullbring, a Quincy's letter, or else what the hand holds says which art it asks for. */
+    /** The advanced art key: the power of an Arrancar's seat, one a Hollow has eaten, a share of another's Fullbring, a Quincy's letter, or else what the hand holds says which art it asks for. */
     public static void onKey(ServerPlayer player) {
         if (!SoulLogic.hasSoul(player)) {
             return;
@@ -40,6 +40,8 @@ public enum AdvancedArt {
         SoulData data = SoulLogic.get(player);
         if (AspectEvents.claimsKey(player, data)) {
             AspectEvents.onKey(player, data);
+        } else if (HollowGifts.claimsKey(data)) {
+            HollowGifts.onKey(player, data);
         } else if (ShareEvents.claimsKey(player, data)) {
             ShareEvents.onKey(player, data);
         } else if (SchriftEvents.claimsKey(player, data)) {

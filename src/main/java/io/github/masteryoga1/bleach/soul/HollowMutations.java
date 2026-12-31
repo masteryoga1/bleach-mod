@@ -123,16 +123,19 @@ public final class HollowMutations {
 
     // ---- Growing and choosing ----
 
-    /** A Hollow of this kind has been devoured: it counts towards the kind's part, which grows once it is enough. */
+    /** A Hollow of this kind has been devoured: it counts towards the kind's part, which grows once it is enough, and then its power ({@link HollowGifts}). */
     static void afterMeal(Player devourer, SoulData data, @Nullable HollowKind kind) {
         HollowMutation part = HollowMutation.from(kind);
         HollowProgress.Mutations own = data.hollow().mutations();
-        if (part == null || own.has(part) || !BleachConfig.get(BleachConfig.MUTATIONS)) {
+        if (part == null || !BleachConfig.get(BleachConfig.MUTATIONS)) {
             return;
         }
         int fed = own.fed(kind) + 1;
         data.setHollow(data.hollow().withMutations(own.withFed(kind, fed)));
-        if (fed >= needed()) {
+        // It goes on being counted once the part is grown, for the kind's power.
+        if (own.has(part)) {
+            HollowGifts.afterMeal(devourer, data, kind, fed);
+        } else if (fed >= needed()) {
             grow(devourer, data, part);
         } else {
             devourer.sendSystemMessage(Component.translatable("message.bleach.mutation.stirs", part.sourceTitle(), fed,
