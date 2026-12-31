@@ -45,6 +45,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
@@ -466,6 +467,18 @@ public final class Duel {
         Duel duel = of(struck);
         if (duel == null ? isGuest(struck) || of(by) != null : !duel.running || by != null && by != struck && !opposed(by, struck)) {
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * What one's blow leaves of the other, once armour and all else have had their say: the share of its bar that it would take of
+     * a body of {@code [duel] body} health. So two strong souls are not done with each other in two blows, and neither kind of soul
+     * outlasts another by its health alone. Before {@link XcutionGame} asks whether it is the last.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    static void onDamage(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof ServerPlayer struck && opposed(event.getSource().getEntity(), struck)) {
+            event.setNewDamage((float) (event.getNewDamage() * struck.getMaxHealth() / BleachConfig.get(BleachConfig.DUEL_BODY)));
         }
     }
 

@@ -118,7 +118,8 @@ public final class DuelTests {
             helper.assertTrue(one.canHarmPlayer(two) && !one.canHarmPlayer(other) && !other.canHarmPlayer(one) && !Friends.spares(one, two), "who harms whom?");
             strike(one, two, 6.0F);
             strike(other, one, 6.0F);
-            helper.assertTrue(two.getHealth() < two.getMaxHealth() && one.getHealth() == one.getMaxHealth(), "struck they have " + two.getHealth() + " and " + one.getHealth());
+            float left = two.getMaxHealth() * (float) (1.0 - 6.0 / BleachConfig.DUEL_BODY.get());
+            helper.assertTrue(two.getHealth() < two.getMaxHealth() && two.getHealth() >= left - 0.01F && one.getHealth() == one.getMaxHealth(), "struck they have " + two.getHealth() + " and " + one.getHealth());
             // What they do with their things there does not count.
             one.getInventory().clearContent();
             one.getInventory().add(new ItemStack(Items.DIAMOND_BLOCK, 64));
