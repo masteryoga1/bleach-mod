@@ -822,6 +822,30 @@ def kido_pillars(b):
                          (1.0, thump(b, 0.9, 130.0, 34.0, 0.16), 0.28)), 1.2, 0.3, 3000.0)
 
 
+def kido_coffin(b):
+    """Kurohitsugi: black walls grinding up out of the ground, the lid, a breath, and then every spear at once."""
+    s = 3.4
+    grind = even(under(over(b.noise(0.75), 60.0), [(0.0, 180.0), (0.7, 900.0)])) * line(0.75, (0.0, 0.0), (0.65, 1.0), (0.75, 0.0))
+    grind *= flutter(0.75, (0.0, 17.0), (0.75, 34.0), deep=0.6)
+    dread = even(sum(choir(glide(2.4, (0.0, b.about(hertz)), (0.7, hertz * 0.94), (2.4, hertz * 0.7)), bright=0.6)
+                     for hertz in (55.0, 58.3, 82.4))) * line(2.4, (0.0, 0.0), (0.68, 1.0), (0.95, 0.55), (1.05, 1.0), (2.4, 0.0))
+    spears = [(0.75, crack(b, 0.1, b.chance.uniform(1400.0, 4200.0), 0.012), 1.0 + 0.012 * i) for i in range(9)]
+    irons = [(0.32, ring(b, 0.9, b.about(311.0) * (1.0 + 0.11 * i), 0.14, (1.0, 2.31, 3.87, 6.2)), 1.0 + 0.02 * i) for i in range(4)]
+    return echoed(b, mix(s, (0.55, grind), (0.6, dread), (1.0, thump(b, 0.7, 120.0, 34.0, 0.15), 0.7), *spears, *irons,
+                         (1.0, thump(b, 1.6, 170.0, 24.0, 0.32), 1.0)), 2.6, 0.4, 1900.0)
+
+
+def kido_lances(b):
+    """Senjū Kōten Taihō: lights gathering one by one, all let go, and the burst they make together."""
+    s = 3.6
+    lights = [(0.4, ring(b, 0.7, b.about(880.0) * 2.0 ** (i / 6.0), 0.16, (1.0, 2.01, 3.02)), 0.055 * i) for i in range(14)]
+    swell = even(choir(glide(1.0, (0.0, b.about(220.0)), (0.9, 660.0), (1.0, 700.0)), bright=0.8)) * line(1.0, (0.0, 0.0), (0.88, 0.8), (1.0, 0.0))
+    flying = even(band(b.noise(0.6), 3400.0, 1.2)) * line(0.6, (0.0, 0.0), (0.12, 1.0), (0.5, 0.5), (0.6, 0.0)) * flutter(0.6, (0.0, 26.0), (0.6, 60.0))
+    burst = warm(even(under(b.noise(2.0), [(0.0, 7500.0), (0.3, 1900.0), (2.0, 130.0)], 1.1)), 2.6) * fall(2.0, 0.26)
+    return echoed(b, mix(s, *lights, (0.5, swell), (0.55, flying, 0.88), (0.95, burst, 1.4), (1.0, thump(b, 1.6, 150.0, 30.0, 0.3), 1.4),
+                         (0.35, glass(b, 1.8, 1800.0, 6400.0, 26, 0.16), 1.42)), 2.6, 0.38, 3200.0)
+
+
 def kido_bind(b):
     """A Bakudō closing: one, two, three, and held."""
     s = 0.9
@@ -908,6 +932,8 @@ SOUNDS = {
     "kido/raikoho": (kido_raikoho, 2, -16.5),
     "kido/raiho": (kido_raiho, 2, -14.5),
     "kido/pillars": (kido_pillars, 2, -19.0),
+    "kido/coffin": (kido_coffin, 2, -15.0),
+    "kido/lances": (kido_lances, 2, -15.5),
     "kido/bind": (kido_bind, 3, -24.0),
     "kido/ward": (kido_ward, 2, -23.0),
 }

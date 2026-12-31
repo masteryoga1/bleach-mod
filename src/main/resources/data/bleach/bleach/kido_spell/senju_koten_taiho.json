@@ -1,0 +1,40 @@
+{
+  "kind": "hado",
+  "number": 91,
+  "name": {
+    "translate": "kido.bleach.senju_koten_taiho"
+  },
+  "shape": "lances",
+  "level": 41,
+  "by_name_level": 48,
+  "chant_ticks": 80,
+  "incantations": [
+    "Senju no hate, todokazaru yami no mite, utsurazaru ten no ite. Hikari o otosu michi, hidane o aoru kaze, tsudoite madou na, waga yubi o miyo. Kōdan, hasshin, kujō, tenkei, shippō, tairin, haiiro no hōtō. Yumi hiku kanata, kōkō to shite kiyu!",
+    "Past the last of a thousand hands, dark hands that cannot reach, archer of a sky that shows none. Road that spills light, wind on embers: gather, stray not, see where I point. Shell of light, nine lines, great wheel, grey tower: far off, bright, be gone!"
+  ],
+  "cost_share": 0.35,
+  "min_cost": 42.0,
+  "cooldown_ticks": 500,
+  "xp": 16,
+  "look": {
+    "colour": "#FF8FD0",
+    "sound": "bleach:kido.lances",
+    "pitch": 1.0,
+    "particle": "minecraft:end_rod"
+  },
+  "effect": {
+    "damage": 18.0,
+    "damage_per_root": 1.0,
+    "max_damage": 100.0,
+    "range": 48.0,
+    "radius": 0.5,
+    "blast_radius": 6.0,
+    "knockback": 1.0
+  },
+  "lesson": {
+    "deed": "fell",
+    "count": 10,
+    "chanted": true,
+    "xp": 500
+  }
+}

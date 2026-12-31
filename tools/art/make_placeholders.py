@@ -83,6 +83,8 @@ TESSAI_SKIN, TESSAI_HAIR, TESSAI_SHINE = rgb(206, 156, 118), rgb(44, 30, 26), rg
 TESSAI_SHIRT, TESSAI_SHIRT_FOLD = rgb(238, 238, 234), rgb(206, 208, 210)
 TESSAI_APRON, TESSAI_APRON_LIT, TESSAI_APRON_DARK = rgb(44, 74, 140), rgb(74, 108, 178), rgb(28, 50, 102)
 TESSAI_TROUSERS, TESSAI_TROUSERS_FOLD = rgb(150, 132, 102), rgb(120, 104, 78)
+COFFIN_BLACK, COFFIN_DEEP, COFFIN_SHEEN = rgb(16, 11, 26), rgb(8, 5, 14), rgb(34, 24, 54)
+COFFIN_LINE, COFFIN_GLINT = rgb(70, 40, 122), rgb(158, 104, 236)
 PILLAR_IRON, PILLAR_LIT, PILLAR_DARK, PILLAR_SEAM = rgb(74, 78, 90), rgb(118, 124, 138), rgb(48, 51, 60), rgb(26, 27, 33)
 HACHI_SKIN, HACHI_HAIR, HACHI_SHINE = rgb(236, 196, 166), rgb(228, 138, 164), rgb(248, 182, 200)
 HACHI_COAT, HACHI_COAT_LIT = rgb(58, 104, 72), rgb(84, 136, 98)
@@ -8933,6 +8935,31 @@ def kido_pillar():
     return c
 
 
+def kido_coffin():
+    """Kurohitsugi: a wall of the black box (48 wide), framed and barred in dull violet, and a spear beside it (at 48, 0)."""
+    c = Canvas(64, 64)
+    c.rect(0, 0, 48, 64, COFFIN_BLACK)
+    mottle(c, 0, 0, 48, 64, COFFIN_DEEP, 5)
+    mottle(c, 0, 0, 48, 64, COFFIN_SHEEN, 23, 4)
+    for inset, colour in ((0, COFFIN_DEEP), (1, COFFIN_LINE), (5, COFFIN_SHEEN), (8, COFFIN_LINE)):
+        c.rect(inset, inset, 48 - inset, inset + 1, colour)
+        c.rect(inset, 63 - inset, 48 - inset, 64 - inset, colour)
+        c.rect(inset, inset, inset + 1, 64 - inset, colour)
+        c.rect(47 - inset, inset, 48 - inset, 64 - inset, colour)
+    for x in range(16, 34, 5):
+        c.rect(x, 16, x + 1, 48, COFFIN_LINE)
+    c.rect(14, 16, 34, 17, COFFIN_LINE)
+    c.rect(14, 47, 34, 48, COFFIN_LINE)
+    for x, y in ((12, 12), (35, 12), (12, 51), (35, 51)):
+        c.rect(x - 1, y, x + 2, y + 1, COFFIN_GLINT)
+        c.rect(x, y - 1, x + 1, y + 2, COFFIN_GLINT)
+    c.rect(48, 0, 64, 64, COFFIN_BLACK)
+    c.rect(50, 0, 52, 64, COFFIN_LINE)
+    c.rect(59, 0, 61, 64, COFFIN_LINE)
+    c.rect(55, 0, 56, 64, COFFIN_GLINT)
+    return c
+
+
 def soul_king(awake=False):
     """The Soul King: a pale face under black hair (its own box at 32, 0), eyes shut or open with four pupils each, a trunk in a
     white wrap (at 0, 18), and the bound ends of his arms (at 24, 18) and legs (at 36, 18)."""
@@ -11730,6 +11757,7 @@ TEXTURES = {
     "entity/hachigen.png": hachigen,
     "entity/tessai.png": tessai,
     "entity/kido_pillar.png": kido_pillar,
+    "entity/kido_coffin.png": kido_coffin,
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,
