@@ -141,7 +141,7 @@ public final class HollowCero {
             data.ceroStartedAt = now;
             data.ceroAstado = astado;
             if (astado) {
-                HollowCrown.gathers(player, beam);
+                HollowCrown.gathers(player, beam, 0L);
             }
         }
         return null;
@@ -226,6 +226,8 @@ public final class HollowCero {
                 || data.hollowFreshCrackAt > data.ceroStartedAt || player.isSpectator() || Negacion.held(player)) {
             beam.cancel();
             clear(data);
+        } else if (data.ceroAstado) {
+            HollowCrown.gathers(player, beam, now - data.ceroStartedAt);
         }
     }
 

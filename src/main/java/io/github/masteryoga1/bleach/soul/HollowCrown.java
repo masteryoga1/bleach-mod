@@ -31,7 +31,7 @@ public final class HollowCrown {
     static final CeroBeam.Kind KIND = new CeroBeam.Kind(ASTADO, false, Integer.MAX_VALUE);
     private static final PowerTint TINT = PowerTint.black(CeroBeam.ASTADO_EDGE);
     private static final String MESSAGE = "message.bleach.crown.";
-    private static final int LOOKS = 20;
+    private static final int LOOKS = 20, DRAWN = 6;
     /** Its beam against the Cero of the same form. */
     private static final float WIDER = 1.5F;
 
@@ -62,14 +62,14 @@ public final class HollowCrown {
 
     /** It is king. Public for the command and the tests. */
     public static void crown(Player player, SoulData data) {
-        data.setHollow(data.hollow().withPowers(data.hollow().powers().withCrown(true)));
+        data.setHollow(data.hollow().withPowers(data.hollow().powers().withCrown(true).withAstadoReadyAt(HollowProgress.NEVER)));
         HollowBody.reconcile(player, data);
         player.setHealth(player.getMaxHealth());
         PowerLooks.release(player, TINT, PowerLooks.BANKAI);
         PowerLooks.aura(player, TINT, 1.2F, 100);
         SpiritSenses.play(player, ModSounds.HOLLOW_CROWN.get(), SoundSource.PLAYERS, 2.0F, 1.0F, false);
         player.sendSystemMessage(Component.translatable(MESSAGE + "won", Component.keybind("key.sneak"), Component.keybind("key.bleach.cero"))
-                .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+                .withStyle(ChatFormatting.RED));
         if (player instanceof ServerPlayer server) {
             Milestones.grant(server, Milestones.CROWN);
         }
@@ -127,10 +127,14 @@ public final class HollowCrown {
         return Math.max(0L, (data.hollow().powers().astadoReadyAt() - now + 19L) / 20L);
     }
 
-    /** It gathers: heard by all who hear spirits, and seen about its horns. */
-    static void gathers(Player player, CeroBeam beam) {
-        SpiritSenses.play(player, ModSounds.ASTADO_GATHER.get(), SoundSource.PLAYERS, 2.0F, 1.0F, false);
-        PowerLooks.gather(player, TINT, 1.2F, beam.chargeTicks());
+    /** It gathers, for so many ticks by now: heard as it begins, and seen drawn in from all about to where it grows. */
+    static void gathers(Player player, CeroBeam beam, long age) {
+        if (age == 0L) {
+            SpiritSenses.play(player, ModSounds.ASTADO_GATHER.get(), SoundSource.PLAYERS, 2.0F, 1.0F, false);
+        }
+        if (age % DRAWN == 0L && player.level() instanceof ServerLevel level) {
+            PowerLooks.gatherAt(level, beam.position(), TINT, 1.2F, DRAWN);
+        }
     }
 
     /** It fired: paid for, and its horns rest. */
