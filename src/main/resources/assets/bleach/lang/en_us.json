@@ -887,6 +887,7 @@
   "screen.bleach.soul.pack": "%s to lead your pack (%s of %s)",
   "screen.bleach.soul.crown": "King: %s + %s for the Cero Astado",
   "screen.bleach.soul.crown.road": "Crown: %s/%s Hollows, %s/%s Vasto Lorde",
+  "screen.bleach.soul.crown.last": "Crown: now beat Baraggan, the old king",
   "screen.bleach.soul.share": "Borrowed power: %s, %s of 100 (%s)",
   "screen.bleach.soul.zanpakuto.settling": "sealed, %s before it can be released",
   "screen.bleach.soul.bankai": "Bankai: %s",

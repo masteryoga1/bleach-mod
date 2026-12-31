@@ -158,6 +158,7 @@ public final class HollowCrown {
     public static Component screenLine(SoulData data, Component sneak, Component cero) {
         HollowProgress.Evolution road = data.hollow().evolution();
         return wears(data) ? Component.translatable("screen.bleach.soul.crown", sneak, cero)
+                : fed(data) ? Component.translatable("screen.bleach.soul.crown.last")
                 : Component.translatable("screen.bleach.soul.crown.road", road.tierHollows(), BleachConfig.get(BleachConfig.CROWN_HOLLOWS),
                         road.tierMenos(), BleachConfig.get(BleachConfig.CROWN_VASTO_LORDES));
     }
