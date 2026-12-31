@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.soul.MaskFragments;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Mission.Deed;
 import io.github.masteryoga1.bleach.soul.Mission.Side;
+import io.github.masteryoga1.bleach.soul.MissionPage;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord.Offer;
 import io.github.masteryoga1.bleach.soul.Missions;
@@ -39,6 +40,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -47,6 +49,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,6 +61,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /**
  * Tests for the missions: which kinds of soul have a board and what stands on it, what each mission counts, what one done
@@ -258,7 +262,7 @@ public final class MissionTests {
         run(player, "missions start send_on");
         Missions.deed(player, Deed.SENT_ON);
         Missions.deed(player, Deed.SENT_ON);
-        helper.assertTrue(record(player).offer(Mission.SEND_ON).finished() && record(player).onIt() == null && record(player).total() == 1 && told(player, "finished") == 1,
+        helper.assertTrue(record(player).offer(Mission.SEND_ON).finished() && record(player).onIt() == null && record(player).total() == 1 && told(player, "finished") == 1 && DangaiTests.earned(player, "mission"),
                 "three sent on left " + record(player));
         run(player, "missions start send_on");
         run(player, "missions start feed");
@@ -449,6 +453,15 @@ public final class MissionTests {
             Missions.deed(player, Deed.FELLED);
             helper.assertTrue(Math.abs(last.maxReiryoku() - 112.0F) < 0.5F && told(player, "all_done") == 1 && record(player).total() == 8 && record(player).allFinished(),
                     "a whole board left " + last.maxReiryoku() + " and " + record(player));
+            helper.assertTrue(DangaiTests.earned(player, "mission_day") && !DangaiTests.earned(player, "mission_master"), "a whole day's earned the wrong ones");
+
+            // The 24th and the 25th it ever did.
+            for (int before = Missions.MASTERED - 2; before < Missions.MASTERED; before++) {
+                helper.assertFalse(DangaiTests.earned(player, "mission_master"), before + " done make a master");
+                player.setData(SoulAttachments.MISSIONS, new MissionRecord(Missions.day(player), List.of(new Offer("arrows", 3, false, false)), "arrows", before));
+                Missions.deed(player, Deed.FELLED);
+            }
+            helper.assertTrue(DangaiTests.earned(player, "mission_master"), record(player).total() + " done make no master");
         });
         helper.succeed();
     }
@@ -559,6 +572,39 @@ public final class MissionTests {
         helper.assertTrue(record(back).equals(before), "death left " + record(back));
         back.connection.disconnect(Component.literal("Test finished"));
         helper.succeed();
+    }
+
+    /** The page shows the board as it stands, starts one and lets it rest, comes over the wire whole, and says why it is empty. */
+    @GameTest(template = "empty")
+    public static void thePageShowsTheBoard(GameTestHelper helper) {
+        ServerPlayer player = joined(helper, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
+        turn(player, Side.QUINCY, 100.0F);
+        player.setData(SoulAttachments.MISSIONS, new MissionRecord(Missions.day(player), List.of(new Offer("arrows", 2, false, false),
+                new Offer("masks", 3, true, false)), "", 9));
+        MissionPage.act(player, MissionPage.Act.LOOK, Mission.FEED);
+        assertCard(helper, player, Mission.ARROWS, MissionPage.Stand.OPEN);
+        MissionPage.act(player, MissionPage.Act.START, Mission.ARROWS);
+        assertCard(helper, player, Mission.ARROWS, MissionPage.Stand.RUNNING);
+        MissionPage.act(player, MissionPage.Act.START, Mission.MASKS);
+        assertCard(helper, player, Mission.ARROWS, MissionPage.Stand.RUNNING);
+        MissionPage.act(player, MissionPage.Act.STOP, Mission.MASKS);
+        assertCard(helper, player, Mission.ARROWS, MissionPage.Stand.OPEN);
+
+        MissionPage.Board board = MissionPage.of(player);
+        RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess(), ConnectionType.NEOFORGE);
+        MissionPage.Board.STREAM_CODEC.encode(wire, board);
+        helper.assertTrue(MissionPage.Board.STREAM_CODEC.decode(wire).equals(board) && !wire.isReadable(), "another board came over the wire");
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.PLUS, 40.0F));
+        helper.assertTrue(MissionPage.of(player).equals(new MissionPage.Board(List.of(), "no_power", 9)), "a Plus has " + MissionPage.of(player));
+        helper.succeed();
+    }
+
+    /** Asserts how this one stands on a page with two, the other finished, and how many this soul has done. */
+    private static void assertCard(GameTestHelper helper, ServerPlayer player, Mission mission, MissionPage.Stand stand) {
+        MissionPage.Board board = MissionPage.of(player);
+        MissionPage.Card card = board.cards().getFirst();
+        helper.assertTrue(card.mission() == mission && card.stand() == stand && card.done() == 2 && card.pays().size() == 4 && board.none().isEmpty() && board.total() == 9
+                && board.cards().stream().anyMatch(other -> other.mission() == Mission.MASKS && other.stand() == MissionPage.Stand.FINISHED), "the page shows " + board);
     }
 
     /** The operator's command sends a soul on a mission, ends it as done and makes a new board. */

@@ -7,6 +7,8 @@ import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.soul.HollowKey;
+import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.MissionPage;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -79,8 +81,9 @@ public final class BleachNetwork {
      * 63: the Friends page and how the friends are.
      * 64: who asks whom for a duel on it, and {@code Act.DUEL}, DUEL_YES and DUEL_NO.
      * 65: the Trophies page.
+     * 66: the Missions page.
      */
-    private static final String VERSION = "65";
+    private static final String VERSION = "66";
 
     private BleachNetwork() {
     }
@@ -117,6 +120,8 @@ public final class BleachNetwork {
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
                 .playToServer(TrophyActPayload.TYPE, TrophyActPayload.STREAM_CODEC, TrophyActPayload::handle)
                 .playToClient(TrophyPagePayload.TYPE, TrophyPagePayload.STREAM_CODEC, TrophyPagePayload::handle)
+                .playToServer(MissionActPayload.TYPE, MissionActPayload.STREAM_CODEC, MissionActPayload::handle)
+                .playToClient(MissionPagePayload.TYPE, MissionPagePayload.STREAM_CODEC, MissionPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
     }
 
@@ -201,6 +206,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Trophies page, and about which. */
     public static void requestTrophyAct(TrophyPage.Act act, Trophy about) {
         PacketDistributor.sendToServer(new TrophyActPayload(act, about));
+    }
+
+    /** Sends a player the Missions page as it stands for it. */
+    public static void sendMissions(ServerPlayer player, MissionPage.Board board) {
+        PacketDistributor.sendToPlayer(player, new MissionPagePayload(board));
+    }
+
+    /** Tells the server what was pressed on the Missions page, and about which. */
+    public static void requestMissionAct(MissionPage.Act act, Mission about) {
+        PacketDistributor.sendToServer(new MissionActPayload(act, about));
     }
 
     /** Tells the server the advanced art key was pressed. */

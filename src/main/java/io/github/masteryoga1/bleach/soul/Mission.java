@@ -2,12 +2,16 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -60,6 +64,7 @@ public enum Mission implements StringRepresentable {
     MENOS("menos", Deed.MENOS, 1, 3, 300, Stat.REIATSU_CONTROL, Brings.MENOS, Side.ARRANCAR, Side.QUINCY, Side.FULLBRINGER, Side.VISORED, Side.SUBSTITUTE),
     NUMEROS("numeros", Deed.THERE, 3, 3, 500, Stat.ZANJUTSU, Brings.NOTHING, Side.ARRANCAR, Side.QUINCY, Side.FULLBRINGER, Side.VISORED, Side.SUBSTITUTE);
 
+    public static final StreamCodec<ByteBuf, Mission> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Mission::ordinal);
     /** How far off, in blocks, a shot from far away is. */
     public static final double FAR = 20.0;
 

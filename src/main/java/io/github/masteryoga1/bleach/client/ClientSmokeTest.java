@@ -116,6 +116,8 @@ import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
+import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.MissionPage;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -1267,11 +1269,20 @@ public final class ClientSmokeTest {
                     stats.guideButton().onPress();
                 }
             }
-            case 256 -> {
+            case 248 -> {
                 expect(minecraft, minecraft.screen instanceof GuideScreen guide && guide.rows().size() > 10
                         && guide.rows().stream().anyMatch(row -> row.mark() == GuideRow.Mark.NOW),
                         "the guide's page never came");
                 shot(minecraft, "guide");
+                command(minecraft, "bleach mission @s give feed");
+                if (minecraft.screen instanceof GuideScreen guide && guide.missionsButton() != null) {
+                    guide.missionsButton().onPress();
+                }
+            }
+            case 256 -> {
+                expect(minecraft, minecraft.screen instanceof MissionScreen page && page.board() != null && page.board().cards().stream().anyMatch(card ->
+                        card.mission() == Mission.FEED && card.stand() == MissionPage.Stand.RUNNING), "the Missions page never came, or without the one under way");
+                shot(minecraft, "missions");
                 // The Friends page, with nobody else in the game, and two made-up friends in the corner behind it.
                 MatesHud.set(List.of(new FriendsPage.Mate(player.getUUID(), "Friend", 0.6F, 0.8F, player.level().dimension().location(), player.position().add(9.0, 0.0, 9.0).toVector3f()),
                         new FriendsPage.Mate(UUID.randomUUID(), "Far", 0.2F, 0.1F, BleachMod.id("soul_society"), player.position().toVector3f())));

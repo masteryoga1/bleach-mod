@@ -100,6 +100,8 @@ public final class Milestones {
     public static final String HIRENKYAKU = "hirenkyaku";
     /** Awakened a Fullbring. */
     public static final String FULLBRING = "fullbring";
+    /** Drew out the soul of its cherished object. Granted when it happens, not by {@link #check}. */
+    public static final String FULLBRING_RELEASE = "fullbring_release";
     /** Got into a gigai. */
     public static final String GIGAI = "gigai";
     /** Was given a Substitute's badge. */
@@ -244,6 +246,8 @@ public final class Milestones {
     public static final String FRIENDS = "friends";
     /** A trophy put up somewhere. */
     public static final String TROPHY = "trophy";
+    /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
+    public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */
     public static final String DUEL = "duel", DUEL_WON = "duel_won";
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */

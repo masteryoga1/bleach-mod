@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.MatesPayload;
+import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
@@ -74,6 +75,13 @@ public final class ClientPayloads {
     public static void trophies(TrophyPagePayload payload) {
         if (Minecraft.getInstance().screen instanceof TrophyScreen screen) {
             screen.update(payload.stands(), payload.answer());
+        }
+    }
+
+    /** Gives the Missions page how it stands, if it is still open. */
+    public static void missions(MissionPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof MissionScreen screen) {
+            screen.update(payload.board());
         }
     }
 

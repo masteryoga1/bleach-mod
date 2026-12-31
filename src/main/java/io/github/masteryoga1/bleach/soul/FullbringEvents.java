@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
@@ -352,6 +353,7 @@ public final class FullbringEvents {
         }
         data.setReiryoku(data.reiryoku() - cost);
         release(held, FullbringLogic.isComplete(data));
+        Milestones.grant(player, Milestones.FULLBRING_RELEASE);
         FullbringLogic.bond(held)
                 .ifPresent(bond -> DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, bond.id(), 0)));
         giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));

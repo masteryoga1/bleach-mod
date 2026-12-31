@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:filled_map"
+    },
+    "title": {
+      "translate": "advancements.bleach.mission.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.mission.description"
+    }
+  },
+  "criteria": {
+    "mission": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "mission"
+      }
+    }
+  }
+}
