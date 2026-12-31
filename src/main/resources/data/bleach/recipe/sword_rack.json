@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {"#": {"tag": "minecraft:wooden_slabs"}, "S": {"item": "minecraft:stick"}},
+  "pattern": ["S S", "S S", "###"],
+  "result": {"count": 1, "id": "bleach:sword_rack"}
+}

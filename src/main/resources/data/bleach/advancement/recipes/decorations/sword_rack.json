@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:sword_rack"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_sword": {"conditions": {"items": [{"items": "#bleach:sword_rack_holds"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_sword"]],
+  "rewards": {"recipes": ["bleach:sword_rack"]}
+}

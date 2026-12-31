@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "bleach:block/trophy_shelf", "wood": "bleach:block/trophy_shelf", "back": "bleach:block/trophy_shelf_back"},
+  "elements": [
+    {"from": [0, 0, 8], "to": [1, 16, 16], "faces": {"north": {"texture": "#wood"}, "east": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}},
+    {"from": [15, 0, 8], "to": [16, 16, 16], "faces": {"north": {"texture": "#wood"}, "east": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}},
+    {"from": [1, 0, 8], "to": [15, 1, 15], "faces": {"north": {"texture": "#wood"}, "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}},
+    {"from": [1, 8, 8], "to": [15, 9, 15], "faces": {"north": {"texture": "#wood"}, "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}},
+    {"from": [1, 0, 15], "to": [15, 16, 16], "faces": {"north": {"texture": "#back"}, "south": {"texture": "#back"}, "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}}
+  ]
+}
