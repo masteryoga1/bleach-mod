@@ -21,7 +21,15 @@ public enum HollowGift implements StringRepresentable {
     /** A tail that strikes one foe through, with its venom. */
     STING(HollowMutation.CARAPACE, "T", 0xF08A3C, BleachConfig.GIFT_STING),
     /** Both fists into the ground, which breaks open before them. */
-    QUAKE(HollowMutation.FISTS, "Q", 0xC49A62, BleachConfig.GIFT_QUAKE);
+    QUAKE(HollowMutation.FISTS, "Q", 0xC49A62, BleachConfig.GIFT_QUAKE),
+    /** A cloud of venom, breathed out for a while. */
+    BREATH(HollowMutation.VENOM_TAIL, "V", 0x8FD14A, BleachConfig.GIFT_BREATH),
+    /** For a while it runs faster, and its claws strike harder and feed it. */
+    HUNT(HollowMutation.HOUND_LEGS, "H", 0xE0443A, BleachConfig.GIFT_HUNT),
+    /** A pulse that finds every creature about it, and where each is soft. */
+    PULSE(HollowMutation.FEELERS, "P", 0x5AC8D8, BleachConfig.GIFT_PULSE),
+    /** It slips out of its skin, and out of whatever holds or ails it, and is not seen for a moment. */
+    SKIN(HollowMutation.CAST_TAIL, "L", 0xE4CE86, BleachConfig.GIFT_SKIN);
 
     public static final Codec<HollowGift> CODEC = StringRepresentable.fromEnum(HollowGift::values);
 
@@ -70,7 +78,7 @@ public enum HollowGift implements StringRepresentable {
         return BleachConfig.get(numbers.restSeconds()) * 20;
     }
 
-    /** What its art does, in full Ceros. */
+    /** What its art does: in full Ceros, or in blows, or in seconds, as its section of the config tells. */
     public double share() {
         return BleachConfig.get(numbers.share());
     }

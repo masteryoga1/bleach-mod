@@ -2213,6 +2213,34 @@
       "bleach:gift/quake2"
     ]
   },
+  "player.gift.breath": {
+    "subtitle": "subtitles.bleach.player.gift.breath",
+    "sounds": [
+      "bleach:gift/breath1",
+      "bleach:gift/breath2"
+    ]
+  },
+  "player.gift.hunt": {
+    "subtitle": "subtitles.bleach.player.gift.hunt",
+    "sounds": [
+      "bleach:gift/hunt1",
+      "bleach:gift/hunt2"
+    ]
+  },
+  "player.gift.pulse": {
+    "subtitle": "subtitles.bleach.player.gift.pulse",
+    "sounds": [
+      "bleach:gift/pulse1",
+      "bleach:gift/pulse2"
+    ]
+  },
+  "player.gift.skin": {
+    "subtitle": "subtitles.bleach.player.gift.skin",
+    "sounds": [
+      "bleach:gift/skin1",
+      "bleach:gift/skin2"
+    ]
+  },
   "player.hollow.pang": {
     "subtitle": "subtitles.bleach.player.hollow.pang",
     "sounds": [

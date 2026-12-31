@@ -243,7 +243,7 @@ public final class BleachConfig {
     }
 
     public static final ModConfigSpec.IntValue GIFT_MEALS;
-    public static final GiftNumbers GIFT_WEB, GIFT_SCREECH, GIFT_STING, GIFT_QUAKE;
+    public static final GiftNumbers GIFT_WEB, GIFT_SCREECH, GIFT_STING, GIFT_QUAKE, GIFT_BREATH, GIFT_HUNT, GIFT_PULSE, GIFT_SKIN;
     public static final ModConfigSpec.BooleanValue MUTATIONS;
     public static final ModConfigSpec.IntValue MUTATION_MEALS;
     public static final ModConfigSpec.DoubleValue WINGS_SINK;
@@ -2044,10 +2044,14 @@ public final class BleachConfig {
         GIFT_MEALS = builder
                 .comment("Hollows of one kind to devour before its power is the eater's. Three times as many make it half as strong again.")
                 .defineInRange("meals", 10, 1, 1_000);
-        GIFT_WEB = gift(builder, "web", "The Spider's web", 0.1, 16, 0.3, "the web does to each it holds");
-        GIFT_SCREECH = gift(builder, "screech", "The Bat's screech", 0.1, 14, 0.7, "the screech does");
-        GIFT_STING = gift(builder, "sting", "The Scorpion's sting", 0.12, 14, 1.6, "the sting does, before its poison");
-        GIFT_QUAKE = gift(builder, "quake", "The Brute's quake", 0.12, 16, 1.1, "the breaking ground does");
+        GIFT_WEB = gift(builder, "web", "The Spider's web", 0.1, 16, 0.3, "What the web does to each it holds, in its bearer's full Ceros.");
+        GIFT_SCREECH = gift(builder, "screech", "The Bat's screech", 0.1, 14, 0.7, "What the screech does, in its bearer's full Ceros.");
+        GIFT_STING = gift(builder, "sting", "The Scorpion's sting", 0.12, 14, 1.6, "What the sting does before its poison, in its bearer's full Ceros.");
+        GIFT_QUAKE = gift(builder, "quake", "The Brute's quake", 0.12, 16, 1.1, "What the breaking ground does, in its bearer's full Ceros.");
+        GIFT_BREATH = gift(builder, "breath", "The Serpent's breath", 0.12, 16, 1.5, "What the whole of the breath does before its poison, in its bearer's full Ceros.");
+        GIFT_HUNT = gift(builder, "hunt", "The Hound's hunt", 0.1, 30, 0.3, "How much harder its bearer's claws strike for ten seconds: 0.3 is 30%.");
+        GIFT_PULSE = gift(builder, "pulse", "The Hexapodus's pulse", 0.1, 25, 0.2, "How much more all its bearer does hurts those it found for ten seconds: 0.2 is 20%.");
+        GIFT_SKIN = gift(builder, "skin", "The Lizard's shed skin", 0.1, 25, 3.0, "Seconds its bearer is not seen.");
         builder.pop();
         builder.comment("The leap of an Adjuchas or a Vasto Lorde player, on the flash step key.").push("pounce");
         POUNCE_DISTANCE = builder
@@ -6044,13 +6048,13 @@ public final class BleachConfig {
         return numbers;
     }
 
-    /** One eaten power's section, with its defaults; {@code what} says what does the harm. */
+    /** One eaten power's section, with its defaults; {@code what} says what its share is. */
     private static GiftNumbers gift(ModConfigSpec.Builder builder, String name, String whose, double cost, int rest, double share, String what) {
         builder.push(name);
         GiftNumbers numbers = new GiftNumbers(
                 builder.comment(whose + ": the share of maximum reiryoku a call costs.").defineInRange("cost", cost, 0.0, 1.0),
                 builder.comment("Seconds until its bearer may call on one again.").defineInRange("rest_seconds", rest, 0, 3_600),
-                builder.comment("What " + what + ", as a multiple of its bearer's full Cero.").defineInRange("share", share, 0.0, 1_000.0));
+                builder.comment(what).defineInRange("share", share, 0.0, 1_000.0));
         builder.pop();
         return numbers;
     }
