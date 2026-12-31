@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.UraharaShop;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -246,7 +247,8 @@ public final class GuideTests {
         tips.put(gillian, "sand");
         tips.put(ShinigamiTests.soul(SoulState.ARRANCAR, 100.0F), "sand");
         tips.put(ShinigamiTests.soul(SoulState.ARRANCAR, 300.0F), "menos");
-        tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 100.0F), "jobs");
+        tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 100.0F),
+                UraharaShop.whereabouts(helper.getLevel().getServer()) == null ? "jobs" : "jobs.bait");
         tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 300.0F), "menos.bait");
         tips.put(QuincyTests.quincy(Bloodline.ECHT, 2, 100.0F), "bait.quincy");
         tips.put(ShinigamiTests.soul(SoulState.SHINIGAMI, 1000.0F), "espada");

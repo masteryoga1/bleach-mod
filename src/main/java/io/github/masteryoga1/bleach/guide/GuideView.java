@@ -65,25 +65,27 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     Component grow() {
         SoulState state = data.state();
         boolean tears = state == SoulState.ARRANCAR || state == SoulState.HOLLOW && HollowTier.of(data) != HollowTier.HOLLOW;
-        boolean baits = state != SoulState.HOLLOW && state != SoulState.ARRANCAR && BleachConfig.get(BleachConfig.BAIT_ENABLED);
-        if (reiryoku() >= ESPADA_GROWTH) {
+        boolean baits = state != SoulState.HOLLOW && state != SoulState.ARRANCAR && SoulLogic.isAware(data)
+                && BleachConfig.get(BleachConfig.BAIT_ENABLED);
+        boolean sold = baits && UraharaShop.whereabouts(player.server) != null;
+        boolean small = state == SoulState.HOLLOW && !tears;
+        if (reiryoku() >= ESPADA_GROWTH && !small) {
             return grow("espada", BleachConfig.get(BleachConfig.GRIMMJOW_RETURN_DAYS));
         }
-        boolean small = state == SoulState.HOLLOW && !tears;
         if (reiryoku() >= MENOS_GROWTH && !small) {
             return grow(baits ? "menos.bait" : "menos");
         }
         if (tears) {
             return grow("sand");
         }
-        if (baits && QuincyLogic.tier(data) >= BAIT_TIER) {
+        if (baits && QuincyLogic.canUsePowers(data) && QuincyLogic.tier(data) >= BAIT_TIER) {
             return grow("bait.quincy");
         }
         // An order opens tears of its own.
         if (state == SoulState.SHINIGAMI && Gotei.enabled() && Gotei.mayServe(data, now)) {
-            return grow("jobs", BleachConfig.get(BleachConfig.ORDERS_A_DAY));
+            return grow(sold ? "jobs.bait" : "jobs", BleachConfig.get(BleachConfig.ORDERS_A_DAY));
         }
-        return baits && UraharaShop.whereabouts(player.server) != null ? grow("bait", UraharaCounter.BAIT_PRICE)
+        return sold ? grow("bait", UraharaCounter.BAIT_PRICE)
                 : grow("release", GuideBook.key("reiatsu_release"));
     }
 
