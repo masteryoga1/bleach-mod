@@ -1,0 +1,38 @@
+{
+  "kind": "bakudo",
+  "number": 75,
+  "name": {
+    "translate": "kido.bleach.gochutekkan"
+  },
+  "shape": "bind",
+  "level": 30,
+  "by_name_level": 36,
+  "chant_ticks": 60,
+  "incantations": [
+    "Tetsusa no kabe, sōkei no tō, shakutetsu keikei, tanzen to shite tsui ni oto nashi!",
+    "Wall of iron sand, tower of a monk's shape, red iron glowing: still and calm, and in the end no sound!",
+    "Tessa no kabe, sōgyō no tō, shakutetsu keikei, tanzen to shite tsui ni oto nashi!"
+  ],
+  "cost_share": 0.2,
+  "min_cost": 18.0,
+  "cooldown_ticks": 200,
+  "xp": 7,
+  "look": {
+    "colour": "#9AA4B4",
+    "sound": "bleach:kido.pillars",
+    "pitch": 1.0,
+    "particle": "minecraft:crit",
+    "bind": "pillars"
+  },
+  "effect": {
+    "range": 24.0,
+    "radius": 0.5,
+    "held_seconds": 8.0
+  },
+  "lesson": {
+    "deed": "bind",
+    "with": "bleach:rikujokoro",
+    "count": 10,
+    "xp": 300
+  }
+}

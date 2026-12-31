@@ -2,7 +2,11 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -22,7 +26,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param konsoRewards    how many Konsō grew this soul's reiryoku on that day
  * @param visored         the Hollow that took root in this soul's wounds, the fights with it and its mask (see
  *                        {@link VisoredLogic}); it belongs to the soul's Shinigami power, so it is kept here
- * @param kido            the Kidō spell this soul chose and the day of its last lesson (see {@link KidoLogic})
+ * @param kido            the Kidō spell this soul chose, the day of its last lesson and what Tessai taught it (see
+ *                        {@link KidoLogic} and {@link KidoLessons})
  * @param gates           the game time each gate's pass won from its keeper lapses (see {@link GateLogic#holdsPass})
  * @param gotei           its division, its seat and its service there (see {@link Gotei})
  * @param captains        whom of those who lead the divisions it has beaten, a bit for each ({@link CaptainGame})
@@ -292,33 +297,92 @@ public record ShinigamiProgress(boolean enrolled, long asauchiIssuedAt, long pow
     }
 
     /**
-     * The soul's Kidō: the spell it chose to cast with the Kidō key, if any (see {@link KidoLogic}), and the day of
-     * its last lesson from the Academy instructor. Saved with the rest and read leniently, so a save from before Kidō,
-     * or an unreadable field, reads as that field's default. A choice of a spell the world no longer has, or the soul
-     * cannot yet cast, is kept, and the first spell it knows is cast in its place.
+     * The soul's Kidō: the spell it chose to cast with the Kidō key, if any (see {@link KidoLogic}), the day of
+     * its last lesson from the Academy instructor, and what Tessai has taught it. Saved with the rest and read leniently, so a
+     * save from before Kidō, or an unreadable field, reads as that field's default. A choice of a spell the world no longer
+     * has, or the soul cannot yet cast, is kept, and the first spell it knows is cast in its place.
      *
      * @param chosen    the id of the chosen spell, or empty before the first choice
      * @param lessonDay the day ({@link KidoLogic#lessonDay}) of the last lesson, or -1 before the first
+     * @param great     what Tessai has taught it
      */
-    public record Kido(Optional<ResourceLocation> chosen, long lessonDay) {
+    public record Kido(Optional<ResourceLocation> chosen, long lessonDay, GreatLessons great) {
         public static final Kido NONE = new Kido(Optional.empty(), -1L);
 
         public static final Codec<Kido> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.lenientOptionalFieldOf("chosen").forGetter(Kido::chosen),
-                Codec.LONG.lenientOptionalFieldOf("lesson_day", -1L).forGetter(Kido::lessonDay)
+                Codec.LONG.lenientOptionalFieldOf("lesson_day", -1L).forGetter(Kido::lessonDay),
+                GreatLessons.CODEC.lenientOptionalFieldOf("great", GreatLessons.NONE).forGetter(Kido::great)
         ).apply(instance, Kido::new));
 
         /** A missing choice is none. */
         public Kido {
             chosen = chosen == null ? Optional.empty() : chosen;
+            great = great == null ? GreatLessons.NONE : great;
+        }
+
+        /** One Tessai has taught nothing. */
+        public Kido(Optional<ResourceLocation> chosen, long lessonDay) {
+            this(chosen, lessonDay, GreatLessons.NONE);
         }
 
         public Kido withChosen(Optional<ResourceLocation> value) {
-            return new Kido(value, lessonDay);
+            return new Kido(value, lessonDay, great);
         }
 
         public Kido withLessonDay(long value) {
-            return new Kido(chosen, value);
+            return new Kido(chosen, value, great);
+        }
+
+        public Kido withGreat(GreatLessons value) {
+            return new Kido(chosen, lessonDay, value);
+        }
+    }
+
+    /**
+     * What Tessai has taught this soul of the great Kidō ({@link KidoLessons}).
+     *
+     * @param taught   the spells he has taught it
+     * @param task     the spell whose task it is on, or empty for none
+     * @param done     how many of that task's deeds it has done
+     * @param drillDay the day ({@link KidoLogic#lessonDay}) of his last drill, or -1 before the first
+     */
+    public record GreatLessons(Set<ResourceLocation> taught, Optional<ResourceLocation> task, int done, long drillDay) {
+        public static final GreatLessons NONE = new GreatLessons(Set.of(), Optional.empty(), 0, -1L);
+
+        public static final Codec<GreatLessons> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ResourceLocation.CODEC.listOf().<Set<ResourceLocation>>xmap(LinkedHashSet::new, List::copyOf)
+                        .lenientOptionalFieldOf("taught", Set.of()).forGetter(GreatLessons::taught),
+                ResourceLocation.CODEC.lenientOptionalFieldOf("task").forGetter(GreatLessons::task),
+                Codec.INT.lenientOptionalFieldOf("done", 0).forGetter(GreatLessons::done),
+                Codec.LONG.lenientOptionalFieldOf("drill_day", -1L).forGetter(GreatLessons::drillDay)
+        ).apply(instance, GreatLessons::new));
+
+        public GreatLessons {
+            taught = taught == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(taught));
+            task = task == null ? Optional.empty() : task;
+            done = task.isEmpty() ? 0 : Math.max(0, done);
+        }
+
+        /** This spell taught, and its task over if it was on it. */
+        public GreatLessons learn(ResourceLocation spell) {
+            Set<ResourceLocation> more = new LinkedHashSet<>(taught);
+            more.add(spell);
+            return task.filter(spell::equals).isPresent() ? new GreatLessons(more, Optional.empty(), 0, drillDay)
+                    : new GreatLessons(more, task, done, drillDay);
+        }
+
+        /** This spell's task begun, none of it done. */
+        public GreatLessons begin(ResourceLocation spell) {
+            return new GreatLessons(taught, Optional.of(spell), 0, drillDay);
+        }
+
+        public GreatLessons withDone(int value) {
+            return new GreatLessons(taught, task, value, drillDay);
+        }
+
+        public GreatLessons withDrillDay(long value) {
+            return new GreatLessons(taught, task, done, value);
         }
     }
 

@@ -64,7 +64,12 @@ public enum NpcAction {
     /** A game of Yukio's against the one of Xcution that is asked. */
     GAME(DialogueView.XCUTION_GAME),
     /** A Visored's fight with the one of the eight that is asked, or any soul's with the one who leads a division. */
-    SPAR(DialogueView.VISORED_SPAR, DialogueView.CAPTAIN, DialogueView.COMMANDER, DialogueView.COMMANDER_TEST);
+    SPAR(DialogueView.VISORED_SPAR, DialogueView.CAPTAIN, DialogueView.COMMANDER, DialogueView.COMMANDER_TEST),
+    /** Tessai's task for the next of the great Kidō, the spell itself once that is done, and his drill once a day. */
+    KIDO_TASK(DialogueView.TESSAI_TASK),
+    KIDO_LEARN(DialogueView.TESSAI_LEARN),
+    KIDO_DRILL(DialogueView.TESSAI_WAITS, DialogueView.TESSAI_TASK, DialogueView.TESSAI_UNDERWAY, DialogueView.TESSAI_LEARN,
+            DialogueView.TESSAI_MASTERED);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

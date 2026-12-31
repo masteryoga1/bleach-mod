@@ -77,6 +77,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue GRADUATION_KIDO_LEVEL;
     public static final ModConfigSpec.IntValue ASAUCHI_REISSUE_MINUTES;
     public static final ModConfigSpec.IntValue KIDO_LESSON_XP;
+    public static final ModConfigSpec.IntValue TESSAI_DRILL_XP;
     public static final ModConfigSpec.IntValue DUMMY_XP_PER_DAY;
     public static final ModConfigSpec.BooleanValue DUMMY_STUDENT_LESSONS;
     public static final ModConfigSpec.BooleanValue FIELD_TRIAL;
@@ -2902,6 +2903,10 @@ public final class BleachConfig {
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"
                         + " a world loads (not on /reload).")
                 .push("kido");
+        TESSAI_DRILL_XP = builder
+                .comment("Kidō xp Tessai's drill in the Urahara Shop gives a Shinigami, once a day (a new day comes each morning,"
+                        + " or every 20 minutes of play). 0 gives the drill without xp.")
+                .defineInRange("tessai_drill_xp", 200, 0, 10_000);
         KIDO_POWER_PER_LEVEL = builder
                 .comment("How much stronger each Kidō level makes a spell, as a share of its strength: 0.02 is 2% a level,"
                         + " so Kidō 40 makes a spell 1.8 times as strong, before its cap.")

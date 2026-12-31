@@ -1,0 +1,40 @@
+{
+  "kind": "hado",
+  "number": 88,
+  "name": {
+    "translate": "kido.bleach.raiho"
+  },
+  "shape": "beam",
+  "level": 34,
+  "by_name_level": 34,
+  "chant_ticks": 0,
+  "gather_ticks": 30,
+  "incantations": [],
+  "cost_share": 0.28,
+  "min_cost": 28.0,
+  "cooldown_ticks": 240,
+  "xp": 12,
+  "look": {
+    "colour": "#9FD8FF",
+    "sound": "bleach:kido.raiho",
+    "pitch": 1.0,
+    "particle": "minecraft:electric_spark"
+  },
+  "effect": {
+    "damage": 14.0,
+    "damage_per_root": 0.8,
+    "max_damage": 80.0,
+    "range": 64.0,
+    "radius": 2.0,
+    "pierce": 64,
+    "blast_radius": 5.0,
+    "blast_share": 0.6,
+    "knockback": 1.4
+  },
+  "lesson": {
+    "deed": "fell",
+    "with": "bleach:raikoho",
+    "count": 10,
+    "xp": 400
+  }
+}

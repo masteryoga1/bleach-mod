@@ -50,10 +50,13 @@ import net.neoforged.neoforge.registries.DataPackRegistryEvent;
  * @param xp            the Kidō xp a cast trains; for a heal, each pulse's
  * @param gatherTicks   ticks a cast by name gathers in the palm, the Kidō key held, before it goes off (0 for at
  *                      once), at most five seconds
+ * @param lesson        for one of the great spells, the deed Tessai asks before he teaches it: the Kidō level alone never
+ *                      unlocks it (see {@link io.github.masteryoga1.bleach.soul.KidoLessons}); empty for every other
  */
 public record KidoSpell(Kind kind, int number, Component name, Shape shape, int level, int byNameLevel,
                         int chantTicks, List<String> incantations, float costShare, float minCost,
-                        int cooldownTicks, int xp, Look look, Effect effect, int gatherTicks) {
+                        int cooldownTicks, int xp, Look look, Effect effect, int gatherTicks,
+                        Optional<Lesson> lesson) {
     public static final int MAX_NUMBER = 999;
     public static final int MAX_LEVEL = 1_000;
     public static final int MAX_INCANTATIONS = 8;
@@ -85,7 +88,8 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
             Codec.INT.lenientOptionalFieldOf("xp", 1).forGetter(KidoSpell::xp),
             Look.CODEC.lenientOptionalFieldOf("look", Look.NONE).forGetter(KidoSpell::look),
             Effect.CODEC.lenientOptionalFieldOf("effect", Effect.NONE).forGetter(KidoSpell::effect),
-            Codec.INT.lenientOptionalFieldOf("gather_ticks", 0).forGetter(KidoSpell::gatherTicks)
+            Codec.INT.lenientOptionalFieldOf("gather_ticks", 0).forGetter(KidoSpell::gatherTicks),
+            Lesson.CODEC.lenientOptionalFieldOf("lesson").forGetter(KidoSpell::lesson)
     ).apply(instance, KidoSpell::new));
 
     // ---- The registry ----
@@ -105,6 +109,10 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
     public static final ResourceKey<KidoSpell> TENRAN = ResourceKey.create(REGISTRY, BleachMod.id("tenran"));
     /** Hadō #63 Raikōhō, a yellow bolt gathered in the palm. */
     public static final ResourceKey<KidoSpell> RAIKOHO = ResourceKey.create(REGISTRY, BleachMod.id("raikoho"));
+    /** Hadō #73 Sōren Sōkatsui, two of Sōkatsui's blue blasts at once, one from each hand. */
+    public static final ResourceKey<KidoSpell> SOREN_SOKATSUI = ResourceKey.create(REGISTRY, BleachMod.id("soren_sokatsui"));
+    /** Hadō #88 Hiryū Gekizoku Shinten Raihō, a beam of lightning as wide as a house that nothing on its way stops. */
+    public static final ResourceKey<KidoSpell> RAIHO = ResourceKey.create(REGISTRY, BleachMod.id("raiho"));
     /** Bakudō #1 Sai, which binds the arms behind the back. */
     public static final ResourceKey<KidoSpell> SAI = ResourceKey.create(REGISTRY, BleachMod.id("sai"));
     /** Bakudō #4 Hainawa, a rope that holds a creature where it stands. */
@@ -117,6 +125,8 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
     public static final ResourceKey<KidoSpell> ENKOSEN = ResourceKey.create(REGISTRY, BleachMod.id("enkosen"));
     /** Bakudō #61 Rikujōkōrō, six rods of light struck into the waist, which bind the arms and hold the body at once. */
     public static final ResourceKey<KidoSpell> RIKUJOKORO = ResourceKey.create(REGISTRY, BleachMod.id("rikujokoro"));
+    /** Bakudō #75 Gochūtekkan, five iron pillars out of the sky that pin a creature where it stands. */
+    public static final ResourceKey<KidoSpell> GOCHUTEKKAN = ResourceKey.create(REGISTRY, BleachMod.id("gochutekkan"));
     /** Bakudō #81 Dankū, a wall of light before the caster that stops what is shot at it. */
     public static final ResourceKey<KidoSpell> DANKU = ResourceKey.create(REGISTRY, BleachMod.id("danku"));
     /** Kaidō, the healing way: a heal channelled while the Kidō key is held. */
@@ -146,6 +156,15 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
         look = look == null ? Look.NONE : look;
         effect = effect == null ? Effect.NONE : effect;
         gatherTicks = shape == Shape.HEAL ? 0 : Mth.clamp(gatherTicks, 0, MAX_GATHER_TICKS);
+        lesson = lesson == null ? Optional.empty() : lesson;
+    }
+
+    /** A spell the Kidō level alone unlocks: one with no {@link Lesson}. */
+    public KidoSpell(Kind kind, int number, Component name, Shape shape, int level, int byNameLevel, int chantTicks,
+                     List<String> incantations, float costShare, float minCost, int cooldownTicks, int xp, Look look,
+                     Effect effect, int gatherTicks) {
+        this(kind, number, name, shape, level, byNameLevel, chantTicks, incantations, costShare, minCost, cooldownTicks, xp,
+                look, effect, gatherTicks, Optional.empty());
     }
 
     /**
@@ -317,7 +336,9 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
         /** A glow about the whole body, darkening as it fades: Geki's. */
         GLOW,
         /** Six rods of light struck into the waist: Rikujōkōrō's. */
-        RODS;
+        RODS,
+        /** Five iron pillars, chained together, come down about the body: Gochūtekkan's (see {@code GreatKido}). */
+        PILLARS;
 
         public static final Codec<BindStyle> CODEC = StringRepresentable.fromEnum(BindStyle::values);
 
@@ -338,16 +359,18 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
      *                 a smoke or a wall, for those who see spirits
      * @param bind     for a bind, how it is drawn on the creature it binds or holds; {@link BindStyle#DEFAULT} when
      *                 left out or not known
+     * @param twin     for a beam, whether it is drawn as two side by side, one from each hand; it strikes as one all the same
      */
     public record Look(int colour, Optional<ResourceLocation> sound, float pitch, Optional<ResourceLocation> particle,
-                       BindStyle bind) {
+                       BindStyle bind, boolean twin) {
         // Built before NONE, with plain defaults, so that it needs nothing made first.
         public static final Codec<Look> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ZanpakutoSpirit.COLOUR_CODEC.lenientOptionalFieldOf("colour", 0xFFFFFF).forGetter(Look::colour),
                 ResourceLocation.CODEC.lenientOptionalFieldOf("sound").forGetter(Look::sound),
                 Codec.FLOAT.lenientOptionalFieldOf("pitch", 1.0F).forGetter(Look::pitch),
                 ResourceLocation.CODEC.lenientOptionalFieldOf("particle").forGetter(Look::particle),
-                BindStyle.CODEC.lenientOptionalFieldOf("bind", BindStyle.DEFAULT).forGetter(Look::bind)
+                BindStyle.CODEC.lenientOptionalFieldOf("bind", BindStyle.DEFAULT).forGetter(Look::bind),
+                Codec.BOOL.lenientOptionalFieldOf("twin", false).forGetter(Look::twin)
         ).apply(instance, Look::new));
 
         /** White, silent, with no particle, and the binds' own look. */
@@ -361,9 +384,61 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
             bind = bind == null ? BindStyle.DEFAULT : bind;
         }
 
+        /** A look drawn once. */
+        public Look(int colour, Optional<ResourceLocation> sound, float pitch, Optional<ResourceLocation> particle,
+                    BindStyle bind) {
+            this(colour, sound, pitch, particle, bind, false);
+        }
+
         /** A look whose bind, if it is one, is drawn in the binds' own way ({@link BindStyle#DEFAULT}). */
         public Look(int colour, Optional<ResourceLocation> sound, float pitch, Optional<ResourceLocation> particle) {
             this(colour, sound, pitch, particle, BindStyle.DEFAULT);
+        }
+    }
+
+    /** What Tessai asks a soul to do so many times before he teaches it a great spell. */
+    public enum Deed implements StringRepresentable {
+        /** Fell a Hollow or an Arrancar with a Hadō. */
+        FELL,
+        /** Bind a creature with a Bakudō. */
+        BIND;
+
+        public static final Codec<Deed> CODEC = StringRepresentable.fromEnum(Deed::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /**
+     * What a great spell asks of a soul before Tessai teaches it.
+     *
+     * @param deed    what is to be done
+     * @param with    the spell it is to be done with, or empty for any of the deed's kind
+     * @param count   how many times, from 1 to {@link #MAX_COUNT}
+     * @param held    whether the creature must be bound or held by a Bakudō as it falls
+     * @param chanted whether the spell must have been cast by its whole incantation
+     * @param xp      the Kidō xp the soul is given as it learns the spell
+     */
+    public record Lesson(Deed deed, Optional<ResourceLocation> with, int count, boolean held, boolean chanted, int xp) {
+        public static final int MAX_COUNT = 1_000;
+        private static final int MAX_LESSON_XP = 100_000;
+
+        public static final Codec<Lesson> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Deed.CODEC.lenientOptionalFieldOf("deed", Deed.FELL).forGetter(Lesson::deed),
+                ResourceLocation.CODEC.lenientOptionalFieldOf("with").forGetter(Lesson::with),
+                Codec.INT.lenientOptionalFieldOf("count", 10).forGetter(Lesson::count),
+                Codec.BOOL.lenientOptionalFieldOf("held", false).forGetter(Lesson::held),
+                Codec.BOOL.lenientOptionalFieldOf("chanted", false).forGetter(Lesson::chanted),
+                Codec.INT.lenientOptionalFieldOf("xp", 0).forGetter(Lesson::xp)
+        ).apply(instance, Lesson::new));
+
+        public Lesson {
+            deed = deed == null ? Deed.FELL : deed;
+            with = with == null ? Optional.empty() : with;
+            count = Mth.clamp(count, 1, MAX_COUNT);
+            xp = Mth.clamp(xp, 0, MAX_LESSON_XP);
         }
     }
 

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:trained",
+  "display": {
+    "icon": {
+      "id": "minecraft:lightning_rod"
+    },
+    "title": {
+      "translate": "advancements.bleach.great_kido.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.great_kido.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "great_kido": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "great_kido"
+      }
+    }
+  }
+}

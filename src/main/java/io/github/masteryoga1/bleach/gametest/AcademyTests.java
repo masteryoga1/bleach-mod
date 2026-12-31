@@ -175,10 +175,13 @@ public final class AcademyTests {
                 case ROYAL_TABLE -> List.of(NpcAction.FEAST, NpcAction.ROYAL_BOUT);
                 case ROYAL_FORGE -> List.of(NpcAction.REFORGE, NpcAction.ROYAL_BOUT);
                 case ROYAL_LOOM -> List.of(NpcAction.WEAVE, NpcAction.ROYAL_BOUT);
+                case TESSAI_TASK -> List.of(NpcAction.KIDO_TASK, NpcAction.KIDO_DRILL);
+                case TESSAI_LEARN -> List.of(NpcAction.KIDO_LEARN, NpcAction.KIDO_DRILL);
+                case TESSAI_WAITS, TESSAI_UNDERWAY, TESSAI_MASTERED -> List.of(NpcAction.KIDO_DRILL);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
                         KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER,
-                        XCUTION, VISORED -> List.of();
+                        XCUTION, VISORED, TESSAI -> List.of();
             };
             helper.assertTrue(offered.equals(expected), view + " offers " + offered);
         }

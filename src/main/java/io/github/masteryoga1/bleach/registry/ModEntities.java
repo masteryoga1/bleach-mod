@@ -107,6 +107,8 @@ import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
+import io.github.masteryoga1.bleach.entity.Tessai;
+import io.github.masteryoga1.bleach.entity.GreatKido;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
 import io.github.masteryoga1.bleach.entity.Runuganga;
@@ -1252,6 +1254,18 @@ public final class ModEntities {
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("danku_wall").toString()));
 
+    /** What a great Kidō raises in the world, by its kind: never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<GreatKido>> GREAT_KIDO =
+            ENTITY_TYPES.register("great_kido", () -> EntityType.Builder
+                    .<GreatKido>of(GreatKido::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("great_kido").toString()));
+
     // ---- Zanpakutō techniques ----
 
     /**
@@ -1676,6 +1690,16 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(8)
                     .build(BleachMod.id("roka").toString()));
+    /** Tessai Tsukabishi, who stands beside Kisuke Urahara in his shop and teaches the great Kidō: never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Tessai>> TESSAI =
+            ENTITY_TYPES.register("tessai", () -> EntityType.Builder
+                    .<Tessai>of(Tessai::new, MobCategory.MISC)
+                    .sized(0.7F, 1.95F)
+                    .eyeHeight(1.75F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("tessai").toString()));
 
     private static DeferredHolder<EntityType<?>, EntityType<NelFriend>> nelFriend(String name, float width, float height, float eyes) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder
@@ -1753,6 +1777,7 @@ public final class ModEntities {
                 .add(Attributes.ATTACK_KNOCKBACK).add(Attributes.FOLLOW_RANGE, 40.0).build());
         event.put(ORIHIME.get(), Mob.createMobAttributes().build());
         event.put(ROKA.get(), Mob.createMobAttributes().build());
+        event.put(TESSAI.get(), Mob.createMobAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());

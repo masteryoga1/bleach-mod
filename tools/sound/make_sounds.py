@@ -800,6 +800,28 @@ def kido_raikoho(b):
                          (0.4, crackle(b, 1.4, 260.0, 0.003, 4600.0) * fall(1.4, 0.24))), 2.0, 0.38, 2800.0)
 
 
+def kido_raiho(b):
+    """Hiryū Gekizoku Shinten Raihō: the sky itself torn open from one end to the other."""
+    s = 4.2
+    tear = warm(even(under(b.noise(3.6), [(0.0, 900.0), (0.12, 7000.0), (0.9, 2400.0), (3.6, 110.0)], 1.1)), 3.0)
+    tear *= line(3.6, (0.0, 0.0), (0.06, 1.0), (0.7, 0.75), (1.5, 0.3), (3.6, 0.0)) * (0.6 + 0.4 * even(under(b.noise(3.6), 14.0)))
+    roar = choir(glide(2.2, (0.0, b.about(55.0)), (0.15, 98.0), (2.2, 41.0)), bright=0.9)
+    roar = warm(even(under(roar, [(0.0, 500.0), (0.15, 1700.0), (2.2, 200.0)])), 2.0) * line(2.2, (0.0, 0.0), (0.12, 1.0), (2.2, 0.0))
+    snaps = [(b.chance.uniform(0.4, 0.8), crack(b, 0.18, b.chance.uniform(1500.0, 5200.0), 0.018), at)
+             for at in (0.0, 0.04, 0.09, 0.17, 0.26, 0.4, 0.55)]
+    return echoed(b, mix(s, (0.95, tear), (0.6, roar, 0.02), (1.0, thump(b, 1.8, 150.0, 26.0, 0.4), 0.02), *snaps,
+                         (0.45, crackle(b, 2.2, 320.0, 0.003, 5200.0) * fall(2.2, 0.4))), 2.8, 0.42, 2600.0)
+
+
+def kido_pillars(b):
+    """Gochūtekkan: five iron pillars called down, a clap and then the air they push before them."""
+    s = 1.4
+    rush = even(under(b.noise(0.5), [(0.0, 400.0), (0.3, 2600.0), (0.5, 700.0)])) * line(0.5, (0.0, 0.0), (0.3, 1.0), (0.5, 0.0))
+    irons = [(0.5, ring(b, 0.8, b.about(196.0) * (1.0 + 0.07 * i), 0.16, (1.0, 2.31, 3.87, 6.2)), 0.26 + 0.05 * i) for i in range(5)]
+    return echoed(b, mix(s, (0.5, crack(b, 0.06, 1900.0, 0.008)), (0.6, rush, 0.02), *irons,
+                         (1.0, thump(b, 0.9, 130.0, 34.0, 0.16), 0.28)), 1.2, 0.3, 3000.0)
+
+
 def kido_bind(b):
     """A Bakudō closing: one, two, three, and held."""
     s = 0.9
@@ -884,6 +906,8 @@ SOUNDS = {
     "kido/sokatsui": (kido_sokatsui, 3, -19.5),
     "kido/tenran": (kido_tenran, 2, -21.0),
     "kido/raikoho": (kido_raikoho, 2, -16.5),
+    "kido/raiho": (kido_raiho, 2, -14.5),
+    "kido/pillars": (kido_pillars, 2, -19.0),
     "kido/bind": (kido_bind, 3, -24.0),
     "kido/ward": (kido_ward, 2, -23.0),
 }

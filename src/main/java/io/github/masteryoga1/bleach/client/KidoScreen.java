@@ -8,8 +8,10 @@ import io.github.masteryoga1.bleach.network.KidoKeyPayload;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
+import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulForm;
@@ -94,7 +96,14 @@ public final class KidoScreen extends Screen {
         Optional<Registry<KidoSpell>> spells = KidoSpell.registry(player.level());
         return new View(player, data, spells.map(found -> KidoLogic.known(data, found)).orElse(List.of()),
                 spells.flatMap(found -> KidoLogic.chosen(data, found)),
-                spells.flatMap(found -> KidoLogic.nextToLearn(data, found)));
+                spells.flatMap(found -> next(data, found)));
+    }
+
+    /** The spell the footer names: what the soul's level brings next, or a great one no higher than that, from Tessai. */
+    private static Optional<Holder.Reference<KidoSpell>> next(SoulData data, Registry<KidoSpell> spells) {
+        Optional<Holder.Reference<KidoSpell>> byLevel = KidoLogic.nextToLearn(data, spells);
+        return KidoLessons.serves(data) ? KidoLessons.next(data, spells).filter(great -> byLevel.isEmpty()
+                || great.value().level() <= byLevel.get().value().level()).or(() -> byLevel) : byLevel;
     }
 
     private int panelWidth() {
@@ -205,8 +214,9 @@ public final class KidoScreen extends Screen {
         }
         if (footer) {
             KidoSpell next = view.next().get().value();
-            graphics.drawString(font, cut(Component.translatable("screen.bleach.kido.next", next.title(), next.level()),
-                    right - left), left, bottom + 2, GREY);
+            graphics.drawString(font, cut(Component.translatable(KidoLessons.taught(view.data(), view.next().get())
+                            ? "screen.bleach.kido.next" : "screen.bleach.kido.next.great", next.title(), next.level()), right - left),
+                    left, bottom + 2, GREY);
             if (shown == null && footerAt(mouseX, mouseY)) {
                 shown = view.next().get();
             }
@@ -215,12 +225,13 @@ public final class KidoScreen extends Screen {
             shown = view.chosen().orElse(null);
         }
         if (shown != null) {
-            details(graphics, view, shown.value(), left + DETAILS_OFFSET, right - left - DETAILS_OFFSET, bottom);
+            details(graphics, view, shown, left + DETAILS_OFFSET, right - left - DETAILS_OFFSET, bottom);
         }
     }
 
     /** The spell's details down the right: title, kind, levels, what it costs and does, and its incantation. */
-    private void details(GuiGraphics graphics, View view, KidoSpell spell, int x, int width, int bottom) {
+    private void details(GuiGraphics graphics, View view, Holder.Reference<KidoSpell> shown, int x, int width, int bottom) {
+        KidoSpell spell = shown.value();
         int kido = view.data().level(Stat.KIDO);
         boolean chat = BleachConfig.get(BleachConfig.KIDO_CHAT_CASTING);
         int y = draw(graphics, spell.title(), x, LIST_TOP, width, bottom, LINE, WHITE);
@@ -246,6 +257,11 @@ public final class KidoScreen extends Screen {
         }
         for (Component line : lines) {
             y = draw(graphics, line, x, y, width, bottom, LINE, GREY);
+        }
+        if (!KidoLessons.taught(view.data(), shown)) {
+            for (Component line : lessonLines(view, shown)) {
+                y = draw(graphics, line, x, y, width, bottom, LINE, WARNING);
+            }
         }
         if (spell.chantable() && chat) {
             y = draw(graphics, Component.translatable("screen.bleach.kido.incantation"), x, y + 4, width, bottom, LINE,
@@ -283,6 +299,19 @@ public final class KidoScreen extends Screen {
     private static Component gloss(KidoSpell spell) {
         return spell.name().getContents() instanceof TranslatableContents name && I18n.exists(name.getKey() + ".gloss")
                 ? Component.translatable(name.getKey() + ".gloss").withStyle(ChatFormatting.ITALIC) : null;
+    }
+
+    /** Who teaches a great spell not learnt yet, and how far its task has come once Tessai has set it. */
+    private static List<Component> lessonLines(View view, Holder.Reference<KidoSpell> spell) {
+        Registry<KidoSpell> spells = KidoSpell.registry(view.player().level()).orElse(null);
+        KidoSpell.Lesson lesson = spell.value().lesson().orElse(null);
+        ShinigamiProgress.GreatLessons great = view.data().shinigami().kido().great();
+        if (spells == null || lesson == null || great.task().filter(spell.key().location()::equals).isEmpty()) {
+            return List.of(Component.translatable("screen.bleach.kido.untaught"));
+        }
+        return great.done() >= lesson.count() ? List.of(Component.translatable("screen.bleach.kido.task.ready"))
+                : List.of(Component.translatable("screen.bleach.kido.task", KidoLessons.task(lesson, spells)),
+                Component.translatable("screen.bleach.kido.task.done", great.done(), lesson.count()));
     }
 
     /** Kaidō's lines: its cost and reach, what this soul's tier heals and lifts, the next tier, and the self-heal. */

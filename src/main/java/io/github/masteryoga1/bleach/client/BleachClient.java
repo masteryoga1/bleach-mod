@@ -379,6 +379,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.BAWABAWA.get(), BawabawaRenderer::new);
         event.registerEntityRenderer(ModEntities.ORIHIME.get(), OrihimeRenderer::new);
         event.registerEntityRenderer(ModEntities.ROKA.get(), RokaRenderer::new);
+        event.registerEntityRenderer(ModEntities.TESSAI.get(), TessaiRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->
                 new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));
@@ -494,6 +495,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.NEGACION.get(), NegacionLightRenderer::new);
         event.registerEntityRenderer(ModEntities.CAJA_NEGACION.get(), CajaNegacionRenderer::new);
         event.registerEntityRenderer(ModEntities.DANKU_WALL.get(), DankuWallRenderer::new);
+        event.registerEntityRenderer(ModEntities.GREAT_KIDO.get(), GreatKidoRenderer::new);
         event.registerEntityRenderer(ModEntities.TOGABITO.get(), TogabitoRenderer::new);
         event.registerEntityRenderer(ModEntities.KUSHANADA.get(), KushanadaRenderer::new);
         event.registerEntityRenderer(ModEntities.HELL_HOOK.get(), HellHookRenderer::new);

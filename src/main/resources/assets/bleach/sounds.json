@@ -2562,6 +2562,20 @@
       {"name": "bleach:kido/raikoho2", "attenuation_distance": 48}
     ]
   },
+  "kido.raiho": {
+    "subtitle": "subtitles.bleach.kido.raiho",
+    "sounds": [
+      {"name": "bleach:kido/raiho1", "attenuation_distance": 80},
+      {"name": "bleach:kido/raiho2", "attenuation_distance": 80}
+    ]
+  },
+  "kido.pillars": {
+    "subtitle": "subtitles.bleach.kido.pillars",
+    "sounds": [
+      "bleach:kido/pillars1",
+      "bleach:kido/pillars2"
+    ]
+  },
   "kido.bind": {
     "subtitle": "subtitles.bleach.kido.bind",
     "sounds": [

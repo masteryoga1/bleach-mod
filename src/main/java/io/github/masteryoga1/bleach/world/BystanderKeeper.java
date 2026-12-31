@@ -4,10 +4,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import io.github.masteryoga1.bleach.entity.Bystander;
+import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.Roka;
+import io.github.masteryoga1.bleach.entity.Tessai;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -16,10 +19,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Keeps those of Las Noches who fight nobody where they belong, Orihime in her cell and Roka in the medical wing, as
- * {@link RoyalKeeper} keeps the Royal Guard: never saved, each goes with her chunk and is there again as that comes back.
+ * Keeps those who fight nobody where they belong, Orihime in her cell and Roka in the medical wing of Las Noches, and Tessai
+ * in the Urahara Shop, as {@link RoyalKeeper} keeps the Royal Guard: never saved, each goes with her chunk and is there again as that comes back.
  */
 public final class BystanderKeeper {
+    /** How far to Kisuke Urahara's right Tessai stands, in blocks. */
+    private static final int TESSAI_ASIDE = 5;
+
     private BystanderKeeper() {
     }
 
@@ -44,12 +50,33 @@ public final class BystanderKeeper {
      */
     @Nullable
     static <T extends Bystander> T keep(ServerLevel hueco, Vec3 post, float yaw, EntityType<T> type, Class<T> kind) {
+        return keep(hueco, post, yaw, type, kind, EntityType.getKey(type).toString());
+    }
+
+    /**
+     * One look for Tessai beside Kisuke Urahara, behind the counter of the shop he keeps, as far to his right as its open end:
+     * so every shop has him, however long it has stood. Null for a Kisuke who keeps none.
+     */
+    @Nullable
+    public static Tessai tessai(KisukeUrahara host, ServerLevel level) {
+        if (!host.keepsShop()) {
+            return null;
+        }
+        Direction faces = Direction.fromYRot(host.getYRot()), right = faces.getClockWise();
+        Vec3 post = Vec3.atBottomCenterOf(host.blockPosition().relative(right, TESSAI_ASIDE));
+        return keep(level, post, faces.toYRot(), ModEntities.TESSAI.get(), Tessai.class, "tessai@" + host.getUUID());
+    }
+
+    /** The same for one of several, whom this name of its own tells from the rest. */
+    @Nullable
+    private static <T extends Bystander> T keep(ServerLevel hueco, Vec3 post, float yaw, EntityType<T> type, Class<T> kind,
+                                                String name) {
         ChunkPos chunk = new ChunkPos(BlockPos.containing(post));
         if (hueco.getChunkSource().getChunkNow(chunk.x, chunk.z) == null || !hueco.areEntitiesLoaded(chunk.toLong())
                 || !hueco.isPositionEntityTicking(chunk.getWorldPosition())) {
             return null;
         }
-        UUID id = UUID.nameUUIDFromBytes(EntityType.getKey(type).toString().getBytes(StandardCharsets.UTF_8));
+        UUID id = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
         T standing = kind.isInstance(hueco.getEntity(id)) ? kind.cast(hueco.getEntity(id)) : null;
         if (!hueco.getBlockState(BlockPos.containing(post).below()).blocksMotion()) {
             if (standing != null) {

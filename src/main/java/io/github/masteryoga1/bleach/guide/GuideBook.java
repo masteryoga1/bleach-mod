@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.CaptainGame;
@@ -21,6 +22,7 @@ import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.AspectRecord;
 import io.github.masteryoga1.bleach.soul.DeathAspect;
 import io.github.masteryoga1.bleach.soul.FullbringShare;
+import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
@@ -50,6 +52,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -277,6 +280,14 @@ public final class GuideBook {
             steps.add(GuideStep.of("captains_twelve", view -> view.has(Milestones.CAPTAINS_TWELVE))
                     .progress(view -> CaptainGame.ofTheTwelve(view.data()), CaptainGame.TWELVE).asExtra());
             steps.add(GuideStep.of("captain_commander", view -> view.has(Milestones.CAPTAIN_COMMANDER)).asExtra());
+        }
+        List<Holder.Reference<KidoSpell>> great = KidoSpell.registry(soul.player().level()).map(KidoLessons::all).orElse(List.of());
+        if (!great.isEmpty()) {
+            steps.add(GuideStep.of("great_kido", view -> view.has(Milestones.GREAT_KIDO), great.getFirst().value().level())
+                    .progress(view -> view.data().level(Stat.KIDO), great.getFirst().value().level()).way(GuideView::shop).asExtra());
+            steps.add(GuideStep.of("great_kido_all", view -> view.has(Milestones.GREAT_KIDO_ALL), key("soul_screen"))
+                    .progress(view -> (int) great.stream().filter(spell -> KidoLessons.taught(view.data(), spell)).count(), great.size())
+                    .way(GuideView::shop).asExtra());
         }
         // Some spirits have no Bankai to give: their path ends here.
         if (soul.data().zanpakuto().named()

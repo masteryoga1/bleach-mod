@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.world.BystanderKeeper;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +24,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -86,12 +88,20 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
         }
     }
 
-    /** Each tick on the server, he opens the gate a soul asked for once it has come down into the room, even with no AI. */
+    /**
+     * Each tick on the server, he opens the gate a soul asked for once it has come down into the room, even with no AI; and
+     * once a second one who keeps a shop has Tessai at his side.
+     */
     @Override
     public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server && !asks.isEmpty()) {
-            UraharaGates.arrivals(this, server);
+        if (level() instanceof ServerLevel server) {
+            if (!asks.isEmpty()) {
+                UraharaGates.arrivals(this, server);
+            }
+            if (tickCount % 20 == 0 && !(server.getServer() instanceof GameTestServer)) {
+                BystanderKeeper.tessai(this, server);
+            }
         }
     }
 
@@ -207,6 +217,11 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
     @Override
     public boolean canBeSeenAsEnemy() {
         return false;
+    }
+
+    /** Whether he stands where a template set him down, and so keeps a shop there. */
+    public boolean keepsShop() {
+        return getUUID().equals(spotId(level(), blockPosition()));
     }
 
     /** The UUID a template's keeper takes standing at this block of this world. */

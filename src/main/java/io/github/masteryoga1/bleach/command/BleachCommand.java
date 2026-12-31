@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
@@ -78,6 +79,8 @@ import io.github.masteryoga1.bleach.soul.HuntRecord;
 import io.github.masteryoga1.bleach.soul.Invasion;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
+import io.github.masteryoga1.bleach.soul.KidoLessons;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.Materialisation;
 import io.github.masteryoga1.bleach.soul.Medallion;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
@@ -164,6 +167,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -250,6 +254,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach zanpakuto &lt;players&gt; seal    (a constant release can be released for the first time again)
  * /bleach zanpakuto &lt;players&gt; bankai &lt;grant|revoke&gt;   (as if the spirit was subjugated; revoke starts the
  *                                    road over)
+ * /bleach kido &lt;players&gt; teach [spell]          (as if Tessai had taught it one of the great Kidō, or all of them)
+ * /bleach kido &lt;players&gt; forget                 (all he taught it, and his task)
+ * /bleach kido &lt;players&gt; task                   (the task he set it is done)
  * /bleach zanpakuto &lt;players&gt; bankai spirit   (draws the spirit out before its wielder)
  * /bleach zanpakuto &lt;players&gt; bankai trial    (begins the Bankai trial: a bout with the spirit, beaten to win)
  * /bleach zanpakuto &lt;players&gt; bankai mastery &lt;0..3&gt;   (how well a Bankai already reached is mastered)
@@ -324,6 +331,10 @@ public final class BleachCommand {
     private static final SuggestionProvider<CommandSourceStack> SPIRITS = (context, builder) ->
             SharedSuggestionProvider.suggestResource(ZanpakutoSpirits.registry(context.getSource().getLevel())
                     .map(Registry::keySet).orElse(Set.of()), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> GREAT_KIDO = (context, builder) ->
+            SharedSuggestionProvider.suggestResource(KidoSpell.registry(context.getSource().getLevel()).map(spells -> KidoLessons.all(spells)
+                    .stream().map(spell -> spell.key().location()).toList()).orElse(List.of()), builder);
 
     private BleachCommand() {
     }
@@ -574,6 +585,21 @@ public final class BleachCommand {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(BleachCommand::beginBout)
                                         .then(Commands.literal("stop").executes(BleachCommand::stopBout)))))
+                .then(Commands.literal("kido")
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.literal("teach")
+                                        .executes(context -> teachKido(context, null))
+                                        .then(Commands.argument("spell", ResourceLocationArgument.id())
+                                                .suggests(GREAT_KIDO)
+                                                .executes(context -> teachKido(context, ResourceLocationArgument.getId(context, "spell")))))
+                                .then(Commands.literal("forget")
+                                        .executes(context -> eachKido(context, "forget", (player, data) -> {
+                                            KidoLessons.forget(data);
+                                            return true;
+                                        })))
+                                .then(Commands.literal("task")
+                                        .executes(context -> eachKido(context, "task", (player, data) -> KidoLessons.finish(data,
+                                                player.level()))))))
                 .then(Commands.literal("bait")
                         .then(Commands.literal("list")
                                 .executes(context -> baitList(context.getSource())))
@@ -1570,6 +1596,40 @@ public final class BleachCommand {
     }
 
     // ---- /bleach gotei ----
+
+    /** Teaches this great spell, or all of them for none named. */
+    private static int teachKido(CommandContext<CommandSourceStack> context, @Nullable ResourceLocation id) throws CommandSyntaxException {
+        List<Holder.Reference<KidoSpell>> spells = KidoSpell.registry(context.getSource().getLevel()).map(KidoLessons::all).orElse(List.of())
+                .stream().filter(spell -> id == null || spell.key().location().equals(id)).toList();
+        if (spells.isEmpty()) {
+            context.getSource().sendFailure(Component.translatable("commands.bleach.kido.unknown", String.valueOf(id)));
+            return 0;
+        }
+        return eachKido(context, "teach", (player, data) -> {
+            spells.forEach(spell -> KidoLessons.teach(player, spell));
+            return true;
+        });
+    }
+
+    /** Does this to each of these players that may use Kidō, and tells how many it was done to. */
+    private static int eachKido(CommandContext<CommandSourceStack> context, String word, BiPredicate<ServerPlayer, SoulData> does)
+            throws CommandSyntaxException {
+        int count = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (KidoLogic.trained(data) && does.test(player, data)) {
+                BleachNetwork.syncSoul(player, data);
+                count++;
+            }
+        }
+        int done = count;
+        if (done == 0) {
+            context.getSource().sendFailure(Component.translatable("commands.bleach.kido.none"));
+        } else {
+            context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.kido." + word, done), true);
+        }
+        return done;
+    }
 
     /**
      * Gives each Shinigami among these players this seat in this division, over any place it held, with no order served
