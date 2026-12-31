@@ -919,10 +919,10 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         return packOf != null || super.requiresCustomPersistence();
     }
 
-    /** A practice Hollow stays in a peaceful world, where it cannot hurt its student; its trial takes it away. */
+    /** A practice Hollow stays in a peaceful world, where it cannot hurt its student; its trial takes it away. So does one of a player's pack. */
     @Override
     protected boolean shouldDespawnInPeaceful() {
-        return !isPractice() && super.shouldDespawnInPeaceful();
+        return !isPractice() && packOf == null && super.shouldDespawnInPeaceful();
     }
 
     /**

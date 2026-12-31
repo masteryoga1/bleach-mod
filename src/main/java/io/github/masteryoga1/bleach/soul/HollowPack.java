@@ -90,9 +90,9 @@ public final class HollowPack {
         return data.hollow().powers().pack().size();
     }
 
-    /** Whether such a Hollow may be in a pack at all: a common one that is nobody's yet, whole, and here to stay. */
+    /** Whether such a Hollow may be in a pack at all: a common one that fights, is nobody's yet, whole, and here to stay. */
     private static boolean mayJoin(Hollow hollow) {
-        return hollow.kind().isCommon() && hollow.packOf() == null && hollow.isAlive() && !hollow.isPractice() && !hollow.isDeparting()
+        return hollow.kind().isCommon() && !hollow.kind().isMorsel() && hollow.packOf() == null && hollow.isAlive() && !hollow.isPractice() && !hollow.isDeparting()
                 && !hollow.isPurifying() && !hollow.isHellbound() && !hollow.isMaskForming() && !hollow.isBaitHeld() && !hollow.isMarked();
     }
 
@@ -133,6 +133,10 @@ public final class HollowPack {
                 && CeroBeam.inTheOpen(level, eyes, each.getBoundingBox()));
         LivingEntity at = met.isEmpty() ? null : met.getFirst();
         if (at instanceof Hollow hollow && mayJoin(hollow) && kneels(hollow)) {
+            // One that was left far behind, or is gone, gives its place up to one that is here.
+            if (size(data) >= most(data)) {
+                write(data, about(player, data).stream().map(Hollow::getUUID).toList());
+            }
             if (size(data) >= most(data)) {
                 tell(player, "full", most(data));
             } else {
@@ -147,13 +151,14 @@ public final class HollowPack {
             cry(player);
         } else {
             data.packFoe = null;
-            for (Hollow each : about(player, data)) {
+            List<Hollow> about = about(player, data);
+            for (Hollow each : about) {
                 each.setTarget(null);
                 if (each.level() != level || each.distanceToSqr(player) > FETCHED * FETCHED) {
                     fetch(each, player);
                 }
             }
-            tell(player, "heel", size(data), most(data));
+            tell(player, "heel", about.size(), size(data));
             cry(player);
         }
     }
@@ -203,15 +208,15 @@ public final class HollowPack {
     private static LivingEntity foe(Player leader, SoulData data) {
         LivingEntity foe = data.packFoe;
         if (foe != null && (foe.isRemoved() || foe.level() != leader.level() || foe.distanceToSqr(leader) > FIGHTS * FIGHTS
-                || Bout.of(leader) != null || !SpiritProjectiles.mayStrike(leader, foe) || ripe(foe))) {
+                || Bout.of(leader) != null || !SpiritProjectiles.mayStrike(leader, foe) || ripe(leader, foe))) {
             data.packFoe = null;
         }
         return data.packFoe;
     }
 
     /** Whether its leader could devour it by now, which the pack leaves to it. */
-    private static boolean ripe(LivingEntity foe) {
-        return DevourLogic.preyOf(foe) != null && DevourLogic.weakEnough(foe);
+    private static boolean ripe(Player leader, LivingEntity foe) {
+        return DevourLogic.weakEnough(foe) && DevourLogic.edible(leader, foe);
     }
 
     /** Whom its leader strikes, or is struck by, or whoever strikes one of the pack, is the pack's foe. A new one of the leader's own goes first. */
@@ -233,7 +238,7 @@ public final class HollowPack {
 
     private static void sic(Player leader, LivingEntity foe, boolean first) {
         SoulData data = SoulLogic.hasSoul(leader) ? SoulLogic.get(leader) : null;
-        if (data != null && size(data) > 0 && (first || foe(leader, data) == null) && SpiritProjectiles.mayStrike(leader, foe) && !ripe(foe)) {
+        if (data != null && size(data) > 0 && (first || foe(leader, data) == null) && SpiritProjectiles.mayStrike(leader, foe) && !ripe(leader, foe)) {
             data.packFoe = foe;
         }
     }
@@ -252,7 +257,7 @@ public final class HollowPack {
         if (foe.getMaxHealth() > GREAT) {
             harm *= (float) BleachConfig.get(BleachConfig.PACK_GREAT_SHARE);
         }
-        if (DevourLogic.preyOf(foe) != null) {
+        if (DevourLogic.edible(leader, foe)) {
             harm = Math.min(harm, foe.getHealth() - foe.getMaxHealth() * LEFT * (float) BleachConfig.get(BleachConfig.DEVOUR_HEALTH_FRACTION));
         }
         hollow.setLastHurtMob(foe);

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.BruteHollow;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
@@ -87,6 +88,10 @@ public final class HollowPackTests {
         Hollow third = hollow(helper, ModEntities.HOUND_HOLLOW.get(), 13.5, 5.5, 0.4F);
         point(helper, player, third);
         helper.assertTrue(HollowPack.size(data) == 2 && third.packOf() == null, "an Adjuchas leads " + HollowPack.size(data));
+        // One that is gone gives its place up.
+        spider.discard();
+        point(helper, player, third);
+        helper.assertTrue(HollowPack.size(data) == 2 && player.getUUID().equals(third.packOf()), "a lost one keeps its place");
         helper.succeed();
     }
 
@@ -115,6 +120,18 @@ public final class HollowPackTests {
             hound.doHurtTarget(prey);
         }
         helper.assertTrue(prey.isAlive() && DevourLogic.weakEnough(prey) && hound.getTarget() == null, "the prey has " + prey.getHealth());
+        // A Brute's slam is its leader's blow too, and strikes the foe alone.
+        BruteHollow brute = ModEntities.BRUTE_HOLLOW.get().create(helper.getLevel());
+        brute.moveTo(foe.position().add(1.5, 0.0, 0.0));
+        helper.getLevel().addFreshEntity(brute);
+        brute.setNoAi(true);
+        HollowPack.join(player, data, brute);
+        Husk beside = WhirlTests.husk(helper, 10.5, 12.0);
+        point(helper, player, foe);
+        HollowPack.tick(brute);
+        float before = foe.getHealth();
+        helper.assertTrue(brute.slam() == 1 && foe.getHealth() < before && beside.getHealth() == 100.0F && foe.getLastHurtByMob() == player,
+                "the slam struck " + foe.getHealth() + " and " + beside.getHealth());
         helper.succeed();
     }
 
