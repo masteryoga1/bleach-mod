@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.guide;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -100,6 +101,11 @@ public final class GuideEvents {
         GuideView view = GuideView.of(player);
         if (!view.record().has(GuideRecord.WELCOMED)) {
             mark(player, GuideRecord.WELCOMED);
+            // One that has been between the worlds before the guide first saw it is from an older build, which noted no gate.
+            if (view.has("senkaimon") || view.has(Milestones.GARGANTA)) {
+                mark(player, GuideRecord.GATE);
+                view = GuideView.of(player);
+            }
             said.add(Component.translatable("guide.bleach.welcome", GuideBook.key("soul_screen"),
                     Component.translatable("screen.bleach.guide").withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.AQUA));

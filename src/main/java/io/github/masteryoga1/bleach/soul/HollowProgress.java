@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -57,6 +58,7 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
 
     // Every field is read leniently, so one bad value falls back to its default on its own, and a save
     // from before Hollow players has no "hollow" at all and reads as NONE. Twelve of the builder's sixteen.
+    // The mutations are always written, so that none is a save from before them, whose meals still count.
     public static final Codec<HollowProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.lenientOptionalFieldOf("satiety", UNSET).forGetter(HollowProgress::satiety),
             Codec.INT.lenientOptionalFieldOf("souls", 0).forGetter(HollowProgress::souls),
@@ -68,9 +70,11 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
             Codec.BOOL.lenientOptionalFieldOf("purified_on_death", false).forGetter(HollowProgress::purifiedOnDeath),
             Evolution.CODEC.lenientOptionalFieldOf("evolution", Evolution.NONE).forGetter(HollowProgress::evolution),
             Arrancar.CODEC.lenientOptionalFieldOf("arrancar", Arrancar.NONE).forGetter(HollowProgress::arrancar),
-            Mutations.CODEC.lenientOptionalFieldOf("mutations", Mutations.NONE).forGetter(HollowProgress::mutations),
+            Mutations.CODEC.lenientOptionalFieldOf("mutations").forGetter(hollow -> Optional.of(hollow.mutations())),
             HollowPowers.CODEC.lenientOptionalFieldOf("powers", HollowPowers.NONE).forGetter(HollowProgress::powers)
-    ).apply(instance, HollowProgress::new));
+    ).apply(instance, (satiety, souls, pluses, hollows, players, sight, lastMealAt, purified, evolution, arrancar, mutations,
+                       powers) -> new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purified,
+            evolution, arrancar, mutations.orElseGet(() -> Mutations.before(hollows)), powers)));
 
     /** The record on its own, for a payload that needs it; the soul itself travels whole (see SyncSoulPayload). */
     public static final StreamCodec<ByteBuf, HollowProgress> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
@@ -428,7 +432,7 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
 
     /**
      * The body parts grown from the Hollows devoured (see {@link HollowMutation}). Saved with the rest, read leniently
-     * key by key, so a save from before them reads as {@link #NONE}. It keeps itself sound: a part is worn only if it
+     * key by key, so a save from before them reads as {@link #before} says. It keeps itself sound: a part is worn only if it
      * was earned, and one at a time on each place of the body.
      *
      * @param fed         Hollows devoured by kind towards the kinds' parts, since the soul became a Hollow
@@ -439,6 +443,8 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
     public record Mutations(Map<HollowKind, Integer> fed, Set<HollowMutation> earned, Set<HollowMutation> worn,
                             long tailReadyAt) {
         public static final Mutations NONE = new Mutations(Map.of(), Set.of(), Set.of(), NEVER);
+        /** The most meals from before the mutations that count towards a part: one more grows it, as the settings come. */
+        private static final int BEFORE = 4;
 
         private static final Codec<Set<HollowMutation>> PARTS = Codec.STRING.listOf().xmap(
                 names -> Arrays.stream(HollowMutation.values()).filter(part -> names.contains(part.getSerializedName()))
@@ -463,6 +469,17 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
                 }
             }
             worn = Set.copyOf(places.values());
+        }
+
+        /** Those of a soul saved before there were any, which had devoured these Hollows: they count, but for the last bite. */
+        static Mutations before(Map<HollowKind, Integer> hollows) {
+            EnumMap<HollowKind, Integer> fed = new EnumMap<>(HollowKind.class);
+            hollows.forEach((kind, count) -> {
+                if (HollowMutation.from(kind) != null) {
+                    fed.put(kind, Math.min(count, BEFORE));
+                }
+            });
+            return new Mutations(fed, Set.of(), Set.of(), NEVER);
         }
 
         /** Hollows of this kind devoured towards its part. */

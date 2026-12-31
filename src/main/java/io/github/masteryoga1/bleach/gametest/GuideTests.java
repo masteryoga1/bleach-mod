@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.guide.GuideBook;
@@ -261,6 +262,13 @@ public final class GuideTests {
             says(helper, player, "a stronger Substitute", STEP + "world.grand_fisher");
             player.setData(SoulAttachments.SOUL, human);
             says(helper, player, "one who is Human again");
+            helper.assertFalse(player.getData(SoulAttachments.GUIDE).has(GuideRecord.GATE), "one that opened no gate has a mark for it");
+            // Of an older build's player nothing says it opened a gate but that it has been between the worlds.
+            player.setData(SoulAttachments.GUIDE, GuideRecord.NONE);
+            Milestones.grant(player, Milestones.GARGANTA);
+            GuideEvents.look(player);
+            helper.assertTrue(player.getData(SoulAttachments.GUIDE).has(GuideRecord.GATE),
+                    "an older build's traveller is told to open its first gate");
         });
         helper.succeed();
     }
