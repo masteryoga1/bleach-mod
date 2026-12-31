@@ -93,10 +93,12 @@ public final class GreatKido extends Entity {
         return level.addFreshEntity(made) ? made : null;
     }
 
-    /** Raises the coffin here, so wide to each side and so tall. */
+    /** Raises the coffin here, so wide to each side and so tall, about this creature if it was aimed at one. */
     @Nullable
-    public static GreatKido coffin(ServerLevel level, Vec3 at, float yaw, float half, float height, GreatHado.Blow blow) {
+    public static GreatKido coffin(ServerLevel level, Vec3 at, @Nullable LivingEntity target, float yaw, float half, float height,
+                                   GreatHado.Blow blow) {
         GreatKido made = make(level, Kind.COFFIN, at, yaw, blow.spell().look().colour(), half, height, COFFIN_GONE);
+        made.target = target;
         made.blow = blow;
         return level.addFreshEntity(made) ? made : null;
     }
@@ -206,11 +208,16 @@ public final class GreatKido extends Entity {
     }
 
     private void tickCoffin(ServerLevel level, int age) {
+        if (age <= COFFIN_STRIKE && target != null && target.isAlive() && BakudoEffect.held(target) && target.getY() < getY()
+                && target.position().subtract(position()).horizontalDistance() < STRAYED && target.level() == level) {
+            // Caught in the air, it falls still, and its box with it.
+            setPos(getX(), target.getY(), getZ());
+        }
         double wide = size(), middle = getY() + height() * 0.5;
         if (age < COFFIN_STRIKE && age % 2 == 0) {
             SpiritSenses.particles(level, ParticleTypes.SQUID_INK, getX(), getY() + 0.2, getZ(), 6, wide * 0.7, 0.1, wide * 0.7, 0.02);
         } else if (age == COFFIN_STRIKE) {
-            GreatHado.strike(level, blow, getBoundingBox().getCenter(), new AABB(getX() - wide, getY() - 0.5, getZ() - wide,
+            GreatHado.strike(level, blow, new Vec3(getX(), middle, getZ()), new AABB(getX() - wide, getY() - 0.5, getZ() - wide,
                     getX() + wide, getY() + height(), getZ() + wide));
             blow = null;
             PowerLooks.blast(level, new Vec3(getX(), middle, getZ()), PowerTint.of(colour()), (float) wide * 1.6F);

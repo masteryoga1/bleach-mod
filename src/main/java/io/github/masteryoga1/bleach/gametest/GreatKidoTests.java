@@ -283,19 +283,24 @@ public final class GreatKidoTests {
     public static void theCoffinShutsBeforeItStrikes(GameTestHelper helper) {
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
         List<Hollow> row = new ArrayList<>();
+        int[] xp = new int[1];
         Player player = master(helper);
         shown(helper).thenExecute(() -> {
             onTask(helper, player, KidoSpell.KUROHITSUGI);
+            // Below the highest level, so that there is something left to train.
+            SoulLogic.get(player).setLevel(Stat.KIDO, 45);
             row.add(weak(helper, 8));
             row.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 10, 8));
             cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.CHANT, row.getFirst());
             helper.assertTrue(row.getFirst().hasEffect(ModEffects.BAKUDO_HELD), "it is free to walk out");
+            xp[0] = SoulLogic.get(player).xp(Stat.KIDO);
         }).thenIdle(GreatKido.COFFIN_SHUT).thenExecute(() -> helper.assertTrue(row.getFirst().isAlive() && unhurt(row.getLast()),
                 "it struck before it was shut")).thenIdle(GreatKido.COFFIN_STRIKE - GreatKido.COFFIN_SHUT + 2).thenExecute(() -> {
                     helper.assertTrue(!row.getFirst().isAlive() && !unhurt(row.getLast()), "shut, it did not strike all in it");
                     DamageSource blow = row.getLast().getLastDamageSource();
                     helper.assertTrue(blow != null && blow.is(KidoEvents.HADO) && blow.getEntity() == player, "it struck as " + blow);
                     helper.assertTrue(done(player) == 1, "the task stands at " + done(player));
+                    helper.assertTrue(SoulLogic.get(player).xp(Stat.KIDO) > xp[0], "its strike trained nothing");
                     helper.assertTrue(SoulLogic.get(player).shinigami().kido().great().task().equals(Optional.of(KidoSpell.KUROHITSUGI.location())),
                             "the task is another");
                 }).thenIdle(GreatKido.COFFIN_GONE - GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {
@@ -319,6 +324,14 @@ public final class GreatKidoTests {
         Player player = master(helper);
         shown(helper).thenExecute(() -> {
             one.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 7, 8));
+            one.getFirst().setPos(one.getFirst().position().add(0.0, 5.0, 0.0));
+            cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.NAME, one.getFirst());
+            // Held in the air, it falls; the box goes down with it.
+            one.getFirst().setPos(one.getFirst().position().add(0.0, -5.0, 0.0));
+        }).thenIdle(GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {
+            helper.assertTrue(!unhurt(one.getFirst()), "it missed one that fell while it was held");
+            one.getFirst().discard();
+            one.set(0, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 7, 8));
             cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.NAME, one.getFirst());
             one.getFirst().setPos(one.getFirst().position().add(5.0, 0.0, 0.0));
         }).thenIdle(GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {

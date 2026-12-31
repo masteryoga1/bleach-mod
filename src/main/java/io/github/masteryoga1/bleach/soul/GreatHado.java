@@ -23,6 +23,8 @@ import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -67,7 +69,7 @@ public final class GreatHado {
             KidoEvents.bindOne(player, target, spell, share, now);
         }
         Vec3 at = target != null ? target.position() : ground(level, aim.end());
-        GreatKido.coffin(level, at, 0.0F, Math.min(half, COFFIN_WIDEST), Math.min(height, COFFIN_TALLEST), blow(player, data, spell, form, share));
+        GreatKido.coffin(level, at, target, 0.0F, Math.min(half, COFFIN_WIDEST), Math.min(height, COFFIN_TALLEST), blow(player, data, spell, form, share));
         shown(level, player, spell, at);
     }
 
@@ -110,8 +112,9 @@ public final class GreatHado {
     /** The ground under this point, or the point itself where there is none near. */
     private static Vec3 ground(ServerLevel level, Vec3 at) {
         Vec3 from = at.add(0.0, 0.1, 0.0);
-        return level.clip(new ClipContext(from, from.subtract(0.0, DOWN, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                CollisionContext.empty())).getLocation();
+        BlockHitResult under = SpiritClip.clip(level, new ClipContext(from, from.subtract(0.0, DOWN, 0.0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, CollisionContext.empty())).block();
+        return under.getType() == HitResult.Type.MISS ? at : under.getLocation();
     }
 
     // ---- The blows ----
@@ -155,8 +158,15 @@ public final class GreatHado {
         } finally {
             data.kidoCasting = null;
         }
-        if (!caster.isCreative() && struck.stream().anyMatch(body -> body instanceof Hollow)) {
-            ZanpakutoEvents.lean(caster, data, ZanpakutoType.KIDO, 1, level.getGameTime());
+        if (!caster.isCreative()) {
+            // The cast trained as one at the air, as nothing was struck yet: here is the rest.
+            if (struck.stream().anyMatch(KidoEvents::trainsOn)) {
+                SoulLogic.addStatXp(caster, data, Stat.KIDO, KidoLogic.xp(blow.spell(), blow.form(), true)
+                        - KidoLogic.xp(blow.spell(), blow.form(), false));
+            }
+            if (struck.stream().anyMatch(body -> body instanceof Hollow)) {
+                ZanpakutoEvents.lean(caster, data, ZanpakutoType.KIDO, 1, level.getGameTime());
+            }
         }
         return struck;
     }

@@ -672,10 +672,7 @@ public final class KidoEvents {
         data.kidoCasting = null;
         player.displayClientMessage(said.copy().withStyle(ChatFormatting.GRAY), true);
         if (!creative) {
-            // A training dummy struck earns no strike bonus, nor Tesla or a thing an Espada made: it trains as at the air.
-            boolean struckOne = struck.stream()
-                    .anyMatch(target -> !(target instanceof TrainingDummy || target instanceof EspadaCreature
-                            || target instanceof Tesla));
+            boolean struckOne = struck.stream().anyMatch(KidoEvents::trainsOn);
             // After the call, so a level-up line takes its place on the action bar.
             SoulLogic.addStatXp(player, data, Stat.KIDO, KidoLogic.xp(spell, form, struckOne));
             if (struck.stream().anyMatch(target -> target instanceof Hollow)) {
@@ -683,6 +680,11 @@ public final class KidoEvents {
             }
         }
         return null;
+    }
+
+    /** Whether a strike on this creature earns the bonus: not a training dummy, nor Tesla or a thing an Espada made. */
+    static boolean trainsOn(LivingEntity target) {
+        return !(target instanceof TrainingDummy || target instanceof EspadaCreature || target instanceof Tesla);
     }
 
     /**
