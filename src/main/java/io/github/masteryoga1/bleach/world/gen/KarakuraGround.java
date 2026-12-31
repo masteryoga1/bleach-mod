@@ -17,8 +17,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * what is missing under it is filled; about it the land runs from the town's height to its own.
  */
 public final class KarakuraGround {
-    /** Neighbours hear of it, so that leaves whose trunk went fall in their time, and nothing drops. */
-    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS;
+    /** No neighbour hears of it, or a bed, sign or door built in the chunk beside, half of it to come yet, would fall. */
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    /** Further out in the margin they do, so that leaves whose trunk went fall in their time. */
+    private static final int HEARD = Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS;
     /** How far down holes under the town are filled, and how deep its earth is. */
     private static final int FILL = 40, EARTH = 3;
     /** From this far out trees may stand. */
@@ -46,7 +48,7 @@ public final class KarakuraGround {
 
     private static void town(ServerLevel level, BlockPos.MutableBlockPos at, int surface, int top) {
         for (int y = surface; y > top; y--) {
-            clear(level, at.setY(y));
+            clear(level, at.setY(y), FLAGS);
         }
         for (int y = top; y > Math.max(top - FILL, level.getMinBuildHeight()); y--) {
             BlockState state = level.getBlockState(at.setY(y));
@@ -61,7 +63,7 @@ public final class KarakuraGround {
     }
 
     private static void margin(ServerLevel level, BlockPos.MutableBlockPos at, int surface, int streets, int x, int z, RandomSource random) {
-        int out = KarakuraPlan.out(x, z);
+        int out = KarakuraPlan.out(x, z), flags = out > 1 ? HEARD : FLAGS;
         int nearX = Mth.clamp(x, 0, KarakuraPlan.SIZE - 1), nearZ = Mth.clamp(z, 0, KarakuraPlan.SIZE - 1);
         int land = surface;
         while (land > level.getMinBuildHeight() && passes(level.getBlockState(at.setY(land)))) {
@@ -87,15 +89,15 @@ public final class KarakuraGround {
             BlockState state = level.getBlockState(at.setY(y));
             boolean tree = state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
             if (tree ? out < TREES : y <= land || target != land || road) {
-                clear(level, at);
+                clear(level, at, flags);
             }
         }
         for (int y = target; y > target - FILL && y > level.getMinBuildHeight(); y--) {
             BlockState state = level.getBlockState(at.setY(y));
             if (y == target) {
-                level.setBlock(at, road ? (out < 5 ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState() : cover, FLAGS);
+                level.setBlock(at, road ? (out < 5 ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState() : cover, flags);
             } else if (!holds(level, at, state) || state.is(Blocks.GRASS_BLOCK)) {
-                level.setBlock(at, Blocks.DIRT.defaultBlockState(), FLAGS);
+                level.setBlock(at, Blocks.DIRT.defaultBlockState(), flags);
             } else if (y < land - EARTH || y < target - EARTH) {
                 return;
             }
@@ -125,9 +127,9 @@ public final class KarakuraGround {
                 && state.isCollisionShapeFullBlock(level, at);
     }
 
-    private static void clear(ServerLevel level, BlockPos at) {
+    private static void clear(ServerLevel level, BlockPos at, int flags) {
         if (!level.getBlockState(at).isAir()) {
-            level.setBlock(at, Blocks.AIR.defaultBlockState(), FLAGS);
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), flags);
         }
     }
 }

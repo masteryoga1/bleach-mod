@@ -1,10 +1,10 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.KarakuraEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
-import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.world.KarakuraMark;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraPlan.Lot;
@@ -29,6 +29,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -58,8 +59,13 @@ public final class KarakuraTests {
         return new BlockPos(48000 + number * 512, 0, 48000);
     }
 
-    /** Whether a town or its margin of this corner is laid here, chunk after chunk, on land made for it. */
+    /** Lays the town of this corner, chunk after chunk, where a wall of rock stands on each seam of them, to be cut away. */
     private static void lay(ServerLevel level, BlockPos corner) {
+        for (BlockPos at : BlockPos.betweenClosed(corner, corner.offset(SIZE - 1, 9, SIZE - 1))) {
+            if ((at.getX() + 1 & 15) < 2 || (at.getZ() + 1 & 15) < 2) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
         for (ChunkPos chunk : KarakuraPlan.chunks(corner)) {
             KarakuraTown.lay(level, level.getChunk(chunk.x, chunk.z), corner);
         }

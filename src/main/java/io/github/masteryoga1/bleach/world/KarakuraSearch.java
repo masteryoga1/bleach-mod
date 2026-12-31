@@ -47,6 +47,7 @@ final class KarakuraSearch {
     private static final double WAY = 0.25;
     /** What is kept for a column of water, whose height is then nothing to build on. */
     private static final int WET = Integer.MIN_VALUE;
+    private static final String INHABITED = "InhabitedTime", BEFORE_1_18 = "Level";
 
     /** Land that would do: the town's corner chunk and level, and what it costs, less being better. */
     private record Land(ChunkPos corner, int level, double cost) {
@@ -55,7 +56,7 @@ final class KarakuraSearch {
     private final ServerLevel level;
     private final ChunkPos about, spawn;
     private final List<ChunkPos> houses;
-    /** The land that would do, the best first, once it has all been looked at. */
+    /** The land that would do, the best first, once it has all been looked at; null if that went wrong. */
     private final CompletableFuture<Deque<Land>> found;
     /** The heights read so far, by the thread that looks. */
     private final Long2IntOpenHashMap heights = new Long2IntOpenHashMap();
@@ -73,8 +74,8 @@ final class KarakuraSearch {
         this.spawn = new ChunkPos(level.getSharedSpawnPos());
         this.houses = List.copyOf(houses);
         this.found = CompletableFuture.supplyAsync(this::look, Util.backgroundExecutor()).exceptionally(error -> {
-            BleachMod.LOGGER.error("The land for Karakura Town could not be looked at", error);
-            return new ArrayDeque<>();
+            BleachMod.LOGGER.error("The land for Karakura Town could not be looked at, and will be when the world is next opened", error);
+            return null;
         });
     }
 
@@ -87,7 +88,7 @@ final class KarakuraSearch {
     /** One look at how far it has come: the corner once there is one; {@link #failed} tells when there will be none. */
     @Nullable
     BlockPos tick() {
-        if (!found.isDone() || answers.stream().anyMatch(answer -> !answer.isDone())) {
+        if (!found.isDone() || found.join() == null || answers.stream().anyMatch(answer -> !answer.isDone())) {
             return null;
         }
         answers.clear();
@@ -104,7 +105,7 @@ final class KarakuraSearch {
     }
 
     boolean failed() {
-        return found.isDone() && found.join().isEmpty() && asked == null;
+        return found.isDone() && found.join() != null && found.join().isEmpty() && asked == null;
     }
 
     /** All the land about that would do, the best first. */
@@ -195,10 +196,14 @@ final class KarakuraSearch {
                 continue;
             }
             lived.put(key, 0L);
-            CollectFields saved = new CollectFields(new FieldSelector(LongTag.TYPE, "InhabitedTime"));
-            answers.add(level.getChunkSource().chunkScanner().scanChunk(chunk, saved).thenRunAsync(() -> {
-                if (saved.getResult() instanceof CompoundTag tag) {
-                    lived.put(key, tag.getLong("InhabitedTime"));
+            // Before 1.18 it was kept one level further down.
+            CollectFields saved = new CollectFields(new FieldSelector(LongTag.TYPE, INHABITED),
+                    new FieldSelector(BEFORE_1_18, LongTag.TYPE, INHABITED));
+            answers.add(level.getChunkSource().chunkScanner().scanChunk(chunk, saved).whenCompleteAsync((nothing, error) -> {
+                if (error != null) {
+                    lived.put(key, Long.MAX_VALUE); // Nobody can say, so it is let be.
+                } else if (saved.getResult() instanceof CompoundTag tag) {
+                    lived.put(key, Math.max(tag.getLong(INHABITED), tag.getCompound(BEFORE_1_18).getLong(INHABITED)));
                 }
             }, level.getServer()));
         }
