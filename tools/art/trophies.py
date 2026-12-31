@@ -878,6 +878,20 @@ kdddknl
 ....cbb
 .....bb
 ......b"""),
+    "mission_master": ("deed", "", """
+.....gssg.....
+.tttggggggttt.
+.tuuuuuuuuuut.
+.tuuunuuuuuut.
+.tunnuuddddut.
+.tuuuuuuuuuut.
+.tuuunuuuuuut.
+.tunnuuddddut.
+.tuuuuuuuuuut.
+.tuuunuuuuuut.
+.tunnuuddddut.
+.tuuuuuuuuuut.
+.tttttttttttt."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

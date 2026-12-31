@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:mission_day",
+  "display": {
+    "icon": {
+      "id": "bleach:trophy_mission_master"
+    },
+    "title": {
+      "translate": "advancements.bleach.mission_master.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.mission_master.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "mission_master": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "mission_master"
+      }
+    }
+  }
+}

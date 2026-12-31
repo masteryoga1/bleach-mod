@@ -56,6 +56,8 @@ public final class Missions {
     private static final int HARDEST = 3;
     /** How many times a mission of worth 1's growth a whole board done brings on top. */
     private static final int WHOLE_BOARD = 2;
+    /** How many make a soul a master of them. */
+    public static final int MASTERED = 25;
     /** What a side's own gift is, for each of a mission's worth. */
     private static final int SOULS = 2, SATIETY = 15, TRAINING = 15, FOUGHT_SECONDS = 30, CONTROL_XP = 20;
 
@@ -456,6 +458,12 @@ public final class Missions {
         // Last, as a level gained is told on the action bar.
         SoulLogic.addStatXp(player, data, mission.art(), BleachConfig.get(BleachConfig.MISSION_XP) * mission.worth());
         Milestones.grant(player, Milestones.MISSION);
+        if (record.allFinished()) {
+            Milestones.grant(player, Milestones.MISSION_DAY);
+        }
+        if (record.total() >= MASTERED) {
+            Milestones.grant(player, Milestones.MISSION_MASTER);
+        }
         Milestones.check(player, data);
         return true;
     }

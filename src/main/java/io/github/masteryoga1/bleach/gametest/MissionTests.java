@@ -453,6 +453,15 @@ public final class MissionTests {
             Missions.deed(player, Deed.FELLED);
             helper.assertTrue(Math.abs(last.maxReiryoku() - 112.0F) < 0.5F && told(player, "all_done") == 1 && record(player).total() == 8 && record(player).allFinished(),
                     "a whole board left " + last.maxReiryoku() + " and " + record(player));
+            helper.assertTrue(DangaiTests.earned(player, "mission_day") && !DangaiTests.earned(player, "mission_master"), "a whole day's earned the wrong ones");
+
+            // The 24th and the 25th it ever did.
+            for (int before = Missions.MASTERED - 2; before < Missions.MASTERED; before++) {
+                helper.assertFalse(DangaiTests.earned(player, "mission_master"), before + " done make a master");
+                player.setData(SoulAttachments.MISSIONS, new MissionRecord(Missions.day(player), List.of(new Offer("arrows", 3, false, false)), "arrows", before));
+                Missions.deed(player, Deed.FELLED);
+            }
+            helper.assertTrue(DangaiTests.earned(player, "mission_master"), record(player).total() + " done make no master");
         });
         helper.succeed();
     }

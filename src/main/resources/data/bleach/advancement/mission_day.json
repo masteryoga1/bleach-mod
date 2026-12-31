@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:mission",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.bleach.mission_day.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.mission_day.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "mission_day": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "mission_day"
+      }
+    }
+  }
+}
