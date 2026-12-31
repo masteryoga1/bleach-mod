@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -35,10 +36,16 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -120,6 +127,9 @@ public final class DuelTests {
             SoulLogic.addStatXp(one, SoulLogic.get(one), Stat.KIDO, 500);
             strike(one, two, 1000.0F);
             helper.assertTrue(two.isAlive() && Duel.of(one) == null && Duel.isGuest(two), "the last blow");
+            helper.assertTrue(one.serverLevel().getEntitiesOfClass(ItemEntity.class, one.getBoundingBox().inflate(40.0)).isEmpty(), "what it threw down lies there still");
+            ThrownEnderpearl pearl = new ThrownEnderpearl(one.level(), one);
+            helper.assertTrue(!pearl(one, pearl) && pearl(other, pearl), "a pearl takes one into that world");
             strike(two, one, 1000.0F);
             two.hurt(two.damageSources().genericKill(), Float.MAX_VALUE);
             helper.assertTrue(one.getHealth() == one.getMaxHealth() && two.isAlive(), "it goes on after its end");
@@ -244,6 +254,9 @@ public final class DuelTests {
         one.fallDistance = 9.0F;
         helper.assertTrue("danger".equals(Duel.refusal(one)), "it falls into a duel");
         one.fallDistance = 0.0F;
+        helper.setBlock(4, 2, 4, Blocks.WATER);
+        helper.assertTrue("unsteady".equals(Duel.refusal(one)), "one duels who could not be set down again where it swims: " + Duel.refusal(one));
+        helper.setBlock(4, 2, 4, Blocks.AIR);
         FriendsPage.act(one, Act.DUEL, two.getUUID());
         helper.assertTrue(dare(one, two.getUUID()) == Dare.ASKED && dare(two, one.getUUID()) == Dare.ASKS && FriendsPage.rows(two).getFirst().asks(), "asked, and not said so");
         FriendsPage.act(two, Act.DUEL_NO, one.getUUID());
@@ -254,6 +267,12 @@ public final class DuelTests {
             helper.assertTrue(Duel.of(one) != null && Duel.opposed(one, two) && "busy".equals(Duel.refusal(one)) && dare(one, two.getUUID()) == Dare.NONE, "a yes began nothing");
             helper.assertTrue(Duel.lost(one, true) && !Duel.lost(one, true), "it cannot give up");
         }).thenWaitUntil(() -> helper.assertTrue(!Duel.isGuest(one) && !Duel.isGuest(two), "they are kept")).thenSucceed();
+    }
+
+    /** Whether it is refused that this pearl takes this one to it. */
+    private static boolean pearl(ServerPlayer soul, ThrownEnderpearl pearl) {
+        return NeoForge.EVENT_BUS.post(new EntityTeleportEvent.EnderPearl(soul, soul.getX(), soul.getY(), soul.getZ(), pearl, 5.0F, new BlockHitResult(soul.position(),
+                Direction.UP, soul.blockPosition(), false))).isCanceled();
     }
 
     private static Dare dare(ServerPlayer viewer, UUID soul) {

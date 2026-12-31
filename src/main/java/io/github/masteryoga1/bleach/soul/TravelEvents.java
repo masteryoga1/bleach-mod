@@ -312,7 +312,7 @@ public final class TravelEvents {
 
     /** Where the soul comes out at this wanted spot, or on the floor a soul stood on in the spot's block; null if neither will hold it. */
     @Nullable
-    private static Vec3 footing(Entity passer, ServerLevel level, Vec3 wanted) {
+    static Vec3 footing(Entity passer, ServerLevel level, Vec3 wanted) {
         Vec3 spot = SafeLanding.landingSpot(passer, level, wanted);
         if (spot != null) {
             return spot;

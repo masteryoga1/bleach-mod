@@ -44,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -273,7 +274,7 @@ public final class XcutionGame {
         }
         // One that left the session under its game comes back to a stage that knows nobody any more: what lies there is its own.
         for (GameStage stage : GameStage.values()) {
-            if (!STAGES.containsKey(stage) && stage.room().contains(soul.position())) {
+            if (!STAGES.containsKey(stage) && !GameStage.DUELS.contains(stage) && stage.room().contains(soul.position())) {
                 left.addAll(gather(soul, stage));
             }
         }
@@ -323,6 +324,15 @@ public final class XcutionGame {
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE) {
             tick(soul);
+        }
+    }
+
+    /** No ender pearl takes anybody into this world or out of it: it falls after the one who threw it has gone. */
+    @SubscribeEvent
+    static void onPearl(EntityTeleportEvent.EnderPearl event) {
+        if (event.getPlayer().level() != event.getPearlEntity().level() && (event.getPlayer().level().dimension() == BleachWorlds.DIGITAL_SPACE
+                || event.getPearlEntity().level().dimension() == BleachWorlds.DIGITAL_SPACE)) {
+            event.setCanceled(true);
         }
     }
 

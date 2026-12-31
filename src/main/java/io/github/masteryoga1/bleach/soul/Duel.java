@@ -151,7 +151,9 @@ public final class Duel {
                 : isGuest(soul) || Bout.of(soul) != null || Bout.busy(soul, data) != null || HollowPack.ALONE.contains(soul.level().dimension()) ? "busy"
                 : VisoredLogic.takenOver(data) || SoulForm.isHeld(soul) ? "held"
                 // A duel is no way out of a fight, nor of a fall.
-                : soul.getLastHurtByMob() != null || soul.fallDistance > FALLS || soul.isOnFire() || soul.isInLava() ? "danger" : null;
+                : soul.getLastHurtByMob() != null || soul.fallDistance > FALLS || soul.isOnFire() || soul.isInLava() ? "danger"
+                // It could not be set down again where it is.
+                : TravelEvents.footing(soul, soul.serverLevel(), Vec3.atBottomCenterOf(soul.blockPosition())) == null ? "unsteady" : null;
     }
 
     /** Takes these two, whom nothing hinders ({@link #refusal}), onto a stage; false if none has room for them, and both are as they were. */
@@ -307,6 +309,8 @@ public final class Duel {
         }
         ofOne.removeAllPlayers();
         ofTwo.removeAllPlayers();
+        // What they threw down and shot is in the notes too, and must not be there twice.
+        level.getEntities((Entity) null, stage.room(), entity -> !(entity instanceof Player)).forEach(Entity::discard);
         for (UUID each : List.of(one, two)) {
             ServerPlayer soul = player(each);
             if (soul == null) {

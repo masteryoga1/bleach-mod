@@ -2663,6 +2663,7 @@
   "message.bleach.duel.not.busy": "%s cannot duel now: they are in the middle of something else.",
   "message.bleach.duel.not.held": "%s cannot duel now: something has a hold on them.",
   "message.bleach.duel.not.danger": "%s cannot duel now: they are in danger. Get safe first, and wait a few seconds.",
+  "message.bleach.duel.not.unsteady": "%s cannot duel now: they have to stand on solid ground first.",
   "message.bleach.duel.begun": "A practice duel against %s! Get ready. Type /duel stop to give up.",
   "message.bleach.duel.ready": "Get ready!",
   "message.bleach.duel.fight": "FIGHT!",
