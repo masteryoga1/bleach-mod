@@ -153,7 +153,12 @@ public final class VisoredHideoutTests {
                         UraharaShopTests.forget(level, stamp, laid(level));
                         TravelTests.discard(level.getEntitiesOfClass(VisoredMember.class, AABB.of(box)).toArray(new Entity[0]));
                     });
-                    helper.assertTrue(stamp.ensureBuilt(level, 0) && mark.built() && warned.isEmpty() && level
+                    // As its server tick asks: the chunks are loaded already, so no load tells of them.
+                    stamp.recheck(level, at);
+                })
+                .thenWaitUntil(() -> GateTests.patiently(helper, mark.decided(), "nothing was asked where it moved to"))
+                .thenExecute(() -> {
+                    helper.assertTrue(mark.built() && warned.isEmpty() && level
                             .getEntitiesOfClass(VisoredMember.class, AABB.of(box)).size() == Person.values().length,
                             "it was not built where it moved to, or warned " + warned);
                     mark.giveUp();

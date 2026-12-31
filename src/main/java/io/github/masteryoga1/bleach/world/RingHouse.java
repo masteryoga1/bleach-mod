@@ -373,6 +373,8 @@ public final class RingHouse {
         ChunkPos moved = here.mark().spot();
         if (moved != null && event.getServer().getTickCount() % SiteStamp.SWEEP_TICKS == 0) {
             look(here.level(), moved);
+            // Chunks loaded already, as about a player who sees far, tell of no load.
+            here.stamp().recheck(here.level(), moved);
         }
         here.stamp().onServerTick(event);
     }
