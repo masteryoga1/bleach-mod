@@ -122,7 +122,7 @@ public final class ReiatsuEvents {
             return;
         }
         float attackerReiatsu = SoulLogic.reiatsu(attacker) * QuincyLogic.reiatsuFactor(attacker);
-        float victimReiatsu = SoulLogic.reiatsu(victim);
+        float victimReiatsu = Duel.weighed(attacker, attackerReiatsu, victim, SoulLogic.reiatsu(victim));
         float difference = SoulLogic.reiatsuDamageMultiplier(attackerReiatsu, victimReiatsu);
         float hierro = Hierro.multiplier(victim, source, attackerReiatsu, victimReiatsu);
         float multiplier = Math.min(difference, hierro);

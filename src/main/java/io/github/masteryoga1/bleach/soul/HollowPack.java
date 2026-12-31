@@ -63,7 +63,7 @@ public final class HollowPack {
     private static final float LEFT = 0.8F;
     private static final int SETTLES = 20, FETCH_TRIES = 12, FLOATS = 400;
     /** Where a pack never comes along: on the way between the worlds, and into a game. */
-    private static final Set<ResourceKey<Level>> ALONE = Set.of(BleachWorlds.DANGAI, BleachWorlds.DIGITAL_SPACE);
+    static final Set<ResourceKey<Level>> ALONE = Set.of(BleachWorlds.DANGAI, BleachWorlds.DIGITAL_SPACE);
 
     private HollowPack() {
     }
@@ -125,7 +125,7 @@ public final class HollowPack {
         if (!(player.level() instanceof ServerLevel level) || !player.isAlive() || player.isSpectator()) {
             return;
         }
-        if (Bout.of(player) != null) {
+        if (Bout.of(player) != null || Duel.isGuest(player)) {
             tell(player, "bout");
         } else if (AspectEvents.switches(player)) {
             int had = size(data);

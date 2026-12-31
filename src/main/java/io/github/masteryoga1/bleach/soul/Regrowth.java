@@ -165,8 +165,8 @@ public final class Regrowth {
             return;
         }
         float whole = player.getHealth() + player.getAbsorptionAmount();
-        // No blow of a bout kills: it is lost instead, and nothing need be spent.
-        if (event.getNewDamage() < whole || !player.isAlive() || Bout.of(player) != null) {
+        // No blow of a bout or a duel kills: it is lost instead, and nothing need be spent.
+        if (event.getNewDamage() < whole || !player.isAlive() || Bout.of(player) != null || Duel.isGuest(player)) {
             return;
         }
         SoulData data = SoulLogic.get(player);

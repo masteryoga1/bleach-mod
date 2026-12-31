@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:friends",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancements.bleach.duel.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.duel.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "duel": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "duel"
+      }
+    }
+  }
+}

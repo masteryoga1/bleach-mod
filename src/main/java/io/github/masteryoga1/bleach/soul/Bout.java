@@ -225,7 +225,7 @@ public final class Bout {
     /** Whether this soul's arts leave every block alone, for the hill to be left as it was: while it is tested up there. A stage too. */
     public static boolean sparesTheGround(Player soul) {
         Bout bout = BOUTS.get(soul.getUUID());
-        return bout != null && (bout.hill || bout.game);
+        return bout != null && (bout.hill || bout.game) || Duel.of(soul) != null;
     }
 
     /** What the asker has yet to land; for the tests. */
@@ -281,7 +281,7 @@ public final class Bout {
 
     /** What else has this soul, which leaves it no bout, or null. */
     @Nullable
-    private static Start busy(Player asker, SoulData data) {
+    static Start busy(Player asker, SoulData data) {
         return BankaiTrial.trial(asker.getUUID()) != null ? Start.BANKAI_TRIAL
                 : FieldTrialEvents.running(asker) ? Start.FIELD_TRIAL
                 : VisoredEvents.isDuelling(asker) ? Start.INNER_HOLLOW

@@ -363,7 +363,7 @@ public final class KidoLogic {
             return 1.0F;
         }
         float attacker = SoulLogic.reiatsu(caster) * QuincyLogic.reiatsuFactor(caster);
-        float victim = SoulLogic.reiatsu(target);
+        float victim = Duel.weighed(caster, attacker, target, SoulLogic.reiatsu(target));
         return Math.min(SoulLogic.reiatsuDamageMultiplier(attacker, victim),
                 Hierro.multiplier(target, source, attacker, victim));
     }
@@ -378,7 +378,7 @@ public final class KidoLogic {
             return 1.0F;
         }
         float attacker = SoulLogic.reiatsu(caster) * QuincyLogic.reiatsuFactor(caster);
-        return SoulLogic.reiatsuDamageMultiplier(attacker, SoulLogic.reiatsu(target));
+        return SoulLogic.reiatsuDamageMultiplier(attacker, Duel.weighed(caster, attacker, target, SoulLogic.reiatsu(target)));
     }
 
     /**

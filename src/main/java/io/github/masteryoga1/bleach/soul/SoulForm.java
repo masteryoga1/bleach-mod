@@ -98,12 +98,12 @@ public final class SoulForm {
     /** In a fight, a trial or a Jinzen that is bound to the body it is in, or not master of itself. */
     private static boolean isBusy(Player player, SoulData data) {
         return VisoredEvents.isDuelling(player) || VisoredLogic.takenOver(data)
-                || BankaiTrial.trial(player.getUUID()) != null || Bout.of(player) != null
+                || BankaiTrial.trial(player.getUUID()) != null || Bout.of(player) != null || Duel.isGuest(player)
                 || FieldTrialEvents.running(player) || data.jinzen != null;
     }
 
     /** Dead or only watching, or held fast by a Negación, a Caja or a bind. */
-    private static boolean isHeld(Player player) {
+    static boolean isHeld(Player player) {
         return !player.isAlive() || player.isSpectator() || Negacion.held(player) || BakudoEffect.held(player)
                 || BakudoEffect.bound(player);
     }

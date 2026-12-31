@@ -15,6 +15,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
     public static final ModConfigSpec.IntValue FRIENDS_MOST;
+    public static final ModConfigSpec.BooleanValue DUELS;
+    public static final ModConfigSpec.IntValue DUEL_SECONDS;
+    public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
     public static final ModConfigSpec.BooleanValue FRIENDS_SHARED_DEEDS;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
     public static final ModConfigSpec.IntValue TOWN_PASSERS_BY;
@@ -1323,6 +1326,19 @@ public final class BleachConfig {
                         + " not only the one who struck last: whoever struck or bound it, and their friends who stood in its blows or"
                         + " healed them. The Espada and Yhwach credit all who struck them either way.")
                 .define("shared_deeds", true);
+        builder.pop();
+
+        builder.push("duel");
+        DUELS = builder
+                .comment("Whether two players may practise on each other (/duel), on a stage in a world of its own, where nobody dies and"
+                        + " both have all they came with back afterwards. It is so whether or not players may fight elsewhere (pvp).")
+                .define("enabled", true);
+        DUEL_SECONDS = builder
+                .comment("Seconds a duel lasts at most. Nobody has won one that goes on so long.")
+                .defineInRange("seconds", 300, 10, 3_600);
+        DUEL_LESSON_XP = builder
+                .comment("Hakuda and Hohō xp, of each so much, that both learn from a duel fought to its end, once a day.")
+                .defineInRange("lesson_xp", 60, 0, 10_000);
         builder.pop();
 
         builder.push("reiryoku");

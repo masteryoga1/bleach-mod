@@ -143,6 +143,10 @@ public final class XcutionGame {
 
     /** Whether a soul fights on this stage now, or has yet to be let go from it. */
     public static boolean taken(MinecraftServer server, GameStage stage) {
+        ServerLevel level = GameStage.DUELS.contains(stage) ? BleachWorlds.level(server, BleachWorlds.DIGITAL_SPACE) : null;
+        if (level != null) {
+            return Duel.taken(level, stage);
+        }
         Playing last = STAGES.get(stage);
         ServerPlayer soul = last == null ? null : server.getPlayerList().getPlayer(last.soul);
         return soul != null && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul) && stage.room().contains(soul.position());
@@ -224,13 +228,13 @@ public final class XcutionGame {
     // ---- Out ----
 
     /** Whether this soul is one the world keeps only while it plays: not an operator who looks round. */
-    private static boolean plays(Player soul) {
+    static boolean plays(Player soul) {
         return soul.isAlive() && !soul.isSpectator() && !soul.isCreative();
     }
 
     /** Each tick of a soul in the world: one that plays no more is let go in a moment, wherever it comes from. */
     static void tick(ServerPlayer soul) {
-        if (!plays(soul) || Bout.of(soul) != null) {
+        if (!plays(soul) || Bout.of(soul) != null || Duel.of(soul) != null) {
             LEAVING.remove(soul.getUUID());
             return;
         }
@@ -248,7 +252,13 @@ public final class XcutionGame {
             return false;
         }
         Bout.end(soul, Bout.End.LEFT);
+        Duel.lost(soul, true);
         LEAVING.remove(soul.getUUID());
+        if (Duel.isGuest(soul)) {
+            // It has all it had before again once it is out, so nothing that lies there is to come with it.
+            Duel.strip(soul);
+            return TravelEvents.letBack(soul, soul.getData(SoulAttachments.TRAVEL).game()) && Duel.putBack(soul);
+        }
         List<ItemStack> left = new ArrayList<>();
         for (Map.Entry<GameStage, Playing> on : List.copyOf(STAGES.entrySet())) {
             if (on.getValue().soul.equals(soul.getUUID())) {
@@ -294,6 +304,7 @@ public final class XcutionGame {
                 && soul.getHealth() - Math.max(0.0F, event.getNewDamage() - soul.getAbsorptionAmount()) < 1.0F) {
             event.setNewDamage(0.0F);
             Bout.end(soul, Bout.End.LOST);
+            Duel.lost(soul, false);
         }
     }
 
