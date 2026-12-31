@@ -93,10 +93,11 @@ public final class ClosetScreen extends Screen {
         return chosen == null || !worn.contains(chosen) ? worn : List.of(chosen);
     }
 
-    /** The piece whose colours and cut the page shows as chosen: with all of them, the top, or the first there is. */
+    /** The piece whose colours and cut the page shows as chosen: with all of them, the top, else the trousers, which can be cut too, else the first there is. */
     private ItemStack shown() {
         List<EquipmentSlot> changing = changing();
-        return changing.isEmpty() ? ItemStack.EMPTY : player().getItemBySlot(changing.contains(EquipmentSlot.CHEST) ? EquipmentSlot.CHEST : changing.getFirst());
+        return changing.isEmpty() ? ItemStack.EMPTY : player().getItemBySlot(changing.contains(EquipmentSlot.CHEST) ? EquipmentSlot.CHEST
+                : changing.contains(EquipmentSlot.LEGS) ? EquipmentSlot.LEGS : changing.getFirst());
     }
 
     /** Changes the looks of what is chosen, here at once and then for everyone. */

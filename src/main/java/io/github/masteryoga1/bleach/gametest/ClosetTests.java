@@ -77,7 +77,7 @@ public final class ClosetTests {
     /** A look from a later version, with a picture this one does not know, is read as far as it is known, and the clothes stay. */
     @GameTest(template = "empty")
     public static void anUnknownPictureIsNone(GameTestHelper helper) {
-        ClothesLook read = ClothesLook.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"cloth\": 255, \"picture\": \"of_tomorrow\", \"ink\": 4, \"cut\": \"zigzag\"}")).getOrThrow();
+        ClothesLook read = ClothesLook.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"cloth\": 255, \"picture\": \"of_tomorrow\", \"ink\": 4, \"edge\": \"red\", \"cut\": \"zigzag\"}")).getOrThrow();
         helper.assertTrue(read.equals(ClothesLook.PLAIN.withCloth(255)), "it was read as " + read);
         helper.succeed();
     }

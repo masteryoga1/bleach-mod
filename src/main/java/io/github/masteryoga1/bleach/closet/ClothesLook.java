@@ -51,9 +51,9 @@ public record ClothesLook(int cloth, int edge, Picture picture, int ink, Cut cut
     }
 
     public static final Codec<ClothesLook> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.optionalFieldOf("cloth", OWN).forGetter(ClothesLook::cloth), Codec.INT.optionalFieldOf("edge", OWN).forGetter(ClothesLook::edge),
-            Picture.CODEC.optionalFieldOf("picture", Picture.NONE).forGetter(ClothesLook::picture), Codec.INT.optionalFieldOf("ink", OWN).forGetter(ClothesLook::ink),
-            Cut.CODEC.optionalFieldOf("cut", Cut.WHOLE).forGetter(ClothesLook::cut)).apply(instance, ClothesLook::new));
+            Codec.INT.lenientOptionalFieldOf("cloth", OWN).forGetter(ClothesLook::cloth), Codec.INT.lenientOptionalFieldOf("edge", OWN).forGetter(ClothesLook::edge),
+            Picture.CODEC.lenientOptionalFieldOf("picture", Picture.NONE).forGetter(ClothesLook::picture), Codec.INT.lenientOptionalFieldOf("ink", OWN).forGetter(ClothesLook::ink),
+            Cut.CODEC.lenientOptionalFieldOf("cut", Cut.WHOLE).forGetter(ClothesLook::cut)).apply(instance, ClothesLook::new));
     public static final StreamCodec<ByteBuf, ClothesLook> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, ClothesLook::cloth, ByteBufCodecs.INT, ClothesLook::edge,
             Picture.STREAM_CODEC, ClothesLook::picture, ByteBufCodecs.INT, ClothesLook::ink, Cut.STREAM_CODEC, ClothesLook::cut, ClothesLook::new);
 

@@ -204,7 +204,11 @@ public final class ClothesTextures {
         for (int each = 0; each < from.length; each++) {
             from[each] = each;
         }
-        int unit = Math.max(1, flat.wide / UNITS), left = (legs ? 0 : BODY_END) * unit, right = (legs ? LEGS_END : ARMS_END) * unit;
+        if (flat.wide < UNITS || flat.high < END * (flat.wide / UNITS)) {
+            // A texture pack's sheet too small to cut stays whole.
+            return from;
+        }
+        int unit = flat.wide / UNITS, left = (legs ? 0 : BODY_END) * unit, right = (legs ? LEGS_END : ARMS_END) * unit;
         switch (cut) {
             case WHOLE -> {
             }
