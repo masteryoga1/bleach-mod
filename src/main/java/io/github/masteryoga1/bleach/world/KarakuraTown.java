@@ -30,6 +30,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -42,6 +43,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class KarakuraTown {
     /** What a chunk of it is marked with once it is built, so that a later town can tell the chunks this one laid. */
     public static final int PLAN = 1;
+    /** How far off a monster may still shoot at the town. */
+    private static final int SHOT = 48;
     /** This server's: its Overworld, the search while it runs, and the chunks not known to be built. */
     @Nullable
     private static ServerLevel here;
@@ -271,6 +274,16 @@ public final class KarakuraTown {
                 && !EntityType.getKey(event.getEntity().getType()).getNamespace().equals(BleachMod.MODID)
                 && contains(event.getLevel().getLevel(), event.getEntity().blockPosition())) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+        }
+    }
+
+    /** No monster breaks the town, a Hollow's Cero no more than a creeper, nor shoots it to pieces from beside it. */
+    public static void onGrief(EntityMobGriefingEvent event) {
+        if (event.getEntity() instanceof Enemy && event.getEntity().level() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            BlockPos corner = corner(level), at = event.getEntity().blockPosition();
+            if (corner != null && KarakuraPlan.out(at.getX() - corner.getX(), at.getZ() - corner.getZ()) <= SHOT) {
+                event.setCanGrief(false);
+            }
         }
     }
 }

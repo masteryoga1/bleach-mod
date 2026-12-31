@@ -71,8 +71,9 @@ public final class BleachNetwork {
      * 59: Tessai's TESSAI views, {@code NpcAction.KIDO_TASK}, KIDO_LEARN and KIDO_DRILL, and a spell's lesson.
      * 60: Karakura Town's TOWN views and {@code NpcAction.TOWN_TREAT} and the rest.
      * 61: {@code DialogueView.TOWN_GUARD} and {@code NpcAction.TOWN_WATCH}.
+     * 62: {@code DialogueView.TOWN_HELPER} and {@code NpcAction.TOWN_STORY}.
      */
-    private static final String VERSION = "61";
+    private static final String VERSION = "62";
 
     private BleachNetwork() {
     }

@@ -109,6 +109,10 @@ public final class HollowLogic {
             // Its king.
             return false;
         }
+        if (target instanceof PlusSpirit plus && plus.isTale() && !TownStories.hunts(hunter, plus)) {
+            // Of somebody else's story.
+            return false;
+        }
         return isPrey(target) || isRival(hunter, target) || hunter.isRaider() && target instanceof Citizen && target.isAlive();
     }
 

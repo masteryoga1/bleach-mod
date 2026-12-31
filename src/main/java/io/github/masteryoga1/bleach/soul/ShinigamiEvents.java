@@ -139,8 +139,10 @@ public final class ShinigamiEvents {
         bus.addListener(KarakuraTown::onServerTick);
         bus.addListener(KarakuraTown::onServerStopped);
         bus.addListener(KarakuraTown::onSpawnCheck);
+        bus.addListener(KarakuraTown::onGrief);
         bus.addListener(KarakuraFolk::onServerTick);
         TownTrouble.register(bus);
+        TownStories.register(bus);
         KarakuraEvents.register(bus);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
@@ -405,7 +407,7 @@ public final class ShinigamiEvents {
      * @return whether the Plus was sent on
      */
     public static boolean konsoPlus(Player performer, PlusSpirit plus) {
-        if (!SoulLogic.hasSoul(performer) || !plus.isAlive() || plus.isDeparting()) {
+        if (!SoulLogic.hasSoul(performer) || !plus.isAlive() || plus.isDeparting() || plus.isTale() && !TownStories.mayGo(performer, plus)) {
             return false;
         }
         SoulData data = SoulLogic.get(performer);

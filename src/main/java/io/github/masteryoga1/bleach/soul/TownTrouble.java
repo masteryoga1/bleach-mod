@@ -187,7 +187,8 @@ public final class TownTrouble {
         double chance = LOOK_TICKS / every * (KarakuraFolk.late(level.getDayTime()) ? 2.0 : 1.0);
         for (ServerPlayer soul : level.players()) {
             if (KarakuraTown.contains(level, soul.blockPosition()) && fights(soul) && !SoulForm.hidden(SoulLogic.get(soul))
-                    && !WandenreichComing.busy(soul) && !HollowLogic.awaitsFirstHollow(SoulLogic.get(soul))
+                    && !WandenreichComing.busy(soul) && TownStories.playing(soul) == null
+                    && !HollowLogic.awaitsFirstHollow(SoulLogic.get(soul))
                     && level.getRandom().nextDouble() < chance && begin(soul, FIRST_TICKS) != null) {
                 return;
             }

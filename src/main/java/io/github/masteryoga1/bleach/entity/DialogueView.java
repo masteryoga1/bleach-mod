@@ -153,7 +153,9 @@ public enum DialogueView {
     /** Ikumi Unagiya, who pays it to carry parcels. */
     TOWN_BROKER,
     /** Zennosuke Kurumadani, to one who can fight Hollows and may take over his watch. */
-    TOWN_GUARD;
+    TOWN_GUARD,
+    /** Karin, to a soul that can stand up to a Hollow: she also tells it who needs help ({@code TownStories}). */
+    TOWN_HELPER;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

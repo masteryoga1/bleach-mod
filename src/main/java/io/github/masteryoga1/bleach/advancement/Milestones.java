@@ -241,7 +241,7 @@ public final class Milestones {
     /** Beat one of them on the stage under it, all seven whom Shinji leads, and him. Granted when it happens (VisoredGame). */
     public static final String VISORED_SPAR = "visored_spar", VISORED_SEVEN = "visored_seven", VISORED_SHINJI = "visored_shinji";
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
-    public static final String KARAKURA = "karakura", KARAKURA_GUARD = "karakura_guard";
+    public static final String KARAKURA = "karakura", KARAKURA_GUARD = "karakura_guard", KARAKURA_STORIES = "karakura_stories";
     /** Talked with one of Xcution. Granted when it happens (XcutionMember). */
     public static final String XCUTION = "xcution";
     /** Beat one of Xcution in Yukio's game. Granted when it happens (XcutionGame). */

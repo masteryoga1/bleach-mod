@@ -119,6 +119,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.TownFavours;
+import io.github.masteryoga1.bleach.soul.TownStories;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredGame;
@@ -219,6 +220,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach karakura goto &lt;players&gt;   (to the crossing in its middle)
  * /bleach karakura trouble &lt;players&gt;   (Hollows come to the town, for one who is there)
  * /bleach karakura calm   (and leave it)
+ * /bleach karakura story &lt;players&gt; girl|boy|parakeet|show|menos|leave   (one of the town's little stories, or out of it)
  * /bleach karakura forget &lt;players&gt;   (all they had and did there: favours, parcels)
  * /bleach xcution &lt;players&gt; play|beaten|unbeaten &lt;member&gt;   (a game of Yukio's against this one of Xcution, from
  *                                    anywhere; or whether it has been beaten, and nothing else)
@@ -473,6 +475,7 @@ public final class BleachCommand {
                                 .executes(context -> moved(context, "karakura.trouble", "karakura.trouble.failed",
                                         player -> TownTrouble.begin(player, TownTrouble.FIRST_TICKS) != null))))
                         .then(Commands.literal("calm").executes(context -> calmKarakura(context.getSource())))
+                        .then(Commands.literal("story").then(karakuraStories()))
                         .then(Commands.literal("forget").then(Commands.argument("players", EntityArgument.players())
                                 .executes(context -> moved(context, "karakura.forget", "karakura.forget.failed", TownFavours::forget)))))
                 .then(Commands.literal("wandenreich")
@@ -1125,6 +1128,17 @@ public final class BleachCommand {
         }
         source.sendSuccess(() -> Component.translatable("commands.bleach.karakura.where", middle.toShortString()), false);
         return 1;
+    }
+
+    /** The little stories of Karakura Town, each by its name, and the way out of the one a player is in. */
+    private static RequiredArgumentBuilder<CommandSourceStack, ?> karakuraStories() {
+        var players = Commands.argument("players", EntityArgument.players());
+        for (TownStories.Tale tale : TownStories.Tale.values()) {
+            players.then(Commands.literal(tale.key()).executes(context -> moved(context, "karakura.story", "karakura.story.failed",
+                    player -> TownStories.begin(player, tale))));
+        }
+        return players.then(Commands.literal("leave").executes(context -> moved(context, "karakura.story.leave", "karakura.story.leave.failed",
+                TownStories::leave)));
     }
 
     /** Sends the Hollows away that are in Karakura Town. */
