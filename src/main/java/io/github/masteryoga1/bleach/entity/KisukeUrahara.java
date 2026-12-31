@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowPlayerEvents;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -47,8 +48,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Kisuke Urahara, who keeps the Urahara Shop: a Shinigami in a gigai that every player sees, the unaware living too,
  * and that hides him from Pesquisa, so he is in neither spirit tag. Only {@code /kill} and the void harm him; nothing
- * moves him, he never despawns, no creature hunts him, and he talks to each soul by what it is, sells it what it can
- * use at his counter ({@link UraharaCounter}) and opens it his gates in the room under the shop ({@link UraharaGates}).
+ * moves him, he never despawns, no creature hunts him, and he talks to each soul by what it is, a Fullbringer by how
+ * far its Fullbring has come, sells it what it can use at his counter ({@link UraharaCounter}) and opens it his gates
+ * in the room under the shop ({@link UraharaGates}).
  */
 public class KisukeUrahara extends Mob implements DialogueNpc {
     /** A template's keeper carries this: he takes his UUID from where he stands, so a second set there is refused. */
@@ -131,6 +133,21 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
         };
     }
 
+    /**
+     * The lang key his words to this soul in this view start with; its asides add {@code .aside1} or {@code .aside2}.
+     * A living Human born a Fullbringer, in its own body, whom he would greet as any customer, aware or not, hears
+     * words of his own for where its Fullbring stands: asleep, awakened, or Complete. He teaches it nothing, so its
+     * buttons are the view's. Any other soul hears the view's own words.
+     */
+    public static String wordsKey(DialogueView view, SoulData soul) {
+        String key = "screen.bleach.dialogue.urahara.";
+        if ((view == DialogueView.SHOP_AWARE || view == DialogueView.SHOP_STRANGER) && FullbringLogic.canBond(soul)) {
+            return key + "shop_fullbring." + (FullbringLogic.isComplete(soul) ? "complete"
+                    : FullbringLogic.isAwakened(soul) ? "awakened" : "asleep");
+        }
+        return key + view.key();
+    }
+
     /** In his gigai anyone sees him, so a visitor need not be aware to talk, only near, with a soul, and in the game. */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -146,8 +163,8 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
             DialogueView view = viewFor(soul);
             GuideEvents.mark(visitor, GuideRecord.SHOP);
             getLookControl().setLookAt(visitor, 30.0F, 30.0F);
-            Component aside = Component.translatable("screen.bleach.dialogue." + dialogueKey() + "." + view.key()
-                    + ".aside" + (1 + getRandom().nextInt(ASIDES)));
+            Component aside = Component.translatable(wordsKey(view, soul) + ".aside"
+                    + (1 + getRandom().nextInt(ASIDES)));
             List<NpcAction> unready = new ArrayList<>(unreadyFor(soul, level().getGameTime(), level()));
             unready.addAll(UraharaGates.spent(visitor, level()));
             // With no ranks kept no officer of the Thirteenth gives a Substitute its badge; kept to soul form, it cannot reach him.
@@ -177,6 +194,12 @@ public class KisukeUrahara extends Mob implements DialogueNpc {
     @Override
     public String dialogueKey() {
         return "urahara";
+    }
+
+    /** His words to this soul in this view, as {@link #wordsKey} chooses them. */
+    @Override
+    public String speechKey(DialogueView view, SoulData visitor) {
+        return wordsKey(view, visitor);
     }
 
     /**
