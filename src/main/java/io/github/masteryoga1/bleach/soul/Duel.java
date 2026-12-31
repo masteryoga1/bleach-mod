@@ -269,7 +269,7 @@ public final class Duel {
 
     private void both(Component title, Component under, SoundEvent sound, float pitch) {
         for (ServerPlayer soul : List.of(player(one), player(two))) {
-            XcutionGame.title(soul, title, under);
+            XcutionGame.title(soul, title, under, SECOND_TICKS);
             soul.playNotifySound(sound, SoundSource.PLAYERS, 1.0F, pitch);
         }
     }

@@ -220,7 +220,12 @@ public final class XcutionGame {
 
     /** Shows this across a soul's screen for a moment. */
     static void title(ServerPlayer soul, Component title, Component under) {
-        soul.connection.send(new ClientboundSetTitlesAnimationPacket(4, SENT_HOME_TICKS - 20, 10));
+        title(soul, title, under, SENT_HOME_TICKS - 20);
+    }
+
+    /** The same, for so many ticks. */
+    static void title(ServerPlayer soul, Component title, Component under, int ticks) {
+        soul.connection.send(new ClientboundSetTitlesAnimationPacket(4, ticks, 10));
         soul.connection.send(new ClientboundSetSubtitleTextPacket(under));
         soul.connection.send(new ClientboundSetTitleTextPacket(title));
     }
