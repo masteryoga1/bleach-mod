@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.AspectEvents;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
@@ -290,11 +291,12 @@ public final class PackWolf extends Entity {
         discard();
     }
 
-    /** Any that takes something, a blast's too, sends it home, but for its master's own. */
+    /** Any that takes something, a blast's too, sends it home, but for its master's own and a friend's. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean goes = !level().isClientSide && !isRemoved() && amount > 0.0F && source.getEntity() != null
                 && source.getEntity().getId() != entityData.get(DATA_HIS)
+                && !Friends.spares(level().getEntity(entityData.get(DATA_HIS)), source.getEntity())
                 && SpiritSenses.bodiesTouch(this, source.getEntity());
         if (goes) {
             goesHome((ServerLevel) level());

@@ -61,7 +61,7 @@ public final class GigaiTests {
     }
 
     /** This soul uses a gigai on the top of the floor here; whether it lies there now, the item spent on it. */
-    private static boolean setsDown(GameTestHelper helper, ServerPlayer soul, Vec3 spot) {
+    static boolean setsDown(GameTestHelper helper, ServerPlayer soul, Vec3 spot) {
         ItemStack gigai = new ItemStack(ModItems.GIGAI.get());
         soul.setItemInHand(InteractionHand.MAIN_HAND, gigai);
         Vec3 at = helper.absoluteVec(spot);

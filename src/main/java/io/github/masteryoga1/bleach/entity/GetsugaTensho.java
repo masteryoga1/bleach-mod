@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.Bout;
@@ -358,7 +359,7 @@ public class GetsugaTensho extends Projectile {
         Predicate<Entity> before = other -> other.getBoundingBox().getCenter().subtract(start).dot(heading) < reach;
         for (Projectile projectile : level().getEntitiesOfClass(Projectile.class, path,
                 other -> other != this && !(other instanceof GetsugaTensho) && other.getOwner() != owner
-                        && clearOfWielder(other.getBoundingBox(), from, heading) && before.test(other))) {
+                        && !Friends.spares(owner, other.getOwner()) && clearOfWielder(other.getBoundingBox(), from, heading) && before.test(other))) {
             // An arrow or trident someone could have picked up is knocked down, not destroyed.
             if (projectile instanceof AbstractArrow arrow && arrow.pickup == AbstractArrow.Pickup.ALLOWED) {
                 arrow.spawnAtLocation(arrow.getPickupItemStackOrigin().copy(), 0.1F);

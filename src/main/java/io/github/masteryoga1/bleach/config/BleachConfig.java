@@ -14,6 +14,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
+    public static final ModConfigSpec.IntValue FRIENDS_MOST;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
     public static final ModConfigSpec.IntValue TOWN_PASSERS_BY;
     public static final ModConfigSpec.IntValue TOWN_LESSON_XP;
@@ -1310,6 +1311,12 @@ public final class BleachConfig {
                 .comment("Whether chat tells each player, once each, how to open the guide's page and what its next step is"
                         + " whenever that changes. The page itself is always there, on the soul screen.")
                 .define("chat", true);
+        builder.pop();
+
+        builder.push("friends");
+        FRIENDS_MOST = builder
+                .comment("How many players may be on one team of friends (/friends), whose powers do nothing to each other.")
+                .defineInRange("most", 8, 2, 64);
         builder.pop();
 
         builder.push("reiryoku");

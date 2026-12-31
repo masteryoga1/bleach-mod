@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.List;
@@ -243,7 +244,7 @@ public final class ReiatsuEvents {
     }
 
     /**
-     * Who the aura reaches: not the releaser, what they ride or carry, or their own pets; nothing that
+     * Who the aura reaches: not the releaser, what they ride or carry, their own pets, or a friend and its pets; nothing that
      * cannot be hurt (an Academy instructor, the Quincy Elder), a training dummy or an image; not players in
      * creative or spectator mode; not players they could not hurt (PvP off, or a team with friendly
      * fire off); and, while either of two players is in a {@link Bout}, not the other.
@@ -253,7 +254,7 @@ public final class ReiatsuEvents {
                 || entity.getRootVehicle() == releaser.getRootVehicle()) {
             return false;
         }
-        if (entity instanceof OwnableEntity pet && releaser.getUUID().equals(pet.getOwnerUUID())) {
+        if (entity instanceof OwnableEntity pet && releaser.getUUID().equals(pet.getOwnerUUID()) || Friends.spares(releaser, entity)) {
             return false;
         }
         if (entity instanceof Player other) {

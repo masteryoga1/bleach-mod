@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.friends.Friends;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,7 +29,8 @@ public final class SpiritProjectiles {
     /**
      * Whether a projectile fired by {@code owner} may strike this creature: never its owner, anything
      * riding with them, their tamed animals or their own Utsusemi image, never a Plus, a Shinigami or Kisuke Urahara, nor a player in creative
-     * or spectator mode or one the owner may not harm (a teammate, with friendly fire off). The one exception is a
+     * or spectator mode or one the owner may not harm (a teammate, with friendly fire off), nor a friend, a friend's
+     * companion or a friend's image ({@link Friends#spares}). The one exception is a
      * {@link SparringShinigami}, whom the soul he fights may strike. A living
      * Quincy of the Human World is never struck, and their own arrows strike only the Hollows they
      * hunt ({@link QuincyNpc#isQuarry}), so a miss passes through everyone else; so do the Wandenreich's through whoever
@@ -54,7 +56,10 @@ public final class SpiritProjectiles {
                 }
             }
         }
-        if (target instanceof QuincyNpc || target instanceof UtsusemiImage image && image.owner() == owner) {
+        if (target instanceof QuincyNpc || target instanceof UtsusemiImage image && (image.owner() == owner || Friends.spares(owner, image.owner()))) {
+            return false;
+        }
+        if (Friends.spares(owner, target)) {
             return false;
         }
         if (target instanceof Hollow hollow && hollow.isPractice()
