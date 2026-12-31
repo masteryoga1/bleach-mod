@@ -86,3 +86,17 @@ def art(c, x, y, lines, colours):
         for over, letter in enumerate(text):
             if letter not in " .":
                 c.put(x + over, y + down, colours[letter])
+
+
+# Entity models wrap each box in a net laid out from its texture offset (u, v), for a box w wide,
+# h high and d deep. Seen from in front of the creature, "right" is the creature's own right.
+def faces(u, v, w, h, d):
+    """The six faces of a model box's net as (x0, y0, x1, y1) rectangles, ends exclusive."""
+    return [
+        (u + d, v, u + d + w, v + d),                    # top: the row nearest v + d is the front edge
+        (u + d + w, v, u + d + 2 * w, v + d),            # bottom
+        (u, v + d, u + d, v + d + h),                    # right: the column nearest u + d is the front edge
+        (u + d, v + d, u + d + w, v + d + h),            # front
+        (u + d + w, v + d, u + 2 * d + w, v + d + h),    # left: the column nearest u + d + w is the front edge
+        (u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h),  # back
+    ]
