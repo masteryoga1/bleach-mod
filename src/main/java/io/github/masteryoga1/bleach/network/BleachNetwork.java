@@ -10,6 +10,8 @@ import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.trophy.Trophy;
+import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
@@ -76,8 +78,9 @@ public final class BleachNetwork {
      * 62: {@code DialogueView.TOWN_HELPER} and {@code NpcAction.TOWN_STORY}.
      * 63: the Friends page and how the friends are.
      * 64: who asks whom for a duel on it, and {@code Act.DUEL}, DUEL_YES and DUEL_NO.
+     * 65: the Trophies page.
      */
-    private static final String VERSION = "64";
+    private static final String VERSION = "65";
 
     private BleachNetwork() {
     }
@@ -112,6 +115,8 @@ public final class BleachNetwork {
                 .playToClient(GuidePayload.TYPE, GuidePayload.STREAM_CODEC, GuidePayload::handle)
                 .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
+                .playToServer(TrophyActPayload.TYPE, TrophyActPayload.STREAM_CODEC, TrophyActPayload::handle)
+                .playToClient(TrophyPagePayload.TYPE, TrophyPagePayload.STREAM_CODEC, TrophyPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
     }
 
@@ -186,6 +191,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Friends page, and about whom. */
     public static void requestFriendsAct(FriendsPage.Act act, UUID about) {
         PacketDistributor.sendToServer(new FriendsActPayload(act, about));
+    }
+
+    /** Sends a player the Trophies page as it stands for it, and what came of its last press. */
+    public static void sendTrophies(ServerPlayer player, List<TrophyPage.Stand> stands, TrophyPage.Answer answer) {
+        PacketDistributor.sendToPlayer(player, new TrophyPagePayload(stands, answer));
+    }
+
+    /** Tells the server what was pressed on the Trophies page, and about which. */
+    public static void requestTrophyAct(TrophyPage.Act act, Trophy about) {
+        PacketDistributor.sendToServer(new TrophyActPayload(act, about));
     }
 
     /** Tells the server the advanced art key was pressed. */

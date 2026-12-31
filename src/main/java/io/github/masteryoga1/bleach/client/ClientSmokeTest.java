@@ -130,6 +130,8 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
+import io.github.masteryoga1.bleach.trophy.Trophy;
+import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.DangaiPlan;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
@@ -1241,6 +1243,21 @@ public final class ClientSmokeTest {
             }
             case 220 -> {
                 expect(minecraft, soul.state() == SoulState.HOLLOW, "the client never saw the Hollow");
+                minecraft.setScreen(new SoulStatsScreen());
+                command(minecraft, "advancement grant @s only bleach:grand_fisher");
+            }
+            case 224 -> {
+                expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.trophiesButton() != null, "the soul screen offered no Trophies page");
+                if (minecraft.screen instanceof SoulStatsScreen stats && stats.trophiesButton() != null) {
+                    stats.trophiesButton().onPress();
+                }
+            }
+            case 236 -> {
+                expect(minecraft, minecraft.screen instanceof TrophyScreen page && page.stands().size() == Trophy.values().length
+                        && page.stands().get(Trophy.GRAND_FISHER.ordinal()) == TrophyPage.Stand.HANDED, "the Trophies page never came, or without the one just won");
+                shot(minecraft, "trophies");
+                command(minecraft, "advancement revoke @s only bleach:grand_fisher");
+                command(minecraft, "clear @s bleach:trophy_grand_fisher");
                 minecraft.setScreen(new SoulStatsScreen());
             }
             case 240 -> {

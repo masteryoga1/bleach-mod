@@ -19,10 +19,12 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Hands out the trophies. A player has won one when it has the advancement of the same name, so all who had a part in a deed
- * win it, and whoever made it in an older build has it too. The first is put into its bag as it is won, where there is room.
+ * win it, and whoever made it in an older build has it too. The first is put into its bag as it is won, where there is room;
+ * the rest wait on the {@link TrophyPage}.
  */
 @EventBusSubscriber(modid = BleachMod.MODID)
 public final class Trophies {
@@ -65,8 +67,8 @@ public final class Trophies {
             Trophy trophy = Trophy.of(event.getAdvancement().id().getPath());
             if (trophy != null && !player.getData(SoulAttachments.TROPHIES).has(trophy)) {
                 boolean had = hand(player, trophy);
-                player.sendSystemMessage(words(had ? "won" : "won.waits", new ItemStack(trophy.item()).getDisplayName())
-                        .withStyle(ChatFormatting.GOLD));
+                Component name = new ItemStack(trophy.item()).getDisplayName();
+                player.sendSystemMessage((had ? words("won", name) : words("won.waits", name, soulScreen(), page())).withStyle(ChatFormatting.GOLD));
             }
         }
     }
@@ -91,6 +93,34 @@ public final class Trophies {
             }
         }
         return false;
+    }
+
+    /** Tells a player who comes into the game of those that wait for it, such as all it won in an older build; again only of more. */
+    @SubscribeEvent
+    static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            tell(player);
+        }
+    }
+
+    /** Public for the tests. */
+    public static void tell(ServerPlayer player) {
+        TrophyRecord record = player.getData(SoulAttachments.TROPHIES);
+        int waiting = TrophyPage.waiting(player);
+        if (waiting > record.told()) {
+            player.sendSystemMessage(words("waiting", waiting, soulScreen(), page()).withStyle(ChatFormatting.GOLD));
+        }
+        if (waiting != record.told()) {
+            player.setData(SoulAttachments.TROPHIES, record.withTold(waiting));
+        }
+    }
+
+    private static Component soulScreen() {
+        return Component.keybind("key.bleach.soul_screen").withStyle(ChatFormatting.YELLOW);
+    }
+
+    private static Component page() {
+        return Component.translatable("screen.bleach.trophies").withStyle(ChatFormatting.YELLOW);
     }
 
     static MutableComponent words(String key, Object... with) {
