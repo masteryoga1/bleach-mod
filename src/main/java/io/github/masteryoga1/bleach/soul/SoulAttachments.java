@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import java.util.List;
 import java.util.function.Supplier;
@@ -136,6 +137,10 @@ public final class SoulAttachments {
      */
     public static final Supplier<AttachmentType<KidoSmoke.Lost>> LOST = ATTACHMENT_TYPES.register("kido_lost",
             () -> AttachmentType.builder(() -> KidoSmoke.Lost.NONE).build());
+
+    /** Server side only: who struck a creature, whom it struck and who healed it, for {@link TookPart}. Never saved. */
+    public static final Supplier<AttachmentType<TookPart.Memory>> TOOK_PART = ATTACHMENT_TYPES.register("took_part",
+            () -> AttachmentType.builder(TookPart.Memory::new).build());
 
     /** Reishi footing: whether the player stands on hardened reishi, and at what height. Never saved. */
     public static final Supplier<AttachmentType<FootingState>> FOOTING = ATTACHMENT_TYPES.register("footing",

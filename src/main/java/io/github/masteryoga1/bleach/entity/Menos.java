@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -12,7 +13,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -306,8 +306,8 @@ public abstract class Menos extends Hollow implements CeroBeam.Caster {
         boolean wasDead = dead;
         super.die(source);
         // A cancelled death leaves it alive, and a second call does nothing: only a real first death counts.
-        if (!wasDead && dead && source.getEntity() instanceof ServerPlayer player) {
-            Milestones.grant(player, Milestones.MENOS_GRANDE);
+        if (!wasDead && dead) {
+            TookPart.grant(this, source, Milestones.MENOS_GRANDE);
         }
     }
 

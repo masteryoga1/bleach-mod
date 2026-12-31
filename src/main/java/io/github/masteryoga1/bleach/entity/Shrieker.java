@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -323,9 +324,7 @@ public class Shrieker extends FlyingHollow {
         // A cancelled death leaves it alive, and a second call does nothing: only a real first death counts.
         if (!wasDead && dead) {
             setFlag(FLAG_RINGING, false);
-            if (source.getEntity() instanceof ServerPlayer player) {
-                Milestones.grant(player, Milestones.SHRIEKER);
-            }
+            TookPart.grant(this, source, Milestones.SHRIEKER);
         }
     }
 

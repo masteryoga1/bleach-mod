@@ -15,6 +15,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
     public static final ModConfigSpec.IntValue FRIENDS_MOST;
+    public static final ModConfigSpec.BooleanValue FRIENDS_SHARED_DEEDS;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
     public static final ModConfigSpec.IntValue TOWN_PASSERS_BY;
     public static final ModConfigSpec.IntValue TOWN_LESSON_XP;
@@ -1317,6 +1318,11 @@ public final class BleachConfig {
         FRIENDS_MOST = builder
                 .comment("How many players may be on one team of friends (/friends), whose powers do nothing to each other.")
                 .defineInRange("most", 8, 2, 64);
+        FRIENDS_SHARED_DEEDS = builder
+                .comment("Whether all who had a part in bringing a spirit down have the growth, experience and advancement of it, and"
+                        + " not only the one who struck last: whoever struck or bound it, and their friends who stood in its blows or"
+                        + " healed them. The Espada and Yhwach credit all who struck them either way.")
+                .define("shared_deeds", true);
         builder.pop();
 
         builder.push("reiryoku");

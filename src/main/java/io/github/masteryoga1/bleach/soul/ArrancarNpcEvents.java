@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.NamedEspada;
 import io.github.masteryoga1.bleach.entity.Tesla;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -209,12 +210,22 @@ public final class ArrancarNpcEvents {
         if (!(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer || !SoulLogic.hasSoul(killer)) {
             return;
         }
+        credit(npc, killer);
+        for (ServerPlayer helper : TookPart.others(npc, killer)) {
+            if (credit(npc, helper)) {
+                TookPart.tell(helper, npc);
+            }
+        }
+    }
+
+    /** What the one whose blow slew it has of it, and all who had a part in it alike; whether that is anything. */
+    private static boolean credit(ArrancarNpc npc, Player killer) {
         Orders.felledThere(killer, npc);
         if (npc instanceof NamedEspada || npc instanceof Tesla) {
-            return;
+            return false;
         }
         if (npc.isPledged() && killer.getUUID().equals(npc.leaderId())) {
-            return;
+            return false;
         }
         SoulData data = SoulLogic.get(killer);
         SoulLogic.grow(data, HollowLogic.killGrowth(npc.soul().maxReiryoku(), data.maxReiryoku(), false));
@@ -223,6 +234,7 @@ public final class ArrancarNpcEvents {
         if (killer instanceof ServerPlayer player) {
             Milestones.grant(player, Milestones.ARRANCAR_SLAIN);
         }
+        return true;
     }
 
     // ---- The recall ----

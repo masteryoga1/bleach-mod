@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.KidoKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -1074,6 +1075,7 @@ public final class KidoEvents {
             shrug(target);
             return KidoLogic.BindResult.SHRUGGED;
         }
+        TookPart.struck(target, caster);
         // Weighed by what landed, so a hold the creature refused does not lengthen the wariness.
         KidoLogic.markWary(target, spell, now, Math.max(arms ? bound : 0, body ? held : 0));
         // Only for what landed: an effect refused keeps the look of the bind that holds it still.

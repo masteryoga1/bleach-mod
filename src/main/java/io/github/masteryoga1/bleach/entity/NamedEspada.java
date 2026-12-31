@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
@@ -26,6 +27,7 @@ import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -647,6 +649,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
         if (!isReleased() && getHealth() >= getMaxHealth()) {
             harm.clear();
+            TookPart.forget(this);
             taunted = false;
         }
         if (atHome()) {
@@ -670,8 +673,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     }
 
     /**
-     * His fall, once. Each soul noted, on the server now (a respawned one too), alive, with a soul and by survival's
-     * rules, grows as for slaying an Arrancar of his reiatsu, gains his numbers' experience and earns his
+     * His fall, once. Each soul noted, and each other who had a part ({@link TookPart}), on the server now (a
+     * respawned one too), alive, with a soul and by survival's rules, grows as for slaying an Arrancar of his reiatsu,
+     * gains his numbers' experience and earns his
      * advancement, named by his type's id, once however many blows it struck. Then his last word, heard by the souls
      * that struck him, and he fights no more and his bar goes. The body kept at his post marks him away in the ledger,
      * beaten by the souls credited, as a lift is no death for the ledger to see, a seat won from him that came due
@@ -681,7 +685,9 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private void fall(ServerLevel server) {
         beaten = true;
         List<UUID> credited = new ArrayList<>();
-        for (UUID id : harm.keySet()) {
+        Set<UUID> part = new LinkedHashSet<>(harm.keySet());
+        TookPart.others(this, null, harm.keySet()).forEach(helper -> part.add(helper.getUUID()));
+        for (UUID id : part) {
             ServerPlayer player = server.getServer().getPlayerList().getPlayer(id);
             if (player != null && player.isAlive() && HollowPlayerLogic.survivalRules(player) && SoulLogic.hasSoul(player)) {
                 SoulData data = SoulLogic.get(player);
@@ -742,7 +748,8 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
     private void offerSeat(MinecraftServer server, List<UUID> credited, long now) {
         UUID top = null;
         for (UUID id : credited) {
-            if (harm.get(id) > (top == null ? 0.0F : harm.get(top))) {
+            // None for one who had a part without a blow of its own.
+            if (harm.getOrDefault(id, 0.0F) > (top == null ? 0.0F : harm.get(top))) {
                 top = id;
             }
         }

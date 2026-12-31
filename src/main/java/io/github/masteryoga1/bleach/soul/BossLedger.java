@@ -1,8 +1,10 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -111,7 +113,7 @@ public final class BossLedger extends SavedData {
 
     /**
      * A listed boss's body died: away its days, credited to the player whose blow it was, an arrow's owner or the soul
-     * who turned a leech back on its Shrieker among them. {@code /kill} credits none.
+     * who turned a leech back on its Shrieker among them, and to all who had a part in it. {@code /kill} credits none.
      */
     private static void onDeath(LivingDeathEvent event) {
         LivingEntity body = event.getEntity();
@@ -121,8 +123,11 @@ public final class BossLedger extends SavedData {
         for (Boss boss : TABLE.values()) {
             if (boss.isBody(body)) {
                 MinecraftServer server = level.getServer();
-                List<UUID> victors = event.getSource().getEntity() instanceof ServerPlayer player
-                        ? List.of(player.getUUID()) : List.of();
+                List<UUID> victors = new ArrayList<>();
+                if (event.getSource().getEntity() instanceof ServerPlayer player) {
+                    victors.add(player.getUUID());
+                    TookPart.others(body, player).forEach(helper -> victors.add(helper.getUUID()));
+                }
                 get(server).markAway(boss.id(), now(server), boss.returnDays(), victors);
                 return;
             }

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
@@ -302,7 +303,7 @@ public class Gillian extends Menos {
         tear.setQuiet(true);
         level.addFreshEntity(tear);
         if (beaten && lastHurtByPlayer instanceof ServerPlayer player && lastHurtByPlayerTime > 0) {
-            Milestones.grant(player, Milestones.MENOS_GRANDE);
+            TookPart.grant(this, damageSources().playerAttack(player), Milestones.MENOS_GRANDE);
             Component message = Component.translatable("message.bleach.menos.retreat").withStyle(ChatFormatting.GRAY);
             for (ServerPlayer aware : SpiritSenses.awareNear(level, position(), BOSS_BAR_RANGE)) {
                 aware.displayClientMessage(message, true);
