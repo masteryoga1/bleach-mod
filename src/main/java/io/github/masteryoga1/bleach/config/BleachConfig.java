@@ -243,6 +243,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue DEATH_SOUL_LOSS_FRACTION;
     public static final ModConfigSpec.DoubleValue GNAW_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue HOLLOW_ARRIVAL_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue SMALL_HOLLOW_HASTE;
+    public static final ModConfigSpec.BooleanValue SMALL_HOLLOW_KEEPS_SOULS;
     public static final ModConfigSpec.BooleanValue RIVALS_HUNT_DRAWER;
     public static final ModConfigSpec.IntValue SCENT_RANGE;
     public static final ModConfigSpec.IntValue SCENT_INTERVAL_SECONDS;
@@ -2043,6 +2045,13 @@ public final class BleachConfig {
                 .comment("Multiplier on the Garganta chance for Hollow players, who have neither bait nor orders. 0 turns their",
                         "arrivals off.")
                 .defineInRange("arrival_multiplier", 2.5, 0.0, 10.0);
+        SMALL_HOLLOW_HASTE = builder
+                .comment("How much faster still Hollows come for a Hollow player who is no Gillian yet, and has nothing else to grow on:",
+                        "the chance is multiplied by this, and the rest between two arrivals divided by it.")
+                .defineInRange("small_hollow_haste", 2.0, 1.0, 10.0);
+        SMALL_HOLLOW_KEEPS_SOULS = builder
+                .comment("Whether a Hollow that is no Gillian yet keeps all its souls when it dies, whatever death_soul_loss_fraction says.")
+                .define("small_hollow_keeps_souls", true);
         RIVALS_HUNT_DRAWER = builder
                 .comment("Whether Hollows that come for a Hollow player hunt it.")
                 .define("rivals_hunt_drawer", true);

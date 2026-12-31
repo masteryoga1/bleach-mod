@@ -249,7 +249,7 @@ public final class DevourLogic {
         }
         float reiatsu = SoulLogic.reiatsu(prey);
         boolean hollowPlayer = prey instanceof Player player && HollowPlayerLogic.isHollowPlayer(player);
-        int stolen = hollowPlayer ? HollowPlayerLogic.soulsLostOnDeath(SoulLogic.get(prey).hollow().souls()) : 0;
+        int stolen = hollowPlayer ? HollowPlayerLogic.soulsLostOnDeath(SoulLogic.get(prey)) : 0;
         HollowKind hollowKind = prey instanceof Hollow hollow ? hollow.kind()
                 : hollowPlayer ? HollowTier.of(SoulLogic.get(prey)).menosKind() : null;
         return new Meal(kind, hollowKind, reiatsu, satietyFor(kind, reiatsu), soulsFor(reiatsu), stolen,

@@ -101,7 +101,7 @@ public final class GargantaEvents {
             startFirstHollow(player, data, now, false);
             return;
         }
-        if (HollowLogic.awaitsFirstHollow(data) || !HollowLogic.arrivalCooledDown(data.hunt(), now)) {
+        if (HollowLogic.awaitsFirstHollow(data) || !HollowLogic.arrivalCooledDown(data, now)) {
             return;
         }
         // A Hollow Bait draws its own; the sky does not tear for them on top of its waves.
