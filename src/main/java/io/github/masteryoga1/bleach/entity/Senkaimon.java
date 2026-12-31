@@ -1,12 +1,14 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
+import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.DangaiPlan;
 import java.util.UUID;
@@ -81,6 +83,8 @@ public final class Senkaimon extends Entity implements Portal {
     private int lane;
     @Nullable
     private UUID trialFor;
+    /** Whether a Jigokuchō led its opener as it opened, and so leads its opener's friends too. */
+    private boolean leads;
 
     public Senkaimon(EntityType<? extends Senkaimon> type, Level level) {
         super(type, level);
@@ -113,6 +117,7 @@ public final class Senkaimon extends Entity implements Portal {
                 now + (long) BleachConfig.get(BleachConfig.SENKAIMON_OPEN_SECONDS) * TICKS_PER_SECOND);
         gate.opener = (turner != null ? turner : before).getUUID();
         gate.leadsTo = to;
+        gate.leads = (turner != null ? turner : before) instanceof ServerPlayer soul && TravelLogic.guided(soul);
         gate.lane = level.getRandom().nextInt(DangaiPlan.LANES);
         gate.moveTo(at.x, at.y, at.z, facing.toYRot(), 0.0F);
         if (!level.addFreshEntity(gate)) {
@@ -187,6 +192,19 @@ public final class Senkaimon extends Entity implements Portal {
     @Nullable
     public UUID opener() {
         return opener;
+    }
+
+    /** Whether this soul is a friend of the one who opened it ({@link Friends}). Server side only. */
+    public boolean isFriendsOwn(ServerPlayer soul) {
+        return opener != null && Friends.get(soul.server).together(opener, soul.getUUID());
+    }
+
+    /**
+     * Whether the Jigokuchō of the one who opened it leads this soul as well: a friend, who needs none of its own. The one
+     * who opened it must have its own on it still, as without friends, or one butterfly given away would take two. Server side only.
+     */
+    public boolean leads(ServerPlayer soul) {
+        return leads && !soul.getUUID().equals(opener) && isFriendsOwn(soul) && !(SoulLogic.hasSoul(soul) && VisoredLogic.takenOver(SoulLogic.get(soul)));
     }
 
     /** The world it leads to. Server side only. */
