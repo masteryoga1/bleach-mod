@@ -414,12 +414,12 @@ public abstract class Hollow extends Monster implements OwnableEntity {
 
     /**
      * Hollows someone wants kept stay: named ones, but for one named by an order, persistent ones, ones without
-     * AI, ones a Hollow Bait still holds, and practice ones, which go with their trial. So does any in Hueco Mundo,
+     * AI, ones a Hollow Bait still holds, those {@link #isRaider raiding} a town, and practice ones, which go with their trial. So does any in Hueco Mundo,
      * which is home: it goes only as any monster does.
      */
     private boolean mayLeave() {
         return !isPractice() && !departing && !isPurifying() && !isHellbound() && !isPersistenceRequired()
-                && (!hasCustomName() || markedFor != null) && !isNoAi() && !isBaitHeld()
+                && (!hasCustomName() || markedFor != null) && !isNoAi() && !isBaitHeld() && !raider
                 && level().dimension() != BleachWorlds.HUECO_MUNDO;
     }
 

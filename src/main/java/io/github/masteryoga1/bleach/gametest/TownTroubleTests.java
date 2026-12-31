@@ -118,6 +118,30 @@ public final class TownTroubleTests {
         });
     }
 
+    /** A wave whose Hollows went unbeaten comes again, and is no step to a win. */
+    @GameTest(template = "empty", batch = "karakura_trouble_slipped", timeoutTicks = 500)
+    public static void whatGoesUnbeatenComesAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<ChunkPos> forced = HollowBaitTests.forceAround(level, helper.absoluteVec(HERE), 56.0);
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, HERE);
+        soul.setData(SoulAttachments.SOUL, shinigami());
+        soul.setInvulnerable(true);
+        TownTrouble[] begun = new TownTrouble[1];
+        List<Hollow> came = new ArrayList<>();
+        helper.runAfterDelay(20, () -> begun[0] = trouble(helper, soul));
+        helper.runAfterDelay(90, () -> {
+            came.addAll(begun[0].hollows());
+            came.forEach(Hollow::discard);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!came.isEmpty() && begun[0].hollows().size() == 2 && came.stream().noneMatch(begun[0].hollows()::contains)
+                    && begun[0].wave() == 1, "wave " + (begun[0] == null ? 0 : begun[0].wave()));
+            begun[0].end(false);
+            level.getEntitiesOfClass(Citizen.class, soul.getBoundingBox().inflate(90.0)).forEach(Citizen::discard);
+            free(level, forced);
+        });
+    }
+
     /** Only who has a power of its own is asked to watch the town, and no Hollow; and a Hollow of the wild leaves its people alone. */
     @GameTest(template = "empty")
     public static void whoMayKeepWatch(GameTestHelper helper) {

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
@@ -89,7 +90,7 @@ public final class TownFavours {
             notes.add(whither(visitor, to).withStyle(ChatFormatting.AQUA));
         } else if (person == Person.IKUMI && !errandsLeft(record, day)) {
             notes.add(Component.translatable(said + "no_errands").withStyle(ChatFormatting.GRAY));
-        } else if (!unready(visitor, person).isEmpty()) {
+        } else if (person.viewFor(SoulLogic.get(visitor)) != DialogueView.TOWN && record.had(person.key(), day)) {
             notes.add(Component.translatable(said + "tomorrow").withStyle(ChatFormatting.GRAY));
         }
         if (person == Person.IKUMI && record.guarded() >= HERO) {
@@ -241,11 +242,16 @@ public final class TownFavours {
         }
         visitor.setData(SoulAttachments.TOWN, record.withBrought(today(visitor)));
         int pay = BleachConfig.get(BleachConfig.TOWN_ERRAND_PAY) * (record.guarded() >= HERO ? 2 : 1);
-        if (pay > 0) {
-            ItemHandlerHelper.giveItemToPlayer(visitor, new ItemStack(Items.EMERALD, pay));
-        }
+        pay(visitor, pay);
         visitor.sendSystemMessage(Component.translatable(SAYS + "brought", person.title(), pay).withStyle(ChatFormatting.GREEN));
         sound(visitor, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
+    }
+
+    /** Gives this visitor so many emeralds, in stacks that can be. */
+    static void pay(ServerPlayer visitor, int emeralds) {
+        for (int left = emeralds; left > 0; left -= 64) {
+            ItemHandlerHelper.giveItemToPlayer(visitor, new ItemStack(Items.EMERALD, Math.min(left, 64)));
+        }
     }
 
     /** Everything it had and did there, forgotten: for the command. False if there was nothing. */

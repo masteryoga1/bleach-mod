@@ -32,15 +32,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * Hollow trouble in Karakura Town: tears open over its streets, {@link #WAVES} times over, and what comes out hunts whoever
@@ -56,8 +53,12 @@ public final class TownTrouble {
     static final int PEOPLE = 8;
     /** Ticks from the first word of it to the first wave, and from one wave's end to the next. */
     public static final int FIRST_TICKS = 120, REST_TICKS = 100;
-    /** Ticks without a soul to fight after which it is lost, and of one wave after which its last shine, and leave. */
+    /** Ticks without a soul to fight after which it is lost, of one wave after which its last shine, and after which it is lost too. */
     static final int GONE_TICKS = 600, LIT_TICKS = 600, LATE_TICKS = 4800;
+    /** Ticks after which one that never dropped went with its tear, and how often in a row a wave may find no room. */
+    private static final int DROP_TICKS = 200, NO_ROOM = 20;
+    /** With fewer than this many of its people left to come out after today's dead, the town has nobody to keep safe. */
+    private static final int FEWEST = 3;
     /** How far from a soul the tears open, how many places are tried for each, and how high over the street. */
     private static final double NEAREST = 9.0, FURTHEST = 34.0;
     private static final int TRIES = 40, HEIGHT = 5;
@@ -81,8 +82,8 @@ public final class TownTrouble {
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
     private final List<Hollow> hollows = new ArrayList<>();
     private final List<Citizen> people = new ArrayList<>();
-    private int wave, sent, wait, waveAge, gone, began;
-    /** Whether one of the last wave went with its chunk, unbeaten. */
+    private int wave, sent, wait, waveAge, gone, began, noRoom;
+    /** Whether one of the last wave went unbeaten, with its chunk or the tear it was still in. */
     private boolean slipped;
     private boolean over;
 
@@ -129,7 +130,8 @@ public final class TownTrouble {
     @Nullable
     public static Component refusal(ServerPlayer soul) {
         String why = !KarakuraTown.contains(soul.level(), soul.blockPosition()) ? "outside"
-                : soul.level().getDifficulty() == Difficulty.PEACEFUL ? "peaceful" : active() != null ? "already" : null;
+                : soul.level().getDifficulty() == Difficulty.PEACEFUL ? "peaceful" : active() != null ? "already"
+                : PEOPLE - KarakuraFolk.lost(soul.serverLevel()) < FEWEST ? "empty" : null;
         return why == null ? null : Component.translatable("message.bleach.karakura.trouble." + why);
     }
 
@@ -154,7 +156,8 @@ public final class TownTrouble {
         List<BlockPos> doors = new ArrayList<>(KarakuraFolk.doors().stream().map(corner::offset)
                 .filter(door -> door.closerToCenterThan(soul.position(), 56.0)).toList());
         Util.shuffle(doors, level.getRandom());
-        for (int each = 0; each < doors.size() && people.size() < PEOPLE; each++) {
+        // Nobody comes out in place of today's dead.
+        for (int each = 0; each < doors.size() && people.size() < PEOPLE - KarakuraFolk.lost(level); each++) {
             Citizen citizen = KarakuraFolk.comeOut(level, doors.get(each), level.getRandom());
             if (citizen != null) {
                 people.add(citizen);
@@ -202,8 +205,11 @@ public final class TownTrouble {
         }
         List<ServerPlayer> souls = souls();
         gone = souls.isEmpty() ? gone + 1 : 0;
-        slipped |= hollows.stream().anyMatch(hollow -> hollow.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK);
-        hollows.removeIf(hollow -> hollow.isRemoved() || !hollow.isAlive());
+        if (waveAge > DROP_TICKS) {
+            hollows.stream().filter(hollow -> !hollow.isRemoved() && !hollow.isAddedToLevel()).forEach(Entity::discard);
+        }
+        slipped |= hollows.stream().anyMatch(hollow -> hollow.isRemoved() && !hollow.isDeadOrDying());
+        hollows.removeIf(hollow -> !hollow.isAlive());
         people.removeIf(citizen -> citizen.isRemoved() || !citizen.isAlive());
         if (gone >= GONE_TICKS || people.isEmpty() && began > 0) {
             end(false);
@@ -219,8 +225,11 @@ public final class TownTrouble {
         }
         if (wait > 0) {
             if (--wait == 0 && !send(souls)) {
-                // Not one place in the streets for a tear: tried again each second.
+                // Not one place in the streets for a tear: tried again each second, for a while.
                 wait = 20;
+                if (++noRoom >= NO_ROOM) {
+                    end(false);
+                }
             }
             return;
         }
@@ -244,8 +253,8 @@ public final class TownTrouble {
         if (waveAge == LIT_TICKS) {
             hollows.forEach(each -> each.addEffect(new MobEffectInstance(MobEffects.GLOWING, LATE_TICKS, 0, false, false)));
         } else if (waveAge == LATE_TICKS) {
-            // Whatever hides so long has had enough.
-            hollows.forEach(this::leave);
+            // Nobody has got the better of them in all that time.
+            end(false);
         }
     }
 
@@ -283,6 +292,7 @@ public final class TownTrouble {
             return false;
         }
         wave++;
+        noRoom = 0;
         sent = hollows.size();
         waveAge = 0;
         return true;
@@ -330,9 +340,7 @@ public final class TownTrouble {
             SoulData data = SoulLogic.get(soul);
             SoulLogic.grow(data, HollowLogic.killGrowth(WORTH, data.maxReiryoku(), false));
             soul.giveExperiencePoints(EXPERIENCE);
-            for (int left = pay; left > 0; left -= 64) {
-                ItemHandlerHelper.giveItemToPlayer(soul, new ItemStack(Items.EMERALD, Math.min(left, 64)));
-            }
+            TownFavours.pay(soul, pay);
             soul.setData(SoulAttachments.TOWN, soul.getData(SoulAttachments.TOWN).withGuarded(saved));
             Milestones.grant(soul, Milestones.KARAKURA_GUARD);
         }
