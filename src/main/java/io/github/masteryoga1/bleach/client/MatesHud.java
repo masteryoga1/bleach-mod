@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 public final class MatesHud {
     public static final ResourceLocation ID = BleachMod.id("mates");
 
-    private static final int LEFT = 4, TOP = 4, ROW = 20, FACE = 8, BAR = 56;
+    private static final int LEFT = 4, TOP = 4, ROW = 20, FACE = 8, BAR = 56, NAMED = 100;
     private static final int BEHIND = 0x90000000, HEALTH = 0xFFD8403A, HURT = 0xFFFF8A3A, REIRYOKU = 0xFF8FD8FF;
     private static final int NAME = 0xFFFFFF, FALLEN = 0xA05050, WAY = 0xC8C8C8;
     /** Under this share of its health a friend's bar and name warn. */
@@ -88,7 +88,8 @@ public final class MatesHud {
     private static void where(GuiGraphics graphics, Font font, LocalPlayer player, FriendsPage.Mate mate, @Nullable Player seen, int x, int y) {
         ResourceLocation world = mate.world();
         if (!world.equals(player.level().dimension().location())) {
-            graphics.drawString(font, Component.translatableWithFallback("guide.bleach.place." + world.getPath(), world.getPath()), x, y, WAY);
+            String called = Component.translatableWithFallback("hud.bleach.friends.in." + world.getPath(), world.getPath()).getString();
+            graphics.drawString(font, font.plainSubstrByWidth(called, NAMED), x, y, WAY);
             return;
         }
         Vec3 to = (seen != null ? seen.position() : new Vec3(mate.at())).subtract(player.position());
