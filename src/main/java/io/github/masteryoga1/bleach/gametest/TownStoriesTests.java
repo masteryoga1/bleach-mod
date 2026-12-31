@@ -169,10 +169,12 @@ public final class TownStoriesTests {
         ServerPlayer soul = soul(helper, shinigami());
         soul.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.ASAUCHI.get()));
         helper.assertTrue(!WandenreichComing.busy(soul), "a soul in no story is busy");
-        helper.assertTrue(GargantaEvents.mayArriveInPlay(soul, SoulLogic.get(soul), 1L << 40), "the sky would not tear for a soul in no story");
+        ShriekerComingTests.inPlay(helper.getLevel(), () -> helper.assertTrue(GargantaEvents.mayArriveInPlay(soul,
+                SoulLogic.get(soul), 1L << 40), "the sky would not tear for a soul in no story"));
         TownStories.begin(soul, Tale.GIRL, corner(helper, Karakura.GIRL));
         helper.assertTrue(WandenreichComing.busy(soul), "the empire would march into the middle of a story");
-        helper.assertTrue(!GargantaEvents.mayArriveInPlay(soul, SoulLogic.get(soul), 1L << 40), "the sky would tear by itself in a story");
+        ShriekerComingTests.inPlay(helper.getLevel(), () -> helper.assertTrue(!GargantaEvents.mayArriveInPlay(soul,
+                SoulLogic.get(soul), 1L << 40), "the sky would tear by itself in a story"));
         helper.runAfterDelay(60, () -> {
             PlusSpirit ghost = TownStories.ghost(soul);
             helper.assertTrue(ghost != null && ghost.isTale() && !ghost.shouldBeSaved(), "she is not there, or is saved: " + ghost);
