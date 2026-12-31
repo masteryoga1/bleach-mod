@@ -5,14 +5,17 @@ import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
+import io.github.masteryoga1.bleach.block.LowTableBlock;
 import io.github.masteryoga1.bleach.block.PaperLanternBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
 import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SlidingDoorBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
+import io.github.masteryoga1.bleach.block.SwordRackBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
+import io.github.masteryoga1.bleach.block.TrophyShelfBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import java.util.EnumMap;
@@ -148,6 +151,12 @@ public final class ModBlocks {
     public static final DeferredBlock<CushionBlock> CUSHION = BLOCKS.register("cushion",
             () -> new CushionBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.3F).sound(SoundType.WOOL)
                     .noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY)));
+    /** A low table, with one thing on it. */
+    public static final DeferredBlock<LowTableBlock> LOW_TABLE = BLOCKS.register("low_table", () -> new LowTableBlock(display(MapColor.COLOR_BROWN)));
+    /** A lacquered rack for two swords. */
+    public static final DeferredBlock<SwordRackBlock> SWORD_RACK = BLOCKS.register("sword_rack", () -> new SwordRackBlock(display(MapColor.COLOR_BLACK)));
+    /** A shelf for four trophies, or anything else. */
+    public static final DeferredBlock<TrophyShelfBlock> TROPHY_SHELF = BLOCKS.register("trophy_shelf", () -> new TrophyShelfBlock(display(MapColor.COLOR_BROWN)));
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()
@@ -238,6 +247,11 @@ public final class ModBlocks {
     private static BlockBehaviour.Properties silbern() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.ICE).instrument(NoteBlockInstrument.BASEDRUM)
                 .requiresCorrectToolForDrops().strength(2.0F, 8.0F).sound(SoundType.CALCITE);
+    }
+
+    /** What furniture that shows things is like: wood, but neither fire nor water takes it, or what is on it would be lost. */
+    private static BlockBehaviour.Properties display(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASS).strength(1.5F).sound(SoundType.WOOD).noOcclusion().forceSolidOn();
     }
 
     /** Lets fire take the paper, cloth and straw blocks, with vanilla's odds for their kin. Run on the main thread. */

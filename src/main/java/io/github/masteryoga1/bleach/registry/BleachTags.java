@@ -32,6 +32,8 @@ public final class BleachTags {
     public static final TagKey<Item> HOLLOW_EDIBLE = TagKey.create(Registries.ITEM, BleachMod.id("hollow_edible"));
     /** What a Hollow player can wear though its hide refuses armour: elytra, carved pumpkins and heads. */
     public static final TagKey<Item> HOLLOW_WEARABLE = TagKey.create(Registries.ITEM, BleachMod.id("hollow_wearable"));
+    /** What a sword rack holds: every sword and all else a Shinigami fights with. Packs may add to it. */
+    public static final TagKey<Item> SWORD_RACK_HOLDS = TagKey.create(Registries.ITEM, BleachMod.id("sword_rack_holds"));
     /**
      * Keepsakes a Fullbringer can cherish and hold in either hand: a watch, a compass, a book, a horn. Packs may add
      * any item, the mod's own too.

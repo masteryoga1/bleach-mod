@@ -124,6 +124,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> TATAMI = ITEMS.registerSimpleBlockItem(ModBlocks.TATAMI);
     public static final DeferredItem<BlockItem> CUSHION = ITEMS.registerSimpleBlockItem(ModBlocks.CUSHION);
     public static final DeferredItem<BlockItem> PAPER_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.PAPER_LANTERN);
+    public static final DeferredItem<BlockItem> LOW_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.LOW_TABLE);
+    public static final DeferredItem<BlockItem> SWORD_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.SWORD_RACK);
+    public static final DeferredItem<BlockItem> TROPHY_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.TROPHY_SHELF);
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",
             () -> new BlockItem(ModBlocks.DIVISION_BANNER.get(), new Item.Properties()

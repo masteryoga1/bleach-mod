@@ -3,6 +3,9 @@
     "bleach:tailoring_table",
     "bleach:shoji",
     "bleach:division_banner",
-    "bleach:paper_lantern"
+    "bleach:paper_lantern",
+    "bleach:low_table",
+    "bleach:sword_rack",
+    "bleach:trophy_shelf"
   ]
 }

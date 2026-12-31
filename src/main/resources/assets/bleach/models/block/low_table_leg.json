@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "bleach:block/low_table", "wood": "bleach:block/low_table"},
+  "elements": [
+    {"from": [1, 0, 1], "to": [3, 6, 3], "faces": {"north": {"texture": "#wood"}, "east": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "down": {"texture": "#wood"}}}
+  ]
+}

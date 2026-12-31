@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "bleach:block/trophy_shelf"},
+    "facing=east": {"model": "bleach:block/trophy_shelf", "y": 90},
+    "facing=south": {"model": "bleach:block/trophy_shelf", "y": 180},
+    "facing=west": {"model": "bleach:block/trophy_shelf", "y": 270}
+  }
+}

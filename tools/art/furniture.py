@@ -1,4 +1,5 @@
-"""What furnishes a house: the sliding door, the paper lantern, the cushion; in the tones of blocks.py."""
+"""What furnishes a house: the sliding door, the paper lantern, the cushion, the low table, the sword rack, the trophy shelf; in
+the tones of blocks.py."""
 from blocks import GOLD, PAPER, WOOD, lattice, timber
 from paint import Canvas, cloud, grain, mix, pick, scatter, tones
 
@@ -86,10 +87,56 @@ def cushion():
     return c
 
 
+def low_table():
+    """The low table: three boards of dark wood, waxed; the edge of the top is their last two rows but six."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            board = y // 5
+            light = 0.30 + timber(x, y, 81 + board, across=True) + 0.08 * (scatter(board, 3, 83) - 0.5)
+            c.put(x, y, pick(WOOD, light + (0.10 if y % 5 == 0 else -0.24 if y % 5 == 4 else 0)))
+    return c
+
+
+def sword_rack():
+    """The sword rack: black lacquer with a gold line along the top of its foot and at the head of its posts."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, pick(LACQUER, 0.34 + 0.22 * (cloud(x, y, 5, 91, 16, 16, 3) - 0.5) + (0.26 if x in (3, 11) else 0)))
+    for x in range(16):
+        c.put(x, 2, GOLD[3 if x % 4 else 4])
+        c.put(x, 14, GOLD[3 if x % 5 else 4])
+    return c
+
+
+def trophy_shelf():
+    """The trophy shelf's boards, as they lie in its front: the two shelves lit along the top."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            edge = 0.16 if y in (7, 15) or x in (0, 15) else 0
+            c.put(x, y, pick(WOOD, 0.30 + timber(x, y, 95, across=True) + edge))
+    return c
+
+
+def trophy_shelf_back():
+    """Its back: narrow upright boards in the shade."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, pick(WOOD, 0.12 + 0.7 * timber(x, y, 97) - (0.18 if x % 4 == 3 else 0)))
+    return c
+
+
 TEXTURES = {
     "block/sliding_door_top.png": sliding_door(False),
     "block/sliding_door_bottom.png": sliding_door(True),
     "item/sliding_door.png": sliding_door_icon,
     "block/paper_lantern.png": paper_lantern,
     "block/cushion.png": cushion,
+    "block/low_table.png": low_table,
+    "block/sword_rack.png": sword_rack,
+    "block/trophy_shelf.png": trophy_shelf,
+    "block/trophy_shelf_back.png": trophy_shelf_back,
 }

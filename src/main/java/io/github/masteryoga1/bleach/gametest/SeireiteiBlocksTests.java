@@ -97,6 +97,13 @@ public final class SeireiteiBlocksTests {
                     List.of(Items.WHITE_WOOL, Items.BLACK_DYE, Items.WHITE_WOOL), 1, 0)));
 
     static {
+        // What shows things does not burn, or they would.
+        PALETTE.put("low_table", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(Items.OAK_SLAB, Items.OAK_SLAB, Items.CHERRY_SLAB,
+                Items.STICK, Items.AIR, Items.STICK), 2, 0));
+        PALETTE.put("sword_rack", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(Items.STICK, Items.AIR, Items.STICK,
+                Items.STICK, Items.AIR, Items.STICK, Items.OAK_SLAB, Items.OAK_SLAB, Items.OAK_SLAB), 1, 0));
+        PALETTE.put("trophy_shelf", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(Items.OAK_SLAB, Items.OAK_SLAB, Items.OAK_SLAB,
+                Items.STICK, Items.AIR, Items.STICK, Items.OAK_SLAB, Items.OAK_SLAB, Items.OAK_SLAB), 2, 0));
         Map.of("white_plaster", ModItems.WHITE_PLASTER, "black_plaster", ModItems.BLACK_PLASTER, "roof_tile", ModItems.ROOF_TILES).forEach((name, of) -> {
             PALETTE.put(name + "_stairs", new Kin(Set.of("mineable/pickaxe", "stairs"), 0, 0, "building_blocks", 3,
                     List.of(of, Items.AIR, Items.AIR, of, of, Items.AIR, of, of, of), 4, 1));
