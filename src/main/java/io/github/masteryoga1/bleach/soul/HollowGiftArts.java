@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.Comparator;
@@ -24,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -284,7 +287,7 @@ final class HollowGiftArts {
         public boolean tick(ServerLevel level, Player bearer, SoulData data, long now) {
             Vec3 eyes = bearer.getEyePosition(), from = mouth(bearer), way = bearer.getLookAngle();
             long left = until - now;
-            if (left > 0L && left % PUFF == 0L) {
+            if (left < BREATH_TICKS && left % PUFF == 0L) {
                 for (LivingEntity each : CeroBeam.inCone(level, bearer, eyes, way, BREATH_REACH, BREATH_ARC)) {
                     if (BankaiArts.strikeBeside(level, bearer, each, BREATH, eyes, harm) && each.isAlive()) {
                         each.addEffect(new MobEffectInstance(MobEffects.POISON, BREATH_POISONS), bearer);
@@ -355,7 +358,7 @@ final class HollowGiftArts {
     // ---- The Hexapodus's ----
 
     private static final double PULSE_REACH = 32.0;
-    private static final int PULSE_TICKS = 200, PULSE_MOST = 64;
+    private static final int PULSE_TICKS = 200, PULSE_MOST = Pesquisa.MAX_MARKS;
 
     /** All about it are found, through walls too, and for a while whatever its bearer does hurts them more. */
     @Nullable
@@ -364,7 +367,10 @@ final class HollowGiftArts {
         List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class, bearer.getBoundingBox().inflate(PULSE_REACH),
                         each -> each.isAlive() && CeroBeam.mayStrike(bearer, each) && each.distanceToSqr(bearer) <= PULSE_REACH * PULSE_REACH)
                 .stream().sorted(Comparator.comparingDouble(bearer::distanceToSqr)).limit(PULSE_MOST).toList();
-        found.forEach(each -> each.addEffect(new MobEffectInstance(MobEffects.GLOWING, PULSE_TICKS, 0, false, false), bearer));
+        // Outlined for the bearer alone, as Pesquisa's are.
+        if (bearer instanceof ServerPlayer player) {
+            BleachNetwork.sendSensed(player, found.stream().map(each -> new SensedPayload.Mark(each.getId(), SoulKind.of(each))).toList(), PULSE_TICKS);
+        }
         data.going = new Pulse(now + PULSE_TICKS, found.stream().map(LivingEntity::getUUID).collect(Collectors.toSet()));
         PowerTint tint = PowerTint.of(HollowGift.PULSE.colour());
         for (int i = 1; i <= 3; i++) {
@@ -402,6 +408,8 @@ final class HollowGiftArts {
             }
         }
         bearer.clearFire();
+        // What it leaves is seen, and not where it runs.
+        PowerLooks.blast(level, bearer.getBoundingBox().getCenter(), PowerTint.of(HollowGift.SKIN.colour()), 1.5F);
         bearer.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, false, true));
         bearer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1, false, false, true));
         SpiritSenses.play(bearer, ModSounds.GIFT_SKIN.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
@@ -416,16 +424,20 @@ final class HollowGiftArts {
             return;
         }
         SoulData data = SoulLogic.get(bearer);
-        if (data.going instanceof Hunt && BakudoEffect.ownBlow(event.getSource())) {
+        if (data.going instanceof Hunt && claws(bearer, event.getSource())) {
             event.setAmount(event.getAmount() * (1.0F + HollowGifts.share(data, HollowGift.HUNT)));
         } else if (data.going instanceof Pulse pulse && pulse.found.contains(event.getEntity().getUUID())) {
             event.setAmount(event.getAmount() * (1.0F + HollowGifts.share(data, HollowGift.PULSE)));
         }
     }
 
+    private static boolean claws(Player bearer, DamageSource source) {
+        return BakudoEffect.ownBlow(source) && bearer.getMainHandItem().isEmpty();
+    }
+
     /** What the hunter's claws strike feeds it. */
     static void onDamaged(LivingDamageEvent.Post event) {
-        if (event.getNewDamage() > 0.0F && BakudoEffect.ownBlow(event.getSource()) && event.getSource().getEntity() instanceof Player bearer
+        if (event.getNewDamage() > 0.0F && event.getSource().getEntity() instanceof Player bearer && claws(bearer, event.getSource())
                 && !bearer.level().isClientSide() && bearer != event.getEntity() && SoulLogic.hasSoul(bearer)
                 && SoulLogic.get(bearer).going instanceof Hunt hunt && bearer.level().getGameTime() >= hunt.fedAt) {
             hunt.fedAt = bearer.level().getGameTime() + HUNT_FED;

@@ -268,9 +268,9 @@ public final class HollowGiftTests {
         // The dead cannot be poisoned.
         var alive = helper.spawnWithNoFreeWill(EntityType.VINDICATOR, new Vec3(9.5, 2.0, 9.5));
         helper.assertTrue(press(helper, player), "no breath");
-        run(helper, player, 0, 60);
+        run(helper, player, 1, 60);
         double most = cero(player) * HollowGift.BREATH.share(), dealt = 100.0 - foe.getHealth();
-        helper.assertTrue(dealt > most * 0.5 && dealt < most * 1.05 && (!alive.isAlive() || alive.hasEffect(MobEffects.POISON)), "it dealt " + dealt + " of " + most);
+        helper.assertTrue(dealt > most * 0.95 && dealt < most * 1.05 && (!alive.isAlive() || alive.hasEffect(MobEffects.POISON)), "it dealt " + dealt + " of " + most);
         helper.assertTrue(behind.getHealth() == 100.0F, "it breathed backwards");
         helper.succeed();
     }
@@ -296,19 +296,18 @@ public final class HollowGiftTests {
         helper.succeed();
     }
 
-    /** All about it glow, behind a wall too, and whatever it does hurts those it found more, but nobody else. */
+    /** It finds all about it, behind it too, and whatever it does hurts those it found more, but nobody else. */
     @GameTest(template = "field")
     public static void aPulseFindsAllAboutIt(GameTestHelper helper) {
         Player player = bearer(helper, HollowGift.PULSE);
         Husk foe = WhirlTests.husk(helper, 8.5, 9.5), behind = WhirlTests.husk(helper, 8.5, 1.0);
         helper.assertTrue(press(helper, player), "no pulse");
-        helper.assertTrue(foe.hasEffect(MobEffects.GLOWING) && behind.hasEffect(MobEffects.GLOWING) && !player.hasEffect(MobEffects.GLOWING),
-                "it did not find them, or found itself");
         Husk late = WhirlTests.husk(helper, 12.5, 9.5);
-        for (Husk each : List.of(foe, late)) {
+        for (Husk each : List.of(foe, behind, late)) {
             each.hurt(player.damageSources().indirectMagic(player, player), 10.0F);
         }
         HollowPlayerTests.assertClose(helper, 100.0 - foe.getHealth(), (100.0 - late.getHealth()) * (1.0 + HollowGift.PULSE.share()), "one found is hurt");
+        HollowPlayerTests.assertClose(helper, behind.getHealth(), foe.getHealth(), "the health of one found behind it");
         helper.succeed();
     }
 

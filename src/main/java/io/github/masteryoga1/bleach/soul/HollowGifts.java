@@ -159,7 +159,9 @@ public final class HollowGifts {
         }
         SoulLogic.trySpend(player, data, cost(data, gift));
         write(data, data.hollow().powers().called(now, gift.rest()));
-        PowerLooks.release(player, PowerTint.of(gift.colour()), PowerLooks.ART);
+        if (gift != HollowGift.SKIN) {
+            PowerLooks.release(player, PowerTint.of(gift.colour()), PowerLooks.ART);
+        }
         if (player instanceof ServerPlayer server) {
             Milestones.grant(server, Milestones.GIFT);
         }
