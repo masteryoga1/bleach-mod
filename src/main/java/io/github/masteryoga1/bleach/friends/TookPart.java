@@ -50,7 +50,8 @@ public final class TookPart {
 
     /** This soul, or the soul this belongs to, has struck or bound this creature. */
     public static void struck(LivingEntity body, @Nullable Entity by) {
-        UUID soul = body instanceof Player || by instanceof FakePlayer ? null : Friends.soulOf(by);
+        UUID soul = body instanceof Player || by instanceof FakePlayer || by instanceof Player player && !HollowPlayerLogic.survivalRules(player) ? null
+                : Friends.soulOf(by);
         if (soul != null && !body.level().isClientSide()) {
             memory(body).struckBy.put(soul, body.level().getGameTime());
         }
@@ -58,9 +59,14 @@ public final class TookPart {
 
     /** This soul has given another some of its health back. */
     public static void healed(LivingEntity patient, Player healer) {
-        if (patient instanceof ServerPlayer && patient != healer) {
+        if (patient instanceof ServerPlayer && patient != healer && HollowPlayerLogic.survivalRules(healer)) {
             memory(patient).healedBy.put(healer.getUUID(), patient.level().getGameTime());
         }
+    }
+
+    /** Its fight begins anew: whoever took part in the last one has none in this. */
+    public static void forget(LivingEntity body) {
+        body.removeData(SoulAttachments.TOOK_PART);
     }
 
     @SubscribeEvent

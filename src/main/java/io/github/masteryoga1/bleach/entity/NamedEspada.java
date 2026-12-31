@@ -649,6 +649,7 @@ public abstract class NamedEspada extends ArrancarNpc implements BossFloor.Floor
         }
         if (!isReleased() && getHealth() >= getMaxHealth()) {
             harm.clear();
+            TookPart.forget(this);
             taunted = false;
         }
         if (atHome()) {

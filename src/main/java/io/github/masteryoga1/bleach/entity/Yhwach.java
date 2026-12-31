@@ -215,6 +215,7 @@ public class Yhwach extends Schutzstaffel {
         ringAt = -1L;
         ring = null;
         foes.clear();
+        TookPart.forget(this);
     }
 
     /**
