@@ -1,12 +1,18 @@
 package io.github.masteryoga1.bleach.guide;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Runuganga;
+import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
@@ -31,6 +37,10 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     private static final double NEAR = 200.0;
     /** How far above or below, in blocks, a way says so. */
     private static final double STOREY = 8.0;
+    /** From this much maximum reiryoku on the big Hollows make a soul grow fastest, and from this much the Espada do. */
+    private static final int MENOS_GROWTH = 250, ESPADA_GROWTH = 800;
+    /** The Quincy tier that can fill the Gintō a Hollow Bait takes. */
+    private static final int BAIT_TIER = 2;
 
     static GuideView of(ServerPlayer player) {
         return new GuideView(player, SoulLogic.get(player), player.getData(SoulAttachments.GUIDE),
@@ -49,6 +59,38 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
 
     int reiryoku() {
         return Math.round(data.maxReiryoku());
+    }
+
+    /** Where this soul grows fastest, as strong as it is now and by what its kind can do. */
+    Component grow() {
+        SoulState state = data.state();
+        boolean tears = state == SoulState.ARRANCAR || state == SoulState.HOLLOW && HollowTier.of(data) != HollowTier.HOLLOW;
+        boolean baits = state != SoulState.HOLLOW && state != SoulState.ARRANCAR && SoulLogic.isAware(data)
+                && BleachConfig.get(BleachConfig.BAIT_ENABLED);
+        boolean sold = baits && UraharaShop.whereabouts(player.server) != null;
+        boolean small = state == SoulState.HOLLOW && !tears;
+        if (reiryoku() >= ESPADA_GROWTH && !small) {
+            return grow("espada", BleachConfig.get(BleachConfig.GRIMMJOW_RETURN_DAYS));
+        }
+        if (reiryoku() >= MENOS_GROWTH && !small) {
+            return grow(baits ? "menos.bait" : "menos");
+        }
+        if (tears) {
+            return grow("sand");
+        }
+        if (baits && QuincyLogic.canUsePowers(data) && QuincyLogic.tier(data) >= BAIT_TIER) {
+            return grow("bait.quincy");
+        }
+        // An order opens tears of its own.
+        if (state == SoulState.SHINIGAMI && Gotei.enabled() && Gotei.mayServe(data, now)) {
+            return grow(sold ? "jobs.bait" : "jobs", BleachConfig.get(BleachConfig.ORDERS_A_DAY));
+        }
+        return sold ? grow("bait", UraharaCounter.BAIT_PRICE)
+                : grow("release", GuideBook.key("reiatsu_release"));
+    }
+
+    private static Component grow(String how, Object... words) {
+        return Component.translatable("guide.bleach.grow." + how, words);
     }
 
     boolean in(ResourceKey<Level> world) {
