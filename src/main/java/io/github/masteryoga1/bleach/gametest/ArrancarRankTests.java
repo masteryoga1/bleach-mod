@@ -335,7 +335,7 @@ public final class ArrancarRankTests {
         for (int n = 1; n <= 11; n++) {
             note(roster, n, 1_500.0F + 100.0F * (n - 1), now);
         }
-        note(roster, 12, 1_499.0F, now);
+        note(roster, 12, 999.0F, now);
         // The Sexta's seat is Grimmjow's: the nine strongest hold the other nine, the sixth strongest the Séptima.
         int sexta = Grimmjow.ROW.seat();
         for (int n = 3; n <= 11; n++) {
@@ -701,7 +701,7 @@ public final class ArrancarRankTests {
         List<Component> toldZ = new ArrayList<>();
         Player x = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 2_000.0F, at, toldX);
         Player y = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 2_500.0F, at, toldY);
-        Player z = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 1_000.0F, at, toldZ);
+        Player z = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 900.0F, at, toldZ);
         SoulData xData = SoulLogic.get(x);
         SoulData zData = SoulLogic.get(z);
         giveRank(xData, new ArrancarRank(11, sexta));
@@ -912,8 +912,8 @@ public final class ArrancarRankTests {
             Vec3 at = helper.absoluteVec(ROOM);
             List<Component> toldX = new ArrayList<>();
             List<Component> toldY = new ArrayList<>();
-            Player x = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 1_000.0F, at, toldX);
-            Player y = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 1_000.0F, at, toldY);
+            Player x = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 900.0F, at, toldX);
+            Player y = GrimmjowGroundTests.soul(level, GameType.SURVIVAL, SoulState.ARRANCAR, 900.0F, at, toldY);
             SoulData xData = SoulLogic.get(x);
             SoulData yData = SoulLogic.get(y);
             ArrancarRoster roster = ArrancarRoster.factory(server).constructor().get();
@@ -972,7 +972,7 @@ public final class ArrancarRankTests {
         ArrancarRoster roster = roster();
         Player strong = ArrancarTests.arrancar(helper, HollowTier.VASTO_LORDE, 1_600.0F, ROOM);
         SoulData data = SoulLogic.get(strong);
-        Player weak = ArrancarTests.arrancar(helper, HollowTier.ADJUCHAS, 1_000.0F, ROOM);
+        Player weak = ArrancarTests.arrancar(helper, HollowTier.ADJUCHAS, 900.0F, ROOM);
         SoulData weakData = SoulLogic.get(weak);
 
         ArrancarRank primera = ArrancarRoster.keep(strong, data, roster, now);
@@ -990,7 +990,7 @@ public final class ArrancarRankTests {
         helper.assertTrue(locked == GranReyCero.Refusal.LOCKED, "Número 12's Gran Rey Cero is " + locked);
         Component message = GranReyCero.message(locked, weakData, now);
         helper.assertTrue(keyed(message, "message.bleach.gran_rey_cero.locked",
-                Component.translatable("rank.bleach.numero", 12), "1500"), "the locked message is " + message);
+                Component.translatable("rank.bleach.numero", 12), "1000"), "the locked message is " + message);
 
         // Set for these calls, in this one tick, and put back before any other test runs.
         double needs = BleachConfig.get(BleachConfig.ESPADA_MIN_MAX_REIRYOKU);

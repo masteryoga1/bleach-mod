@@ -62,7 +62,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  */
 public class Grimmjow extends NamedEspada {
     /**
-     * The sixth seat, an Adjuchas's origin, and 2,000 maximum reiryoku: over the Espada's line of 1,500 and under a
+     * The sixth seat, an Adjuchas's origin, and 2,000 maximum reiryoku: the sixth of the ten, and under a
      * Vasto Lorde's 2,500. His health is {@code [bosses.espada] grimmjow_health}, his bar is blue, as his hair, and white
      * once released, and his ground is the Sexta's palace in Las Noches. His hole is through his belly and his 6 on the
      * right of his lower back, his uniform his own cut, once released plates of bone and a white hakama, and Pantera's

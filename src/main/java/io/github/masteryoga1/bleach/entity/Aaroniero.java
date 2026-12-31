@@ -103,7 +103,7 @@ public class Aaroniero extends NamedEspada {
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("aaroniero_uniform")),
             LEGLESS = new ArmorMaterial.Layer(BleachMod.id("aaroniero_uniform"), "_released", false);
     /**
-     * The ninth seat, a Gillian's origin, and 1,600 maximum reiryoku: over the Espada's line of 1,500 and under
+     * The ninth seat, a Gillian's origin, and 1,600 maximum reiryoku: over Yammy's 1,500 and under
      * Grimmjow's. His health is {@code [bosses.espada] aaroniero_health}, his bar is purple, and his ground is his hall in
      * Las Noches. His clothes and mask hide his hole and his 9, so neither is drawn on him, and Glotonería's name is in a
      * pale purple, drawn in the Arrancar blade's model 2. His one release comes at half his health and heals him to as

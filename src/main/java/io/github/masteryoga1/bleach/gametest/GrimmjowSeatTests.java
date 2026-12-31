@@ -119,7 +119,7 @@ public final class GrimmjowSeatTests extends NamedEspadaSupport {
         ServerPlayer most = joinedAs(helper, souls, SoulState.ARRANCAR, line - 10.0F, 1.5);
         ServerPlayer second = joinedAs(helper, souls, SoulState.ARRANCAR, line + 100.0F, 3.5);
         ServerPlayer creative = joinedAs(helper, souls, SoulState.ARRANCAR, line + 200.0F, 5.5);
-        ServerPlayer felling = joinedAs(helper, souls, SoulState.ARRANCAR, 1_000.0F, 7.5);
+        ServerPlayer felling = joinedAs(helper, souls, SoulState.ARRANCAR, 700.0F, 7.5);
         int sexta = Grimmjow.ROW.seat();
         long now = BossLedger.now(server);
         Grimmjow body = keptBody(helper, made, ModEntities.GRIMMJOW.get(), ID, 4, 4);
@@ -191,7 +191,7 @@ public final class GrimmjowSeatTests extends NamedEspadaSupport {
         float line = ArrancarRank.espadaMinMaxReiryoku();
         ServerPlayer shinigami = joinedAs(helper, souls, SoulState.SHINIGAMI, line + 100.0F, 1.5);
         ServerPlayer arrancar = joinedAs(helper, souls, SoulState.ARRANCAR, line + 100.0F, 3.5);
-        ServerPlayer weak = joinedAs(helper, souls, SoulState.ARRANCAR, 1_000.0F, 5.5);
+        ServerPlayer weak = joinedAs(helper, souls, SoulState.ARRANCAR, 700.0F, 5.5);
         int sexta = Grimmjow.ROW.seat();
         long now = BossLedger.now(server);
         Grimmjow body = keptBody(helper, made, ModEntities.GRIMMJOW.get(), ID, 4, 4);

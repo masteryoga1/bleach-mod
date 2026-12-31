@@ -285,7 +285,7 @@ public final class GranReyCeroTests {
     public static void granReyCeroRefusesInOrder(GameTestHelper helper) {
         long now = HollowPlayerTests.now(helper);
         ServerLevel level = helper.getLevel();
-        Player player = ArrancarTests.arrancar(helper, HollowTier.VASTO_LORDE, 1_000.0F, ROOM);
+        Player player = ArrancarTests.arrancar(helper, HollowTier.VASTO_LORDE, 900.0F, ROOM);
         SoulData data = SoulLogic.get(player);
         try {
             // Held: mounted and let go in this one tick, as a mock left riding would be ticked by its light.
@@ -301,14 +301,14 @@ public final class GranReyCeroTests {
                 discard(light);
             }
 
-            assertRefusal(helper, player, data, now, GranReyCero.Refusal.LOCKED, "at 1000");
+            assertRefusal(helper, player, data, now, GranReyCero.Refusal.LOCKED, "at 900");
             Component locked = GranReyCero.message(GranReyCero.Refusal.LOCKED, data, now);
             helper.assertTrue(locked.getContents() instanceof TranslatableContents contents
                     && contents.getKey().equals("message.bleach.gran_rey_cero.locked") && contents.getArgs().length == 2
                     && contents.getArgs()[0] instanceof Component rank
                     && rank.getContents() instanceof TranslatableContents label
                     && label.getKey().equals("rank.bleach.unnumbered")
-                    && String.valueOf(contents.getArgs()[1]).equals("1500"), "the locked message is " + locked);
+                    && String.valueOf(contents.getArgs()[1]).equals("1000"), "the locked message is " + locked);
             data.setMaxReiryoku(STRONG);
             data.setReiryoku(STRONG);
             ArrancarRankTests.seat(data, 1);
