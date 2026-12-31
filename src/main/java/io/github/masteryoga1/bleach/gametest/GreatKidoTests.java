@@ -87,8 +87,9 @@ public final class GreatKidoTests {
         return SoulLogic.get(player).shinigami().kido().great().done();
     }
 
+    /** Clears this test's own field, and no neighbour's. */
     static void sweep(GameTestHelper helper) {
-        AABB field = helper.getBounds().inflate(24.0);
+        AABB field = helper.getBounds().inflate(1.0);
         helper.getLevel().getEntitiesOfClass(CeroBeam.class, field).forEach(Entity::discard);
         helper.getLevel().getEntitiesOfClass(GreatKido.class, field).forEach(Entity::discard);
     }
@@ -222,7 +223,7 @@ public final class GreatKidoTests {
                     row.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), x, 8));
                 }
                 cast(helper, player, key, KidoLogic.Form.CHANT, row.getLast());
-                int beams = helper.getLevel().getEntitiesOfClass(CeroBeam.class, helper.getBounds().inflate(8.0)).size();
+                int beams = helper.getLevel().getEntitiesOfClass(CeroBeam.class, helper.getBounds().inflate(1.0)).size();
                 helper.assertTrue(beams == (key == KidoSpell.RAIHO ? 1 : 2), key.location() + " was seen as " + beams);
                 long hurt = row.stream().filter(hollow -> hollow.getHealth() < hollow.getMaxHealth()).count();
                 helper.assertTrue(key == KidoSpell.RAIHO ? hurt == row.size() : hurt >= 3, key.location() + " hurt " + hurt);
@@ -244,6 +245,7 @@ public final class GreatKidoTests {
                 "the field does not tick creatures")).thenExecute(() -> {
                     Hollow hollow = HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 8, 8);
                     held.add(hollow);
+                    hollow.setPos(hollow.position().add(0.0, 1.5, 0.0));
                     cast(helper, master(helper), KidoSpell.GOCHUTEKKAN, KidoLogic.Form.CHANT, hollow);
                     helper.assertTrue(hollow.hasEffect(ModEffects.BAKUDO_HELD) && !hollow.hasEffect(ModEffects.BAKUDO_BOUND),
                             "it is not held, or its arms are bound");
@@ -251,9 +253,12 @@ public final class GreatKidoTests {
                     helper.assertTrue(made.size() == 1 && made.getFirst().kind() == GreatKido.Kind.PILLARS, "it raised " + made);
                 }).thenIdle(30).thenExecute(() -> {
                     helper.assertTrue(!made.getFirst().isRemoved(), "they are gone while it is held");
-                    held.getFirst().removeEffect(ModEffects.BAKUDO_HELD);
+                    // Caught above the ground, it takes them down with it; carried off, it leaves them.
+                    helper.assertTrue(Math.abs(made.getFirst().getY() - held.getFirst().getY()) < 0.01, "they stand at "
+                            + made.getFirst().getY() + ", and it at " + held.getFirst().getY());
+                    held.getFirst().setPos(held.getFirst().position().add(3.0, 0.0, 0.0));
                 }).thenIdle(GreatKido.SINK_TICKS + 3).thenExecute(() -> {
-                    helper.assertTrue(made.getFirst().isRemoved(), "they stand about one that is free");
+                    helper.assertTrue(made.getFirst().isRemoved(), "they stand about nobody");
                     held.getFirst().discard();
                 }).thenSucceed();
     }
@@ -277,7 +282,18 @@ public final class GreatKidoTests {
             made.add(him);
             helper.assertTrue(him.position().distanceTo(host.position().add(5.0, 0.0, 0.0)) < 0.01 && Math.abs(Math.abs(him.getYRot()) - 180.0F) < 0.01F,
                     "he stands at " + him.position() + ", turned " + him.getYRot());
+            helper.assertTrue(him.yBodyRot == him.getYRot() && him.getYHeadRot() == him.getYRot(), "his body is turned " + him.yBodyRot
+                    + " and his head " + him.getYHeadRot());
             helper.assertTrue(BystanderKeeper.tessai(host, helper.getLevel()) == him, "a second one came");
+            him.tick();
+            helper.assertFalse(him.isRemoved(), "he goes with his employer beside him");
+            host.setPos(host.position().add(-6.0, 0.0, 0.0));
+            him.tick();
+            helper.assertTrue(him.isRemoved(), "he teaches on where nobody keeps a shop");
+            host.setPos(host.position().add(6.0, 0.0, 0.0));
+            him = BystanderKeeper.tessai(host, helper.getLevel());
+            helper.assertTrue(him != null, "he does not come back");
+            made.add(him);
             BlockPos floor = him.blockPosition().below();
             helper.getLevel().setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
             helper.assertTrue(BystanderKeeper.tessai(host, helper.getLevel()) == null && him.isRemoved(), "he stands on nothing");

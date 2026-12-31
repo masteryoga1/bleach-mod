@@ -39,6 +39,8 @@ public final class GreatKido extends Entity {
 
     /** Ticks a pillar takes to fall, and how many later each comes than the one before; and those they all sink in at the end. */
     public static final int FALL_TICKS = 5, STAGGER_TICKS = 1, PILLARS = 5, SINK_TICKS = 6;
+    /** How far from the middle a creature has left them, in blocks. */
+    private static final double STRAYED = 1.5;
     /** How far a thing of its size is still seen: the box a client looks for it in, to its sides and up. */
     private static final double SEEN_ACROSS = 4.0, SEEN_UP = 18.0;
 
@@ -133,8 +135,14 @@ public final class GreatKido extends Entity {
         }
         long now = level.getGameTime();
         int age = (int) age(0.0F);
-        // Freed before its time, or gone: they sink as they would have at the end.
-        if ((target == null || !target.isAlive() || target.isRemoved() || !BakudoEffect.held(target)) && left(0.0F) > SINK_TICKS) {
+        boolean there = target != null && target.isAlive() && !target.isRemoved() && target.level() == level
+                && BakudoEffect.held(target) && target.position().subtract(position()).horizontalDistance() < STRAYED;
+        if (there && target.getY() < getY()) {
+            // Caught in the air, it falls still, and they with it.
+            setPos(getX(), target.getY(), getZ());
+        }
+        // Freed before its time, or carried off: they sink as they would have at the end.
+        if (!there && left(0.0F) > SINK_TICKS) {
             entityData.set(DATA_UNTIL, now + SINK_TICKS);
         }
         int landed = age - FALL_TICKS;

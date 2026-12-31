@@ -1052,7 +1052,7 @@
   "screen.bleach.kido.and": "%s and %s",
   "screen.bleach.kido.incantation": "Say it whole in chat:",
   "screen.bleach.kido.next": "Next to learn: %s, from Kidō %s",
-  "screen.bleach.kido.next.great": "Next to learn: %s, from Kidō %s and from Tessai in the Urahara Shop",
+  "screen.bleach.kido.next.great": "Next, from Tessai: %s, from Kidō %s",
   "screen.bleach.kido.task": "Tessai's task: %s",
   "screen.bleach.kido.task.done": "Done so far: %s of %s",
   "screen.bleach.kido.task.ready": "Tessai's task is done. Go and see him!",

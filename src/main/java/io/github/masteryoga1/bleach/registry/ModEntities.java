@@ -1263,7 +1263,7 @@ public final class ModEntities {
                     .noSummon()
                     .fireImmune()
                     .clientTrackingRange(8)
-                    .updateInterval(Integer.MAX_VALUE)
+                    .updateInterval(1)
                     .build(BleachMod.id("great_kido").toString()));
 
     // ---- Zanpakutō techniques ----

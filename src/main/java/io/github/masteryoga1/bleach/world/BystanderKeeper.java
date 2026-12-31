@@ -64,7 +64,11 @@ public final class BystanderKeeper {
         }
         Direction faces = Direction.fromYRot(host.getYRot()), right = faces.getClockWise();
         Vec3 post = Vec3.atBottomCenterOf(host.blockPosition().relative(right, TESSAI_ASIDE));
-        return keep(level, post, faces.toYRot(), ModEntities.TESSAI.get(), Tessai.class, "tessai@" + host.getUUID());
+        Tessai him = keep(level, post, faces.toYRot(), ModEntities.TESSAI.get(), Tessai.class, "tessai@" + host.getUUID());
+        if (him != null) {
+            him.worksFor(host);
+        }
+        return him;
     }
 
     /** The same for one of several, whom this name of its own tells from the rest. */

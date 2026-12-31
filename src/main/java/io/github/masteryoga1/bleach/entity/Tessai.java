@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
@@ -23,8 +24,29 @@ import net.minecraft.world.level.Level;
  * another, each for a task, and drills it once a day ({@link KidoLessons}).
  */
 public final class Tessai extends Bystander implements DialogueNpc {
+    /** How far his employer may be before he goes, in blocks. */
+    private static final double STAYS_WITHIN = 8.0;
+    /** Kisuke Urahara, whom he works for. Server side. */
+    @Nullable
+    private KisukeUrahara host;
+
     public Tessai(EntityType<? extends Tessai> type, Level level) {
         super(type, level);
+    }
+
+    /** Has him work for this one, by whom he stands from now on. */
+    public void worksFor(KisukeUrahara host) {
+        this.host = host;
+    }
+
+    /** With no Kisuke Urahara by him any more he goes too: the shop's next look sets him down again. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide() && host != null && (host.isRemoved() || !host.isAlive() || host.level() != level()
+                || distanceTo(host) > STAYS_WITHIN)) {
+            discard();
+        }
     }
 
     @Override
