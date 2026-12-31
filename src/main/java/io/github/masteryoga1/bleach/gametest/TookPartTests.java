@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.BazzB;
+import io.github.masteryoga1.bleach.entity.Gillian;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.friends.Friends;
@@ -12,7 +13,12 @@ import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
+import io.github.masteryoga1.bleach.soul.Orders;
+import io.github.masteryoga1.bleach.soul.ReiatsuEvents;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -129,5 +135,45 @@ public final class TookPartTests {
         helper.assertTrue(SoulLogic.get(healer).maxReiryoku() > before && Friends.mates(killer).size() == 2, "the healer has not grown");
         grimmjow.discard();
         helper.succeed();
+    }
+
+    /**
+     * A Gillian worn down until it flees into the sky counts as slain once it is gone, for whoever wore it down and whoever helped,
+     * and for an order. One that only took fright is nobody's, and one killed on its way up counts once.
+     */
+    @GameTest(template = "field", skyAccess = true, timeoutTicks = 200)
+    public static void aGiantDrivenOffCounts(GameTestHelper helper) {
+        ServerPlayer soul = FriendsTests.soul(helper, 2.5, 2.5), friend = FriendsTests.soul(helper, 5.5, 2.5), tapper = FriendsTests.soul(helper, 8.5, 2.5),
+                slayer = FriendsTests.soul(helper, 11.5, 2.5);
+        Gotei.setRecord(SoulLogic.get(soul), ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 6));
+        Orders.give(soul, SoulLogic.get(soul), Orders.Kind.MENOS);
+        Gillian beaten = giant(helper, 3), scared = giant(helper, 8), caught = giant(helper, 13);
+        strike(beaten, friend, 1.0F);
+        beaten.setHealth(20.0F);
+        strike(beaten, soul, 1.0F);
+        strike(scared, tapper, 1.0F);
+        ReiatsuEvents.frighten(scared, tapper, helper.getLevel().getGameTime() + 100L);
+        caught.setHealth(20.0F);
+        strike(caught, slayer, 1.0F);
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    helper.assertTrue(beaten.isDrivenOff() && scared.isDrivenOff() && caught.isDrivenOff(), "they stay");
+                    helper.assertTrue(hunt(soul).slain() + hunt(friend).slain() == 0, "it counts while it can still be killed");
+                    strike(caught, slayer, 1000.0F);
+                    helper.assertTrue(hunt(slayer).slain() == 1, "killed on its way up, it counts " + hunt(slayer).slain() + " times");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(beaten.isRemoved() && scared.isRemoved() && caught.isRemoved(), "they never left"))
+                .thenExecute(() -> {
+                    helper.assertTrue(hunt(soul).slain() == 1 && hunt(friend).slain() == 1 && hunt(slayer).slain() == 1 && hunt(tapper).slain() == 0,
+                            "slain: " + hunt(soul).slain() + ", " + hunt(friend).slain() + ", " + hunt(slayer).slain() + ", " + hunt(tapper).slain());
+                    float grown = SoulLogic.get(friend).maxReiryoku() - 900.0F;
+                    helper.assertTrue(Math.abs(grown - 11.25F) < 0.01F, "a giant driven off is worth " + grown);
+                    helper.assertTrue(Gotei.record(SoulLogic.get(soul)).order().kind().isEmpty(), "the order does not count it");
+                })
+                .thenSucceed();
+    }
+
+    private static Gillian giant(GameTestHelper helper, int x) {
+        return helper.spawn(ModEntities.GILLIAN.get(), x, 2, 11);
     }
 }

@@ -9,7 +9,10 @@ import io.github.masteryoga1.bleach.entity.HollowMask;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -293,6 +296,23 @@ public final class HollowEvents {
         SoulLogic.grow(data, HollowLogic.killGrowth(hollow.soul().maxReiryoku(), data.maxReiryoku(), false));
         data.setHunt(data.hunt().withSlain(data.hunt().slain() + 1));
         killer.giveExperiencePoints(hollow.kind().xp);
+    }
+
+    /**
+     * A Gillian worn down by a soul's blows has got away into the sky, which is how such a giant is mostly beaten: as good as
+     * slain, for that soul and all who had a part in it. One killed on its way up never comes here.
+     *
+     * @param by who wore it down, or null if it has left the game since
+     */
+    public static void onDrivenOff(Hollow giant, @Nullable ServerPlayer by) {
+        List<ServerPlayer> souls = new ArrayList<>(TookPart.others(giant, by));
+        if (by != null && SoulLogic.hasSoul(by)) {
+            souls.add(by);
+        }
+        for (ServerPlayer soul : souls) {
+            onSlain(soul, giant);
+            Orders.helpedFell(soul, giant);
+        }
     }
 
     /**
