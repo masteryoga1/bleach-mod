@@ -12,6 +12,8 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.CaptainGame;
+import io.github.masteryoga1.bleach.soul.Division;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -111,6 +113,23 @@ public final class CaptainGameTests {
             helper.assertTrue(record.captains() == 0x1FFE && record.withKonsoDay(3L).captains() == 0x1FFE && ShinigamiProgress.CODEC.parse(NbtOps.INSTANCE,
                     ShinigamiProgress.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow()).getOrThrow().equals(record), "the record is not kept: " + record.captains());
         }).thenSucceed();
+    }
+
+    /** Whom six of them speak for is told what is so for it: that the test is open, that it wants a seat first, or nothing. */
+    @GameTest(template = "empty")
+    public static void theirWordIsToldAsItIs(GameTestHelper helper) {
+        SoulData member = ShinigamiTests.soul(SoulState.SHINIGAMI, 100.0F), hollow = ShinigamiTests.soul(SoulState.HOLLOW, 100.0F);
+        Arrays.stream(Person.values()).filter(person -> !person.commands()).limit(CaptainGame.SIX).forEach(person -> {
+            CaptainGame.setBeaten(member, person, true);
+            CaptainGame.setBeaten(hollow, person, true);
+        });
+        helper.assertTrue("word.later".equals(CaptainGame.word(member)), "one of no division is told " + CaptainGame.word(member));
+        Gotei.setRecord(member, Gotei.record(member).at(Division.NINTH, 0));
+        helper.assertTrue("word.later".equals(CaptainGame.word(member)), "one with no seat is told " + CaptainGame.word(member));
+        Gotei.setRecord(member, Gotei.record(member).at(Division.NINTH, 12));
+        helper.assertTrue("word".equals(CaptainGame.word(member)), "a Twelfth Seat is told " + CaptainGame.word(member));
+        helper.assertTrue(CaptainGame.word(hollow) == null, "a Hollow is told " + CaptainGame.word(hollow));
+        helper.succeed();
     }
 
     /** Every art of theirs, told for its time and no shorter, strikes who stands on its ground, and nobody off it. */

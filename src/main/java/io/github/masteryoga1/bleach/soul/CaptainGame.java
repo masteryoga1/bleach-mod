@@ -63,6 +63,16 @@ public final class CaptainGame {
         return ofTheTwelve(soul) >= SIX;
     }
 
+    /**
+     * What a soul is told of that, as the end of the key: that the test is open to it, or that it is once it holds a seat in a
+     * division whose captaincy may be won; or null for one whom it is no use to, being no Shinigami, or a captain already.
+     */
+    @Nullable
+    public static String word(SoulData soul) {
+        return Gotei.vouchedFor(soul) ? "word" : Gotei.enabled() && ShinigamiLogic.hasShinigamiPower(soul)
+                && Gotei.record(soul).seat() != ShinigamiProgress.Gotei.CAPTAIN ? "word.later" : null;
+    }
+
     // ---- The fight ----
 
     /** What this soul has yet to do before this one will fight it, as the key of the words for it ends, or null. */
@@ -112,8 +122,9 @@ public final class CaptainGame {
         soul.sendSystemMessage(Component.translatable(WORDS + "grown", Math.max(1, Math.round(data.maxReiryoku() - before))).withStyle(ChatFormatting.GOLD));
         soul.sendSystemMessage(Component.translatable(WORDS + "learned", CaptainLesson.of(person).does()).withStyle(ChatFormatting.AQUA));
         SoulLogic.applyStatModifiers(soul, data);
-        if (ofTheTwelve(data) == SIX && !person.commands()) {
-            soul.sendSystemMessage(Component.translatable(WORDS + "word").withStyle(ChatFormatting.YELLOW));
+        String word = ofTheTwelve(data) == SIX && !person.commands() ? word(data) : null;
+        if (word != null) {
+            soul.sendSystemMessage(Component.translatable(WORDS + word).withStyle(ChatFormatting.YELLOW));
         }
         if (soul instanceof ServerPlayer player) {
             BleachNetwork.syncSoul(player, data);

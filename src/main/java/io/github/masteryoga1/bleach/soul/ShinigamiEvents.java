@@ -141,6 +141,7 @@ public final class ShinigamiEvents {
         bus.addListener(KarakuraTown::onSpawnCheck);
         bus.addListener(KarakuraTown::onGrief);
         bus.addListener(KarakuraFolk::onServerTick);
+        bus.addListener(KarakuraFolk::onServerStopped);
         TownTrouble.register(bus);
         TownStories.register(bus);
         KarakuraEvents.register(bus);

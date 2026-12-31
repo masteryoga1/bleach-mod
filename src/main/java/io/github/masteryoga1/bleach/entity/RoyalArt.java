@@ -58,7 +58,7 @@ public enum RoyalArt implements BoutArt<RoyalGuard> {
             }
         }
     },
-    RICE_PADDLE(Person.HIKIFUNE, Shape.FAN, 5.5, 60.0, 14, 1, 1.2, 0xE8D9A8, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_KNOCKBACK) {
+    RICE_PADDLE(Person.HIKIFUNE, Shape.FAN, 5.5, 60.0, 18, 1, 1.2, 0xE8D9A8, ParticleTypes.SWEEP_ATTACK, SoundEvents.PLAYER_ATTACK_KNOCKBACK) {
         @Override
         public void landed(ServerLevel level, RoyalGuard guard, Vec3 way, @Nullable LivingEntity struck) {
             BoutArt.push(struck, way.scale(1.5).add(0.0, 0.45, 0.0));

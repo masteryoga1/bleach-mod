@@ -53,7 +53,7 @@ public final class VisoredMaskTests {
     }
 
     /** A joined soul best at Hakuda, its Hollow rooted, and beaten or not. */
-    private static ServerPlayer joined(GameTestHelper helper, boolean beaten) {
+    static ServerPlayer joined(GameTestHelper helper, boolean beaten) {
         long now = HollowPlayerTests.now(helper);
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 1.5));
         SoulData data = best(Stat.HAKUDA);

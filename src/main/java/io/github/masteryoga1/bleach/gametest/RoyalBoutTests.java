@@ -106,14 +106,23 @@ public final class RoyalBoutTests {
                     guards.add(guard);
                     souls.add(soul);
                 }
-            }).thenExecuteAfter(art.tell() - 3, () -> {
-                helper.assertTrue(guards.getFirst().telling() && whole(souls.get(0)) && whole(souls.get(1)), art + " struck before its time");
+            }).thenExecuteAfter(art.tell() - art.ground().toLeave() + 3, () -> {
+                // As early as whoever runs for it goes, it is aimed no more.
+                helper.assertTrue(art.tell() > art.ground().toLeave(), art + " lands before anybody could run off its ground");
                 souls.get(1).setPos(helper.absoluteVec(off));
+            }).thenExecuteAfter(art.ground().toLeave() - 6, () -> {
+                helper.assertTrue(guards.getFirst().telling() && whole(souls.get(0)) && whole(souls.get(1)), art + " struck before its time");
             }).thenExecuteAfter(6, () -> {
                 helper.assertFalse(whole(souls.get(0)), art + " did not strike a soul on its ground");
                 helper.assertTrue(whole(souls.get(1)), art + " struck a soul that had stepped off it");
-                QuincyArtsTests.discardAll(guards);
             });
+            if (art.ground().times() > 1 && art.shape() == BoutArt.Shape.SPOT) {
+                // Its next blow falls where the soul stood as the last one landed, and gives it as long.
+                steps = steps.thenExecuteAfter(3, () -> souls.get(1).setPos(helper.absoluteVec(new Vec3(13.5, 2.0, 11.5))))
+                        .thenExecuteAfter(art.ground().every() - 1, () -> helper.assertTrue(art.ground().every() > art.ground().toLeave()
+                                && whole(souls.get(1)), art + " struck a soul again that had stepped off its next ground"));
+            }
+            steps = steps.thenExecute(() -> QuincyArtsTests.discardAll(guards));
         }
         steps.thenSucceed();
     }

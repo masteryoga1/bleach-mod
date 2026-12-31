@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -302,6 +303,18 @@ public final class HollowVariantTests {
                     onStone.discard();
                 })
                 .thenSucceed();
+    }
+
+    /** One that kneels to a leader comes out of the sand, and digs itself in no more: it has somebody to follow. */
+    @GameTest(template = "field", batch = BATCH, timeoutTicks = 400)
+    public static void aScorpionHollowOfAPackLiesInWaitForNobody(GameTestHelper helper) {
+        sand(helper, 0, 0, 15, 15);
+        ScorpionHollow scorpion = helper.spawn(ModEntities.SCORPION_HOLLOW.get(), new Vec3(8.0, 2.0, 8.0));
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(scorpion.isBuried(), "the Scorpion Hollow has not buried itself"))
+                .thenExecute(() -> scorpion.setPackOf(new UUID(5L, 6L)))
+                .thenExecuteAfter(4, () -> helper.assertFalse(scorpion.isBuried(), "it stays under the sand"))
+                .thenExecuteAfter(100, () -> helper.assertTrue(scorpion.packOf() != null && !scorpion.isBuried(), "it has dug itself in again"))
+                .thenExecute(scorpion::discard).thenSucceed();
     }
 
     /** A blow brings a buried Scorpion Hollow out, and so does its sand being dug away; it comes through no tear by chance. */

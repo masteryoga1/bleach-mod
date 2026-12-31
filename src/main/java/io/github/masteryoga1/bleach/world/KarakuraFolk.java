@@ -29,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -242,6 +243,12 @@ public final class KarakuraFolk {
     public static void mourn(ServerLevel level) {
         lost = lost(level) + 1;
         mourned = today(level);
+    }
+
+    /** A world is left, and its dead with it: another one opened after it mourns nobody. */
+    public static void onServerStopped(@Nullable ServerStoppedEvent event) {
+        mourned = Long.MIN_VALUE;
+        lost = 0;
     }
 
     /** How many died today. */

@@ -105,7 +105,7 @@ public enum VisoredArt implements BoutArt<VisoredMember> {
         }
     },
     /** She is bored, and says so with her fists and feet. */
-    TANTRUM(Person.MASHIRO, Shape.ABOUT, 5.0, 5.0, 16, 3, 0.5, 0xF07040, ParticleTypes.CRIT, SoundEvents.PLAYER_ATTACK_WEAK),
+    TANTRUM(Person.MASHIRO, Shape.ABOUT, 5.0, 5.0, 20, 3, 0.5, 0xF07040, ParticleTypes.CRIT, SoundEvents.PLAYER_ATTACK_WEAK),
     /** Four walls of a barrier shut about whoever stands there. */
     BARRIER(Person.HACHIGEN, Shape.SPOT, 20.0, 2.3, 22, 1, 0.5, 0xF7B8D8, ParticleTypes.END_ROD, SoundEvents.AMETHYST_BLOCK_CHIME) {
         @Override

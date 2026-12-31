@@ -15,6 +15,8 @@ public record GuideRecord(Set<String> marks) {
             .xmap(marks -> new GuideRecord(new LinkedHashSet<>(marks)), record -> List.copyOf(record.marks()));
     /** Told, once, how to open the guide. */
     static final String WELCOMED = "welcomed";
+    /** Looked at by the guide where chat is to be quiet, and so not welcomed yet. */
+    static final String QUIET = "quiet";
     /** Opened a Senkaimon or a Garganta of its own. */
     public static final String GATE = "gate";
     /** Talked with Kisuke Urahara. */

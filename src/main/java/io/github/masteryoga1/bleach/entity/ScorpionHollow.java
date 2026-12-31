@@ -101,7 +101,7 @@ public class ScorpionHollow extends SandHollow {
 
         @Override
         public boolean canContinueToUse() {
-            return scorpion.isBuried() && !scorpion.isBaitHeld();
+            return scorpion.isBuried() && !scorpion.isBaitHeld() && scorpion.packOf() == null;
         }
 
         @Override

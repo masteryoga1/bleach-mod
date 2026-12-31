@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -143,7 +144,7 @@ public final class FlashStep {
         }
         effects(level, player, end, direction);
         Vec3 heard = leavesImage ? end : start;
-        level.playSound(player, heard.x, heard.y, heard.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        heard(level, player, player, heard);
         land(player, data, path, onFooting, grounded);
         // At the soul's own ears, which are no longer where the others hear it.
         player.playNotifySound(ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
@@ -296,6 +297,15 @@ public final class FlashStep {
             PowerLooks.one(level, PowerLooks.step(PowerTint.STEP), feet, way);
         } else {
             level.sendParticles(PowerLooks.step(PowerTint.STEP), feet.x, feet.y, feet.z, 0, way.x, way.y, way.z, 1.0);
+        }
+    }
+
+    /** It is heard here, by all but this one, and a spirit's only by those who see spirits. */
+    public static void heard(ServerLevel level, LivingEntity body, @Nullable ServerPlayer but, Vec3 at) {
+        if (SoulLogic.isSpirit(body)) {
+            SpiritSenses.play(level, at.x, at.y, at.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false, but);
+        } else {
+            level.playSound(but, at.x, at.y, at.z, ModSounds.FLASH_STEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
     }
 

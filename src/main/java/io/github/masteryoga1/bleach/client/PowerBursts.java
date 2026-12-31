@@ -124,6 +124,12 @@ final class PowerBursts {
             return body == null ? 1.8 : body.getBbHeight();
         }
 
+        /** Whether the one it comes from looks out of its own eyes, so that what stands about it would hide the fight from it. */
+        boolean own() {
+            Minecraft minecraft = Minecraft.getInstance();
+            return body == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();
+        }
+
         /** A flame that climbs about the body, turning as it goes, from so far out of its middle. */
         void flame(double out, double low, float size, double climb) {
             double turn = random.nextDouble() * Math.PI * 2.0, cos = Math.cos(turn), sin = Math.sin(turn), round = 0.045 * climb / 0.2;
@@ -172,8 +178,10 @@ final class PowerBursts {
             // The pillar is thickest at once and thins as the power settles.
             float left = 1.0F - (float) tick / lifetime;
             int climbing = Math.round((1.0F + 2.6F * strength) * (0.35F + 0.65F * left));
-            for (int i = 0; i < climbing; i++) {
-                flame(wide() + from(0.05, 0.42) * root, from(0.0, 0.5), (float) (from(0.34, 0.6) * root), 0.24 * root);
+            // Out of its own eyes a soul sees it leap up, and then burn low.
+            boolean low = tick > 4 && own();
+            for (int i = 0; i < (low ? climbing / 2 : climbing); i++) {
+                flame(wide() + from(0.05, 0.42) * root, low ? 0.05 : from(0.0, 0.5), (float) (from(0.34, 0.6) * (low ? 0.8 : root)), low ? 0.08 : 0.24 * root);
             }
             if (tick % 2 == 0) {
                 double turn = random.nextDouble() * Math.PI * 2.0;
@@ -194,8 +202,7 @@ final class PowerBursts {
         @Override
         void throwAt(int tick) {
             // Round the soul whose eyes these are it burns low, out of its sight of the fight.
-            Minecraft minecraft = Minecraft.getInstance();
-            boolean own = body == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();
+            boolean own = own();
             owed += Math.min(4.0F, strength) * (own ? 0.5F : 1.0F);
             for (; owed >= 1.0F; owed--) {
                 flame(wide() + from(0.02, 0.25), own ? 0.05 : from(0.0, tall() * 0.6), (float) from(0.24, 0.42) * (own ? 0.7F : 1.0F),

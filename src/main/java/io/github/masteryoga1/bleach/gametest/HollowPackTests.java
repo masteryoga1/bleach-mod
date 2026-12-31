@@ -99,6 +99,12 @@ public final class HollowPackTests {
         spider.discard();
         point(helper, player, third);
         helper.assertTrue(HollowPack.size(data) == 2 && player.getUUID().equals(third.packOf()), "a lost one keeps its place");
+        // One that has come to raid the town is not here to stay.
+        third.discard();
+        Hollow raider = hollow(helper, ModEntities.HOUND_HOLLOW.get(), 13.5, 5.5, 0.4F);
+        raider.setRaider();
+        point(helper, player, raider);
+        helper.assertTrue(raider.packOf() == null, "a raider left its raid for a pack");
         helper.succeed();
     }
 

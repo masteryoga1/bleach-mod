@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.entity.RyumonAxe;
+import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -466,6 +467,8 @@ public final class SoulData {
     boolean balaHeld;
     /** Game time this soul's hands are free to cast Kidō again (see {@link KidoEvents}). */
     long kidoReadyAt = NEVER;
+    /** Game time each great spell this soul has cast is rested again (see {@link KidoLogic#busy}). */
+    final Map<KidoSpell, Long> kidoRests = new HashMap<>();
     /**
      * The incantation this soul is chanting, or null (see {@link KidoEvents#chant}). Not saved: a chant ends with the
      * session.
