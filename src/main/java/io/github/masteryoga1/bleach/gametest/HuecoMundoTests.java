@@ -65,6 +65,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -604,6 +605,13 @@ public final class HuecoMundoTests {
         List<String> forest = monsters(biomes, HuecoMundoSpawns.FOREST_OF_MENOS);
         helper.assertTrue(forest.equals(List.of("bleach:gillian 6 1 1", "bleach:adjuchas 2 1 1")),
                 "the Forest of Menos lists " + forest);
+        // Without these costs some seventy crowd the open sand about one soul, and all of them see it: none lived long there.
+        MobSpawnSettings costs = biomes.getOrThrow(HuecoMundoSpawns.DUNES).getMobSettings();
+        for (MobSpawnSettings.SpawnerData each : costs.getMobs(MobCategory.MONSTER).unwrap()) {
+            MobSpawnSettings.MobSpawnCost cost = costs.getMobSpawnCost(each.type);
+            helper.assertTrue(cost != null && cost.charge() == 1.0 && cost.energyBudget() == 0.2,
+                    each.type + " keeps its distance on the dunes by " + cost);
+        }
         for (String name : List.of("las_noches", "las_noches_grounds", "rukongai", "rukongai_rough", "rukongai_wilds",
                 "seireitei", "seireitei_wall", "sokyoku_hill", "dangai")) {
             List<String> listed = monsters(biomes, ResourceKey.create(Registries.BIOME, BleachMod.id(name)));

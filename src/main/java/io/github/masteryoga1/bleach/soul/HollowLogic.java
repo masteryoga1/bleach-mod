@@ -162,7 +162,7 @@ public final class HollowLogic {
     /**
      * The chance a minute that a Garganta opens near this soul. It grows with the square root of
      * reiatsu up to a cap, then is likelier at night, for a Plus, while reiatsu is released, and for
-     * a soul whose constant-release zanpakutō is out for good. A Hollow draws them as a Human would,
+     * a soul whose constant-release zanpakutō is out for good. A Hollow draws them as a Human does,
      * times the server's multiplier for Hollow players. None for the unaware, for Arrancar, or before
      * the first Hollow.
      */

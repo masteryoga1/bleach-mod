@@ -15,5 +15,13 @@
     {"type": "bleach:brute_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
     {"type": "bleach:scorpion_hollow", "weight": 5, "minCount": 1, "maxCount": 3},
     {"type": "bleach:sand_lizard", "weight": 5, "minCount": 1, "maxCount": 3}]},
-  "spawn_costs": {}
+  "spawn_costs": {
+    "bleach:spider_hollow": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:hexapodus": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:hound_hollow": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:serpent_hollow": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:bat_hollow": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:brute_hollow": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:scorpion_hollow": {"charge": 1.0, "energy_budget": 0.2},
+    "bleach:sand_lizard": {"charge": 1.0, "energy_budget": 0.2}}
 }
