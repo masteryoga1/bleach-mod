@@ -49,6 +49,7 @@ public final class ModSounds {
             KIDO_SHO = variable("kido.sho"), KIDO_BYAKURAI = variable("kido.byakurai"),
             KIDO_SHAKKAHO = variable("kido.shakkaho"), KIDO_SOKATSUI = variable("kido.sokatsui"),
             KIDO_TENRAN = variable("kido.tenran"), KIDO_RAIKOHO = fixed("kido.raikoho", 48.0F),
+            KIDO_RAIHO = fixed("kido.raiho", 80.0F), KIDO_PILLARS = variable("kido.pillars"),
             KIDO_BIND = variable("kido.bind"), KIDO_WARD = variable("kido.ward");
     /** Reiatsu gathering in the blade for a Getsuga Tenshō. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GETSUGA_GATHER = variable("entity.getsuga_tensho.gather");

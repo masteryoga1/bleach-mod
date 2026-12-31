@@ -291,6 +291,8 @@ public final class BakudoEffect extends MobEffect {
             case DEFAULT -> held ? HELD_LOOK_TICKS : BOUND_LOOK_TICKS;
             case GLOW -> GLOW_LOOK_TICKS;
             case RODS -> RODS_LOOK_TICKS;
+            // The pillars stand about it by themselves (GreatKido): of the bind itself only a crackle is seen.
+            case PILLARS -> HELD_LOOK_TICKS;
         };
         if (entity.tickCount % every != 0) {
             return;
@@ -308,6 +310,7 @@ public final class BakudoEffect extends MobEffect {
             }
             case GLOW -> glow(level, entity, drawn.colour());
             case RODS -> rods(level, entity, drawn.colour());
+            case PILLARS -> ring(level, entity, drawn.colour());
         }
     }
 

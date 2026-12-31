@@ -79,6 +79,11 @@ KENSEI_EYE, KENSEI_VEST, KENSEI_GLOVE = rgb(138, 90, 48), rgb(72, 50, 98), rgb(2
 CARGO, CARGO_FOLD = rgb(88, 98, 62), rgb(68, 76, 46)
 MASHIRO_SKIN, MASHIRO_HAIR, MASHIRO_SHINE, MASHIRO_EYE = rgb(248, 220, 200), rgb(122, 200, 92), rgb(176, 234, 140), rgb(120, 86, 40)
 MASHIRO_ORANGE, MASHIRO_ORANGE_DARK, MASHIRO_LENS = rgb(238, 134, 44), rgb(200, 100, 28), rgb(120, 210, 220)
+TESSAI_SKIN, TESSAI_HAIR, TESSAI_SHINE = rgb(206, 156, 118), rgb(44, 30, 26), rgb(92, 64, 50)
+TESSAI_SHIRT, TESSAI_SHIRT_FOLD = rgb(238, 238, 234), rgb(206, 208, 210)
+TESSAI_APRON, TESSAI_APRON_LIT, TESSAI_APRON_DARK = rgb(44, 74, 140), rgb(74, 108, 178), rgb(28, 50, 102)
+TESSAI_TROUSERS, TESSAI_TROUSERS_FOLD = rgb(150, 132, 102), rgb(120, 104, 78)
+PILLAR_IRON, PILLAR_LIT, PILLAR_DARK, PILLAR_SEAM = rgb(74, 78, 90), rgb(118, 124, 138), rgb(48, 51, 60), rgb(26, 27, 33)
 HACHI_SKIN, HACHI_HAIR, HACHI_SHINE = rgb(236, 196, 166), rgb(228, 138, 164), rgb(248, 182, 200)
 HACHI_COAT, HACHI_COAT_LIT = rgb(58, 104, 72), rgb(84, 136, 98)
 DENIM, DENIM_FOLD, SHOE = rgb(58, 70, 98), rgb(44, 54, 78), rgb(34, 30, 32)
@@ -8838,6 +8843,96 @@ def hachigen():
     return c
 
 
+def tessai():
+    """Tessai Tsukabishi: a broad man, brown hair in tight rows (at 64, 0) whose ends hang behind (at 64, 22), a great moustache
+    turned down (at 64, 14 and 84, 14), glasses that hide his eyes (at 64, 18), and the shop's blue apron over a white shirt with
+    short sleeves (at 64, 32, its skirt at 0, 64)."""
+    c = street_body(TESSAI_SKIN, TESSAI_HAIR, VOID, TESSAI_SHIRT, TESSAI_TROUSERS, TESSAI_TROUSERS_FOLD, SHOE)
+    hair, ends = (64, 0, 9, 4, 9), (64, 22, 7, 6, 2)
+    box(c, *hair, TESSAI_HAIR)
+    # The rows run from his brow to his nape.
+    x0, y0, x1, y1 = faces(*hair)[0]
+    for x in range(x0, x1, 2):
+        c.rect(x, y0, x + 1, y1, TESSAI_SHINE)
+    for face in (faces(*hair)[2], faces(*hair)[4]):
+        for y in range(face[1], face[3], 2):
+            c.rect(face[0], y, face[2], y + 1, TESSAI_SHINE)
+    for face in (faces(*hair)[3], faces(*hair)[5]):
+        for x in range(face[0], face[2], 2):
+            c.rect(x, face[1], x + 1, face[3], TESSAI_SHINE)
+    c.rect(faces(*hair)[3][0], faces(*hair)[3][1] + 2, faces(*hair)[3][2], faces(*hair)[3][3], CLEAR)
+    box(c, *ends, TESSAI_HAIR)
+    for face in faces(*ends)[2:]:
+        for x in range(face[0] + 1, face[2], 2):
+            c.rect(x, face[1], x + 1, face[3] - 1, CLEAR if face[2] - face[0] > 2 else TESSAI_HAIR)
+        paint_where(c, [face], TESSAI_SHINE, lambda x, y: y % 2 == 0 and c.get(x, y)[3] != 0)
+    box(c, 64, 14, 7, 2, 1, TESSAI_HAIR)
+    box(c, 84, 14, 2, 2, 1, TESSAI_HAIR)
+    for x in range(65, 80, 3):
+        c.put(x, 15, TESSAI_SHINE)
+    glasses = (64, 18, 8, 2, 1)
+    box(c, *glasses, CLEAR)
+    x0, y0, x1, y1 = faces(*glasses)[3]
+    for at in (x0, x0 + 5):
+        c.rect(at, y0, at + 3, y1, rgb(206, 226, 236))
+        c.put(at, y0, WHITE)
+    c.rect(x0 + 3, y0, x0 + 5, y0 + 1, SHOE)
+    for face in (faces(*glasses)[2], faces(*glasses)[4]):
+        c.rect(face[0], face[1], face[2], face[1] + 1, SHOE)
+    c.rect(9, 11, 11, 12, TESSAI_HAIR)
+    c.rect(13, 11, 15, 12, TESSAI_HAIR)
+    # Bare forearms below the short sleeves.
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 9, u + 16, v + 16, TESSAI_SKIN)
+        c.rect(u, v + 8, u + 16, v + 9, TESSAI_SHIRT_FOLD)
+        c.rect(u + 8, v, u + 12, v + 4, TESSAI_SKIN)
+    chest, skirt = (64, 32, 10, 12, 6), (0, 64, 9, 8, 1)
+    box(c, *chest, TESSAI_SHIRT)
+    x0, y0, x1, y1 = faces(*chest)[3]
+    c.rect(x0 + 1, y0 + 3, x1 - 1, y1, TESSAI_APRON)
+    for x in (x0 + 2, x1 - 3):
+        c.rect(x, y0, x + 1, y0 + 3, TESSAI_APRON_DARK)
+    c.rect(x0 + 1, y0 + 3, x1 - 1, y0 + 4, TESSAI_APRON_LIT)
+    # The shop's mark on his chest.
+    c.rect(x0 + 4, y0 + 5, x1 - 4, y0 + 8, WHITE)
+    c.put(x0 + 4, y0 + 5, TESSAI_APRON)
+    c.put(x1 - 5, y0 + 7, TESSAI_APRON)
+    for face in (faces(*chest)[2], faces(*chest)[4], faces(*chest)[5]):
+        c.rect(face[0], face[3] - 3, face[2], face[3] - 2, TESSAI_APRON_DARK)
+        paint_where(c, [(face[0], face[1] + 2, face[2], face[3] - 3)], TESSAI_SHIRT_FOLD, lambda x, y: (x + y) % 5 == 0)
+    box(c, *skirt, TESSAI_APRON)
+    for face in (faces(*skirt)[3], faces(*skirt)[5]):
+        for x in range(face[0] + 2, face[2], 3):
+            c.rect(x, face[1] + 1, x + 1, face[3], TESSAI_APRON_DARK)
+        c.rect(face[0], face[3] - 1, face[2], face[3], TESSAI_APRON_LIT)
+    return c
+
+
+def kido_pillar():
+    """Gochūtekkan: one side of an iron pillar (the left half), banded and riveted, and the chain between two (at 16, 0)."""
+    c = Canvas(32, 64)
+    c.rect(0, 0, 16, 64, PILLAR_IRON)
+    mottle(c, 0, 0, 16, 64, PILLAR_DARK, 6)
+    mottle(c, 0, 0, 16, 64, PILLAR_LIT, 17, 3)
+    c.rect(0, 0, 2, 64, PILLAR_LIT)
+    c.rect(14, 0, 16, 64, PILLAR_DARK)
+    c.rect(5, 0, 6, 64, PILLAR_SEAM)
+    c.rect(10, 0, 11, 64, PILLAR_SEAM)
+    for y in range(0, 64, 16):
+        c.rect(0, y, 16, y + 4, PILLAR_DARK)
+        c.rect(0, y, 16, y + 1, PILLAR_LIT)
+        c.rect(0, y + 4, 16, y + 5, PILLAR_SEAM)
+        for x in (3, 8, 12):
+            c.put(x, y + 2, HAORI_WHITE)
+    for x in range(16, 32, 8):
+        # A link seen flat, and the next on its edge.
+        c.rect(x, 1, x + 5, 7, PILLAR_LIT)
+        c.rect(x + 1, 3, x + 4, 5, CLEAR)
+        c.rect(x + 1, 5, x + 5, 7, PILLAR_IRON)
+        c.rect(x + 5, 3, x + 8, 5, PILLAR_DARK)
+    return c
+
+
 def soul_king(awake=False):
     """The Soul King: a pale face under black hair (its own box at 32, 0), eyes shut or open with four pupils each, a trunk in a
     white wrap (at 0, 18), and the bound ends of his arms (at 24, 18) and legs (at 36, 18)."""
@@ -11633,6 +11728,8 @@ TEXTURES = {
     "entity/kensei.png": kensei,
     "entity/mashiro.png": mashiro,
     "entity/hachigen.png": hachigen,
+    "entity/tessai.png": tessai,
+    "entity/kido_pillar.png": kido_pillar,
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,

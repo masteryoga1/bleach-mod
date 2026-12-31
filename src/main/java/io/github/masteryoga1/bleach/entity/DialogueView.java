@@ -125,7 +125,19 @@ public enum DialogueView {
     /** The same to one of their own, with a button for a fight. */
     VISORED_SPAR,
     /** One who leads a division greets a soul, in words chosen by its kind ({@link Captain#speechKey}). */
-    CAPTAIN;
+    CAPTAIN,
+    /** Tessai greets a soul he does not teach, in words chosen by its kind ({@link Tessai#speechKey}). */
+    TESSAI,
+    /** Tessai sends a Shinigami off to train: its Kidō is too low for the next of the great spells. */
+    TESSAI_WAITS,
+    /** Tessai has a task to set for the next of the great spells. */
+    TESSAI_TASK,
+    /** The visitor is on Tessai's task. */
+    TESSAI_UNDERWAY,
+    /** The task is done, and Tessai will teach the spell. */
+    TESSAI_LEARN,
+    /** Tessai has taught the visitor every one of the great spells. */
+    TESSAI_MASTERED;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

@@ -489,6 +489,9 @@ public final class SoulData {
     /** The heal this soul is channelling on the Kidō key, or null (see {@link KidoHeal}). Not saved. */
     @Nullable
     KidoHeal.Channel kidoHeal;
+    /** The spell whose blows are landing now, while they do, or null: what a Hollow they fell counts by. Not saved. */
+    @Nullable
+    KidoLessons.Casting kidoCasting;
     /** Game time this soul's reiryoku may refill again after its last Kaidō pulse that did something, or Gonzui. Unsaved. */
     long kidoHealRestUntil = NEVER;
     /** The Gran Rey Cero this Arrancar is gathering, by entity id, or -1 (see {@link GranReyCero}). */

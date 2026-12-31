@@ -814,9 +814,9 @@ public final class KidoTests {
                 .toList();
         // Every Hadō before every Bakudō, each kind by its number, and Kaidō last.
         helper.assertTrue(shipped.equals(List.of(KidoSpell.SHO, KidoSpell.BYAKURAI, KidoSpell.SHAKKAHO, KidoSpell.SOKATSUI,
-                KidoSpell.TENRAN, KidoSpell.RAIKOHO, KidoSpell.SAI, KidoSpell.HAINAWA, KidoSpell.GEKI,
-                KidoSpell.SEKIENTON, KidoSpell.ENKOSEN, KidoSpell.RIKUJOKORO, KidoSpell.DANKU, KidoSpell.KAIDO)),
-                "the mod's spells sort as " + shipped);
+                KidoSpell.TENRAN, KidoSpell.RAIKOHO, KidoSpell.SOREN_SOKATSUI, KidoSpell.RAIHO, KidoSpell.SAI, KidoSpell.HAINAWA,
+                KidoSpell.GEKI, KidoSpell.SEKIENTON, KidoSpell.ENKOSEN, KidoSpell.RIKUJOKORO, KidoSpell.GOCHUTEKKAN, KidoSpell.DANKU,
+                KidoSpell.KAIDO)), "the mod's spells sort as " + shipped);
 
         KidoSpell sho = spell(helper, KidoSpell.SHO).value();
         assertShipped(helper, sho, "Shō", "kido.bleach.sho", 1, 0, 0xCFE6FF, KidoSpell.Kind.HADO, KidoSpell.Shape.BEAM);

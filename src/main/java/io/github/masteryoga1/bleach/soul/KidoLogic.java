@@ -32,8 +32,8 @@ import net.minecraft.world.entity.player.Player;
  * the caster and the creature, and the bind's rules at the creature, whose wary mark they keep), so game tests can
  * call them directly. Casting itself is {@link KidoEvents#cast}. {@code now} is the level's game time.
  *
- * <p>There is no list of learned spells: the Kidō level alone unlocks a spell, at its {@code level}. A spell
- * with an incantation needs its higher {@code by_name_level} to be cast by name alone (Eishōhaki), and is weaker
+ * <p>The Kidō level alone unlocks a spell, at its {@code level}, but for the great ones, which Tessai must have taught as
+ * well ({@link KidoLessons}): only of those is there a list. A spell with an incantation needs its higher {@code by_name_level} to be cast by name alone (Eishōhaki), and is weaker
  * so, and may burst in its caster's hand until it is mastered; one with none has nothing to abandon and casts by
  * name at full strength.
  */
@@ -74,6 +74,8 @@ public final class KidoLogic {
         NEEDS_LEVEL("message.bleach.kido.needs_level"),
         /** Cast by name alone, its Kidō level is below the spell's by-name level. */
         NEEDS_NAME_LEVEL("message.bleach.kido.needs_level.by_name"),
+        /** One of the great spells, which Tessai has not taught it. */
+        UNTAUGHT("message.bleach.kido.untaught"),
         /** The hands are still busy from the last cast. Told nothing, as a line every half second would bury the rest. */
         COOLDOWN(null),
         /**
@@ -202,12 +204,14 @@ public final class KidoLogic {
 
     // ---- Knowing and choosing ----
 
-    /** The castable spells at or below its Kidō level, in {@link KidoSpell#ORDER}. */
+    /** Whether this soul knows this spell: a castable one at or below its Kidō level, and taught it if it is a great one. */
+    public static boolean knows(SoulData data, Holder.Reference<KidoSpell> spell) {
+        return spell.value().castable() && spell.value().level() <= data.level(Stat.KIDO) && KidoLessons.taught(data, spell);
+    }
+
+    /** The spells it knows ({@link #knows}), in {@link KidoSpell#ORDER}. */
     public static List<Holder.Reference<KidoSpell>> known(SoulData data, Registry<KidoSpell> spells) {
-        int kido = data.level(Stat.KIDO);
-        return KidoSpell.sorted(spells).stream()
-                .filter(spell -> spell.value().castable() && spell.value().level() <= kido)
-                .toList();
+        return KidoSpell.sorted(spells).stream().filter(spell -> knows(data, spell)).toList();
     }
 
     /**
@@ -225,9 +229,7 @@ public final class KidoLogic {
     /** The spell of this id if this soul knows it ({@link #known}); empty for no id, no such spell or one it does not. */
     public static Optional<Holder.Reference<KidoSpell>> knownSpell(SoulData data, Registry<KidoSpell> spells,
                                                                    Optional<ResourceLocation> id) {
-        int kido = data.level(Stat.KIDO);
-        return id.flatMap(spells::getHolder)
-                .filter(spell -> spell.value().castable() && spell.value().level() <= kido);
+        return id.flatMap(spells::getHolder).filter(spell -> knows(data, spell));
     }
 
     /** The known spell after {@link #chosen}, wrapping round to the first; empty when it knows none. */
@@ -247,15 +249,15 @@ public final class KidoLogic {
     }
 
     /**
-     * The spell this soul learns next: the castable one of the lowest level above its Kidō level, the first in
-     * {@link KidoSpell#ORDER} among equals; empty once it knows them all.
+     * The spell this soul learns next by its level alone: of the castable ones it does not know, the one of the lowest
+     * level, the first in {@link KidoSpell#ORDER} among equals; empty once it knows them all. Those Tessai must teach it
+     * are {@link KidoLessons#next}'s.
      */
     public static Optional<Holder.Reference<KidoSpell>> nextToLearn(SoulData data, Registry<KidoSpell> spells) {
-        int kido = data.level(Stat.KIDO);
         Holder.Reference<KidoSpell> next = null;
         for (Holder.Reference<KidoSpell> spell : KidoSpell.sorted(spells)) {
             int level = spell.value().level();
-            if (spell.value().castable() && level > kido && (next == null || level < next.value().level())) {
+            if (spell.value().castable() && KidoLessons.taught(data, spell) && !knows(data, spell) && (next == null || level < next.value().level())) {
                 next = spell;
             }
         }

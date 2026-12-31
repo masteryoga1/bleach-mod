@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,8 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Somebody in Las Noches who fights nobody and stays where {@code BystanderKeeper} has set her down: nothing harms or moves
- * her, no creature takes her for a foe, and a soul that lays a hand on her is answered. Never saved.
+ * Somebody who fights nobody and stays where {@code BystanderKeeper} has set her down, in Las Noches or in the Urahara Shop:
+ * nothing harms or moves her, no creature takes her for a foe, and a soul that lays a hand on her is answered. Never saved.
  */
 public abstract class Bystander extends Mob {
     private static final double TALK_RANGE_SQR = 64.0;
@@ -33,16 +34,37 @@ public abstract class Bystander extends Mob {
         goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0F, 1.0F));
     }
 
+    /** Set down, her body and head face as she does. */
+    @Override
+    public void moveTo(double x, double y, double z, float yRot, float xRot) {
+        super.moveTo(x, y, z, yRot, xRot);
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
+    }
+
+    /** With no player to look at, her body turns back to where she was set and her head follows it there. */
+    @Override
+    protected void customServerAiStep() {
+        if (!getLookControl().isLookingAtTarget()) {
+            yBodyRot = Mth.approachDegrees(yBodyRot, getYRot(), 10.0F);
+        }
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
-        if (player instanceof ServerPlayer visitor && !visitor.isSpectator() && SoulLogic.hasSoul(visitor)
-                && distanceToSqr(visitor) <= TALK_RANGE_SQR) {
+        if (player instanceof ServerPlayer visitor && talksTo(visitor)) {
             asked(visitor);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Whether this soul is near enough to be answered, and in the game. */
+    protected boolean talksTo(ServerPlayer visitor) {
+        return isAlive() && visitor.isAlive() && !visitor.isSpectator() && visitor.level() == level() && SoulLogic.hasSoul(visitor)
+                && distanceToSqr(visitor) <= TALK_RANGE_SQR;
     }
 
     /** This soul has turned to her. Server side. */

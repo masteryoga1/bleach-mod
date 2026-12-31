@@ -1,0 +1,43 @@
+{
+  "kind": "hado",
+  "number": 73,
+  "name": {
+    "translate": "kido.bleach.soren_sokatsui"
+  },
+  "shape": "beam",
+  "level": 28,
+  "by_name_level": 34,
+  "chant_ticks": 60,
+  "incantations": [
+    "Kunrinsha yo! Chiniku no kamen, banshō, habataki, hito no na o kansu mono yo! Sōka no kabe ni sōren o kizamu, taika no fuchi o enten nite matsu!",
+    "O you who reign! Mask of flesh and blood, all things, beating of wings, you who are crowned with the name of Man! On a wall of blue fire I carve two lotuses, and wait in the far sky by the edge of the great blaze!"
+  ],
+  "cost_share": 0.2,
+  "min_cost": 16.0,
+  "cooldown_ticks": 120,
+  "xp": 8,
+  "look": {
+    "colour": "#4F8BFF",
+    "sound": "bleach:kido.sokatsui",
+    "pitch": 0.8,
+    "particle": "minecraft:soul_fire_flame",
+    "twin": true
+  },
+  "effect": {
+    "damage": 10.0,
+    "damage_per_root": 0.6,
+    "max_damage": 62.0,
+    "range": 32.0,
+    "radius": 1.1,
+    "pierce": 3,
+    "blast_radius": 3.5,
+    "blast_share": 0.6,
+    "knockback": 0.9
+  },
+  "lesson": {
+    "deed": "fell",
+    "with": "bleach:sokatsui",
+    "count": 10,
+    "xp": 300
+  }
+}

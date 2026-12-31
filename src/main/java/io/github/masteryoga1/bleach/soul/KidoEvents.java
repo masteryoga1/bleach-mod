@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.EspadaCreature;
+import io.github.masteryoga1.bleach.entity.GreatKido;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
@@ -119,6 +120,8 @@ public final class KidoEvents {
     private static final float IMPACT_BURST = 0.6F;
     /** At how many of the creatures a beam strikes a burst is seen, at the most. */
     private static final int MOST_IMPACTS = 4;
+    /** The widest orb in a palm, in blocks from its middle, so that it never hides what its caster aims at. */
+    private static final float MOST_ORB = 0.8F;
     private static final int GUST_RINGS = 4;
     /** The widest of a gust's rings, in blocks. */
     private static final double MOST_RING = 3.5;
@@ -197,6 +200,7 @@ public final class KidoEvents {
         bus.addListener(KidoEvents::onChangedDimension);
         BakudoEffect.register(bus);
         KidoWard.register(bus);
+        KidoLessons.register(bus);
         // At the shield's priority and after it: petals cut what a shield before them lets by.
         bus.addListener(EventPriority.LOWEST, Petals::onIncomingDamage);
     }
@@ -359,6 +363,10 @@ public final class KidoEvents {
         }
         data.lastChantHeardAt = now;
         KidoLogic.Refusal refusal = check(player, data, spell, KidoLogic.Form.CHANT, now, false);
+        // By name it is never chosen untaught; its words anyone can say.
+        if (refusal == null && !KidoLessons.taught(data, heard.get())) {
+            refusal = KidoLogic.Refusal.UNTAUGHT;
+        }
         if (refusal != null) {
             tell(player, refusal, spell);
             return new Heard(Heard.Outcome.REFUSED, Optional.of(id), refusal);
@@ -447,12 +455,12 @@ public final class KidoEvents {
     }
 
     /**
-     * The orb a gathering spell shows in the palm: the Cero's own charging entity, as wide and in the colour of the
-     * spell, striking nothing, pushing nothing and breaking nothing, and outlasting the gather by
+     * The orb a gathering spell shows in the palm: the Cero's own charging entity, as wide as the spell, up to
+     * {@link #MOST_ORB}, and in its colour, striking nothing, pushing nothing and breaking nothing, and outlasting the gather by
      * {@link #ORB_SLACK_TICKS}, so it never fires itself before Kidō looses the spell.
      */
     private static CeroBeam.Spec orbSpec(KidoSpell spell) {
-        return new CeroBeam.Spec(0.0F, 1.0, spell.effect().radius(), 0.0F, 0.0F, 0, 0.0F, spell.look().colour(),
+        return new CeroBeam.Spec(0.0F, 1.0, Math.min(MOST_ORB, spell.effect().radius()), 0.0F, 0.0F, 0, 0.0F, spell.look().colour(),
                 spell.gatherTicks() + ORB_SLACK_TICKS, 0, false);
     }
 
@@ -618,6 +626,7 @@ public final class KidoEvents {
             }
         }
         Component said = spell.call();
+        KidoLessons.casts(level, data, spell, form);
         List<LivingEntity> struck = switch (spell.shape()) {
             case BEAM -> beam(level, player, data, spell, share).struck();
             case GUST -> gust(level, player, data, spell, share);
@@ -651,6 +660,7 @@ public final class KidoEvents {
             // Never reached: a spell of no shape is not castable, and a heal is refused above.
             case NONE, HEAL -> List.of();
         };
+        data.kidoCasting = null;
         player.displayClientMessage(said.copy().withStyle(ChatFormatting.GRAY), true);
         if (!creative) {
             // A training dummy struck earns no strike bonus, nor Tesla or a thing an Espada made: it trains as at the air.
@@ -740,7 +750,7 @@ public final class KidoEvents {
             }
             Tobiume.touch(level, player, from, shot.to());
         }
-        CeroBeam.trace(level, player, shot, spec.radius(), look.colour(), TRACE_TICKS);
+        trace(level, player, shot, spec.radius(), look);
         player.swing(InteractionHand.MAIN_HAND, true);
         look.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> SpiritSenses.play(level,
                 from.x, from.y, from.z, sound, SoundSource.PLAYERS, 1.0F, look.pitch(), false));
@@ -757,6 +767,23 @@ public final class KidoEvents {
             }
         }
         return shot;
+    }
+
+    /** The beam as it is seen: one, or for a twin two side by side, half as wide each, from one hand and the other. */
+    private static void trace(ServerLevel level, Player player, CeroBeam.Shot shot, float radius, KidoSpell.Look look) {
+        if (!look.twin()) {
+            CeroBeam.trace(level, player, shot, radius, look.colour(), TRACE_TICKS);
+            return;
+        }
+        Vec3 way = shot.to().subtract(shot.from());
+        Vec3 across = new Vec3(-way.z, 0.0, way.x).normalize();
+        // Straight up or down there is no side: the one the caster faces across, then.
+        across = (across.lengthSqr() < 0.5 ? Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F) : across)
+                .scale(radius * 0.5);
+        for (Vec3 side : List.of(across, across.reverse())) {
+            CeroBeam.trace(level, player, new CeroBeam.Shot(shot.from().add(side), shot.to().add(side), shot.hitBlock(),
+                    shot.blocked(), List.of(), 0), radius * 0.5F, look.colour(), TRACE_TICKS);
+        }
     }
 
     /**
@@ -1020,6 +1047,9 @@ public final class KidoEvents {
         }
         if (body) {
             BakudoEffect.markLook(target, true, spell.look());
+            if (spell.look().bind() == KidoSpell.BindStyle.PILLARS) {
+                GreatKido.pillars(target, spell.look().colour());
+            }
         }
         if (arms && target instanceof Player player && SoulLogic.hasSoul(player)) {
             SoulData data = SoulLogic.get(player);
@@ -1031,6 +1061,7 @@ public final class KidoEvents {
             }
             KidoHeal.stop(player, data, KidoHeal.BROKEN_KEY);
         }
+        KidoLessons.bound(caster, target);
         if (taken && body && KidoLogic.pins(held) && target instanceof Player host) {
             VisoredEvents.endTakeover(host, SoulLogic.get(host), VisoredEvents.TakeoverEnd.PINNED, now);
         }
@@ -1264,7 +1295,7 @@ public final class KidoEvents {
      * Shows the spell's incantations in the player's own chat under a heading, each on its line, so they can be read
      * while the chat is open to type one. On a mock player, which has no chat, this does nothing.
      */
-    private static void printIncantations(Player player, KidoSpell spell) {
+    static void printIncantations(Player player, KidoSpell spell) {
         printIncantations(player, spell, "message.bleach.kido.incantation");
     }
 
@@ -1285,7 +1316,7 @@ public final class KidoEvents {
 
     /**
      * Tells the player a refusal on the action bar, in grey, unless it is a silent one: the spell's title and the level
-     * it needs for a level, and its title for reiryoku, for a misfire and for a gather scattered.
+     * it needs for a level, and its title for reiryoku, for a misfire, for a gather scattered and for one never taught.
      */
     static void tell(Player player, KidoLogic.Refusal refusal, @Nullable KidoSpell spell) {
         String key = refusal.messageKey();
@@ -1298,7 +1329,7 @@ public final class KidoEvents {
         } else if (spell != null && refusal == KidoLogic.Refusal.NEEDS_NAME_LEVEL) {
             line = Component.translatable(key, spell.title(), spell.byNameLevel());
         } else if (spell != null && (refusal == KidoLogic.Refusal.TOO_WEAK || refusal == KidoLogic.Refusal.MISFIRED
-                || refusal == KidoLogic.Refusal.SCATTERED)) {
+                || refusal == KidoLogic.Refusal.SCATTERED || refusal == KidoLogic.Refusal.UNTAUGHT)) {
             line = Component.translatable(key, spell.title());
         } else {
             line = Component.translatable(key);
