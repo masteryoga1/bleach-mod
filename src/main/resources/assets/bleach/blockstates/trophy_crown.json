@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/crown"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/crown",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/crown",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/crown",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/bazz_b"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/bazz_b",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/bazz_b",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/bazz_b",
+      "y": 270
+    }
+  }
+}

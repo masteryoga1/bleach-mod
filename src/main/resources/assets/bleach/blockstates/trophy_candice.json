@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/candice"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/candice",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/candice",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/candice",
+      "y": 270
+    }
+  }
+}

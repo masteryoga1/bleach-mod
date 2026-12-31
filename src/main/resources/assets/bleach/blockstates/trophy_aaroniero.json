@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/aaroniero"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/aaroniero",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/aaroniero",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/aaroniero",
+      "y": 270
+    }
+  }
+}

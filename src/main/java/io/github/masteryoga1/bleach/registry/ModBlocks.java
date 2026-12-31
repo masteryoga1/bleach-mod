@@ -9,7 +9,11 @@ import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
 import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
+import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
+import io.github.masteryoga1.bleach.trophy.Trophy;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ColorRGBA;
 import net.minecraft.world.level.block.Block;
@@ -179,6 +183,17 @@ public final class ModBlocks {
             () -> new ReiokyuDaisBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F)
                     .noLootTable().pushReaction(PushReaction.BLOCK).lightLevel(state -> 12)
                     .isValidSpawn((state, level, pos, type) -> false)));
+
+    /** The trophies, a block each: quick to take down by hand, and no blast breaks one. */
+    public static final Map<Trophy, DeferredBlock<TrophyBlock>> TROPHIES = new EnumMap<>(Trophy.class);
+
+    static {
+        for (Trophy trophy : Trophy.values()) {
+            TROPHIES.put(trophy, BLOCKS.register(trophy.block(), () -> new TrophyBlock(trophy, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD).strength(0.3F, 3600000.0F).noLootTable().noOcclusion().forceSolidOn()
+                    .pushReaction(PushReaction.BLOCK).sound(SoundType.WOOD).isValidSpawn((state, level, pos, type) -> false))));
+        }
+    }
 
     private ModBlocks() {
     }

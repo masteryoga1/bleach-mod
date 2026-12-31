@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/shrieker"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/shrieker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/shrieker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/shrieker",
+      "y": 270
+    }
+  }
+}

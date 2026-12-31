@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/bankai"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/bankai",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/bankai",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/bankai",
+      "y": 270
+    }
+  }
+}

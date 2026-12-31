@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/gantenbainne"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/gantenbainne",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/gantenbainne",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/gantenbainne",
+      "y": 270
+    }
+  }
+}

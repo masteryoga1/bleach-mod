@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/complete_fullbring"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/complete_fullbring",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/complete_fullbring",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/complete_fullbring",
+      "y": 270
+    }
+  }
+}
