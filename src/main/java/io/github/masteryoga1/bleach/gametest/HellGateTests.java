@@ -53,6 +53,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -168,6 +169,10 @@ public final class HellGateTests {
                         soul.setShiftKeyDown(false);
                         // Held, as a player's own chunks there do not all tick: the Gate called may stand in the next one.
                         ShakonmakuTests.hold(helper, hell, soul.chunkPosition().x, soul.chunkPosition().z);
+                        // One landing in some 150 has no level ground about it for the Gate called later to rise on.
+                        BlockPos.betweenClosed(soul.blockPosition().offset(-6, -1, -6), soul.blockPosition().offset(6, 7, 6))
+                                .forEach(at -> hell.setBlockAndUpdate(at, (at.getY() < soul.getBlockY() ? Blocks.BLACKSTONE
+                                        : Blocks.AIR).defaultBlockState()));
                     })
                     .thenWaitUntil(() -> GateTests.patiently(helper, BlockPos.betweenClosedStream(-6, 0, -6, 6, 0, 6)
                             .allMatch(off -> hell.isPositionEntityTicking(soul.blockPosition().offset(off))),
@@ -183,7 +188,7 @@ public final class HellGateTests {
                                 "the toll is paid, but the Gate does not hear");
                     })
                     .thenWaitUntil(() -> GateTests.patiently(helper, called(soul) != null && called(soul).openness(0.0F) == 1.0F,
-                            "no Gate rose and opened before the soul that called it"))
+                            "no Gate rose and opened before the soul that called it, told " + TestPlayers.actionBar(soul)))
                     .thenExecute(() -> soul.moveTo(called(soul).position()))
                     .thenWaitUntil(() -> GateTests.patiently(helper, soul.level() == helper.getLevel(),
                             "the Gate called never let the soul out"))
