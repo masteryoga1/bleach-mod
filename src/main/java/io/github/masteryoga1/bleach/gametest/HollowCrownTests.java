@@ -83,6 +83,10 @@ public final class HollowCrownTests {
                 && HollowPack.most(data) == BleachConfig.get(BleachConfig.CROWN_PACK), "the crown gives too little: " + player.getMaxHealth());
         HollowPowers read = HollowPowers.CODEC.parse(NbtOps.INSTANCE, HollowPowers.CODEC.encodeStart(NbtOps.INSTANCE, data.hollow().powers()).getOrThrow()).getOrThrow();
         helper.assertTrue(read.equals(data.hollow().powers()) && read.crowned(), "saved as " + read);
+        HollowCrown.uncrown(player, data);
+        HollowCrown.tick(player, data);
+        helper.assertFalse(HollowCrown.wears(data), "a crown taken came back by itself");
+        HollowCrown.crown(player, data);
         data.setTier(PowerPath.HOLLOW, HollowTier.ADJUCHAS.tier());
         helper.assertFalse(HollowCrown.wears(data), "an Adjuchas is king");
         helper.succeed();
@@ -113,6 +117,14 @@ public final class HollowCrownTests {
         player.lookAt(EntityAnchorArgument.Anchor.EYES, hound.getBoundingBox().getCenter());
         HollowPackTests.press(player, helper);
         helper.assertTrue(player.getUUID().equals(hound.packOf()), "a whole one does not kneel to its king");
+        // With no place left, its pack goes for a whole one.
+        for (int i = 1; i < HollowPack.most(data); i++) {
+            HollowPack.join(player, data, helper.spawnWithNoFreeWill(ModEntities.HOUND_HOLLOW.get(), new Vec3(2.0 + 2.0 * i, 2.0, 13.5)));
+        }
+        Hollow spider = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), new Vec3(4.5, 2.0, 6.5));
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, spider.getBoundingBox().getCenter());
+        HollowPackTests.press(player, helper);
+        helper.assertTrue(spider.packOf() == null && HollowPack.fights(hound, spider), "a full pack does not go for it");
         helper.succeed();
     }
 

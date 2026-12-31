@@ -76,9 +76,10 @@ public final class HollowCrown {
         AspectEvents.sync(player, data);
     }
 
-    /** The crown is gone, as if it never was. For the command. */
+    /** The crown is gone, and so are the meals that won it. For the command. */
     public static void uncrown(Player player, SoulData data) {
-        data.setHollow(data.hollow().withPowers(data.hollow().powers().withCrown(false)));
+        data.setHollow(data.hollow().withPowers(data.hollow().powers().withCrown(false))
+                .withEvolution(data.hollow().evolution().withTierHollows(0).withTierMenos(0)));
         HollowBody.reconcile(player, data);
         AspectEvents.sync(player, data);
     }
