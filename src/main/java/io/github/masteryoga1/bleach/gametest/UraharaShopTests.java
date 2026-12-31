@@ -11,6 +11,8 @@ import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcLogic;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.FullbringProgress;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.KonsoTarget;
@@ -41,6 +43,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
@@ -398,9 +401,9 @@ public final class UraharaShopTests {
         try {
             ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(3.5, 1.0, 1.5));
             visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 1.0F));
-            talks(helper, urahara, visitor, DialogueView.SHOP_STRANGER, 1);
+            talks(helper, urahara, visitor, DialogueView.SHOP_STRANGER, "shop_stranger", 1);
             visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HOLLOW, 40.0F));
-            talks(helper, urahara, visitor, DialogueView.SHOP_HOLLOW, 2);
+            talks(helper, urahara, visitor, DialogueView.SHOP_HOLLOW, "shop_hollow", 2);
             Vec3 far = helper.absoluteVec(new Vec3(10.5, 1.0, 1.5));
             visitor.teleportTo(far.x, far.y, far.z);
             helper.assertTrue(urahara.interact(visitor, InteractionHand.MAIN_HAND) == InteractionResult.PASS
@@ -409,6 +412,71 @@ public final class UraharaShopTests {
             visitor.setGameMode(GameType.SPECTATOR);
             helper.assertTrue(urahara.interact(visitor, InteractionHand.MAIN_HAND) == InteractionResult.PASS
                     && TestPlayers.dialogues(visitor).size() == 2, "Urahara talked to a spectator");
+        } finally {
+            urahara.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Test 9. A living Human born a Fullbringer hears his words for where its Fullbring stands, asleep, awakened or
+     * Complete, aware or not, in the view any Human of its awareness has, so his buttons are the same; one with a
+     * Shinigami's or a Quincy's power hears what that power does, and one not born to it what any Human does. Each of
+     * those words has its two asides, and talking to him a Fullbringer gets one of its own.
+     */
+    @GameTest(template = "empty")
+    public static void uraharaKnowsAFullbringer(GameTestHelper helper) {
+        float aware = (float) (double) BleachConfig.get(BleachConfig.AWARENESS_THRESHOLD);
+        SoulData asleepUnaware = fullbringer(1.0F, 0);
+        SoulData asleepAware = fullbringer(aware, 0);
+        SoulData awakened = fullbringer(40.0F, FullbringLogic.AWAKENED);
+        SoulData complete = fullbringer(40.0F, FullbringLogic.COMPLETE);
+        SoulData substitute = ShinigamiTests.substitute(60.0F);
+        substitute.setFullbring(new FullbringProgress(true));
+        SoulData quincy = QuincyTests.quincy(Bloodline.ECHT, 1, 40.0F);
+        quincy.setFullbring(new FullbringProgress(true));
+        SoulData notBorn = ShinigamiTests.soul(SoulState.HUMAN, aware);
+        SoulData notBornUnaware = ShinigamiTests.soul(SoulState.HUMAN, 1.0F);
+        Map<SoulData, DialogueView> views = new LinkedHashMap<>();
+        Map<SoulData, String> words = new LinkedHashMap<>();
+        views.put(asleepUnaware, DialogueView.SHOP_STRANGER);
+        words.put(asleepUnaware, "shop_fullbring.asleep");
+        views.put(asleepAware, DialogueView.SHOP_AWARE);
+        words.put(asleepAware, "shop_fullbring.asleep");
+        views.put(awakened, DialogueView.SHOP_AWARE);
+        words.put(awakened, "shop_fullbring.awakened");
+        views.put(complete, DialogueView.SHOP_AWARE);
+        words.put(complete, "shop_fullbring.complete");
+        views.put(substitute, DialogueView.SHOP_SHINIGAMI);
+        words.put(substitute, "shop_shinigami");
+        views.put(quincy, DialogueView.SHOP_QUINCY);
+        words.put(quincy, "shop_quincy");
+        views.put(notBorn, DialogueView.SHOP_AWARE);
+        words.put(notBorn, "shop_aware");
+        views.put(notBornUnaware, DialogueView.SHOP_STRANGER);
+        words.put(notBornUnaware, "shop_stranger");
+        views.forEach((soul, expected) -> {
+            DialogueView view = KisukeUrahara.viewFor(soul);
+            String key = KisukeUrahara.wordsKey(view, soul);
+            String wanted = "screen.bleach.dialogue.urahara." + words.get(soul);
+            helper.assertTrue(view == expected && key.equals(wanted), "Urahara greets a " + soul.state() + " as "
+                    + view + " with the words " + key + ", not as " + expected + " with " + wanted);
+            helper.assertTrue(Language.getInstance().has(key) && Language.getInstance().has(key + ".aside1")
+                    && Language.getInstance().has(key + ".aside2"), key + " or one of its asides has no words");
+        });
+        KisukeUrahara urahara = helper.spawn(ModEntities.KISUKE_URAHARA.get(), new Vec3(1.5, 1.0, 1.5));
+        try {
+            ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(3.5, 1.0, 1.5));
+            visitor.setData(SoulAttachments.SOUL, fullbringer(40.0F, FullbringLogic.AWAKENED));
+            talks(helper, urahara, visitor, DialogueView.SHOP_AWARE, "shop_fullbring.awakened", 1);
+            helper.assertTrue(urahara.speechKey(DialogueView.SHOP_AWARE, SoulLogic.get(visitor))
+                    .equals("screen.bleach.dialogue.urahara.shop_fullbring.awakened"),
+                    "Urahara speaks another Fullbringer's words to an awakened one");
+            visitor.setData(SoulAttachments.SOUL, fullbringer(40.0F, FullbringLogic.COMPLETE));
+            talks(helper, urahara, visitor, DialogueView.SHOP_AWARE, "shop_fullbring.complete", 2);
+            helper.assertTrue(urahara.speechKey(DialogueView.SHOP_AWARE, SoulLogic.get(visitor))
+                    .equals("screen.bleach.dialogue.urahara.shop_fullbring.complete"),
+                    "Urahara speaks another Fullbringer's words to one with a Complete Fullbring");
         } finally {
             urahara.discard();
         }
@@ -590,13 +658,21 @@ public final class UraharaShopTests {
                 && shop.warned().get(0).contains(why), "the log was told " + shop.warned() + ", not once of " + why);
     }
 
-    /** The visitor talks to him: his dialogue opens in this view, its one note an aside of that view's. */
+    /** A living Human born a Fullbringer, with this much reiryoku, its Fullbring at this tier (0 asleep). */
+    private static SoulData fullbringer(float reiryoku, int tier) {
+        SoulData soul = ShinigamiTests.soul(SoulState.HUMAN, reiryoku);
+        soul.setFullbring(new FullbringProgress(true));
+        soul.setTier(PowerPath.FULLBRING, tier);
+        return soul;
+    }
+
+    /** The visitor talks to him: his dialogue opens in this view, its one note an aside of these words of his. */
     private static void talks(GameTestHelper helper, KisukeUrahara urahara, ServerPlayer visitor, DialogueView view,
-                              int talks) {
+                              String words, int talks) {
         boolean opened = urahara.interact(visitor, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS;
         List<OpenDialoguePayload> shown = TestPlayers.dialogues(visitor);
         OpenDialoguePayload last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
-        String aside = "screen.bleach.dialogue." + urahara.dialogueKey() + "." + view.key() + ".aside";
+        String aside = "screen.bleach.dialogue." + urahara.dialogueKey() + "." + words + ".aside";
         helper.assertTrue(opened && shown.size() == talks && last.entityId() == urahara.getId() && last.view() == view
                 && last.notes().size() == 1 && last.notes().get(0).getContents() instanceof TranslatableContents note
                 && (note.getKey().equals(aside + 1) || note.getKey().equals(aside + 2)),
