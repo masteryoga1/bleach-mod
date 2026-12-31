@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BossLedger;
@@ -220,8 +221,8 @@ public class GrandFisher extends Hollow implements BossFloor.Floored {
         boolean wasDead = dead;
         super.die(source);
         // A cancelled death leaves it alive, and a second call does nothing: only a real first death counts.
-        if (!wasDead && dead && source.getEntity() instanceof ServerPlayer player) {
-            Milestones.grant(player, Milestones.GRAND_FISHER);
+        if (!wasDead && dead) {
+            TookPart.grant(this, source, Milestones.GRAND_FISHER);
         }
     }
 

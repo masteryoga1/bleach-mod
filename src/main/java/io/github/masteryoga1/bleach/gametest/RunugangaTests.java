@@ -665,13 +665,13 @@ public final class RunugangaTests {
                                 "soaked, a blow on his head did not end him");
                         helper.assertTrue(mound.isPurifying() && SoulLogic.get(finisher).hunt().purified() == purified + 1,
                                 "the Asauchi did not purify him, or its soul's count did not grow");
-                        helper.assertTrue(DangaiTests.earned(finisher, fallen) && !DangaiTests.earned(striker, fallen),
-                                "the advancement went to the soul that struck him dry, or not to the one that ended him");
+                        helper.assertTrue(DangaiTests.earned(finisher, fallen) && DangaiTests.earned(striker, fallen),
+                                "the advancement did not go to the soul that struck him dry, or not to the one that ended him");
                         long now = BossLedger.now(server);
                         List<UUID> victors = List.copyOf(ledger.beatenBy(RunugangaComing.ID));
                         helper.assertTrue(ledger.waitLeft(RunugangaComing.ID, now) == 3 * BossLedger.TICKS_PER_DAY
-                                        && victors.equals(List.of(finisher.getUUID())),
-                                "the ledger did not keep him away 3 days, beaten by the soul that ended him: " + victors);
+                                        && victors.equals(List.of(finisher.getUUID(), striker.getUUID())),
+                                "the ledger did not keep him away 3 days, beaten by the soul that ended him and the one that struck him: " + victors);
                     } finally {
                         ledger.reset(RunugangaComing.ID);
                         // His deaths drop nothing; should one ever, none of it is left lying in the field.

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -553,8 +554,8 @@ public class Runuganga extends Hollow implements BossFloor.Floored {
         boolean wasDead = dead;
         super.die(source);
         // A cancelled death leaves him alive, and a second call does nothing: only a real first death counts.
-        if (!wasDead && dead && source.getEntity() instanceof ServerPlayer player) {
-            Milestones.grant(player, Milestones.RUNUGANGA);
+        if (!wasDead && dead) {
+            TookPart.grant(this, source, Milestones.RUNUGANGA);
         }
     }
 

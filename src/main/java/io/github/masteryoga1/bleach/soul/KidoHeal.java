@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -214,6 +215,7 @@ public final class KidoHeal {
             return;
         }
         Orders.mended(healer, patient, patient.getHealth() - before);
+        TookPart.healed(patient, healer);
         // The healer's own reiryoku rests for the second after, so tapping the key gains nothing over holding it.
         data.kidoHealRestUntil = now + PULSE_TICKS;
         if (!creative) {

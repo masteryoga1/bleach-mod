@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
@@ -742,6 +743,7 @@ public class Yhwach extends Schutzstaffel {
             ring = null;
             BluePillar.flare(server, position(), this, false);
             tells("message.bleach.almighty.ends", ChatFormatting.AQUA);
+            TookPart.others(this, source.getEntity(), foes).forEach(helper -> foes.add(helper.getUUID()));
             foes.stream().map(id -> server.getEntity(id)).filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast)
                     .forEach(soul -> WarDeeds.onKingFelled(soul));
         }

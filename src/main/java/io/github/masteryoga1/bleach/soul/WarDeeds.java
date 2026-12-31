@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.PernidaThrall;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.network.chat.Component;
@@ -18,11 +19,19 @@ public final class WarDeeds {
     private WarDeeds() {
     }
 
-    /** One felled by a player's own hand, blade or art: that soul grows by the kill as by any spirit's. */
+    /** One felled by a player's own hand, blade or art: that soul grows by the kill as by any spirit's, and all who had a part in it. */
     public static void onFelled(WandenreichQuincy fallen, DamageSource source) {
         if (!(source.getEntity() instanceof Player killer) || killer instanceof FakePlayer || !SoulLogic.hasSoul(killer)) {
             return;
         }
+        credit(fallen, killer);
+        for (ServerPlayer helper : TookPart.others(fallen, killer)) {
+            TookPart.tell(helper, fallen);
+            credit(fallen, helper);
+        }
+    }
+
+    private static void credit(WandenreichQuincy fallen, Player killer) {
         SoulData data = SoulLogic.get(killer);
         SoulLogic.grow(data, HollowLogic.killGrowth(SoulLogic.reiatsu(fallen), data.maxReiryoku(), false));
         // What has come away from Pernida is none of the emperor's own.

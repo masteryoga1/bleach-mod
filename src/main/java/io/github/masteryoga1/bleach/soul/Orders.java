@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -480,6 +481,20 @@ public final class Orders {
             tellWhyNot(player, order, duty);
             return;
         }
+        counts(player, hollow);
+    }
+
+    /**
+     * This soul had a part in bringing down a Hollow, but another struck last ({@link TookPart}). It counts as if it had, but for a
+     * duty that asks how the Hollow fell.
+     */
+    static void helpedFell(Player player, Hollow hollow) {
+        if (!hollow.kind().isMorsel() && !(Task.named(Gotei.record(SoulLogic.get(player)).order().kind()) instanceof Duty duty && duty.deed() == Deed.FELLED)) {
+            counts(player, hollow);
+        }
+    }
+
+    private static void counts(Player player, Hollow hollow) {
         // One Hollow may be several deeds, but an order counts one kind alone, and the next is not given in between.
         deed(player, Deed.FELLED, 1);
         if (hollow.isMarkedFor(player.getUUID(), Gotei.record(SoulLogic.get(player)).order().state())) {

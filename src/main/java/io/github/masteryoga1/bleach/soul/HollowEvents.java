@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowMask;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -199,6 +200,7 @@ public final class HollowEvents {
         // A devoured Hollow is eaten, not purified or slain: its devourer was fed in DevourEvents.
         if (!DevourLogic.isDevoured(source) && source.getEntity() instanceof Player killer && !hollow.isPurifying()
                 && !hollow.isHellbound()) {
+            boolean purified = false;
             if (!SoulLogic.hasSoul(killer)) {
                 // No soul to grow, but the experience a Hollow is worth is still the killer's.
                 killer.giveExperiencePoints(hollow.kind().xp);
@@ -212,6 +214,7 @@ public final class HollowEvents {
                 }
                 ItemStack weapon = source.getWeaponItem();
                 onPurified(killer, hollow, weapon != null ? weapon : ItemStack.EMPTY);
+                purified = true;
             } else {
                 onSlain(killer, hollow);
                 if (HollowLogic.destroysSouls(source)) {
@@ -221,6 +224,22 @@ public final class HollowEvents {
             if (SoulLogic.hasSoul(killer)) {
                 // Last, as it writes over what the Hollow's end put on the action bar.
                 Orders.felled(killer, hollow, source);
+            }
+            for (ServerPlayer helper : TookPart.others(hollow, killer)) {
+                TookPart.tell(helper, hollow);
+                // Purified by one who could have done it, and slain by any other.
+                if (purified && HollowLogic.canPurify(SoulLogic.get(helper), hollow.level().getGameTime())) {
+                    creditPurified(helper, hollow);
+                } else {
+                    onSlain(helper, hollow);
+                }
+                Orders.helpedFell(helper, hollow);
+            }
+        } else if (DevourLogic.isDevoured(source) && source.getEntity() instanceof Player devourer && !hollow.isPurifying() && !hollow.isHellbound()) {
+            // The meal is the devourer's alone, but whoever had worn it down has slain it as far as it goes.
+            for (ServerPlayer helper : TookPart.others(hollow, devourer)) {
+                TookPart.tell(helper, hollow);
+                onSlain(helper, hollow);
             }
         }
         if (hollow instanceof FishboneD fishbone) {
@@ -237,15 +256,24 @@ public final class HollowEvents {
      * same, but sets no light free, and its killer is told of the Gate and earns its advancement.
      */
     public static void onPurified(Player killer, Hollow hollow, ItemStack weapon) {
-        SoulData data = SoulLogic.get(killer);
-        SoulLogic.grow(data, HollowLogic.killGrowth(hollow.soul().maxReiryoku(), data.maxReiryoku(), true));
-        SoulLogic.addStatXp(killer, data, Stat.ZANJUTSU, BleachConfig.get(BleachConfig.PURIFICATION_ZANJUTSU_XP));
-        data.setHunt(data.hunt().withPurified(data.hunt().purified() + 1));
-        killer.giveExperiencePoints(hollow.kind().xp);
+        creditPurified(killer, hollow);
+        SoulLogic.addStatXp(killer, SoulLogic.get(killer), Stat.ZANJUTSU, BleachConfig.get(BleachConfig.PURIFICATION_ZANJUTSU_XP));
         killer.displayClientMessage(hollow.isHellbound()
                 ? Component.translatable("message.bleach.hollow.hell_gate").withStyle(ChatFormatting.DARK_RED)
                 : Component.translatable("message.bleach.hollow.purified").withStyle(ChatFormatting.AQUA), true);
-        if (killer instanceof ServerPlayer player) {
+        ZanpakutoEvents.onPurified(killer, hollow, weapon);
+        if (!hollow.isHellbound() && hollow.level() instanceof ServerLevel level) {
+            QuincyEvents.onPurifiedNearby(level, hollow.position());
+        }
+    }
+
+    /** What a soul that purified a Hollow has of it, and all who had a part in it alike: growth, its count, experience and advancements. */
+    private static void creditPurified(Player soul, Hollow hollow) {
+        SoulData data = SoulLogic.get(soul);
+        SoulLogic.grow(data, HollowLogic.killGrowth(hollow.soul().maxReiryoku(), data.maxReiryoku(), true));
+        data.setHunt(data.hunt().withPurified(data.hunt().purified() + 1));
+        soul.giveExperiencePoints(hollow.kind().xp);
+        if (soul instanceof ServerPlayer player) {
             Milestones.grant(player, Milestones.PURIFIED);
             if (hollow.isHellbound()) {
                 Milestones.grant(player, Milestones.HELL_GATE);
@@ -253,10 +281,6 @@ public final class HollowEvents {
             if (hollow instanceof FishboneD) {
                 Milestones.grant(player, Milestones.FISHBONE_D);
             }
-        }
-        ZanpakutoEvents.onPurified(killer, hollow, weapon);
-        if (!hollow.isHellbound() && hollow.level() instanceof ServerLevel level) {
-            QuincyEvents.onPurifiedNearby(level, hollow.position());
         }
     }
 

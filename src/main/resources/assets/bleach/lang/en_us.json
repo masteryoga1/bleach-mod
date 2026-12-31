@@ -2646,6 +2646,7 @@
   "message.bleach.friends.how": "Type /friends invite and a player's name to ask them onto one.",
   "message.bleach.friends.not_on": "Nobody of that name is on your team.",
   "message.bleach.friends.not_leader": "Only the one who leads the team can do that.",
+  "message.bleach.friends.helped": "You helped bring down %s.",
   "message.bleach.friends.team": "Your team: %s",
   "message.bleach.game.coming": "LOADING...",
   "message.bleach.game.count": "READY? %s",
