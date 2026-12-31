@@ -43,6 +43,7 @@ public final class SoulCopyRenderer extends HumanoidMobRenderer<SoulCopy, Player
         // The one armour does for both: a slim player's is the same mesh, posed on the arms of the model drawn.
         addLayer(new HumanoidArmorLayer<>(this, new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+        addLayer(new ExtrasLayer<>(this, context.getModelSet()));
         addLayer(new EyesLayer(this));
     }
 

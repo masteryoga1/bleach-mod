@@ -54,6 +54,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ArmorStandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -587,6 +588,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new IceWingsLayer(playerRenderer));
                 playerRenderer.addLayer(new GoteiLayer<>(playerRenderer, event.getEntityModels(),
                         player -> ClientSouls.appearance(player).goteiLook()));
+                playerRenderer.addLayer(new ExtrasLayer<>(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new BlutLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new ShunkoLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SanreiGloveLayer(playerRenderer, event.getEntityModels()));
@@ -596,6 +598,10 @@ public final class BleachClient {
                 playerRenderer.addLayer(new FullHollowLayer<>(playerRenderer, event.getEntityModels(),
                         skin == PlayerSkin.Model.SLIM, FullHollowLayer.Look::of));
             }
+        }
+        // Clothes on show are shown with all that goes with them.
+        if (event.getRenderer(EntityType.ARMOR_STAND) instanceof ArmorStandRenderer stand) {
+            stand.addLayer(new ExtrasLayer<>(stand, event.getEntityModels()));
         }
     }
 

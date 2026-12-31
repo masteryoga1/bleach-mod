@@ -9,7 +9,7 @@ The check compares decoded pixels, not bytes, so a different zlib build does not
 belongs in no table here, so the check leaves it alone.
 
 This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks, furniture.py a house's furniture and
-hollows.py the beasts among the Hollows, closet.py what the closet dyes and sews on, gui.py the pages' frames and people.py those without a name, with the tools of
+hollows.py the beasts among the Hollows, closet.py what the closet dyes and sews on, extras.py what it puts on with it, gui.py the pages' frames and people.py those without a name, with the tools of
 paint.py; finish.py goes over plain clothes and sealed swords last, whatever draws them.
 
 Uses only the standard library.
@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
 import closet  # noqa: E402
+import extras  # noqa: E402
 import finish  # noqa: E402
 import furniture  # noqa: E402
 import gui  # noqa: E402
@@ -11462,6 +11463,7 @@ for red, trim, trim_fold in (("", ACADEMY_BLUE, ACADEMY_BLUE_FOLD), ("_red", ACA
         items={"academy_kosode" + red: "top", "academy_hakama" + red: "legs"})
 TEXTURES.update(closet.clothes(TEXTURES, SEWN, finish.STRAIGHT))
 TEXTURES.update(closet.TEXTURES)
+TEXTURES.update(extras.TEXTURES)
 
 # Last, over what is drawn above.
 TEXTURES.update(finish.finish(TEXTURES, asauchi, (SHADE, STEEL, EDGE)))

@@ -39,6 +39,7 @@ public final class ClothesTextures {
     /** So many looks are kept at once, more than are ever seen together; the one longest unseen makes room for the next. */
     private static final int KEPT = 192;
     private static final String WORN = "textures/models/armor/";
+    static final ResourceLocation COAT = BleachMod.id(WORN + "coat.png");
     /** What a pixel of a parts sheet is: some other thing, which keeps its colours, cloth, or edge. */
     private static final int CLOTH = 128, EDGE = 255;
     /** No light and no shade, on a parts sheet, and what light and shade turn a colour towards: the art script's. */
@@ -62,8 +63,10 @@ public final class ClothesTextures {
 
     /** A texture's pixels, as red, green and blue behind how solid each is. */
     private record Sheet(int wide, int high, int[] pixels) {
+        /** The pixel in the place of this one of another sheet, whose pixels may be larger or smaller and which may go on below this one, where there is nothing. */
         int at(int x, int y, Sheet as) {
-            return pixels[y * high / as.high * wide + x * wide / as.wide];
+            int row = y * wide / as.wide;
+            return row < high ? pixels[row * wide + x * wide / as.wide] : 0;
         }
     }
 
@@ -164,9 +167,21 @@ public final class ClothesTextures {
 
     // ---- As it is worn ----
 
+    /** What a coat of this colour is drawn with over a top of this look, with its edges and its picture. */
+    static ResourceLocation coat(ClothesLook top, int colour) {
+        ItemStack coat = ItemStack.EMPTY;
+        ClothesLook look = new ClothesLook(colour, top.edge(), top.picture(), top.ink(), ClothesLook.Cut.WHOLE, Map.of());
+        return of(coat, look, COAT, false);
+    }
+
     /** What this garment is drawn with where it is worn, in place of its own texture. {@code legs}: on the inner sheet, which is that of trousers. */
     public static ResourceLocation of(ItemStack garment, ResourceLocation own, boolean legs) {
-        ClothesLook look = Closet.look(garment);
+        return of(garment, Closet.look(garment), own, legs);
+    }
+
+    private static ResourceLocation of(ItemStack garment, ClothesLook dressed, ResourceLocation own, boolean legs) {
+        // What is worn with it is not on the sheet.
+        ClothesLook look = dressed.extras().isEmpty() ? dressed : dressed.withExtras(Map.of());
         if (look.isPlain() || !own.getPath().startsWith(WORN)) {
             return own;
         }

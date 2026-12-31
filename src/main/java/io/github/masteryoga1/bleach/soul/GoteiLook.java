@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Closet;
+import io.github.masteryoga1.bleach.closet.Extra;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import javax.annotation.Nullable;
@@ -55,8 +56,10 @@ public final class GoteiLook {
     /** The same for this wearer, by what is seen on its chest and, a player, by the blade in its hand. */
     @Nullable
     public static DivisionPosts.Post token(int number, LivingEntity wearer) {
-        return token(number, Closet.seen(wearer, EquipmentSlot.CHEST),
-                wearer instanceof Player player ? BankaiLook.worn(player) : BankaiLook.NONE);
+        ItemStack chest = Closet.seen(wearer, EquipmentSlot.CHEST);
+        DivisionPosts.Post post = token(number, chest, wearer instanceof Player player ? BankaiLook.worn(player) : BankaiLook.NONE);
+        // A coat from a closet takes the place of a captain's.
+        return post != null && post.seat() == ShinigamiProgress.Gotei.CAPTAIN && Closet.look(chest).extras().containsKey(Extra.COAT) ? null : post;
     }
 
     /** The texture of the haori of this division's captain, its number on the back. Here so that a test can ask for each. */

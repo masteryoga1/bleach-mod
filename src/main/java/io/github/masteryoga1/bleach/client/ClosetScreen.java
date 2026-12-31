@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Cover;
+import io.github.masteryoga1.bleach.closet.Extra;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -50,7 +51,7 @@ public final class ClosetScreen extends Screen {
     private static final int MIRROR = 92, CHOICES_X = 100, CHOICES = WIDE - CHOICES_X;
     private static final int MIRROR_BOTTOM = BOTTOM - 2 * BUTTON - 5, TURN = 30;
     /** How wide the tabs are, and the buttons of the cuts. */
-    private static final int[] TAB_WIDE = {42, 42, 44, 70}, CUT_WIDE = {44, 44, 66, 44};
+    private static final int[] TAB_WIDE = {34, 36, 42, 40, 44}, CUT_WIDE = {44, 44, 66, 44};
     private static final int PIECE = 20, TABS_Y = TOP + 24, PALETTE_Y = TABS_Y + 24, CUTS_Y = BOTTOM - BUTTON;
     /** So many colours in a row, and how far one is from the next. */
     private static final int COLUMNS = 13, PITCH = 15, ROWS = 4, TALL = 21, LOW = 14;
@@ -59,7 +60,7 @@ public final class ClosetScreen extends Screen {
     private static final int CHOICES_Y = PALETTE_Y + 34, CHOICE_COLUMNS = 9, CHOICES_MOST = 3 * CHOICE_COLUMNS;
     /** The back of a worn sheet, whose upper part shows a picture best. */
     private static final int BACK_U = 64, BACK_V = 43, BACK = 16, SHEET_WIDE = 128, SHEET_HIGH = 64;
-    private static final int WHITE = 0xFFFFFF, TEXT = 0xD8D8D8, FRAME = 0xFF09090E, CELL = 0xFF5C5C78, CHOSEN = 0xFFFFD27F, OVER = 0xFFFFFFFF, OWN_MARK = 0xFFC9A45C;
+    private static final int WHITE = 0xFFFFFF, TEXT = 0xD8D8D8, FRAME = 0xFF09090E, CELL = 0xFF5C5C78, CELL_LIT = 0xFF8886B0, CHOSEN = 0xFFFFD27F, OVER = 0xFFFFFFFF, OWN_MARK = 0xFFC9A45C;
     /** The colours there are, a row each of pale, bright, deep and dark ones; the first is that the piece was sewn in. */
     static final int[] COLOURS = {
             ClothesLook.OWN, 0xF4F4F0, 0xF2B8B8, 0xF8CFA8, 0xF6E0A0, 0xFAF4B8, 0xD8F0B0, 0xB4ECE4, 0xBCE4F8, 0xBCCCF8, 0xD8C4F8, 0xF8C4E0, 0xE8D4BC,
@@ -67,9 +68,14 @@ public final class ClosetScreen extends Screen {
             0x6E6E78, 0x4A4A54, 0xA81E28, 0xB85418, 0xA87C1C, 0xB4A024, 0x3E8A2C, 0x187870, 0x2274AC, 0x2344A0, 0x5C2CA0, 0xB02C74, 0x74502C,
             0x2E2E36, 0x16161A, 0x5C1018, 0x683010, 0x5C4410, 0x64580F, 0x1C4A1C, 0x0C403E, 0x103E60, 0x121F5C, 0x301458, 0x5E143E, 0x3E2814};
 
+    /** The coat's icon: its back, both sleeves' and its skirt's, each where its net has them, which begins as far to the left and up as it is deep. */
+    private static final List<ExtrasModel.Box> COAT = List.of(new ExtrasModel.Box(Extra.COAT, false, 32, 20, 8, 12, 0, 0.0F, 0.0F, 0.0F, 0.0F),
+            new ExtrasModel.Box(Extra.COAT, false, 52, 20, 4, 9, 0, -4.0F, 0.0F, 0.0F, 0.0F), new ExtrasModel.Box(Extra.COAT, false, 52, 20, 4, 9, 0, 8.0F, 0.0F, 0.0F, 0.0F),
+            new ExtrasModel.Box(Extra.COAT, false, 16, 36, 8, 6, 0, 0.0F, 12.0F, 0.0F, 0.0F));
+
     /** What the colours, pictures or clothes below are for. */
     private enum Tab {
-        CLOTH, EDGE, PICTURE, OVER
+        CLOTH, EDGE, PICTURE, EXTRA, OVER
     }
 
     /** Something to be seen over armour, from this place of the bag, or {@link Closet#ARMOUR} or {@link Closet#NOTHING}. */
@@ -82,6 +88,9 @@ public final class ClosetScreen extends Screen {
     @Nullable
     private EquipmentSlot chosen;
     private Tab tab = Tab.CLOTH;
+    /** The extra put on last, which the colours are for, or null. */
+    @Nullable
+    private Extra extra;
     /** How far the player is turned from facing the glass, and how far it is turning to, in degrees. */
     private float turned = -20.0F, turning = -20.0F;
     private boolean dragging;
@@ -241,7 +250,7 @@ public final class ClosetScreen extends Screen {
         buttons();
     }
 
-    /** One look for all that is chosen, drawn by lot: cloth, edges that show on it, and more often than not a picture. */
+    /** One look for all that is chosen, drawn by lot: cloth, edges that show on it, more often than not a picture, and up to two extras. */
     private void surprise() {
         int cloth = any(), edge = any();
         while (Math.abs(brightness(edge) - brightness(cloth)) < 60) {
@@ -250,8 +259,13 @@ public final class ClosetScreen extends Screen {
         ClothesLook.Picture[] pictures = ClothesLook.Picture.values();
         ClothesLook.Picture picture = random.nextInt(3) == 0 ? ClothesLook.Picture.NONE : pictures[1 + random.nextInt(pictures.length - 1)];
         ClothesLook.Cut cut = random.nextInt(3) > 0 ? ClothesLook.Cut.WHOLE : ClothesLook.Cut.values()[random.nextInt(ClothesLook.Cut.values().length)];
-        ClothesLook look = new ClothesLook(cloth, edge, picture, random.nextBoolean() ? edge : ClothesLook.OWN, cut);
-        change(old -> look);
+        ClothesLook look = new ClothesLook(cloth, edge, picture, random.nextBoolean() ? edge : ClothesLook.OWN, cut, Map.of());
+        for (int each = random.nextInt(3); each > 0; each--) {
+            Extra added = Extra.values()[random.nextInt(Extra.values().length)];
+            look = look.withExtra(added, random.nextBoolean() ? added.colour() : any());
+        }
+        ClothesLook drawn = look;
+        change(old -> drawn);
     }
 
     private int any() {
@@ -310,15 +324,24 @@ public final class ClosetScreen extends Screen {
         buttons();
     }
 
+    /** Whether a tab is of use now: extras go with a top. */
+    private boolean isOpen(Tab each) {
+        return switch (each) {
+            case OVER -> !covering().isEmpty();
+            case EXTRA -> dressing().contains(EquipmentSlot.CHEST);
+            default -> !dressing().isEmpty();
+        };
+    }
+
     /** A tab or a cut that is chosen already is a dead button; and there is none for what the chosen piece cannot have, armour no colours and clothes nothing over them. */
     private void buttons() {
         List<EquipmentSlot> dressing = dressing();
-        boolean any = !dressing.isEmpty(), armour = !covering().isEmpty();
-        if (tab == Tab.OVER ? !armour : !any) {
-            tab = armour ? Tab.OVER : Tab.CLOTH;
+        boolean any = !dressing.isEmpty();
+        if (!isOpen(tab)) {
+            tab = isOpen(Tab.CLOTH) || !isOpen(Tab.OVER) ? Tab.CLOTH : Tab.OVER;
         }
         tabs.forEach((each, button) -> {
-            button.visible = each == Tab.OVER ? armour : any;
+            button.visible = isOpen(each);
             button.active = each != tab;
         });
         ClothesLook look = Closet.look(shown());
@@ -347,21 +370,28 @@ public final class ClosetScreen extends Screen {
 
     // ---- The colours and pictures, by where they are ----
 
-    private boolean inks() {
-        return tab == Tab.PICTURE;
+    /** Whether there are cells over the colours, of pictures or extras. */
+    private boolean cells() {
+        return tab == Tab.PICTURE || tab == Tab.EXTRA;
     }
 
-    /** Whether there are colours to choose now: not over armour, nor for no picture. */
+    /** Whether there are colours to choose now: not over armour, nor for no picture, nor before an extra is on. */
     private boolean coloured() {
-        return !dressing().isEmpty() && tab != Tab.OVER && (!inks() || Closet.look(shown()).picture() != ClothesLook.Picture.NONE);
+        ClothesLook look = Closet.look(shown());
+        return !dressing().isEmpty() && switch (tab) {
+            case CLOTH, EDGE -> true;
+            case PICTURE -> look.picture() != ClothesLook.Picture.NONE;
+            case EXTRA -> extra != null && look.extras().containsKey(extra);
+            case OVER -> false;
+        };
     }
 
     private int coloursY() {
-        return top() + (inks() ? INKS_Y : PALETTE_Y);
+        return top() + (cells() ? INKS_Y : PALETTE_Y);
     }
 
     private int colourHigh() {
-        return inks() ? LOW : TALL;
+        return cells() ? LOW : TALL;
     }
 
     /** The place in {@link #COLOURS} of the one here, or -1. */
@@ -373,8 +403,13 @@ public final class ClosetScreen extends Screen {
     }
 
     private int pictureAt(double x, double y) {
-        int cell = inks() && !dressing().isEmpty() ? cell(x, y, top() + PALETTE_Y, PICTURES, PICTURE, 2, PICTURE_HIGH) : -1;
+        int cell = tab == Tab.PICTURE && !dressing().isEmpty() ? cell(x, y, top() + PALETTE_Y, PICTURES, PICTURE, 2, PICTURE_HIGH) : -1;
         return cell < ClothesLook.Picture.values().length ? cell : -1;
+    }
+
+    private int extraAt(double x, double y) {
+        int cell = tab == Tab.EXTRA && isOpen(tab) ? cell(x, y, top() + PALETTE_Y, PICTURES, PICTURE, 2, PICTURE_HIGH) : -1;
+        return cell < Extra.values().length ? cell : -1;
     }
 
     /** The place among {@link #choices()} of the one here, or -1. */
@@ -411,6 +446,7 @@ public final class ClosetScreen extends Screen {
             case CLOTH -> old.withCloth(picked);
             case EDGE -> old.withEdge(picked);
             case PICTURE -> old.withInk(picked);
+            case EXTRA -> extra == null ? old : old.withExtra(extra, picked);
             case OVER -> old;
         });
     }
@@ -421,16 +457,32 @@ public final class ClosetScreen extends Screen {
         change(old -> old.withPicture(picture));
     }
 
+    /** Clicks this extra (the smoke test does): puts it on, or takes the one the colours are for off again. */
+    public void pick(Extra picked) {
+        boolean on = Closet.look(shown()).extras().containsKey(picked);
+        if (on && picked == extra) {
+            change(old -> old.without(picked));
+            return;
+        }
+        open(Tab.EXTRA);
+        extra = picked;
+        if (!on) {
+            change(old -> old.withExtra(picked, picked.colour()));
+        }
+    }
+
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (super.mouseClicked(x, y, button)) {
             return true;
         }
-        int colour = colourAt(x, y), picture = pictureAt(x, y), piece = pieceAt(x, y), choice = choiceAt(x, y), place = outfitAt(x, y);
+        int colour = colourAt(x, y), picture = pictureAt(x, y), piece = pieceAt(x, y), choice = choiceAt(x, y), place = outfitAt(x, y), added = extraAt(x, y);
         if (colour >= 0) {
             pick(colour);
         } else if (picture >= 0) {
             pick(ClothesLook.Picture.values()[picture]);
+        } else if (added >= 0) {
+            pick(Extra.values()[added]);
         } else if (choice >= 0) {
             cover(choices().get(choice));
         } else if (place >= 0) {
@@ -490,8 +542,10 @@ public final class ClosetScreen extends Screen {
         }
         pieces(graphics, mouseX, mouseY);
         outfits(graphics, mouseX, mouseY);
-        if (inks()) {
+        if (tab == Tab.PICTURE) {
             pictures(graphics, mouseX, mouseY);
+        } else if (tab == Tab.EXTRA) {
+            extras(graphics, mouseX, mouseY);
         } else if (tab == Tab.OVER) {
             choices(graphics, mouseX, mouseY);
         }
@@ -514,7 +568,7 @@ public final class ClosetScreen extends Screen {
         player.yHeadRot = player.yHeadRotO = player.getYRot();
         graphics.enableScissor(x + 1, y + 1, x + MIRROR - 1, bottom - 1);
         float high = player.getBbHeight();
-        InventoryScreen.renderEntityInInventory(graphics, x + MIRROR / 2.0F, (y + bottom) / 2.0F, (bottom - y) / (high * 1.25F), new Vector3f(0.0F, high / 2.0F, 0.0F),
+        InventoryScreen.renderEntityInInventory(graphics, x + MIRROR / 2.0F, (y + bottom) / 2.0F, (bottom - y) / (high * 1.36F), new Vector3f(0.0F, high * 0.6F, 0.0F),
                 new Quaternionf().rotateZ(Mth.PI), null, player);
         graphics.disableScissor();
         player.yBodyRot = body;
@@ -614,24 +668,75 @@ public final class ClosetScreen extends Screen {
         }
     }
 
+    /** The extras, each by the fronts of its boxes, in the colour it has or would have. */
+    private void extras(GuiGraphics graphics, int mouseX, int mouseY) {
+        Map<Extra, Integer> on = Closet.look(shown()).extras();
+        int over = extraAt(mouseX, mouseY);
+        for (Extra each : Extra.values()) {
+            int x = left() + CHOICES_X + each.ordinal() % PICTURES * PICTURE, y = top() + PALETTE_Y + each.ordinal() / PICTURES * PICTURE_HIGH;
+            frame(graphics, x, y, PICTURE - 1, PICTURE_HIGH - 1, each == extra && on.containsKey(each) ? CELL_LIT : CELL, on.containsKey(each), over == each.ordinal());
+            int colour = on.getOrDefault(each, each.colour());
+            graphics.setColor((colour >> 16 & 0xFF) / 255.0F, (colour >> 8 & 0xFF) / 255.0F, (colour & 0xFF) / 255.0F, 1.0F);
+            icon(graphics, each, x + (PICTURE - 1) / 2.0F, y + (PICTURE_HIGH - 1) / 2.0F, ExtrasLayer.DYED);
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            if (each != Extra.COAT) {
+                icon(graphics, each, x + (PICTURE - 1) / 2.0F, y + (PICTURE_HIGH - 1) / 2.0F, ExtrasLayer.OWN);
+            }
+        }
+        if (over >= 0) {
+            setTooltipForNextRenderPass(Component.translatable("screen.bleach.closet.extra." + Extra.values()[over].getSerializedName()));
+        }
+        if (Closet.look(shown()).extras().keySet().stream().anyMatch(each -> each.place() == Extra.Place.HEAD) && !Closet.seen(player(), EquipmentSlot.HEAD).isEmpty()) {
+            PageLook.fitted(graphics, font, Component.translatable("screen.bleach.closet.extra.under"), left() + CHOICES_X, top() + INKS_Y + ROWS * LOW + 3, CHOICES, TEXT);
+        }
+    }
+
+    /** An extra as large as its cell has room for, with its middle here; the coat from behind, where it is whole. */
+    private static void icon(GuiGraphics graphics, Extra extra, float middleX, float middleY, ResourceLocation sheet) {
+        List<ExtrasModel.Box> boxes = extra == Extra.COAT ? COAT : ExtrasModel.BOXES.stream().filter(box -> box.extra() == extra).toList();
+        float left = Float.MAX_VALUE, top = left, right = -left, bottom = -left;
+        for (ExtrasModel.Box box : boxes) {
+            float down = box.tail() ? box.y() + 1.0F : box.y();
+            left = Math.min(left, box.x());
+            top = Math.min(top, down);
+            right = Math.max(right, box.x() + box.wide());
+            bottom = Math.max(bottom, down + box.high());
+        }
+        float scale = Math.min(2.0F, Math.min((PICTURE - 5) / (right - left), (PICTURE_HIGH - 4) / (bottom - top)));
+        int wide = extra == Extra.COAT ? 64 : ExtrasModel.SHEET_WIDE, high = 64;
+        graphics.pose().pushPose();
+        graphics.pose().translate(middleX, middleY, 0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
+        graphics.pose().translate(-(left + right) / 2.0F, -(top + bottom) / 2.0F, 0.0F);
+        for (ExtrasModel.Box box : boxes) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(box.x(), box.tail() ? box.y() + 1.0F : box.y(), 0.0F);
+            graphics.blit(extra == Extra.COAT ? ClothesTextures.COAT : sheet, 0, 0, box.wide(), box.high(), box.frontU(), box.frontV(), box.wide(), box.high(), wide, high);
+            graphics.pose().popPose();
+        }
+        graphics.pose().popPose();
+    }
+
     private void colours(GuiGraphics graphics, int mouseX, int mouseY) {
         ItemStack shown = shown();
         ClothesLook look = Closet.look(shown);
         int now = switch (tab) {
             case CLOTH -> look.cloth();
             case EDGE -> look.edge();
+            case EXTRA -> look.extras().get(extra);
             case PICTURE, OVER -> look.ink();
         };
         // The first shows the colour it would bring back.
         int own = switch (tab) {
             case CLOTH -> ClothesTextures.cloth(shown, look.withCloth(ClothesLook.OWN));
             case EDGE -> ClothesTextures.edge(shown, look.withEdge(ClothesLook.OWN));
+            case EXTRA -> extra.colour();
             case PICTURE, OVER -> ClothesTextures.ink(shown, look.withInk(ClothesLook.OWN));
         };
         int over = colourAt(mouseX, mouseY), high = colourHigh();
         for (int each = 0; each < COLOURS.length; each++) {
             int x = left() + CHOICES_X + each % COLUMNS * PITCH, y = coloursY() + each / COLUMNS * high;
-            frame(graphics, x, y, PITCH - 1, high - 1, 0xFF000000 | (each == 0 ? own : COLOURS[each]), COLOURS[each] == now, over == each);
+            frame(graphics, x, y, PITCH - 1, high - 1, 0xFF000000 | (each == 0 ? own : COLOURS[each]), COLOURS[each] == now || tab == Tab.EXTRA && each == 0 && own == now, over == each);
             if (each == 0) {
                 // A small arrow back, or the nearest to one: a brass corner.
                 for (int row = 0; row < 5; row++) {
@@ -640,7 +745,11 @@ public final class ClosetScreen extends Screen {
             }
         }
         if (over == 0) {
-            setTooltipForNextRenderPass(Component.translatable(inks() ? "screen.bleach.closet.own.ink" : "screen.bleach.closet.own"));
+            setTooltipForNextRenderPass(Component.translatable(switch (tab) {
+                case PICTURE -> "screen.bleach.closet.own.ink";
+                case EXTRA -> "screen.bleach.closet.own.extra";
+                default -> "screen.bleach.closet.own";
+            }));
         }
     }
 

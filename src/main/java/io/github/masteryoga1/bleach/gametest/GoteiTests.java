@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.ClothesLook;
+import io.github.masteryoga1.bleach.closet.Extra;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
@@ -798,7 +800,7 @@ public final class GoteiTests {
 
     /**
      * A captain's haori makes room for the coat, pelt or robe of the Bankai in his sword hand, and is back once the blade is
-     * out of it. In a Bankai that puts nothing there he keeps it. An elytra in the top's place puts it away.
+     * out of it. In a Bankai that puts nothing there he keeps it. A coat from a closet, or an elytra in the top's place, puts it away.
      */
     @GameTest(template = "empty")
     public static void theHaoriHidesUnderABankaisCoat(GameTestHelper helper) {
@@ -821,6 +823,10 @@ public final class GoteiTests {
             captain.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             helper.assertTrue(post.equals(GoteiLook.token(number, captain)), look + " out of hand keeps the haori off");
         }
+        captain.getItemBySlot(EquipmentSlot.CHEST).set(ModComponents.CLOTHES_LOOK.get(), ClothesLook.PLAIN.withExtra(Extra.SCARF, 1));
+        helper.assertTrue(post.equals(GoteiLook.token(number, captain)), "a scarf from a closet keeps the haori off");
+        captain.getItemBySlot(EquipmentSlot.CHEST).set(ModComponents.CLOTHES_LOOK.get(), ClothesLook.PLAIN.withExtra(Extra.COAT, 1));
+        helper.assertTrue(GoteiLook.token(number, captain) == null, "the haori shows under a coat from a closet");
         captain.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
         helper.assertTrue(GoteiLook.token(number, captain) == null, "the haori shows with an elytra in the top's place");
         helper.succeed();
