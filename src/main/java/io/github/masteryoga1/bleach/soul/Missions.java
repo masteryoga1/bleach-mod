@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.friends.TookPart;
+import io.github.masteryoga1.bleach.guide.GuideBook;
 import io.github.masteryoga1.bleach.soul.Mission.Brings;
 import io.github.masteryoga1.bleach.soul.Mission.Deed;
 import io.github.masteryoga1.bleach.soul.Mission.Side;
@@ -233,6 +234,10 @@ public final class Missions {
         data.missionLack = "";
         player.sendSystemMessage(Component.translatable("message.bleach.mission.started", mission.title()).withStyle(ChatFormatting.GOLD));
         player.sendSystemMessage(mission.how().withStyle(ChatFormatting.GRAY));
+        Component way = GuideBook.wayTo(player, mission);
+        if (way != null) {
+            player.sendSystemMessage(way.copy().withStyle(ChatFormatting.AQUA));
+        }
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 0.8F);
         return true;
     }
@@ -299,7 +304,8 @@ public final class Missions {
             tellLack(player, data, lack, now);
             return false;
         }
-        if (player.level().dimension() != Level.OVERWORLD || wait == 0L || now - Math.max(data.orderCalledAt, data.missionCalledAt) < wait) {
+        if (player.level().dimension() != Level.OVERWORLD || wait == 0L || now - data.orderCalledAt < wait
+                || now - data.missionCalledAt < (allGone(player, mission) ? Math.min(wait, BleachConfig.get(BleachConfig.MISSION_NEXT_SECONDS) * 20L) : wait)) {
             return false;
         }
         Offer offer = record(player).offer(mission);
@@ -326,6 +332,15 @@ public final class Missions {
             tellLack(player, data, "open_ground", now);
         }
         return came;
+    }
+
+    /** Whether none of what this mission brings is left near the soul, so that it need not stand about for the next; not asked for a Menos. */
+    private static boolean allGone(ServerPlayer player, Mission mission) {
+        return switch (mission.brings()) {
+            case HOLLOWS -> GargantaEvents.hollowsNear(player.serverLevel(), player.position(), Orders.CALL_RANGE) == 0;
+            case PLUS -> PlusEvents.plusesNear(player, Orders.CALL_RANGE) == 0;
+            case MENOS, NOTHING -> false;
+        };
     }
 
     /** What is wrong with where, when or how this soul is for its mission, or null for nothing. */

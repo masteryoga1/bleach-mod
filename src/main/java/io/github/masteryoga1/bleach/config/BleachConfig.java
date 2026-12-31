@@ -31,7 +31,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_REST;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_PAY;
     public static final ModConfigSpec.BooleanValue MISSIONS, MISSION_GIFTS;
-    public static final ModConfigSpec.IntValue MISSIONS_A_DAY, MISSION_XP, MISSION_PAY, MISSION_TEAR_SECONDS;
+    public static final ModConfigSpec.IntValue MISSIONS_A_DAY, MISSION_XP, MISSION_PAY, MISSION_TEAR_SECONDS, MISSION_NEXT_SECONDS;
     public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
     public static final ModConfigSpec SPEC;
 
@@ -6143,6 +6143,10 @@ public final class BleachConfig {
                         + " or an order did, looked at every 10 seconds. Only in the Human World, and where and while [garganta],"
                         + " [menos] and [pluses] let them come at all, their chances and cooldown aside. 0: none brings any.")
                 .defineInRange("tear_seconds", 45, 0, 3_600);
+        MISSION_NEXT_SECONDS = builder
+                .comment("The same, but once nothing of the kind is left near the soul: the next then comes this soon after the last came,"
+                        + " if that is sooner. A Menos always takes tear_seconds.")
+                .defineInRange("next_seconds", 15, 0, 3_600);
         builder.pop();
 
         builder.push("xcution");

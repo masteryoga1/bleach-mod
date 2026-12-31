@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -152,6 +153,22 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     Component karakura() {
         BlockPos at = KarakuraTown.middle(player.server);
         return at == null ? Component.translatable("guide.bleach.way." + (KarakuraTown.seeking() ? "town_soon" : "no_town")) : way(Level.OVERWORLD, Vec3.atBottomCenterOf(at));
+    }
+
+    /**
+     * The way to the one place where this mission can be done, for its card and as it is started, or null for one that can be
+     * done anywhere, and for a soul that is there already.
+     */
+    @Nullable
+    Component mission(Mission mission) {
+        return switch (mission.deed()) {
+            case GAME -> xcution();
+            case SPAR -> warehouse();
+            case TOWN -> KarakuraTown.contains(player.level(), player.blockPosition()) ? null : karakura();
+            case THERE -> in(BleachWorlds.HUECO_MUNDO) && player.position().subtract(GuideBook.CENTRE).horizontalDistance() > HuecoMundoPlan.DOME_INNER_RADIUS
+                    ? way(GuideBook.CENTRE) : null;
+            default -> null;
+        };
     }
 
     private Component house(RingHouse house, String none) {

@@ -505,7 +505,7 @@ public final class GargantaEvents {
         return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
     }
 
-    private static int hollowsNear(ServerLevel level, Vec3 at, double range) {
+    static int hollowsNear(ServerLevel level, Vec3 at, double range) {
         return level.getEntitiesOfClass(Hollow.class, new AABB(at, at).inflate(range),
                 hollow -> hollow.isAlive() && hollow.distanceToSqr(at) <= range * range).size();
     }
