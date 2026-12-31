@@ -663,12 +663,13 @@ public final class WaveArena {
         if (!gifts.isEmpty()) {
             tell(soul, ChatFormatting.AQUA, "won", ComponentUtils.formatList(gifts, Component.literal(", ")));
         }
-        // Only now, as each has a trophy to it, which what it carries in there would not keep.
-        for (int each = 0; each < Milestones.ARENA_TENS.size() && best >= (each + 1) * ArenaWaves.STEP; each++) {
+        List<Integer> great = Arrays.stream(prize.getIntArray(GREAT)).boxed().toList();
+        // Only now, as each has a trophy to it, which what it carries in there would not keep; and for the great ones alone, or a friend's late game would give all of them for one wave.
+        for (int each = 0; each < Milestones.ARENA_TENS.size() && !great.isEmpty() && great.getLast() >= (each + 1) * ArenaWaves.STEP; each++) {
             Milestones.grant(soul, Milestones.ARENA_TENS.get(each));
         }
         Missions.deeds(soul, Mission.Deed.ARENA, waves);
-        treasure(soul, Arrays.stream(prize.getIntArray(GREAT)).boxed().toList());
+        treasure(soul, great);
         ShareEvents.heed(soul, data);
         Milestones.check(soul, data);
         SoulEvents.refresh(soul);

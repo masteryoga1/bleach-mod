@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 
 /**
  * The Hollow arena's page, opened by its machine or {@code /arena}: on the left how far this player has come and the buttons to
@@ -28,14 +29,16 @@ public final class ArenaScreen extends Screen {
     private static final int STARTS = 3, JOINS = 3;
     /** How often the page asks what has changed, in ticks. */
     private static final int ASK_TICKS = 20;
+    /** How long an answer stays. */
+    private static final int ANSWER_TICKS = 100;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, GREEN = 0x7FCF6F, RED = 0xFF8070, BLUE = 0x8FD8FF;
     private static final int[] PLACES = {0xFFE35C, 0xD8DCE8, 0xE0A070};
 
     private ArenaPage.Board board;
-    /** Why what was last asked for was not done, or null. */
+    /** Why what was last asked for was not done, or null; it is read in place of what this player has done. */
     @Nullable
     private Component answer;
-    private int ticks;
+    private int ticks, answeredAt;
     private Button stop;
     private final Button[] starts = new Button[STARTS], joins = new Button[JOINS];
 
@@ -46,7 +49,10 @@ public final class ArenaScreen extends Screen {
 
     public void update(ArenaPage.Board fresh, @Nullable Component why) {
         board = fresh;
-        answer = why == null ? answer : why;
+        if (why != null) {
+            answer = why;
+            answeredAt = ticks;
+        }
         buttons();
     }
 
@@ -114,10 +120,16 @@ public final class ArenaScreen extends Screen {
         BleachNetwork.requestArenaAct(act, from, friend);
     }
 
-    /** The waves there is a button for: the first, and the last two of the others it may begin with. */
+    /** The waves there is a button for: the first, and the last of the others it may begin with, as many as there is room for beside its friends' games. */
     private List<Integer> beginnings() {
         List<Integer> all = board.beginnings();
-        return all.size() <= STARTS ? all : List.of(all.getFirst(), all.get(all.size() - 2), all.getLast());
+        int room = Mth.clamp((bottom() - BUTTON - BUTTONS_TOP) / STEP + 1 - Math.min(JOINS, board.mates().size()), 1, STARTS);
+        if (all.size() <= room) {
+            return all;
+        }
+        List<Integer> shown = new ArrayList<>(List.of(all.getFirst()));
+        shown.addAll(all.subList(all.size() - room + 1, all.size()));
+        return shown;
     }
 
     /** Those there are now, one over the other from the bottom of the left column. */
@@ -163,7 +175,10 @@ public final class ArenaScreen extends Screen {
 
     @Override
     public void tick() {
-        if (++ticks % ASK_TICKS == 0) {
+        if (++ticks - answeredAt > ANSWER_TICKS) {
+            answer = null;
+        }
+        if (ticks % ASK_TICKS == 0) {
             BleachNetwork.requestArenaAct(ArenaPage.Act.LOOK, 0, Util.NIL_UUID);
         }
     }
@@ -199,16 +214,22 @@ public final class ArenaScreen extends Screen {
         ArenaPage.Own own = board.own();
         PageLook.heading(graphics, font, Component.translatable("screen.bleach.arena.own"), left(), y, columnWidth(), GOLD);
         y += ROW + 3;
+        if (answer != null && board.not().isEmpty()) {
+            red(graphics, answer, y);
+            return;
+        }
         y = line(graphics, Component.translatable("screen.bleach.arena.alone", far(own.alone())), y, own.alone() > 0 ? WHITE : GREY);
         y = line(graphics, Component.translatable("screen.bleach.arena.helped", far(own.helped())), y, own.helped() > 0 ? WHITE : GREY);
         y = line(graphics, Component.translatable("screen.bleach.arena.treasure", own.treasure()), y, BLUE);
-        Component not = board.not().orElse(answer);
-        if (not != null) {
-            y += GAP;
-            for (FormattedCharSequence line : font.split(not, columnWidth())) {
-                graphics.drawString(font, line, left(), y, RED);
-                y += LINE;
-            }
+        if (board.not().isPresent()) {
+            red(graphics, board.not().get(), y + GAP);
+        }
+    }
+
+    private void red(GuiGraphics graphics, Component why, int y) {
+        for (FormattedCharSequence line : font.split(why, columnWidth())) {
+            graphics.drawString(font, line, left(), y, RED);
+            y += LINE;
         }
     }
 

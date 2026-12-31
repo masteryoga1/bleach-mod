@@ -2895,6 +2895,7 @@
   "message.bleach.arena.not_yet": "Beat wave %s first, then you can start there.",
   "message.bleach.arena.no_beginning": "You can start at wave 1, and later at wave 11, 21 and so on.",
   "message.bleach.arena.no_friend": "%s is not on your team. Type /friends to make one.",
+  "message.bleach.arena.gone": "Your friend is not in there any more.",
   "message.bleach.arena.not_there": "%s is not in the Hollow arena.",
   "message.bleach.arena.not.off": "The Hollow arena is turned off in this world.",
   "message.bleach.arena.not.peaceful": "The world is peaceful, so no Hollows come. Turn the difficulty up to play.",

@@ -148,13 +148,14 @@ public final class ArenaTests {
         ServerPlayer one = soul(helper, 4.5, SoulState.SHINIGAMI, 300.0F), other = FriendsTests.soul(helper, 8.5, 4.5);
         one.getInventory().clearContent();
         one.getInventory().add(new ItemStack(Items.APPLE, 7));
-        one.setHealth(7.0F);
         one.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 9000));
         float before = SoulLogic.get(one).maxReiryoku();
         int points = one.totalExperience;
         Vec3 from = one.position();
         GameTestSequence sequence = helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> {
             helper.assertTrue(!start(one, 11) && !start(one, 2) && !join(one, other) && !Duel.isGuest(one), "it begins where it may not");
+            // Only now, as it heals while it waits for a stage.
+            one.setHealth(7.0F);
             helper.assertTrue(start(one, 1) && WaveArena.of(one) != null && one.level().dimension() == BleachWorlds.DIGITAL_SPACE
                     && GameStage.ARENAS.contains(WaveArena.of(one).stage()) && XcutionGame.taken(one.server, WaveArena.of(one).stage()), "no game: " + WaveArena.refusal(one));
             helper.assertTrue(one.getHealth() == one.getMaxHealth() && !one.hasEffect(MobEffects.NIGHT_VISION) && "busy".equals(WaveArena.refusal(one)) && "busy".equals(Duel.refusal(one)), "it does not begin whole");

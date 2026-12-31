@@ -105,7 +105,7 @@ public final class ArenaPage {
         Component not = switch (act) {
             case LOOK -> null;
             case START -> start(player, wave);
-            case JOIN -> mate == null ? words("no_stage") : join(player, mate);
+            case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);
         };
         if (act == Act.LOOK || not != null) {
