@@ -11283,6 +11283,413 @@ def fx_bolt(core):
     return fx_canvas(16, strength, core, 8)
 
 
+# ---- The people of Karakura Town ----
+
+TOWN_LIGHT, TOWN_TAN = rgb(244, 212, 186), rgb(222, 180, 144)
+TOWN_BLACK_HAIR, TOWN_BLACK_SHINE = rgb(30, 26, 32), rgb(62, 58, 74)
+TOWN_BROWN_HAIR, TOWN_BROWN_SHINE = rgb(104, 66, 40), rgb(146, 98, 62)
+TOWN_FAIR_HAIR, TOWN_FAIR_SHINE = rgb(192, 148, 92), rgb(224, 186, 130)
+TOWN_GREY_HAIR, TOWN_GREY_SHINE = rgb(178, 178, 184), rgb(214, 214, 220)
+BLAZER, BLAZER_DARK = rgb(136, 140, 148), rgb(104, 108, 118)
+SKIRT_GREY, SKIRT_GREY_DARK = rgb(112, 116, 126), rgb(88, 92, 102)
+SCHOOL_RED, SCHOOL_TIE = rgb(186, 44, 52), rgb(74, 82, 104)
+TOWN_JEANS, TOWN_JEANS_FOLD = rgb(66, 88, 132), rgb(50, 68, 106)
+TOWN_SUIT, TOWN_SUIT_FOLD = rgb(62, 66, 82), rgb(46, 50, 64)
+TOWN_LENS = rgb(206, 226, 236)
+
+# Where the model of the town's people has its own boxes: a cap of hair, hair down the back, a tail, spikes, glasses, a skirt, the
+# skirts of a coat, a hat's brim, and an afro.
+TOWN_HAIR, TOWN_LONG, TOWN_TAIL, TOWN_SPIKES = (64, 0, 9, 5, 9), (64, 14, 9, 10, 2), (88, 14, 3, 9, 3), (64, 28, 7, 4, 7)
+TOWN_GLASSES, TOWN_SKIRT, TOWN_COAT = (100, 0, 8, 2, 1), (64, 40, 10, 7, 6), (64, 54, 9, 10, 5)
+TOWN_BRIM, TOWN_AFRO = (64, 72, 13, 1, 13), (0, 64, 13, 9, 13)
+
+
+def townsperson(skin, hair, shine, eye, shirt, trousers, fold, shoe=SHOE, fringe=(3, 2, 3, 2, 1, 2, 3, 2, 3)):
+    """Somebody of Karakura Town: a face, hair in every shape the model may show, how far it falls over the brow by the column, and
+    clothes for the street."""
+    c = street_body(skin, hair, eye, shirt, trousers, fold, shoe)
+    for part in (TOWN_HAIR, TOWN_LONG, TOWN_TAIL, TOWN_SPIKES, TOWN_AFRO):
+        hair_net(c, part, hair, shine, 3)
+    x0, y0, x1, y1 = faces(*TOWN_HAIR)[3]
+    for x in range(x0, x1):
+        c.rect(x, y0 + fringe[x - x0], x + 1, y1, CLEAR)
+    c.rect(*faces(*TOWN_HAIR)[1], CLEAR)
+    # Ends cut unevenly, so that no head of hair looks like a box.
+    for part in (TOWN_HAIR, TOWN_LONG, TOWN_SPIKES):
+        for face in faces(*part)[2:]:
+            if part is TOWN_SPIKES:
+                for x in range(face[0], face[2]):
+                    c.rect(x, face[1], x + 1, face[1] + (x * 5) % 3, CLEAR)
+            elif face is not faces(*part)[3] and not (part is TOWN_HAIR and face == faces(*part)[3]):
+                for x in range(face[0], face[2], 2):
+                    c.put(x, face[3] - 1, CLEAR)
+    c.rect(*faces(*TOWN_SPIKES)[0], CLEAR)
+    mottle(c, 0, 64, 52, 86, shine, 5)
+    c.rect(9, 11, 11, 12, hair)
+    c.rect(13, 11, 15, 12, hair)
+    return c
+
+
+def town_smile(c, colour):
+    c.rect(11, 14, 13, 15, colour)
+    return c
+
+
+def town_over(c, colour, fold, length=12, sleeves=12, gap=2):
+    """A jacket over the shirt: open before by so much, to so far down, with sleeves to so far."""
+    for i, (x0, y0, x1, y1) in enumerate(faces(16, 32, 8, 12, 4)[2:]):
+        c.rect(x0, y0, x1, y0 + length, colour)
+        c.rect(x0, y0 + length - 1, x1, y0 + length, fold)
+        if i == 1 and gap:
+            c.rect(24 - gap // 2, y0, 24 + (gap + 1) // 2, y0 + length, CLEAR)
+            c.rect(24 - gap // 2 - 1, y0, 24 - gap // 2, y0 + length, fold)
+    c.rect(20, 32, 28, 36, colour)
+    for u, v in ((40, 32), (48, 48)):
+        if sleeves:
+            c.rect(u + 4, v, u + 8, v + 4, colour)
+            c.rect(u, v + 4, u + 16, v + 4 + sleeves - 2, colour)
+            c.rect(u, v + 1 + sleeves, u + 16, v + 2 + sleeves, fold)
+    return c
+
+
+def town_coat(c, colour, fold):
+    """The skirts of a coat that is open before."""
+    box(c, *TOWN_COAT, colour)
+    x0, y0, x1, y1 = faces(*TOWN_COAT)[3]
+    c.rect(x0 + 3, y0, x1 - 3, y1, CLEAR)
+    c.rect(x0 + 2, y0, x0 + 3, y1, fold)
+    c.rect(x1 - 3, y0, x1 - 2, y1, fold)
+    for face in faces(*TOWN_COAT)[2:]:
+        c.rect(face[0], y1 - 1, face[2], y1, fold)
+    for face in faces(*TOWN_COAT)[:2]:
+        c.rect(*face, CLEAR)
+    return c
+
+
+def town_skirt(c, colour, fold, skin, socks, shoe=SHOE):
+    """A skirt, pleated, over bare knees, and socks to so many pixels up."""
+    box(c, *TOWN_SKIRT, colour)
+    for face in faces(*TOWN_SKIRT)[2:]:
+        for x in range(face[0] + 1, face[2], 2):
+            c.rect(x, face[1], x + 1, face[3], fold)
+    c.rect(16, 29, 40, 32, colour)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 4, u + 16, v + 14, skin)
+        if socks:
+            c.rect(u, v + 14 - socks, u + 16, v + 14, HAORI_WHITE)
+        c.rect(u, v + 14, u + 16, v + 16, shoe)
+    return c
+
+
+def town_sleeves(c, skin, bare):
+    """Arms bare from so far down."""
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 4 + bare, u + 16, v + 16, skin)
+        c.rect(u + 8, v, u + 12, v + 4, skin)
+    return c
+
+
+def town_glasses(c, frame, lens):
+    box(c, *TOWN_GLASSES, CLEAR)
+    x0, y0, x1, y1 = faces(*TOWN_GLASSES)[3]
+    for at in (x0, x0 + 5):
+        c.rect(at, y0, at + 3, y1, lens)
+        c.put(at, y0, WHITE)
+    c.rect(x0 + 3, y0, x0 + 5, y0 + 1, frame)
+    for face in (faces(*TOWN_GLASSES)[2], faces(*TOWN_GLASSES)[4]):
+        c.rect(face[0], face[1], face[2], face[1] + 1, frame)
+    return c
+
+
+def town_tie(c, colour, length=7):
+    c.rect(23, 20, 25, 21, colour)
+    c.rect(23, 21, 25, 20 + length, colour)
+    return c
+
+
+def town_collar(c, skin):
+    """An open collar."""
+    c.rect(22, 20, 26, 21, skin)
+    c.rect(23, 21, 25, 22, skin)
+    return c
+
+
+def pupil(girl, skin, hair, shine, eye, **more):
+    """One of Karakura High School, in its grey blazer: a tie or a red ribbon."""
+    c = townsperson(skin, hair, shine, eye, HAORI_WHITE, SKIRT_GREY, SKIRT_GREY_DARK, **more)
+    town_over(c, BLAZER, BLAZER_DARK, 11, 11, 4)
+    if girl:
+        town_skirt(c, SKIRT_GREY, SKIRT_GREY_DARK, skin, 6)
+        c.rect(22, 20, 26, 22, SCHOOL_RED)
+        c.rect(23, 22, 25, 23, SCHOOL_RED)
+    else:
+        town_collar(c, skin)
+        town_tie(c, SCHOOL_TIE, 6)
+    return c
+
+
+def town_isshin():
+    """Isshin Kurosaki: short black hair, a beard cut close, a loud red shirt and a doctor's white coat."""
+    c = townsperson(TOWN_TAN, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, rgb(172, 42, 44), TOWN_SUIT, TOWN_SUIT_FOLD,
+                    fringe=(2, 1, 1, 2, 1, 1, 1, 2, 2))
+    paint_where(c, [(8, 13, 16, 16), (0, 13, 8, 16), (16, 13, 24, 16)], TOWN_BLACK_HAIR,
+                lambda x, y: (x + y) % 2 == 0 or y == 15 or x in (8, 15))
+    c.rect(11, 14, 13, 15, HAORI_WHITE)
+    mottle(c, 16, 20, 40, 32, rgb(238, 198, 74), 7)
+    town_collar(c, TOWN_TAN)
+    town_over(c, HAORI_WHITE, HAORI_FOLD, 12, 12, 4)
+    return town_coat(c, HAORI_WHITE, HAORI_FOLD)
+
+
+def town_yuzu():
+    """Yuzu Kurosaki: light brown hair to her chin with a clip in it, and a pink apron over a yellow dress."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, TOWN_FAIR_HAIR, TOWN_FAIR_SHINE, rgb(118, 78, 46), rgb(244, 220, 130), skin, skin,
+                    fringe=(4, 3, 2, 2, 2, 2, 3, 3, 4))
+    x0, y0, _, _ = faces(*TOWN_HAIR)[3]
+    c.rect(x0 + 6, y0 + 1, x0 + 8, y0 + 2, SCHOOL_RED)
+    town_skirt(c, rgb(244, 220, 130), rgb(222, 194, 104), skin, 3)
+    town_sleeves(c, skin, 4)
+    c.rect(20, 36, 28, 48, rgb(244, 164, 184))
+    for x in (21, 26):
+        c.rect(x, 32, x + 1, 36, rgb(244, 164, 184))
+    c.rect(22, 42, 26, 45, HAORI_WHITE)
+    x0, y0, x1, y1 = faces(*TOWN_SKIRT)[3]
+    c.rect(x0 + 1, y0, x1 - 1, y1 - 1, rgb(244, 164, 184))
+    return town_smile(c, rgb(214, 112, 112))
+
+
+def town_karin():
+    """Karin Kurosaki: black hair tied behind, a look that has seen it all, a red football shirt and blue shorts."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(56, 48, 60), rgb(198, 48, 48), rgb(52, 70, 128), rgb(40, 54, 102),
+                    HAORI_WHITE, fringe=(4, 2, 3, 2, 3, 1, 1, 2, 4))
+    c.rect(16, 20, 40, 21, HAORI_WHITE)
+    c.rect(23, 23, 24, 28, HAORI_WHITE)
+    c.rect(24, 23, 26, 24, HAORI_WHITE)
+    town_sleeves(c, skin, 4)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 8, u + 16, v + 11, skin)
+        c.rect(u, v + 11, u + 16, v + 14, HAORI_WHITE)
+    c.rect(11, 14, 13, 15, rgb(196, 144, 126))
+    return c
+
+
+def town_tatsuki():
+    """Tatsuki Arisawa: black hair in short spikes, and the white gi of her karate with a black belt."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(104, 66, 40), HAORI_WHITE, HAORI_WHITE, HAORI_FOLD, skin,
+                    fringe=(4, 2, 3, 1, 3, 2, 3, 2, 4))
+    for y in range(20, 27):
+        c.rect(22 + (y - 20) // 2, y, 26 - (y - 20) // 2, y + 1, skin)
+        c.put(21 + (y - 20) // 2, y, HAORI_FOLD)
+    c.rect(16, 28, 40, 30, VOID)
+    c.rect(22, 30, 23, 32, VOID)
+    c.rect(25, 30, 26, 32, VOID)
+    town_sleeves(c, skin, 8)
+    return town_smile(c, rgb(206, 124, 110))
+
+
+def town_keigo():
+    """Keigo Asano: brown hair on end, his mouth open, and his uniform worn as it should not be."""
+    c = pupil(False, TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(110, 74, 44), fringe=(3, 1, 2, 3, 1, 2, 1, 3, 3))
+    c.rect(23, 20, 25, 27, rgb(214, 96, 40))
+    c.rect(11, 14, 13, 16, rgb(150, 52, 52))
+    return c
+
+
+def town_mizuiro():
+    """Mizuiro Kojima: neat dark hair, blue eyes, a telephone he looks at."""
+    c = pupil(False, TOWN_LIGHT, rgb(44, 40, 58), rgb(80, 76, 104), rgb(70, 110, 176), fringe=(4, 3, 3, 2, 2, 2, 3, 3, 4))
+    c.rect(4, 30, 8, 31, VOID)
+    return town_smile(c, rgb(206, 140, 130))
+
+
+def town_ochi():
+    """Misato Ochi, who teaches Japanese and lets nothing trouble her: glasses, long dark hair, a white blouse, a brown skirt."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, rgb(70, 48, 44), rgb(108, 78, 68), rgb(80, 56, 44), HAORI_WHITE, skin, skin)
+    town_skirt(c, rgb(122, 84, 64), rgb(98, 66, 50), skin, 0)
+    town_collar(c, skin)
+    town_glasses(c, VOID, TOWN_LENS)
+    return town_smile(c, rgb(206, 104, 104))
+
+
+def town_ikumi():
+    """Ikumi Unagiya, who takes on any job: long dark hair, a black shirt without sleeves, work trousers, gloves."""
+    skin = TOWN_TAN
+    c = townsperson(skin, rgb(58, 38, 44), rgb(96, 64, 72), rgb(94, 60, 46), rgb(40, 38, 46), TOWN_JEANS, TOWN_JEANS_FOLD,
+                    fringe=(4, 3, 2, 1, 2, 3, 3, 4, 4))
+    town_sleeves(c, skin, 0)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 12, u + 16, v + 16, rgb(196, 160, 96))
+        c.rect(u + 8, v, u + 12, v + 4, rgb(196, 160, 96))
+    c.rect(16, 29, 40, 31, rgb(148, 98, 56))
+    c.rect(23, 29, 25, 31, BRASS_LIT)
+    town_collar(c, skin)
+    return town_smile(c, rgb(196, 90, 90))
+
+
+def town_ryuken():
+    """Ryūken Ishida: white hair, glasses, eyes as cold as his son's, a white coat over a blue shirt and a tie."""
+    c = townsperson(TOWN_LIGHT, rgb(222, 224, 232), HAORI_WHITE, rgb(74, 104, 170), rgb(110, 146, 198), TOWN_SUIT, TOWN_SUIT_FOLD,
+                    fringe=(4, 3, 3, 2, 1, 1, 2, 3, 4))
+    town_tie(c, TOWN_SUIT, 10)
+    town_over(c, HAORI_WHITE, HAORI_FOLD, 12, 12, 4)
+    town_coat(c, HAORI_WHITE, HAORI_FOLD)
+    c.rect(11, 14, 13, 15, rgb(196, 150, 136))
+    return town_glasses(c, rgb(120, 124, 134), TOWN_LENS)
+
+
+def town_kanonji():
+    """Don Kanonji, the star of the ghost show: a hat with a wide brim, dark glasses, a moustache and beard, a gold chain, and a coat
+    of purple edged in fur."""
+    skin, robe, dark = rgb(190, 134, 92), rgb(104, 56, 130), rgb(76, 38, 98)
+    c = townsperson(skin, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, rgb(232, 190, 80), HAORI_WHITE, HAORI_FOLD, rgb(140, 92, 48))
+    box(c, *TOWN_HAIR, rgb(226, 214, 186))
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1] + 3, face[2], face[1] + 4, dark)
+        c.rect(face[0], face[1] + 4, face[2], face[3], CLEAR)
+    c.rect(*faces(*TOWN_HAIR)[1], CLEAR)
+    box(c, *TOWN_BRIM, rgb(226, 214, 186))
+    mottle(c, 64, 72, 116, 86, rgb(204, 190, 158), 6)
+    for x in range(8, 16):
+        c.put(x, 13, TOWN_BLACK_HAIR)
+    c.rect(10, 14, 14, 16, TOWN_BLACK_HAIR)
+    c.rect(11, 14, 13, 15, HAORI_WHITE)
+    town_glasses(c, BRASS_LIT, rgb(52, 26, 34))
+    for x, y in ((21, 20), (22, 22), (23, 23), (24, 23), (25, 22), (26, 20)):
+        c.put(x, y, BRASS_LIT)
+    c.rect(23, 24, 25, 26, BRASS_LIT)
+    town_over(c, robe, dark, 12, 12, 4)
+    town_coat(c, robe, dark)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u, v + 12, u + 16, v + 14, FUR)
+    c.rect(20, 32, 28, 36, FUR)
+    return c
+
+
+def town_zennosuke():
+    """Zennosuke Kurumadani, the Shinigami in charge of the town: a great black afro over the black robe."""
+    skin = TOWN_TAN
+    c = townsperson(skin, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, BLACK, BLACK, FOLD, STRAW, fringe=(1,) * 9)
+    for y in range(20, 27):
+        c.rect(22 + (y - 20) // 2, y, 26 - (y - 20) // 2, y + 1, skin)
+        c.put(21 + (y - 20) // 2, y, HAORI_WHITE)
+        c.put(26 - (y - 20) // 2, y, HAORI_WHITE)
+    c.rect(16, 28, 40, 30, HAORI_WHITE)
+    c.rect(10, 13, 14, 14, TOWN_BLACK_HAIR)
+    c.rect(11, 15, 13, 16, TOWN_BLACK_HAIR)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 13, u + 16, v + 15, HAORI_WHITE)
+    return c
+
+
+def town_man():
+    """A man on his way to the office."""
+    c = townsperson(TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, HAORI_WHITE, TOWN_SUIT, TOWN_SUIT_FOLD,
+                    fringe=(2, 2, 1, 1, 1, 1, 2, 2, 2))
+    town_tie(c, SCHOOL_RED, 9)
+    return town_over(c, TOWN_SUIT, TOWN_SUIT_FOLD, 12, 12, 4)
+
+
+def town_neighbour():
+    """A man in a green jumper."""
+    c = townsperson(TOWN_TAN, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, VOID, rgb(86, 124, 88), rgb(150, 126, 92), rgb(122, 102, 74))
+    c.rect(16, 24, 40, 26, rgb(222, 212, 184))
+    return town_smile(c, rgb(190, 120, 100))
+
+
+def town_workman():
+    """A man of the building trade: a yellow helmet and blue overalls."""
+    c = townsperson(TOWN_TAN, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, rgb(212, 208, 196), rgb(60, 88, 140), rgb(46, 68, 112))
+    box(c, *TOWN_HAIR, rgb(240, 196, 48))
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1] + 3, face[2], face[3], CLEAR)
+        c.rect(face[0], face[1] + 2, face[2], face[1] + 3, rgb(206, 160, 30))
+    c.rect(*faces(*TOWN_HAIR)[1], CLEAR)
+    c.rect(20, 23, 28, 32, rgb(60, 88, 140))
+    for x in (20, 27, 33, 38):
+        c.rect(x, 20, x + 1, 32, rgb(60, 88, 140))
+    c.rect(16, 28, 40, 32, rgb(60, 88, 140))
+    return c
+
+
+def town_grandfather():
+    """An old man in a brown cardigan."""
+    c = townsperson(TOWN_LIGHT, TOWN_GREY_HAIR, TOWN_GREY_SHINE, VOID, HAORI_WHITE, rgb(112, 104, 96), rgb(92, 84, 78),
+                    fringe=(2, 1, 0, 0, 0, 0, 0, 1, 2))
+    c.rect(9, 13, 15, 14, TOWN_GREY_HAIR)
+    return town_over(c, rgb(132, 92, 62), rgb(106, 72, 48), 12, 12, 3)
+
+
+def town_woman():
+    """A woman with long brown hair, a blue blouse and a long skirt."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(96, 62, 40), rgb(132, 172, 214), skin, skin)
+    town_skirt(c, rgb(232, 224, 206), rgb(206, 196, 176), skin, 0)
+    return town_smile(c, rgb(206, 104, 104))
+
+
+def town_shopper():
+    """A woman with dark hair cut short, a red cardigan and jeans."""
+    c = townsperson(TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, HAORI_WHITE, TOWN_JEANS, TOWN_JEANS_FOLD,
+                    fringe=(4, 3, 2, 2, 2, 2, 2, 3, 4))
+    town_over(c, rgb(188, 66, 74), rgb(150, 48, 56), 12, 12, 3)
+    return town_smile(c, rgb(206, 104, 104))
+
+
+def town_grandmother():
+    """An old woman, her grey hair in a knot, in a plum kimono for every day."""
+    c = townsperson(TOWN_LIGHT, TOWN_GREY_HAIR, TOWN_GREY_SHINE, VOID, rgb(124, 78, 112), rgb(124, 78, 112), rgb(100, 60, 90),
+                    HAORI_WHITE, fringe=(2, 1, 1, 0, 0, 0, 1, 1, 2))
+    town_skirt(c, rgb(124, 78, 112), rgb(100, 60, 90), rgb(124, 78, 112), 0, HAORI_WHITE)
+    c.rect(16, 25, 40, 29, rgb(214, 186, 116))
+    town_collar(c, HAORI_WHITE)
+    return town_smile(c, rgb(196, 130, 120))
+
+
+def town_child(shirt, girl):
+    """A child of the primary school, with the yellow cap all of them wear."""
+    skin = TOWN_LIGHT
+    hair, shine = (TOWN_BROWN_HAIR, TOWN_BROWN_SHINE) if girl else (TOWN_BLACK_HAIR, TOWN_BLACK_SHINE)
+    c = townsperson(skin, hair, shine, VOID, shirt, rgb(58, 74, 124), rgb(44, 58, 100), HAORI_WHITE)
+    box(c, *TOWN_HAIR, rgb(246, 206, 60))
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1] + 3, face[2], face[3], CLEAR)
+        c.rect(face[0], face[1] + 2, face[2], face[1] + 3, rgb(214, 168, 40))
+    c.rect(*faces(*TOWN_HAIR)[1], CLEAR)
+    c.rect(8, 8, 16, 11, hair)
+    if girl:
+        town_skirt(c, rgb(58, 74, 124), rgb(44, 58, 100), skin, 4, HAORI_WHITE)
+    else:
+        for u, v in ((0, 16), (16, 48)):
+            c.rect(u, v + 8, u + 16, v + 12, skin)
+            c.rect(u, v + 12, u + 16, v + 14, HAORI_WHITE)
+    town_sleeves(c, skin, 4)
+    # The satchel on the back, its straps before.
+    satchel = SCHOOL_RED if girl else rgb(36, 34, 42)
+    c.rect(32, 36, 40, 45, satchel)
+    for x in (21, 26):
+        c.rect(x, 36, x + 1, 43, satchel)
+    return town_smile(c, rgb(214, 112, 112))
+
+
+TOWN_LOOKS = {
+    "isshin": town_isshin, "yuzu": town_yuzu, "karin": town_karin, "tatsuki": town_tatsuki, "keigo": town_keigo,
+    "mizuiro": town_mizuiro, "ochi": town_ochi, "ikumi": town_ikumi, "ryuken": town_ryuken, "kanonji": town_kanonji,
+    "zennosuke": town_zennosuke,
+    "man": town_man, "neighbour": town_neighbour, "workman": town_workman, "grandfather": town_grandfather,
+    "woman": town_woman, "shopper": town_shopper, "grandmother": town_grandmother,
+    "boy": lambda: pupil(False, TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID),
+    "lad": lambda: pupil(False, TOWN_TAN, TOWN_FAIR_HAIR, TOWN_FAIR_SHINE, rgb(96, 62, 40), fringe=(4, 2, 3, 3, 1, 2, 2, 3, 4)),
+    "girl": lambda: town_smile(pupil(True, TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(96, 62, 40)), rgb(214, 112, 112)),
+    "lass": lambda: town_smile(pupil(True, TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID), rgb(214, 112, 112)),
+    "child_blue": lambda: town_child(rgb(118, 178, 220), False),
+    "child_pink": lambda: town_child(rgb(244, 172, 190), True),
+}
+
+
 TEXTURES = {
     "item/asauchi.png": asauchi,
     "item/pantera.png": recoloured(asauchi, {WRAP: PANTERA_WRAP, GUARD: PANTERA_GUARD}, "pantera"),
@@ -11943,6 +12350,7 @@ TEXTURES = {
     "block/wicket_bottom.png": wicket(True),
     "item/wicket.png": wicket_icon,
 }
+TEXTURES.update({"entity/town/%s.png" % name: draw for name, draw in TOWN_LOOKS.items()})
 for fx_part in ("outer", "core"):
     for fx_name, fx_draw, fx_frames in (("wisp", fx_wisp, 6), ("ring", fx_ring, 4), ("slash", fx_slash, 5)):
         for fx_frame in range(fx_frames):

@@ -69,6 +69,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> DummyDrill.NONE)
                     .serialize(DummyDrill.CODEC, drill -> !drill.equals(DummyDrill.NONE)).copyOnDeath().build());
 
+    /** What this soul has done in Karakura Town (see {@link TownFavours}). Saved once anything was; kept through death; never sent. */
+    public static final Supplier<AttachmentType<TownRecord>> TOWN = ATTACHMENT_TYPES.register("town",
+            () -> AttachmentType.builder(() -> TownRecord.NONE)
+                    .serialize(TownRecord.CODEC, record -> !record.equals(TownRecord.NONE)).copyOnDeath().build());
+
     /** On a chunk of the Human World: which building of Karakura Town was laid in it, 0 for none. Saved with the chunk; never sent. */
     public static final Supplier<AttachmentType<Integer>> KARAKURA = ATTACHMENT_TYPES.register("karakura",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT, laid -> laid > 0).build());

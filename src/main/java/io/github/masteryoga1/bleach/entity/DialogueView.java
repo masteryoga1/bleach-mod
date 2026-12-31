@@ -137,7 +137,21 @@ public enum DialogueView {
     /** The task is done, and Tessai will teach the spell. */
     TESSAI_LEARN,
     /** Tessai has taught the visitor every one of the great spells. */
-    TESSAI_MASTERED;
+    TESSAI_MASTERED,
+    /** One of Karakura Town greets a soul, in words chosen by its kind ({@link TownFolk#speechKey}), and has nothing to offer it. */
+    TOWN,
+    /** Isshin Kurosaki, who will treat it. */
+    TOWN_DOCTOR,
+    /** Yuzu Kurosaki, who will feed it. */
+    TOWN_COOK,
+    /** Karin Kurosaki, who tells it of the dead about. */
+    TOWN_SCOUT,
+    /** Tatsuki Arisawa, or Ryūken Ishida to a Quincy, who will train it. */
+    TOWN_COACH,
+    /** Misato Ochi, who will teach it. */
+    TOWN_TEACHER,
+    /** Ikumi Unagiya, who pays it to carry parcels. */
+    TOWN_BROKER;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

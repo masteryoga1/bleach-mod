@@ -69,7 +69,14 @@ public enum NpcAction {
     KIDO_TASK(DialogueView.TESSAI_TASK),
     KIDO_LEARN(DialogueView.TESSAI_LEARN),
     KIDO_DRILL(DialogueView.TESSAI_WAITS, DialogueView.TESSAI_TASK, DialogueView.TESSAI_UNDERWAY, DialogueView.TESSAI_LEARN,
-            DialogueView.TESSAI_MASTERED);
+            DialogueView.TESSAI_MASTERED),
+    /** What those of Karakura Town do for a visitor ({@code TownFavours}), most of it once a day. */
+    TOWN_TREAT(DialogueView.TOWN_DOCTOR),
+    TOWN_MEAL(DialogueView.TOWN_COOK),
+    TOWN_NEWS(DialogueView.TOWN_SCOUT),
+    TOWN_TRAIN(DialogueView.TOWN_COACH),
+    TOWN_CLASS(DialogueView.TOWN_TEACHER),
+    TOWN_ERRAND(DialogueView.TOWN_BROKER);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

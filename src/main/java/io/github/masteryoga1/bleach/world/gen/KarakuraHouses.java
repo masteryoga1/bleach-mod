@@ -241,7 +241,7 @@ final class KarakuraHouses {
             b.stairs(2, 0, z, Blocks.WARPED_STAIRS, Direction.WEST, Half.BOTTOM);
         }
         b.fill(8, 0, 6, 8, 0, 7, Karakura.top(Blocks.BIRCH_SLAB));
-        b.set(8, 1, 6, Blocks.POTTED_WHITE_TULIP);
+        b.set(8, 1, 7, Blocks.POTTED_WHITE_TULIP);
         b.bed(7, 0, 3, Blocks.WHITE_BED, Direction.NORTH);
         b.bed(9, 0, 3, Blocks.WHITE_BED, Direction.NORTH);
         b.fill(8, 0, 2, 8, 1, 3, Blocks.WHITE_STAINED_GLASS_PANE);

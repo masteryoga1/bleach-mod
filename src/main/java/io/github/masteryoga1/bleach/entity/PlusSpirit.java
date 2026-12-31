@@ -63,7 +63,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Plus: the whole soul of someone who died, lingering with its Chain of Fate hanging from its chest.
- * It looks like the villager it was, keeps near the home it had, and murmurs to an aware soul who
+ * It looks like the villager, or the one of Karakura Town's people ({@link #townLook}), it was, keeps near the home it had, and murmurs to an aware soul who
  * speaks to it. Only the aware can see one. Its chain wears away, faster when it is hurt and slower
  * with a Shinigami near, and a Plus whose chain runs out becomes a Hollow on the spot (see
  * {@link PlusEvents#hollowfy}). Hollows hunt Pluses, and a Plus flees them and Hollow players.
@@ -72,11 +72,14 @@ import net.minecraft.world.phys.Vec3;
  * Plus too, rising as it passes on. A departing Plus is never saved, cannot be hurt, and is no one's prey.
  * A Hollow player can seize one in its jaws and devour it ({@link #seize}); held, it cannot move.
  */
-public class PlusSpirit extends PathfinderMob implements VillagerDataHolder {
+public class PlusSpirit extends PathfinderMob implements VillagerDataHolder, TownLook.Wearer {
     private static final EntityDataAccessor<Float> DATA_CHAIN =
             SynchedEntityData.defineId(PlusSpirit.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<VillagerData> DATA_VILLAGER_DATA =
             SynchedEntityData.defineId(PlusSpirit.class, EntityDataSerializers.VILLAGER_DATA);
+    /** The number of its {@link TownLook}, or below 0 for a villager's looks. */
+    private static final EntityDataAccessor<Byte> DATA_TOWN_LOOK =
+            SynchedEntityData.defineId(PlusSpirit.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_DEPARTING =
             SynchedEntityData.defineId(PlusSpirit.class, EntityDataSerializers.BYTE);
 
@@ -162,6 +165,7 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder {
         builder.define(DATA_CHAIN, 1.0F);
         builder.define(DATA_VILLAGER_DATA, new VillagerData(VillagerType.PLAINS, VillagerProfession.NONE, 1));
         builder.define(DATA_DEPARTING, STAYING);
+        builder.define(DATA_TOWN_LOOK, (byte) -1);
     }
 
     /** A Plus that appears on its own looks like a villager of the biome it is in. */
@@ -533,9 +537,31 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder {
         return false;
     }
 
+    /** Whom of Karakura Town's people it looks like, or null for a villager. */
+    @Nullable
+    public TownLook townLook() {
+        int look = entityData.get(DATA_TOWN_LOOK);
+        return look < 0 ? null : TownLook.of(look);
+    }
+
+    @Override
+    public TownLook look() {
+        TownLook look = townLook();
+        return look == null ? TownLook.MAN : look;
+    }
+
+    /** Has it look as this one of the town's people did, and be as tall. */
+    public void setTownLook(TownLook look) {
+        entityData.set(DATA_TOWN_LOOK, (byte) look.ordinal());
+        getAttribute(Attributes.SCALE).setBaseValue(look.size());
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (townLook() != null) {
+            tag.putString("TownLook", look().key());
+        }
         VillagerData.CODEC.encodeStart(NbtOps.INSTANCE, getVillagerData())
                 .resultOrPartial(BleachMod.LOGGER::error)
                 .ifPresent(saved -> tag.put("VillagerData", saved));
@@ -555,6 +581,11 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder {
             VillagerData.CODEC.parse(NbtOps.INSTANCE, tag.get("VillagerData"))
                     .resultOrPartial(BleachMod.LOGGER::error)
                     .ifPresent(this::setVillagerData);
+        }
+        for (TownLook look : TownLook.values()) {
+            if (look.key().equals(tag.getString("TownLook"))) {
+                setTownLook(look);
+            }
         }
         ambient = tag.getBoolean("Ambient");
         if (tag.contains("HomeRadius", Tag.TAG_INT)) {

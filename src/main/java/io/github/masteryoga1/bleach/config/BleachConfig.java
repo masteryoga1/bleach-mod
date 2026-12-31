@@ -15,6 +15,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
+    public static final ModConfigSpec.IntValue TOWN_PASSERS_BY;
+    public static final ModConfigSpec.IntValue TOWN_LESSON_XP;
+    public static final ModConfigSpec.IntValue TOWN_CLASS_XP;
+    public static final ModConfigSpec.IntValue TOWN_ERRANDS;
+    public static final ModConfigSpec.IntValue TOWN_ERRAND_PAY;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -6025,6 +6030,22 @@ public final class BleachConfig {
                 .comment("Whether Karakura Town is built in the Human World, near the Urahara Shop, on land nobody has lived on.",
                         "Off, a town not begun yet waits for this to be turned on; one that stands stays.")
                 .define("town", true);
+        TOWN_PASSERS_BY = builder
+                .comment("How many people without a name are about in the town's streets by day while a player is there; fewer by"
+                        + " night. 0 for empty streets.")
+                .defineInRange("passers_by", 16, 0, 64);
+        TOWN_LESSON_XP = builder
+                .comment("Hakuda xp of Tatsuki's training, and Reiatsu Control xp of Ryūken Ishida's for a Quincy, once a day each.")
+                .defineInRange("lesson_xp", 150, 0, 10_000);
+        TOWN_CLASS_XP = builder
+                .comment("Experience points for a lesson in Misato Ochi's class, once a day.")
+                .defineInRange("class_xp", 60, 0, 10_000);
+        TOWN_ERRANDS = builder
+                .comment("How many of Ikumi Unagiya's parcels a player may carry a day.")
+                .defineInRange("errands_a_day", 5, 0, 1000);
+        TOWN_ERRAND_PAY = builder
+                .comment("Emeralds for a parcel brought.")
+                .defineInRange("errand_pay", 2, 0, 64);
         builder.pop();
 
         builder.push("xcution");

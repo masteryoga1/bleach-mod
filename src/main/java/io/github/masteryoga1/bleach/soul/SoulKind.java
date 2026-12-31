@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Bawabawa;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.GateKeeper;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
 import io.github.masteryoga1.bleach.entity.HellBeing;
@@ -11,9 +12,11 @@ import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.netty.buffer.ByteBuf;
 import java.util.Locale;
 import java.util.function.IntFunction;
@@ -84,6 +87,9 @@ public enum SoulKind {
         }
         if (target instanceof ShinigamiNpc || target instanceof GateKeeper || target instanceof MaterialisedSpirit) {
             return SHINIGAMI;
+        }
+        if (target instanceof TownFolk || target instanceof Citizen) {
+            return target.getType() == ModEntities.KARAKURA_SPIRIT.get() ? SHINIGAMI : HUMAN;
         }
         if (target instanceof HellBeing) {
             return HELL;
