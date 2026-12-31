@@ -1,1 +1,21 @@
-{"variants": {"": {"model": "bleach:block/white_plaster"}}}
+{
+  "variants": {
+    "": [
+      {
+        "model": "bleach:block/white_plaster"
+      },
+      {
+        "model": "bleach:block/white_plaster",
+        "y": 90
+      },
+      {
+        "model": "bleach:block/white_plaster",
+        "y": 180
+      },
+      {
+        "model": "bleach:block/white_plaster",
+        "y": 270
+      }
+    ]
+  }
+}
