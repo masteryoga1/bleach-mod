@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.HollowEvents;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.ReiatsuFleeGoal;
@@ -18,6 +19,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -154,6 +156,9 @@ public class Gillian extends Menos {
     private long descendingSince = NEVER;
     private boolean retreating, drivenOff;
     private long retreatStart = NEVER;
+    /** The player whose blows have worn it down so far that it goes, if it lives to get away. */
+    @Nullable
+    private UUID bestedBy;
     private long nextFeedAt = NEVER;
     @Nullable
     private Hollow feedingOn;
@@ -279,7 +284,8 @@ public class Gillian extends Menos {
      * It cannot while it is dead or dissolving, held in a Hollow player's jaws, or still coming down.
      *
      * @param beaten whether it was driven off, by its wounds or by stronger reiatsu: then a player who
-     *               hurt it in the last five seconds has bested it, and the aware nearby are told
+     *               hurt it in the last five seconds has bested it, and the aware nearby are told. By its
+     *               wounds, it counts as slain once it is gone ({@link HollowEvents#onDrivenOff})
      */
     public void beginRetreat(boolean beaten) {
         if (retreating || !isAlive() || isPurifying() || isSeized() || descending
@@ -304,11 +310,18 @@ public class Gillian extends Menos {
         level.addFreshEntity(tear);
         if (beaten && lastHurtByPlayer instanceof ServerPlayer player && lastHurtByPlayerTime > 0) {
             TookPart.grant(this, damageSources().playerAttack(player), Milestones.MENOS_GRANDE);
+            // One that only took fright was not worn down by anybody.
+            bestedBy = isWornDown() ? player.getUUID() : null;
             Component message = Component.translatable("message.bleach.menos.retreat").withStyle(ChatFormatting.GRAY);
             for (ServerPlayer aware : SpiritSenses.awareNear(level, position(), BOSS_BAR_RANGE)) {
                 aware.displayClientMessage(message, true);
             }
         }
+    }
+
+    /** Whether its wounds alone make it go. */
+    private boolean isWornDown() {
+        return getHealth() <= BleachConfig.get(BleachConfig.GILLIAN_RETREAT_HEALTH) * getMaxHealth();
     }
 
     /**
@@ -425,6 +438,9 @@ public class Gillian extends Menos {
         if (retreating && isAlive()) {
             long age = now - retreatStart;
             if (age >= RETREAT_TICKS) {
+                if (bestedBy != null) {
+                    HollowEvents.onDrivenOff(this, level.getServer().getPlayerList().getPlayer(bestedBy));
+                }
                 discard();
                 return;
             }
@@ -460,8 +476,7 @@ public class Gillian extends Menos {
         if (nextRescueAt == NEVER) {
             nextRescueAt = now + rescueInterval();
         }
-        if (getHealth() <= BleachConfig.get(BleachConfig.GILLIAN_RETREAT_HEALTH) * getMaxHealth()
-                || ReiatsuFleeGoal.isFrightened(this)) {
+        if (isWornDown() || ReiatsuFleeGoal.isFrightened(this)) {
             beginRetreat(true);
             if (retreating) {
                 return;
