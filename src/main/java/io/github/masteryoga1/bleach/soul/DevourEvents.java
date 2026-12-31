@@ -338,6 +338,9 @@ public final class DevourEvents {
             }
             Milestones.check(server, data);
         }
+        if (fresh) {
+            Missions.ate(devourer, meal);
+        }
     }
 
     /**

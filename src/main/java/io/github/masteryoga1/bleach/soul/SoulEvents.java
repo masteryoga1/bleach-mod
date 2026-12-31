@@ -95,6 +95,7 @@ public final class SoulEvents {
         PlusEvents.register(bus);
         GuideEvents.register(bus);
         Orders.register(bus);
+        Missions.register(bus);
         ZanpakutoEvents.register(bus);
         ShikaiEvents.register(bus);
         VisoredEvents.register(bus);

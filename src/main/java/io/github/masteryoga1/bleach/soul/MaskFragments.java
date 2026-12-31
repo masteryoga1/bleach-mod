@@ -32,7 +32,7 @@ public final class MaskFragments {
 
     /**
      * A player's blow freshly cracked this Hollow's mask: the Hollow's one try at a fragment, and one deed
-     * for an order that counts masks, whether anything breaks off or not. A fragment that does goes into
+     * for an order or a mission that counts masks, whether anything breaks off or not. A fragment that does goes into
      * the player's inventory, and they are told.
      *
      * @return whether a fragment was given
@@ -45,6 +45,7 @@ public final class MaskFragments {
         boolean usable = hollow.isAlive() && !hollow.isPurifying() && !hollow.isDeparting();
         if (!rolledBefore && usable) {
             Orders.deed(player, Orders.Deed.CRACKED, 1);
+            Missions.deed(player, Mission.Deed.CRACKED);
         }
         boolean always = hollow instanceof FishboneD || hollow.kind().isMenos() || hollow.kind().isVasto();
         if (!yields(true, rolledBefore, usable, always,

@@ -87,6 +87,7 @@ public final class VisoredGame {
         }
         if (won) {
             won(foe.person(), soul, data);
+            Missions.deed(soul, Mission.Deed.SPAR);
         }
     }
 

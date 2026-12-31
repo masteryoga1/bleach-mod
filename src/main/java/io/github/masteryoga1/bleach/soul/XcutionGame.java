@@ -182,6 +182,7 @@ public final class XcutionGame {
             if (foe.person() == Person.GINJO && soul instanceof ServerPlayer player) {
                 FullbringEvents.winsBack(player, data);
             }
+            Missions.deed(soul, Mission.Deed.GAME);
         }
     }
 

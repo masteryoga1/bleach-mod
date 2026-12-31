@@ -351,6 +351,7 @@ public final class TownTrouble {
         }
         end(true);
         tell(Component.translatable("message.bleach.karakura.trouble.thanks", saved, began, pay).withStyle(ChatFormatting.GREEN));
+        souls.forEach(soul -> Missions.deed(soul, Mission.Deed.TOWN));
     }
 
     /** Ends it now: whatever is left of it leaves, and those about are told how it went. */

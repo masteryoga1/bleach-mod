@@ -176,6 +176,10 @@ public final class SoulData {
     /** What this soul was last told a place lacks for its order to bring anything, and the game time of it. */
     String orderLack = "";
     long orderLackAt = NEVER;
+    /** The same three for its mission ({@link Missions#call}). */
+    long missionCalledAt = NEVER;
+    String missionLack = "";
+    long missionLackAt = NEVER;
     /** Game time of this soul's last offer, so offers cannot be spammed. */
     long lastOfferAt = NEVER;
     /** Game time of this soul's last flash step, for the cooldown. */

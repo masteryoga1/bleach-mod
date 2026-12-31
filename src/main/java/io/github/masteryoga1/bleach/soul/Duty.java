@@ -120,15 +120,25 @@ public enum Duty implements Orders.Task {
     }
 
     /**
-     * How a Hollow fell to a member: all a duty may ask of it, at the moment it falls. Only what the member itself dealt
-     * comes here ({@link Orders#felled}). A Hollow that dies of a fall it was pushed into or withers under a soul's reiatsu
-     * has nobody's blow for its last, and is nobody's. None burns: no fire harms a Hollow.
+     * How a Hollow fell to a member: all a duty or a {@link Mission} may ask of it, at the moment it falls. For a duty only
+     * what the member itself dealt comes here ({@link Orders#felled}), for a mission what it helped with too. A Hollow that
+     * dies of a fall it was pushed into or withers under a soul's reiatsu has nobody's blow for its last, and is nobody's.
+     * None burns: no fire harms a Hollow.
      *
-     * @param blow  the last blow
+     * @param blow  the last blow; for a duty always one, for a mission null where a Menos got away some time after it
      * @param night whether it is night in the Hollow's world
      * @param now   its world's time
      */
-    public record Fall(Player member, Hollow hollow, DamageSource blow, boolean night, long now) {
+    public record Fall(Player member, Hollow hollow, @Nullable DamageSource blow, boolean night, long now) {
+        SoulData soul() {
+            return SoulLogic.get(member);
+        }
+
+        /** Whether the last blow was its own, and not that of another it helped. */
+        boolean own() {
+            return blow != null && blow.getEntity() == member;
+        }
+
         /** A blow of the bare hand: an art's harm comes from no hand, even one that strikes as its wielder does. */
         private boolean byHand() {
             return HollowLogic.swung(blow) && member.getMainHandItem().isEmpty();
@@ -139,7 +149,7 @@ public enum Duty implements Orders.Task {
             return Crests.Side.of(hollow, member.position()) == Crests.Side.BACK;
         }
 
-        private boolean unhurt() {
+        boolean unhurt() {
             return ZanpakutoLogic.untouched(SoulLogic.get(member), now);
         }
 
@@ -154,7 +164,7 @@ public enum Duty implements Orders.Task {
         }
 
         /** Whether somebody else stands near the Hollow. The soul that its own end may just have set free does not count. */
-        private boolean guards() {
+        boolean guards() {
             return !hollow.level().getEntitiesOfClass(LivingEntity.class, hollow.getBoundingBox().inflate(GUARDED),
                     near -> near != member && near.isAlive() && near.closerThan(hollow, GUARDED)
                             && (near instanceof AbstractVillager || near instanceof Citizen || near instanceof PlusSpirit plus && !plus.isDeparting()
