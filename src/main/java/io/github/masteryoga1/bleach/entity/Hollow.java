@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.entity;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.ArenaWaves;
 import io.github.masteryoga1.bleach.soul.BaitEvents;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
@@ -123,6 +124,7 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     public static final ResourceLocation SIZE_ID = BleachMod.id("hollow_size");
     public static final ResourceLocation DIFFICULTY_ID = BleachMod.id("hollow_difficulty");
     public static final ResourceLocation CONFIG_ID = BleachMod.id("hollow_config");
+    public static final ResourceLocation ARENA_ID = BleachMod.id("arena_wave");
     public static final ResourceLocation MARK_ID = BleachMod.id("hollow_mark");
 
     private static final long NEVER = ShinigamiProgress.NEVER;
@@ -183,6 +185,9 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     private UUID packOf;
     /** Came to trouble Karakura Town. Not saved, as it is not. */
     private boolean raider;
+    /** What makes it one of a wave of the Hollow arena ({@link io.github.masteryoga1.bleach.soul.WaveArena}); null for any other. Not saved, as it is not. */
+    @Nullable
+    private ArenaWaves.Foe arenaFoe;
     /** Where a raider stood at its last look round, and how many looks in a row found it there with its prey out of reach. */
     private Vec3 stoodAt = Vec3.ZERO;
     private int stuck;
@@ -242,8 +247,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
                                         MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, groupData);
-        applySpawnStats(level.getDifficulty(), kind().rollScale(level.getRandom()));
-        sinner = rollsSinner(kind(), level.getRandom().nextDouble());
+        applySpawnStats(level.getDifficulty(), arenaFoe != null ? arenaFoe.size() : kind().rollScale(level.getRandom()));
+        sinner = arenaFoe == null && rollsSinner(kind(), level.getRandom().nextDouble());
         return data;
     }
 
@@ -263,8 +268,14 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         setMultiplier(Attributes.ARMOR, DIFFICULTY_ID, HollowLogic.difficultyArmorFactor(difficulty) - 1.0);
         setMultiplier(Attributes.MAX_HEALTH, CONFIG_ID, BleachConfig.get(BleachConfig.HOLLOW_HEALTH_MULTIPLIER) - 1.0);
         setMultiplier(Attributes.ATTACK_DAMAGE, CONFIG_ID, BleachConfig.get(BleachConfig.HOLLOW_DAMAGE_MULTIPLIER) - 1.0);
+        setMultiplier(Attributes.MAX_HEALTH, ARENA_ID, arenaFoe == null ? 0.0 : arenaFoe.body() - 1.0);
         setHealth(getMaxHealth());
         initSoul(scale);
+        if (arenaFoe != null) {
+            SoulData soul = SoulLogic.get(this);
+            soul.setMaxReiryoku(arenaFoe.reiatsu());
+            soul.setReiryoku(arenaFoe.reiatsu());
+        }
     }
 
     /** A permanent multiplier on the total of an attribute, or none when it would change nothing. */
@@ -406,7 +417,7 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         if (student != null && canAttack(student)) {
             setTarget(student);
         }
-        if (raider && tickCount % STUCK_LOOK_TICKS == 0 && level() instanceof ServerLevel server) {
+        if (raider && arenaFoe == null && tickCount % STUCK_LOOK_TICKS == 0 && level() instanceof ServerLevel server) {
             comeUnstuck(server);
         }
         if (getTarget() != null) {
@@ -608,6 +619,21 @@ public abstract class Hollow extends Monster implements OwnableEntity {
 
     public void setRaider() {
         raider = true;
+    }
+
+    /** Makes this one of a wave of the Hollow arena: as strong as that asks, and it gives nothing a slain Hollow gives. */
+    public void makeArenaFoe(ArenaWaves.Foe foe) {
+        arenaFoe = foe;
+        raider = true;
+        fragmentRolled = true;
+        deathScore = -1;
+        applySpawnStats(level().getDifficulty(), foe.size());
+    }
+
+    /** What it is in the wave it came with, or null for one of no wave. */
+    @Nullable
+    public ArenaWaves.Foe arenaFoe() {
+        return arenaFoe;
     }
 
     /** A raider that stands caught in a tree or a yard, away from its prey, is through its own black smoke and near that prey. */
@@ -1051,7 +1077,7 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         if (!super.canAttack(target)) {
             return false;
         }
-        if (isPractice() || packOf != null) {
+        if (isPractice() || packOf != null || arenaFoe != null) {
             return HollowLogic.isPreyFor(this, target);
         }
         if (HollowLogic.isPreyFor(this, target)) {

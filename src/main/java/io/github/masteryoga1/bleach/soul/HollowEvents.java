@@ -195,6 +195,10 @@ public final class HollowEvents {
     }
 
     private static void onHollowDeath(Hollow hollow, DamageSource source) {
+        if (hollow.arenaFoe() != null) {
+            // Nor one of the arena's: its wave is worth something, and counts it.
+            return;
+        }
         if (hollow.isPractice()) {
             // Nothing a slain Hollow gives: no count, growth, experience, soul or bait's tally; its trial counts it.
             FieldTrialEvents.onPracticeDeath(hollow, source);

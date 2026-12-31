@@ -65,7 +65,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * who leaves the game in the middle, or whose server falls over, has it back as it returns. So nothing is won in a duel either,
  * but a line in the record and, once a day, a small lesson for both.
  *
- * <p>The way home is {@link XcutionGame}'s, as are the rules of the world.
+ * <p>The way home is {@link XcutionGame}'s, as are the rules of the world. {@link WaveArena} takes its players in and out as this does,
+ * and so its rules of who harms whom are asked for here too.
  */
 @EventBusSubscriber(modid = BleachMod.MODID)
 public final class Duel {
@@ -75,7 +76,7 @@ public final class Duel {
     private static final float FALLS = 3.0F;
     /** What the note keeps of a player, by its keys. */
     private static final String BAG = "bag", LEFT_SHOULDER = "left_shoulder", RIGHT_SHOULDER = "right_shoulder", HEALTH = "health", MORE_HEALTH = "absorption", FOOD = "food", EFFECTS = "effects", LEVELS = "levels",
-            PROGRESS = "progress", POINTS = "points", SOUL = "soul", LESSON = "lesson";
+            PROGRESS = "progress", POINTS = "points", SOUL = "soul", LESSON = "lesson", PRIZE = "prize";
     /** Those that go on now. Server thread only. */
     private static final List<Duel> DUELS = new ArrayList<>();
 
@@ -147,9 +148,14 @@ public final class Duel {
     /** Why this player may begin no duel now, as the end of the words' key, or null when it may. */
     @Nullable
     public static String refusal(ServerPlayer soul) {
+        return BleachConfig.get(BleachConfig.DUELS) ? hindrance(soul) : "off";
+    }
+
+    /** Why this player may not be taken onto a stage of players' now, whatever for, in the same words. */
+    @Nullable
+    static String hindrance(ServerPlayer soul) {
         SoulData data = SoulLogic.get(soul);
-        return !BleachConfig.get(BleachConfig.DUELS) ? "off"
-                : !XcutionGame.plays(soul) ? "watching"
+        return !XcutionGame.plays(soul) ? "watching"
                 : isGuest(soul) || Bout.of(soul) != null || Bout.busy(soul, data) != null || HollowPack.ALONE.contains(soul.level().dimension()) ? "busy"
                 : VisoredLogic.takenOver(data) || SoulForm.isHeld(soul) ? "held"
                 // A duel is no way out of a fight, nor of a fall.
@@ -179,7 +185,7 @@ public final class Duel {
         // From here on nobody else harms either.
         Duel duel = new Duel(level, stage, one, two);
         DUELS.add(duel);
-        if (!duel.bring(one, first, 180.0F) || !duel.bring(two, second, 0.0F)) {
+        if (!bring(level, one, first, 180.0F) || !bring(level, two, second, 0.0F)) {
             DUELS.remove(duel);
             for (ServerPlayer soul : List.of(one, two)) {
                 XcutionGame.leave(soul);
@@ -211,7 +217,7 @@ public final class Duel {
     }
 
     /** Brings this one onto the stage, whole and rested; whether it came. */
-    private boolean bring(ServerPlayer soul, Vec3 mark, float yaw) {
+    static boolean bring(ServerLevel level, ServerPlayer soul, Vec3 mark, float yaw) {
         GlobalPos from = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
         if (!TravelEvents.carry(soul, level, mark, yaw)) {
             return false;
@@ -349,7 +355,7 @@ public final class Duel {
     // ---- All that a player has and is ----
 
     /** Ends every release and art this soul has going, so that nothing of them stays on the body when its soul is set anew. */
-    private static void calm(ServerPlayer soul, SoulData data, long now) {
+    static void calm(ServerPlayer soul, SoulData data, long now) {
         Tengen.leaves(soul, data);
         ShikaiEvents.forceSeal(soul, data, null);
         ResurreccionEvents.end(soul, data, now, null);
@@ -413,7 +419,16 @@ public final class Duel {
         soul.closeContainer();
     }
 
-    /** Puts back all that was noted down of this player, and gives it what it learnt; whether anything was. */
+    /** What a player in the Hollow arena has won so far, which it is given once all else is put back ({@link WaveArena#pay}): written on by who asks. */
+    static CompoundTag prize(ServerPlayer soul) {
+        CompoundTag note = soul.getData(SoulAttachments.BEFORE_DUEL);
+        if (!note.contains(PRIZE, Tag.TAG_COMPOUND)) {
+            note.put(PRIZE, new CompoundTag());
+        }
+        return note.getCompound(PRIZE);
+    }
+
+    /** Puts back all that was noted down of this player, and gives it what it learnt or won; whether anything was. */
     static boolean putBack(ServerPlayer soul) {
         if (!isGuest(soul)) {
             return false;
@@ -457,6 +472,9 @@ public final class Duel {
             SoulLogic.addStatXp(soul, back, Stat.HOHO, BleachConfig.get(BleachConfig.DUEL_LESSON_XP));
             BleachNetwork.syncSoul(soul, back);
         }
+        if (note.contains(PRIZE, Tag.TAG_COMPOUND)) {
+            WaveArena.pay(soul, back, note.getCompound(PRIZE));
+        }
         return true;
     }
 
@@ -467,6 +485,7 @@ public final class Duel {
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer soul && isGuest(soul) && soul.isAlive() && soul.level().dimension() != BleachWorlds.DIGITAL_SPACE) {
             lost(soul, true);
+            WaveArena.leaves(soul);
             putBack(soul);
         }
     }
@@ -481,6 +500,15 @@ public final class Duel {
             return;
         }
         Entity by = event.getSource().getEntity();
+        if (WaveArena.of(struck) != null) {
+            float harm = WaveArena.harm(struck, by);
+            if (harm <= 0.0F) {
+                event.setCanceled(true);
+            } else {
+                event.setAmount(event.getAmount() * harm);
+            }
+            return;
+        }
         Duel duel = of(struck);
         if (duel == null ? isGuest(struck) || of(by) != null : !duel.running || by != null && by != struck && !opposed(by, struck)) {
             event.setCanceled(true);
@@ -514,7 +542,7 @@ public final class Duel {
         Entity from = source instanceof TraceableEntity thrown && thrown.getOwner() != null ? thrown.getOwner() : source;
         if (event.getEntity() instanceof ServerPlayer soul && from != null && from != soul && isGuest(soul)
                 && event.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL
-                && !(opposed(from, soul) && of(soul).running)) {
+                && !(opposed(from, soul) && of(soul).running) && !(WaveArena.of(soul) != null && WaveArena.harm(soul, from) > 0.0F)) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
     }
@@ -526,6 +554,7 @@ public final class Duel {
             event.setCanceled(true);
             soul.setHealth(1.0F);
             lost(soul, false);
+            WaveArena.fell(soul);
         }
     }
 
@@ -533,6 +562,7 @@ public final class Duel {
     static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer soul) {
             lost(soul, true);
+            WaveArena.leaves(soul);
         }
     }
 

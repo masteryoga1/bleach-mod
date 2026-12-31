@@ -99,6 +99,10 @@ public final class HollowLogic {
      * one that raids Karakura Town hunts its people too, a practice Hollow its own student alone, and no common one the king of Hueco Mundo ({@link HollowCrown}).
      */
     public static boolean isPreyFor(Hollow hunter, LivingEntity target) {
+        if (hunter.arenaFoe() != null) {
+            // Whoever stands there, of whatever kind, its own king too.
+            return WaveArena.hunts(hunter, target);
+        }
         if (hunter.isPractice()) {
             return isPrey(target) && target.getUUID().equals(hunter.trialOf());
         }

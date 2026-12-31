@@ -152,7 +152,7 @@ public class Adjuchas extends Menos {
      */
     public boolean isEdible(LivingEntity entity) {
         return isHungry() && entity instanceof Hollow hollow && !(hollow instanceof Menos) && hollow.isAlive()
-                && !hollow.isPurifying() && !hollow.isDeparting() && !hollow.isPractice()
+                && !hollow.isPurifying() && !hollow.isDeparting() && !hollow.isPractice() && hollow.arenaFoe() == null
                 && SoulLogic.reiatsu(hollow) < SoulLogic.reiatsu(this);
     }
 

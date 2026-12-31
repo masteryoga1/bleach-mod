@@ -380,13 +380,67 @@ public enum GameStage {
         public BlockState at(int x, int y, int z) {
             return TSUKISHIMA.at(x, y, z);
         }
+    },
+    /** Three alike for the Hollow arena ({@link io.github.masteryoga1.bleach.soul.WaveArena}): a round floor with a mask on it, in high stands. */
+    ARENA(null, GameStage.ARENA_TOP) {
+        private static final String[] MASK = {"....#######....", "..###r#r####...", ".####r#r#####..", ".###r##r######.", "####r##r#######", "###r##r########",
+                "###ooo###ooo###", "##ooooo#ooooo##", "###ooo###ooo###", "###############", "#######o#######", ".#####ooo#####.", ".#############.",
+                "..#o#o#o#o#o#..", "..#o#o#o#o#o#..", "...o#o#o#o#o...", "....#######...."};
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            double out = Math.sqrt(x * x + z * z);
+            int grain = grain(x, z), narrow = Math.min(Math.abs(x), Math.abs(z));
+            if (y < 0) {
+                return AIR;
+            }
+            if (y == 0 && out < RING) {
+                int row = z + MASK.length / 2, column = x + 7;
+                char drawn = row >= 0 && row < MASK.length && column >= 0 && column < 15 ? MASK[row].charAt(column) : '.';
+                return (drawn == '#' ? Blocks.WHITE_CONCRETE : drawn == 'r' ? Blocks.RED_CONCRETE : drawn == 'o' || out >= 11.5 && out < 12.6 ? Blocks.BLACK_CONCRETE
+                        : grain % 4 == 0 ? Blocks.SMOOTH_STONE : grain % 7 == 0 ? Blocks.ANDESITE : Blocks.LIGHT_GRAY_CONCRETE).defaultBlockState();
+            }
+            if (out < RING) {
+                // Four broken pillars to get behind, no two as high as each other.
+                int px = Math.abs(x) - 11, pz = Math.abs(z) - 11, high = 3 + (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0);
+                return px >= 0 && px <= 1 && pz >= 0 && pz <= 1 && y <= high - (px + pz == 2 ? 1 : 0) ? Blocks.BONE_BLOCK.defaultBlockState() : AIR;
+            }
+            if (out < RING + 1.2) {
+                // The wall about it, a dark gate in each of its four sides, and above it one that nobody sees.
+                boolean gate = narrow <= 2 && y <= 4;
+                return y > RAIL ? WALL : (gate ? Blocks.BLACK_CONCRETE : narrow == 3 ? Blocks.BONE_BLOCK : y == RAIL ? Blocks.QUARTZ_BRICKS
+                        : grain % 6 == 0 ? Blocks.CHISELED_QUARTZ_BLOCK : Blocks.SMOOTH_QUARTZ).defaultBlockState();
+            }
+            int step = RAIL + (int) (out - RING - 1.2);
+            return y <= step ? ((step & 1) == 0 ? Blocks.DEEPSLATE_TILES : Blocks.QUARTZ_BRICKS).defaultBlockState()
+                    : y == step + 1 && grain == 3 ? Blocks.SOUL_LANTERN.defaultBlockState() : AIR;
+        }
+    },
+    ARENA_SECOND(null, GameStage.ARENA_TOP) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return ARENA.at(x, y, z);
+        }
+    },
+    ARENA_THIRD(null, GameStage.ARENA_TOP) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return ARENA.at(x, y, z);
+        }
     };
 
     /** Those that players duel on. */
     public static final List<GameStage> DUELS = List.of(DUEL_HALL, DUEL_CAVERN, DUEL_MACHINE, DUEL_BOOK);
+    /** Those that Hollows come to in waves. */
+    public static final List<GameStage> ARENAS = List.of(ARENA, ARENA_SECOND, ARENA_THIRD);
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
     public static final int HALF = 24, TOP = 14, POOL = 3;
+    /** From an arena's middle to its wall, the height of that wall, and that of an arena: a Gillian has room in it. */
+    public static final double RING = 21.5;
+    private static final int RAIL = 5, ARENA_TOP = 22;
+    /** Over an arena's roof, which nobody sees, those who are down for now look on from here: half as wide as this, and so high. */
+    private static final int GALLERY = 6, GALLERY_HIGH = 17;
     /** How far the pillars of the Gotei 13's hall stand from its middle, to the west and to the east. */
     private static final int PILLARS = 17;
     /** The lowest that anything of one lies, from its floor. */
@@ -402,9 +456,15 @@ public enum GameStage {
 
     @Nullable
     private final Person person;
+    private final int top;
 
     GameStage(@Nullable Person person) {
+        this(person, TOP);
+    }
+
+    GameStage(@Nullable Person person, int top) {
         this.person = person;
+        this.top = top;
     }
 
     /** The one this person fights on, or null for one who has none yet. */
@@ -432,14 +492,40 @@ public enum GameStage {
         return Vec3.atBottomCenterOf(middle().above()).add(0.0, 0.0, player ? MARK : -MARK);
     }
 
+    /** The height of what stands on it: its roof lies over that. */
+    public int top() {
+        return top;
+    }
+
     /** All that is on it, up to its roof. */
     public AABB room() {
-        return new AABB(middle()).inflate(HALF, 0.0, HALF).expandTowards(0.0, TOP, 0.0);
+        return new AABB(middle()).inflate(HALF, 0.0, HALF).expandTowards(0.0, top, 0.0);
+    }
+
+    /** Whether players alone are on it: they duel, or fight what comes in waves. */
+    public boolean isPlayers() {
+        return DUELS.contains(this) || ARENAS.contains(this);
+    }
+
+    /** What lies over an arena's roof, for those who look on. */
+    public AABB gallery() {
+        return new AABB(middle().above(top + 2)).inflate(GALLERY, 0.0, GALLERY).expandTowards(0.0, GALLERY_HIGH, 0.0);
+    }
+
+    /** Where one who is down stands there. */
+    public Vec3 seat() {
+        return Vec3.atBottomCenterOf(middle().above(top + 2));
+    }
+
+    /** How high it is built: an arena with its gallery. */
+    private int high() {
+        return ARENAS.contains(this) ? top + GALLERY_HIGH + 2 : top + 1;
     }
 
     /** The block of this stage here, with what closes it in. */
     BlockState block(int x, int y, int z) {
-        return Math.max(Math.abs(x), Math.abs(z)) > HALF || y > TOP || y < DEEP ? WALL : at(x, y, z);
+        int wide = Math.max(Math.abs(x), Math.abs(z));
+        return y > top + 1 ? wide > GALLERY + 1 || wide <= GALLERY && y < high() ? AIR : WALL : wide > HALF || y > top || y < DEEP ? WALL : at(x, y, z);
     }
 
     /** Loads the stage: every block of it is what it was, and none who fought here before, and nothing they left, is on it. */
@@ -448,7 +534,9 @@ public enum GameStage {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = -HALF - 1; x <= HALF + 1; x++) {
             for (int z = -HALF - 1; z <= HALF + 1; z++) {
-                for (int y = DEEP - 1; y <= TOP + 1; y++) {
+                // Over the roof there is nothing but the gallery.
+                int high = Math.max(Math.abs(x), Math.abs(z)) > GALLERY + 1 ? top + 1 : high();
+                for (int y = DEEP - 1; y <= high; y++) {
                     BlockState state = block(x, y, z);
                     if (level.getBlockState(at.setWithOffset(middle, x, y, z)) != state) {
                         level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -456,7 +544,12 @@ public enum GameStage {
                 }
             }
         }
-        level.getEntities((Entity) null, room(), entity -> !(entity instanceof Player)).forEach(Entity::discard);
+        clear(level);
+    }
+
+    /** Takes all off it that is no player. */
+    public void clear(ServerLevel level) {
+        level.getEntities((Entity) null, room().expandTowards(0.0, high() - top, 0.0), entity -> !(entity instanceof Player)).forEach(Entity::discard);
     }
 
     /** The middle of the foot of this box of Riruka's, from 0, on her floor. */

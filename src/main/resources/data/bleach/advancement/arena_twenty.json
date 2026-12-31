@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arena_ten",
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_ingot"
+    },
+    "title": {
+      "translate": "advancements.bleach.arena_twenty.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.arena_twenty.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "arena_twenty": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "arena_twenty"
+      }
+    }
+  }
+}

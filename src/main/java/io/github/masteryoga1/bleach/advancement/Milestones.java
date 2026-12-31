@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.BleachMod;
+import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -250,6 +251,10 @@ public final class Milestones {
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */
     public static final String DUEL = "duel", DUEL_WON = "duel_won";
+    /** Beat a wave of the Hollow arena, one with friends beside it, and the tenth, twentieth and thirtieth. Granted when it happens (WaveArena). */
+    public static final String ARENA = "arena", ARENA_FRIENDS = "arena_friends", ARENA_TEN = "arena_ten", ARENA_TWENTY = "arena_twenty", ARENA_THIRTY = "arena_thirty";
+    /** Those that are won where a player has all it came with back afterwards, and where it wins no other. */
+    public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS, ARENA_TEN, ARENA_TWENTY, ARENA_THIRTY);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
     public static final String KARAKURA = "karakura", KARAKURA_GUARD = "karakura_guard", KARAKURA_STORIES = "karakura_stories";
     /** Talked with one of Xcution. Granted when it happens (XcutionMember). */

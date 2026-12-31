@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arena",
+  "display": {
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "advancements.bleach.arena_friends.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.arena_friends.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "arena_friends": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "arena_friends"
+      }
+    }
+  }
+}
