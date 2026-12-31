@@ -177,6 +177,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** The Hollow player whose pack this one is in ({@link HollowPack}). Saved; null for none. */
     @Nullable
     private UUID packOf;
+    /** Came to trouble Karakura Town. Not saved, as it is not. */
+    private boolean raider;
     /** The student whose field trial this practice Hollow belongs to; null for a real Hollow. Never saved. */
     @Nullable
     private UUID trialOf;
@@ -412,12 +414,12 @@ public abstract class Hollow extends Monster implements OwnableEntity {
 
     /**
      * Hollows someone wants kept stay: named ones, but for one named by an order, persistent ones, ones without
-     * AI, ones a Hollow Bait still holds, and practice ones, which go with their trial. So does any in Hueco Mundo,
+     * AI, ones a Hollow Bait still holds, those {@link #isRaider raiding} a town, and practice ones, which go with their trial. So does any in Hueco Mundo,
      * which is home: it goes only as any monster does.
      */
     private boolean mayLeave() {
         return !isPractice() && !departing && !isPurifying() && !isHellbound() && !isPersistenceRequired()
-                && (!hasCustomName() || markedFor != null) && !isNoAi() && !isBaitHeld()
+                && (!hasCustomName() || markedFor != null) && !isNoAi() && !isBaitHeld() && !raider
                 && level().dimension() != BleachWorlds.HUECO_MUNDO;
     }
 
@@ -587,6 +589,15 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** Whether this is a practice Hollow of a student's field trial, never saved and gone with it. */
     public boolean isPractice() {
         return trialOf != null;
+    }
+
+    /** Whether it came to trouble Karakura Town ({@code TownTrouble}): it hunts the people there too, and is never saved. */
+    public boolean isRaider() {
+        return raider;
+    }
+
+    public void setRaider() {
+        raider = true;
     }
 
     /** Its trial is over: it fades into white ash only the aware see, and is gone, with no death and nothing counted. */
@@ -905,11 +916,11 @@ public abstract class Hollow extends Monster implements OwnableEntity {
 
     /**
      * As for any monster, except one fighting (hurt by a creature in the last 100 seconds) stays, and
-     * so do one a Hollow Bait holds and a practice one, which goes only with its trial.
+     * so do one a Hollow Bait holds, one that raids the town and a practice one, which goes only with its trial.
      */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return !isPractice() && !isBaitHeld() && packOf == null && level().getGameTime() - lastHurtByMobAt > MOB_HURT_PROTECTION_TICKS
+        return !isPractice() && !isBaitHeld() && !raider && packOf == null && level().getGameTime() - lastHurtByMobAt > MOB_HURT_PROTECTION_TICKS
                 && super.removeWhenFarAway(distanceToClosestPlayer);
     }
 
@@ -926,12 +937,13 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     }
 
     /**
-     * A practice Hollow is never written, so it goes with its chunk and none is left after a restart; nor is a hellbound
+     * A practice Hollow is never written, so it goes with its chunk and none is left after a restart; nor is one that raids the
+     * town, nor a hellbound
      * body, dead and held for a Gate that is never saved either.
      */
     @Override
     public boolean saveAsPassenger(CompoundTag tag) {
-        return !isPractice() && !isHellbound() && super.saveAsPassenger(tag);
+        return !isPractice() && !isHellbound() && !raider && super.saveAsPassenger(tag);
     }
 
     /** Nor does a practice Hollow take a portal away from its trial. */

@@ -107,14 +107,15 @@ public final class KarakuraFolkTests {
             }
         }
         for (String line : List.of("isshin.did", "isshin.well", "yuzu.did", "tatsuki.did", "ryuken.did", "ochi.did", "karin.hollow", "karin.plus",
-                "karin.quiet", "ikumi.parcel", "trained", "brought", "unseen")) {
+                "karin.quiet", "ikumi.parcel", "trained", "brought", "unseen", "zennosuke.did",
+                "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty")) {
             keys.add("message.bleach.karakura." + line);
         }
-        for (String kind : List.of("grown", "child", "pupil", "late")) {
+        for (String kind : List.of("grown", "child", "pupil", "late", "thanks")) {
             IntStream.rangeClosed(1, Citizen.LINES).forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
         }
         IntStream.rangeClosed(1, TownFavours.GOSSIP).forEach(line -> keys.add("screen.bleach.dialogue.karakura.gossip." + line));
-        Stream.of("no_errands", "tomorrow", "parcel").forEach(line -> keys.add("screen.bleach.dialogue.karakura." + line));
+        Stream.of("no_errands", "tomorrow", "parcel", "hero", "guarded").forEach(line -> keys.add("screen.bleach.dialogue.karakura." + line));
         Stream.of(NpcAction.values()).filter(action -> action.name().startsWith("TOWN_"))
                 .forEach(action -> keys.add("screen.bleach.dialogue.action." + action.key()));
         for (TownLook look : TownLook.values()) {

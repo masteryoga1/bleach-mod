@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
@@ -28,13 +29,15 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * What the people of Karakura Town do for a visitor: Isshin mends them, Yuzu feeds them, Tatsuki and Ryūken train them and
- * their teacher teaches them, each once a day; Karin tells them of the dead about, and Ikumi pays them to carry parcels.
+ * their teacher teaches them, and Zennosuke lends them his watch, each once a day; Karin tells them of the dead about, and Ikumi pays them to carry parcels.
  */
 public final class TownFavours {
     /** How far Karin feels a Hollow or a Plus, in blocks. */
     private static final double FEELS = 160.0;
     /** How many lines of gossip there are: {@code screen.bleach.dialogue.karakura.gossip.N}. */
     public static final int GOSSIP = 9;
+    /** How often one has to have kept the town safe for Ikumi to pay it double. */
+    static final int HERO = 3;
     private static final String SAYS = "message.bleach.karakura.";
 
     private TownFavours() {
@@ -52,7 +55,7 @@ public final class TownFavours {
     @Nullable
     private static String daily(Person person, NpcAction action) {
         return switch (action) {
-            case TOWN_TREAT, TOWN_MEAL, TOWN_TRAIN, TOWN_CLASS -> person.key();
+            case TOWN_TREAT, TOWN_MEAL, TOWN_TRAIN, TOWN_CLASS, TOWN_WATCH -> person.key();
             default -> null;
         };
     }
@@ -64,7 +67,7 @@ public final class TownFavours {
         List<NpcAction> unready = new ArrayList<>();
         for (NpcAction action : NpcAction.offeredIn(person.viewFor(SoulLogic.get(visitor)))) {
             String daily = daily(person, action);
-            if (daily != null && record.had(daily, day)
+            if (daily != null && record.had(daily, day) || action == NpcAction.TOWN_WATCH && TownTrouble.active() != null
                     || action == NpcAction.TOWN_ERRAND && (!record.parcel().isEmpty() || !errandsLeft(record, day))) {
                 unready.add(action);
             }
@@ -87,8 +90,13 @@ public final class TownFavours {
             notes.add(whither(visitor, to).withStyle(ChatFormatting.AQUA));
         } else if (person == Person.IKUMI && !errandsLeft(record, day)) {
             notes.add(Component.translatable(said + "no_errands").withStyle(ChatFormatting.GRAY));
-        } else if (!unready(visitor, person).isEmpty()) {
+        } else if (person.viewFor(SoulLogic.get(visitor)) != DialogueView.TOWN && record.had(person.key(), day)) {
             notes.add(Component.translatable(said + "tomorrow").withStyle(ChatFormatting.GRAY));
+        }
+        if (person == Person.IKUMI && record.guarded() >= HERO) {
+            notes.add(Component.translatable(said + "hero").withStyle(ChatFormatting.GREEN));
+        } else if (person == Person.ZENNOSUKE && record.guarded() > 0) {
+            notes.add(Component.translatable(said + "guarded", record.guarded(), record.saved()).withStyle(ChatFormatting.GREEN));
         }
         if (person == Person.KEIGO || person == Person.MIZUIRO) {
             notes.add(Component.translatable(said + "gossip." + (1 + visitor.getRandom().nextInt(GOSSIP))));
@@ -121,6 +129,7 @@ public final class TownFavours {
             case TOWN_CLASS -> teach(visitor);
             case TOWN_NEWS -> news(visitor);
             case TOWN_ERRAND -> errand(visitor);
+            case TOWN_WATCH -> watch(visitor);
             default -> false;
         };
         String daily = daily(person, action);
@@ -196,6 +205,18 @@ public final class TownFavours {
                 .min(Comparator.comparingDouble(visitor::distanceToSqr)).orElse(null);
     }
 
+    /** Zennosuke goes for noodles, and the Hollows come as if they had waited for it. */
+    private static boolean watch(ServerPlayer visitor) {
+        Component refusal = TownTrouble.refusal(visitor);
+        if (refusal != null || TownTrouble.begin(visitor, TownTrouble.FIRST_TICKS) == null) {
+            if (refusal != null) {
+                visitor.sendSystemMessage(refusal.copy().withStyle(ChatFormatting.GRAY));
+            }
+            return false;
+        }
+        return true;
+    }
+
     // ---- Ikumi's parcels ----
 
     /** Gives this visitor a parcel for one of the others who is about now, and whom it can see. */
@@ -220,12 +241,17 @@ public final class TownFavours {
             return;
         }
         visitor.setData(SoulAttachments.TOWN, record.withBrought(today(visitor)));
-        int pay = BleachConfig.get(BleachConfig.TOWN_ERRAND_PAY);
-        if (pay > 0) {
-            ItemHandlerHelper.giveItemToPlayer(visitor, new ItemStack(Items.EMERALD, Math.min(pay, 64)));
-        }
+        int pay = BleachConfig.get(BleachConfig.TOWN_ERRAND_PAY) * (record.guarded() >= HERO ? 2 : 1);
+        pay(visitor, pay);
         visitor.sendSystemMessage(Component.translatable(SAYS + "brought", person.title(), pay).withStyle(ChatFormatting.GREEN));
         sound(visitor, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
+    }
+
+    /** Gives this visitor so many emeralds, in stacks that can be. */
+    static void pay(ServerPlayer visitor, int emeralds) {
+        for (int left = emeralds; left > 0; left -= 64) {
+            ItemHandlerHelper.giveItemToPlayer(visitor, new ItemStack(Items.EMERALD, Math.min(left, 64)));
+        }
     }
 
     /** Everything it had and did there, forgotten: for the command. False if there was nothing. */

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:karakura",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancements.bleach.karakura_guard.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.karakura_guard.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "karakura_guard": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "karakura_guard"
+      }
+    }
+  }
+}

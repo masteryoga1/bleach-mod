@@ -140,6 +140,7 @@ public final class ShinigamiEvents {
         bus.addListener(KarakuraTown::onServerStopped);
         bus.addListener(KarakuraTown::onSpawnCheck);
         bus.addListener(KarakuraFolk::onServerTick);
+        TownTrouble.register(bus);
         KarakuraEvents.register(bus);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -62,6 +63,8 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     @Nullable
     private Player talksTo;
     private int stopped, lost;
+    /** Whether Hollows are in the town ({@code TownTrouble}): it neither goes home nor is taken away till they are gone. */
+    private boolean staysOut;
 
     public Citizen(EntityType<? extends Citizen> type, Level level) {
         super(type, level);
@@ -107,9 +110,9 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Hollow.class, 14.0F, 1.2, 1.5));
-        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.2, 1.5, Citizen::frightens));
-        goalSelector.addGoal(2, new PanicGoal(this, 1.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Hollow.class, 14.0F, 1.0, 1.2));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0, 1.2, Citizen::frightens));
+        goalSelector.addGoal(2, new PanicGoal(this, 1.3));
         goalSelector.addGoal(3, new Stop());
         goalSelector.addGoal(4, new Walk());
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F, 0.02F));
@@ -124,7 +127,17 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
 
     /** Has it go in at this door, and be gone. */
     public void goHome(BlockPos door) {
-        home = door.immutable();
+        home = staysOut ? null : door.immutable();
+    }
+
+    /** Hollows are about: it stays, whatever the hour, until {@link #comeBack}. */
+    public void stayOut() {
+        staysOut = true;
+        home = null;
+    }
+
+    public void comeBack() {
+        staysOut = false;
     }
 
     public boolean goesHome() {
@@ -137,8 +150,8 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         if (stopped > 0) {
             stopped--;
         }
-        lost = home != null || astray() ? lost + 1 : 0;
-        if (lost > LOST || home != null && home.closerToCenterThan(position(), 1.6) || tickCount % 100 == 99
+        lost = !staysOut && (home != null || astray()) ? lost + 1 : 0;
+        if (lost > LOST || home != null && home.closerToCenterThan(position(), 1.6) || !staysOut && tickCount % 100 == 99
                 && level().getNearestPlayer(getX(), getY(), getZ(), SEEN, false) == null) {
             discard();
         }
@@ -180,7 +193,8 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         }
         stopped = STOPS;
         talksTo = visitor;
-        String kind = KarakuraFolk.late(level().getDayTime()) ? "late" : look().child() ? "child" : look().pupil() ? "pupil" : "grown";
+        String kind = visitor.getData(SoulAttachments.TOWN).guarded() > 0 && random.nextInt(3) == 0 ? "thanks"
+                : KarakuraFolk.late(level().getDayTime()) ? "late" : look().child() ? "child" : look().pupil() ? "pupil" : "grown";
         visitor.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(),
                 Component.translatable("message.bleach.karakura.passer." + kind + "." + (1 + random.nextInt(LINES)))));
     }

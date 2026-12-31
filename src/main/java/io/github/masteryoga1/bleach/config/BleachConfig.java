@@ -20,6 +20,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue TOWN_CLASS_XP;
     public static final ModConfigSpec.IntValue TOWN_ERRANDS;
     public static final ModConfigSpec.IntValue TOWN_ERRAND_PAY;
+    public static final ModConfigSpec.DoubleValue TOWN_TROUBLE_MINUTES;
+    public static final ModConfigSpec.IntValue TOWN_TROUBLE_REST;
+    public static final ModConfigSpec.IntValue TOWN_TROUBLE_PAY;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -6046,6 +6049,16 @@ public final class BleachConfig {
         TOWN_ERRAND_PAY = builder
                 .comment("Emeralds for a parcel brought.")
                 .defineInRange("errand_pay", 2, 0, 64);
+        TOWN_TROUBLE_MINUTES = builder
+                .comment("Hollows come to the town in waves about once in this many minutes that a soul who can fight them is"
+                        + " there, twice as often by night. 0 for never by themselves; Zennosuke's watch still brings them.")
+                .defineInRange("trouble_minutes", 30.0, 0.0, 100_000.0);
+        TOWN_TROUBLE_REST = builder
+                .comment("Minutes for which none come by themselves after the last.")
+                .defineInRange("trouble_rest_minutes", 15, 0, 100_000);
+        TOWN_TROUBLE_PAY = builder
+                .comment("Emeralds each soul that beat them gets for each of the people still alive.")
+                .defineInRange("trouble_pay", 1, 0, 64);
         builder.pop();
 
         builder.push("xcution");
