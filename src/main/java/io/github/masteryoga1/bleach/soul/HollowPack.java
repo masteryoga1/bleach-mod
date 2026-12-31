@@ -24,6 +24,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -58,7 +61,7 @@ public final class HollowPack {
     private static final float GREAT = 300.0F;
     /** What a bite leaves of prey, as a share of what lets its leader devour it. */
     private static final float LEFT = 0.8F;
-    private static final int SETTLES = 20, FETCH_TRIES = 12;
+    private static final int SETTLES = 20, FETCH_TRIES = 12, FLOATS = 400;
     /** Where a pack never comes along: on the way between the worlds, and into a game. */
     private static final Set<ResourceKey<Level>> ALONE = Set.of(BleachWorlds.DANGAI, BleachWorlds.DIGITAL_SPACE);
 
@@ -256,6 +259,11 @@ public final class HollowPack {
         return harm > 0.0F && BankaiArts.strikeBeside(level, leader, foe, BITE, hollow.getEyePosition(), harm);
     }
 
+    /** Whether this was a pack's bite, and none of its leader's own blows. */
+    static boolean bit(DamageSource source) {
+        return source.is(BITE.damage());
+    }
+
     // ---- How it lives ----
 
     /** One tick of a Hollow that is somebody's. While its leader is away it waits where it is. */
@@ -327,15 +335,23 @@ public final class HollowPack {
             Vec3 foot = Vec3.atBottomCenterOf(at);
             AABB box = hollow.getDimensions(hollow.getPose()).makeBoundingBox(foot);
             if (level.noCollision(hollow, box) && !level.containsAnyLiquid(box) && level.getBlockState(at.below()).entityCanStandOn(level, at.below(), hollow)) {
-                float turned = (float) (Mth.atan2(leader.getZ() - foot.z, leader.getX() - foot.x) * Mth.RAD_TO_DEG) - 90.0F;
-                if (hollow.level() == level) {
-                    hollow.moveTo(foot.x, foot.y, foot.z, turned, 0.0F);
-                    hollow.getNavigation().stop();
-                } else {
-                    hollow.changeDimension(new DimensionTransition(level, foot, Vec3.ZERO, turned, 0.0F, DimensionTransition.DO_NOTHING));
-                }
+                set(hollow, level, foot, (float) (Mth.atan2(leader.getZ() - foot.z, leader.getX() - foot.x) * Mth.RAD_TO_DEG) - 90.0F);
                 return;
             }
+        }
+        // Into another world with its leader even so, floating down after a leader that falls.
+        if (hollow.level() != level) {
+            hollow.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FLOATS, 0, false, false));
+            set(hollow, level, leader.position(), leader.getYRot());
+        }
+    }
+
+    private static void set(Hollow hollow, ServerLevel level, Vec3 foot, float turned) {
+        if (hollow.level() == level) {
+            hollow.moveTo(foot.x, foot.y, foot.z, turned, 0.0F);
+            hollow.getNavigation().stop();
+        } else {
+            hollow.changeDimension(new DimensionTransition(level, foot, Vec3.ZERO, turned, 0.0F, DimensionTransition.DO_NOTHING));
         }
     }
 
