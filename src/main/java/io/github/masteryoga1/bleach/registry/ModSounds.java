@@ -109,6 +109,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_HUNT = variable("player.gift.hunt");
     public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_PULSE = variable("player.gift.pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_SKIN = variable("player.gift.skin");
+    /** A common Hollow kneeling to a stronger one, and that one's call to its pack ({@link io.github.masteryoga1.bleach.soul.HollowPack}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_KNEELS = variable("player.hollow.kneels");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_PACK_CALL = variable("player.hollow.pack_call");
     /** The heartbeat of soul hunger, played to the hungry Hollow alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_PANG = variable("player.hollow.pang");
     /** A hungry Hollow smelling a soul, played to it alone. */

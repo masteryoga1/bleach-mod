@@ -441,6 +441,7 @@ public final class GuideBook {
                     .progress(view -> Arrays.stream(HollowGift.values()).mapToInt(gift -> view.data().hollow().mutations().fed(gift.part.source))
                             .max().orElse(0), kind));
         }
+        steps.add(GuideStep.of("pack", view -> view.has(Milestones.PACK), key("zanpakuto_technique")));
         // One that will never be, or has no room to be, a Vasto Lorde tears off its mask as it is.
         if (evolution.stall() == HollowProgress.Evolution.STALL_NONE || tier == HollowTier.VASTO_LORDE) {
             steps.add(GuideStep.of("vasto_lorde", view -> tier == HollowTier.VASTO_LORDE,

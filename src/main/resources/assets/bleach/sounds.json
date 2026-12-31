@@ -2241,6 +2241,20 @@
       "bleach:gift/skin2"
     ]
   },
+  "player.hollow.kneels": {
+    "subtitle": "subtitles.bleach.player.hollow.kneels",
+    "sounds": [
+      "bleach:hollow/kneels1",
+      "bleach:hollow/kneels2"
+    ]
+  },
+  "player.hollow.pack_call": {
+    "subtitle": "subtitles.bleach.player.hollow.pack_call",
+    "sounds": [
+      "bleach:hollow/pack_call1",
+      "bleach:hollow/pack_call2"
+    ]
+  },
   "player.hollow.pang": {
     "subtitle": "subtitles.bleach.player.hollow.pang",
     "sounds": [
