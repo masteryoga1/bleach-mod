@@ -356,6 +356,9 @@ public final class VisoredTests {
 
             // A wound counts once wound_spacing_seconds have passed since the last, and the third roots the Hollow.
             long spacing = BleachConfig.get(BleachConfig.VISORED_WOUND_SPACING_SECONDS) * 20L;
+            shinigami.setData(SoulAttachments.BEFORE_DUEL, new CompoundTag());
+            helper.assertFalse(VisoredEvents.noteWound(shinigami, data, now), "a wound counted where all is put back");
+            shinigami.removeData(SoulAttachments.BEFORE_DUEL);
             helper.assertTrue(VisoredEvents.noteWound(shinigami, data, now) && VisoredLogic.record(data).wounds() == 1,
                     "the first wound did not count");
             helper.assertFalse(VisoredEvents.noteWound(shinigami, data, now + 100L), "a wound 5 seconds later counted");

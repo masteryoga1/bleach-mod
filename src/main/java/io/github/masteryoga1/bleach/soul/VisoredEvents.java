@@ -292,10 +292,11 @@ public final class VisoredEvents {
     /**
      * Counts a wound if it may; true when it counted. Roots the Hollow at the count. A wound counts only in a soul
      * that may take a Hollow in ({@link VisoredLogic#mayTakeRoot}) and only {@code wound_spacing_seconds} after the
-     * last one; the earlier ones are told in chat.
+     * last one; the earlier ones are told in chat. None counts where all is put back afterwards, as in the Hollow arena:
+     * it would only seem to.
      */
     public static boolean noteWound(Player player, SoulData data, long now) {
-        if (!VisoredLogic.mayTakeRoot(data, now)) {
+        if (!VisoredLogic.mayTakeRoot(data, now) || io.github.masteryoga1.bleach.soul.Duel.isGuest(player)) {
             return false;
         }
         ShinigamiProgress.Visored record = VisoredLogic.record(data);
