@@ -509,6 +509,10 @@ public class GargantaRift extends Entity implements Portal {
         }
         // Carried mobs are not the bait's (no bait tear carries any), so they do not count as landed.
         for (Mob mob : carried) {
+            if (mob.isRemoved()) {
+                // Called off while the tear was still opening.
+                continue;
+            }
             Vec3 at = dropSpot(server, mob.getType(), mob.getScale());
             float yaw = yawToward(target, at);
             mob.moveTo(at.x, at.y, at.z, yaw, 0.0F);

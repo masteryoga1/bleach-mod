@@ -76,7 +76,9 @@ public enum NpcAction {
     TOWN_NEWS(DialogueView.TOWN_SCOUT),
     TOWN_TRAIN(DialogueView.TOWN_COACH),
     TOWN_CLASS(DialogueView.TOWN_TEACHER),
-    TOWN_ERRAND(DialogueView.TOWN_BROKER);
+    TOWN_ERRAND(DialogueView.TOWN_BROKER),
+    /** His watch over the town, which brings Hollows ({@code TownTrouble}). */
+    TOWN_WATCH(DialogueView.TOWN_GUARD);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

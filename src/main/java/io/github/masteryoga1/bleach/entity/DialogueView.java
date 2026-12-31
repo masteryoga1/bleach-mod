@@ -151,7 +151,9 @@ public enum DialogueView {
     /** Misato Ochi, who will teach it. */
     TOWN_TEACHER,
     /** Ikumi Unagiya, who pays it to carry parcels. */
-    TOWN_BROKER;
+    TOWN_BROKER,
+    /** Zennosuke Kurumadani, to one who can fight Hollows and may take over his watch. */
+    TOWN_GUARD;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.world.KarakuraPlan.Kind;
 import io.github.masteryoga1.bleach.world.KarakuraPlan.Lot;
 import java.nio.charset.StandardCharsets;
@@ -215,6 +216,9 @@ public final class KarakuraFolk {
 
     /** Has one come out of a door where too few are about for the hour, or one go home where there are too many. Public for tests. */
     public static void fill(ServerLevel overworld, BlockPos corner, RandomSource random) {
+        if (TownTrouble.active() != null) {
+            return;
+        }
         List<ServerPlayer> there = overworld.players().stream().filter(player -> !player.isSpectator()
                 && KarakuraTown.contains(overworld, player.blockPosition())).toList();
         List<Citizen> out = out(overworld, corner);

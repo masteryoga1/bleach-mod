@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownFavours;
+import io.github.masteryoga1.bleach.soul.TownTrouble;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -56,7 +57,7 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
         /** Don Kanonji of the ghost show. */
         KANONJI(true, DialogueView.TOWN, "hollow", "shinigami"),
         /** Zennosuke Kurumadani, whom Soul Society sent to guard the town. */
-        ZENNOSUKE(true, DialogueView.TOWN, "hollow", "shinigami");
+        ZENNOSUKE(true, DialogueView.TOWN_GUARD, "hollow", "shinigami");
 
         private final boolean sees;
         private final DialogueView view;
@@ -91,10 +92,11 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
             return Stream.concat(Stream.of("plain"), words.stream()).toList();
         }
 
-        /** What this one offers that soul: a Hollow nothing, and Ryūken Ishida nothing to any but a Quincy. */
+        /** What this one offers that soul: a Hollow nothing, Ryūken Ishida only a Quincy, and Zennosuke only one that can fight. */
         public DialogueView viewFor(SoulData visitor) {
             String greeting = greeting(visitor);
-            return greeting.equals("hollow") || this == RYUKEN && !greeting.equals("quincy") ? DialogueView.TOWN : view;
+            return greeting.equals("hollow") || this == RYUKEN && !greeting.equals("quincy")
+                    || this == ZENNOSUKE && !TownTrouble.fights(visitor) ? DialogueView.TOWN : view;
         }
 
         public TownLook look() {

@@ -184,6 +184,7 @@ public final class AcademyTests {
                 case TOWN_COACH -> List.of(NpcAction.TOWN_TRAIN);
                 case TOWN_TEACHER -> List.of(NpcAction.TOWN_CLASS);
                 case TOWN_BROKER -> List.of(NpcAction.TOWN_ERRAND);
+                case TOWN_GUARD -> List.of(NpcAction.TOWN_WATCH);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
                         KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER,

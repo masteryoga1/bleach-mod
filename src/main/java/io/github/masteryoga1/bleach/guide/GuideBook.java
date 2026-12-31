@@ -507,12 +507,14 @@ public final class GuideBook {
         int invasion = BleachConfig.get(BleachConfig.WANDENREICH_LEAST_REIRYOKU);
         GuideStep shop = GuideStep.of("shop", view -> view.record().has(GuideRecord.SHOP)).way(GuideView::shop);
         GuideStep town = GuideStep.of("karakura", view -> view.has(Milestones.KARAKURA)).way(GuideView::karakura);
+        GuideStep guard = GuideStep.of("karakura_guard", view -> view.has(Milestones.KARAKURA_GUARD)).strength(100).way(GuideView::karakura);
         GuideStep hueco = hollow || arrancar
                 ? GuideStep.of("hueco_mundo.tear", view -> view.has("hueco_mundo"), key("gate"))
                 : GuideStep.of("hueco_mundo", view -> view.has("hueco_mundo")).way(GuideView::shop).strength(200);
         return Stream.of(
                 noShop ? shop.asExtra() : shop,
                 KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
+                unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 // Those who never come for a Hollow or an Arrancar are no step on its way.
                 unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120)),
                 unless(hollow || arrancar, GuideStep.of("shrieker", view -> view.has(Milestones.SHRIEKER)).strength(200)),

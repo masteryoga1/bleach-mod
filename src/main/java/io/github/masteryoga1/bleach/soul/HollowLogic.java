@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
@@ -55,6 +56,9 @@ public final class HollowLogic {
     private static final int HEXAPODUS_PLUS_WEIGHT_FACTOR = 3;
     private static final float LOW_HEALTH_FRACTION = 0.3F;
 
+    /** How much one that raids Karakura Town is drawn to its people: as to a soul of 10000 reiryoku as near. */
+    private static final double RAIDED = 100.0;
+
     private HollowLogic() {
     }
 
@@ -92,7 +96,7 @@ public final class HollowLogic {
 
     /**
      * Whether this Hollow hunts this creature: anything Hollows hunt ({@link #isPrey}), or its rival ({@link #isRival});
-     * a practice Hollow hunts its own student alone, and no common one the king of Hueco Mundo ({@link HollowCrown}).
+     * one that raids Karakura Town hunts its people too, a practice Hollow its own student alone, and no common one the king of Hueco Mundo ({@link HollowCrown}).
      */
     public static boolean isPreyFor(Hollow hunter, LivingEntity target) {
         if (hunter.isPractice()) {
@@ -105,7 +109,7 @@ public final class HollowLogic {
             // Its king.
             return false;
         }
-        return isPrey(target) || isRival(hunter, target);
+        return isPrey(target) || isRival(hunter, target) || hunter.isRaider() && target instanceof Citizen && target.isAlive();
     }
 
     /**
@@ -127,6 +131,10 @@ public final class HollowLogic {
      */
     public static double preyScore(Hollow hunter, LivingEntity prey, double distance) {
         double weight;
+        if (prey instanceof Citizen) {
+            // Those who have hardly any reiatsu, to one who came for them.
+            return RAIDED / (1.0 + distance / 8.0);
+        }
         if (prey instanceof PlusSpirit) {
             weight = hunter.kind() == HollowKind.HEXAPODUS ? 10.0 : 3.0;
         } else if (hunter instanceof FishboneD fishbone && prey.getUUID().equals(fishbone.quarry())) {
