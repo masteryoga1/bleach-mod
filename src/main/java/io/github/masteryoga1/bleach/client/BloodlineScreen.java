@@ -29,8 +29,6 @@ public final class BloodlineScreen extends Screen {
     private static final int BUTTON_HEIGHT = 20;
     private static final int BUTTON_GAP = 4;
 
-    private static final int PANEL = 0xD0101014;
-    private static final int BORDER = 0xFF5A5A66;
     private static final int TITLE = 0xFFD27F;
     private static final int TEXT = 0xE6E6E6;
 
@@ -59,7 +57,7 @@ public final class BloodlineScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable(key), pressed -> choose(choice))
                     .bounds(left, y, textWidth, BUTTON_HEIGHT)
                     .tooltip(Tooltip.create(Component.translatable(key + ".tooltip")))
-                    .build());
+                    .build(PageLook.Plate::new));
             y += BUTTON_HEIGHT + BUTTON_GAP;
         }
     }
@@ -112,8 +110,7 @@ public final class BloodlineScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         int left = width / 2 - PANEL_WIDTH / 2;
-        graphics.fill(left - 1, panelTop - 1, left + PANEL_WIDTH + 1, panelTop + panelHeight + 1, BORDER);
-        graphics.fill(left, panelTop, left + PANEL_WIDTH, panelTop + panelHeight, PANEL);
+        PageLook.sheet(graphics, left, panelTop, left + PANEL_WIDTH, panelTop + panelHeight);
     }
 
     @Override
@@ -122,6 +119,7 @@ public final class BloodlineScreen extends Screen {
         int left = width / 2 - PANEL_WIDTH / 2 + PADDING;
         int y = panelTop + PADDING;
         graphics.drawString(font, title, left, y, TITLE);
+        PageLook.rule(graphics, left, y + 11, PANEL_WIDTH - 2 * PADDING);
         y += LINE + 6;
         for (FormattedCharSequence line : body) {
             graphics.drawString(font, line, left, y, TEXT);

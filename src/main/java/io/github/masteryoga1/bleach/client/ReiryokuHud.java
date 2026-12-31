@@ -66,7 +66,7 @@ import net.minecraft.world.item.ItemStack;
  * breaks) or its cooldown, and while Ransōtengai is woven, in pale blue, the reiryoku left to pay for
  * the threads. Beside it stands the letter a Quincy bears, grey while it rests; so does the number of an Arrancar's seat beside its gauge. While the power is sealed, the reishi gauge stands empty in a grey outline, and
  * holding the Cross through the rite fills the bar above it. Quincy blood not yet awakened shows only
- * the draw bar, in grey. Placeholder look until real art exists.
+ * the draw bar, in grey.
  */
 public final class ReiryokuHud {
     public static final ResourceLocation ID = BleachMod.id("reiryoku");
@@ -418,22 +418,10 @@ public final class ReiryokuHud {
 
     /** The gather bar: the same width as the gauge, filling upwards, and white once full. */
     private static void drawGather(GuiGraphics graphics, int x, int y, float fraction, int color) {
-        graphics.fill(x, y, x + WIDTH, y + GATHER_HEIGHT, BACKGROUND);
-        int inner = GATHER_HEIGHT - 2;
-        int filled = Mth.ceil(inner * fraction);
-        if (filled > 0) {
-            int bottom = y + GATHER_HEIGHT - 1;
-            graphics.fill(x + 1, bottom - filled, x + WIDTH - 1, bottom, color);
-        }
+        PageLook.gauge(graphics, x, y, WIDTH, GATHER_HEIGHT, fraction, color);
     }
 
     private static void drawGauge(GuiGraphics graphics, int x, int y, float fraction, int color) {
-        graphics.fill(x, y, x + WIDTH, y + HEIGHT, BACKGROUND);
-        int inner = HEIGHT - 2;
-        int filled = Mth.ceil(inner * fraction);
-        if (filled > 0) {
-            int bottom = y + HEIGHT - 1;
-            graphics.fill(x + 1, bottom - filled, x + WIDTH - 1, bottom, color);
-        }
+        PageLook.gauge(graphics, x, y, WIDTH, HEIGHT, fraction, color);
     }
 }

@@ -52,13 +52,10 @@ public final class JinzenScreen extends Screen {
     private static final int TOOTH_WIDTH = 10;
     private static final int TOOTH_LENGTH = 8;
 
-    private static final int PANEL = 0xC0101014;
-    private static final int TITLE = 0xFFD27F;
     private static final int TEXT = 0xE6E6E6;
     private static final int PROMPT = 0xFFFFFF;
     private static final int TIMER = 0xFFD0E8F0;
     private static final int TIMER_LOW = 0xFFE05050;
-    private static final int TIMER_BACK = 0x80000000;
     private static final int ROD = 0xFF6A5A48;
     private static final int RIBBON = 0xF0F0F2;
     private static final int RIBBON_SHADE = 0xDCDCE2;
@@ -190,23 +187,23 @@ public final class JinzenScreen extends Screen {
                 for (int i = 0; i < current.answers().size(); i++) {
                     int position = i;
                     choices.add(addRenderableWidget(Button.builder(current.answers().get(i), pressed -> answer(position))
-                            .bounds(left, y, textWidth, BUTTON_HEIGHT).build()));
+                            .bounds(left, y, textWidth, BUTTON_HEIGHT).build(PageLook.Plate::new)));
                     y += BUTTON_HEIGHT + BUTTON_GAP;
                 }
             } else if (current.kind() == JinzenStepKind.FANGS) {
                 strikeButton = addRenderableWidget(Button.builder(Component.translatable("screen.bleach.jinzen.strike"),
                                 pressed -> strike(current))
                         .bounds(left + textWidth / 4, stepTop + JAWS_HEIGHT + TIMER_HEIGHT, textWidth / 2, BUTTON_HEIGHT)
-                        .build());
+                        .build(PageLook.Plate::new));
             } else if (current.kind() == JinzenStepKind.STILL) {
                 strikeButton = addRenderableWidget(Button.builder(Component.translatable("screen.bleach.jinzen.move"),
                                 pressed -> answer(1))
-                        .bounds(left + textWidth / 4, stepTop + TIMER_HEIGHT, textWidth / 2, BUTTON_HEIGHT).build());
+                        .bounds(left + textWidth / 4, stepTop + TIMER_HEIGHT, textWidth / 2, BUTTON_HEIGHT).build(PageLook.Plate::new));
             }
         }
         addRenderableWidget(Button.builder(Component.translatable("screen.bleach.jinzen.leave"), pressed -> onClose())
                 .bounds(left + textWidth / 4, panelTop + panelHeight - PADDING - BUTTON_HEIGHT, textWidth / 2, BUTTON_HEIGHT)
-                .build());
+                .build(PageLook.Plate::new));
         updateChoices();
     }
 
@@ -320,7 +317,7 @@ public final class JinzenScreen extends Screen {
         }
         int border = JinzenBackdrops.opaque(page.look().tint());
         graphics.fill(panelLeft - 1, panelTop - 1, panelLeft + panelWidth + 1, panelTop + panelHeight + 1, border);
-        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, PANEL);
+        PageLook.sheet(graphics, panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight);
     }
 
     @Override
@@ -333,7 +330,7 @@ public final class JinzenScreen extends Screen {
         }
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = panelLeft + PADDING;
-        graphics.drawCenteredString(font, page.title(), width / 2, panelTop + PADDING, TITLE);
+        PageLook.title(graphics, font, page.title(), width / 2, panelTop + PADDING, textWidth / 2);
         int y = textTop;
         for (List<FormattedCharSequence> paragraph : paragraphs) {
             for (FormattedCharSequence line : paragraph) {
@@ -438,8 +435,7 @@ public final class JinzenScreen extends Screen {
         float total = Math.max(1, step.ticks());
         float remaining = Math.max(0.0F, total - time);
         float share = remaining / total;
-        graphics.fill(left, top + 3, left + textWidth, top + 6, TIMER_BACK);
-        graphics.fill(left, top + 3, left + Math.round(textWidth * share), top + 6, share < 0.25F ? TIMER_LOW : TIMER);
+        PageLook.bar(graphics, left + 1, top + 3, textWidth - 2, 3, share, share < 0.25F ? TIMER_LOW : TIMER);
         graphics.drawCenteredString(font, Component.translatable("screen.bleach.jinzen.time", Mth.ceil(remaining / 20.0F)),
                 left + textWidth / 2, top + 8, TEXT);
     }

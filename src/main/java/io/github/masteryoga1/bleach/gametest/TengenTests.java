@@ -31,10 +31,13 @@ public final class TengenTests {
     private TengenTests() {
     }
 
-    /** A mock near the west side of the field, looking east, in the Bankai, hardy and so far mastered. */
+    /**
+     * A mock towards the west side of the field, looking east, in the Bankai, hardy and so far mastered. The giant 4 blocks
+     * behind him is on the field too: off it, its chunk is not always there yet, and then nothing finds it nor ticks it.
+     */
     private static Player komamura(GameTestHelper helper, int stage) {
         Player his = BankaiArtsTests.wielder(helper, ZanpakutoSpirits.TENKEN, stage);
-        BankaiSpiritTests.stand(helper, his, new Vec3(3.0, 2.0, 8.0));
+        BankaiSpiritTests.stand(helper, his, new Vec3(5.0, 2.0, 8.0));
         GrimmjowKitTests.face(his, -90.0F);
         his.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         his.setHealth(200.0F);
@@ -79,8 +82,8 @@ public final class TengenTests {
      */
     @GameTest(template = "field")
     public static void theGiantFightsAsHeDoes(GameTestHelper helper) {
-        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 13, 8), BankaiArtsTests.stout(helper, 7, 14),
-                BankaiArtsTests.stout(helper, 1, 8));
+        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 15, 8), BankaiArtsTests.stout(helper, 9, 14),
+                BankaiArtsTests.stout(helper, 3, 8));
         Player his = komamura(helper, 1);
         SoulData data = SoulLogic.get(his);
         List<Object> log = new ArrayList<>(List.of(giants(helper, his).size(),
@@ -105,9 +108,6 @@ public final class TengenTests {
     public static void theTwoAreOne(GameTestHelper helper) {
         Husk foe = BankaiArtsTests.stout(helper, 13, 8);
         Player his = komamura(helper, 1);
-        // The giant behind him on this ground too: off it none of its ticks comes on some runs, and it never goes.
-        BankaiSpiritTests.stand(helper, his, new Vec3(10.0, 2.0, 8.0));
-        run(helper, his, 0, 0, false, List.of());
         Myoo giant = giants(helper, his).getFirst();
         List<Object> log = new ArrayList<>(List.of(giant.isPickable(), giant.getBbHeight() > 10.0F));
         his.hurt(foe.damageSources().mobAttack(foe), 20.0F);
@@ -138,7 +138,7 @@ public final class TengenTests {
      */
     @GameTest(template = "field")
     public static void theGripAndTheArmourOff(GameTestHelper helper) {
-        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 9, 8), BankaiArtsTests.stout(helper, 9, 10));
+        List<Husk> foes = List.of(BankaiArtsTests.stout(helper, 11, 8), BankaiArtsTests.stout(helper, 11, 10));
         Player his = komamura(helper, 3);
         SoulData data = SoulLogic.get(his);
         GrimmjowKitTests.face(his, 90.0F);
@@ -182,7 +182,7 @@ public final class TengenTests {
     /** Whom the squeeze cannot hurt, the hand lets be where he is. Kills: a grip that drags one off out of another's fight. */
     @GameTest(template = "field")
     public static void whomItCannotHurtItDoesNotLift(GameTestHelper helper) {
-        Husk foe = BankaiArtsTests.stout(helper, 9, 8);
+        Husk foe = BankaiArtsTests.stout(helper, 11, 8);
         Player his = komamura(helper, 3);
         BankaiArtsTests.face(his, foe);
         BankaiArtsTests.comesTo(helper, his, Result.ART, "the grip");

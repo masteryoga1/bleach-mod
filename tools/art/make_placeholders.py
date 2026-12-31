@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
+import gui  # noqa: E402
 import hollows  # noqa: E402
 from paint import CLEAR, Canvas, faces  # noqa: E402
 
@@ -11554,6 +11555,7 @@ def decode(data):
 
 # What has a sheet of its own.
 TEXTURES.update(blocks.TEXTURES)
+TEXTURES.update(gui.TEXTURES)
 TEXTURES.update(hollows.TEXTURES)
 
 

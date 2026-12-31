@@ -33,7 +33,7 @@ import net.minecraft.util.FormattedCharSequence;
 public final class HollowBodyScreen extends Screen {
     private static final int MAX_PANEL = 360, LIST_WIDTH = 150, DETAILS_OFFSET = 160;
     private static final int TITLE_Y = 8, STATUS_Y = 20, LIST_TOP = 34, ROW = 11, LINE = 10, BACK_TOP = 28;
-    private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, FAINT = 0x707070, WARNING = 0xFFC890, WORN_TEXT = 0xA0E090;
+    private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, FAINT = 0x868690, WARNING = 0xFFC890, WORN_TEXT = 0xA0E090, HEADING = 0xFFD27F;
     private static final int WORN = 0xFF6FBF4F, WORN_FILL = 0x80305A30, HOVER_FILL = 0x40FFFFFF;
 
     private final Screen parent;
@@ -61,7 +61,7 @@ public final class HollowBodyScreen extends Screen {
     @Override
     protected void init() {
         back = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build());
+                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build(PageLook.Plate::new));
     }
 
     /** The Back button, or null before the page is shown (the smoke test presses it). */
@@ -91,11 +91,10 @@ public final class HollowBodyScreen extends Screen {
         return false;
     }
 
-    /** The guide's dark sheet under the page, so its grey words are read over snow or sky as well. */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left() - 4, TITLE_Y - 4, width - left() + 4, height - BACK_TOP - 2, GuideScreen.SHEET);
+        PageLook.sheet(graphics, left() - 7, TITLE_Y - 6, width - left() + 7, height - BACK_TOP - 2);
     }
 
     @Override
@@ -108,7 +107,7 @@ public final class HollowBodyScreen extends Screen {
         SoulData data = minecraft.player.getData(SoulAttachments.SOUL);
         HollowProgress.Mutations own = data.hollow().mutations();
         int left = left(), right = left + LIST_WIDTH, needed = HollowMutations.needed(), y = LIST_TOP;
-        graphics.drawCenteredString(font, title, width / 2, TITLE_Y, WHITE);
+        PageLook.title(graphics, font, title, width / 2, TITLE_Y, width / 2 - left);
         Component status = status(data);
         if (status != null) {
             graphics.drawCenteredString(font, status, width / 2, STATUS_Y, WARNING);
@@ -117,7 +116,7 @@ public final class HollowBodyScreen extends Screen {
         for (HollowMutation part : HollowMutation.values()) {
             if (part.place != place) {
                 place = part.place;
-                graphics.drawString(font, place.title(), left, y + 1, FAINT);
+                PageLook.heading(graphics, font, place.title(), left, y + 1, LIST_WIDTH, HEADING);
                 y += ROW;
             }
             rows.put(part, y);

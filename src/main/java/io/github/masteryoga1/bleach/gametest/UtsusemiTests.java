@@ -150,6 +150,9 @@ public final class UtsusemiTests {
     public static void aHuskGoesForTheImage(GameTestHelper helper) {
         ServerPlayer soul = SoulFormTests.joined(helper, soul(15));
         Husk husk = helper.spawn(EntityType.HUSK, new Vec3(8.25, 2.0, 5.0));
+        // On the ground from its first tick: in the air it finds no way, looks for one again only a second later, and may
+        // stroll off before that.
+        husk.setOnGround(true);
         husk.setTarget(soul);
         step(helper, soul, true);
         UtsusemiImage image = images(soul).getFirst();

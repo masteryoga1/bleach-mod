@@ -36,8 +36,6 @@ public final class NpcDialogueScreen extends Screen {
     /** Walking further away than this, squared, ends the conversation. */
     private static final double TALK_RANGE_SQR = 64.0;
 
-    private static final int PANEL = 0xD0101014;
-    private static final int BORDER = 0xFF5A5A66;
     private static final int TITLE = 0xFFD27F;
     private static final int TEXT = 0xE6E6E6;
     private static final int NOTE = 0xA0A0A0;
@@ -92,7 +90,7 @@ public final class NpcDialogueScreen extends Screen {
         int y = panelTop + panelHeight - PADDING - (actions.size() + 1) * (BUTTON_HEIGHT + BUTTON_GAP) + BUTTON_GAP;
         for (NpcAction action : actions) {
             Button button = Button.builder(Component.translatable("screen.bleach.dialogue.action." + action.key()),
-                    pressed -> choose(action)).bounds(left, y, textWidth, BUTTON_HEIGHT).build();
+                    pressed -> choose(action)).bounds(left, y, textWidth, BUTTON_HEIGHT).build(PageLook.Plate::new);
             // Offered here, but not to this visitor yet: the NPC would refuse it anyway.
             if (unready.contains(action)) {
                 button.active = false;
@@ -103,7 +101,7 @@ public final class NpcDialogueScreen extends Screen {
             y += BUTTON_HEIGHT + BUTTON_GAP;
         }
         addRenderableWidget(Button.builder(Component.translatable("screen.bleach.dialogue.leave"), pressed -> onClose())
-                .bounds(left, y, textWidth, BUTTON_HEIGHT).build());
+                .bounds(left, y, textWidth, BUTTON_HEIGHT).build(PageLook.Plate::new));
     }
 
     /** For a student, how each art stands against the exams, from the levels the client knows. */
@@ -145,8 +143,7 @@ public final class NpcDialogueScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         int left = width / 2 - PANEL_WIDTH / 2;
-        graphics.fill(left - 1, panelTop - 1, left + PANEL_WIDTH + 1, panelTop + panelHeight + 1, BORDER);
-        graphics.fill(left, panelTop, left + PANEL_WIDTH, panelTop + panelHeight, PANEL);
+        PageLook.sheet(graphics, left, panelTop, left + PANEL_WIDTH, panelTop + panelHeight);
     }
 
     @Override
@@ -155,6 +152,7 @@ public final class NpcDialogueScreen extends Screen {
         int left = width / 2 - PANEL_WIDTH / 2 + PADDING;
         int y = panelTop + PADDING;
         graphics.drawString(font, title, left, y, TITLE);
+        PageLook.rule(graphics, left, y + 11, PANEL_WIDTH - 2 * PADDING);
         y += LINE + SECTION_GAP;
         for (FormattedCharSequence line : speech) {
             graphics.drawString(font, line, left, y, TEXT);
