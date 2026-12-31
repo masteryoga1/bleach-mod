@@ -116,7 +116,9 @@ public final class ClosetTests {
         helper.assertTrue(ItemStack.matches(plate, plateBefore) && ItemStack.matches(helmet, new ItemStack(Items.IRON_HELMET)), "something is left on the armour");
         player.setItemSlot(EquipmentSlot.CHEST, wings);
         Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, 20))));
-        helper.assertTrue(Closet.seen(wings).is(ModItems.SHIHAKUSHO_KOSODE.get()), "wings bear no clothes");
+        helper.assertTrue(Closet.seen(wings).is(ModItems.SHIHAKUSHO_KOSODE.get()) && Closet.wings(wings) == wings, "wings bear no clothes, or clothes hide them");
+        Closet.act(player, at, Closet.Act.covers(List.of(new Closet.Over(EquipmentSlot.CHEST, Closet.NOTHING))));
+        helper.assertTrue(Closet.wings(wings).isEmpty(), "hidden wings are seen");
         helper.succeed();
     }
 

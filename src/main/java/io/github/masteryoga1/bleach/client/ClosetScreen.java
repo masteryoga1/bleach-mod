@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Cover;
 import io.github.masteryoga1.bleach.closet.Outfits;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -24,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -33,6 +35,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.ClientHooks;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -180,8 +183,14 @@ public final class ClosetScreen extends Screen {
         return choices;
     }
 
-    private static boolean isOfOneSet(ItemStack one, ItemStack other) {
-        return one.getItem() instanceof ArmorItem first && other.getItem() instanceof ArmorItem second ? first.getMaterial().equals(second.getMaterial()) : one.is(other.getItem());
+    /** Whether these are of one set, and one colour of it: drawn from one sheet where they are worn. */
+    private boolean isOfOneSet(ItemStack one, ItemStack other) {
+        return one.is(other.getItem()) || one.getItem() instanceof ArmorItem first && other.getItem() instanceof ArmorItem second && first.getMaterial().equals(second.getMaterial())
+                && sheet(one, first).equals(sheet(other, second));
+    }
+
+    private ResourceLocation sheet(ItemStack stack, ArmorItem garment) {
+        return ClientHooks.getArmorTexture(player(), stack, garment.getMaterial().value().layers().getFirst(), false, garment.getEquipmentSlot());
     }
 
     /** Shows this over the armour that is chosen; of a set, each piece there is in the bag, and with it no helmet that has none. */
@@ -469,9 +478,10 @@ public final class ClosetScreen extends Screen {
         if (worn().isEmpty()) {
             int y = top() + TOP + 10;
             boolean hollow = player().getData(SoulAttachments.SOUL).state() == SoulState.HOLLOW;
-            for (String each : List.of("none", hollow ? "none.hollow" : "none.sew")) {
+            String none = BleachConfig.get(BleachConfig.OVER_ARMOUR) ? "none.armour" : "none";
+            for (String each : List.of(none, hollow ? "none.hollow" : "none.sew")) {
                 for (FormattedCharSequence line : font.split(Component.translatable("screen.bleach.closet." + each), CHOICES - 8)) {
-                    graphics.drawString(font, line, left() + CHOICES_X + 4, y, each.equals("none") ? WHITE : TEXT);
+                    graphics.drawString(font, line, left() + CHOICES_X + 4, y, each.equals(none) ? WHITE : TEXT);
                     y += 11;
                 }
                 y += 8;

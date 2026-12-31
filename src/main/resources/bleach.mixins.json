@@ -23,6 +23,7 @@
     "WardenMixin"
   ],
   "client": [
+    "client.ElytraLayerMixin",
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",
     "client.HumanoidArmorLayerMixin",

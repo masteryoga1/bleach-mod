@@ -102,6 +102,11 @@ public final class Closet {
         return seen(wearer.getItemBySlot(slot));
     }
 
+    /** What wings are drawn of this where it is worn: clothes over an elytra go under its wings, and only a hidden one has none. */
+    public static ItemStack wings(ItemStack worn) {
+        return Cover.HIDDEN.equals(worn.get(ModComponents.COVER)) && BleachConfig.get(BleachConfig.OVER_ARMOUR) ? ItemStack.EMPTY : worn;
+    }
+
     /** Whether clothes are seen of this, whose look a closet can change: a garment, or armour with one over it. */
     public static boolean dresses(ItemStack worn) {
         return isClothes(seen(worn));
