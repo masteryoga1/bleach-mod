@@ -53,12 +53,15 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     /** How far the nearest player may be before it goes, there being nobody to see it. */
     private static final double SEEN = 96.0;
 
+    /** How long one may be on its way home, or out of the town, before it is given up. */
+    private static final int LOST = 1200;
+
     /** The door it is on its way in at, or null while it is out. */
     @Nullable
     private BlockPos home;
     @Nullable
     private Player talksTo;
-    private int stopped;
+    private int stopped, lost;
 
     public Citizen(EntityType<? extends Citizen> type, Level level) {
         super(type, level);
@@ -134,9 +137,24 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         if (stopped > 0) {
             stopped--;
         }
-        if (home != null && home.closerToCenterThan(position(), 1.6) || tickCount % 100 == 99
+        lost = home != null || astray() ? lost + 1 : 0;
+        if (lost > LOST || home != null && home.closerToCenterThan(position(), 1.6) || tickCount % 100 == 99
                 && level().getNearestPlayer(getX(), getY(), getZ(), SEEN, false) == null) {
             discard();
+        }
+    }
+
+    /** Whether it has run, or was carried, out of the town that stands in its world. */
+    private boolean astray() {
+        return level() instanceof ServerLevel town && KarakuraTown.corner(town.getServer().overworld()) != null
+                && !KarakuraTown.contains(town, blockPosition());
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level() instanceof ServerLevel town && isDeadOrDying()) {
+            KarakuraFolk.mourn(town);
         }
     }
 
@@ -240,7 +258,7 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
             BlockPos to = home;
             if (to == null && level() instanceof ServerLevel town) {
                 BlockPos corner = KarakuraTown.corner(town.getServer().overworld());
-                to = corner == null || !KarakuraTown.contains(level(), blockPosition()) ? null
+                to = corner == null || town.dimension() != Level.OVERWORLD ? null
                         : corner.offset(KarakuraFolk.somewhere(random, blockPosition().subtract(corner)));
             }
             if (to != null) {

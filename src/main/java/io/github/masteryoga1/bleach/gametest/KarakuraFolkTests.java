@@ -135,7 +135,7 @@ public final class KarakuraFolkTests {
                 .subtract(BlockPos.containing(KarakuraFolk.post(Person.KEIGO, DAY).at()));
         level.setBlockAndUpdate(helper.absolutePos(BlockPos.containing(HERE)).below(), Blocks.STONE.defaultBlockState());
         TownFolk keigo = KarakuraFolk.keep(level, corner, Person.KEIGO, DAY);
-        helper.assertTrue(keigo != null && keigo.person() == Person.KEIGO && keigo.look() == TownLook.KEIGO, "at noon there was " + keigo);
+        helper.assertTrue(keigo != null && keigo.getScale() == (float) TownLook.KEIGO.size() && keigo.person() == Person.KEIGO && keigo.look() == TownLook.KEIGO, "at noon there was " + keigo);
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(KarakuraFolk.keep(level, corner, Person.KEIGO, DAY) == keigo, "a second Keigo came");
             helper.assertTrue(KarakuraFolk.keep(level, corner, Person.KEIGO, NIGHT) == null && keigo.isRemoved(), "he stays up there all night");
@@ -270,7 +270,9 @@ public final class KarakuraFolkTests {
     public static void aPasserBysSoulStaysBehind(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Citizen citizen = citizen(helper, TownLook.CHILD_PINK, HERE);
+        int lost = KarakuraFolk.lost(level);
         citizen.hurt(level.damageSources().generic(), 1000.0F);
+        helper.assertTrue(KarakuraFolk.lost(level) == lost + 1, "nobody misses her");
         helper.succeedWhen(() -> {
             List<PlusSpirit> left = level.getEntitiesOfClass(PlusSpirit.class, new AABB(helper.absolutePos(BlockPos.containing(HERE))).inflate(4.0));
             helper.assertTrue(left.size() == 1 && left.getFirst().townLook() == TownLook.CHILD_PINK

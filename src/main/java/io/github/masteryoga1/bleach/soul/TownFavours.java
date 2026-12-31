@@ -230,6 +230,8 @@ public final class TownFavours {
 
     /** Everything it had and did there, forgotten: for the command. False if there was nothing. */
     public static boolean forget(ServerPlayer visitor) {
-        return !TownRecord.NONE.equals(visitor.setData(SoulAttachments.TOWN, TownRecord.NONE));
+        boolean known = !record(visitor).equals(TownRecord.NONE);
+        visitor.setData(SoulAttachments.TOWN, TownRecord.NONE);
+        return known;
     }
 }

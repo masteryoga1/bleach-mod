@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.world.KarakuraPlan.Kind;
 import io.github.masteryoga1.bleach.world.KarakuraPlan.Lot;
 import java.nio.charset.StandardCharsets;
@@ -40,9 +41,15 @@ public final class KarakuraFolk {
 
     /** The hours: when school is out, when most go home, and when only a few are left. */
     private static final int EVENING = 11500, NIGHT = 13500, DEEP = 18000, MORNING = 23500;
+    /** An hour of each part of the day in which one of them may be elsewhere. */
+    private static final long[] HOURS = {6000, 12500, 18000};
     private static final int LOOK_TICKS = 20, STREET_TICKS = 30;
     /** How near a player a passer-by comes out of a door at the nearest, and at the furthest, and how near two of them count. */
     private static final double NEAREST = 14.0, FURTHEST = 64.0;
+
+    /** The day somebody last died in the streets, and how many did on it, whom nobody replaces that day. Not saved. */
+    private static long mourned = Long.MIN_VALUE;
+    private static int lost;
 
     private KarakuraFolk() {
     }
@@ -71,7 +78,7 @@ public final class KarakuraFolk {
         int hour = hour(dayTime);
         boolean day = hour < EVENING || hour >= MORNING, night = hour >= NIGHT && hour < MORNING;
         return switch (person) {
-            case ISSHIN -> in(Kind.CLINIC, 9, 0, 5, 90.0F, "clinic");
+            case ISSHIN -> in(Kind.CLINIC, 9, 0, 6, 90.0F, "clinic");
             case YUZU -> in(Kind.CLINIC, 15, 0, 4, 45.0F, "kitchen");
             case KARIN -> day ? new Post(new Vec3(22.5, KarakuraPlan.ground(22, 34) + 1.0, 34.5), -90.0F, "pitch")
                     : in(Kind.CLINIC, 16, 0, 7, 90.0F, "kitchen");
@@ -114,21 +121,29 @@ public final class KarakuraFolk {
     /** One look for this one, who after it stands at their post of this hour, if the town is built there. Public for tests. */
     @Nullable
     public static TownFolk keep(ServerLevel overworld, BlockPos corner, Person person, long dayTime) {
-        String name = "karakura@" + person.key();
         Post post = post(person, dayTime);
-        if (post == null) {
-            if (overworld.getEntity(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8))) instanceof TownFolk standing) {
+        // A name for each of their places: one whose chunk is gone keeps its own taken until that is back.
+        for (long hour : HOURS) {
+            Post other = post(person, hour);
+            if (other != null && (post == null || !other.place().equals(post.place())) && overworld.getEntity(UUID.nameUUIDFromBytes(
+                    name(person, other).getBytes(StandardCharsets.UTF_8))) instanceof TownFolk standing) {
                 standing.discard();
             }
+        }
+        if (post == null) {
             return null;
         }
         Vec3 at = Vec3.atLowerCornerOf(corner).add(post.at());
         TownFolk one = BystanderKeeper.keep(overworld, at.add(0.0, carpet(overworld, BlockPos.containing(at)), 0.0), post.yaw(),
-                (person.spirit() ? ModEntities.KARAKURA_SPIRIT : ModEntities.KARAKURA_FOLK).get(), TownFolk.class, name);
-        if (one != null && one.person() != person) {
+                (person.spirit() ? ModEntities.KARAKURA_SPIRIT : ModEntities.KARAKURA_FOLK).get(), TownFolk.class, name(person, post));
+        if (one != null && (one.person() != person || one.getScale() != (float) person.look().size())) {
             one.setPerson(person);
         }
         return one;
+    }
+
+    private static String name(Person person, Post post) {
+        return "karakura@" + person.key() + "@" + post.place();
     }
 
     /** How thick a carpet or mat lies in this block, whose chunk need not be loaded. */
@@ -203,7 +218,8 @@ public final class KarakuraFolk {
         List<ServerPlayer> there = overworld.players().stream().filter(player -> !player.isSpectator()
                 && KarakuraTown.contains(overworld, player.blockPosition())).toList();
         List<Citizen> out = out(overworld, corner);
-        int most = there.isEmpty() ? 0 : Mth.ceil(BleachConfig.get(BleachConfig.TOWN_PASSERS_BY) * part(overworld.getDayTime()));
+        int most = there.isEmpty() ? 0 : Math.max(0, Mth.ceil(BleachConfig.get(BleachConfig.TOWN_PASSERS_BY)
+                * part(overworld.getDayTime())) - lost(overworld));
         if (out.size() > most) {
             out.stream().filter(citizen -> !citizen.goesHome()).findAny().ifPresent(citizen -> doors().stream()
                     .map(corner::offset).min(Comparator.comparingDouble(door -> door.distSqr(citizen.blockPosition()))).ifPresent(citizen::goHome));
@@ -216,6 +232,21 @@ public final class KarakuraFolk {
                 comeOut(overworld, Util.getRandom(near, random), random);
             }
         }
+    }
+
+    /** One of them has died: the streets are emptier by one for the rest of the day, so there is no end of souls to be had. */
+    public static void mourn(ServerLevel level) {
+        lost = lost(level) + 1;
+        mourned = today(level);
+    }
+
+    /** How many died today. */
+    public static int lost(ServerLevel level) {
+        return mourned == today(level) ? lost : 0;
+    }
+
+    private static long today(ServerLevel level) {
+        return KidoLogic.lessonDay(level.getGameTime(), level.getDayTime());
     }
 
     /** A passer-by before this door, where the ground is loaded and free. */
