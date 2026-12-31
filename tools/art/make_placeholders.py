@@ -335,7 +335,6 @@ HOPE_LIGHT, HOPE_HEART = rgb(255, 214, 96), rgb(255, 250, 214)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
-EYE_RED = rgb(230, 40, 40)
 VISORED_BONE = rgb(244, 242, 236)
 VISORED_SHADE = rgb(206, 202, 192)
 MASK_RED = rgb(176, 30, 36)
@@ -6675,31 +6674,6 @@ def hole(c, x, y):
         c.put(x + dx, y + dy, CLEAR)
 
 
-def forearm(c, u, v, front):
-    """The lower half of an arm (or sleeve) whose net starts at u, v: dark all round, a bone plate on the front
-    and three claw tips on the front's last row. The columns used fit the wide and the slim arm alike."""
-    c.rect(u, v + 10, u + 16, v + 16, HOLLOW_BLACK)
-    mottle(c, u, v + 10, u + 16, v + 16, HOLLOW_SHADE, 5, seed=u)
-    c.rect(front, v + 10, front + 3, v + 13, BONE)
-    c.rect(front, v + 13, front + 3, v + 14, BONE_SHADE)
-    c.put(front, v + 15, BONE)
-    c.put(front + 1, v + 15, VOID)
-    c.put(front + 2, v + 15, BONE)
-
-
-def hollow_player():
-    """A Hollow player's body over its skin, in the player skin layout: a hole through the chest, front and back,
-    on the body and on the jacket layer; dark forearms with bone plates and claws, on the arms and the sleeves.
-    Everything else stays clear, so the skin shows through."""
-    c = Canvas(64, 64)
-    for x, y in ((22, 23), (34, 23), (22, 39), (34, 39)):  # body front, body back, jacket front, jacket back
-        hole(c, x, y)
-    # Right arm, right sleeve, left arm, left sleeve: where each net starts, and the first column of its front.
-    for u, v, front in ((40, 16, 44), (40, 32, 44), (32, 48, 36), (48, 48, 52)):
-        forearm(c, u, v, front)
-    return c
-
-
 def bone_plate(c, x0, y0, x1, y1):
     """A plate of bone over x0..x1-1, y0..y1-1, shaded along its bottom row."""
     c.rect(x0, y0, x1, y1 - 1, BONE)
@@ -9442,10 +9416,26 @@ def zabimaru_spirit():
     return c
 
 
-def hollow_player_mask():
-    """A Hollow player's mask (HollowMaskModel): a bone plate with dark eye holes, a ridge down the brow and gaps
-    between the teeth along its lower edge; a jaw with teeth along its top; fangs, horns and a beak for the
-    other three shapes."""
+# The Visored's own masks (VisoredMaskModel), each on a 64x32 net of its own, in whiter bone than a Hollow's. A face plate
+# is 9 wide and its front starts at x 1, y 1, the wearer's right first; x 5 is its middle. Each comes with the boxes that
+# lie across the middle of the face, whose right half a half mask leaves out.
+VISORED_PLATE, VISORED_FACE = (0, 0, 9, 7, 1), (0, 0, 9, 9, 1)
+
+
+def visored_plate(plate, *boxes):
+    """A canvas with this plate in bone, its rim and back in shade, and each of these further boxes in bone."""
+    c = Canvas(64, 32)
+    box(c, *plate, VISORED_SHADE)
+    x0, y0, x1, y1 = faces(*plate)[3]
+    c.rect(x0, y0, x1, y1, VISORED_BONE)
+    for each in boxes:
+        box(c, *each, VISORED_BONE)
+    return c
+
+
+def visored_skull_base():
+    """The visored skull before its colours, on HollowMaskModel's net: a plate with eye holes, a brow ridge and gaps between
+    the teeth; a jaw; and the fangs, horns and beak."""
     c = Canvas(64, 32)
     box(c, 0, 0, 9, 7, 1, BONE)          # plate: front x 1-9, y 1-7
     c.rect(11, 1, 20, 8, BONE_SHADE)     # the plate's back, against the face
@@ -9466,35 +9456,10 @@ def hollow_player_mask():
     return c
 
 
-def hollow_player_mask_eyes():
-    """The ravenous glow: the mask's eye holes in red, drawn emissive over the mask. The rest stays clear."""
-    c = Canvas(64, 32)
-    c.rect(2, 3, 4, 5, EYE_RED)
-    c.rect(7, 3, 9, 5, EYE_RED)
-    return c
-
-
-# The Visored's own masks (VisoredMaskModel), each on a 64x32 net of its own, in whiter bone than a Hollow's. A face plate
-# is 9 wide and its front starts at x 1, y 1, the wearer's right first; x 5 is its middle. Each comes with the boxes that
-# lie across the middle of the face, whose right half a half mask leaves out.
-VISORED_PLATE, VISORED_FACE = (0, 0, 9, 7, 1), (0, 0, 9, 9, 1)
-
-
-def visored_plate(plate, *boxes):
-    """A canvas with this plate in bone, its rim and back in shade, and each of these further boxes in bone."""
-    c = Canvas(64, 32)
-    box(c, *plate, VISORED_SHADE)
-    x0, y0, x1, y1 = faces(*plate)[3]
-    c.rect(x0, y0, x1, y1, VISORED_BONE)
-    for each in boxes:
-        box(c, *each, VISORED_BONE)
-    return c
-
-
 def visored_skull():
     """The plain skull, the plate and the shut jaw of a Hollow player's mask: eye holes at x 2-3 and 7-8, y 3-4, and the
     jaw's front at x 1-7, y 9-10, under the plate's x 2-8."""
-    return recoloured(hollow_player_mask, {BONE: VISORED_BONE, BONE_SHADE: VISORED_SHADE}, "visored_skull_base")()
+    return recoloured(visored_skull_base, {BONE: VISORED_BONE, BONE_SHADE: VISORED_SHADE})()
 
 
 def visored_striped():
@@ -11281,7 +11246,6 @@ TEXTURES = {
     "entity/full_hollow_mane.png": full_hollow_mane,
     "entity/hollow_crown.png": hollow_crown,
     "entity/ginto_cast.png": ginto_cast,
-    "entity/hollow_player.png": hollow_player,
     "entity/hollow_vasto_lorde.png": hollow_vasto_lorde,
     "entity/arrancar_hole.png": arrancar_hole,
     "entity/arrancar_digits.png": arrancar_digits,
@@ -11445,9 +11409,6 @@ TEXTURES = {
     "entity/kinshara_spirit.png": kinshara_spirit,
     "entity/tachikaze_spirit.png": tachikaze_spirit,
     "entity/tekken_tachikaze_bands.png": tekken_tachikaze_bands,
-    "entity/hollow_player_mask.png": hollow_player_mask,
-    "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
-    "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,
     **{"entity/visored_mask/%s.png" % name: draw for name, (draw, _) in VISORED_MASKS.items()},
     **{"entity/visored_mask/%s_half.png" % name: visored_half(*mask) for name, mask in VISORED_MASKS.items()},
     "misc/hollow_mask_edge.png": hollow_mask_edge,

@@ -1,5 +1,5 @@
-"""The mod's own beasts among the Hollows: spider, hound, serpent, bat, brute, scorpion and lizard, and the parts a Hollow
-player grows from them. All are drawn two pixels to the model's one, so that fur, scales and masks have room.
+"""The mod's own beasts among the Hollows: spider, hound, serpent, bat, brute, scorpion and lizard, the parts a Hollow
+player grows from them, and that player's own body and mask. All are drawn two pixels to the model's one, so that fur, scales and masks have room.
 
 A box of a model is painted face by face. What covers it is a function of a Spot, which says where on the box a pixel lies
 and how much light falls there; it answers with a colour.
@@ -763,6 +763,90 @@ def hollow_parts():
     return c
 
 
+# ---- a player who is a Hollow
+
+HUSK = tones("0b0a10", "15131c", "211e2a", "2f2b3b", "413c50", "5a546c")
+# The nets of the player skin's layout: the body and its jacket; and, for the right arm, its sleeve, the left arm and its
+# sleeve, where each starts and the first column of its front. What is drawn fits the wide and the slim arm alike.
+PLAYER_CHESTS = ((16, 16), (16, 32))
+PLAYER_ARMS = ((40, 16, 44), (40, 32, 44), (32, 48, 36), (48, 48, 52))
+PLAYER_PLATE = (0, 0, 9, 7, 1)
+PLAYER_JAW = (0, 8, 7, 2, 1)
+PLAYER_FACE = (
+    "..................",
+    "........33........",
+    ".......3223.......",
+    "..2.....33.....2..",
+    ".kkk....22....kkk.",
+    ".kkkkk..33..kkkkk.",
+    "..kkkkk....kkkkk..",
+    "...kkkk....kkkk...",
+    "....3...kk...3....",
+    ".3......kk......3.",
+    "..3............3..",
+    "..k..k..kk..k..k..",
+    "..k..k..kk..k..k..",
+    ".33.33.3..3.33.33.",
+)
+
+
+def hollow_player():
+    """A Hollow player's body over its skin: the hole through the chest, front and back; and from the elbow down, dark
+    ragged hide, a plate of bone and three claws. Everything else stays clear, so the skin shows through."""
+    c = sheet(64, 64)
+    for u, v in PLAYER_CHESTS:
+        for x in (u + 6, u + 18):
+            x, y = x * FINE, (v + 7) * FINE
+            for down in range(-2, 13):                # the skin about it is dark and torn
+                for over in range(-2, 13):
+                    if (over - 5.5) ** 2 + (down - 5.5) ** 2 < 42 + 22 * scatter(x + over, y + down, 1201):
+                        c.put(x + over, y + down, HUSK[1 if scatter(x + over, y + down, 1202) > 0.4 else 2])
+            hole(c, x + 1, y + 1, 10, 10)
+    for u, v, front in PLAYER_ARMS:
+        def arm(s, top=(v + 10) * FINE):
+            deep = s.y - top + 4 * scatter(s.x, 0, 1203) - 1       # it frays out upwards
+            return pick(HUSK, s.light + 0.05 + 0.4 * (cloud(s.x, s.y, 1, 1205, 256, 256, 4) - 0.5)) if deep >= 0 else None
+        cover(c, (u, v, 4, 12, 4), arm, only=(BOTTOM, RIGHT, FRONT, LEFT, BACK))
+        x, y = front * FINE, (v + 10) * FINE
+        for down, tone in enumerate((5, 4, 5, 4, 4, 3, 3, 1)):
+            for over in range(6):
+                if down not in (0, 7) or 0 < over < 5:
+                    c.put(x + over, y + down, BONE[max(1, tone - (over in (4, 5)) - (over == 2 and down > 1))])
+        for over in (0, 2, 4):
+            c.put(x + over, y + 9, BONE[3])
+            c.put(x + over, y + 10, BONE[5])
+            c.put(x + over, y + 11, BONE[6])
+            c.put(x + over + 1, y + 11, VOID)
+    return c
+
+
+def hollow_player_mask():
+    """A Hollow player's mask: a plate of bone with slanting eyes, a ridge down its brow and long teeth; the jaw under it;
+    and the fangs, horns and beak of its other shapes."""
+    c = sheet(64, 32)
+    cover(c, PLAYER_PLATE, bone(12))
+    cover(c, PLAYER_PLATE, lambda s: pick(BONE, s.light - 0.2), only=(BACK,))
+    x, y = corner(PLAYER_PLATE, FRONT)
+    carve(c, x, y, PLAYER_FACE, {})
+    cover(c, PLAYER_JAW, bone(13, 0.10))
+    x, y = corner(PLAYER_JAW, FRONT)
+    carve(c, x, y, ("..k..k..k..k..", "..k..k..k..k..", "..............", "33333333333333"), {})
+    for part, lift in (((20, 5, 1, 3, 1), 0.34), ((20, 0, 1, 4, 1), 0.10), ((24, 0, 3, 2, 3), 0.20)):   # fang, horn, beak
+        cover(c, part, bone(14, lift))
+    return c
+
+
+def hollow_player_mask_eyes():
+    """The ravenous glow in the mask's eyes, drawn emissive over it. The rest stays clear."""
+    c = sheet(64, 32)
+    x, y = corner(PLAYER_PLATE, FRONT)
+    for over, down in ((3, 5), (4, 5), (3, 6), (4, 6), (5, 6), (4, 7)):
+        hot = (over, down) == (4, 6)
+        for column in (over, 17 - over):
+            c.put(x + column, y + down, (255, 120, 84, 255) if hot else (226, 40, 40, 255))
+    return c
+
+
 TEXTURES = {
     "entity/hollow/spider.png": spider,
     "entity/hollow/spider_mask.png": spider_mask,
@@ -786,4 +870,8 @@ TEXTURES = {
     "entity/hollow/lizard_mask.png": sand_lizard_mask,
     "entity/hollow/lizard_mask_cracked.png": broken(sand_lizard_mask, [(5, 11), (5, 14)]),
     "entity/hollow_parts.png": hollow_parts,
+    "entity/hollow_player.png": hollow_player,
+    "entity/hollow_player_mask.png": hollow_player_mask,
+    "entity/hollow_player_mask_cracked.png": broken(hollow_player_mask, [(8, 1), (6, 3), (6, 5), (5, 7)]),
+    "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,
 }
