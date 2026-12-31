@@ -283,21 +283,23 @@ public final class QuincyNpcTests {
     /**
      * The Hunter's AI finds a Hollow and shoots it, through a creature in the way that is no Hollow,
      * which his arrows pass without harm. Its own batch, so no Hollow of another test is near enough
-     * for him to pick instead.
+     * for him to pick instead. They stand along the middle: he walks to and fro as he shoots, and what
+     * he looses within a block of the box's side is taken away at once.
      */
     @GameTest(template = "field", batch = "quincy_npc", timeoutTicks = 200)
     public static void hunterShootsAHollow(GameTestHelper helper) {
         wall(helper, 14);
-        QuincyHunter hunter = helper.spawn(ModEntities.QUINCY_HUNTER.get(), 2, 2, 2);
-        SpiderHollow spider = QuincyTests.still(helper.spawn(ModEntities.SPIDER_HOLLOW.get(), 2, 2, 12));
-        Husk husk = inTheWay(helper, 2, 7);
+        QuincyHunter hunter = helper.spawn(ModEntities.QUINCY_HUNTER.get(), 8, 2, 2);
+        SpiderHollow spider = QuincyTests.still(helper.spawn(ModEntities.SPIDER_HOLLOW.get(), 8, 2, 12));
+        Husk husk = inTheWay(helper, 8, 7);
         float health = husk.getHealth();
         keepShotsInside(helper, hunter);
         double[] reached = watchHowFarSouth(helper, hunter);
         helper.succeedWhen(() -> {
             helper.assertTrue(!spider.isAlive() || spider.getHealth() < spider.getMaxHealth(),
                     "the Hunter never struck the Spider Hollow");
-            helper.assertTrue(reached[0] > husk.getZ() + 1.0, "no arrow of the Hunter's got past the husk in the way");
+            // An arrow is seen once a tick, 3.2 blocks further on each time: whatever is behind the husk's back is past it.
+            helper.assertTrue(reached[0] > husk.getBoundingBox().maxZ, "no arrow of the Hunter's got past the husk in the way");
             helper.assertTrue(husk.getHealth() == health, "the Hunter's arrows hurt the husk in the way, to " + husk.getHealth());
             QuincyArtsTests.discardAll(shotsOf(helper, hunter));
             hunter.discard();
