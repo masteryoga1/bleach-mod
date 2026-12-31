@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {"bottom": "bleach:block/black_plaster", "side": "bleach:block/black_plaster", "top": "bleach:block/black_plaster"}
+}

@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -19,6 +20,15 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.bleach"))
                     .icon(() -> ModItems.ASAUCHI.get().getDefaultInstance())
                     .displayItems(ModCreativeTabs::fill)
+                    .build());
+
+    /** A second tab with only what can be set down, so that whoever builds a house finds it all together (see {@link #fillBuilding}). */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BUILDING = TABS.register("building",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.bleach.building"))
+                    .icon(() -> ModItems.SHOJI_DOOR.get().getDefaultInstance())
+                    .withTabsBefore(BLEACH.getKey())
+                    .displayItems(ModCreativeTabs::fillBuilding)
                     .build());
 
     private ModCreativeTabs() {
@@ -38,5 +48,14 @@ public final class ModCreativeTabs {
                 output.accept(item.get());
             }
         }
+    }
+
+    /** Lists the blocks among them, in the same order. */
+    public static void fillBuilding(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) {
+        fill(parameters, (stack, visibility) -> {
+            if (stack.getItem() instanceof BlockItem) {
+                output.accept(stack, visibility);
+            }
+        });
     }
 }

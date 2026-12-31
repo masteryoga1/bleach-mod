@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -91,6 +92,19 @@ public final class ModBlocks {
     /** Black plaster, for the dark base of a white wall. */
     public static final DeferredBlock<Block> BLACK_PLASTER = BLOCKS.registerSimpleBlock("black_plaster",
             plaster(MapColor.COLOR_GRAY));
+    /** Both plasters cut to stairs, slabs and walls: steps, plinths, and the low walls about a yard. */
+    public static final DeferredBlock<StairBlock> WHITE_PLASTER_STAIRS = BLOCKS.register("white_plaster_stairs",
+            () -> new StairBlock(WHITE_PLASTER.get().defaultBlockState(), plaster(MapColor.SNOW)));
+    public static final DeferredBlock<SlabBlock> WHITE_PLASTER_SLAB = BLOCKS.register("white_plaster_slab",
+            () -> new SlabBlock(plaster(MapColor.SNOW)));
+    public static final DeferredBlock<WallBlock> WHITE_PLASTER_WALL = BLOCKS.register("white_plaster_wall",
+            () -> new WallBlock(plaster(MapColor.SNOW).forceSolidOn()));
+    public static final DeferredBlock<StairBlock> BLACK_PLASTER_STAIRS = BLOCKS.register("black_plaster_stairs",
+            () -> new StairBlock(BLACK_PLASTER.get().defaultBlockState(), plaster(MapColor.COLOR_GRAY)));
+    public static final DeferredBlock<SlabBlock> BLACK_PLASTER_SLAB = BLOCKS.register("black_plaster_slab",
+            () -> new SlabBlock(plaster(MapColor.COLOR_GRAY)));
+    public static final DeferredBlock<WallBlock> BLACK_PLASTER_WALL = BLOCKS.register("black_plaster_wall",
+            () -> new WallBlock(plaster(MapColor.COLOR_GRAY).forceSolidOn()));
     /** Dark fired roof tiles in overlapping courses, as hard as bricks. */
     public static final DeferredBlock<Block> ROOF_TILES = BLOCKS.registerSimpleBlock("roof_tiles",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).instrument(NoteBlockInstrument.BASEDRUM)
@@ -100,6 +114,9 @@ public final class ModBlocks {
                     BlockBehaviour.Properties.ofFullCopy(ROOF_TILES.get())));
     public static final DeferredBlock<SlabBlock> ROOF_TILE_SLAB = BLOCKS.register("roof_tile_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(ROOF_TILES.get())));
+    /** Roof tiles as a wall, for the ridge along a roof's top. */
+    public static final DeferredBlock<WallBlock> ROOF_TILE_WALL = BLOCKS.register("roof_tile_wall",
+            () -> new WallBlock(BlockBehaviour.Properties.ofFullCopy(ROOF_TILES.get()).forceSolidOn()));
     /** Shōji, paper on a wooden lattice: a pane that joins panes, walls and full faces as glass does, and takes water. */
     public static final DeferredBlock<IronBarsBlock> SHOJI = BLOCKS.register("shoji", () -> new IronBarsBlock(paper(1.0F)));
     /** The shōji door's set: opened by hand, by redstone and by a wind charge, with bamboo's sounds. */

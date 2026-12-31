@@ -9,6 +9,8 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,11 +49,13 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -68,7 +72,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SeireiteiBlocksTests {
     /** Each block of the palette by name, one row a block, which tests 1 and 3 run through. */
-    private static final Map<String, Kin> PALETTE = Map.of(
+    private static final Map<String, Kin> PALETTE = new LinkedHashMap<>(Map.of(
             "white_plaster", new Kin(Set.of("mineable/pickaxe"), 0, 0, "building_blocks", 3, List.of(Items.BONE_MEAL,
                     Items.SAND, Items.SAND, Items.SAND, Items.SAND, Items.CLAY_BALL, Items.CLAY_BALL, Items.CLAY_BALL,
                     Items.CLAY_BALL), 8, 0),
@@ -77,11 +81,6 @@ public final class SeireiteiBlocksTests {
             // Charcoal does for coal, through vanilla's tag.
             "roof_tiles", new Kin(Set.of("mineable/pickaxe"), 0, 0, "building_blocks", 3,
                     ring(Items.TERRACOTTA, Items.CHARCOAL), 8, 0),
-            "roof_tile_stairs", new Kin(Set.of("mineable/pickaxe", "stairs"), 0, 0, "building_blocks", 3,
-                    List.of(ModItems.ROOF_TILES, Items.AIR, Items.AIR, ModItems.ROOF_TILES, ModItems.ROOF_TILES, Items.AIR,
-                            ModItems.ROOF_TILES, ModItems.ROOF_TILES, ModItems.ROOF_TILES), 4, 1),
-            "roof_tile_slab", new Kin(Set.of("mineable/pickaxe", "slabs"), 0, 0, "building_blocks", 3,
-                    List.of(ModItems.ROOF_TILES, ModItems.ROOF_TILES, ModItems.ROOF_TILES), 6, 2),
             "shoji", new Kin(Set.of("mineable/axe"), 30, 60, "decorations", 3, List.of(Items.STICK, Items.PAPER,
                     Items.STICK, Items.STICK, Items.PAPER, Items.STICK, Items.STICK, Items.PAPER, Items.STICK), 6, 0),
             "shoji_door", new Kin(Set.of("mineable/axe", "wooden_doors", "doors", "mob_interactable_doors"), 30, 60,
@@ -90,7 +89,16 @@ public final class SeireiteiBlocksTests {
             "tatami", new Kin(Set.of("mineable/hoe"), 60, 20, "building_blocks", 2,
                     List.of(Items.HAY_BLOCK, Items.RED_CARPET), 2, 0),
             "division_banner", new Kin(Set.of("mineable/axe"), 30, 60, "decorations", 1,
-                    List.of(Items.WHITE_WOOL, Items.BLACK_DYE, Items.WHITE_WOOL), 1, 0));
+                    List.of(Items.WHITE_WOOL, Items.BLACK_DYE, Items.WHITE_WOOL), 1, 0)));
+
+    static {
+        Map.of("white_plaster", ModItems.WHITE_PLASTER, "black_plaster", ModItems.BLACK_PLASTER, "roof_tile", ModItems.ROOF_TILES).forEach((name, of) -> {
+            PALETTE.put(name + "_stairs", new Kin(Set.of("mineable/pickaxe", "stairs"), 0, 0, "building_blocks", 3,
+                    List.of(of, Items.AIR, Items.AIR, of, of, Items.AIR, of, of, of), 4, 1));
+            PALETTE.put(name + "_slab", new Kin(Set.of("mineable/pickaxe", "slabs"), 0, 0, "building_blocks", 3, List.of(of, of, of), 6, 2));
+            PALETTE.put(name + "_wall", new Kin(Set.of("mineable/pickaxe", "walls"), 0, 0, "decorations", 3, Collections.nCopies(6, of), 6, 1));
+        });
+    }
 
     private SeireiteiBlocksTests() {
     }
@@ -131,9 +139,10 @@ public final class SeireiteiBlocksTests {
             helper.assertTrue(spread == kin.spread() && burn == kin.burn() && lava == (burn > 0),
                     id + " catches at " + spread + " and burns at " + burn + ", and lava lights it: " + lava);
         });
-        BlockState slab = ModBlocks.ROOF_TILE_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-        helper.assertTrue(Block.getDrops(slab, level, at, null).get(0).getCount() == 2,
-                "a double roof tile slab does not drop two");
+        for (SlabBlock slab : List.of(ModBlocks.ROOF_TILE_SLAB.get(), ModBlocks.WHITE_PLASTER_SLAB.get(), ModBlocks.BLACK_PLASTER_SLAB.get())) {
+            BlockState twice = slab.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+            helper.assertTrue(Block.getDrops(twice, level, at, null).get(0).getCount() == 2, "a double " + slab + " does not drop two");
+        }
         // Plaster is as hard as concrete and tile as bricks; on a map plaster is white or dark grey, and tile blue-grey.
         helper.assertTrue(ModBlocks.WHITE_PLASTER.get().defaultDestroyTime() == 1.8F
                         && ModBlocks.ROOF_TILES.get().defaultDestroyTime() == 2.0F
@@ -172,7 +181,7 @@ public final class SeireiteiBlocksTests {
         player.setYRot(0.0F);
         // Every spot the test sets, set back to air however it ends: the door's lower half first, which takes its
         // upper half with it, and that half drops nothing.
-        List<BlockPos> laid = List.of(new BlockPos(1, 2, 1), new BlockPos(1, 3, 1), new BlockPos(4, 2, 1),
+        List<BlockPos> laid = List.of(new BlockPos(1, 2, 1), new BlockPos(1, 3, 1), new BlockPos(3, 2, 1), new BlockPos(4, 2, 1),
                 new BlockPos(5, 2, 1), new BlockPos(6, 2, 1), new BlockPos(5, 2, 2), new BlockPos(8, 2, 1),
                 new BlockPos(10, 2, 0), new BlockPos(10, 2, 2));
         try {
@@ -209,6 +218,16 @@ public final class SeireiteiBlocksTests {
                             && !shoji.getValue(CrossCollisionBlock.NORTH) && !shoji.getValue(CrossCollisionBlock.WATERLOGGED)
                             && pane.getValue(CrossCollisionBlock.WEST),
                     "shōji between a wall and a pane is " + shoji + ", the pane " + pane);
+            // A plaster wall in the cobblestone's place joins shōji too, and a wall of tiles.
+            helper.setBlock(new BlockPos(3, 2, 1), ModBlocks.ROOF_TILE_WALL.get());
+            helper.setBlock(new BlockPos(4, 2, 1), Blocks.AIR);
+            placeOn(helper, player, ModItems.WHITE_PLASTER_WALL.toStack(), new BlockPos(4, 1, 1), Direction.UP);
+            BlockState wall = helper.getBlockState(new BlockPos(4, 2, 1));
+            helper.assertTrue(wall.is(ModBlocks.WHITE_PLASTER_WALL.get()) && wall.getValue(WallBlock.EAST_WALL) == WallSide.LOW
+                            && wall.getValue(WallBlock.WEST_WALL) == WallSide.LOW && wall.getValue(WallBlock.SOUTH_WALL) == WallSide.NONE
+                            && helper.getBlockState(new BlockPos(3, 2, 1)).getValue(WallBlock.EAST_WALL) == WallSide.LOW
+                            && helper.getBlockState(new BlockPos(5, 2, 1)).getValue(CrossCollisionBlock.WEST),
+                    "a plaster wall between tiles and shōji is " + wall);
             // Set in water, it holds the water, and fire cannot take it.
             BlockPos pool = new BlockPos(8, 2, 1);
             helper.setBlock(pool, Blocks.WATER);
@@ -289,6 +308,11 @@ public final class SeireiteiBlocksTests {
             helper.assertTrue(listed.size() == ModItems.ITEMS.getEntries().size() + 15
                             && banners.equals(List.of(Division.values())),
                     "the tab lists " + listed.size() + " stacks, with the banners of " + banners);
+            // The building tab: the same list, with what cannot be set down left out.
+            List<ItemStack> blocks = new ArrayList<>();
+            ModCreativeTabs.fillBuilding(parameters, (stack, visibility) -> blocks.add(stack));
+            helper.assertTrue(ItemStack.listMatches(blocks, listed.stream().filter(stack -> stack.getItem() instanceof BlockItem).toList())
+                    && blocks.stream().anyMatch(stack -> stack.is(ModItems.WHITE_PLASTER_WALL)), "the building tab lists " + blocks);
         } finally {
             laid.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
         }
@@ -298,11 +322,13 @@ public final class SeireiteiBlocksTests {
     @GameTest(template = "empty")
     public static void seireiteiRecipesResolve(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        // What the stonecutter cuts from one roof tile block, by recipe.
-        SingleRecipeInput tile = new SingleRecipeInput(ModItems.ROOF_TILES.toStack());
-        Map<ResourceLocation, ItemStack> cuts = level.getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, tile, level)
-                .stream().collect(Collectors.toMap(RecipeHolder::id,
-                        each -> each.value().assemble(tile, level.registryAccess())));
+        // What the stonecutter cuts from one block of each, by recipe.
+        Map<ResourceLocation, ItemStack> cuts = new HashMap<>();
+        for (ItemLike whole : List.of(ModItems.ROOF_TILES, ModItems.WHITE_PLASTER, ModItems.BLACK_PLASTER)) {
+            SingleRecipeInput input = new SingleRecipeInput(new ItemStack(whole));
+            level.getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, input, level)
+                    .forEach(each -> cuts.put(each.id(), each.value().assemble(input, level.registryAccess())));
+        }
         PALETTE.forEach((name, kin) -> {
             Item made = BuiltInRegistries.ITEM.get(BleachMod.id(name));
             // The row's grid crafts so many of it, by the mod's recipe of its name.
@@ -315,17 +341,17 @@ public final class SeireiteiBlocksTests {
             helper.assertTrue(found.isPresent() && found.get().id().equals(BleachMod.id(name))
                             && ItemStack.matches(crafted, new ItemStack(made, kin.count())),
                     grid + " crafts " + crafted + " by " + found.map(RecipeHolder::id).orElse(null) + ", not " + name);
-            // The stonecutter cuts so many of it from roof tiles, as it cuts deepslate tiles, where the row says.
-            String cut = name + "_from_roof_tiles_stonecutting";
+            // The stonecutter cuts so many of it from the block it is a shape of, as it cuts deepslate tiles, where the row says.
+            String cut = name + "_from_" + BuiltInRegistries.ITEM.getKey(kin.grid().get(0).asItem()).getPath() + "_stonecutting";
             helper.assertTrue(kin.cut() == 0 || ItemStack.matches(cuts.getOrDefault(BleachMod.id(cut), ItemStack.EMPTY),
-                    new ItemStack(made, kin.cut())), "roof tiles cut to " + cuts);
+                    new ItemStack(made, kin.cut())), cut + " is not among " + cuts);
             // Each recipe is unlocked, for the recipe book or the stonecutter, once what makes it is first held.
             for (String recipe : kin.cut() == 0 ? List.of(name) : List.of(name, cut)) {
                 ResourceLocation unlock = BleachMod.id("recipes/" + kin.unlock() + "/" + recipe);
                 helper.assertTrue(level.getServer().getAdvancements().get(unlock) != null, recipe + " has no unlock");
             }
         });
-        helper.assertTrue(cuts.size() == 2, "roof tiles cut to " + cuts);
+        helper.assertTrue(cuts.size() == 9, "the stonecutter makes " + cuts);
         helper.succeed();
     }
 
@@ -345,7 +371,7 @@ public final class SeireiteiBlocksTests {
     /**
      * A block of the palette: the vanilla tags it is in; fire's odds of catching it and of burning it away; the folder
      * of its recipe's unlock; the grid that crafts it, so many wide, and how many it makes; and how many of it the
-     * stonecutter cuts from one roof tile block.
+     * stonecutter cuts from one of the block it is a shape of.
      */
     private record Kin(Set<String> tags, int spread, int burn, String unlock, int width, List<ItemLike> grid, int count,
                        int cut) {

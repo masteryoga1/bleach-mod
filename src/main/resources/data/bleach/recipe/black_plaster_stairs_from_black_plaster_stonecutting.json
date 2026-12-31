@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {"item": "bleach:black_plaster"},
+  "result": {"count": 1, "id": "bleach:black_plaster_stairs"}
+}

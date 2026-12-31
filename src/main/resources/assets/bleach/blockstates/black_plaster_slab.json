@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": {"model": "bleach:block/black_plaster_slab"},
+    "type=double": {"model": "bleach:block/black_plaster"},
+    "type=top": {"model": "bleach:block/black_plaster_slab_top"}
+  }
+}

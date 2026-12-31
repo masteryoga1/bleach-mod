@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {"#": {"item": "bleach:black_plaster"}},
+  "pattern": ["#  ", "## ", "###"],
+  "result": {"count": 4, "id": "bleach:black_plaster_stairs"}
+}
