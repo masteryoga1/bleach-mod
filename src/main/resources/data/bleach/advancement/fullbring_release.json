@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:fullbring",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancements.bleach.fullbring_release.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fullbring_release.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "fullbring_release": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fullbring_release"
+      }
+    }
+  }
+}

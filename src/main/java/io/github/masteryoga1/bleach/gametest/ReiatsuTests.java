@@ -267,7 +267,7 @@ public final class ReiatsuTests {
                 "blut_vene", "blut_arterie", "quincy_garb", "hollow_poison", "last_quincy", "devoured", "cannibal",
                 "mutated", "pounce", "regrowth", "gift", "pack", "crown", "cero_astado",
                 "souls_within", "cleansed", "senkaimon", "dangai", "hueco_mundo", "bankai", "seated", "third_seat",
-                "lieutenant", "captain", "fullbring", "bringer_light", "complete_fullbring")) {
+                "lieutenant", "captain", "fullbring", "fullbring_release", "bringer_light", "complete_fullbring")) {
             helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(BleachMod.id(name)) != null,
                     "advancement bleach:" + name + " did not load");
         }

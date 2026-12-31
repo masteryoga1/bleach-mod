@@ -100,6 +100,8 @@ public final class Milestones {
     public static final String HIRENKYAKU = "hirenkyaku";
     /** Awakened a Fullbring. */
     public static final String FULLBRING = "fullbring";
+    /** Drew out the soul of its cherished object. Granted when it happens, not by {@link #check}. */
+    public static final String FULLBRING_RELEASE = "fullbring_release";
     /** Got into a gigai. */
     public static final String GIGAI = "gigai";
     /** Was given a Substitute's badge. */

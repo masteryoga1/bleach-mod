@@ -122,18 +122,23 @@ public final class FullbringReleaseTests {
     }
 
     /**
-     * An awakened Fullbringer draws out the soul of the sword it cherishes, keeps the sword's gift while it holds
-     * the sword, paying for each tick, is told a second release is already done, has no gift and no refill but goes on
-     * paying while the sword is put away a moment, and seals the sword again with the seal key.
+     * An awakened Fullbringer draws out the soul of the sword it cherishes, which earns it Drawn Out, keeps
+     * the sword's gift while it holds the sword, paying for each tick, is told a second release is already done,
+     * has no gift and no refill but goes on paying while the sword is put away a moment, and seals the sword again
+     * with the seal key.
      */
     @GameTest(template = "field", batch = "fullbring_release")
     public static void releaseAndSealAWeapon(GameTestHelper helper) {
         ServerPlayer player = awakened(helper, 1.5, new ItemStack(Items.IRON_SWORD), EquipmentSlot.MAINHAND);
         SoulData data = SoulLogic.get(player);
         ItemStack sword = player.getMainHandItem();
+        helper.assertTrue(!DangaiTests.earned(player, "fullbring_release"),
+                "an awakened Fullbringer earned Drawn Out before drawing anything out");
         helper.assertTrue(FullbringEvents.onKey(player, data, ZanpakutoKey.RELEASE),
                 "the release key was not the Fullbring's to answer");
         helper.assertTrue(FullbringLogic.isReleased(sword), "the cherished sword was not released");
+        helper.assertTrue(DangaiTests.earned(player, "fullbring_release"),
+                "drawing out the cherished sword did not earn Drawn Out");
         helper.assertTrue(Boolean.TRUE.equals(sword.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE)),
                 "the released sword does not glint");
         assertGifts(helper, player, "with the sword released", "fullbring_weapon");
@@ -788,6 +793,7 @@ public final class FullbringReleaseTests {
      * Who the release key does not answer for: a Fullbringer whose power has not awakened, one with no cherished
      * object at hand, one with a zanpakutō in the hand, one too weak to pay and keep a little back, and a soul out of
      * its body, which loses what a release gave it; and a Substitute's own power answers when nothing is at hand.
+     * None of the refused earns Drawn Out.
      */
     @GameTest(template = "field", batch = "fullbring_release")
     public static void whoCannotRelease(GameTestHelper helper) {
@@ -856,6 +862,15 @@ public final class FullbringReleaseTests {
         assertGifts(helper, ghost, "out of its body");
         helper.assertTrue(!FullbringEvents.onKey(ghost, ghostData, ZanpakutoKey.RELEASE),
                 "a soul out of its body answered the release key");
+        // Only a release that happens earns Drawn Out.
+        List<ServerPlayer> refused = List.of(asleep, emptyHanded, withZanpakuto, weak, substitute);
+        List<String> who = List.of("unawakened", "empty-handed", "zanpakutō-holding", "too weak", "Substitute");
+        for (int i = 0; i < refused.size(); i++) {
+            helper.assertTrue(!DangaiTests.earned(refused.get(i), "fullbring_release"),
+                    "the " + who.get(i) + " Fullbringer earned Drawn Out without drawing anything out");
+        }
+        helper.assertTrue(DangaiTests.earned(ghost, "fullbring_release"),
+                "the release before the soul left its body did not earn Drawn Out");
         helper.succeed();
     }
 
