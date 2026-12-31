@@ -118,6 +118,7 @@ import io.github.masteryoga1.bleach.entity.RyumonAxe;
 import io.github.masteryoga1.bleach.entity.SandLizard;
 import io.github.masteryoga1.bleach.entity.ScorpionHollow;
 import io.github.masteryoga1.bleach.entity.SealEngine;
+import io.github.masteryoga1.bleach.entity.Seat;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.SerpentHollow;
@@ -375,6 +376,16 @@ public final class ModEntities {
                     .noSummon()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("gremmy_double").toString()));
+
+    /** What a player on a cushion rides: never seen, saved only with a player who leaves while seated. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT =
+            ENTITY_TYPES.register("seat", () -> EntityType.Builder
+                    .<Seat>of(Seat::new, MobCategory.MISC)
+                    .sized(0.0F, 0.0F)
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .build(BleachMod.id("seat").toString()));
 
     /** James, who cheers for Mask De Masculine. He comes with him and is never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<James>> JAMES =

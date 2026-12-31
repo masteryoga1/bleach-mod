@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "hanging=false": {"model": "bleach:block/paper_lantern"},
+    "hanging=true": {"model": "bleach:block/paper_lantern_hanging"}
+  }
+}

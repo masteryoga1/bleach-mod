@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bleach:shoji_door"
+    "bleach:shoji_door",
+    "bleach:sliding_door"
   ]
 }

@@ -55,6 +55,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -274,6 +275,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.XCUTION.get(), XcutionRenderer::new);
         event.registerEntityRenderer(ModEntities.VISORED.get(), VisoredRenderer::new);
         event.registerEntityRenderer(ModEntities.INVADER.get(), InvaderRenderer::new);
+        event.registerEntityRenderer(ModEntities.SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
         // Kisuke Urahara in his gigai: a player's model in the placeholder skin, his striped hat on its hat layer.
         ResourceLocation urahara = BleachMod.id("textures/entity/kisuke_urahara.png");
