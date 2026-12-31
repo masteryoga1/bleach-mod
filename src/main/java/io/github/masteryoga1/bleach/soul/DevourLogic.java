@@ -153,12 +153,19 @@ public final class DevourLogic {
         if (protectedPrey(devourer, prey)) {
             return Refusal.PROTECTED;
         }
-        double most = SoulLogic.reiatsu(devourer) * QuincyLogic.reiatsuFactor(devourer)
-                * BleachConfig.get(BleachConfig.DEVOUR_REIATSU_RATIO);
-        if (SoulLogic.reiatsu(prey) > most) {
+        if (tooStrong(devourer, prey)) {
             return Refusal.TOO_STRONG;
         }
         return weakEnough(prey) ? null : Refusal.NOT_WEAK;
+    }
+
+    private static boolean tooStrong(Player devourer, LivingEntity prey) {
+        return SoulLogic.reiatsu(prey) > SoulLogic.reiatsu(devourer) * QuincyLogic.reiatsuFactor(devourer) * BleachConfig.get(BleachConfig.DEVOUR_REIATSU_RATIO);
+    }
+
+    /** Whether this Hollow could devour this creature, once that is weak enough. */
+    static boolean edible(Player devourer, LivingEntity prey) {
+        return preyOf(prey) != null && !protectedPrey(devourer, prey) && !tooStrong(devourer, prey);
     }
 
     /**

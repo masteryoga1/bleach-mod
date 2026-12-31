@@ -92,6 +92,7 @@ public abstract class FlyingHollow extends Hollow {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new HollowFlightGoal(this, flight()));
+        goalSelector.addGoal(3, new PackFollowGoal(this));
         if (gathersToBaits()) {
             goalSelector.addGoal(4, new HollowGatherGoal(this));
         }

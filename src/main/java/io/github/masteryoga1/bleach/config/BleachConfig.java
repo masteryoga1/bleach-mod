@@ -242,6 +242,12 @@ public final class BleachConfig {
     public record GiftNumbers(ModConfigSpec.DoubleValue cost, ModConfigSpec.IntValue restSeconds, ModConfigSpec.DoubleValue share) {
     }
 
+    public static final ModConfigSpec.IntValue PACK_ADJUCHAS;
+    public static final ModConfigSpec.IntValue PACK_VASTO_LORDE;
+    public static final ModConfigSpec.DoubleValue PACK_KNEELS_AT;
+    public static final ModConfigSpec.DoubleValue PACK_HEALTH;
+    public static final ModConfigSpec.DoubleValue PACK_BITE;
+    public static final ModConfigSpec.DoubleValue PACK_GREAT_SHARE;
     public static final ModConfigSpec.IntValue GIFT_MEALS;
     public static final GiftNumbers GIFT_WEB, GIFT_SCREECH, GIFT_STING, GIFT_QUAKE, GIFT_BREATH, GIFT_HUNT, GIFT_PULSE, GIFT_SKIN;
     public static final ModConfigSpec.BooleanValue MUTATIONS;
@@ -2052,6 +2058,26 @@ public final class BleachConfig {
         GIFT_HUNT = gift(builder, "hunt", "The Hound's hunt", 0.1, 30, 0.3, "How much harder its bearer's claws strike for ten seconds: 0.3 is 30%.");
         GIFT_PULSE = gift(builder, "pulse", "The Hexapodus's pulse", 0.1, 25, 0.2, "How much more all its bearer does hurts those it found for ten seconds: 0.2 is 20%.");
         GIFT_SKIN = gift(builder, "skin", "The Lizard's shed skin", 0.1, 25, 3.0, "Seconds its bearer is not seen.");
+        builder.pop();
+        builder.comment("The common Hollows that follow an Adjuchas or a Vasto Lorde player, on the Technique key.").push("pack");
+        PACK_ADJUCHAS = builder
+                .comment("How many may follow an Adjuchas. 0 for none.")
+                .defineInRange("adjuchas", 2, 0, 16);
+        PACK_VASTO_LORDE = builder
+                .comment("How many may follow a Vasto Lorde. 0 for none.")
+                .defineInRange("vasto_lorde", 4, 0, 16);
+        PACK_KNEELS_AT = builder
+                .comment("A Hollow with this share of its health or less kneels.")
+                .defineInRange("kneels_at", 0.5, 0.0, 1.0);
+        PACK_HEALTH = builder
+                .comment("Health each of them has more, as a share of its leader's greatest health.")
+                .defineInRange("health", 0.5, 0.0, 100.0);
+        PACK_BITE = builder
+                .comment("What each of its bites does more, as a multiple of its leader's full Cero.")
+                .defineInRange("bite", 0.05, 0.0, 100.0);
+        PACK_GREAT_SHARE = builder
+                .comment("The share of a bite that a foe with more than 300 health feels, such as an Espada.")
+                .defineInRange("great_share", 0.25, 0.0, 1.0);
         builder.pop();
         builder.comment("The leap of an Adjuchas or a Vasto Lorde player, on the flash step key.").push("pounce");
         POUNCE_DISTANCE = builder

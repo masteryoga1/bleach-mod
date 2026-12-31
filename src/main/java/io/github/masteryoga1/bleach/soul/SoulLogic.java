@@ -496,13 +496,14 @@ public final class SoulLogic {
 
     /**
      * Weighs a creature down with released reiatsu: Slowness and Mining Fatigue, plus Weakness for
-     * the far weaker. Refreshed while the aura lasts.
+     * the far weaker. Refreshed while the aura lasts. One of a pack stands in its leader's reiatsu
+     * ({@link HollowPack#shelter}), if that is the greater.
      *
      * @return how hard it was hit: 0 unaffected, 1 to 3 for each doubling past the minimum ratio
      */
     public static int applyPressure(LivingEntity target, float userReiatsu) {
         double minRatio = BleachConfig.get(BleachConfig.PRESSURE_MIN_RATIO);
-        double ratio = userReiatsu / Math.max(1.0E-3F, reiatsu(target));
+        double ratio = userReiatsu / Math.max(1.0E-3F, Math.max(reiatsu(target), HollowPack.shelter(target)));
         if (ratio < minRatio) {
             return 0;
         }

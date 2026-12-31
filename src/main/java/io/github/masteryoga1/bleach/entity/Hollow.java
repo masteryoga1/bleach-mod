@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.BaitEvents;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
+import io.github.masteryoga1.bleach.soul.HollowPack;
 import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.PlusEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -83,11 +85,14 @@ import net.minecraft.world.phys.Vec3;
  * ({@link #isBaitHeld()}) it never leaves, despawns or flees, and wanders back towards the bait; while
  * the sky cracks it stops fighting and gathers below the tear.
  *
+ * <p>One that knelt to a Hollow player is of that player's pack ({@link HollowPack}): it follows, fights whom its leader
+ * fights and nobody else, and never leaves or despawns.
+ *
  * <p>Each kind ({@link HollowKind}) is its own subclass, because goals and navigation are made inside
  * the constructor of {@code Mob}, before any field here is set: {@link #kind()}, {@link #leaps()} and
  * {@link #hurtByTargetGoal()} may only return constants.
  */
-public abstract class Hollow extends Monster {
+public abstract class Hollow extends Monster implements OwnableEntity {
     private static final EntityDataAccessor<Byte> DATA_FLAGS = SynchedEntityData.defineId(Hollow.class, EntityDataSerializers.BYTE);
     public static final int FLAG_CLIMBING = 1;
     public static final int FLAG_CRACKED = 2;
@@ -169,6 +174,9 @@ public abstract class Hollow extends Monster {
     @Nullable
     private UUID markedFor;
     private int mark;
+    /** The Hollow player whose pack this one is in ({@link HollowPack}). Saved; null for none. */
+    @Nullable
+    private UUID packOf;
     /** The student whose field trial this practice Hollow belongs to; null for a real Hollow. Never saved. */
     @Nullable
     private UUID trialOf;
@@ -206,6 +214,7 @@ public abstract class Hollow extends Monster {
             goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.4F));
         }
         goalSelector.addGoal(2, new HollowMeleeGoal(this));
+        goalSelector.addGoal(3, new PackFollowGoal(this));
         goalSelector.addGoal(4, new HollowGatherGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
@@ -376,6 +385,11 @@ public abstract class Hollow extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (packOf != null) {
+            idleTicks = 0;
+            HollowPack.tick(this);
+            return;
+        }
         if (isBaitFinale() && getTarget() != null) {
             setTarget(null);
         }
@@ -442,7 +456,7 @@ public abstract class Hollow extends Monster {
     @Override
     public boolean doHurtTarget(Entity target) {
         lastAttackTick = tickCount;
-        if (!super.doHurtTarget(target)) {
+        if (!(packOf != null ? HollowPack.bite(this, target) : super.doHurtTarget(target))) {
             return false;
         }
         HollowKind.OnHit onHit = kind().onHit;
@@ -526,6 +540,37 @@ public abstract class Hollow extends Monster {
         deathScore = -1;
         // A practice Hollow answers to its trial alone, never to the Gate of Hell.
         sinner = false;
+    }
+
+    /** Whether an order asks for this very Hollow ({@link #markFor}). */
+    public boolean isMarked() {
+        return markedFor != null;
+    }
+
+    /** The Hollow player whose pack this one is in, or null. Server side ({@link HollowPack}). */
+    @Nullable
+    public UUID packOf() {
+        return packOf;
+    }
+
+    public void setPackOf(@Nullable UUID leader) {
+        packOf = leader;
+    }
+
+    /** One of a pack is its leader's as a tamed beast is its master's: no art or presence of the leader's harms it. */
+    @Nullable
+    @Override
+    public UUID getOwnerUUID() {
+        return packOf;
+    }
+
+    /** Adds so much to what it is by itself, for good, in place of what this source added before. */
+    public void strengthen(Holder<Attribute> attribute, ResourceLocation source, double more) {
+        AttributeInstance own = getAttribute(attribute);
+        AttributeModifier had = own.getModifier(source);
+        if (had == null || had.amount() != more) {
+            own.addOrReplacePermanentModifier(new AttributeModifier(source, more, AttributeModifier.Operation.ADD_VALUE));
+        }
     }
 
     /** The student whose field trial this practice Hollow belongs to; null for a real Hollow. */
@@ -864,14 +909,20 @@ public abstract class Hollow extends Monster {
      */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return !isPractice() && !isBaitHeld() && level().getGameTime() - lastHurtByMobAt > MOB_HURT_PROTECTION_TICKS
+        return !isPractice() && !isBaitHeld() && packOf == null && level().getGameTime() - lastHurtByMobAt > MOB_HURT_PROTECTION_TICKS
                 && super.removeWhenFarAway(distanceToClosestPlayer);
     }
 
-    /** A practice Hollow stays in a peaceful world, where it cannot hurt its student; its trial takes it away. */
+    /** Nor does one of a player's pack go for any crowd. */
+    @Override
+    public boolean requiresCustomPersistence() {
+        return packOf != null || super.requiresCustomPersistence();
+    }
+
+    /** A practice Hollow stays in a peaceful world, where it cannot hurt its student; its trial takes it away. So does one of a player's pack. */
     @Override
     protected boolean shouldDespawnInPeaceful() {
-        return !isPractice() && super.shouldDespawnInPeaceful();
+        return !isPractice() && packOf == null && super.shouldDespawnInPeaceful();
     }
 
     /**
@@ -929,9 +980,12 @@ public abstract class Hollow extends Monster {
         return 160;
     }
 
-    /** Hollows never turn on one another. */
+    /** Hollows never turn on one another, but for a player's pack on whom its leader fights. */
     @Override
     public boolean isAlliedTo(Entity entity) {
+        if (packOf != null && (entity.getUUID().equals(packOf) || entity instanceof Hollow foe && HollowPack.fights(this, foe))) {
+            return entity.getUUID().equals(packOf);
+        }
         return entity instanceof Hollow || super.isAlliedTo(entity);
     }
 
@@ -940,7 +994,7 @@ public abstract class Hollow extends Monster {
      * Hollow player whose reiatsu drew this one), and strike back at whoever just hurt them, unless that
      * is a player in creative or spectator mode. Every goal asks this, so prey that stops being prey is
      * dropped. While the sky cracks above a bait, a Hollow it holds goes after no one; a practice Hollow
-     * goes after its own student alone, and strikes back at no one else.
+     * goes after its own student alone, and one of a player's pack after its leader's foe, and strike back at no one else.
      */
     @Override
     public boolean canAttack(LivingEntity target) {
@@ -954,7 +1008,7 @@ public abstract class Hollow extends Monster {
         if (!super.canAttack(target)) {
             return false;
         }
-        if (isPractice()) {
+        if (isPractice() || packOf != null) {
             return HollowLogic.isPreyFor(this, target);
         }
         if (HollowLogic.isPreyFor(this, target)) {
@@ -965,12 +1019,12 @@ public abstract class Hollow extends Monster {
 
     /**
      * A practice Hollow takes no target but its own student, or that one's image, whoever would set one: a hurt hound's
-     * call to its pack, which asks no {@link #canAttack}, among them.
+     * call to its pack, which asks no {@link #canAttack}, among them; and one of a player's pack none but its leader's foe.
      */
     @Override
     public void setTarget(@Nullable LivingEntity target) {
         LivingEntity meant = target instanceof UtsusemiImage image ? image.owner() : target;
-        if (target == null || !isPractice() || meant != null && meant.getUUID().equals(trialOf)) {
+        if (target == null || (isPractice() ? meant != null && meant.getUUID().equals(trialOf) : packOf == null || HollowPack.fights(this, target))) {
             super.setTarget(target);
         }
     }
@@ -1078,6 +1132,9 @@ public abstract class Hollow extends Monster {
             tag.putUUID("MarkedFor", markedFor);
             tag.putInt("Mark", mark);
         }
+        if (packOf != null) {
+            tag.putUUID("PackOf", packOf);
+        }
     }
 
     @Override
@@ -1096,5 +1153,6 @@ public abstract class Hollow extends Monster {
         sinner = tag.getBoolean("Sinner");
         markedFor = tag.hasUUID("MarkedFor") ? tag.getUUID("MarkedFor") : null;
         mark = tag.getInt("Mark");
+        packOf = tag.hasUUID("PackOf") ? tag.getUUID("PackOf") : null;
     }
 }

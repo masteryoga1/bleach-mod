@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:adjuchas",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone"
+    },
+    "title": {
+      "translate": "advancements.bleach.pack.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.pack.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "pack": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "pack"
+      }
+    }
+  }
+}

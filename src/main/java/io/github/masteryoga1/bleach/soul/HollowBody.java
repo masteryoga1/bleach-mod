@@ -349,6 +349,7 @@ public final class HollowBody {
         data.lastHollowBand = -1;
         Regrowth.stop(data);
         AspectEvents.stop(player, data);
+        HollowPack.free(data);
         data.setHollow(data.hollow().withSatiety(HollowProgress.UNSET));
         data.hollowBodyApplied = false;
     }

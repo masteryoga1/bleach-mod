@@ -76,16 +76,22 @@ public final class SchattenGarrison {
 
     /** So many set down on the street about this column, the first on it; none if it is no street or somebody is near. */
     private static List<Soldat> patrol(ServerLevel shadow, BlockPos column, int many) {
-        List<Soldat> patrol = new ArrayList<>();
+        List<BlockPos> spots = new ArrayList<>();
         for (BlockPos each : List.of(column, column.offset(1, 0, 1), column.offset(-1, 0, 1), column.offset(1, 0, -1))) {
-            if (patrol.size() < many && street(shadow, each) != null) {
-                Soldat soldier = ModEntities.SOLDAT.get().spawn(shadow, street(shadow, each), MobSpawnType.NATURAL);
-                if (soldier != null) {
-                    patrol.add(soldier);
-                }
+            BlockPos feet = street(shadow, each);
+            if (feet != null) {
+                spots.add(feet);
             }
-            if (patrol.isEmpty()) {
-                return patrol;
+            if (spots.isEmpty()) {
+                return List.of();
+            }
+        }
+        List<Soldat> patrol = new ArrayList<>();
+        // The corner of a street has room for one only: no place for a patrol, unless one is all that may come.
+        for (BlockPos feet : spots.subList(0, spots.size() < Math.min(many, 2) ? 0 : Math.min(many, spots.size()))) {
+            Soldat soldier = ModEntities.SOLDAT.get().spawn(shadow, feet, MobSpawnType.NATURAL);
+            if (soldier != null) {
+                patrol.add(soldier);
             }
         }
         return patrol;

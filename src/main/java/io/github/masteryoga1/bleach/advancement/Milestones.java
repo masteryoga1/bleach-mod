@@ -166,6 +166,8 @@ public final class Milestones {
     public static final String REGROWTH = "regrowth";
     /** Called on the power of a kind of Hollow it has eaten enough of. Granted when it happens. */
     public static final String GIFT = "gift";
+    /** Made a common Hollow kneel and follow it. Granted when it happens. */
+    public static final String PACK = "pack";
     /** Holds {@link HollowPlayerLogic#SOULS_WITHIN} devoured souls. */
     public static final String SOULS_WITHIN = "souls_within";
     /** A Hollow cleansed back into a soul, by the Academy's instructor or a Shinigami's blade. Granted when it happens. */

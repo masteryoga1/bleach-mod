@@ -20,6 +20,7 @@ import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.Hierro;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
+import io.github.masteryoga1.bleach.soul.HollowPack;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
@@ -407,6 +408,10 @@ public final class SoulStatsScreen extends Screen {
                     text(graphics, Regrowth.screenLine(data, player.level().getGameTime(), BleachClient.FLASH_STEP_KEY.getTranslatedKeyMessage(),
                             ZanpakutoKeys.SEAL.getTranslatedKeyMessage()), left + 12, y, GREY);
                     y += line;
+                    if (HollowPack.leads(data)) {
+                        text(graphics, HollowPack.screenLine(data, ZanpakutoKeys.TECHNIQUE.getTranslatedKeyMessage()), left + 12, y, GREY);
+                        y += line;
+                    }
                     Component gift = HollowGifts.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage());
                     if (gift != null) {
                         text(graphics, gift, left + 12, y, GREY);

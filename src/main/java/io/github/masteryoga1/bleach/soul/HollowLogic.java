@@ -98,6 +98,9 @@ public final class HollowLogic {
         if (hunter.isPractice()) {
             return isPrey(target) && target.getUUID().equals(hunter.trialOf());
         }
+        if (hunter.packOf() != null) {
+            return HollowPack.fights(hunter, target);
+        }
         return isPrey(target) || isRival(hunter, target);
     }
 

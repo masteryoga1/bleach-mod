@@ -87,7 +87,7 @@ public final class ArrancarEvents {
      * calls out its Resurrección, and from there its second release once that has woken ({@link SegundaEtapa}), and
      * seals both, told what came of it unless it worked, and fires its Bala on the
      * Technique key for as long as it holds it ({@link Bala}); a Hollow tears at its mask and lets go, and its
-     * Technique key calls down Negación, which only a Gillian can ({@link Negacion#press}). A held soul, in Negación's
+     * Technique key calls down Negación as a Gillian ({@link Negacion#press}), and leads its pack after that ({@link HollowPack}). A held soul, in Negación's
      * light or a Caja Negación, can neither call out nor tear, nor fire or call down anything ({@link Negacion#refused});
      * it may still seal and let go of its key.
      */
@@ -130,7 +130,13 @@ public final class ArrancarEvents {
                         Regrowth.press(player, data, now);
                     }
                 }
-                case TECHNIQUE_PRESS -> Negacion.press(player, data, now);
+                case TECHNIQUE_PRESS -> {
+                    if (HollowPack.leads(data)) {
+                        HollowPack.press(player, data);
+                    } else {
+                        Negacion.press(player, data, now);
+                    }
+                }
                 default -> {
                 }
             }

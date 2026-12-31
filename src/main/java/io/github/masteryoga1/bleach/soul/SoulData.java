@@ -444,6 +444,9 @@ public final class SoulData {
     /** The art of its aspect of death, or of a power it has eaten ({@link HollowGifts}), that goes on, or null; never saved nor sent ({@link AspectEvents}). */
     @Nullable
     AspectArt.Going going;
+    /** Whom the pack of this Hollow goes for ({@link HollowPack}), or null. Server side only, never saved. */
+    @Nullable
+    LivingEntity packFoe;
     /** Ticks this Arrancar has gone without its own blade, until a new one forms from its mask. */
     int arrancarBladelessTicks;
     /** Game time this Arrancar began to still itself for Pesquisa, or {@link #NEVER} (see {@link Pesquisa}). */

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.soul.HollowPack;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.EnumSet;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -99,7 +100,7 @@ public class BruteHollow extends Hollow {
 
     /**
      * Brings its arms down: whoever it hunts or fights within {@link #SLAM_REACH} of it, with feet near its own height, is
-     * struck as by its fists and thrown up and away. Returns how many it struck. Public for the tests.
+     * struck as by its fists and thrown up and away; one of a player's pack strikes its leader's foe alone. Returns how many it struck. Public for the tests.
      */
     public int slam() {
         lower();
@@ -117,10 +118,11 @@ public class BruteHollow extends Hollow {
         }
         int struck = 0;
         for (LivingEntity foe : level().getEntitiesOfClass(LivingEntity.class,
-                getBoundingBox().inflate(SLAM_REACH, SLAM_HEIGHT, SLAM_REACH), foe -> CeroBeam.mayStrike(this, foe))) {
+                getBoundingBox().inflate(SLAM_REACH, SLAM_HEIGHT, SLAM_REACH), foe -> packOf() == null ? CeroBeam.mayStrike(this, foe) : HollowPack.fights(this, foe))) {
             Vec3 away = foe.position().subtract(position());
             if (away.horizontalDistance() - foe.getBbWidth() * 0.5 > SLAM_REACH || Math.abs(away.y) > SLAM_HEIGHT
-                    || !hasLineOfSight(foe) || !foe.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+                    || !hasLineOfSight(foe) || !(packOf() == null ? foe.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))
+                    : HollowPack.bite(this, foe))) {
                 continue;
             }
             foe.knockback(0.6, -away.x, -away.z);

@@ -590,6 +590,25 @@ def regrow(b):
     return echoed(b, mix(s, *layers), 0.9, 0.2, 2200.0)
 
 
+def kneels(b):
+    """A beast's whine as it goes down, and the weight of the one it goes down to."""
+    s = 1.6
+    whine = growl(b, 1.0, (0.0, b.about(230.0)), (0.25, 280.0), (1.0, 120.0), rough=0.07) * line(1.0, (0.0, 0.0), (0.08, 1.0), (1.0, 0.0))
+    weight = growl(b, 1.4, (0.0, b.about(48.0)), (0.5, 60.0), (1.4, 40.0), rough=0.05) * line(1.4, (0.0, 0.0), (0.3, 1.0), (1.4, 0.0))
+    return echoed(b, mix(s, (0.55, whine, 0.1), (0.8, weight), (0.8, thump(b, 0.6, 120.0, 38.0, 0.12), 0.75)), 1.2, 0.28, 2000.0)
+
+
+def pack_call(b):
+    """A short bark of command, and far throats that answer."""
+    s = 1.7
+    bark = growl(b, 0.45, (0.0, b.about(150.0)), (0.1, 240.0), (0.45, 105.0), rough=0.11) * line(0.45, (0.0, 0.0), (0.03, 1.0), (0.45, 0.0))
+    layers = [(0.95, bark)]
+    for i in range(3):
+        far = growl(b, 0.7, (0.0, b.about(170.0 + 45.0 * i, 0.1)), (0.3, 250.0 + 50.0 * i), (0.7, 130.0), rough=0.08)
+        layers.append((0.28, under(far, 1100.0) * line(0.7, (0.0, 0.0), (0.15, 1.0), (0.7, 0.0)), 0.42 + 0.16 * i))
+    return echoed(b, mix(s, *layers), 1.5, 0.34, 2200.0)
+
+
 def gift_web(b):
     """Threads spat out and drawn tight about a body: a wet hiss, then many small creaks as they hold."""
     s = 1.2
@@ -826,6 +845,8 @@ SOUNDS = {
     "hollow/garganta": (garganta, 2, -18.0),
     "hollow/pounce": (pounce, 3, -20.0),
     "hollow/regrow": (regrow, 2, -21.0),
+    "hollow/kneels": (kneels, 2, -20.0),
+    "hollow/pack_call": (pack_call, 2, -19.0),
     "gift/web": (gift_web, 2, -23.0),
     "gift/screech": (gift_screech, 2, -18.0),
     "gift/sting": (gift_sting, 2, -21.0),

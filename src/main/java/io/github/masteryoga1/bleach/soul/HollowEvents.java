@@ -127,7 +127,8 @@ public final class HollowEvents {
         Entity cause = event.getSource().getEntity();
         if (cause instanceof Hollow) {
             bite(victim);
-        } else if (victim instanceof Hollow hollow && cause instanceof Player player && SoulLogic.hasSoul(player)) {
+        } else if (victim instanceof Hollow hollow && cause instanceof Player player && SoulLogic.hasSoul(player)
+                && !HollowPack.bit(event.getSource())) {
             countBodyHit(player, hollow);
             ZanpakutoEvents.onHollowStruck(player, event.getSource());
             ZanpakutoEvents.onHollowCut(player, hollow, event.getSource(), hollow.level().getGameTime());
