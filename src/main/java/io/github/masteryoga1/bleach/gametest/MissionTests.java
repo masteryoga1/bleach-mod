@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -18,6 +19,7 @@ import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.Gotei;
+import io.github.masteryoga1.bleach.soul.HollowEvents;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.MaskFragments;
 import io.github.masteryoga1.bleach.soul.Mission;
@@ -26,6 +28,7 @@ import io.github.masteryoga1.bleach.soul.Mission.Side;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord.Offer;
 import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
@@ -309,6 +312,14 @@ public final class MissionTests {
         fells(helper, player, Mission.FAR_SHOT, HollowKind.SPIDER, far, arrow, true);
         fells(helper, player, Mission.MENOS, HollowKind.GILLIAN, near, hand, true);
         fells(helper, player, Mission.UNHURT, HollowKind.SPIDER, near, hand, true);
+        // One that got away long after the last blow was nobody's last blow, but was beaten all the same.
+        Hollow away = ModEntities.GILLIAN.get().create(player.serverLevel());
+        Missions.give(player, SoulLogic.get(player), Mission.ARROWS);
+        HollowEvents.onDrivenOff(away, player);
+        helper.assertTrue(done(player, Mission.ARROWS) == 0, "a Gillian that nobody shot counts as shot");
+        Missions.give(player, SoulLogic.get(player), Mission.MENOS);
+        HollowEvents.onDrivenOff(away, player);
+        helper.assertTrue(record(player).offer(Mission.MENOS).finished(), "a Gillian driven off counts for nothing");
         fells(helper, player, Mission.GUARD, HollowKind.SPIDER, near, hand, false);
         fells(helper, player, Mission.SAND, HollowKind.SPIDER, near, hand, false);
 
@@ -326,6 +337,16 @@ public final class MissionTests {
         fells(helper, player, Mission.FEED, HollowKind.SPIDER, near, hand, false);
         turn(player, Side.SUBSTITUTE, 100.0F);
         fells(helper, player, Mission.HUNT, HollowKind.SPIDER, near, hand, true);
+        // Another kills it, or eats it: a part in it is enough for a hunt.
+        ServerPlayer friend = joined(helper, ShinigamiTests.soul(SoulState.HOLLOW, 100.0F));
+        for (DamageSource end : List.of(friend.damageSources().playerAttack(friend), friend.damageSources().source(DevourLogic.DEVOURED, friend))) {
+            Missions.give(player, SoulLogic.get(player), Mission.HUNT);
+            Hollow shared = helper.spawn(ModEntities.hollowType(HollowKind.SPIDER), 6, 2, 6);
+            TookPart.struck(shared, player);
+            CommonHooks.onLivingDeath(shared, end);
+            shared.discard();
+            helper.assertTrue(done(player, Mission.HUNT) == 1, "a part in one ended by " + end.getMsgId() + " counts " + done(player, Mission.HUNT));
+        }
         Missions.give(player, SoulLogic.get(player), Mission.HUNT);
         Hollow lizard = ModEntities.hollowType(HollowKind.LIZARD).create(player.serverLevel());
         CommonHooks.onLivingDeath(lizard, hand);
@@ -481,6 +502,22 @@ public final class MissionTests {
             OrderTests.clearAway(player);
             Missions.give(player, soul, Mission.TOWN);
             brings(helper, player, now + 2L * WAIT, false);
+
+            // A Visored on a mission still sees what its division's order brings, when that is due.
+            SoulData member = turn(player, Side.VISORED, 60.0F);
+            Gotei.setRecord(member, ShinigamiProgress.Gotei.NONE.at(Division.SIXTH, 9));
+            Missions.give(player, member, Mission.MASKED);
+            Orders.give(player, member, Orders.Kind.KONSO);
+            brings(helper, player, now, true);
+            OrderTests.clearAway(player);
+            boolean came = false;
+            for (int each = 0; each < 5 && !came; each++) {
+                came = Orders.call(player, member, now + 200L);
+            }
+            helper.assertTrue(came, "a mission keeps an order from bringing anything");
+            OrderTests.clearAway(player);
+            brings(helper, player, now + WAIT, false);
+            brings(helper, player, now + 200L + WAIT, true);
         })));
     }
 

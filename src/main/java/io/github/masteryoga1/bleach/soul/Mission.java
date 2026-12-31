@@ -31,7 +31,7 @@ public enum Mission implements StringRepresentable {
     RELEASED("released", 4, 1, 0, Stat.REIATSU_CONTROL, fall -> ArrancarLogic.released(fall.soul()), Side.ARRANCAR),
 
     // ---- A Quincy's ----
-    ARROWS("arrows", 4, 1, 0, Stat.REIATSU_CONTROL, fall -> fall.own() && fall.blow().is(BleachTags.DESTROYS_SOULS), Side.QUINCY),
+    ARROWS("arrows", 4, 1, 0, Stat.REIATSU_CONTROL, fall -> fall.own() && HollowLogic.destroysSouls(fall.blow()), Side.QUINCY),
     FAR_SHOT("far_shot", 2, 2, 0, Stat.REIATSU_CONTROL, fall -> fall.own() && fall.blow().is(BleachTags.DESTROYS_SOULS)
             && fall.member().distanceTo(fall.hollow()) >= Mission.FAR, Side.QUINCY),
 

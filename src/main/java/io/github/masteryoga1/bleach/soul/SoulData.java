@@ -176,7 +176,8 @@ public final class SoulData {
     /** What this soul was last told a place lacks for its order to bring anything, and the game time of it. */
     String orderLack = "";
     long orderLackAt = NEVER;
-    /** The same for its mission ({@link Missions#call}), which has the last tear's time in common with an order. */
+    /** The same three for its mission ({@link Missions#call}). */
+    long missionCalledAt = NEVER;
     String missionLack = "";
     long missionLackAt = NEVER;
     /** Game time of this soul's last offer, so offers cannot be spammed. */

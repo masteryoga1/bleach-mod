@@ -245,6 +245,7 @@ public final class HollowEvents {
             for (ServerPlayer helper : TookPart.others(hollow, devourer)) {
                 TookPart.tell(helper, hollow);
                 onSlain(helper, hollow);
+                Missions.felled(helper, hollow, source);
             }
         }
         if (hollow instanceof FishboneD fishbone) {

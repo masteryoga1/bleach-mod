@@ -94,8 +94,8 @@ public final class Missions {
     /** Why this soul has no board, as the last part of the words for it, or null if it has one. */
     @Nullable
     public static String refusal(Player player, SoulData data) {
-        return !enabled() ? "off" : !Side.of(data).isEmpty() ? null
-                : data.state() != SoulState.SHINIGAMI ? "no_power" : Gotei.enabled() && Gotei.division(data) != null ? "orders" : "no_division";
+        return !enabled() ? "off" : !Side.of(data).isEmpty() ? null : data.state() != SoulState.SHINIGAMI ? "no_power"
+                : !Gotei.enabled() ? "off" : Gotei.division(data) != null ? "orders" : "no_division";
     }
 
     /** This soul's board as it is today, made anew or put right first if it has to be. */
@@ -280,8 +280,8 @@ public final class Missions {
 
     /**
      * The mission under way brings what it asks for near the soul, if that is due: as an order does ({@link Orders#call}), by
-     * the same doors, under the same rules, and with the same wait after the last, whichever of the two brought it. Only in
-     * the Human World: in Hueco Mundo enough is about, and to an Arrancar no tear opens. A soul where its mission can't be
+     * the same doors and under the same rules. It waits after an order's last as after its own, but no order waits for it, or
+     * a member of a division with both would never see what its order brings. Only in the Human World: in Hueco Mundo enough is about, and to an Arrancar no tear opens. A soul where its mission can't be
      * done, or with no open ground near, is told where to go.
      *
      * @return whether anything came
@@ -297,7 +297,7 @@ public final class Missions {
             tellLack(player, data, lack, now);
             return false;
         }
-        if (player.level().dimension() != Level.OVERWORLD || wait == 0L || now - data.orderCalledAt < wait) {
+        if (player.level().dimension() != Level.OVERWORLD || wait == 0L || now - Math.max(data.orderCalledAt, data.missionCalledAt) < wait) {
             return false;
         }
         Offer offer = record(player).offer(mission);
@@ -319,7 +319,7 @@ public final class Missions {
             case NOTHING -> false;
         };
         if (came) {
-            data.orderCalledAt = now;
+            data.missionCalledAt = now;
         } else {
             tellLack(player, data, "open_ground", now);
         }
@@ -445,9 +445,10 @@ public final class Missions {
         SoulLogic.grow(data, unit(data) * mission.worth());
         pay(player, data, mission);
         if (record.allFinished()) {
-            double more = unit(data) * WHOLE_BOARD;
-            tell(player, false, ChatFormatting.AQUA, "all_done", Math.round(more));
-            SoulLogic.grow(data, more);
+            double before = data.maxReiryoku();
+            SoulLogic.grow(data, unit(data) * WHOLE_BOARD);
+            long more = Math.round(data.maxReiryoku() - before);
+            tell(player, false, ChatFormatting.AQUA, more > 0 ? "all_done" : "all_done.full", more);
         } else {
             tell(player, false, ChatFormatting.GRAY, "next", record.offers().size() - record.finished(), MissionsCommand.opens());
         }

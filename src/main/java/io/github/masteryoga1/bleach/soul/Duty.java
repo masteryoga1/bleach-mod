@@ -125,18 +125,18 @@ public enum Duty implements Orders.Task {
      * dies of a fall it was pushed into or withers under a soul's reiatsu has nobody's blow for its last, and is nobody's.
      * None burns: no fire harms a Hollow.
      *
-     * @param blow  the last blow
+     * @param blow  the last blow; for a duty always one, for a mission null where a Menos got away some time after it
      * @param night whether it is night in the Hollow's world
      * @param now   its world's time
      */
-    public record Fall(Player member, Hollow hollow, DamageSource blow, boolean night, long now) {
+    public record Fall(Player member, Hollow hollow, @Nullable DamageSource blow, boolean night, long now) {
         SoulData soul() {
             return SoulLogic.get(member);
         }
 
         /** Whether the last blow was its own, and not that of another it helped. */
         boolean own() {
-            return blow.getEntity() == member;
+            return blow != null && blow.getEntity() == member;
         }
 
         /** A blow of the bare hand: an art's harm comes from no hand, even one that strikes as its wielder does. */
