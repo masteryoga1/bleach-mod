@@ -2590,6 +2590,27 @@
       {"name": "bleach:kido/lances2", "attenuation_distance": 64}
     ]
   },
+  "kido.pyre": {
+    "subtitle": "subtitles.bleach.kido.pyre",
+    "sounds": [
+      {"name": "bleach:kido/pyre1", "attenuation_distance": 64},
+      {"name": "bleach:kido/pyre2", "attenuation_distance": 64}
+    ]
+  },
+  "kido.songs": {
+    "subtitle": "subtitles.bleach.kido.songs",
+    "sounds": [
+      {"name": "bleach:kido/songs1", "attenuation_distance": 48},
+      {"name": "bleach:kido/songs2", "attenuation_distance": 48}
+    ]
+  },
+  "kido.dragons": {
+    "subtitle": "subtitles.bleach.kido.dragons",
+    "sounds": [
+      {"name": "bleach:kido/dragons1", "attenuation_distance": 80},
+      {"name": "bleach:kido/dragons2", "attenuation_distance": 80}
+    ]
+  },
   "kido.bind": {
     "subtitle": "subtitles.bleach.kido.bind",
     "sounds": [

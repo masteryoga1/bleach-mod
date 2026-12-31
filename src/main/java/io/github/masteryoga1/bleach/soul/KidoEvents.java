@@ -666,6 +666,14 @@ public final class KidoEvents {
                 GreatHado.lances(level, player, data, spell, form, share);
                 yield List.of();
             }
+            case PYRE -> {
+                GreatHado.pyre(level, player, data, spell, form, share);
+                yield List.of();
+            }
+            case DRAGONS -> {
+                GreatHado.dragons(level, player, data, spell, form, share);
+                yield List.of();
+            }
             // Never reached: a spell of no shape is not castable, and a heal is refused above.
             case NONE, HEAL -> List.of();
         };
@@ -1070,6 +1078,10 @@ public final class KidoEvents {
             if (spell.look().bind() == KidoSpell.BindStyle.PILLARS) {
                 GreatKido.pillars(target, spell.look().colour());
             }
+        }
+        // Also over a longer hold that was there before, which refuses this one.
+        if (spell.look().bind() == KidoSpell.BindStyle.SONGS && BakudoEffect.held(target)) {
+            GreatHado.seal(caster, target, spell, share);
         }
         if (arms && target instanceof Player player && SoulLogic.hasSoul(player)) {
             SoulData data = SoulLogic.get(player);

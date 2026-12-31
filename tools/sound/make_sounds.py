@@ -846,6 +846,41 @@ def kido_lances(b):
                          (0.35, glass(b, 1.8, 1800.0, 6400.0, 26, 0.16), 1.42)), 2.6, 0.38, 3200.0)
 
 
+def kido_pyre(b):
+    """Ittō Kasō: embers drawn in under the feet, and a blade of fire as tall as a house."""
+    s = 3.6
+    embers = crackle(b, 0.8, 90.0, 0.004, 2600.0) * line(0.8, (0.0, 0.2), (0.7, 1.0), (0.8, 0.0))
+    draw = even(under(b.noise(0.75), [(0.0, 200.0), (0.7, 1500.0)])) * line(0.75, (0.0, 0.0), (0.68, 1.0), (0.75, 0.0))
+    return echoed(b, mix(s, (0.45, embers), (0.5, draw), (0.95, fire(b, 2.6, 260.0, 2400.0, 0.5), 0.7), (1.0, thump(b, 1.8, 140.0, 27.0, 0.36), 0.7),
+                         (0.5, crack(b, 0.14, 1700.0, 0.016), 0.7), (0.35, crackle(b, 2.4, 160.0, 0.004, 3000.0) * fall(2.4, 0.7), 0.75)), 2.4, 0.34, 2400.0)
+
+
+def kido_songs(b):
+    """Bankin's first song: cloth drawn tight, over a low hum of voices that waits for the rest."""
+    s = 3.0
+    cloth = [(0.5, even(band(b.noise(0.22), b.chance.uniform(900.0, 1900.0), 1.1)) * line(0.22, (0.0, 0.0), (0.16, 1.0), (0.22, 0.0)), 0.13 * i)
+             for i in range(5)]
+    hum = even(sum(choir(np.full(int(2.6 * RATE), b.about(hertz)), bright=0.45) for hertz in (98.0, 146.8, 196.0)))
+    hum *= line(2.6, (0.0, 0.0), (0.5, 1.0), (2.0, 0.8), (2.6, 0.0)) * flutter(2.6, (0.0, 4.0), (2.6, 7.0), deep=0.3)
+    return echoed(b, mix(s, *cloth, (0.6, hum), (0.7, thump(b, 0.5, 170.0, 60.0, 0.08), 0.62),
+                         (0.3, ring(b, 1.6, b.about(392.0), 0.4, (1.0, 2.0, 3.01)), 0.62)), 1.6, 0.36, 3200.0)
+
+
+def kido_dragons(b):
+    """Goryūtenmetsu: the ground groans and splits, and five throats open one upon another."""
+    s = 4.6
+    groan = even(under(over(b.noise(1.05), 35.0), [(0.0, 90.0), (1.0, 420.0)])) * line(1.05, (0.0, 0.0), (0.95, 1.0), (1.05, 0.1))
+    groan *= flutter(1.05, (0.0, 9.0), (1.05, 24.0), deep=0.6)
+    throats = []
+    for i in range(5):
+        low = b.about(74.0) * (1.0 + 0.13 * i)
+        cry = choir(glide(2.4, (0.0, low * 0.8), (0.25, low * 2.1), (1.0, low * 1.6), (2.4, low * 0.6)), bright=1.1)
+        cry = warm(even(under(cry, [(0.0, 400.0), (0.25, 2600.0), (2.4, 260.0)])), 2.4) * line(2.4, (0.0, 0.0), (0.12, 1.0), (1.1, 0.6), (2.4, 0.0))
+        throats.append((0.34, cry * flutter(2.4, (0.0, 22.0 + 3.0 * i), (2.4, 13.0), deep=0.4), 1.0 + 0.09 * i))
+    rocks = [(0.5, crack(b, 0.16, b.chance.uniform(500.0, 1900.0), 0.02), 1.0 + b.chance.uniform(0.0, 0.5)) for _ in range(9)]
+    return echoed(b, mix(s, (0.7, groan), *throats, *rocks, (1.0, thump(b, 2.0, 130.0, 22.0, 0.42), 1.0)), 3.0, 0.42, 2200.0)
+
+
 def kido_bind(b):
     """A Bakudō closing: one, two, three, and held."""
     s = 0.9
@@ -934,6 +969,9 @@ SOUNDS = {
     "kido/pillars": (kido_pillars, 2, -19.0),
     "kido/coffin": (kido_coffin, 2, -15.0),
     "kido/lances": (kido_lances, 2, -15.5),
+    "kido/pyre": (kido_pyre, 2, -15.0),
+    "kido/songs": (kido_songs, 2, -19.0),
+    "kido/dragons": (kido_dragons, 2, -14.0),
     "kido/bind": (kido_bind, 3, -24.0),
     "kido/ward": (kido_ward, 2, -23.0),
 }

@@ -85,6 +85,10 @@ TESSAI_APRON, TESSAI_APRON_LIT, TESSAI_APRON_DARK = rgb(44, 74, 140), rgb(74, 10
 TESSAI_TROUSERS, TESSAI_TROUSERS_FOLD = rgb(150, 132, 102), rgb(120, 104, 78)
 COFFIN_BLACK, COFFIN_DEEP, COFFIN_SHEEN = rgb(16, 11, 26), rgb(8, 5, 14), rgb(34, 24, 54)
 COFFIN_LINE, COFFIN_GLINT = rgb(70, 40, 122), rgb(158, 104, 236)
+CLOTH_PALE, CLOTH_SHADE, CLOTH_MARK = rgb(236, 230, 212), rgb(186, 176, 150), rgb(96, 74, 60)
+SEAL_STONE, SEAL_DARK, SEAL_LIT, SEAL_GOLD = rgb(96, 92, 98), rgb(56, 53, 60), rgb(140, 136, 142), rgb(212, 172, 84)
+DRAGON_GOLD, DRAGON_DEEP, DRAGON_PALE, DRAGON_DARK = rgb(240, 208, 116), rgb(190, 142, 58), rgb(255, 246, 208), rgb(72, 46, 20)
+BLADE_RED, BLADE_ORANGE, BLADE_YELLOW, BLADE_WHITE = rgb(206, 48, 18), rgb(255, 122, 26), rgb(255, 204, 78), rgb(255, 250, 224)
 PILLAR_IRON, PILLAR_LIT, PILLAR_DARK, PILLAR_SEAM = rgb(74, 78, 90), rgb(118, 124, 138), rgb(48, 51, 60), rgb(26, 27, 33)
 HACHI_SKIN, HACHI_HAIR, HACHI_SHINE = rgb(236, 196, 166), rgb(228, 138, 164), rgb(248, 182, 200)
 HACHI_COAT, HACHI_COAT_LIT = rgb(58, 104, 72), rgb(84, 136, 98)
@@ -8960,6 +8964,82 @@ def kido_coffin():
     return c
 
 
+def kido_blade():
+    """Ittō Kasō: the point of a katana made of flame, its back straight on the left and its edge curved, ragged, white at the heart."""
+    c = Canvas(32, 96)
+    for y in range(96):
+        # The slanted point takes the top fifth; below it the blade widens a little towards the ground.
+        tip = min(1.0, (y + 1) / 22.0) ** 0.6
+        back = 7.0 - y / 24.0
+        edge = back + (15.0 + y / 9.0) * tip
+        lick = (0, 1, 2, 1, 0, -1, 0, 2, 3, 1, 0, 1)
+        left, right = back - max(0, lick[(y * 5) % 12]) * 0.7, edge + lick[y % 12] * 0.8
+        for x in range(32):
+            if not left <= x <= right:
+                continue
+            deep = min(x - left, right - x)
+            colour = BLADE_RED if deep < 1.5 else BLADE_ORANGE if deep < 3.5 else BLADE_YELLOW if deep < 6.0 else BLADE_WHITE
+            c.put(x, y, colour)
+    return c
+
+
+def kido_seal():
+    """Bankin: the cloth's wraps (32 square, at 0, 0), the great weight's side (32 square, at 32, 0) and a bolt (8 by 32, at 0, 32)."""
+    c = Canvas(64, 64)
+    c.rect(0, 0, 32, 32, CLOTH_PALE)
+    for y in range(0, 32, 5):
+        for x in range(32):
+            # Every strap runs a little downhill.
+            c.put(x, min(31, y + x // 11), CLOTH_SHADE)
+            if (x + y) % 9 == 0:
+                c.put(x, min(31, y + 2 + x // 11), CLOTH_MARK)
+    c.rect(32, 0, 64, 32, SEAL_STONE)
+    mottle(c, 32, 0, 64, 32, SEAL_DARK, 6)
+    mottle(c, 32, 0, 64, 32, SEAL_LIT, 17, 3)
+    for inset, colour in ((0, SEAL_DARK), (1, SEAL_LIT), (4, SEAL_GOLD)):
+        c.rect(32 + inset, inset, 64 - inset, inset + 1, colour)
+        c.rect(32 + inset, 31 - inset, 64 - inset, 32 - inset, colour)
+        c.rect(32 + inset, inset, 33 + inset, 32 - inset, colour)
+        c.rect(63 - inset, inset, 64 - inset, 32 - inset, colour)
+    for y in range(8, 24):
+        for x in range(40, 56):
+            far = (x - 47.5) ** 2 + (y - 15.5) ** 2
+            if 36.0 <= far <= 56.0 or far <= 5.0:
+                c.put(x, y, SEAL_GOLD)
+    c.rect(0, 32, 8, 64, PILLAR_IRON)
+    c.rect(0, 32, 2, 64, PILLAR_LIT)
+    c.rect(6, 32, 8, 64, PILLAR_DARK)
+    c.rect(0, 32, 8, 36, PILLAR_DARK)
+    return c
+
+
+def kido_dragon():
+    """Goryūtenmetsu: a dragon's scales (32 square, at 0, 0), its pale belly (32, 0), and its head's side (32, 32), eye and teeth."""
+    c = Canvas(64, 64)
+    c.rect(0, 0, 32, 32, DRAGON_GOLD)
+    for y in range(0, 32, 4):
+        for x in range(32):
+            at = (x + (y // 4 % 2) * 3) % 6
+            if at == 0:
+                c.put(x, y, DRAGON_DEEP)
+            c.put(x, y + (3 if at in (2, 3, 4) else 2), DRAGON_DEEP)
+            if at == 3:
+                c.put(x, y, DRAGON_PALE)
+    c.rect(32, 0, 64, 32, DRAGON_PALE)
+    for y in range(0, 32, 4):
+        c.rect(32, y, 64, y + 1, DRAGON_GOLD)
+    c.rect(32, 32, 64, 64, DRAGON_GOLD)
+    mottle(c, 32, 32, 64, 64, DRAGON_DEEP, 7)
+    c.rect(36, 38, 42, 42, DRAGON_DARK)
+    c.rect(38, 39, 40, 41, HAORI_WHITE)
+    c.rect(32, 54, 64, 55, DRAGON_DARK)
+    for x in range(33, 64, 4):
+        c.rect(x, 55, x + 2, 58, HAORI_WHITE)
+    c.rect(0, 32, 32, 64, DRAGON_DEEP)
+    mottle(c, 0, 32, 32, 64, DRAGON_DARK, 5)
+    return c
+
+
 def soul_king(awake=False):
     """The Soul King: a pale face under black hair (its own box at 32, 0), eyes shut or open with four pupils each, a trunk in a
     white wrap (at 0, 18), and the bound ends of his arms (at 24, 18) and legs (at 36, 18)."""
@@ -11758,6 +11838,9 @@ TEXTURES = {
     "entity/tessai.png": tessai,
     "entity/kido_pillar.png": kido_pillar,
     "entity/kido_coffin.png": kido_coffin,
+    "entity/kido_blade.png": kido_blade,
+    "entity/kido_seal.png": kido_seal,
+    "entity/kido_dragon.png": kido_dragon,
     "entity/yamamoto.png": yamamoto,
     "entity/yamamoto_beard.png": yamamoto_beard,
     "entity/kyoraku.png": kyoraku,

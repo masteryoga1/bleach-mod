@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.Tessai;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.GreatHado;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
@@ -36,8 +37,11 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -68,9 +72,13 @@ public final class GreatKidoTests {
 
     /** Casts this spell by its words where the caster looks, whatever its hands were doing. */
     static void cast(GameTestHelper helper, Player caster, ResourceKey<KidoSpell> key, KidoLogic.Form form, LivingEntity at) {
+        cast(helper, caster, key, form, at.getBoundingBox().getCenter());
+    }
+
+    private static void cast(GameTestHelper helper, Player caster, ResourceKey<KidoSpell> key, KidoLogic.Form form, Vec3 at) {
         SoulData data = SoulLogic.get(caster);
         data.setReiryoku(data.maxReiryoku());
-        caster.lookAt(EntityAnchorArgument.Anchor.EYES, at.getBoundingBox().getCenter());
+        caster.lookAt(EntityAnchorArgument.Anchor.EYES, at);
         // A minute on for every cast, so the hands are free.
         long now = HollowPlayerTests.now(helper) + 1_200L * ++casts;
         KidoLogic.Refusal refusal = KidoEvents.cast(caster, spell(helper, key), form, now, 1.0);
@@ -88,6 +96,12 @@ public final class GreatKidoTests {
 
     private static boolean unhurt(LivingEntity creature) {
         return creature.isAlive() && creature.getHealth() == creature.getMaxHealth();
+    }
+
+    /** Has it live through any one blow. */
+    private static void hardy(LivingEntity body) {
+        body.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        body.setHealth(400.0F);
     }
 
     /** A sequence that begins once the field ticks its creatures. */
@@ -128,7 +142,8 @@ public final class GreatKidoTests {
         Registry<KidoSpell> spells = KidoTests.spells(helper);
         List<Holder.Reference<KidoSpell>> great = KidoLessons.all(spells);
         helper.assertTrue(great.stream().map(Holder.Reference::key).toList().containsAll(List.of(KidoSpell.SOREN_SOKATSUI,
-                KidoSpell.GOCHUTEKKAN, KidoSpell.RAIHO, KidoSpell.KUROHITSUGI, KidoSpell.SENJU_KOTEN_TAIHO)), "the great spells are " + great);
+                KidoSpell.GOCHUTEKKAN, KidoSpell.RAIHO, KidoSpell.KUROHITSUGI, KidoSpell.SENJU_KOTEN_TAIHO,
+                KidoSpell.ITTO_KASO, KidoSpell.BANKIN, KidoSpell.GORYU_TENMETSU)), "the great spells are " + great);
         int last = 0;
         for (Holder.Reference<KidoSpell> each : great) {
             KidoSpell spell = each.value();
@@ -370,6 +385,93 @@ public final class GreatKidoTests {
             helper.assertTrue(player.getHealth() == player.getMaxHealth(), "they struck their own caster");
             two.forEach(Entity::discard);
         }).thenSucceed();
+    }
+
+    /** Test GK11. Ittō Kasō takes two fifths of its caster's health, never the last heart, and burns all in its fire once it rises. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theBladeOfFireIsPaidFor(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        List<LivingEntity> two = new ArrayList<>();
+        Player player = master(helper);
+        shown(helper).thenExecute(() -> {
+            // No Hollow, as a Spider Hollow does not burn.
+            two.add(HollowPlayerTests.placed(helper, EntityType.PIG, 7, 8));
+            two.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 13, 8));
+            two.forEach(GreatKidoTests::hardy);
+            float whole = player.getMaxHealth();
+            player.setHealth(whole);
+            cast(helper, player, KidoSpell.ITTO_KASO, KidoLogic.Form.NAME, two.getFirst());
+            helper.assertTrue(Math.abs(player.getHealth() - whole * (1.0F - GreatHado.PYRE_PRICE)) < 0.01F, "it left " + player.getHealth());
+        }).thenIdle(GreatKido.PYRE_STRIKE - 3).thenExecute(() -> helper.assertTrue(unhurt(two.getFirst()), "it struck before it rose"))
+                .thenIdle(6).thenExecute(() -> {
+                    helper.assertTrue(!unhurt(two.getFirst()) && two.getFirst().isOnFire(), "it did not burn whom it was aimed at: " + two.getFirst().getHealth()
+                            + ", alight for " + two.getFirst().getRemainingFireTicks());
+                    helper.assertTrue(unhurt(two.getLast()), "it burnt one six blocks off");
+                    for (float health : new float[] {3.0F, 1.0F}) {
+                        player.setHealth(health);
+                        cast(helper, player, KidoSpell.ITTO_KASO, KidoLogic.Form.NAME, two.getLast());
+                        helper.assertTrue(player.getHealth() == Math.min(health, 2.0F), "of " + health + " it left " + player.getHealth());
+                    }
+                    two.forEach(Entity::discard);
+                    sweep(helper);
+                    // Aimed at a ceiling, out of the floor below it.
+                    BlockPos over = player.blockPosition().offset(2, 5, 0);
+                    helper.getLevel().setBlockAndUpdate(over, Blocks.STONE.defaultBlockState());
+                    cast(helper, player, KidoSpell.ITTO_KASO, KidoLogic.Form.NAME, over.getBottomCenter());
+                    helper.getLevel().setBlockAndUpdate(over, Blocks.AIR.defaultBlockState());
+                    List<GreatKido> under = helper.getLevel().getEntitiesOfClass(GreatKido.class, helper.getBounds().inflate(1.0));
+                    helper.assertTrue(under.size() == 1 && Math.abs(under.getFirst().getY() - player.getY()) < 0.1, "it rises at " + under
+                            + ", with the caster's feet at " + player.getY());
+                }).thenSucceed();
+    }
+
+    /** Test GK12. Bankin binds arms and body; its weight falls on one still held at the last song, also by a longer hold from before, and on no other. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theLastSongFallsOnWhomItHolds(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        List<Hollow> two = new ArrayList<>();
+        shown(helper).thenExecute(() -> {
+            two.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 6, 6));
+            two.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 11, 11));
+            two.addFirst(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 6, 12));
+            two.getFirst().addEffect(new MobEffectInstance(ModEffects.BAKUDO_HELD, 1_200));
+            for (Hollow hollow : two) {
+                cast(helper, master(helper), KidoSpell.BANKIN, KidoLogic.Form.CHANT, hollow);
+                helper.assertTrue(hollow.hasEffect(ModEffects.BAKUDO_HELD) && hollow.hasEffect(ModEffects.BAKUDO_BOUND), "it is not bound");
+            }
+        }).thenIdle(GreatKido.SEAL_BOLTS).thenExecute(() -> two.getLast().removeEffect(ModEffects.BAKUDO_HELD))
+                .thenIdle(GreatKido.SEAL_WEIGHT - GreatKido.SEAL_BOLTS - 3).thenExecute(() -> helper.assertTrue(unhurt(two.getFirst()),
+                        "the weight fell before its song")).thenIdle(6).thenExecute(() -> {
+                    helper.assertFalse(unhurt(two.getFirst()), "the weight did not fall on one held from before");
+                    helper.assertFalse(unhurt(two.get(1)), "the weight did not fall");
+                    helper.assertTrue(unhurt(two.getLast()), "it fell on one that was free");
+                    two.forEach(Entity::discard);
+                }).thenSucceed();
+    }
+
+    /** Test GK13. Goryūtenmetsu strikes all in its ring once, throws them up, and nobody beyond it. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theDragonsTakeTheWholeRing(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        List<Hollow> ring = new ArrayList<>();
+        Player player = master(helper);
+        shown(helper).thenExecute(() -> {
+            for (int[] at : new int[][] {{5, 8}, {5, 3}, {10, 12}, {15, 8}}) {
+                ring.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), at[0], at[1]));
+            }
+            // Room to live through it, to see how they are thrown.
+            ring.forEach(GreatKidoTests::hardy);
+            cast(helper, player, KidoSpell.GORYU_TENMETSU, KidoLogic.Form.NAME, ring.getFirst());
+        }).thenIdle(GreatKido.DRAGONS_STRIKE - 3).thenExecute(() -> helper.assertTrue(ring.stream().allMatch(GreatKidoTests::unhurt),
+                "they struck while the ground cracked")).thenIdle(5).thenExecute(() -> {
+                    for (Hollow hollow : ring.subList(0, 3)) {
+                        helper.assertTrue(!unhurt(hollow) && hollow.getHealth() > 400.0F - 135.0F, "one in the ring has " + hollow.getHealth());
+                        helper.assertTrue(hollow.getDeltaMovement().y > 0.2, "it is thrown " + hollow.getDeltaMovement());
+                    }
+                    helper.assertTrue(unhurt(ring.getLast()), "they struck one ten blocks off");
+                    helper.assertTrue(player.getHealth() == player.getMaxHealth(), "they struck their own caster");
+                    ring.forEach(Entity::discard);
+                }).thenSucceed();
     }
 
     // ---- Tessai ----
