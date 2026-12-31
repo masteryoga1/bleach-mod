@@ -257,11 +257,10 @@ public final class UraharaShopTests {
 
     /**
      * Test 5. Where players have spent a minute near a chunk the shop would cover, it is not built: asked twice, nothing is
-     * set or placed, the log is told once where it is and how an operator builds it, and the mark says so; at a tick short
-     * of a minute, it is built.
+     * set or placed, the log is told once where it is, and the mark says so; at a tick short of a minute, it is built.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aLivedInSpotIsLeftForAnOperator(GameTestHelper helper) {
+    public static void aLivedInSpotIsLeftAlone(GameTestHelper helper) {
         Shop shop = shopAt(helper, 300, 340);
         ChunkPos home = shop.site().chunk();
         LevelChunk lived = shop.level().getChunk(home.x, home.z);
@@ -570,8 +569,7 @@ public final class UraharaShopTests {
     }
 
     /**
-     * Asserts the stamp, asked twice, set nothing down at this shop and gave it up, and told the log once where it is, why,
-     * and the command that builds it.
+     * Asserts the stamp, asked twice, set nothing down at this shop and gave it up, and told the log once where it is and why.
      */
     private static void refused(GameTestHelper helper, Shop shop, String why) {
         ServerLevel level = shop.level();
@@ -588,10 +586,8 @@ public final class UraharaShopTests {
                     .getReferencesForStructure(laid).contains(home.toLong())),
                     "asked " + ask + " times, the stamp set something down at " + home + ", or did not give it up");
         }
-        String place = "/place structure bleach:urahara_shop " + shop.site().x() + " ~ " + shop.site().z();
         helper.assertTrue(shop.warned().size() == 1 && shop.warned().get(0).contains(home.toString())
-                && shop.warned().get(0).contains(why) && shop.warned().get(0).contains(place),
-                "the log was told " + shop.warned() + ", not once of " + why + " and " + place);
+                && shop.warned().get(0).contains(why), "the log was told " + shop.warned() + ", not once of " + why);
     }
 
     /** The visitor talks to him: his dialogue opens in this view, its one note an aside of that view's. */

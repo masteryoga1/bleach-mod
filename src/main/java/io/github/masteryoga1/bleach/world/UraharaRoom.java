@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.world;
 import io.github.masteryoga1.bleach.BleachMod;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -115,7 +116,7 @@ public final class UraharaRoom {
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             Plan here = plan;
-            if (here != null && here.level() == level) {
+            if (here != null && here.holds(level)) {
                 here.look(event);
             } else {
                 MinecraftServer server = level.getServer();
@@ -127,7 +128,14 @@ public final class UraharaRoom {
     /** The further tries, one a tick, that a check asked for. */
     public static void onServerTick(ServerTickEvent.Post event) {
         Plan here = plan;
-        if (here != null && here.stamp() != null && !here.mark().decided()) {
+        if (here == null || here.mark().decided()) {
+            return;
+        }
+        if (!here.holds(here.level())) {
+            // The shop was given up where it was to stand and moved on, and the room goes with it.
+            here = plan(here.level());
+        }
+        if (here.stamp() != null) {
             here.stamp().onServerTick(event.getServer());
         }
     }
@@ -137,10 +145,10 @@ public final class UraharaRoom {
         plan = null;
     }
 
-    /** This server's plan for this Overworld, made on first asking, and again for another Overworld. */
+    /** This server's plan for this Overworld, made on first asking, and again for another Overworld or once the shop moved. */
     private static Plan plan(ServerLevel overworld) {
         Plan here = plan;
-        if (here == null || here.level() != overworld) {
+        if (here == null || !here.holds(overworld)) {
             here = Plan.of(overworld);
             plan = here;
         }
@@ -361,23 +369,31 @@ public final class UraharaRoom {
         }
     }
 
-    /** This server's room in its Overworld: no stamp with structures off, no ring, the shop given up, or once it chose. */
-    private record Plan(ServerLevel level, @Nullable Stamp stamp, BuildMark mark) {
+    /**
+     * This server's room in its Overworld, under the shop's spot as it was when this was planned: no stamp with structures
+     * off, no ring, the shop given up, or once it chose.
+     */
+    private record Plan(ServerLevel level, @Nullable ChunkPos spot, @Nullable Stamp stamp, BuildMark mark) {
         /** The plan for this Overworld, from its saved marks and the room laid out under the ring's spot for the shop. */
         static Plan of(ServerLevel overworld) {
             BuildMark mark = BuildMark.get(overworld, MARK), shop = UraharaShop.HOUSE.mark(overworld);
             // What kept it out may be gone, or the rule that did: a room given up is looked at once more as the world opens.
             mark.askAgain();
+            ChunkPos spot = UraharaShop.HOUSE.at(overworld);
             // A shop given up has no room to build under it, until an operator builds both.
             if (mark.decided() || shop.decided() && !shop.built()
                     || !overworld.getServer().getWorldData().worldGenOptions().generateStructures()) {
-                return new Plan(overworld, null, mark);
+                return new Plan(overworld, spot, null, mark);
             }
-            ChunkPos spot = UraharaShop.spot(overworld, overworld.getChunkSource().getGeneratorState());
             StructureStart start = spot == null ? null : startAt(overworld, spot);
             // The shop's mark as saved, read live, so a shop its stamp builds meanwhile counts.
-            return new Plan(overworld, start == null ? null : new Stamp(start, mark, shop::built, BleachMod.LOGGER::warn),
+            return new Plan(overworld, spot, start == null ? null : new Stamp(start, mark, shop::built, BleachMod.LOGGER::warn),
                     mark);
+        }
+
+        /** Whether this is still this Overworld's plan: another world's is not, nor one for a spot the shop has left. */
+        boolean holds(ServerLevel overworld) {
+            return level == overworld && (mark.decided() || Objects.equals(spot, UraharaShop.HOUSE.at(overworld)));
         }
 
         /** Hands this chunk's load to the stamp while the room is neither built nor given up. */
