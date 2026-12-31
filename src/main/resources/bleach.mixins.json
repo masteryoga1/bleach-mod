@@ -13,6 +13,7 @@
     "FoodDataMixin",
     "GameTestServerMixin",
     "LivingEntityAccessor",
+    "PlayerAccessor",
     "LivingEntityMixin",
     "PlayerMixin",
     "ServerGamePacketListenerImplMixin",

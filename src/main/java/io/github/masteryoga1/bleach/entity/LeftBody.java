@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -384,7 +385,9 @@ public class LeftBody extends PathfinderMob {
                 || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CRAMMING) || owner != null && (owner.getAbilities().invulnerable
                 || source.getEntity() instanceof Player striker && (striker == owner || !striker.canHarmPlayer(owner))
-                || Friends.spares(source.getEntity(), owner));
+                || Friends.spares(source.getEntity(), owner)
+                // A duel costs its soul nothing, so nothing harms what it left behind for one.
+                || Duel.isGuest(owner));
     }
 
     /** Hurt, its soul feels it and its record knows. */

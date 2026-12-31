@@ -8,12 +8,16 @@ import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.friends.FriendsPage.Act;
 import io.github.masteryoga1.bleach.friends.FriendsPage.Dare;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.DuelRecord;
+import io.github.masteryoga1.bleach.soul.FieldTrial;
+import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulEvents;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
@@ -225,6 +229,43 @@ public final class DuelTests {
                 helper.assertTrue(bag(one).equals(bag) && one.getMaxHealth() == whole && one.getHealth() == had && one.getAttributeValue(Attributes.ATTACK_DAMAGE) == blow
                         && !one.getAbilities().flying, of + one.getHealth() + " of " + one.getMaxHealth() + ", was " + had + " of " + whole);
             }
+        }).thenSucceed();
+    }
+
+    /** What is easily lost on the way is not: a parrot on a shoulder, a gigai worn or left standing, and a student's gates home. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void nothingIsLostOnTheWay(GameTestHelper helper) {
+        ServerPlayer one = worn(helper, 4.5, 4.5), two = worn(helper, 6.5, 4.5);
+        CompoundTag parrot = new CompoundTag();
+        parrot.putString("id", "minecraft:parrot");
+        BodyRecord standing = BodyRecord.gigai(BodyRecord.Place.of(two), 0.0F, 1.0F, false);
+        helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> {
+            one.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F));
+            two.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 500.0F));
+            SoulLogic.get(one).setBody(BodyRecord.WORN);
+            SoulLogic.get(two).setBody(standing);
+            one.setOnGround(true);
+            helper.assertTrue(one.setEntityOnShoulder(parrot.copy()), "no parrot sits down");
+            helper.assertTrue(Duel.begin(one, two), "no duel");
+            helper.assertTrue(one.getShoulderEntityLeft().isEmpty() && !SoulForm.inGigai(SoulLogic.get(one)), "it fights with a parrot, or in a gigai");
+            Vec3 beside = one.position().add(2.0, 0.0, 0.0);
+            helper.assertTrue("held".equals(SoulForm.setDown(one.serverLevel(), one, beside)) && "held".equals(SoulForm.setDown(two.serverLevel(), two, beside)), "a gigai is set down there");
+        }).thenWaitUntil(() -> helper.assertTrue(Duel.of(one) != null && Duel.of(one).running(), "the count goes on")).thenExecute(() -> {
+            one.setHealth(1.0F);
+            strike(two, one, 1000.0F);
+            helper.assertTrue(Duel.of(one) == null && one.getData(SoulAttachments.DUELS).lost() == 1, "the last blow is none");
+        }).thenWaitUntil(() -> helper.assertTrue(!Duel.isGuest(one) && !Duel.isGuest(two), "they are not let go")).thenExecute(() -> {
+            helper.assertTrue(one.getShoulderEntityLeft().equals(parrot), "the parrot is gone: " + one.getShoulderEntityLeft());
+            helper.assertTrue(SoulLogic.get(one).body().equals(BodyRecord.WORN) && SoulLogic.get(two).body().kind() == BodyRecord.Kind.GIGAI
+                    && SoulLogic.get(two).body().at().equals(standing.at()), "the gigai: " + SoulLogic.get(one).body() + " and " + SoulLogic.get(two).body());
+            SoulLogic.get(two).setBody(BodyRecord.NONE);
+        }).thenWaitUntil(() -> free(helper)).thenExecute(() -> {
+            one.setData(SoulAttachments.SOUL, ShinigamiTests.student(60.0F));
+            FieldTrial owed = FieldTrial.NONE.sentOut();
+            one.setData(SoulAttachments.FIELD_TRIAL, owed);
+            through(helper, one, two, () -> FieldTrialEvents.step(one, one.level().getGameTime()));
+            helper.assertTrue(one.getData(SoulAttachments.FIELD_TRIAL).equals(owed), "it is owed " + one.getData(SoulAttachments.FIELD_TRIAL));
+            one.setData(SoulAttachments.FIELD_TRIAL, FieldTrial.NONE);
         }).thenSucceed();
     }
 

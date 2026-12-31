@@ -276,7 +276,8 @@ public final class SoulForm {
         String refusal = !BleachConfig.get(BleachConfig.SOUL_FORM_ENABLED) ? "disabled"
                 : !BodyRecord.wearsGigai(data.state()) ? "gigai.none"
                 : has == BodyRecord.Kind.WORN ? "gigai.worn"
-                : isHeld(player) ? "held"
+                // On a duel's stage it would be cleared away.
+                : isHeld(player) || Duel.isGuest(player) ? "held"
                 : !level.noCollision(box) || level.containsAnyLiquid(box) ? "gigai.no_spot" : null;
         if (refusal != null) {
             return refusal;

@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.friends.Friends;
+import io.github.masteryoga1.bleach.mixin.PlayerAccessor;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
@@ -73,7 +74,7 @@ public final class Duel {
     /** How far a player may fall and still be let off into a duel. */
     private static final float FALLS = 3.0F;
     /** What the note keeps of a player, by its keys. */
-    private static final String BAG = "bag", HEALTH = "health", MORE_HEALTH = "absorption", FOOD = "food", EFFECTS = "effects", LEVELS = "levels",
+    private static final String BAG = "bag", LEFT_SHOULDER = "left_shoulder", RIGHT_SHOULDER = "right_shoulder", HEALTH = "health", MORE_HEALTH = "absorption", FOOD = "food", EFFECTS = "effects", LEVELS = "levels",
             PROGRESS = "progress", POINTS = "points", SOUL = "soul", LESSON = "lesson";
     /** Those that go on now. Server thread only. */
     private static final List<Duel> DUELS = new ArrayList<>();
@@ -221,6 +222,10 @@ public final class Duel {
         // With no cooldown from before, but for those that a soul keeps for good.
         SoulData rested = SoulLogic.get(soul).copy();
         rested.setReiryoku(rested.maxReiryoku());
+        // Out of a gigai, which would shut its arts away and break in place of the last blow; it is back in it after.
+        if (SoulForm.inGigai(rested)) {
+            rested.setBody(BodyRecord.NONE);
+        }
         soul.setData(SoulAttachments.SOUL, rested);
         SoulEvents.refresh(soul);
         soul.getFoodData().setFoodLevel(20);
@@ -383,7 +388,16 @@ public final class Duel {
         note.putFloat(PROGRESS, soul.experienceProgress);
         note.putInt(POINTS, soul.totalExperience);
         note.put(SOUL, SoulData.CODEC.encodeStart(ops(soul), data).getOrThrow());
+        // A parrot would hop off at the first blow, and be cleared away with all else that lies about there.
+        note.put(LEFT_SHOULDER, soul.getShoulderEntityLeft());
+        note.put(RIGHT_SHOULDER, soul.getShoulderEntityRight());
+        shoulder(soul, new CompoundTag(), new CompoundTag());
         soul.setData(SoulAttachments.BEFORE_DUEL, note);
+    }
+
+    private static void shoulder(ServerPlayer soul, CompoundTag left, CompoundTag right) {
+        ((PlayerAccessor) soul).bleach$setShoulderEntityLeft(left);
+        ((PlayerAccessor) soul).bleach$setShoulderEntityRight(right);
     }
 
     private static RegistryOps<Tag> ops(ServerPlayer soul) {
@@ -409,12 +423,15 @@ public final class Duel {
         calm(soul, played, soul.level().getGameTime());
         SoulData back = SoulData.CODEC.parse(ops(soul), note.get(SOUL)).resultOrPartial(why -> BleachMod.LOGGER.error("A soul was noted down wrongly before a duel: {}", why))
                 .orElseGet(played::copy);
-        // Its own body and its pack stayed behind in the world meanwhile, and what befell them there is so.
-        back.setBody(played.body());
+        // A body it had left somewhere and its pack stayed behind in the world meanwhile, and what befell them there is so.
+        if (back.body().kind().isApart()) {
+            back.setBody(played.body());
+        }
         back.setHollow(back.hollow().withPowers(back.hollow().powers().withPack(played.hollow().powers().pack())));
         strip(soul);
         soul.removeAllEffects();
         soul.getInventory().load(note.getList(BAG, Tag.TAG_COMPOUND));
+        shoulder(soul, note.getCompound(LEFT_SHOULDER), note.getCompound(RIGHT_SHOULDER));
         soul.setData(SoulAttachments.SOUL, back);
         SoulEvents.refresh(soul);
         ListTag effects = note.getList(EFFECTS, Tag.TAG_COMPOUND);
