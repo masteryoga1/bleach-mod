@@ -29,6 +29,7 @@ import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.DeathTroupe;
@@ -108,6 +109,7 @@ import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.Tessai;
+import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.GreatKido;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
@@ -164,6 +166,7 @@ import io.github.masteryoga1.bleach.entity.Zommari;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -1690,6 +1693,21 @@ public final class ModEntities {
                     .noSave()
                     .clientTrackingRange(8)
                     .build(BleachMod.id("roka").toString()));
+    /** Those of Karakura Town who have a name, the living and the one who is a spirit, and its passers-by: none is ever saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TownFolk>> KARAKURA_FOLK =
+            ENTITY_TYPES.register("karakura_folk", () -> townsfolk(EntityType.Builder.<TownFolk>of(TownFolk::new, MobCategory.MISC),
+                    "karakura_folk"));
+    public static final DeferredHolder<EntityType<?>, EntityType<TownFolk>> KARAKURA_SPIRIT =
+            ENTITY_TYPES.register("karakura_spirit", () -> townsfolk(EntityType.Builder.<TownFolk>of(TownFolk::new, MobCategory.MISC),
+                    "karakura_spirit"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Citizen>> KARAKURA_CITIZEN =
+            ENTITY_TYPES.register("karakura_citizen", () -> townsfolk(EntityType.Builder.<Citizen>of(Citizen::new, MobCategory.MISC),
+                    "karakura_citizen"));
+
+    private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
+        return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());
+    }
+
     /** Tessai Tsukabishi, who stands beside Kisuke Urahara in his shop and teaches the great Kidō: never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<Tessai>> TESSAI =
             ENTITY_TYPES.register("tessai", () -> EntityType.Builder
@@ -1778,6 +1796,9 @@ public final class ModEntities {
         event.put(ORIHIME.get(), Mob.createMobAttributes().build());
         event.put(ROKA.get(), Mob.createMobAttributes().build());
         event.put(TESSAI.get(), Mob.createMobAttributes().build());
+        event.put(KARAKURA_FOLK.get(), Mob.createMobAttributes().build());
+        event.put(KARAKURA_SPIRIT.get(), Mob.createMobAttributes().build());
+        event.put(KARAKURA_CITIZEN.get(), Citizen.createAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());

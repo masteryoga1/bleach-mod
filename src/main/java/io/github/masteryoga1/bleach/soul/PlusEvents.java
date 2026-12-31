@@ -1,14 +1,18 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
+import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,6 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -79,25 +84,26 @@ public final class PlusEvents {
     }
 
     /**
-     * A villager who died leaves its Plus on the first tick of its death. One a zombie turned into a
+     * A villager, or one of Karakura Town's people, who died leaves its Plus on the first tick of its death. One a zombie turned into a
      * zombie villager is gone before that tick, so it leaves none.
      */
     private static void onEntityTick(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof AbstractVillager villager && villager.deathTime == 1
-                && villager.level() instanceof ServerLevel level && BleachConfig.get(BleachConfig.VILLAGER_PLUSES)) {
-            spawnVillagerPlus(level, villager);
+        if ((event.getEntity() instanceof AbstractVillager || event.getEntity() instanceof Citizen)
+                && event.getEntity() instanceof PathfinderMob dead && dead.deathTime == 1
+                && dead.level() instanceof ServerLevel level && BleachConfig.get(BleachConfig.VILLAGER_PLUSES)) {
+            spawnVillagerPlus(level, dead);
         }
     }
 
     /**
-     * The Plus a dead villager or wandering trader leaves: it looks as they did, keeps their name and
+     * The Plus a dead villager, wandering trader or {@link Citizen} leaves: it looks as they did, keeps their name and
      * stays near their home or workplace (or where they fell), with its whole chain ahead of it, in the
      * Overworld only. None while there are already enough Pluses around.
      *
      * @return the Plus, or null if none was left
      */
     @Nullable
-    public static PlusSpirit spawnVillagerPlus(ServerLevel level, AbstractVillager villager) {
+    public static PlusSpirit spawnVillagerPlus(ServerLevel level, PathfinderMob villager) {
         // Only the Human World's dead linger as Pluses: no Shinigami on duty comes to one anywhere else.
         if (level.dimension() != Level.OVERWORLD) {
             return null;
@@ -128,6 +134,9 @@ public final class PlusEvents {
                 scale.setBaseValue(BABY_SCALE);
             }
         }
+        if (villager instanceof Citizen citizen) {
+            plus.setTownLook(citizen.look());
+        }
         plus.startChain(1.0F);
         plus.setPersistenceRequired();
         if (!(villager instanceof WanderingTrader)) {
@@ -140,7 +149,7 @@ public final class PlusEvents {
      * Where a villager lived, or failing that worked, if it is in this dimension. Only a {@link Villager}
      * is asked: its brain knows both memories, and asking a brain for one it lacks throws.
      */
-    private static Optional<BlockPos> homeOf(ServerLevel level, AbstractVillager villager) {
+    private static Optional<BlockPos> homeOf(ServerLevel level, PathfinderMob villager) {
         if (!(villager instanceof Villager resident)) {
             return Optional.empty();
         }
@@ -272,6 +281,9 @@ public final class PlusEvents {
         EventHooks.finalizeMobSpawn(plus, level, level.getCurrentDifficultyAt(plus.blockPosition()), MobSpawnType.EVENT, null);
         plus.startChain(Mth.nextFloat(level.getRandom(), WANDER_MIN_CHAIN, 1.0F));
         plus.setAmbient(true);
+        if (KarakuraTown.contains(level, plus.blockPosition())) {
+            plus.setTownLook(Util.getRandom(TownLook.PASSERS_BY, level.getRandom()));
+        }
         return level.addFreshEntity(plus) ? plus : null;
     }
 

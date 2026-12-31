@@ -55,12 +55,12 @@ public final class KarakuraTests {
     }
 
     /** The land of this test: a chunk's corner far from every other. */
-    private static BlockPos land(int number) {
+    static BlockPos land(int number) {
         return new BlockPos(48000 + number * 512, 0, 48000);
     }
 
     /** Lays the town of this corner, chunk after chunk, where a wall of rock stands on each seam of them, to be cut away. */
-    private static void lay(ServerLevel level, BlockPos corner) {
+    static void lay(ServerLevel level, BlockPos corner) {
         for (BlockPos at : BlockPos.betweenClosed(corner, corner.offset(SIZE - 1, 9, SIZE - 1))) {
             if ((at.getX() + 1 & 15) < 2 || (at.getZ() + 1 & 15) < 2) {
                 level.setBlock(at, Blocks.STONE.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE);

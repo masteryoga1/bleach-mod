@@ -178,10 +178,16 @@ public final class AcademyTests {
                 case TESSAI_TASK -> List.of(NpcAction.KIDO_TASK, NpcAction.KIDO_DRILL);
                 case TESSAI_LEARN -> List.of(NpcAction.KIDO_LEARN, NpcAction.KIDO_DRILL);
                 case TESSAI_WAITS, TESSAI_UNDERWAY, TESSAI_MASTERED -> List.of(NpcAction.KIDO_DRILL);
+                case TOWN_DOCTOR -> List.of(NpcAction.TOWN_TREAT);
+                case TOWN_COOK -> List.of(NpcAction.TOWN_MEAL);
+                case TOWN_SCOUT -> List.of(NpcAction.TOWN_NEWS);
+                case TOWN_COACH -> List.of(NpcAction.TOWN_TRAIN);
+                case TOWN_TEACHER -> List.of(NpcAction.TOWN_CLASS);
+                case TOWN_BROKER -> List.of(NpcAction.TOWN_ERRAND);
                 case LIVING, HOLLOW, RESTING, QUINCY, ELDER_TRIAL, ELDER_IDLE, ELDER_STRANGER, ELDER_HOLLOW,
                         HUNTER_CONTEST, HUNTER_RESTING, HUNTER_PLAIN, HUNTER_HOLLOW, KEEPER_OPEN, KEEPER_BARRED,
                         KEEPER_WON, KEEPER_BEATEN, KEEPER_FOE, HOMEWARD, SHOP_STRANGER, SHOP_ARRANCAR, OFFICER,
-                        XCUTION, VISORED, TESSAI -> List.of();
+                        XCUTION, VISORED, TESSAI, TOWN -> List.of();
             };
             helper.assertTrue(offered.equals(expected), view + " offers " + offered);
         }

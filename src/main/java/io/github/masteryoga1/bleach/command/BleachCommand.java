@@ -118,6 +118,7 @@ import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
+import io.github.masteryoga1.bleach.soul.TownFavours;
 import io.github.masteryoga1.bleach.soul.VisoredEvents;
 import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
@@ -215,6 +216,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach wahrwelt &lt;players&gt; &lt;enter|leave&gt;   (into Wahrwelt from any world, or out of it to where each came in)
  * /bleach karakura where|build   (where Karakura Town stands; or sets it down here, in a world that has none)
  * /bleach karakura goto &lt;players&gt;   (to the crossing in its middle)
+ * /bleach karakura forget &lt;players&gt;   (all they had and did there: favours, parcels)
  * /bleach xcution &lt;players&gt; play|beaten|unbeaten &lt;member&gt;   (a game of Yukio's against this one of Xcution, from
  *                                    anywhere; or whether it has been beaten, and nothing else)
  * /bleach xcution &lt;players&gt; leave   (out of his world, to where each was taken from)
@@ -463,7 +465,9 @@ public final class BleachCommand {
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
                         .then(Commands.literal("build").executes(context -> buildKarakura(context.getSource())))
                         .then(Commands.literal("goto").then(Commands.argument("players", EntityArgument.players())
-                                .executes(context -> moved(context, "karakura.goto", "karakura.goto.failed", KarakuraTown::take)))))
+                                .executes(context -> moved(context, "karakura.goto", "karakura.goto.failed", KarakuraTown::take))))
+                        .then(Commands.literal("forget").then(Commands.argument("players", EntityArgument.players())
+                                .executes(context -> moved(context, "karakura.forget", "karakura.forget.failed", TownFavours::forget)))))
                 .then(Commands.literal("wandenreich")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",

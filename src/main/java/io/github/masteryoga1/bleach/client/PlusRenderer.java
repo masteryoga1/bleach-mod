@@ -25,10 +25,23 @@ public final class PlusRenderer extends MobRenderer<PlusSpirit, VillagerModel<Pl
     /** How white a departing Plus turns by the time it is gone. */
     private static final float DEPARTING_WHITE = 0.8F;
 
+    /** For those who were people of Karakura Town. */
+    private final Townsperson townspeople;
+
     public PlusRenderer(EntityRendererProvider.Context context) {
         super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
         addLayer(new PlusProfessionLayer(this, context.getResourceManager()));
-        addLayer(new PlusChainLayer(this));
+        addLayer(new PlusChainLayer<>(this, getModel().root().getChild("body"), true));
+        townspeople = new Townsperson(context);
+    }
+
+    @Override
+    public void render(PlusSpirit plus, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (plus.townLook() != null) {
+            townspeople.render(plus, yaw, partialTick, poseStack, buffer, packedLight);
+        } else {
+            super.render(plus, yaw, partialTick, poseStack, buffer, packedLight);
+        }
     }
 
     @Override
@@ -49,7 +62,29 @@ public final class PlusRenderer extends MobRenderer<PlusSpirit, VillagerModel<Pl
 
     @Override
     protected float getWhiteOverlayProgress(PlusSpirit plus, float partialTick) {
+        return departingWhite(plus, partialTick);
+    }
+
+    private static float departingWhite(PlusSpirit plus, float partialTick) {
         return plus.isDeparting() ? DEPARTING_WHITE * plus.departProgress(partialTick) : 0.0F;
+    }
+
+    /** The same for a Plus that looks as one of the town's people did. */
+    private static final class Townsperson extends TownRenderer<PlusSpirit> {
+        private Townsperson(EntityRendererProvider.Context context) {
+            super(context);
+            addLayer(new PlusChainLayer<>(this, getModel().body, false));
+        }
+
+        @Override
+        protected boolean isBodyVisible(PlusSpirit plus) {
+            return super.isBodyVisible(plus) && !plus.isDeparting();
+        }
+
+        @Override
+        protected float getWhiteOverlayProgress(PlusSpirit plus, float partialTick) {
+            return departingWhite(plus, partialTick);
+        }
     }
 
     /** The villager's biome and trade clothes, left off while the Plus departs so only the ghost shows. */

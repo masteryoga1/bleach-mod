@@ -69,8 +69,9 @@ public final class BleachNetwork {
      * 57: the CAPTAIN view of those who lead the divisions.
      * 58: {@code NpcAction.SPAR} in it, and whom of them a soul has beaten.
      * 59: Tessai's TESSAI views, {@code NpcAction.KIDO_TASK}, KIDO_LEARN and KIDO_DRILL, and a spell's lesson.
+     * 60: Karakura Town's TOWN views and {@code NpcAction.TOWN_TREAT} and the rest.
      */
-    private static final String VERSION = "59";
+    private static final String VERSION = "60";
 
     private BleachNetwork() {
     }

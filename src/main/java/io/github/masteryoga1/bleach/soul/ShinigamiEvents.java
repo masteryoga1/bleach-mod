@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.world.EndlessTag;
 import io.github.masteryoga1.bleach.world.HellButterflies;
 import io.github.masteryoga1.bleach.world.HellDwellers;
 import io.github.masteryoga1.bleach.world.HillWorks;
+import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
@@ -138,6 +139,7 @@ public final class ShinigamiEvents {
         bus.addListener(KarakuraTown::onServerTick);
         bus.addListener(KarakuraTown::onServerStopped);
         bus.addListener(KarakuraTown::onSpawnCheck);
+        bus.addListener(KarakuraFolk::onServerTick);
         KarakuraEvents.register(bus);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
