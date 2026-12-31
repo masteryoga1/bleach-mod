@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.RingHouse;
 import io.github.masteryoga1.bleach.world.UraharaShop;
 import io.github.masteryoga1.bleach.world.VisoredWarehouse;
@@ -93,6 +94,12 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     /** The way to the Visored's hideout, or that this world has none. */
     Component warehouse() {
         return house(VisoredWarehouse.HOUSE, "no_warehouse");
+    }
+
+    /** The way to the middle of Karakura Town, or that this world has none. */
+    Component karakura() {
+        BlockPos at = KarakuraTown.middle(player.server);
+        return at == null ? Component.translatable("guide.bleach.way.no_town") : way(Level.OVERWORLD, Vec3.atBottomCenterOf(at));
     }
 
     private Component house(RingHouse house, String none) {

@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.world.EndlessTag;
 import io.github.masteryoga1.bleach.world.HellButterflies;
 import io.github.masteryoga1.bleach.world.HellDwellers;
 import io.github.masteryoga1.bleach.world.HillWorks;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.LasNoches;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
 import io.github.masteryoga1.bleach.world.NelCompany;
@@ -133,6 +134,11 @@ public final class ShinigamiEvents {
         bus.addListener(VisoredWarehouse.HOUSE::onChunkLoad);
         bus.addListener(VisoredWarehouse.HOUSE::onServerTick);
         bus.addListener(VisoredWarehouse.HOUSE::onServerStopped);
+        // Karakura Town near it, on land nobody has lived on, a chunk at a time.
+        bus.addListener(KarakuraTown::onServerTick);
+        bus.addListener(KarakuraTown::onServerStopped);
+        bus.addListener(KarakuraTown::onSpawnCheck);
+        KarakuraEvents.register(bus);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
         bus.addListener(UraharaRoom::onChunkLoad);
