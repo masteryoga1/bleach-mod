@@ -5275,9 +5275,8 @@ public final class BleachConfig {
                 .comment("Maximum reiryoku an Arrancar needs to win a seat among the Espada, what the fall adds counted. No"
                         + " strength gives a seat by itself: a named Espada of Las Noches holds each of the ten, and the"
                         + " Arrancar that did one the most harm by its fall holds its seat until it may come again. A Caja"
-                        + " Negación (arrancar.caja) also measures a soul against this, and no Arrancar that comes through"
-                        + " a Garganta reaches it. (This was [arrancar.gran_rey_cero] min_max_reiryoku.)")
-                .defineInRange("espada_min_max_reiryoku", 1500.0, 0.0, 10_000.0);
+                        + " Negación (arrancar.caja) also measures a soul against this. (This was [arrancar.gran_rey_cero] min_max_reiryoku.)")
+                .defineInRange("espada_min_max_reiryoku", 1000.0, 0.0, 10_000.0);
         RANK_ABSENT_HOURS = builder
                 .comment("Hours of the server running an Arrancar may stay away before it gives up its seat, and its"
                         + " Número once all 89 are in use. 0 keeps them for the absent forever.")
@@ -6293,8 +6292,8 @@ public final class BleachConfig {
                         .defineInRange("knockback_resistance", knockbackResistance, 0.0, 1.0),
                 builder.comment("Lowest maximum reiryoku " + who + " is given.")
                         .defineInRange("min_max_reiryoku", minReiryoku, 0.0, 10_000.0),
-                builder.comment("Highest maximum reiryoku " + who + " is given, always kept below [arrancar.ranks]"
-                                + " espada_min_max_reiryoku.")
+                builder.comment("Highest maximum reiryoku " + who + " is given, always kept below the 1,500 of Yammy, the"
+                                + " weakest of the ten Espada.")
                         .defineInRange("max_max_reiryoku", maxReiryoku, 0.0, 10_000.0),
                 builder.comment("Share of " + who + " risen from a Gillian.")
                         .defineInRange("gillian_share", gillianShare, 0.0, 1.0),

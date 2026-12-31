@@ -64,7 +64,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class NamedEspadaTests {
     /** The Número each rule must still reach beside him; any number would do. */
     private static final int NUMERO = 34;
-    /** A seated Espada's maximum reiryoku, above the {@code espada_min_max_reiryoku} line of 1,500. */
+    /** A seated Espada's maximum reiryoku, above the {@code espada_min_max_reiryoku} line of 1,000. */
     private static final float ESPADA_REIRYOKU = 1600.0F;
     /** A killer over a third of his 2,000, so the reiatsu difference cuts none of the blow; Hierro never stops it all. */
     private static final float KILLER_REIRYOKU = 700.0F;

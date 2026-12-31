@@ -79,7 +79,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class EspadaTests {
     /** Where a mock player stands when where it stands matters to nothing. */
     private static final Vec3 MOCK_SPOT = new Vec3(1.5, 2.0, 1.5);
-    /** A seated Espada's maximum reiryoku, above the {@code espada_min_max_reiryoku} line of 1,500. */
+    /** A seated Espada's maximum reiryoku, above the {@code espada_min_max_reiryoku} line of 1,000. */
     private static final float ESPADA_REIRYOKU = 1600.0F;
     /** The Número every NPC here is set up as; any number would do. */
     private static final int NUMERO = 34;
@@ -302,7 +302,7 @@ public final class EspadaTests {
     /** The hold is read from the creature alone: the method takes no user, which is the claim. */
     @GameTest(template = "field")
     public static void cajaHoldTimeReadsOnlyTheTarget(GameTestHelper helper) {
-        float[] reiryoku = {600.0F, 750.0F, 1125.0F, 1500.0F, 3000.0F};
+        float[] reiryoku = {400.0F, 500.0F, 750.0F, 1000.0F, 3000.0F};
         int[] expected = {1200, 1200, 700, 200, 200};
         List<ArrancarNpc> npcs = new ArrayList<>();
         try {

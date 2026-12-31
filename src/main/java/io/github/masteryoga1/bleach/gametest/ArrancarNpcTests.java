@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -264,7 +265,7 @@ public final class ArrancarNpcTests {
             HollowPlayerTests.assertClose(helper, privaron.getMaxHealth(), 150.0, "a Privaron Espada's maximum health");
             HollowPlayerTests.assertClose(helper, numero.getMaxHealth(), 60.0, "a Número's maximum health");
             float reiryoku = privaron.soul().maxReiryoku();
-            helper.assertTrue(reiryoku >= PRIVARON_MIN_REIRYOKU && reiryoku < ArrancarRank.espadaMinMaxReiryoku(),
+            helper.assertTrue(reiryoku >= PRIVARON_MIN_REIRYOKU && reiryoku < Yammy.ROW.maxReiryoku(),
                     "a Privaron Espada has " + reiryoku + " maximum reiryoku");
             double privaronBlow = privaron.getAttributeValue(Attributes.ATTACK_DAMAGE);
             double numeroBlow = numero.getAttributeValue(Attributes.ATTACK_DAMAGE);

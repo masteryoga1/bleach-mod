@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Yammy;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,16 +80,16 @@ public final class ArrancarNpcLogic {
 
     /**
      * The maximum reiryoku an Arrancar of this kind is given, for a roll in [0, 1): evenly between its kind's
-     * bounds (a highest below the lowest counts as the lowest), never as much as an Espada needs
-     * ({@link ArrancarRank#espadaMinMaxReiryoku}), and at least 1.
+     * bounds (a highest below the lowest counts as the lowest), never as much as the weakest of the
+     * ten Espada has (Yammy's 1,500), and at least 1.
      */
     public static float rollMaxReiryoku(ArrancarRank.Kind kind, double roll) {
         BleachConfig.ArrancarNpcKind numbers = numbers(kind);
         double low = BleachConfig.get(numbers.minMaxReiryoku());
         double high = Math.max(low, BleachConfig.get(numbers.maxMaxReiryoku()));
         double rolled = Mth.lerp(Mth.clamp(roll, 0.0, 1.0), low, high);
-        // Below the Espada's line, so even a strong NPC's reiryoku says it could not have held a seat.
-        double below = ArrancarRank.espadaMinMaxReiryoku() - 1.0;
+        // Below the Diez, so even a strong NPC's reiryoku says it could not have kept a seat.
+        double below = Yammy.ROW.maxReiryoku() - 1.0;
         return (float) Math.max(1.0, Math.min(rolled, below));
     }
 

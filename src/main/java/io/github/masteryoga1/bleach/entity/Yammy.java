@@ -117,7 +117,7 @@ public class Yammy extends NamedEspada {
     private static final ArmorMaterial.Layer UNIFORM = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform")),
             BARE = new ArmorMaterial.Layer(BleachMod.id("yammy_uniform"), "_released", false);
     /**
-     * The tenth seat, 1,500 maximum reiryoku, as little as a seat asks by default, and 360 health, both under Aaroniero's.
+     * The tenth seat, 1,500 maximum reiryoku, the least of the ten, and 360 health, both under Aaroniero's.
      * An Adjuchas's origin only because a row needs one: what Hollow he was is told nowhere. His first release comes at half
      * his health and gives him half as much again as he had, as the config may set it ({@link #healthShare}), the only one
      * of theirs to give more. A Privaron Espada's numbers, no Gran Rey Cero, and his Cero is the frame's own red.
