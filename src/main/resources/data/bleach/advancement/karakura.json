@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:cherry_sapling"
+    },
+    "title": {
+      "translate": "advancements.bleach.karakura.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.karakura.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "karakura": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "karakura"
+      }
+    }
+  }
+}

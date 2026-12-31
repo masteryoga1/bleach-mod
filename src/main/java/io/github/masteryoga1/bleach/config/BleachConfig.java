@@ -14,6 +14,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
+    public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -6017,6 +6018,13 @@ public final class BleachConfig {
         KINGS_SHARE = builder
                 .comment("The share it grows by, once, as it kneels to the Soul King having beaten all five.")
                 .defineInRange("kings_share", 0.2, 0.0, 10.0);
+        builder.pop();
+
+        builder.push("karakura");
+        KARAKURA_TOWN = builder
+                .comment("Whether Karakura Town is built in the Human World, near the Urahara Shop, on land nobody has lived on.",
+                        "Off, a town not begun yet waits for this to be turned on; one that stands stays.")
+                .define("town", true);
         builder.pop();
 
         builder.push("xcution");

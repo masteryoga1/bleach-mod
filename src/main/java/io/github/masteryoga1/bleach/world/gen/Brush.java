@@ -1,10 +1,14 @@
 package io.github.masteryoga1.bleach.world.gen;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
@@ -17,6 +21,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -35,45 +42,64 @@ public final class Brush {
 
     private final WorldGenLevel level;
     private final ChunkPos chunk;
-    private final int x, y, z, size;
+    private final int x, y, z, width, depth;
     private final Rotation rotation;
+    /** Where it laid a block that takes its shape from those about it in a chunk already made; shared by all drawn from one. */
+    private final LongSet shaped;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    private Brush(WorldGenLevel level, ChunkPos chunk, int x, int y, int z, int size, Rotation rotation) {
+    private Brush(WorldGenLevel level, ChunkPos chunk, int x, int y, int z, int width, int depth, Rotation rotation,
+                  LongSet shaped) {
         this.level = level;
         this.chunk = chunk;
         this.x = x;
         this.y = y;
         this.z = z;
-        this.size = size;
+        this.width = width;
+        this.depth = depth;
         this.rotation = rotation;
+        this.shaped = shaped;
     }
 
     /** One that draws in the world's own x and z, and y from this height. */
     public static Brush of(WorldGenLevel level, ChunkPos chunk, int height) {
-        return new Brush(level, chunk, 0, height, 0, 0, Rotation.NONE);
+        return of(level, chunk, 0, height, 0);
+    }
+
+    /** One that draws in terms of its own, from this corner of the world. */
+    public static Brush of(WorldGenLevel level, ChunkPos chunk, int x, int height, int z) {
+        return new Brush(level, chunk, x, height, z, 0, 0, Rotation.NONE, new LongOpenHashSet());
     }
 
     /** One for the same chunk that draws in the terms of this square of the world, turned so about its middle. */
     public Brush at(int x, int z, int size, Rotation rotation) {
-        return new Brush(level, chunk, x, y, z, size, rotation);
+        return new Brush(level, chunk, x, y, z, size, size, rotation, shaped);
+    }
+
+    /**
+     * One that draws in the terms of this oblong of what this one draws in, so wide and deep there: turned a half turn or not
+     * at all, about its middle. Only for one that is not turned itself.
+     */
+    public Brush lot(int x, int z, int width, int depth, boolean turned) {
+        return new Brush(level, chunk, this.x + x, y, this.z + z, width, depth, turned ? Rotation.CLOCKWISE_180 : Rotation.NONE,
+                shaped);
     }
 
     /** This one, drawing from so much higher. */
     public Brush up(int by) {
-        return new Brush(level, chunk, x, y + by, z, size, rotation);
+        return new Brush(level, chunk, x, y + by, z, width, depth, rotation, shaped);
     }
 
     /** This one, drawing turned so about the middle of its square. */
     public Brush turned(Rotation rotation) {
-        return new Brush(level, chunk, x, y, z, size, this.rotation.getRotated(rotation));
+        return new Brush(level, chunk, x, y, z, width, depth, this.rotation.getRotated(rotation), shaped);
     }
 
     private int worldX(int x, int z) {
         return this.x + switch (rotation) {
             case NONE -> x;
-            case CLOCKWISE_90 -> size - 1 - z;
-            case CLOCKWISE_180 -> size - 1 - x;
+            case CLOCKWISE_90 -> depth - 1 - z;
+            case CLOCKWISE_180 -> width - 1 - x;
             case COUNTERCLOCKWISE_90 -> z;
         };
     }
@@ -82,8 +108,8 @@ public final class Brush {
         return this.z + switch (rotation) {
             case NONE -> z;
             case CLOCKWISE_90 -> x;
-            case CLOCKWISE_180 -> size - 1 - z;
-            case COUNTERCLOCKWISE_90 -> size - 1 - x;
+            case CLOCKWISE_180 -> depth - 1 - z;
+            case COUNTERCLOCKWISE_90 -> width - 1 - x;
         };
     }
 
@@ -187,6 +213,20 @@ public final class Brush {
         }
     }
 
+    /** A sign on the wall it faces away from, with these lines, that nobody can write over. */
+    public void sign(int x, int y, int z, Block sign, Direction facing, DyeColor colour, boolean glows, Component... lines) {
+        set(x, y, z, sign.defaultBlockState().setValue(WallSignBlock.FACING, facing));
+        pos.set(worldX(x, z), this.y + y, worldZ(x, z));
+        if (chunk.equals(new ChunkPos(pos)) && level.getBlockEntity(pos) instanceof SignBlockEntity at) {
+            SignText text = new SignText().setColor(colour).setHasGlowingText(glows);
+            for (int line = 0; line < lines.length; line++) {
+                text = text.setMessage(line, lines[line]);
+            }
+            at.setText(text, true);
+            at.setWaxed(true);
+        }
+    }
+
     private void lay(int x, int y, int z, BlockState state) {
         if (x < chunk.getMinBlockX() || x > chunk.getMaxBlockX() || z < chunk.getMinBlockZ() || z > chunk.getMaxBlockZ()) {
             return;
@@ -198,6 +238,30 @@ public final class Brush {
             ChunkAccess at = level.getChunk(pos);
             if (at instanceof ProtoChunk) {
                 at.markPosForPostprocessing(pos.immutable());
+            } else {
+                shaped.add(pos.asLong());
+            }
+        }
+    }
+
+    /**
+     * In a chunk already made, gives each pane, stair and wall laid the shape that what is about it now asks for. A chunk
+     * being made does so by itself as it is finished.
+     */
+    public void join() {
+        for (long at : shaped) {
+            shape(level, pos.set(at));
+        }
+    }
+
+    /** Gives a pane, stair or wall here the shape that what is about it asks for; anything else is let be. */
+    public static void shape(WorldGenLevel level, BlockPos at) {
+        BlockState state = level.getBlockState(at);
+        if (state.getBlock() instanceof CrossCollisionBlock || state.getBlock() instanceof StairBlock
+                || state.getBlock() instanceof WallBlock) {
+            BlockState now = Block.updateFromNeighbourShapes(state, level, at);
+            if (now != state) {
+                level.setBlock(at, now, FLAGS);
             }
         }
     }

@@ -128,6 +128,7 @@ import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EndlessTag;
@@ -212,6 +213,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach palace &lt;players&gt; &lt;enter|leave&gt;   (up to the Soul King Palace from any world, or down from it to where
  *                                    each came up)
  * /bleach wahrwelt &lt;players&gt; &lt;enter|leave&gt;   (into Wahrwelt from any world, or out of it to where each came in)
+ * /bleach karakura where|build   (where Karakura Town stands; or sets it down here, in a world that has none)
+ * /bleach karakura goto &lt;players&gt;   (to the crossing in its middle)
  * /bleach xcution &lt;players&gt; play|beaten|unbeaten &lt;member&gt;   (a game of Yukio's against this one of Xcution, from
  *                                    anywhere; or whether it has been beaten, and nothing else)
  * /bleach xcution &lt;players&gt; leave   (out of his world, to where each was taken from)
@@ -456,6 +459,11 @@ public final class BleachCommand {
                                 .then(Commands.literal("enter").executes(context -> wahrwelt(context, true)))
                                 .then(Commands.literal("leave").executes(context -> wahrwelt(context, false)))))
                 .then(xcution())
+                .then(Commands.literal("karakura")
+                        .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
+                        .then(Commands.literal("build").executes(context -> buildKarakura(context.getSource())))
+                        .then(Commands.literal("goto").then(Commands.argument("players", EntityArgument.players())
+                                .executes(context -> moved(context, "karakura.goto", "karakura.goto.failed", KarakuraTown::take)))))
                 .then(Commands.literal("wandenreich")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("invade").executes(context -> wandenreich(context, "invade",
@@ -1095,6 +1103,32 @@ public final class BleachCommand {
     private static int wahrwelt(CommandContext<CommandSourceStack> context, boolean enter) throws CommandSyntaxException {
         return moved(context, enter ? "wahrwelt.enter" : "wahrwelt.leave", "wahrwelt.failed",
                 enter ? WahrweltTravel::enter : WahrweltTravel::leave);
+    }
+
+    /** Where Karakura Town stands. */
+    private static int karakura(CommandSourceStack source) {
+        BlockPos middle = KarakuraTown.middle(source.getServer());
+        if (middle == null) {
+            source.sendFailure(Component.translatable("commands.bleach.karakura." + (KarakuraTown.seeking() ? "seeking" : "none")));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("commands.bleach.karakura.where", middle.toShortString()), false);
+        return 1;
+    }
+
+    /** Sets Karakura Town down about where this was said, in a world of the living that has none. */
+    private static int buildKarakura(CommandSourceStack source) {
+        ServerLevel overworld = source.getServer().overworld();
+        BlockPos middle = KarakuraTown.middle(source.getServer());
+        if (middle != null || source.getLevel() != overworld) {
+            source.sendFailure(middle == null ? Component.translatable("commands.bleach.karakura.none")
+                    : Component.translatable("commands.bleach.karakura.stands", middle.toShortString()));
+            return 0;
+        }
+        BlockPos corner = KarakuraTown.about(BlockPos.containing(source.getPosition()));
+        KarakuraTown.found(overworld, corner);
+        source.sendSuccess(() -> Component.translatable("commands.bleach.karakura.build", corner.toShortString()), true);
+        return 1;
     }
 
     /** What there is to try of Xcution. */

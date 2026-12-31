@@ -40,6 +40,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.UraharaShop;
 import io.github.masteryoga1.bleach.world.VisoredWarehouse;
 import io.github.masteryoga1.bleach.world.XcutionHouse;
@@ -505,11 +506,13 @@ public final class GuideBook {
         boolean noShop = UraharaShop.whereabouts(soul.player().server) == null;
         int invasion = BleachConfig.get(BleachConfig.WANDENREICH_LEAST_REIRYOKU);
         GuideStep shop = GuideStep.of("shop", view -> view.record().has(GuideRecord.SHOP)).way(GuideView::shop);
+        GuideStep town = GuideStep.of("karakura", view -> view.has(Milestones.KARAKURA)).way(GuideView::karakura);
         GuideStep hueco = hollow || arrancar
                 ? GuideStep.of("hueco_mundo.tear", view -> view.has("hueco_mundo"), key("gate"))
                 : GuideStep.of("hueco_mundo", view -> view.has("hueco_mundo")).way(GuideView::shop).strength(200);
         return Stream.of(
                 noShop ? shop.asExtra() : shop,
+                KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
                 // Those who never come for a Hollow or an Arrancar are no step on its way.
                 unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120)),
                 unless(hollow || arrancar, GuideStep.of("shrieker", view -> view.has(Milestones.SHRIEKER)).strength(200)),

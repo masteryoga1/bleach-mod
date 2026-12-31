@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -192,6 +193,9 @@ public final class RingHouse {
                 return false;
             }
         }
+        if (KarakuraTown.near(overworld, spot, APART - KarakuraPlan.CHUNKS / 2)) {
+            return false;
+        }
         Structure laid = overworld.registryAccess().registryOrThrow(Registries.STRUCTURE).get(structure);
         SeireiteiPlan.Site site = overworld.getWorldBorder().isWithinBounds(spot) ? site(overworld, spot) : null;
         if (laid == null || site == null) {
@@ -267,6 +271,11 @@ public final class RingHouse {
         BlockPos corner = new BlockPos(site.x(), site.y(), site.z());
         return BoundingBox.fromCorners(corner,
                 corner.offset(new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1).rotate(site.rotation())));
+    }
+
+    /** The chunks where every such house stands or is to stand in this world. */
+    static List<ChunkPos> all(ServerLevel overworld) {
+        return ALL.stream().map(house -> house.at(overworld)).filter(Objects::nonNull).toList();
     }
 
     /** The columns its land is read at: its box's corners and centre. */
