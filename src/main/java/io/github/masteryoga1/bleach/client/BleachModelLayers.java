@@ -172,6 +172,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation LIEUTENANT_BADGE = layer("lieutenant_badge");
     /** A captain's haori, over the Shihakushō's top (see {@link HaoriModel}). */
     public static final ModelLayerLocation CAPTAIN_HAORI = layer("captain_haori");
+    /** What a closet puts on with clothes (see {@link ExtrasLayer}). */
+    public static final ModelLayerLocation CLOSET_EXTRAS = layer("closet_extras");
     /** Yamamoto's beard (see {@link BeardLayer}). */
     public static final ModelLayerLocation YAMAMOTO_BEARD = layer("yamamoto_beard");
     /** The five of the Royal Guard, by {@code RoyalGuard.Person} (see {@link RoyalGuardModel}). */
@@ -302,6 +304,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(COMPLETE_FULLBRING, CompleteFullbringModel::createLayer);
         event.registerLayerDefinition(LIEUTENANT_BADGE, GoteiLayer::createBadge);
         event.registerLayerDefinition(CAPTAIN_HAORI, HaoriModel::createLayer);
+        event.registerLayerDefinition(CLOSET_EXTRAS, ExtrasModel::createLayer);
         event.registerLayerDefinition(YAMAMOTO_BEARD, BeardLayer::createLayer);
         event.registerLayerDefinition(ZABIMARU_SPIRIT, ZabimaruSpiritModel::createLayer);
     }

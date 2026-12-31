@@ -86,6 +86,7 @@ import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
+import io.github.masteryoga1.bleach.closet.Extra;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
@@ -1332,12 +1333,14 @@ public final class ClientSmokeTest {
                 if (minecraft.screen instanceof ClosetScreen page) {
                     page.pick(15);
                     page.pick(ClothesLook.Picture.FLAMES);
+                    page.pick(Extra.STRAW_HAT);
                 }
             }
             case 296 -> {
                 ItemStack kosode = player.getItemBySlot(EquipmentSlot.CHEST);
                 expect(minecraft, Closet.look(kosode).picture() == ClothesLook.Picture.FLAMES, "the closet did not dress the kosode");
                 expect(minecraft, ClothesTextures.of(kosode, ShihakushoLayer.OUTER, false) != ShihakushoLayer.OUTER, "the dressed kosode has no texture of its own");
+                expect(minecraft, Closet.look(kosode).extras().containsKey(Extra.STRAW_HAT) && ExtrasLayer.drawnFrames() > 0, "the closet put no hat on");
                 shot(minecraft, "closet");
                 minecraft.setScreen(null);
                 command(minecraft, "setblock ~ ~ ~2 air");

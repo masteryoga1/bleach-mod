@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.ClothesLook.Cut;
 import io.github.masteryoga1.bleach.closet.ClothesLook.Picture;
 import io.github.masteryoga1.bleach.closet.Cover;
+import io.github.masteryoga1.bleach.closet.Extra;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
@@ -17,6 +18,7 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -36,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class ClosetTests {
-    private static final ClothesLook LOOK = new ClothesLook(0xE03C3C, 0x16161A, Picture.FLAMES, 0xF4E040, Cut.TORN);
+    private static final ClothesLook LOOK = new ClothesLook(0xE03C3C, 0x16161A, Picture.FLAMES, 0xF4E040, Cut.TORN, Map.of(Extra.STRAW_HAT, 0x2344A0, Extra.SCARF, 0xE03C3C));
 
     private ClosetTests() {
     }
@@ -63,25 +65,28 @@ public final class ClosetTests {
         helper.succeed();
     }
 
-    /** What a piece cannot have it does not get: only a top loses its sleeves, only a top and trousers are cut; and a colour is needed for no picture. */
+    /** What a piece cannot have it does not get: only a top loses its sleeves and has extras, one in a place, only a top and trousers are cut; and a colour is needed for no picture. */
     @GameTest(template = "empty")
     public static void aLookFitsWhereItIsWorn(GameTestHelper helper) {
         for (Cut cut : Cut.values()) {
             for (EquipmentSlot slot : Closet.SLOTS) {
                 boolean fits = cut == Cut.WHOLE || slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS && cut != Cut.BARE;
-                helper.assertTrue(LOOK.withCut(cut).fitting(slot).equals(LOOK.withCut(fits ? cut : Cut.WHOLE)), cut + " on the " + slot);
+                helper.assertTrue(LOOK.withCut(cut).fitting(slot).equals(LOOK.withCut(fits ? cut : Cut.WHOLE).withExtras(slot == EquipmentSlot.CHEST ? LOOK.extras() : Map.of())), cut + " on the " + slot);
             }
         }
-        helper.assertTrue(LOOK.withPicture(Picture.NONE).ink() == ClothesLook.OWN && new ClothesLook(-7, 0x7F112233, Picture.NONE, 5, Cut.WHOLE).equals(ClothesLook.PLAIN.withEdge(0x112233)),
+        helper.assertTrue(LOOK.withPicture(Picture.NONE).ink() == ClothesLook.OWN && new ClothesLook(-7, 0x7F112233, Picture.NONE, 5, Cut.WHOLE, Map.of()).equals(ClothesLook.PLAIN.withEdge(0x112233)),
                 "colours are kept as they come");
+        ClothesLook dressed = LOOK.withExtra(Extra.BOW, 0xFFFFFF).withExtra(Extra.GLASSES, -1);
+        helper.assertTrue(dressed.extras().equals(Map.of(Extra.BOW, 0xFFFFFF, Extra.GLASSES, Extra.GLASSES.colour(), Extra.SCARF, 0xE03C3C)) && dressed.without(Extra.BOW).extras().size() == 2,
+                "a bow did not take the hat's place: " + dressed.extras());
         helper.succeed();
     }
 
     /** A look from a later version, with a picture this one does not know, is read as far as it is known, and the clothes stay. */
     @GameTest(template = "empty")
     public static void anUnknownPictureIsNone(GameTestHelper helper) {
-        ClothesLook read = ClothesLook.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"cloth\": 255, \"picture\": \"of_tomorrow\", \"ink\": 4, \"edge\": \"red\", \"cut\": \"zigzag\"}")).getOrThrow();
-        helper.assertTrue(read.equals(ClothesLook.PLAIN.withCloth(255)), "it was read as " + read);
+        ClothesLook read = ClothesLook.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"cloth\": 255, \"picture\": \"of_tomorrow\", \"ink\": 4, \"edge\": \"red\", \"cut\": \"zigzag\", \"extras\": {\"jetpack\": 7, \"visor\": 9}}")).getOrThrow();
+        helper.assertTrue(read.equals(ClothesLook.PLAIN.withCloth(255).withExtra(Extra.VISOR, 9)), "it was read as " + read);
         helper.succeed();
     }
 

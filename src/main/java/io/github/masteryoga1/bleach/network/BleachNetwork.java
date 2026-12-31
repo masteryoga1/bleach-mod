@@ -91,8 +91,9 @@ public final class BleachNetwork {
      * 68: the Hollow arena's page, and three more trophies and a mission.
      * 69: the closet's page, and the look of clothes on the item.
      * 70: clothes over armour, and looks kept at the closet.
+     * 71: hats, glasses, scarves and coats with the look of a top.
      */
-    private static final String VERSION = "70";
+    private static final String VERSION = "71";
 
     private BleachNetwork() {
     }
