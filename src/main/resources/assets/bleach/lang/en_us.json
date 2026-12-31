@@ -862,7 +862,7 @@
   "screen.bleach.soul.chain": "Chain of Fate: %s left",
   "screen.bleach.soul.chain.encroaching": "Chain of Fate: %s left. Encroachment has begun",
   "screen.bleach.soul.hollow": "Soul hunger: %s / 100",
-  "screen.bleach.soul.hollow.souls": "Souls within: %s. Devoured %s Pluses, %s Hollows, %s players.",
+  "screen.bleach.soul.hollow.souls": "Souls: %s. Devoured %s Pluses, %s Hollows, %s players",
   "screen.bleach.soul.reiatsu.sealed": "Reiatsu held in. %1$s releases it, %2$s senses souls",
   "screen.bleach.soul.reiatsu.released": "Reiatsu released. %1$s holds it in, %2$s senses souls",
   "screen.bleach.soul.hunt": "Hollows purified: %s · slain: %s · Pluses sent on: %s",
