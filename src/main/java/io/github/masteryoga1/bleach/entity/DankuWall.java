@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bala;
 import io.github.masteryoga1.bleach.soul.Dances;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
+import io.github.masteryoga1.bleach.soul.HollowCrown;
 import io.github.masteryoga1.bleach.soul.KidoEvents;
 import io.github.masteryoga1.bleach.soul.KidoWard;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -272,7 +273,7 @@ public class DankuWall extends Entity {
         if (Dart.Kind.ICE_DRAGON.damage().equals(damage) || Dances.DAMAGE.equals(damage)) {
             return Art.GETSUGA;
         }
-        return GranReyCero.DAMAGE.equals(damage) || Ulquiorra.OSCURAS_DAMAGE.equals(damage)
+        return GranReyCero.DAMAGE.equals(damage) || HollowCrown.ASTADO.equals(damage) || Ulquiorra.OSCURAS_DAMAGE.equals(damage)
                 || LanzaGoal.DAMAGE.equals(damage) ? Art.GRAN_REY_CERO : Art.CERO;
     }
 

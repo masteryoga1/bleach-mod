@@ -121,7 +121,7 @@ public final class DevourEvents {
                 // A Visored is heard masked or not, so it is told why it gathers none (HollowCero#start).
                 if (player.isAlive() && !player.isSpectator() && (HollowPlayerLogic.isHollowOrArrancar(data)
                         || VisoredLogic.isVisored(data) && VisoredLogic.enabled())) {
-                    startCero(player, data, now);
+                    startCero(player, data, now, false);
                 }
             }
             // The release and the cancel go to whichever beam gathers: the key is the same.
@@ -140,8 +140,8 @@ public final class DevourEvents {
             case GRAN_REY_CERO -> {
                 if (player.isAlive() && !player.isSpectator() && HollowPlayerLogic.isHollowOrArrancar(data)) {
                     if (!ArrancarLogic.isArrancar(data)) {
-                        // A Hollow sneaking with the Cero key still gathers a Cero.
-                        startCero(player, data, now);
+                        // A Hollow sneaking with the Cero key gathers a Cero as well, and its king the Cero Astado.
+                        startCero(player, data, now, HollowCrown.wears(data));
                     } else {
                         GranReyCero.Refusal refusal = GranReyCero.start(player, data, now);
                         if (refusal != null) {
@@ -154,10 +154,10 @@ public final class DevourEvents {
     }
 
     /** Starts a Cero for a Hollow, an Arrancar or a Visored, telling a refusal on the action bar. */
-    private static void startCero(ServerPlayer player, SoulData data, long now) {
-        HollowCero.Refusal refusal = HollowCero.start(player, data, now);
+    private static void startCero(ServerPlayer player, SoulData data, long now, boolean astado) {
+        HollowCero.Refusal refusal = HollowCero.start(player, data, now, astado);
         if (refusal != null) {
-            player.displayClientMessage(Component.translatable(refusal.messageKey()).withStyle(ChatFormatting.GRAY), true);
+            player.displayClientMessage(Component.translatable(refusal.messageKey(), HollowCrown.secondsLeft(data, now)).withStyle(ChatFormatting.GRAY), true);
         }
     }
 

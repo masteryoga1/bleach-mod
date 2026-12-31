@@ -6903,6 +6903,42 @@ def full_hollow():
     return c
 
 
+def hollow_crown():
+    """What a king of Hueco Mundo wears (CrownLayer): the bone of the ring, its spikes and the collar; the horns, bone at the root and
+    black to the tip with a red band; and the cape, black, red at its fold lines, torn at its foot."""
+    c = Canvas(64, 64)
+    box(c, 0, 0, 2, 5, 2, BONE)
+    mottle(c, 0, 0, 8, 7, BONE_SHADE, 4)
+    c.rect(0, 6, 8, 7, BONE_SHADE)
+    for u in (8, 12):
+        box(c, u, 0, 1, 3, 1, BONE)
+        c.rect(u, 1, u + 4, 2, HOLLOW_BLACK)
+    box(c, 0, 8, 8, 2, 8, BONE)
+    mottle(c, 0, 16, 32, 18, BONE_SHADE, 3, seed=2)
+    c.rect(0, 17, 32, 18, BONE_SHADE)
+    c.rect(8, 8, 24, 16, CLEAR)                 # open above and below
+    for x in range(1, 32, 4):
+        c.put(x, 16, HOLLOW_FUR)
+    for u, w, long, colour in ((32, 3, 4, BONE), (44, 2, 5, HOLLOW_BLACK), (52, 1, 4, HOLLOW_BLACK)):
+        box(c, u, 0, w, long, w, colour)
+        mottle(c, u, 0, u + 4 * w, w + long, BONE_SHADE if colour == BONE else HOLLOW_SHADE, 5, seed=u)
+    c.rect(32, 3, 44, 4, HOLLOW_BLACK)
+    c.rect(32, 4, 44, 5, HOLLOW_FUR)
+    for i in range(3):
+        v = 20 + 10 * i
+        box(c, 0, v, 12, 8, 1, HOLLOW_BLACK)
+        paint_where(c, [(0, v + 1, 26, v + 9)], HOLLOW_SHADE, lambda x, y: (x * 5 + (y // 4) * 3) % 7 == 0)
+        paint_where(c, [(0, v + 1, 26, v + 9)], HOLLOW_FUR_SHADE, lambda x, y: x % 13 in (3, 8, 11) and (y + x) % 5 != 0)
+    fringe(c, 0, 26, 41, 49, deep=7)
+    for x, y in ((4, 43), (5, 44), (18, 42), (18, 43), (9, 34), (22, 33)):
+        c.put(x, y, CLEAR)
+    box(c, 0, 50, 12, 3, 6, HOLLOW_FUR_SHADE)
+    mottle(c, 0, 50, 36, 59, HOLLOW_BLACK, 3)
+    mottle(c, 0, 50, 36, 59, HOLLOW_FUR, 5, seed=1)
+    fringe(c, 0, 36, 56, 59)
+    return c
+
+
 def full_hollow_mane():
     """Its long hair, in greys that take the colour it is drawn in: over the head but for the face, three lengths down the
     back, each ending in points, and a lock before each shoulder."""
@@ -11471,6 +11507,7 @@ TEXTURES = {
     "entity/segunda_glow.png": segunda_glow,
     "entity/full_hollow.png": full_hollow,
     "entity/full_hollow_mane.png": full_hollow_mane,
+    "entity/hollow_crown.png": hollow_crown,
     "entity/ginto_cast.png": ginto_cast,
     "entity/hollow_player.png": hollow_player,
     "entity/hollow_vasto_lorde.png": hollow_vasto_lorde,

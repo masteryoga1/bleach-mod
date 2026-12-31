@@ -66,12 +66,14 @@ import io.github.masteryoga1.bleach.soul.GrimmjowRaid;
 import io.github.masteryoga1.bleach.soul.HellTravel;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
+import io.github.masteryoga1.bleach.soul.HollowCrown;
 import io.github.masteryoga1.bleach.soul.HollowGift;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
+import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
 import io.github.masteryoga1.bleach.soul.Invasion;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
@@ -215,6 +217,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach hollow &lt;players&gt; satiety &lt;0..100&gt;   (soul hunger, started if it had not; Hollow players only)
  * /bleach hollow &lt;players&gt; souls &lt;0..100000&gt;   (the souls devoured, for any soul)
  * /bleach hollow &lt;players&gt; part &lt;part&gt; &lt;grow|wear|off|lose&gt;   (the body parts of devoured Hollows)
+ * /bleach hollow &lt;players&gt; crown|uncrown   (makes a Vasto Lorde the king of Hueco Mundo, or takes its crown)
  * /bleach hollow &lt;players&gt; gift &lt;gift&gt; [0..1000]   (as if so many Hollows of its kind were eaten: ten give their power)
  * /bleach hollow &lt;players&gt; seat &lt;1..10&gt;   (that Espada's seat counts as once held, for an Arrancar; no rank changes)
  * /bleach hollow &lt;players&gt; aspect &lt;aspect&gt; [0..100]   (the power of an Espada's
@@ -494,6 +497,8 @@ public final class BleachCommand {
                                                 .then(Commands.literal("lose")
                                                         .executes(context -> changePart(context, "lose",
                                                                 HollowMutations::lose)))))
+                                .then(Commands.literal("crown").executes(context -> crown(context, true)))
+                                .then(Commands.literal("uncrown").executes(context -> crown(context, false)))
                                 .then(Commands.literal("gift")
                                         .then(Commands.argument("gift", StringArgumentType.word())
                                                 .suggests(GIFTS)
@@ -1366,6 +1371,30 @@ public final class BleachCommand {
         context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow.part." + key + ".success",
                 part.title(), players.size()), true);
         return players.size();
+    }
+
+    /** Crowns every Vasto Lorde among the players, or takes the crown of each that has it ({@link HollowCrown}). */
+    private static int crown(CommandContext<CommandSourceStack> context, boolean on) throws CommandSyntaxException {
+        int changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            if (on ? HollowTier.of(data) == HollowTier.VASTO_LORDE : data.hollow().powers().crowned()) {
+                if (on) {
+                    HollowCrown.crown(player, data);
+                } else {
+                    HollowCrown.uncrown(player, data);
+                }
+                BleachNetwork.syncSoul(player, data);
+                changed++;
+            }
+        }
+        if (changed == 0) {
+            context.getSource().sendFailure(Component.translatable("commands.bleach.hollow.crown.none"));
+            return 0;
+        }
+        int players = changed;
+        context.getSource().sendSuccess(() -> Component.translatable("commands.bleach.hollow." + (on ? "crown" : "uncrown") + ".success", players), true);
+        return players;
     }
 
     /** Counts so many Hollows of this gift's kind as eaten by each soul, which takes the gift up if they are enough (see {@link HollowGifts}). */

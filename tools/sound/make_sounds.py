@@ -590,6 +590,24 @@ def regrow(b):
     return echoed(b, mix(s, *layers), 0.9, 0.2, 2200.0)
 
 
+def crowned(b):
+    """A desert's worth of throats raised for one king: a roar that climbs over a deep choir, and the ground that answers."""
+    s = 3.6
+    roar = growl(b, 3.0, (0.0, 62.0), (0.5, 150.0), (1.2, 175.0), (3.0, 58.0), rough=0.08) * line(3.0, (0.0, 0.0), (0.35, 1.0), (1.6, 0.85), (3.0, 0.0))
+    host = choir(glide(3.4, (0.0, 82.0), (3.4, 78.0)), (-0.02, 0.0, 0.5, 0.498), bright=0.8) * line(3.4, (0.0, 0.0), (0.9, 1.0), (3.4, 0.0))
+    return echoed(b, mix(s, (0.8, roar), (0.5, even(under(host, 900.0))), (1.0, thump(b, 1.8, 120.0, 27.0, 0.45), 0.35)), 2.6, 0.42, 2200.0)
+
+
+def astado_gather(b):
+    """The air drawn in between two horns: a black hum that climbs and shakes ever faster, then holds."""
+    s = 2.1
+    hum = choir(glide(s, (0.0, b.about(46.0)), (1.8, 160.0), (s, 165.0)), (-0.012, 0.0, 0.013), bright=0.9)
+    hum = warm(even(under(hum, [(0.0, 500.0), (s, 3200.0)])), 2.6) * flutter(s, (0.0, 6.0), (s, 26.0), deep=0.45)
+    air = even(band(b.noise(s), [(0.0, 300.0), (s, 3400.0)], 0.6))
+    swell = line(s, (0.0, 0.0), (0.2, 0.35), (1.9, 1.0), (s, 0.0), curve=1.4)
+    return echoed(b, mix(s, (0.75, hum * swell), (0.35, air * swell), (0.15, crackle(b, s, 90.0) * swell)), 1.4, 0.3, 2600.0)
+
+
 def kneels(b):
     """A beast's whine as it goes down, and the weight of the one it goes down to."""
     s = 1.6
@@ -845,6 +863,8 @@ SOUNDS = {
     "hollow/garganta": (garganta, 2, -18.0),
     "hollow/pounce": (pounce, 3, -20.0),
     "hollow/regrow": (regrow, 2, -21.0),
+    "hollow/crown": (crowned, 1, -15.0),
+    "hollow/astado_gather": (astado_gather, 2, -18.0),
     "hollow/kneels": (kneels, 2, -20.0),
     "hollow/pack_call": (pack_call, 2, -19.0),
     "gift/web": (gift_web, 2, -23.0),

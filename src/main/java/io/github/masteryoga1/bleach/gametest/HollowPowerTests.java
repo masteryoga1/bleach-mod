@@ -202,7 +202,7 @@ public final class HollowPowerTests {
         }
         HollowPlayerTests.assertClose(helper, player.getHealth(), 5.0 + player.getMaxHealth() * 0.4, "its health after");
         helper.assertFalse(Regrowth.growing(data), "it never stops growing");
-        int rest = Regrowth.restTicks(false);
+        int rest = Regrowth.restTicks(data, false);
         helper.assertTrue(Regrowth.refusal(player, data, now + rest - 1) == Regrowth.Result.RESTING
                 && Regrowth.refusal(player, data, now + rest) == Regrowth.Result.GROWING, "it rests for another time than " + rest);
         var tag = HollowProgress.CODEC.encodeStart(NbtOps.INSTANCE, data.hollow()).getOrThrow();
@@ -248,8 +248,8 @@ public final class HollowPowerTests {
         helper.assertTrue(player.isAlive() && player.getHealth() <= 2.0F && Regrowth.growing(data), "it was left with "
                 + player.getHealth());
         long now = HollowPlayerTests.now(helper);
-        helper.assertTrue(Regrowth.secondsLeft(data, now) == Regrowth.restTicks(true) / 20
-                && Regrowth.restTicks(true) == 3 * Regrowth.restTicks(false), "it rests for " + Regrowth.secondsLeft(data, now) + " s");
+        helper.assertTrue(Regrowth.secondsLeft(data, now) == Regrowth.restTicks(data, true) / 20
+                && Regrowth.restTicks(data, true) == 3 * Regrowth.restTicks(data, false), "it rests for " + Regrowth.secondsLeft(data, now) + " s");
         player.invulnerableTime = 0;
         player.hurt(blow, 10_000.0F);
         helper.assertFalse(player.isAlive(), "it lived through a second");

@@ -449,8 +449,15 @@ public final class GuideBook {
                     .progress(view -> tier == HollowTier.ADJUCHAS ? evolution.tierHollows() : 0,
                             config(BleachConfig.VASTO_HOLLOWS)));
         }
-        steps.add(GuideStep.of("arrancar", view -> false, key("zanpakuto_release"),
-                config(BleachConfig.TEAR_RETRY_MINUTES)));
+        if (tier == HollowTier.VASTO_LORDE) {
+            int hollows = config(BleachConfig.CROWN_HOLLOWS), lordes = config(BleachConfig.CROWN_VASTO_LORDES);
+            steps.add(GuideStep.of("crown", view -> view.data().hollow().powers().crowned(), lordes, evolution.tierMenos())
+                    .progress(view -> evolution.tierHollows(), hollows));
+            steps.add(GuideStep.of("astado", view -> view.has(Milestones.CERO_ASTADO), Component.keybind("key.sneak").withStyle(ChatFormatting.YELLOW), key("cero")));
+            steps.add(GuideStep.of("or_arrancar", view -> false, key("zanpakuto_release")).asExtra());
+        } else {
+            steps.add(GuideStep.of("arrancar", view -> false, key("zanpakuto_release"), config(BleachConfig.TEAR_RETRY_MINUTES)));
+        }
         steps.add(soul);
         return steps;
     }

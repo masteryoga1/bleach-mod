@@ -133,7 +133,7 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
                 : Mth.ceil(data.chainFraction() * CHAIN_STEPS) / (float) CHAIN_STEPS;
         return new SoulAppearance(data.state(), chain, data.isReiatsuReleased(), -1, QuincyLogic.activeBlut(data),
                 QuincyArtsLogic.quincyLook(data), HollowPlayerLogic.hollowLook(data), 0,
-                data.body().look() | (dressed ? BodyRecord.LOOK_GARB : 0));
+                data.body().look() | (dressed ? BodyRecord.LOOK_GARB : 0) | (HollowCrown.wears(data) ? BodyRecord.LOOK_CROWN : 0));
     }
 
     /**

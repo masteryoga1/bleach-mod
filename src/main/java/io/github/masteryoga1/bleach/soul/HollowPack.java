@@ -83,7 +83,8 @@ public final class HollowPack {
 
     /** How many follow it at most. */
     public static int most(SoulData data) {
-        return BleachConfig.get(HollowTier.of(data) == HollowTier.VASTO_LORDE ? BleachConfig.PACK_VASTO_LORDE : BleachConfig.PACK_ADJUCHAS);
+        return BleachConfig.get(HollowCrown.wears(data) ? BleachConfig.CROWN_PACK
+                : HollowTier.of(data) == HollowTier.VASTO_LORDE ? BleachConfig.PACK_VASTO_LORDE : BleachConfig.PACK_ADJUCHAS);
     }
 
     public static int size(SoulData data) {
@@ -96,8 +97,12 @@ public final class HollowPack {
                 && !hollow.isPurifying() && !hollow.isHellbound() && !hollow.isMaskForming() && !hollow.isBaitHeld() && !hollow.isMarked();
     }
 
-    /** Whether it is beaten down enough to kneel. */
-    private static boolean kneels(Hollow hollow) {
+    /** Whether it would kneel to this soul: beaten down enough, or to a king at once. */
+    private static boolean kneels(SoulData data, Hollow hollow) {
+        return HollowCrown.wears(data) || beaten(hollow);
+    }
+
+    private static boolean beaten(Hollow hollow) {
         return hollow.getHealth() <= hollow.getMaxHealth() * BleachConfig.get(BleachConfig.PACK_KNEELS_AT);
     }
 
@@ -138,11 +143,13 @@ public final class HollowPack {
                 && (each instanceof Hollow hollow ? !player.getUUID().equals(hollow.packOf()) : SpiritProjectiles.mayStrike(player, each))
                 && CeroBeam.inTheOpen(level, eyes, each.getBoundingBox()));
         LivingEntity at = met.isEmpty() ? null : met.getFirst();
-        if (at instanceof Hollow hollow && mayJoin(hollow) && kneels(hollow)) {
+        boolean kneels = at instanceof Hollow hollow && mayJoin(hollow) && kneels(data, hollow);
+        if (kneels && size(data) >= most(data)) {
             // One that was left far behind, or is gone, gives its place up to one that is here.
-            if (size(data) >= most(data)) {
-                write(data, about(player, data).stream().map(Hollow::getUUID).toList());
-            }
+            write(data, about(player, data).stream().map(Hollow::getUUID).toList());
+        }
+        // With no place left, a king's pack goes for one that is still whole.
+        if (kneels && at instanceof Hollow hollow && (size(data) < most(data) || beaten(hollow))) {
             if (size(data) >= most(data)) {
                 tell(player, "full", most(data));
             } else {

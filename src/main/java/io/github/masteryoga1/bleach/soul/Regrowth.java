@@ -53,8 +53,8 @@ public final class Regrowth {
 
     /** The share of its health that grows back. */
     public static double share(SoulData data) {
-        return BleachConfig.get(HollowTier.of(data) == HollowTier.VASTO_LORDE ? BleachConfig.REGROWTH_VASTO_SHARE
-                : BleachConfig.REGROWTH_SHARE);
+        return BleachConfig.get(HollowCrown.wears(data) ? BleachConfig.CROWN_REGROWTH_SHARE
+                : HollowTier.of(data) == HollowTier.VASTO_LORDE ? BleachConfig.REGROWTH_VASTO_SHARE : BleachConfig.REGROWTH_SHARE);
     }
 
     public static float cost(SoulData data) {
@@ -62,8 +62,8 @@ public final class Regrowth {
     }
 
     /** How long it rests after one, in ticks: longer if it lived through a deadly blow by it. */
-    public static int restTicks(boolean deadly) {
-        return (int) Math.min(Integer.MAX_VALUE, Math.round(BleachConfig.get(BleachConfig.REGROWTH_REST_SECONDS) * 20.0
+    public static int restTicks(SoulData data, boolean deadly) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(BleachConfig.get(BleachConfig.REGROWTH_REST_SECONDS) * 20.0 * HollowCrown.rest(data)
                 * (deadly ? BleachConfig.get(BleachConfig.REGROWTH_DEADLY_REST) : 1.0)));
     }
 
@@ -122,7 +122,7 @@ public final class Regrowth {
         data.setReiryoku(data.reiryoku() - cost(data));
         HollowBody.addDebt(data, (float) BleachConfig.get(BleachConfig.REGROWTH_SATIETY));
         HollowBody.flushDebt(data);
-        data.setHollow(data.hollow().withPowers(data.hollow().powers().regrown(now, restTicks(deadly))));
+        data.setHollow(data.hollow().withPowers(data.hollow().powers().regrown(now, restTicks(data, deadly))));
         float whole = (float) (player.getMaxHealth() * share(data));
         // The deadly blow has still to land, so then all of it grows after.
         float atOnce = deadly ? 0.0F : whole * AT_ONCE;
@@ -176,7 +176,7 @@ public final class Regrowth {
         }
         event.setNewDamage(Math.max(0.0F, whole - LEFT));
         begin(player, data, now, true);
-        player.sendSystemMessage(Component.translatable(MESSAGE + "deadly", restTicks(true) / 20).withStyle(ChatFormatting.DARK_PURPLE));
+        player.sendSystemMessage(Component.translatable(MESSAGE + "deadly", restTicks(data, true) / 20).withStyle(ChatFormatting.DARK_PURPLE));
     }
 
     /** The soul screen's words for how its regrowth stands. */

@@ -26,7 +26,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation HOUND_HOLLOW = layer("hound_hollow");
     public static final ModelLayerLocation SERPENT_HOLLOW = layer("serpent_hollow");
     public static final ModelLayerLocation BAT_HOLLOW = layer("bat_hollow");
-    public static final ModelLayerLocation HOLLOW_PARTS = layer("hollow_parts");
+    public static final ModelLayerLocation HOLLOW_PARTS = layer("hollow_parts"), HOLLOW_CROWN = layer("hollow_crown");
     public static final ModelLayerLocation BRUTE_HOLLOW = layer("brute_hollow");
     public static final ModelLayerLocation SCORPION_HOLLOW = layer("scorpion_hollow");
     public static final ModelLayerLocation SAND_LIZARD = layer("sand_lizard");
@@ -199,6 +199,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(SERPENT_HOLLOW, SerpentHollowModel::createBodyLayer);
         event.registerLayerDefinition(BAT_HOLLOW, BatHollowModel::createBodyLayer);
         event.registerLayerDefinition(HOLLOW_PARTS, HollowPartsLayer::createLayer);
+        event.registerLayerDefinition(HOLLOW_CROWN, CrownLayer::createLayer);
         event.registerLayerDefinition(BRUTE_HOLLOW, BruteHollowModel::createBodyLayer);
         event.registerLayerDefinition(SCORPION_HOLLOW, ScorpionHollowModel::createBodyLayer);
         event.registerLayerDefinition(SAND_LIZARD, SandLizardModel::createBodyLayer);

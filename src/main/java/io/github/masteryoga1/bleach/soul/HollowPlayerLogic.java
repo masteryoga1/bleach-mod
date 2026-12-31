@@ -158,7 +158,7 @@ public final class HollowPlayerLogic {
         if (HollowMutations.out(data, HollowMutation.FISTS)) {
             claws *= BleachConfig.get(BleachConfig.FISTS_MULTIPLIER);
         }
-        return (float) (claws * bodyForm(data).clawMultiplier());
+        return (float) (claws * HollowCrown.claws(data) * bodyForm(data).clawMultiplier());
     }
 
     /** The attack speed modifier that makes bare-handed blows come at the configured rate, from vanilla's four a second. */

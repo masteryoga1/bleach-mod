@@ -45,6 +45,8 @@ public final class HollowCero {
         DEVOURING,
         /** The last Cero fired too short a while ago. */
         COOLDOWN,
+        /** The last Cero Astado did ({@link HollowCrown}). */
+        HORNS_REST,
         /** Paying for it would leave less than the reserve. */
         TOO_WEAK,
         /** Held in a Negación light, which lets the soul touch nothing (see {@link Negacion#held}). */
@@ -83,6 +85,12 @@ public final class HollowCero {
      */
     @Nullable
     public static Refusal start(Player player, SoulData data, long now) {
+        return start(player, data, now, false);
+    }
+
+    /** {@link #start(Player, SoulData, long)}, or, for a king of Hueco Mundo, its Cero Astado ({@link HollowCrown}). */
+    @Nullable
+    static Refusal start(Player player, SoulData data, long now, boolean astado) {
         if (charging(data)) {
             // Settles a Cero that has fired or gone since the last tick, so its cost and cooldown come first.
             tick(player, data, now);
@@ -117,16 +125,24 @@ public final class HollowCero {
         if (now - data.lastCeroAt < BleachConfig.get(BleachConfig.CERO_COOLDOWN_SECONDS) * 20L) {
             return Refusal.COOLDOWN;
         }
-        if (data.reiryoku() - cost(data) < ZanpakutoLogic.RESERVE) {
+        if (astado && HollowCrown.secondsLeft(data, now) > 0L) {
+            return Refusal.HORNS_REST;
+        }
+        if (data.reiryoku() - (astado ? HollowCrown.cost(data) : cost(data)) < ZanpakutoLogic.RESERVE) {
             return Refusal.TOO_WEAK;
         }
         if (!player.isAlive() || player.isSpectator() || !(player.level() instanceof ServerLevel level)) {
             return null;
         }
-        CeroBeam beam = CeroBeam.charge(level, player, spec(data, tier));
+        CeroBeam beam = astado ? CeroBeam.charge(level, player, HollowCrown.spec(data), HollowCrown.KIND)
+                : CeroBeam.charge(level, player, spec(data, tier));
         if (beam != null) {
             data.ceroBeamId = beam.getId();
             data.ceroStartedAt = now;
+            data.ceroAstado = astado;
+            if (astado) {
+                HollowCrown.gathers(player, beam, 0L);
+            }
         }
         return null;
     }
@@ -151,7 +167,7 @@ public final class HollowCero {
             return;
         }
         float share = (now - data.ceroStartedAt) / (float) Math.max(1, beam.chargeTicks());
-        if (share < BleachConfig.get(BleachConfig.CERO_MIN_CHARGE)) {
+        if (share < (data.ceroAstado ? 1.0 : BleachConfig.get(BleachConfig.CERO_MIN_CHARGE))) {
             beam.cancel();
             clear(data);
             if (player instanceof ServerPlayer server) {
@@ -162,7 +178,7 @@ public final class HollowCero {
         beam.fireNow(Math.min(1.0F, share));
         // Paid only if it really fired: one whose caster could no longer fire it fizzled instead.
         if (beam.isFired()) {
-            pay(data, now);
+            paid(player, data, beam, now);
         }
         clear(data);
     }
@@ -177,7 +193,7 @@ public final class HollowCero {
         }
         CeroBeam beam = beam(player, data);
         if (beam != null && beam.isFired()) {
-            pay(data, player.level().getGameTime());
+            paid(player, data, beam, player.level().getGameTime());
         } else if (beam != null) {
             beam.cancel();
         }
@@ -201,7 +217,7 @@ public final class HollowCero {
             return;
         }
         if (beam.isFired()) {
-            pay(data, now);
+            paid(player, data, beam, now);
             clear(data);
             return;
         }
@@ -210,6 +226,8 @@ public final class HollowCero {
                 || data.hollowFreshCrackAt > data.ceroStartedAt || player.isSpectator() || Negacion.held(player)) {
             beam.cancel();
             clear(data);
+        } else if (data.ceroAstado) {
+            HollowCrown.gathers(player, beam, now - data.ceroStartedAt);
         }
     }
 
@@ -320,8 +338,17 @@ public final class HollowCero {
         data.lastCeroAt = now;
     }
 
+    private static void paid(Player player, SoulData data, CeroBeam beam, long now) {
+        if (data.ceroAstado) {
+            HollowCrown.fired(player, data, beam, now);
+        } else {
+            pay(data, now);
+        }
+    }
+
     private static void clear(SoulData data) {
         data.ceroBeamId = -1;
+        data.ceroAstado = false;
         data.ceroStartedAt = HollowProgress.NEVER;
     }
 }

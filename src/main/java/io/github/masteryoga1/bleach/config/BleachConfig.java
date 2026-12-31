@@ -248,6 +248,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue PACK_HEALTH;
     public static final ModConfigSpec.DoubleValue PACK_BITE;
     public static final ModConfigSpec.DoubleValue PACK_GREAT_SHARE;
+    public static final ModConfigSpec.IntValue CROWN_HOLLOWS, CROWN_VASTO_LORDES, CROWN_PACK, ASTADO_GATHER_TICKS, ASTADO_REST_SECONDS;
+    public static final ModConfigSpec.BooleanValue CROWN_BARAGGAN;
+    public static final ModConfigSpec.DoubleValue CROWN_CLAWS, CROWN_HEALTH, CROWN_GIFTS, CROWN_REST, CROWN_REGROWTH_SHARE, ASTADO_DAMAGE, ASTADO_COST;
     public static final ModConfigSpec.IntValue GIFT_MEALS;
     public static final GiftNumbers GIFT_WEB, GIFT_SCREECH, GIFT_STING, GIFT_QUAKE, GIFT_BREATH, GIFT_HUNT, GIFT_PULSE, GIFT_SKIN;
     public static final ModConfigSpec.BooleanValue MUTATIONS;
@@ -2078,6 +2081,47 @@ public final class BleachConfig {
         PACK_GREAT_SHARE = builder
                 .comment("The share of a bite that a foe with more than 300 health feels, such as an Espada.")
                 .defineInRange("great_share", 0.25, 0.0, 1.0);
+        builder.pop();
+        builder.comment("The crown of Hueco Mundo, for a Vasto Lorde player that keeps its mask, and its Cero Astado, on sneak and the Cero key.").push("crown");
+        CROWN_HOLLOWS = builder
+                .comment("How many Hollows it must devour since it became a Vasto Lorde. A Vasto Lorde counts as [bosses.vasto_lorde] devour_count of them.")
+                .defineInRange("hollows", 40, 0, 10_000);
+        CROWN_VASTO_LORDES = builder
+                .comment("How many of them must be Vasto Lordes.")
+                .defineInRange("vasto_lordes", 1, 0, 100);
+        CROWN_BARAGGAN = builder
+                .comment("Whether it must have beaten Baraggan, the old king.")
+                .define("baraggan", true);
+        CROWN_CLAWS = builder
+                .comment("What the crown multiplies its claws by.")
+                .defineInRange("claws", 1.25, 1.0, 10.0);
+        CROWN_HEALTH = builder
+                .comment("Health the crown adds.")
+                .defineInRange("health", 20.0, 0.0, 1_000.0);
+        CROWN_REGROWTH_SHARE = builder
+                .comment("Share of its greatest health it grows back at once.")
+                .defineInRange("regrowth_share", 0.75, 0.0, 1.0);
+        CROWN_GIFTS = builder
+                .comment("What the crown multiplies the powers it has eaten by.")
+                .defineInRange("gifts", 1.35, 1.0, 10.0);
+        CROWN_REST = builder
+                .comment("What is left of the wait after an eaten power or a regrowth.")
+                .defineInRange("rest", 0.7, 0.0, 1.0);
+        CROWN_PACK = builder
+                .comment("How many Hollows may follow it.")
+                .defineInRange("pack", 6, 0, 16);
+        ASTADO_DAMAGE = builder
+                .comment("A Cero Astado's damage, in its own Ceros, up to [arrancar.gran_rey_cero] max_damage.")
+                .defineInRange("astado_damage", 3.0, 0.0, 10.0);
+        ASTADO_COST = builder
+                .comment("Share of maximum reiryoku it costs.")
+                .defineInRange("astado_cost", 0.4, 0.0, 1.0);
+        ASTADO_GATHER_TICKS = builder
+                .comment("Ticks it gathers before it fires.")
+                .defineInRange("astado_gather_ticks", 40, 1, 200);
+        ASTADO_REST_SECONDS = builder
+                .comment("Seconds until the next.")
+                .defineInRange("astado_rest_seconds", 60, 0, 3_600);
         builder.pop();
         builder.comment("The leap of an Adjuchas or a Vasto Lorde player, on the flash step key.").push("pounce");
         POUNCE_DISTANCE = builder

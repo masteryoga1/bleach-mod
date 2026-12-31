@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:crown",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.bleach.cero_astado.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cero_astado.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "cero_astado": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cero_astado"
+      }
+    }
+  }
+}

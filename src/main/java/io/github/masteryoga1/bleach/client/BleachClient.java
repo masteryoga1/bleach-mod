@@ -559,6 +559,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new HollowBodyLayer(playerRenderer));
                 playerRenderer.addLayer(new HollowPartsLayer<>(playerRenderer, event.getEntityModels(),
                         HollowPartsLayer.Frame::of));
+                playerRenderer.addLayer(new CrownLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SoulLayer(playerRenderer, event.getEntityModels()));
                 // The model cannot say whether its arms are slim, so the layer is told which renderer it is on.
                 playerRenderer.addLayer(new TattooLayer(playerRenderer, skin == PlayerSkin.Model.SLIM));

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.HollowCrown;
 import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.MenosBody;
@@ -138,7 +139,7 @@ public final class HollowKeys {
      * longer being a Hollow, an Arrancar or a Visored cancels it. A tap is let go before anything has gathered, so
      * it fizzles. A Visored's press is sent masked or not, so the server can tell it what it lacks; the mask
      * coming off mid-gather is the server's to settle. An Arrancar sneaking as the key goes down starts a Gran Rey
-     * Cero instead, which is let go and cancelled the same way. While the key is held, this looks for the player's
+     * Cero instead, and a king of Hueco Mundo its Cero Astado, which is let go and cancelled the same way. While the key is held, this looks for the player's
      * own gathering beam, a Cero or a Gran Rey Cero, so the HUD and the model can show it.
      */
     private static void tickCero(Minecraft minecraft, LocalPlayer player, SoulData data, boolean down, boolean rising) {
@@ -154,7 +155,7 @@ public final class HollowKeys {
         }
         if (rising && minecraft.screen == null && hollow && player.isAlive()) {
             // Only the press decides which: sneaking or not after it, the release and cancel go to whatever gathers.
-            boolean grand = player.isShiftKeyDown() && data.state() == SoulState.ARRANCAR;
+            boolean grand = player.isShiftKeyDown() && (data.state() == SoulState.ARRANCAR || HollowCrown.wears(data));
             BleachNetwork.requestHollowKey(grand ? HollowKey.GRAN_REY_CERO : HollowKey.CERO, -1);
             ceroHolding = true;
             ownCero = null;

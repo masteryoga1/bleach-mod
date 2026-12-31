@@ -2241,6 +2241,19 @@
       "bleach:gift/skin2"
     ]
   },
+  "player.hollow.crown": {
+    "subtitle": "subtitles.bleach.player.hollow.crown",
+    "sounds": [
+      "bleach:hollow/crown1"
+    ]
+  },
+  "player.hollow.astado_gather": {
+    "subtitle": "subtitles.bleach.player.hollow.astado_gather",
+    "sounds": [
+      "bleach:hollow/astado_gather1",
+      "bleach:hollow/astado_gather2"
+    ]
+  },
   "player.hollow.kneels": {
     "subtitle": "subtitles.bleach.player.hollow.kneels",
     "sounds": [

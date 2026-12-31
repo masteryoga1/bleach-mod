@@ -65,10 +65,10 @@ public final class HollowGifts {
         return won.contains(taken) ? taken : won.isEmpty() ? null : won.getFirst();
     }
 
-    /** How many times as strong it is: from 1 to one and a half, the more of its kind were eaten. */
+    /** How many times as strong it is: from 1 to one and a half, the more of its kind were eaten, and more yet for a king ({@link HollowCrown}). */
     public static float strength(SoulData data, HollowGift gift) {
         int needed = needed(), fed = data.hollow().mutations().fed(gift.part.source);
-        return 1.0F + MOST_ADDS * Mth.clamp((fed - needed) / (float) (needed * (MOST_TIMES - 1)), 0.0F, 1.0F);
+        return (float) HollowCrown.gifts(data) * (1.0F + MOST_ADDS * Mth.clamp((fed - needed) / (float) (needed * (MOST_TIMES - 1)), 0.0F, 1.0F));
     }
 
     /** Its share, and more the more of its kind were eaten. */
@@ -158,7 +158,7 @@ public final class HollowGifts {
             return false;
         }
         SoulLogic.trySpend(player, data, cost(data, gift));
-        write(data, data.hollow().powers().called(now, gift.rest()));
+        write(data, data.hollow().powers().called(now, (int) Math.round(gift.rest() * HollowCrown.rest(data))));
         if (gift != HollowGift.SKIN) {
             PowerLooks.release(player, PowerTint.of(gift.colour()), PowerLooks.ART);
         }
