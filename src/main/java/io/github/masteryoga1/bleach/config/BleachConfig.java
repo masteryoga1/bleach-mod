@@ -2040,8 +2040,9 @@ public final class BleachConfig {
                 .comment("How much faster a Plus's chain erodes while it gnaws at it. 1 turns gnawing off.")
                 .defineInRange("gnaw_multiplier", 40.0, 1.0, 1_000.0);
         HOLLOW_ARRIVAL_MULTIPLIER = builder
-                .comment("Multiplier on the Garganta chance for Hollow players. 0 turns their arrivals off.")
-                .defineInRange("arrival_multiplier", 1.0, 0.0, 10.0);
+                .comment("Multiplier on the Garganta chance for Hollow players, who have neither bait nor orders. 0 turns their",
+                        "arrivals off.")
+                .defineInRange("arrival_multiplier", 2.5, 0.0, 10.0);
         RIVALS_HUNT_DRAWER = builder
                 .comment("Whether Hollows that come for a Hollow player hunt it.")
                 .define("rivals_hunt_drawer", true);
@@ -3976,7 +3977,7 @@ public final class BleachConfig {
         builder.push("hollow_evolution");
         GILLIAN_SOULS = builder
                 .comment("Souls a Hollow player must hold within to become a Gillian.")
-                .defineInRange("gillian_souls", 250, 0, 100_000);
+                .defineInRange("gillian_souls", 100, 0, 100_000);
         GILLIAN_HOLLOWS = builder
                 .comment("Hollow mobs a Hollow player must have devoured in its life to become a Gillian.")
                 .defineInRange("gillian_hollows", 20, 0, 10_000);

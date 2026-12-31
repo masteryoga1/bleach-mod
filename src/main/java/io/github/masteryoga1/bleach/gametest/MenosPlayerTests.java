@@ -382,9 +382,9 @@ public final class MenosPlayerTests {
     @GameTest(template = "empty")
     public static void gatesCountWhatWasDevoured(GameTestHelper helper) {
         HollowProgress.Evolution none = HollowProgress.Evolution.NONE;
-        assertNext(helper, gate(1, 249, 20, none), null, "a Hollow of 249 souls and 20 Hollows");
-        assertNext(helper, gate(1, 250, 19, none), null, "a Hollow of 250 souls and 19 Hollows");
-        assertNext(helper, gate(1, 250, 20, none), HollowTier.GILLIAN, "a Hollow of 250 souls and 20 Hollows");
+        assertNext(helper, gate(1, 99, 20, none), null, "a Hollow of 99 souls and 20 Hollows");
+        assertNext(helper, gate(1, 100, 19, none), null, "a Hollow of 100 souls and 19 Hollows");
+        assertNext(helper, gate(1, 100, 20, none), HollowTier.GILLIAN, "a Hollow of 100 souls and 20 Hollows");
 
         assertNext(helper, gate(2, 0, 0, new HollowProgress.Evolution(2, 2, 29, 2, 0, 0, 0)), null,
                 "a Gillian of 29 Hollows and 2 Menos");
@@ -515,7 +515,7 @@ public final class MenosPlayerTests {
     public static void devouringRaisesAGillian(GameTestHelper helper) {
         Player player = menos(helper, HollowTier.HOLLOW, 90.0F, SPOT);
         SoulData data = SoulLogic.get(player);
-        data.setHollow(data.hollow().withSouls(249).withHollows(HollowKind.SPIDER, 19));
+        data.setHollow(data.hollow().withSouls(99).withHollows(HollowKind.SPIDER, 19));
         player.setHealth(10.0F);
         SpiderHollow spider = HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 8, 8);
         spider.soul();
@@ -524,7 +524,7 @@ public final class MenosPlayerTests {
         try {
             helper.assertTrue(DevourEvents.complete(player, spider, now), "devouring the Spider Hollow did not kill it");
             helper.assertTrue(data.tier(PowerPath.HOLLOW) == 2 && HollowTier.of(data) == HollowTier.GILLIAN,
-                    "the 250th soul and 20th Hollow made a " + HollowTier.of(data));
+                    "the 100th soul and 20th Hollow made a " + HollowTier.of(data));
             HollowProgress.Evolution risen = evolution(data);
             helper.assertTrue(risen.atTier() == 2 && risen.peakTier() == 2 && risen.tierHollows() == 0
                     && risen.tierMenos() == 0, "the new Gillian's record is " + risen);

@@ -1125,9 +1125,8 @@ public final class HollowPlayerTests {
         for (boolean night : new boolean[] {false, true}) {
             double hollowChance = HollowLogic.arrivalChancePerMinute(hunted(SoulState.HOLLOW, 90.0F), night);
             double humanChance = HollowLogic.arrivalChancePerMinute(hunted(SoulState.HUMAN, 90.0F), night);
-            helper.assertTrue(Math.abs(hollowChance - humanChance) < CHANCE_EPSILON, "a Hollow's chance " + hollowChance
-                    + " is not a Human's " + humanChance + (night ? " at night" : " by day"));
-            helper.assertTrue(hollowChance > 0.0, "no Garganta opens for a Hollow" + (night ? " at night" : " by day"));
+            helper.assertTrue(hollowChance > humanChance && humanChance > 0.0, "a Hollow, who can lay no bait, draws them with "
+                    + hollowChance + " and a Human with " + humanChance + (night ? " at night" : " by day"));
         }
         helper.assertTrue(HollowLogic.arrivalChancePerMinute(hunted(SoulState.ARRANCAR, 90.0F), true) == 0.0,
                 "a Garganta may open for an Arrancar");
